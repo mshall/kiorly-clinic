@@ -13,6 +13,7 @@ import { sanitizeFields } from "../patient-identity/registration-submissions.ser
 import { PrismaService } from "../prisma/prisma.service";
 import type { CreateKioskSessionDto, KioskCheckInDto, KioskIdentifyDto, KioskNewPatientDto, KioskPassportRedeemDto } from "./kiosk.dto";
 import { MARKETPLACE_PASSPORT_CLIENT, type MarketplacePassportClient, type PassportField, type PassportReleasedFields } from "./kiorex-passport.client";
+import { assist, assistEnabled } from "../receptionist/kiosk-assist";
 import { FLAG_KIOSK, PASSPORT_REQUESTED_FIELDS, PASSPORT_SCAN_TTL_MS, dayKey, kioskSessionTtlMs, newKioskToken, sha256Hex } from "./onboarding-config";
 import { passportRefusal } from "./passport.service";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
@@ -128,6 +129,18 @@ export class KioskService {
     const row = await this.prisma.kioskSession.findUnique({ where: { tokenHash: sha256Hex(token) } });
     if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
     return { id: row.id, tenantId: row.tenantId, clinicId: row.clinicId };
+  }
+
+  /** V5.1 receptionist at the kiosk: OFF unless RECEPTIONIST_ASSIST_ENABLED=true (and the kiosk flag is on). Branch facts only; see receptionist/kiosk-assist.ts. */
+  async assist(s: ResolvedKioskSession, text: string) {
+    await requireFeature(this.flags, s.tenantId, FLAG_KIOSK);
+    if (!assistEnabled()) throw new NotFoundException({ code: "KIOSK_ASSIST_UNAVAILABLE", message: "This kiosk is not available" });
+    const [clinic, hours] = await Promise.all([
+      this.prisma.clinic.findFirst({ where: { id: s.clinicId, tenantId: s.tenantId }, select: { nameEn: true, nameAr: true, addressEn: true, addressAr: true, locationUrl: true } }),
+      this.prisma.clinicOpeningHours.findMany({ where: { tenantId: s.tenantId, clinicId: s.clinicId }, orderBy: { weekday: "asc" }, select: { weekday: true, opensAt: true, closesAt: true, closed: true } }),
+    ]);
+    if (!clinic) throw new NotFoundException({ code: "KIOSK_ASSIST_UNAVAILABLE", message: "This kiosk is not available" });
+    return assist(text, { ...clinic, hours });
   }
 
   async publicInfo(s: ResolvedKioskSession) {
