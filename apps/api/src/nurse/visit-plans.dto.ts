@@ -49,6 +49,17 @@ export class VisitPlanResumeBodyDto {
   startDate!: string;
 }
 
+/** Pin who serves the plan after a pause: the primary nurse, the nurse most recently assigned, or null to clear. */
+@Lenient()
+export class VisitPlanPinBodyDto {
+  @ApiProperty({ enum: ["PRIMARY", "LAST"], nullable: true })
+  pin!: "PRIMARY" | "LAST" | null;
+  @ApiPropertyOptional({ type: String, example: "2026-12-20", description: "Clinic-local day the availability check starts from; default tomorrow" })
+  @IsOptional()
+  @IsString()
+  startDate?: string;
+}
+
 /** N09 — extend an active plan: weeks (WEEKS plans) or sessions (SESSIONS and one-visit plans). */
 @Lenient()
 export class VisitPlanExtendBodyDto {
