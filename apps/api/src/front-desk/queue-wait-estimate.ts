@@ -14,7 +14,7 @@ export type QueueRow = {
   id: string;
   startsAt: Date;
   status: "SCHEDULED" | "CONFIRMED" | "CHECKED_IN" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
-  queueStage: "WAITING" | "CALLED" | "IN_EXAM" | null;
+  queueStage: "WAITING" | "CALLED" | "IN_EXAM" | "SKIPPED" | null;
   queueTicketNumber: number | null;
   checkedInAt: Date | null;
   calledAt: Date | null;
@@ -36,7 +36,7 @@ export type EstimateInput = {
   lastQueueEventAt: Date | null;
 };
 
-export type UncertainReason = "NOT_CHECKED_IN" | "NO_QUEUE_DATA" | "STALE_QUEUE_DATA" | "TOO_FEW_VISITS" | "CLINICIAN_OVERDUE" | "NOT_WAITING";
+export type UncertainReason = "NOT_CHECKED_IN" | "NO_QUEUE_DATA" | "STALE_QUEUE_DATA" | "TOO_FEW_VISITS" | "CLINICIAN_OVERDUE" | "NOT_WAITING" | "SKIPPED";
 
 export type WaitEstimate = {
   aheadCount: number;
@@ -91,6 +91,7 @@ export function estimateWait(i: EstimateInput): WaitEstimate {
 
   const mine = i.mine;
   if (mine.status === "CANCELLED" || mine.status === "COMPLETED" || mine.status === "NO_SHOW" || mine.queueStage === "IN_EXAM") return out(0, "NOT_WAITING");
+  if (mine.queueStage === "SKIPPED") return out(0, "SKIPPED");
   if (!mine.checkedInAt || (mine.queueStage !== "WAITING" && mine.queueStage !== "CALLED")) return out(0, "NOT_CHECKED_IN");
 
   // Ahead = people in the live queue who will be seen before me: already being seen, called, or waiting with an earlier ticket (ticket order; checked-in time breaks a tie; scheduled time for the rest).
