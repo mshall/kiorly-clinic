@@ -46,7 +46,7 @@ Implemented with `openid-client` (auth code + PKCE S256, confidential client `ki
 - **Authorization stays in Kiorly** (roles, clinic grants, money visibility). MFA users must still pass the step-up code; a Kiorly session alone never unlocks privileged roles.
 - **Back-channel logout** verifies issuer/audience/`typ=logout+jwt`/RS256 against the issuer JWKS, de-duplicates `jti`, revokes sessions bound to `sid` (`UserSession.kiorexSid`) or all sessions of the linked subject; `subject.deleted` also removes the link.
 - Local IdP: `kiorex-account` dev OIDC on `http://localhost:4400`, redirect `http://localhost:5173/auth/kiorex/callback`, back-channel URI `http://localhost:3000/api/v1/auth/kiorex/backchannel-logout`.
-- Tests: `auth/kcv201-kiorex-oidc.integration.test.ts`.
+- Tests: `auth/kcv201-kiorly-oidc.integration.test.ts`.
 
 ## Follow-ups
 

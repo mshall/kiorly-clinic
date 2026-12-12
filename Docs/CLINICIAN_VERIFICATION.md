@@ -58,7 +58,7 @@ Production requires `CLINICIAN_PII_ENCRYPTION_KEY` (32-byte base64 or hex) for n
 ## Tests
 
 - `field-crypto.node.test.ts`
-- `kiorex-marketplace-gate.node.test.ts`
+- `kiorly-marketplace-gate.node.test.ts`
 - `on03-verification.integration.test.ts`
 - `verification-review-metrics.node.test.ts`
 - `pa03-verification-review.integration.test.ts`

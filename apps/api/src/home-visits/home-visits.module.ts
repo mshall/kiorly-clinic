@@ -3,7 +3,7 @@ import { Module } from "@nestjs/common";
 import { AppointmentsModule } from "../appointments/appointments.module";
 import { AuditModule } from "../audit/audit.module";
 import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
-import { KiorexModule } from "../kiorex/kiorex.module";
+import { KiorexModule } from "../kiorly/kiorly.module";
 import { MessagingModule } from "../messaging/messaging.module";
 import { ScopeOfPracticeModule } from "../scope-of-practice/scope-of-practice.module";
 import { isMock } from "../common/provider-mode";

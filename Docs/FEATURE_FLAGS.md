@@ -164,7 +164,7 @@ The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`,
 - **Resolution (7 rules)**, `feature-flag-resolution.ts`: global → market → org → plan → gate evidence → dependencies → effective.
   Any OFF wins; unset = inherit, root = ON; launch-locked flags are OFF until `gateSatisfied` arrives in the snapshot
   ("ON · awaiting gate" in the UI); external parents (`kiorex.marketplace`, `pharmacy.module`, …) are inherited ON unless the snapshot carries them.
-- **Snapshot client** (`kiorex-flag-snapshot.service.ts`): polls `GET {KIORLY_CONTROL_PLANE_URL}/api/v1/control/v1/flags/snapshot?product=kiorly-clinic`
+- **Snapshot client** (`kiorly-flag-snapshot.service.ts`): polls `GET {KIORLY_CONTROL_PLANE_URL}/api/v1/control/v1/flags/snapshot?product=kiorly-clinic`
   every 30 s with `If-None-Match` (304 = unchanged), request signed with the marketplace HMAC scheme
   (`X-Kiorex-Product-Key`, `X-Kiorly-Timestamp/Nonce/Signature`; secret never sent), snapshot `signature` verified
   (base64url HMAC over sorted-key JSON). The last-known snapshot is persisted in `KiorexFlagSnapshot` and reloaded at boot

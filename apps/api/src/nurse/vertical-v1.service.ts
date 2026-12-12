@@ -10,9 +10,9 @@ import { activePacksFor, FeatureFlagsService } from "../feature-flags/feature-fl
 import { FeatureDisabledException } from "../feature-flags/feature-disabled.exception";
 import { PASSPORT_REF_SYSTEM } from "../patient-onboarding/onboarding-config.contract";
 import { PrismaService } from "../prisma/prisma.service";
-import { signEvidenceRequest } from "../kiorex/attribution-evidence.service";
-import { statementSigningSecret } from "../kiorex/commission-statement-signing.contract";
-import { marketplaceApiBase } from "../marketplace/kiorex-connect.service";
+import { signEvidenceRequest } from "../kiorly/attribution-evidence.service";
+import { statementSigningSecret } from "../kiorly/commission-statement-signing.contract";
+import { marketplaceApiBase } from "../marketplace/kiorly-connect.service";
 import { SLOT_CHANNEL } from "../scheduling/slot-channel.contract";
 import { SlotService } from "../scheduling/slot.service";
 import { MarketplaceBookingService } from "../marketplace/marketplace-booking.service";

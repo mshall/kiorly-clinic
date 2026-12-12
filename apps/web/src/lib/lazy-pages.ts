@@ -11,15 +11,15 @@ export const MarketplaceListingProfilePage = lazyNamed(
   () => import("@/features/clinics/marketplace-listing-profile-page"),
   "MarketplaceListingProfilePage",
 );
-export const KiorexPage = lazyNamed(() => import("@/features/kiorex/kiorex-page"), "MarketplacePage");
+export const KiorexPage = lazyNamed(() => import("@/features/kiorly/kiorly-page"), "MarketplacePage");
 export const GrowthPage = lazyNamed(() => import("@/features/growth/growth-page"), "GrowthPage");
 export const PlatformSubscriptionsTab = lazyNamed(() => import("@/features/plan-billing/PlatformSubscriptionsTab"), "PlatformSubscriptionsTab");
-export const KiorexCommissionsPage = lazyNamed(() => import("@/features/admin/kiorex-commissions-page"), "MarketplaceCommissionsPage");
+export const KiorexCommissionsPage = lazyNamed(() => import("@/features/admin/kiorly-commissions-page"), "MarketplaceCommissionsPage");
 export const CreditWalletPage = lazyNamed(() => import("@/features/credits/CreditWalletPage"), "CreditWalletPage");
 export const PayPage = lazyNamed(() => import("@/features/pay/PayPage"), "PayPage");
 export const UpgradePlanPage = lazyNamed(() => import("@/features/plan-billing/UpgradePlanPage"), "UpgradePlanPage");
 export const PromotionsPage = lazyNamed(() => import("@/features/promotions/PromotionsPage"), "PromotionsPage");
-export const KiorexConnectPage = lazyNamed(() => import("@/features/kiorex/kiorex-connect-page"), "MarketplaceConnectPage");
+export const KiorexConnectPage = lazyNamed(() => import("@/features/kiorly/kiorly-connect-page"), "MarketplaceConnectPage");
 export const DashboardPage = lazyNamed(() => import("@/features/dashboard/dashboard-page"), "DashboardPage");
 export const PatientsPage = lazyNamed(() => import("@/features/patients/patients-page"), "PatientsPage");
 export const DuplicatePatientsPage = lazyNamed(
@@ -159,7 +159,7 @@ export const ClinicianVerificationPage = lazyNamed(
   "ClinicianVerificationPage",
 );
 export const PlatformKiorexRatesTab = lazyNamed(
-  () => import("@/features/platform/platform-kiorex-rates-tab"),
+  () => import("@/features/platform/platform-kiorly-rates-tab"),
   "PlatformMarketplaceRatesTab",
 );
 export const TodayRoutePage = lazyNamed(() => import("@/features/home-visits/today-route-page"), "TodayRoutePage");

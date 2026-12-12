@@ -7,13 +7,13 @@ import {
   PrismaClient,
   WaitlistOpenSlotStatus,
 } from "@prisma/client";
-import { ensureKiorexDevIntegration, KX_DEV_CLIENT_KEY, KX_DEV_TENANT_NAME } from "../../prisma/kiorex-dev.seed";
+import { ensureKiorexDevIntegration, KX_DEV_CLIENT_KEY, KX_DEV_TENANT_NAME } from "../../prisma/kiorly-dev.seed";
 import { AuditService } from "../audit/audit.service";
 import { ConsentPolicyService } from "../compliance/consent-policy.service";
 import { FeatureDisabledException } from "../feature-flags/feature-disabled.exception";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
-import { diffSnapshots, type FlagSnapshot } from "../feature-flags/kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "../feature-flags/kiorex-flag-snapshot.service";
+import { diffSnapshots, type FlagSnapshot } from "../feature-flags/kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "../feature-flags/kiorly-flag-snapshot.service";
 import { AppointmentOutboxService } from "../messaging/appointment-outbox.service";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { WaitlistAutofillService } from "../messaging/waitlist-autofill.service";

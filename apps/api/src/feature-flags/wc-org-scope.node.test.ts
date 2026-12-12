@@ -12,8 +12,8 @@ import { describe, it } from "node:test";
 import { evaluateFlag, FLAG_CATALOGUE } from "@kiorly/contracts";
 import { CLINIC_FLAG_DEFINITIONS } from "./feature-flag-keys";
 import { FeatureFlagsService } from "./feature-flags.service";
-import type { FlagSnapshot } from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
+import type { FlagSnapshot } from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 delete process.env.KIORLY_CONTROL_PLANE_URL;
 delete process.env.KIORLY_FLAGS_URL;

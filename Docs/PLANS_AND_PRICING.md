@@ -80,7 +80,7 @@ See **[PLANS_AND_ENTITLEMENTS.md](./PLANS_AND_ENTITLEMENTS.md)** for the module 
 
 ## CR-04 Kiorly fees
 
-- See **[KIOREX_FEES.md](./KIOREX_FEES.md)** — commission rates, benchmark guardrail, `GET /public/kiorex-fees`, platform admin UI.
+- See **[KIORLY_FEES.md](./KIORLY_FEES.md)** — commission rates, benchmark guardrail, `GET /public/kiorex-fees`, platform admin UI.
 
 ## CR-05 credit wallet
 

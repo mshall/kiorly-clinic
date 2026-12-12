@@ -7,7 +7,7 @@ const DOCS = join(__dirname, "../../../../Docs");
 
 describe("GT-06 docs cleanup & capability map", () => {
   it("ships hub docs PLANS_AND_ENTITLEMENTS, BILLING_AND_CREDITS, KIOREX_CONNECTOR", () => {
-    for (const name of ["PLANS_AND_ENTITLEMENTS.md", "BILLING_AND_CREDITS.md", "KIOREX_CONNECTOR.md"]) {
+    for (const name of ["PLANS_AND_ENTITLEMENTS.md", "BILLING_AND_CREDITS.md", "KIORLY_CONNECTOR.md"]) {
       const path = join(DOCS, name);
       assert.ok(existsSync(path), path);
       const body = readFileSync(path, "utf8");

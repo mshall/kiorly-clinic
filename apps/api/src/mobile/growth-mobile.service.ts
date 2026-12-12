@@ -8,7 +8,7 @@ import { GrowthInsightsService } from "../growth/provider-links/growth-insights.
 import { marketplaceCanonicalUrl, shortUrl, trackedPageUrl } from "../growth/provider-links/link-urls";
 import { qrSvg } from "../growth/provider-links/qr-svg";
 import { ProviderLinksService, type CreateLinkBody, type UpdateLinkBody } from "../growth/provider-links/provider-links.service";
-import { CommissionDecisionsService } from "../kiorex/commission-decisions.service";
+import { CommissionDecisionsService } from "../kiorly/commission-decisions.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { modulesFor } from "./mobile-roles";
 

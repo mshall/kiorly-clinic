@@ -1,7 +1,7 @@
 import { ConflictException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
-import { signEvidenceRequest } from "../kiorex/attribution-evidence.service";
-import { statementSigningSecret } from "../kiorex/commission-statement-signing.contract";
-import { marketplaceApiBase } from "../marketplace/kiorex-connect.service";
+import { signEvidenceRequest } from "../kiorly/attribution-evidence.service";
+import { statementSigningSecret } from "../kiorly/commission-statement-signing.contract";
+import { marketplaceApiBase } from "../marketplace/kiorly-connect.service";
 
 /**
  * Medical travel agencies ask this organisation for a consultation or a nursing visit through Kiorly; the patient agrees there before the

@@ -11,7 +11,7 @@ import { ClaimsService } from "./claims.service";
 import { SplitPaymentService } from "./split-payment.service";
 import { SplitPaymentsController } from "./split-payments.controller";
 import { DepositSettlementService } from "./deposit-settlement.service";
-import { MarketplaceDepositsService } from "./kiorex-deposits.service";
+import { MarketplaceDepositsService } from "./kiorly-deposits.service";
 import { NoShowGuaranteeScheduler } from "./no-show-guarantee.scheduler";
 import { NoShowGuaranteeService } from "./no-show-guarantee.service";
 import { PatientMoneyController } from "./patient-money.controller";

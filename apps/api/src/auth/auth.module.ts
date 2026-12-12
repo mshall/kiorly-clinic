@@ -16,10 +16,10 @@ import { AuthOtpChallengeService } from "./auth-otp-challenge.service";
 import { AuthSessionService } from "./auth-session.service";
 import { AuthPasswordResetService } from "./auth-password-reset.service";
 import { AuthOtpLoginService } from "./auth-otp-login.service";
-import { KiorexOidcController } from "./kiorex-oidc.controller";
-import { MarketplaceOidcService } from "./kiorex-oidc.service";
+import { KiorexOidcController } from "./kiorly-oidc.controller";
+import { MarketplaceOidcService } from "./kiorly-oidc.service";
 import { PrismaHandoffStore } from "./handoff.store";
-import { MarketplaceBearerService } from "./kiorex-bearer.service";
+import { MarketplaceBearerService } from "./kiorly-bearer.service";
 
 @Global()
 @Module({

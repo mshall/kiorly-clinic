@@ -17,7 +17,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
 import { NavTabAccessService } from "../user-nav-tabs/nav-tab-access.service";
 import { REPORTS_VIEW_ROLES } from "../user-nav-tabs/nav-tab-module-roles";
-import { MarketplaceImpactService } from "./kiorex-impact.service";
+import { MarketplaceImpactService } from "./kiorly-impact.service";
 import { ReportsExportService } from "./reports-export.service";
 import { ReportsService } from "./reports.service";
 import { ReportsPutScheduleBodyDto } from "./reports.controller.dto";

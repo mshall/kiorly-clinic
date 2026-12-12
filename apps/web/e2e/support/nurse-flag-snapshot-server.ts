@@ -7,7 +7,7 @@
  */
 import { createServer } from "node:http";
 import * as keysModule from "../../../api/src/feature-flags/feature-flag-keys";
-import * as snapshotModule from "../../../api/src/feature-flags/kiorex-flag-snapshot";
+import * as snapshotModule from "../../../api/src/feature-flags/kiorly-flag-snapshot";
 
 // The API is CommonJS: depending on the loader the named exports live on the namespace or on `default`.
 const pick = <T>(m: unknown, name: string): T => ((m as Record<string, unknown>)[name] ?? ((m as { default?: Record<string, unknown> }).default ?? {})[name]) as T;

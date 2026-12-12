@@ -3,7 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { AppointmentStatus, PaymentMethod, Prisma, PrismaClient, RevenueStatus, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { DepositSettlementService } from "../billing/deposit-settlement.service";
-import { MarketplaceDepositsService } from "../billing/kiorex-deposits.service";
+import { MarketplaceDepositsService } from "../billing/kiorly-deposits.service";
 import { PatientMoneyService } from "../billing/patient-money.service";
 import { AppointmentOutboxService } from "../messaging/appointment-outbox.service";
 import { OutboxEventService } from "../messaging/outbox-event.service";

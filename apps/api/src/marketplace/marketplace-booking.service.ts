@@ -40,14 +40,14 @@ import { NewPatientService } from "../patients/new-patient.service";
 import { assertBookingSlugMatchesClinic, CLINIC_LINK_CHANNEL } from "./clinic-booking-page.service";
 
 export const MARKETPLACE_WHATSAPP_CHANNEL = "KIOREX_WHATSAPP" as const;
-import { CANCELLATION_REASON_MAX } from "../appointments/kiorex-clinic-cancel";
+import { CANCELLATION_REASON_MAX } from "../appointments/kiorly-clinic-cancel";
 import {
   CANCELLED_BY,
   evaluatePatientCancel,
   evaluatePatientReschedule,
   hoursUntil,
   resolveMarketplaceCancellationPolicy,
-} from "./kiorex-booking-policy";
+} from "./kiorly-booking-policy";
 import { PushService } from "../push/push.service";
 import { encryptVisitAddress } from "../home-visits/address-crypto";
 import { HomeVisitRuleException, OutOfCoverageException } from "../home-visits/home-visit.errors";

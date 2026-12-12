@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RateSection, SettlementStatement, type RateView } from "@/features/admin/kiorex-commission-parts";
+import { RateSection, SettlementStatement, type RateView } from "@/features/admin/kiorly-commission-parts";
 import { useClinicsQuery } from "@/lib/api-hooks";
 import { apiGet } from "@/lib/http";
 

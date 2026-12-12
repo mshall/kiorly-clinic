@@ -117,8 +117,8 @@ Monthly statement per doctor, computed from **collected** revenue only — `POST
 - `apps/api/src/billing/mn01-patient-money.integration.test.ts` — one reversal + one cash movement per refund, approval flow, packages, expiry, deposits, cash close.
 - `apps/api/src/billing/mn01-patient-money.node.test.ts` — threshold, remaining, session split, roles.
 - `apps/web/e2e/mn01-patient-money.spec.ts` — sell package, use a session, refund a payment from the patient tab.
-- `apps/api/src/billing/kx07-kiorex-deposits.integration.test.ts` — deposit-paid idempotency, check-in conversion through `postRevenue`, refund reverses revenue without a drawer movement, cancellation release/forfeit, payouts reconciliation.
-- `apps/api/src/billing/kx07-kiorex-deposits.node.test.ts` — settlement outcomes, payout maths.
+- `apps/api/src/billing/kx07-kiorly-deposits.integration.test.ts` — deposit-paid idempotency, check-in conversion through `postRevenue`, refund reverses revenue without a drawer movement, cancellation release/forfeit, payouts reconciliation.
+- `apps/api/src/billing/kx07-kiorly-deposits.node.test.ts` — settlement outcomes, payout maths.
 - `apps/web/e2e/kx07-deposits.spec.ts` — deposit badge on the appointment, payouts card on the Kiorly tab.
 - `apps/api/src/billing/mn03-cashier-shift.integration.test.ts` — float + blind count, note required on variance, review flag above the threshold and owner review, INTERNAL outbox event per close, A4 / thermal Z-report.
 - `apps/api/src/messaging/mn03-owner-shift-summary.integration.test.ts` — consumer sends each owner with a phone one `owner_shift_summary` per closed shift, once; nothing when WhatsApp is off.

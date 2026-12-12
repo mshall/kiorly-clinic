@@ -115,7 +115,7 @@ import {
 } from "@/lib/lazy-pages";
 
 // Rarely used and public pages load on demand, so the sign-in screen and the app shell download less up front (UX pass, 3 Dec 2026).
-const MarketplaceCallbackPage = lazy(() => import("@/features/auth/kiorex-passport").then((m) => ({ default: m.KiorexCallbackPage })));
+const MarketplaceCallbackPage = lazy(() => import("@/features/auth/kiorly-passport").then((m) => ({ default: m.KiorexCallbackPage })));
 const SignupPage = lazy(() => import("@/features/signup/signup-page").then((m) => ({ default: m.SignupPage })));
 const MarketingHomePage = lazy(() => import("@/features/marketing/marketing-home-page").then((m) => ({ default: m.MarketingHomePage })));
 const LegalDocumentPage = lazy(() => import("@/features/legal/legal-document-page").then((m) => ({ default: m.LegalDocumentPage })));
@@ -133,7 +133,7 @@ const TelehealthCallPage = lazy(() => import("@/features/telehealth/telehealth-c
 const AppointmentReschedulePage = lazy(() => import("@/features/appointments/appointment-reschedule-page").then((m) => ({ default: m.AppointmentReschedulePage })));
 const DepositPayPage = lazy(() => import("@/features/appointments/deposit-pay-page").then((m) => ({ default: m.DepositPayPage })));
 const PayLinkPublicPage = lazy(() => import("@/features/pay/PayLinkPublicPage").then((m) => ({ default: m.PayLinkPublicPage })));
-const PublicBookingPage = lazy(() => import("@/features/kiorex/public-booking-page").then((m) => ({ default: m.PublicBookingPage })));
+const PublicBookingPage = lazy(() => import("@/features/kiorly/public-booking-page").then((m) => ({ default: m.PublicBookingPage })));
 const PublicRegistrationPage = lazy(() => import("@/features/patients/public-registration-page").then((m) => ({ default: m.PublicRegistrationPage })));
 const KioskPage = lazy(() => import("@/features/kiosk/kiosk-page").then((m) => ({ default: m.KioskPage })));
 const PublicShortLinkPage = lazy(() => import("@/features/growth/public-short-link").then((m) => ({ default: m.PublicShortLinkPage })));

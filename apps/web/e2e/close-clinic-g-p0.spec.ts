@@ -11,7 +11,7 @@ import { prisma } from "./nurse-fixtures";
  *  G-P0-02 consent revocation through the staff API publishes PatientConsentRevoked and cancels a queued share for that scope at once.
  * Run: PLAYWRIGHT_NO_SERVER=1 PLAYWRIGHT_BASE_URL=http://localhost:<web> LAB_E2E_API_ORIGIN=http://localhost:<api> DATABASE_URL=<e2e_ db> npx playwright test close-clinic-g-p0
  */
-const KX_KEY = "kx_dev_client"; // local-dev seed client (prisma/kiorex-dev.seed.ts), synthetic
+const KX_KEY = "kx_dev_client"; // local-dev seed client (prisma/kiorly-dev.seed.ts), synthetic
 const KX_SECRET = "kx_dev_secret_change_me";
 const ORIGIN = process.env.LAB_E2E_API_ORIGIN ?? "http://localhost:3051";
 const LAB_REF = `lab_ord_gp001_${Date.now()}`;

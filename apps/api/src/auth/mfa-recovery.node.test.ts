@@ -25,5 +25,5 @@ test("recovery codes are checked on the worker pool and a used code is consumed 
 
 test("no synchronous bcrypt call is left in the MFA and Kiorly sign-in services", async () => {
   const { readFileSync } = await import("node:fs"); const { join } = await import("node:path");
-  for (const f of ["mfa.service.ts", "kiorex-oidc.service.ts"]) assert.doesNotMatch(readFileSync(join(__dirname, f), "utf8"), /compareSync|hashSync/, f);
+  for (const f of ["mfa.service.ts", "kiorly-oidc.service.ts"]) assert.doesNotMatch(readFileSync(join(__dirname, f), "utf8"), /compareSync|hashSync/, f);
 });

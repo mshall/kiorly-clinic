@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AppointmentStatus, BookingSource, CommissionChargeStatus } from "@prisma/client";
-import { summarizeMarketplaceOverview } from "./kiorex-overview";
+import { summarizeMarketplaceOverview } from "./kiorly-overview";
 
 const start = new Date("2026-07-01T00:00:00.000Z");
 const end = new Date("2026-08-01T00:00:00.000Z");

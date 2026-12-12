@@ -58,7 +58,7 @@ Add this step after "E2E golden flow (Playwright)" (the API and web are already 
           for i in $(seq 1 90); do curl -fs localhost:3010/api/v1/health/ready >/dev/null && curl -fs 127.0.0.1:5174/ >/dev/null && break; sleep 1; done
           cd apps/web
           SIGNIN_BASE_URL=http://localhost:5174 npx playwright test -c playwright.signin.config.ts
-          KIORLY_TAB_BASE_URL=http://localhost:5174 npx playwright test -c playwright.kiorex-tab.config.ts
+          KIORLY_TAB_BASE_URL=http://localhost:5174 npx playwright test -c playwright.kiorly-tab.config.ts
         env:
           SEED_PILOT_TENANTS: "true"
           SWAGGER_ENABLED: "false"

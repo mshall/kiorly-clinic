@@ -40,7 +40,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   admin: "organization",
   markets: "organization",
   plans: "organization",
-  kiorex: "organization",
+  kiorly: "organization",
   marketplace: "organization",
   "clinician-verification": "organization",
   credits: "organization",

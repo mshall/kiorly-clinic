@@ -27,7 +27,7 @@ import { NewPatientService } from "../patients/new-patient.service";
 import { MarketplacePatientIntakeService } from "./marketplace-patient-intake.service";
 import { MarketplaceAccessService } from "./marketplace-access.service";
 import { MarketplaceListingService } from "./marketplace-listing.service";
-import { MarketplaceSettingsService } from "./kiorex-settings.service";
+import { MarketplaceSettingsService } from "./kiorly-settings.service";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 

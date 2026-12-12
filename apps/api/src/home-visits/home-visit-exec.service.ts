@@ -5,7 +5,7 @@ import { AppointmentsService } from "../appointments/appointments.service";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { FIELD_VISIT_PORT, type FieldVisitPort } from "../field-visit/field-visit.port";
-import { CommissionChargeService } from "../kiorex/commission-charge.service";
+import { CommissionChargeService } from "../kiorly/commission-charge.service";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { OUTBOX_EVENT_V23 } from "../messaging/outbox-event-types";
 import { PrismaService } from "../prisma/prisma.service";

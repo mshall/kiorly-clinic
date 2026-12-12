@@ -87,7 +87,7 @@
     "EndColumn": 46,
     "Match": "secret: \"REDACTED\"",
     "Secret": "REDACTED",
-    "File": "apps/api/src/kiorex/commission-statement-signing.node.test.ts",
+    "File": "apps/api/src/kiorly/commission-statement-signing.node.test.ts",
     "SymlinkFile": "",
     "Commit": "3d88c721fd63eae85d4a995ef681166175df1b4b",
     "Entropy": 4.2298713,
@@ -97,7 +97,7 @@
     "Message": "feat(com3): sign the partner statement query (X-Kiorly-Query-Signature) and optional per-tenant KIORLY_STATEMENT_ORG_SECRET; register clinic.sponsored_promotions (contracts 1.13.0, default OFF)\n\nNeutral by default: the query signature is accepted while the platform mode is optional, the shared secret stays the fallback, and the new flag is registered with pending enforcement so no live behaviour changes.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
     "Tags": [],
     "RuleID": "generic-api-key",
-    "Fingerprint": "3d88c721fd63eae85d4a995ef681166175df1b4b:apps/api/src/kiorex/commission-statement-signing.node.test.ts:generic-api-key:8"
+    "Fingerprint": "3d88c721fd63eae85d4a995ef681166175df1b4b:apps/api/src/kiorly/commission-statement-signing.node.test.ts:generic-api-key:8"
   },
   {
     "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",

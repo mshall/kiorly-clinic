@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AppointmentStatus } from "@prisma/client";
-import { POLICY_ERROR, evaluatePatientCancel, evaluatePatientReschedule } from "./kiorex-booking-policy";
+import { POLICY_ERROR, evaluatePatientCancel, evaluatePatientReschedule } from "./kiorly-booking-policy";
 
 /**
  * EDGE-41: the exact edges of the cancellation / reschedule / deposit-refund windows, with an injected clock (no wall time).

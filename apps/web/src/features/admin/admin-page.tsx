@@ -57,8 +57,8 @@ import { OrgErxValidityCard } from "./org-erx-validity-card";
 import { AdminOrgBillingPanel } from "./admin-org-billing-panel";
 import { AdminKiorlyInvoicesPanel } from "./admin-kiorly-invoices-panel";
 import { AdminKiorlyStatementsPanel } from "./admin-kiorly-statements-panel";
-import { AdminMarketplaceChargesPanel } from "./admin-kiorex-charges-panel";
-import { AdminMarketplaceCommissionsPanel } from "./admin-kiorex-commissions-panel";
+import { AdminMarketplaceChargesPanel } from "./admin-kiorly-charges-panel";
+import { AdminMarketplaceCommissionsPanel } from "./admin-kiorly-commissions-panel";
 import { LiteAdminSettings } from "./lite-admin-settings";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
 

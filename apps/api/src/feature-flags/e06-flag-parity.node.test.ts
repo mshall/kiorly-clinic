@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { flagGate } from "@kiorly/engines";
 import { FeatureFlagsService } from "./feature-flags.service";
-import type { FlagSnapshot, SnapshotFlag } from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
+import type { FlagSnapshot, SnapshotFlag } from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 delete process.env.KIORLY_CONTROL_PLANE_URL;
 delete process.env.KIORLY_FLAGS_URL;

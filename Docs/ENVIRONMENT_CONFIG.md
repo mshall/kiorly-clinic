@@ -69,7 +69,7 @@ KX_CLIENT_OVERRIDES_JSON={
 }
 ```
 
-Hosts are the registry values (`kiorly.clinics`, `kiorly.nurse`); with the live same-origin distribution the API path is `/api/v1/...` on the clinic host (behind the planned gateway it is `/clinics/api/v1/...`, registry `oidc_clients[kiorly-clinic].backchannel_path`). `passportClientOverride(env)` in `apps/api/src/auth/kiorex-oidc.port.ts` builds exactly this object from the Clinic's own env (secret as a placeholder), so the two sides cannot drift. Enabling Passport for an organisation is then an admin action (Administration, default sign-in method); no existing organisation changes by itself.
+Hosts are the registry values (`kiorly.clinics`, `kiorly.nurse`); with the live same-origin distribution the API path is `/api/v1/...` on the clinic host (behind the planned gateway it is `/clinics/api/v1/...`, registry `oidc_clients[kiorly-clinic].backchannel_path`). `passportClientOverride(env)` in `apps/api/src/auth/kiorly-oidc.port.ts` builds exactly this object from the Clinic's own env (secret as a placeholder), so the two sides cannot drift. Enabling Passport for an organisation is then an admin action (Administration, default sign-in method); no existing organisation changes by itself.
 
 ## 4. Deployed wiring from the CDK stack (kx-test, 27 Nov 2026)
 

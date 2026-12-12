@@ -9,7 +9,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { resolveMarketForTenant } from "../markets/market-resolver";
 import { isKiorlyDunningPaused } from "../billing-platform/kiorly-dunning";
 import { dunningTimelineFromFeatureDefaults } from "./dunning-config";
-import { applyRateToDunning, loadRateParams } from "../kiorex/commission-rate-params";
+import { applyRateToDunning, loadRateParams } from "../kiorly/commission-rate-params";
 import { daysAfterDue, dueReminderOffsets, resolveDunningPhase, subscriptionStatusForDaysOverdue } from "./dunning-timeline";
 import {
   marketplaceMarketplacePaused,

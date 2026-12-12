@@ -14,8 +14,8 @@ import {
   type FlagScopeName,
 } from "./feature-flag-keys";
 import { resolveFlag, type FlagBlockedBy, type FlagResolution, type FlagValue } from "./feature-flag-resolution";
-import type { SnapshotFlag } from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
+import type { SnapshotFlag } from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 export type FeatureFlagLayerView = {
   key: string;

@@ -104,7 +104,7 @@ Status icons: :white_check_mark: shipped, :test_tube: shipped on mock providers,
 | Professions and scope | Capability matrix per market pack, `@RequiresScope` | :white_check_mark: CMO sign-off :hourglass_flowing_sand: | [PROFESSIONS_AND_SCOPE](PROFESSIONS_AND_SCOPE.md) |
 | Home visits | Coverage, travel buffers, safety timer, SOS, address privacy | :lock: new bookings behind GHV1 and GHV2 | [HOME_VISITS](HOME_VISITS.md), [FIELD_VISIT](FIELD_VISIT.md) |
 | Kiorly Nurse edition | Care plans, visit records, MAR, shifts, agency dispatch, lab samples | :white_check_mark: structured MAR and care plans :lock: (GKN1) | [NURSE_EDITION](NURSE_EDITION.md) |
-| Kiorly connector | Listings, slots, holds, deposits, reviews, commission, record share, waitlist | :white_check_mark: :test_tube: | [KIOREX_CONNECTOR](KIOREX_CONNECTOR.md) |
+| Kiorly connector | Listings, slots, holds, deposits, reviews, commission, record share, waitlist | :white_check_mark: :test_tube: | [KIOREX_CONNECTOR](KIORLY_CONNECTOR.md) |
 | Self-serve signup and onboarding | Phone OTP signup, trial engine, onboarding wizard, field reps | :white_check_mark: | [PUBLIC_SIGNUP](PUBLIC_SIGNUP.md), [ONBOARDING](ONBOARDING.md), [TRIAL_ENGINE](TRIAL_ENGINE.md) |
 | Compliance and security | Consent, legal pack, audit, residency, backup drills, MFA policy | :white_check_mark: PDPC and counsel gates :hourglass_flowing_sand: | [COMPLIANCE_CONTROLS](COMPLIANCE_CONTROLS.md), [SC02_PDPC_EGYPT](SC02_PDPC_EGYPT.md) |
 | Customer support | Tickets, log tracking with resolution hints | :white_check_mark: | [SUPPORT_OPS](SUPPORT_OPS.md) |
@@ -289,7 +289,7 @@ Verification per profession (syndicate card, ministry licence, extra documents f
 
 ## Kiorly integration
 
-Kiorly Clinic is the **only system of record for appointments**. Kiorly books against it with holds and idempotency keys. Detail pages: [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) (hub), [KIOREX_MARKETPLACE](KIOREX_MARKETPLACE.md), [BOOKING_ATTRIBUTION](BOOKING_ATTRIBUTION.md), [KIOREX_FEES](KIOREX_FEES.md), [KIOREX_COMMISSION_CHARGES](KIOREX_COMMISSION_CHARGES.md), [REPORTS_KIOREX_IMPACT](REPORTS_KIOREX_IMPACT.md), [KX11_RECORD_SHARE](KX11_RECORD_SHARE.md), [QA_KIOREX_CONTRACT](QA_KIOREX_CONTRACT.md).
+Kiorly Clinic is the **only system of record for appointments**. Kiorly books against it with holds and idempotency keys. Detail pages: [Docs/KIORLY_CONNECTOR.md](KIORLY_CONNECTOR.md) (hub), [KIOREX_MARKETPLACE](KIORLY_MARKETPLACE.md), [BOOKING_ATTRIBUTION](BOOKING_ATTRIBUTION.md), [KIOREX_FEES](KIORLY_FEES.md), [KIOREX_COMMISSION_CHARGES](KIORLY_COMMISSION_CHARGES.md), [REPORTS_KIOREX_IMPACT](REPORTS_KIORLY_IMPACT.md), [KX11_RECORD_SHARE](KX11_RECORD_SHARE.md), [QA_KIOREX_CONTRACT](QA_KIORLY_CONTRACT.md).
 
 | Capability | Status |
 |---|---|
@@ -302,7 +302,7 @@ Kiorly Clinic is the **only system of record for appointments**. Kiorly books ag
 | Flag control plane (snapshot client, `flag.changed`, `FEATURE_DISABLED`) | :white_check_mark: |
 | Contract tests against `@kiorly/contracts` | :white_check_mark: (Kiorly CI wiring NH-019) |
 
-Local dev seed (`db:seed`) creates a marketplace client, a Kiorly dev tenant with two clinics and three live doctors; the dev secrets are in [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) and `apps/api/.env.example` (dev only).
+Local dev seed (`db:seed`) creates a marketplace client, a Kiorly dev tenant with two clinics and three live doctors; the dev secrets are in [Docs/KIORLY_CONNECTOR.md](KIORLY_CONNECTOR.md) and `apps/api/.env.example` (dev only).
 
 ## Plans and entitlements
 
@@ -496,7 +496,7 @@ Minimal local set; the full commented list is in [`apps/api/.env.example`](../ap
 | [Docs/TEST_DATA.md](TEST_DATA.md) · [Docs/Test_Data_Users.md](Test_Data_Users.md) | Synthetic QA data, logins, reset |
 | [Docs/MOBILE.md](MOBILE.md) | Backend contract for the Kiorly mobile app (design in progress) |
 | [Docs/NURSE_EDITION.md](NURSE_EDITION.md) · [Docs/HOME_VISITS.md](HOME_VISITS.md) · [Docs/PROFESSIONS_AND_SCOPE.md](PROFESSIONS_AND_SCOPE.md) | Rev 2.3 features |
-| [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) | Everything about the Kiorly link |
+| [Docs/KIORLY_CONNECTOR.md](KIORLY_CONNECTOR.md) | Everything about the Kiorly link |
 | [Docs/UPGRADE_NOTES.md](UPGRADE_NOTES.md) | Toolchain and dependency upgrade log, overrides, pins |
 | [Docs/FEATURE_FLAGS.md](FEATURE_FLAGS.md) | Layered flags, safety list |
 | [Docs/PLANS_AND_ENTITLEMENTS.md](PLANS_AND_ENTITLEMENTS.md) | Entitlement matrix |

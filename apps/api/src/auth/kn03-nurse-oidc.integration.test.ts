@@ -3,8 +3,8 @@ import { after, before, describe, it } from "node:test";
 import { PrismaClient } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
-import { MarketplaceOidcService } from "./kiorex-oidc.service";
-import { readMarketplaceOidcConfig, type MarketplaceOidcPort } from "./kiorex-oidc.port";
+import { MarketplaceOidcService } from "./kiorly-oidc.service";
+import { readMarketplaceOidcConfig, type MarketplaceOidcPort } from "./kiorly-oidc.port";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 
 const prisma = createPrismaClient();

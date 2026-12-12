@@ -4,7 +4,7 @@ Builds on `Docs/PATIENT_IDENTITY_CLINIC.md` (engine `@kiorly/patient-identity` 0
 
 ## 1. Provider-side Kiorly Health Passport scan
 
-`KiorexPassportClient` (`kiorex-passport.client.ts`), `KIORLY_PASSPORT_MODE=mock|real`, default **mock**.
+`KiorexPassportClient` (`kiorly-passport.client.ts`), `KIORLY_PASSPORT_MODE=mock|real`, default **mock**.
 - **mock**: tokens `kxhp1.mock.<scenario>.<seed>[.<nonce>]`. Scenarios: `valid` (pending approval, approved on the second poll, data released once), `granted` (a grant exists: released at once), `partial` (only name and date of birth), `denied`, and refusals `expired`, `replayed`, `revoked`, `wrongscope`, `wrongpurpose`, `invalid`, `subject`, `grantrequired`, `ratelimited`. A token used twice is a replay. The per-provider reference differs per organisation, like the platform's.
 - **real**: `POST /api/v1/partner/passport/redeem` and `GET /api/v1/partner/passport/approvals/:id` on `KIORLY_API_BASE_URL`, signed like the other Kiorly partner calls (`signEvidenceRequest`: client key, timestamp, nonce, HMAC over method, full path and body hash, `X-Kiorly-Org-Ref` = tenant). Secret: `KIORLY_STATEMENT_ORG_SECRET` if set, else `KIORLY_OUTBOX_WEBHOOK_SECRET`; client key `KIORLY_PASSPORT_CLIENT_KEY` (falls back to the evidence / marketplace key). The token is only in the request body; it is never logged, stored or put in an error. Not exercised against a live Kiorly (unit-tested with an injected fetch only).
 

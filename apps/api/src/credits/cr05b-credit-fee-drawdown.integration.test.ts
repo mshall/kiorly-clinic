@@ -6,8 +6,8 @@ import { KiorlyInvoicesService } from "../billing-platform/kiorly-invoices.servi
 import { KiorlyPaymentMethodsService } from "../billing-platform/kiorly-payment-methods.service";
 import { KiorlyPaymentService } from "../billing-platform/kiorly-payment.service";
 import { PaymentGatewayRegistry } from "../billing-platform/payment-gateways/payment-gateway.registry";
-import { CommissionChargeService } from "../kiorex/commission-charge.service";
-import { MarketplaceCommissionService } from "../kiorex/kiorex-commission.service";
+import { CommissionChargeService } from "../kiorly/commission-charge.service";
+import { MarketplaceCommissionService } from "../kiorly/kiorly-commission.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { CreditFeeDrawdownService } from "./credit-fee-drawdown.service";

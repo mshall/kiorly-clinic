@@ -8,7 +8,7 @@ import { prisma } from "./nurse-fixtures";
  * unverified doctor is blocked -> verified doctor issues from the encounter -> status, results, trend, withdrawal, critical acknowledgement
  * arrive as signed Kiorly events -> cancel revokes the verification page -> Arabic/RTL and dark mode. Synthetic data only.
  */
-const KX_KEY = "kx_dev_client"; // local-dev seed client (prisma/kiorex-dev.seed.ts), synthetic
+const KX_KEY = "kx_dev_client"; // local-dev seed client (prisma/kiorly-dev.seed.ts), synthetic
 const KX_SECRET = "kx_dev_secret_change_me";
 const LAB_ORDER_REF = `lab_ord_e2e_${Date.now()}`; // the lab's own order id (unique per run)
 

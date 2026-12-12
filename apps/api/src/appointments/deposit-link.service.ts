@@ -21,7 +21,7 @@ import {
   newDepositLinkToken,
   resolveDepositPolicy,
 } from "../billing/deposit-policy";
-import { MARKETPLACE_PAY_SOURCE } from "../billing/kiorex-deposits.service";
+import { MARKETPLACE_PAY_SOURCE } from "../billing/kiorly-deposits.service";
 import { canApproveRefunds, canHandlePatientMoney, DEPOSIT_STATUS, roundMoney } from "../billing/patient-money";
 import { PatientMoneyService } from "../billing/patient-money.service";
 import { resolveClinicCurrency } from "../common/clinic-currency";

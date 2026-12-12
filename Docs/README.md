@@ -52,7 +52,7 @@ See **[Documentation_Portal.md](./Documentation_Portal.md)** for module layout, 
 | [**CLINIC_PLATFORM_CAPABILITIES.md**](./CLINIC_PLATFORM_CAPABILITIES.md) | Operations pipeline, billing/compliance, messaging, reports, clinic AI — status matrix (GT-06) |
 | [**PLANS_AND_ENTITLEMENTS.md**](./PLANS_AND_ENTITLEMENTS.md) | PL-04 entitlement matrix hub |
 | [**BILLING_AND_CREDITS.md**](./BILLING_AND_CREDITS.md) | GT-06 hub — SaaS + clinic money docs |
-| [**KIOREX_CONNECTOR.md**](./KIOREX_CONNECTOR.md) | GT-06 hub — marketplace / commission docs |
+| [**KIORLY_CONNECTOR.md**](./KIORLY_CONNECTOR.md) | GT-06 hub — marketplace / commission docs |
 | [**HOME_VISITS.md**](./HOME_VISITS.md) | Home visits HV* (ADR-030): address privacy, safety timer/SOS, geostamp retention, flags vs never-flags |
 | [**NURSE_EDITION.md**](./NURSE_EDITION.md) | Kiorly Nurse edition KN* (ADR-031/032): edition, plans (PROPOSED), care plans, MAR, shifts, agency |
 | [**PRODUCT_EPIC_ROADMAP.md**](./PRODUCT_EPIC_ROADMAP.md) | Launch vs Phase 1b epic list |

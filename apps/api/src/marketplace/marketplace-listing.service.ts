@@ -10,14 +10,14 @@ import type { JwtUser } from "../auth/jwt-user";
 import { activeSchedulingPhysicianWhere } from "../common/active-scheduling-physician";
 import { hasAnyRoleInSet } from "../common/effective-roles";
 import { FeatureFlagsService, flagOn } from "../feature-flags/feature-flags-public";
-import { MarketplaceFlagSnapshotService } from "../feature-flags/kiorex-flag-snapshot.service";
+import { MarketplaceFlagSnapshotService } from "../feature-flags/kiorly-flag-snapshot.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { normalizeWeekJson } from "../scheduling/availability-week-schema";
 import {
   evaluateMarketplaceListingEligibility,
   type MarketplaceBlockerCode,
 } from "./marketplace-listing-eligibility";
-import { connectionGateFromSettings } from "./kiorex-connect.logic";
+import { connectionGateFromSettings } from "./kiorly-connect.logic";
 import { parseProviderProfileJson, providerProfileCompletenessPercent } from "./provider-profile-schema";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { effectiveVerificationStatus } from "../clinician-verification/profession-verification";

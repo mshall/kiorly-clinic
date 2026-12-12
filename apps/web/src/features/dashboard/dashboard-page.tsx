@@ -18,7 +18,7 @@ import { canViewDashboardFinancialKpis, canViewDashboardHrKpis } from "@/lib/das
 import { formatMultiCurrencyAmounts } from "@/lib/money-display";
 import { localeForLanguage } from "@/lib/locale-display";
 import { OnboardingChecklistCard } from "@/features/dashboard/onboarding-checklist-card";
-import { MarketplaceHomeCard } from "@/features/kiorex/kiorex-home-card";
+import { MarketplaceHomeCard } from "@/features/kiorly/kiorly-home-card";
 import { CommandCenterCard } from "@/features/command-center/command-center-card";
 
 type Tone = "good" | "warn" | "bad";

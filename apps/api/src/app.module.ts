@@ -67,7 +67,7 @@ import { SignupModule } from "./signup/signup.module";
 import { OnboardingModule } from "./onboarding/onboarding.module";
 import { SalesRepsModule } from "./sales-reps/sales-reps.module";
 import { LegalModule } from "./legal/legal.module";
-import { KiorexModule } from "./kiorex/kiorex.module";
+import { KiorexModule } from "./kiorly/kiorly.module";
 import { MarketplaceModule } from "./marketplace/marketplace.module";
 import { ClinicianVerificationModule } from "./clinician-verification/clinician-verification.module";
 import { CreditsModule } from "./credits/credits.module";

@@ -2,7 +2,7 @@ import { Injectable, Optional } from "@nestjs/common";
 import { PlanKey, SubscriptionStatus } from "@prisma/client";
 import { entitlementTruthy } from "../entitlements/entitlement-value";
 import { EntitlementsService } from "../entitlements/entitlements.service";
-import { MarketplaceFlagSnapshotService } from "../feature-flags/kiorex-flag-snapshot.service";
+import { MarketplaceFlagSnapshotService } from "../feature-flags/kiorly-flag-snapshot.service";
 import { PrismaService } from "../prisma/prisma.service";
 
 export const MOBILE_ENTITLEMENT_KEY = "mobile_staff_app" as const;

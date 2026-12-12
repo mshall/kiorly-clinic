@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { signKiorlyRequest } from "@kiorly/contracts";
 import { providerOnboarding as po, type providerOnboardingWorkflow as wf } from "@kiorly/engines";
-import { marketplaceApiBase } from "../../marketplace/kiorex-connect.service";
+import { marketplaceApiBase } from "../../marketplace/kiorly-connect.service";
 
 /**
  * Wave 3: the Clinic mirrors its onboarding record to Kiorly's saved provider application (OB-09) and reads back the server-side activation decision

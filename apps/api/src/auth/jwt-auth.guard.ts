@@ -1,6 +1,6 @@
 import { ExecutionContext, Injectable, Optional } from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
-import { MarketplaceBearerService } from "./kiorex-bearer.service";
+import { MarketplaceBearerService } from "./kiorly-bearer.service";
 
 /** Product JWT (HS256, `jwt` strategy) or, for the staff mobile app, a Kiorly Passport access token (RS256) mapped to the linked Kiorly user. */
 @Injectable()

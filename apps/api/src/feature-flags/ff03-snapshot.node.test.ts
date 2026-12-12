@@ -8,9 +8,9 @@ import {
   verifySnapshot,
   canonicalJson,
   type FlagSnapshot,
-} from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
-import { KiorexFlagWebhookController } from "./kiorex-flag-webhook.controller";
+} from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
+import { KiorexFlagWebhookController } from "./kiorly-flag-webhook.controller";
 
 const SECRET = "ff_dev_secret_change_me";
 

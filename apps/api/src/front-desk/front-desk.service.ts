@@ -30,7 +30,7 @@ import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-b
 import { basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import { TrialEngineService } from "../subscriptions/trial-engine.service";
-import { CommissionChargeService } from "../kiorex/commission-charge.service";
+import { CommissionChargeService } from "../kiorly/commission-charge.service";
 import { DepositSettlementService } from "../billing/deposit-settlement.service";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
 

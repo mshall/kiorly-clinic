@@ -72,10 +72,10 @@
 | 025 PL-09 | `12e3ea8` | `Cohort` model, founding assign on signup |
 | 026 CR-01 | — | Verified on main · `Docs/TRIAL_ENGINE.md` |
 | 027 CR-02 | — | Verified on main · `Docs/BOOKING_ATTRIBUTION.md` |
-| 028 CR-04 | — | Verified on main · `Docs/KIOREX_FEES.md` |
+| 028 CR-04 | — | Verified on main · `Docs/KIORLY_FEES.md` |
 | 029 SB-01 | — | Verified on main · `Docs/KIORLY_INVOICES.md` |
 | 030 SB-02 | — | Verified on main · `Docs/KIORLY_PAYMENTS.md` |
-| 031 CR-03 | — | Verified on main · `Docs/KIOREX_COMMISSION_CHARGES.md` |
+| 031 CR-03 | — | Verified on main · `Docs/KIORLY_COMMISSION_CHARGES.md` |
 | 032 CR-06 | — | Verified on main · `Docs/MONTHLY_SETTLEMENT.md` |
 | 033 QA-03 | — | Verified on main · `qa03-settlement-matrix.node.test.ts` |
 | 034 SB-03 | — | Verified on main · `Docs/DUNNING.md` |
@@ -83,7 +83,7 @@
 | 036 SC-07 | — | Verified on main · `Docs/AUDIT_BILLING.md` |
 | 037 ON-03 | — | Verified on main · `Docs/CLINICIAN_VERIFICATION.md` |
 | 038 PA-03 | — | Verified on main · `pa03-verification-review.integration.test.ts` |
-| 039 KX-01 | — | Verified on main · `Docs/KIOREX_MARKETPLACE.md` |
+| 039 KX-01 | — | Verified on main · `Docs/KIORLY_MARKETPLACE.md` |
 | 040 KX-02 | — | Verified on main · `kx02-provider-profile.integration.test.ts` |
 | 041 KX-03 | — | Verified on main · `kx03-slot-*.test.ts` |
 | 042 KX-04 | — | Verified on main · `kx04-marketplace-booking.integration.test.ts` |

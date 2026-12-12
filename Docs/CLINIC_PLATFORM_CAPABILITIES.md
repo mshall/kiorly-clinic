@@ -2,7 +2,7 @@
 
 Master checklist for **procedures, billing, messaging, reports, setup, and clinic AI**. Each row shows **status**, **data/API**, and **what’s next** for production hardening.
 
-**GT-06 (Nov 2026):** statuses aligned with launch build (§5 of `kiorly-cursor-build-sequence.md`). Hubs: [PLANS_AND_ENTITLEMENTS.md](./PLANS_AND_ENTITLEMENTS.md) · [BILLING_AND_CREDITS.md](./BILLING_AND_CREDITS.md) · [KIOREX_CONNECTOR.md](./KIOREX_CONNECTOR.md).
+**GT-06 (Nov 2026):** statuses aligned with launch build (§5 of `kiorly-cursor-build-sequence.md`). Hubs: [PLANS_AND_ENTITLEMENTS.md](./PLANS_AND_ENTITLEMENTS.md) · [BILLING_AND_CREDITS.md](./BILLING_AND_CREDITS.md) · [KIORLY_CONNECTOR.md](./KIORLY_CONNECTOR.md).
 
 **Migration:** `20261114160000_clinic_platform_wave`
 

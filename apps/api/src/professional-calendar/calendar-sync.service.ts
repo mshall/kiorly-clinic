@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ConflictException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { AppointmentStatus } from "@prisma/client";
-import { signControlPlaneRequest } from "../feature-flags/kiorex-flag-snapshot";
+import { signControlPlaneRequest } from "../feature-flags/kiorly-flag-snapshot";
 import { PrismaService } from "../prisma/prisma.service";
 
 const TICK_MS = 60_000;

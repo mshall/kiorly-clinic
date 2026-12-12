@@ -2,7 +2,7 @@
 
 **Capability matrix:** [CLINIC_PLATFORM_CAPABILITIES.md](./CLINIC_PLATFORM_CAPABILITIES.md)  
 **Launch sequence:** [kiorly-cursor-build-sequence.md](./kiorly-cursor-build-sequence.md) (§5)  
-**Hubs (GT-06):** [PLANS_AND_ENTITLEMENTS.md](./PLANS_AND_ENTITLEMENTS.md) · [BILLING_AND_CREDITS.md](./BILLING_AND_CREDITS.md) · [KIOREX_CONNECTOR.md](./KIOREX_CONNECTOR.md)
+**Hubs (GT-06):** [PLANS_AND_ENTITLEMENTS.md](./PLANS_AND_ENTITLEMENTS.md) · [BILLING_AND_CREDITS.md](./BILLING_AND_CREDITS.md) · [KIORLY_CONNECTOR.md](./KIORLY_CONNECTOR.md)
 
 ## Launch (shipped on `kiorly/launch`)
 

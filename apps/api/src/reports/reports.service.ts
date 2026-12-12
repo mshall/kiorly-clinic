@@ -25,7 +25,7 @@ import {
   sumExpensesByCurrency,
   sumRevenueByCurrency,
 } from "./reports-aggregation";
-import { weightedMarketplaceRating } from "../marketplace/kiorex-rating";
+import { weightedMarketplaceRating } from "../marketplace/kiorly-rating";
 import {
   bookedMinutes,
   bookingSourceMix,

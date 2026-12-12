@@ -8,7 +8,7 @@ import {
   KX_DEV_CLIENT_SECRET,
   KX_DEV_DOCTORS,
   KX_DEV_TENANT_NAME,
-} from "../../prisma/kiorex-dev.seed";
+} from "../../prisma/kiorly-dev.seed";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { DateTime } from "luxon";

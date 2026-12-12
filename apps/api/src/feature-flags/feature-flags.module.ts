@@ -2,8 +2,8 @@ import { Global, Module } from "@nestjs/common";
 import { FeatureFlagsController } from "./feature-flags.controller";
 import { FeatureFlagsService } from "./feature-flags.service";
 import { FeatureGuard } from "./feature.guard";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
-import { KiorexFlagWebhookController } from "./kiorex-flag-webhook.controller";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
+import { KiorexFlagWebhookController } from "./kiorly-flag-webhook.controller";
 
 @Global()
 @Module({

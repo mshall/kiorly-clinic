@@ -19,7 +19,7 @@ import { notifyOnCall } from "../observability/notify-on-call";
 import { isPlatformSuperAdmin } from "../common/platform-super-admin";
 import type { JwtUser } from "../auth/jwt-user";
 import { KIORLY_AUTO_CHARGE_RETRY_DAYS } from "./kiorly-dunning";
-import { autoChargeRetryDaysWith, loadRateParams, savedMethodChargeAllowedWith } from "../kiorex/commission-rate-params";
+import { autoChargeRetryDaysWith, loadRateParams, savedMethodChargeAllowedWith } from "../kiorly/commission-rate-params";
 import { PaymentGatewayRegistry } from "./payment-gateways/payment-gateway.registry";
 import { createRefundRow, settleRefundEvent, submitRefundRow } from "./kiorly-pay-refunds";
 import { decimalToMinor, KIORLY_PAY_PROVIDER, kiorlyPaySubjectHandler, lowerHeaders, type KiorlyPayGateway } from "./payment-gateways/kiorly-pay.gateway";

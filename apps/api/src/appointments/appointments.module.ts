@@ -4,7 +4,7 @@ import { SubscriptionsModule } from "../subscriptions/subscriptions.module";
 import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
 import { FrontDeskFlowModule } from "../front-desk/front-desk-flow.module";
 import { PatientsModule } from "../patients/patients.module";
-import { KiorexModule } from "../kiorex/kiorex.module";
+import { KiorexModule } from "../kiorly/kiorly.module";
 import { SchedulingModule } from "../scheduling/scheduling.module";
 import { MessagingModule } from "../messaging/messaging.module";
 import { BillingModule } from "../billing/billing.module";

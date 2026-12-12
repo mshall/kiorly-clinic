@@ -21,7 +21,7 @@ import { json, type NextFunction, type Request, type Response } from "express";
 import { assertProviderEnv } from "./common/provider-env";
 import { warnIfLeadSigningMissing } from "./common/lead-signing-status";
 import { corsOptionsDelegate, resolveCorsPolicy } from "./common/cors-policy";
-import { marketplaceOidcProblems } from "./auth/kiorex-oidc.port";
+import { marketplaceOidcProblems } from "./auth/kiorly-oidc.port";
 import { sloStatsEnabled, sloStatsMiddleware } from "./observability/slo/slo-stats.middleware";
 import { applyHttpHardening, assertProductionSecrets, swaggerEnabled } from "./common/http-hardening";
 

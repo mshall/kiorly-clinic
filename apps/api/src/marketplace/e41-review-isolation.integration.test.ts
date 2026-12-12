@@ -11,7 +11,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
-import { MarketplaceReviewsService } from "./kiorex-reviews.service";
+import { MarketplaceReviewsService } from "./kiorly-reviews.service";
 import { MarketplaceListingService } from "./marketplace-listing.service";
 
 const prisma = createPrismaClient();

@@ -86,7 +86,7 @@ export const SAFETY_CONTROLS: readonly SafetyControl[] = [
   {
     id: "profession_verification",
     label: "Profession verification before listing (PRVER01-04)",
-    paths: ["clinician-verification/profession-verification.ts", "clinician-verification/kiorex-marketplace-gate.ts"],
+    paths: ["clinician-verification/profession-verification.ts", "clinician-verification/kiorly-marketplace-gate.ts"],
     forbiddenKeyTokens: ["profession_verif", "registration_verif", "prver"],
   },
   {

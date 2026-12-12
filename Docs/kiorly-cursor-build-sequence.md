@@ -255,10 +255,10 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step 025 · PL-09 · Founding cohort & 24-month price lock — `12e3ea8`
 - [x] Step 026 · CR-01 · Trial engine (6-month founding trial, standard trial, activation rule) — verified on main · `cr01-trial.*.test.ts` · `Docs/TRIAL_ENGINE.md`
 - [x] Step 027 · CR-02 · Booking attribution & the "new patient" rule — verified on main · `cr02-*.test.ts` · `Docs/BOOKING_ATTRIBUTION.md`
-- [x] Step 028 · CR-04 · Kiorly fee configuration with competitor benchmark guardrail — verified on main · `cr04-kiorex-commission.node.test.ts` · `Docs/KIOREX_FEES.md`
+- [x] Step 028 · CR-04 · Kiorly fee configuration with competitor benchmark guardrail — verified on main · `cr04-kiorly-commission.node.test.ts` · `Docs/KIORLY_FEES.md`
 - [x] Step 029 · SB-01 · Kiorly invoices (separate from clinic patient invoices) — verified on main · `sb01-kiorly-invoice.*.test.ts` · `Docs/KIORLY_INVOICES.md`
 - [x] Step 030 · SB-02 · Payment collection: cards, Fawry, InstaPay, bank transfer — verified on main · `sb02-kiorly-payments.*.test.ts` · `Docs/KIORLY_PAYMENTS.md`
-- [x] Step 031 · CR-03 · Kiorly commission charge capture & lifecycle — verified on main · `cr03-commission-charge.*.test.ts` · `Docs/KIOREX_COMMISSION_CHARGES.md`
+- [x] Step 031 · CR-03 · Kiorly commission charge capture & lifecycle — verified on main · `cr03-commission-charge.*.test.ts` · `Docs/KIORLY_COMMISSION_CHARGES.md`
 - [x] Step 032 · CR-06 · Monthly settlement engine ("pay the higher of, never both") — verified on main · `cr06-settlement.*.test.ts` · `Docs/MONTHLY_SETTLEMENT.md`
 - [x] Step 033 · QA-03 · Settlement & credit engine test matrix — verified on main · `qa03-settlement-matrix.node.test.ts`
 - [x] Step 034 · SB-03 · Dunning & access policy that never blocks clinical records — verified on main · `sb03-dunning.*.test.ts` · `apps/web/e2e/sb03-read-only.spec.ts` · `Docs/DUNNING.md`
@@ -269,7 +269,7 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 
 - [x] Step 037 · ON-03 · Doctor verification (Syndicate number, licence) for marketplace listing — verified on main · `on03-verification.integration.test.ts` · `Docs/CLINICIAN_VERIFICATION.md`
 - [x] Step 038 · PA-03 · Verification review queue — verified on main · `pa03-verification-review.integration.test.ts`
-- [x] Step 039 · KX-01 · Platform-level Kiorly connector & per-doctor marketplace listing — verified on main · `kx01-*.test.ts` · `Docs/KIOREX_MARKETPLACE.md`
+- [x] Step 039 · KX-01 · Platform-level Kiorly connector & per-doctor marketplace listing — verified on main · `kx01-*.test.ts` · `Docs/KIORLY_MARKETPLACE.md`
 - [x] Step 040 · KX-02 · Provider profile publishing — verified on main · `kx02-provider-profile.integration.test.ts`
 - [x] Step 041 · KX-03 · Canonical slot engine shared by Kiorly UI and Kiorly — verified on main · `kx03-slot-*.test.ts`
 - [x] Step 042 · KX-04 · Booking intake: slot holds, idempotency, patient matching — verified on main · `kx04-marketplace-booking.integration.test.ts`
@@ -305,7 +305,7 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step 069 · FS-03 · Waitlist auto-fill on cancellations — `43703f5` · `fs03-waitlist-autofill.integration.test.ts` · `fs03-waitlist-autofill.node.test.ts` · `e2e/fs03-waitlist-autofill.spec.ts` · `Docs/FRONT_DESK.md`
 - [x] Step 070 · FS-05 · Show no-show risk in the UI with an honest label — `00b3005` · `fs05-no-show-risk.integration.test.ts` · `common/fs05-no-show-risk.node.test.ts` · `web/src/lib/fs05-no-show-risk.node.test.ts` · `e2e/fs05-no-show-risk.spec.ts` · `Docs/AI_HONEST_LABELS.md`
 - [x] Step 071 · MN-01 · Refunds, credit notes, deposits & prepaid packages (APIs + UI) — `67832a2` · `billing/mn01-patient-money.integration.test.ts` · `billing/mn01-patient-money.node.test.ts` · `e2e/mn01-patient-money.spec.ts` · `Docs/CLINIC_BILLING.md`
-- [x] Step 072 · KX-07 · Kiorly deposits & prepayments into clinic billing — `0dc47e1` · `billing/kx07-kiorex-deposits.integration.test.ts` · `billing/kx07-kiorex-deposits.node.test.ts` · `e2e/kx07-deposits.spec.ts` · `Docs/CLINIC_BILLING.md`, `Docs/KIOREX_MARKETPLACE.md`
+- [x] Step 072 · KX-07 · Kiorly deposits & prepayments into clinic billing — `0dc47e1` · `billing/kx07-kiorly-deposits.integration.test.ts` · `billing/kx07-kiorly-deposits.node.test.ts` · `e2e/kx07-deposits.spec.ts` · `Docs/CLINIC_BILLING.md`, `Docs/KIORLY_MARKETPLACE.md`
 - [x] Step 073 · FS-04 · Deposits & payment links for high-risk bookings — `250a0e4` · `appointments/fs04-deposit-links.integration.test.ts` · `billing/fs04-deposit-policy.node.test.ts` · `e2e/fs04-deposit-links.spec.ts` · `Docs/FRONT_DESK.md`, `Docs/CLINIC_BILLING.md` · NH-012
 - [x] Step 074 · MN-02 · Doctor revenue-share engine & statements — `5a23222` · `revenue-share/mn02-revenue-share.integration.test.ts` · `revenue-share/mn02-revenue-share-engine.node.test.ts` · `e2e/mn02-doctor-statements.spec.ts` · `Docs/CLINIC_BILLING.md`, `Docs/QA_MONEY_PATH.md`
 - [x] Step 075 · MN-03 · Cash drawer & shift close UI hardening — `2f9ca1e` · `billing/mn03-cashier-shift.integration.test.ts` · `billing/mn03-cashier-shift.node.test.ts` · `messaging/mn03-owner-shift-summary.integration.test.ts` · `e2e/mn03-cash-drawer.spec.ts` · `Docs/CLINIC_BILLING.md`, `Docs/QA_MONEY_PATH.md` · NH-013
@@ -355,8 +355,8 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step FF04 · `@RequiresFeature` / `FeatureGuard` → 403 FEATURE_DISABLED on module entry points; per-flag OFF contract tests; ADR-025 safety-never-flags test — `feature-flags/ff04-feature-guard.node.test.ts` · `feature-flags/ff-safety-never-flags.node.test.ts`
 - [x] Step FF05 · Platform flag pages read-only mirror + org page effective value/source (web) — `apps/web/e2e/ff05-flags.spec.ts` (Playwright not run locally)
 - [x] Step FF06 · Audit events on snapshot change + `FLAG_SNAPSHOT_STALE` on-call alert (>10 min) — `Docs/runbooks/FLAG_SNAPSHOT_STALE.md`
-- [x] Step KCV201 · Sign in with Kiorly Passport (OIDC auth code + PKCE, verified account link, back-channel logout) — `auth/kcv201-kiorex-oidc.integration.test.ts` · `Docs/AUTH_SESSIONS.md` · migration `20261119290000_kcv201_kiorex_oidc`
-- [x] Step KX-DEV · Local Kiorly integration seed: marketplace client `kx_dev_client`, 3 LIVE verified doctors in 2 clinics (Cairo/Giza), 14-day slots, idempotent — `marketplace/kx-dev-seed.integration.test.ts` · `Docs/KIOREX_CONNECTOR.md`
+- [x] Step KCV201 · Sign in with Kiorly Passport (OIDC auth code + PKCE, verified account link, back-channel logout) — `auth/kcv201-kiorly-oidc.integration.test.ts` · `Docs/AUTH_SESSIONS.md` · migration `20261119290000_kcv201_kiorex_oidc`
+- [x] Step KX-DEV · Local Kiorly integration seed: marketplace client `kx_dev_client`, 3 LIVE verified doctors in 2 clinics (Cairo/Giza), 14-day slots, idempotent — `marketplace/kx-dev-seed.integration.test.ts` · `Docs/KIORLY_CONNECTOR.md`
 - [x] Step PRSOP01-04 · Profession model, scope-of-practice matrix (market pack), `@RequiresScope` 403 `SCOPE_NOT_ALLOWED`, AI prompts carry profession — `scope-of-practice/*.test.ts` · `Docs/PROFESSIONS_AND_SCOPE.md` · migration `20261120103000_prsop01_profession_prver_registrations_expand`
 - [x] Step PRVER01-04 · Per-profession verification, registrations, badges, re-verification schedule, solo-nurse evidence — `clinician-verification/prsop-prver.integration.test.ts`
 - [x] Step KCV206 · `@kiorly/field-visit` package (zones, buffers, lifecycle, privacy, safety timer/SOS) + safety-drill suite + `FieldVisitPort` — `packages/field-visit` · `Docs/FIELD_VISIT.md`
@@ -4269,7 +4269,7 @@ model DoctorStatement {
 **Current state (inspect first).** CLINIC_PLATFORM_CAPABILITIES.md and PRODUCT_EPIC_ROADMAP.md partly out of date.
 
 **Build**
-- Add PLANS_AND_ENTITLEMENTS.md, BILLING_AND_CREDITS.md, KIOREX_CONNECTOR.md; update status rows after each task.
+- Add PLANS_AND_ENTITLEMENTS.md, BILLING_AND_CREDITS.md, KIORLY_CONNECTOR.md; update status rows after each task.
 
 **API**
 - None.

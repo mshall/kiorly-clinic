@@ -21,7 +21,7 @@ import { kiorlyInvoiceDueDaysFromMarket } from "./kiorly-invoice.config";
 import { buildKiorlyInvoicePdf } from "./kiorly-invoice-pdf";
 import { nextKiorlyInvoiceNumber } from "./kiorly-invoice-numbering";
 import { KiorlyPaymentService } from "./kiorly-payment.service";
-import { invoiceDueDaysWith, loadRateParams } from "../kiorex/commission-rate-params";
+import { invoiceDueDaysWith, loadRateParams } from "../kiorly/commission-rate-params";
 import { STATEMENT_READY_TOPIC } from "./monthly-statement";
 
 type Tx = Prisma.TransactionClient;

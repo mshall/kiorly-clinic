@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { BadRequestException, ConflictException, HttpException } from "@nestjs/common";
 import { dayKey, kioskSessionTtlMs, newKioskToken, sha256Hex } from "./onboarding-config";
-import { MockMarketplacePassportClient, RealMarketplacePassportClient, normalizeGranted, passportClientFromEnv, refusalFromResponse } from "./kiorex-passport.client";
+import { MockMarketplacePassportClient, RealMarketplacePassportClient, normalizeGranted, passportClientFromEnv, refusalFromResponse } from "./kiorly-passport.client";
 import { identityPairKind, KIOSK_IDLE_SECONDS, KIOSK_SEE_RECEPTION } from "./kiosk.service";
 import { draftFromReleased, missingForCreate, passportRefusal, splitName } from "./passport.service";
 import { reviewReasonOf } from "./offline-drafts.service";

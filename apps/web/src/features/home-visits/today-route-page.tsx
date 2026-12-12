@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MarketplaceHomeCard } from "@/features/kiorex/kiorex-home-card";
+import { MarketplaceHomeCard } from "@/features/kiorly/kiorly-home-card";
 import { NurseSetupCard } from "@/features/nurse/nurse-setup-card";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
