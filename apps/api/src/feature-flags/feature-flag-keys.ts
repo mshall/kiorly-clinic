@@ -906,7 +906,16 @@ export function isLegacyFeatureFlagKey(key: string): key is FeatureFlagKey {
   return (FEATURE_FLAG_KEYS as readonly string[]).includes(key);
 }
 
+/**
+ * Naming migration: the platform-owned parent keys are stored as `kiorex.*` (per-organisation decisions and gates are
+ * keyed on them and stay). `kiorly.*` is an additive alias that resolves to the stored key before evaluation.
+ */
+export function resolveFlagAlias(key: string): string {
+  return key.startsWith("kiorly.") ? `kiorex.${key.slice("kiorly.".length)}` : key;
+}
+
 export function isKnownOrExternalFlagKey(key: string): boolean {
+  key = resolveFlagAlias(key);
   return isKnownFeatureFlagKey(key) || (EXTERNAL_PARENT_FLAG_KEYS as readonly string[]).includes(key);
 }
 

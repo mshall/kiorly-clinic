@@ -8,6 +8,7 @@ import {
   EXTERNAL_PARENT_FLAG_KEYS,
   getFlagDefinition,
   isKnownFeatureFlagKey,
+  resolveFlagAlias,
   isLegacyFeatureFlagKey,
   type FeatureFlagKey,
   type FlagClass,
@@ -92,6 +93,7 @@ export class FeatureFlagsService {
 
   /** Full evaluation (rules 1–7) with the deciding source/scope, used by the 403 FEATURE_DISABLED guard. */
   async evaluate(tenantId: string | null, key: string): Promise<FlagEvaluation> {
+    key = resolveFlagAlias(key);
     if (!isKnownFeatureFlagKey(key) && !(EXTERNAL_PARENT_FLAG_KEYS as readonly string[]).includes(key)) {
       return { key, effective: false, source: "global", scope: "global" };
     }
