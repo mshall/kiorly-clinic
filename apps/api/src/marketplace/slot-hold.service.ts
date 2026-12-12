@@ -53,6 +53,8 @@ export class SlotHoldService {
     if (existingRef && existingRef.expiresAt > new Date()) {
       return this.serializeHold(existingRef);
     }
+    // Slice C T03: a lapsed hold under the same reference (the patient came back after the five minutes) is swept now; otherwise the unique externalRef made the re-hold fail as a false SLOT_TAKEN until the sweeper ran.
+    if (existingRef) await this.prisma.slotHold.deleteMany({ where: { id: existingRef.id, expiresAt: { lte: new Date() } } });
 
     // HVBK03: a HOME visit type needs the patient's address on the hold (stored encrypted; never echoed back, never logged).
     const holdType = await this.prisma.appointmentType.findFirst({ where: { id: body.typeId, tenantId, clinicId: body.clinicId }, select: { serviceLocation: true } });

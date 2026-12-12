@@ -272,6 +272,9 @@ export class MarketplaceBookingService {
     try {
       const created = await this.prisma.$transaction(
         async (tx) => {
+        // Slice C T03: reception (appointments.service) serialises per clinician under `appt-book:<tenant>:<clinician>`. This path used only the lock below, so a marketplace
+        // booking and a front-desk booking of one slot could both pass their overlap check and both insert. Take the shared lock first (same order everywhere).
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${body.clinicianId}`}))`;
         const lockKey = BigInt(Math.abs(body.clinicianId.split("").reduce((s, c) => s + c.charCodeAt(0), 0) + start.getTime()));
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${lockKey})`;
         const now = new Date();
@@ -406,7 +409,10 @@ export class MarketplaceBookingService {
 
         return appt;
       },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        // Slice C T03: was Serializable. Under Serializable the snapshot is fixed by the first statement, i.e. BEFORE the advisory lock wait ends, so after waiting behind a front-desk booking of the same slot
+        // this transaction still could not see it and inserted a second appointment (the Serializable check does not fire against a read-committed writer). The per-clinician advisory locks serialise this path
+        // with every other booking path, so ReadCommitted (a fresh snapshot per statement) is what makes the re-check under the lock real.
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
 
       await this.slots.invalidateAndNotify(tenantId, body.clinicId, body.clinicianId, "marketplace_booking");
@@ -630,6 +636,7 @@ export class MarketplaceBookingService {
     try {
       updated = await this.prisma.$transaction(
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${appt.tenantId}:${appt.clinicianId}`}))`; // Slice C T03: the same per-clinician lock reception uses
         const lockKey = BigInt(Math.abs(appt.clinicianId.split("").reduce((s, c) => s + c.charCodeAt(0), 0) + start.getTime()));
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${lockKey})`;
         const hold = body.holdId
@@ -674,7 +681,7 @@ export class MarketplaceBookingService {
         await this.appointmentOutbox.emitRescheduled(row.tenantId, row.id, row.clinicId, start.toISOString(), tx);
         return row;
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted }, // Slice C T03: see createBooking
       );
     } catch (e) {
       if (e instanceof ConflictException && (e.getResponse() as { code?: string })?.code === SLOT_TAKEN_CODE) throw await slotTaken();
