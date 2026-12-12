@@ -8588,6 +8588,52 @@ model HealthTwinAnatomyConfirmation {
   @@index([tenantId, patientId])
 }
 
+
+/// WP3 (CS-02/CS-03): one row per clinical safety alert that fired for a prescription line. SYNTHETIC rule data stays UNREVIEWED; the flag that writes these is OFF.
+model ClinicalAlertEvent {
+  id                  String             @id @default(cuid())
+  tenantId            String
+  patientId           String
+  encounterId         String?
+  encounterMedicationId String?
+  alertType           String
+  /// INFORMATIONAL | LOW | MODERATE | HIGH | CRITICAL
+  severity            String
+  /// HARD_STOP | SOFT_ALERT
+  mode                String
+  /// CLINICAL | REGULATORY
+  origin              String
+  knowledgeSourceId   String
+  kbVersion           String
+  ruleSetReviewStatus String             @default("UNREVIEWED")
+  ruleId              String?
+  trigger             Json               @default("{}")
+  /// OPEN | ACCEPTED | OVERRIDDEN | PRESCRIPTION_CHANGED | CANCELLED
+  resolutionStatus    String             @default("OPEN")
+  createdAt           DateTime           @default(now())
+  overrides           ClinicalOverride[]
+
+  @@index([tenantId, patientId])
+  @@index([tenantId, encounterId])
+  @@index([encounterMedicationId])
+}
+
+model ClinicalOverride {
+  id               String             @id @default(cuid())
+  tenantId         String
+  alertEventId     String
+  alertEvent       ClinicalAlertEvent @relation(fields: [alertEventId], references: [id], onDelete: Cascade)
+  clinicianId      String
+  clinicianRole    String
+  /// OVERRIDE | ACCEPT_ALERT | CHANGE_PRESCRIPTION | CANCEL
+  response         String
+  justification    String
+  resolutionStatus String
+  createdAt        DateTime           @default(now())
+
+  @@index([tenantId, alertEventId])
+}
+
 /// WP2 (flag ERX_DOCTOR_SIGNING, OFF): a doctor's own signing identity at a provider (never a shared clinic certificate). One row per doctor, provider and certificate reference.
 /// Certificate material is never stored here, only an opaque reference and validity window.
 model DoctorSigningEnrolment {
@@ -8642,49 +8688,4 @@ model RxSigningSession {
 
   @@index([tenantId, encounterId, rxVersion])
   @@index([tenantId, doctorUserId])
-}
-
-/// WP3 (CS-02/CS-03): one row per clinical safety alert that fired for a prescription line. SYNTHETIC rule data stays UNREVIEWED; the flag that writes these is OFF.
-model ClinicalAlertEvent {
-  id                  String             @id @default(cuid())
-  tenantId            String
-  patientId           String
-  encounterId         String?
-  encounterMedicationId String?
-  alertType           String
-  /// INFORMATIONAL | LOW | MODERATE | HIGH | CRITICAL
-  severity            String
-  /// HARD_STOP | SOFT_ALERT
-  mode                String
-  /// CLINICAL | REGULATORY
-  origin              String
-  knowledgeSourceId   String
-  kbVersion           String
-  ruleSetReviewStatus String             @default("UNREVIEWED")
-  ruleId              String?
-  trigger             Json               @default("{}")
-  /// OPEN | ACCEPTED | OVERRIDDEN | PRESCRIPTION_CHANGED | CANCELLED
-  resolutionStatus    String             @default("OPEN")
-  createdAt           DateTime           @default(now())
-  overrides           ClinicalOverride[]
-
-  @@index([tenantId, patientId])
-  @@index([tenantId, encounterId])
-  @@index([encounterMedicationId])
-}
-
-model ClinicalOverride {
-  id               String             @id @default(cuid())
-  tenantId         String
-  alertEventId     String
-  alertEvent       ClinicalAlertEvent @relation(fields: [alertEventId], references: [id], onDelete: Cascade)
-  clinicianId      String
-  clinicianRole    String
-  /// OVERRIDE | ACCEPT_ALERT | CHANGE_PRESCRIPTION | CANCEL
-  response         String
-  justification    String
-  resolutionStatus String
-  createdAt        DateTime           @default(now())
-
-  @@index([tenantId, alertEventId])
 }

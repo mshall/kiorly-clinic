@@ -296,7 +296,6 @@ export class RxShareService {
     return created;
   }
 
-  /** Public pharmacy check: the snapshot that was issued, never the live visit; no more than the printed Rx (patient reduced to initials, date only). */
   /** WP4: with ERX_VERDICT_MODEL on, every answer carries the eight verdicts; off, the answer is byte-for-byte the previous one. */
   private withVerdicts(view: RxVerificationView, f: ClinicVerdictFacts): RxVerificationView {
     if (!verdictModelEnabled()) return view;
@@ -304,6 +303,7 @@ export class RxShareService {
     return { ...view, verdicts, overall: overallVerdict(verdicts) };
   }
 
+  /** Public pharmacy check: the snapshot that was issued, never the live visit; no more than the printed Rx (patient reduced to initials, date only). */
   async verify(raw: string, now: Date = new Date()): Promise<RxVerificationView> {
     const row = await this.resolveToken(raw);
     const gone = (status: "EXPIRED" | "REVOKED" | "SUPERSEDED"): RxVerificationView => this.withVerdicts({ status }, { lifecycle: status, integrityOk: true, legacy: false });
