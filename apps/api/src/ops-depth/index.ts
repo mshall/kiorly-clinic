@@ -1,0 +1,6 @@
+/** Public surface of the operational completeness cores (Depth Master slice L). Other modules import from here only. */
+export * from "./worklist.core";
+export * as inbox from "./exceptions-inbox.core";
+export * as standalone from "./standalone-reconcile.core";
+export * as dailyClose from "./daily-close.core";
+export * as migration from "./migration-rehearsal.core";

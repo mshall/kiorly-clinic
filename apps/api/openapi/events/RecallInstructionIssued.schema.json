@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.kiorex.com/events/RecallInstructionIssued.schema.json",
+  "title": "RecallInstructionIssued",
+  "description": "A clinician instructed a recall: follow-up, repeat care or vaccination (1.87.0, additive; Depth Master 06.08). It is the clinician approval the Platform requires before it may remind the patient; without it no repeat-care or vaccination reminder exists. Identifiers, a closed kind and a due date only: no condition, medicine, vaccine or free text. Idempotent on eventId and on approvalRef. The patient can opt out and the Platform sends nothing without consent.",
+  "x-producer": "kiorly-clinic",
+  "x-status": "v2-draft",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "RecallInstructionIssued"
+    },
+    "aggregateType": {
+      "const": "Recall"
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "approvalRef": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[A-Za-z0-9:_-]+$",
+          "description": "The clinician approval reference kept in the Clinic."
+        },
+        "clinicId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "patientRef": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Same opaque reference as in PrescriptionIssued; never a national ID."
+        },
+        "kind": {
+          "enum": [
+            "FOLLOW_UP",
+            "REPEAT_CARE",
+            "VACCINATION"
+          ]
+        },
+        "dueAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "aggregateType": {
+          "type": "string",
+          "description": "Injected by the Kiorly outbox; mirrors the envelope field."
+        },
+        "aggregateId": {
+          "type": "string",
+          "description": "Injected by the Kiorly outbox; mirrors the envelope field."
+        }
+      },
+      "required": [
+        "approvalRef",
+        "clinicId",
+        "patientRef",
+        "kind",
+        "dueAt",
+        "issuedAt"
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "aggregateType",
+    "data"
+  ]
+}

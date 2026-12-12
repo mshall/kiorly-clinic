@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.kiorex.com/events/ResultReviewed.schema.json",
+  "title": "ResultReviewed",
+  "description": "The responsible team recorded that a released result or report was reviewed (1.87.0, additive; Depth Master 06.07). A patient message being sent proves nothing about review: only this event closes the review obligation, and only for the version it names (an amended result needs a new event). Identifiers, a closed outcome code and times only: no result values, no free text, no patient name. Idempotent on eventId and on (referralRef, version). The Platform continuity queue is the consumer; sending is behind clinic.continuity_events and lab.continuity_events (default OFF).",
+  "x-producer": "kiorly-clinic",
+  "x-status": "v2-draft",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "ResultReviewed"
+    },
+    "aggregateType": {
+      "const": "Referral"
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "referralRef": {
+          "type": "string",
+          "minLength": 1,
+          "description": "lab:<labOrderId> or img:<referralId>, the same reference the Platform continuity queue uses."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Result or report version that was reviewed."
+        },
+        "clinicId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewedBy": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "team": {
+              "enum": [
+                "ORDERING",
+                "PERFORMING"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "team"
+          ],
+          "description": "Reviewer user id and the responsible team (no name)."
+        },
+        "outcomeCode": {
+          "enum": [
+            "NO_ACTION",
+            "FOLLOW_UP_NEEDED",
+            "PATIENT_CONTACTED",
+            "ESCALATED"
+          ],
+          "description": "Closed list; the clinical detail stays in the Clinic."
+        },
+        "aggregateType": {
+          "type": "string",
+          "description": "Injected by the Kiorly outbox; mirrors the envelope field."
+        },
+        "aggregateId": {
+          "type": "string",
+          "description": "Injected by the Kiorly outbox; mirrors the envelope field."
+        }
+      },
+      "required": [
+        "referralRef",
+        "version",
+        "clinicId",
+        "reviewedAt",
+        "reviewedBy"
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "aggregateType",
+    "data"
+  ]
+}

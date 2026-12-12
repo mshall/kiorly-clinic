@@ -8,7 +8,7 @@ import { rxPrescriptionId } from "./rx-lifecycle-events";
  * the pharmacy. In-app, closed kinds, ids and a pharmacy business name only (no patient data, no drug text). Off unless ERX_DOCTOR_NOTICES is on, so the live Clinic does nothing new.
  * The patient is told by Kiorex (patient app, push, e-mail, WhatsApp through its consent gate); the Clinic does not message the patient about these, so nobody gets two.
  */
-export const ERX_NOTICE_KINDS = ["RX_CANCELLED", "RX_SUPERSEDED", "RX_PHARMACY_CHOSEN", "RX_PHARMACY_CHANGED"] as const;
+export const ERX_NOTICE_KINDS = ["RX_CANCELLED", "RX_SUPERSEDED", "RX_PHARMACY_CHOSEN", "RX_PHARMACY_CHANGED", "RX_CLARIFICATION_REQUESTED"] as const;
 export type ErxNoticeKind = (typeof ERX_NOTICE_KINDS)[number];
 export const erxDoctorNoticesEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => ["1", "true", "on"].includes((env.ERX_DOCTOR_NOTICES ?? "").trim().toLowerCase());
 

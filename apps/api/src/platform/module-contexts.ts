@@ -56,6 +56,8 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   "user-money-visibility": "organization",
 
   patients: "clinical",
+  continuity: "clinical",
+  "workflow-automation": "clinical",
   fhir: "clinical",
   "provider-host": "compliance-fiscal",
   "comms-hub": "engagement",
@@ -78,6 +80,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
 
   "front-desk": "front-office",
   "agency-requests": "front-office",
+  "ops-depth": "front-office", // Depth Master 12.2: worklist, inbox, reconciliation and close cores (pure)
   billing: "front-office",
   revenue: "front-office",
   "revenue-share": "front-office",

@@ -62,3 +62,7 @@ export const unconfiguredPorts = (orgRef: string, now: () => string): di.Ports =
   now,
 });
 export const processDocument = (received: di.Received, ports: di.Ports) => di.process(received, ports);
+
+export type DocReceived = di.Received;
+export type DocPorts = di.Ports;
+export type DocFieldClass = di.FieldClass;
