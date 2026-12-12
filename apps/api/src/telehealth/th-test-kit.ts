@@ -69,6 +69,14 @@ export async function buildThWorld(prisma: PrismaClient, suffix: string) {
 export type ThWorld = Awaited<ReturnType<typeof buildThWorld>>;
 
 /** A VIDEO appointment + session as Flow A would leave them (Kiorly source = commissionable) starting `inMin` minutes from now. */
+/** Telehealth tests seed many visits for the same clinician around "now" straight into the database. Tests that then move one visit or hand it to another clinician are about the call, not about overlaps, so they first clear the other open visits of the clinician who will hold it. */
+export async function clearOtherVisits(prisma: PrismaClient, w: ThWorld, clinicianId: string, keepAppointmentId: string) {
+  await prisma.appointment.updateMany({
+    where: { tenantId: w.tenantId, clinicianId, id: { not: keepAppointmentId }, status: { in: [AppointmentStatus.SCHEDULED, AppointmentStatus.CONFIRMED, AppointmentStatus.CHECKED_IN] } },
+    data: { status: AppointmentStatus.CANCELLED },
+  });
+}
+
 export async function seedVideoAppointment(prisma: PrismaClient, w: ThWorld, kit: ThKit, opts: { inMin?: number; kiorex?: boolean; notes?: string; clinicianId?: string; minutes?: number } = {}) {
   const startsAt = new Date(Date.now() + (opts.inMin ?? 2) * 60_000);
   const client = opts.kiorex ? await prisma.platformIntegrationClient.create({ data: { name: `th_${Math.random().toString(36).slice(2, 8)}`, clientKey: `plt_th_${Math.random().toString(36).slice(2, 10)}`, secretHash: "x", scopes: ["MARKETPLACE"] } }) : null;
