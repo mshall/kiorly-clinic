@@ -1,7 +1,7 @@
 import { documentIntelligence as di, zeroTouchRegistration as zt } from "@kiorex/engines";
 
 /**
- * V5.1 desk assist (Parts 8, 9, 19): decision support for reception staff, built on the shared engines (@kiorex/engines receptionist family).
+ * V5.1 desk assist (Parts 8, 9, 19): decision support for reception staff, built on the shared receptionist engines.
  * Nothing here writes: check-in and registration PLANS tell staff what to do and why; the existing front-desk and patient flows perform the action. No merge is ever performed,
  * no marketplace account is required, no document is posted or sent to any authority, and no tax or fiscal action exists in this module.
  */
