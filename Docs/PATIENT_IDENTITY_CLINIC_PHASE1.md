@@ -1,6 +1,6 @@
 # Patient identity, Clinic phase 1: Health Passport scan, kiosk, offline drafts, emergency patients (30 Nov 2026)
 
-Builds on `Docs/PATIENT_IDENTITY_CLINIC.md` (engine `@kiorex/patient-identity` 0.1.1). Branch `feat/identity-onboarding-a`, not merged, not pushed, not deployed. Everything is a hint for a human: nothing is created, linked or merged without a staff decision, nothing is government verified. Code: `apps/api/src/patient-onboarding/`, web `apps/web/src/features/patients/onboarding/` and `apps/web/src/features/kiosk/`.
+Builds on `Docs/PATIENT_IDENTITY_CLINIC.md` (engine `@kiorly/patient-identity` 0.1.1). Branch `feat/identity-onboarding-a`, not merged, not pushed, not deployed. Everything is a hint for a human: nothing is created, linked or merged without a staff decision, nothing is government verified. Code: `apps/api/src/patient-onboarding/`, web `apps/web/src/features/patients/onboarding/` and `apps/web/src/features/kiosk/`.
 
 ## 1. Provider-side Kiorex Health Passport scan
 

@@ -1,7 +1,7 @@
 /** CM10 ledger documents: VAT carved out of inclusive prices, credit notes negative, payments outside VAT per method, MRN as customer, never a name. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ledgerExport } from "@kiorex/engines";
+import { ledgerExport } from "@kiorly/engines";
 import { ledgerDocs, OUTSIDE_VAT } from "./accountant-export";
 
 const org = { orgRef: "t1", branchRef: "c1" };

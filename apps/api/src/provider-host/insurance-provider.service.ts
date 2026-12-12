@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { UserRole } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";

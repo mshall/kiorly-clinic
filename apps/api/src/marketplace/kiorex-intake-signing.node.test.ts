@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import vectors from "./fixtures/intake-signing-vectors.json";
 import { deriveIntakeSigningKey, intakeHeaders, newIntakeNonce } from "./kiorex-connect.service";
 
-describe("intake signing helpers match the @kiorex/contracts 1.9.0 vectors (Clinic keeps its own copy: its Docker build context cannot reach the sibling package)", () => {
+describe("intake signing helpers match the @kiorly/contracts 1.9.0 vectors (Clinic keeps its own copy: its Docker build context cannot reach the sibling package)", () => {
   it("fixture vectors", () => {
     assert.equal(deriveIntakeSigningKey(vectors.enrolmentCode), vectors.derivedKey);
     const h = intakeHeaders(vectors.enrolmentCode, vectors.timestamp, vectors.body, vectors.enrolmentCode);

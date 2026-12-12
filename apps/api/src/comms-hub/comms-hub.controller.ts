@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, HttpCode, NotFoundException, Post, Req, UnauthorizedException } from "@nestjs/common";
 import { ApiExcludeController } from "@nestjs/swagger";
 import type { Request } from "express";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { CommsHubService } from "./comms-hub.service";
 
 /**

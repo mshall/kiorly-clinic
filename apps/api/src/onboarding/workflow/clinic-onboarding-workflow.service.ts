@@ -1,5 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import { providerOnboarding as po, providerOnboardingWorkflow as wf } from "@kiorex/engines";
+import { providerOnboarding as po, providerOnboardingWorkflow as wf } from "@kiorly/engines";
 import { UserRole } from "@prisma/client";
 import { AuditService } from "../../audit/audit.service";
 import { activePacksFor, FeatureFlagsService } from "../../feature-flags/feature-flags-public";

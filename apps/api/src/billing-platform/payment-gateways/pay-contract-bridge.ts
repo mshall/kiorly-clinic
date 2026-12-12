@@ -1,9 +1,9 @@
-import { PayNotSupportedError, fromMinor, toMinor, type PayAdapter, type PayCapabilities, type PayEvent } from "@kiorex/pay-contract";
+import { PayNotSupportedError, fromMinor, toMinor, type PayAdapter, type PayCapabilities, type PayEvent } from "@kiorly/pay-contract";
 import { guardCheckoutUrl } from "../../common/pay-redirect-allowlist";
 import type { PaymentGateway } from "./payment-gateway.interface";
 
 /**
- * Presents a Kiorly SaaS billing gateway (paymob, fawry, instapay, bank) as a shared Kiorly Pay adapter (@kiorex/pay-contract), so the Clinic and kiorex-platform Pay speak ONE contract.
+ * Presents a Kiorly SaaS billing gateway (paymob, fawry, instapay, bank) as a shared Kiorly Pay adapter (@kiorly/pay-contract), so the Clinic and kiorex-platform Pay speak ONE contract.
  * Pure adaptation: no new vendor call, no new credential. Amounts cross as integer minor units (the gateway keeps decimal strings).
  */
 export function gatewayAsPayAdapter(gw: PaymentGateway, o: { decimals?: number } = {}): PayAdapter {

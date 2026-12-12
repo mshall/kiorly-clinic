@@ -14,7 +14,7 @@ import { randomUUID } from "node:crypto";
 import type { JwtUser } from "../auth/jwt-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { canApproveRefunds, canHandlePatientMoney, roundMoney } from "./patient-money";
-import { insuranceRcm as rcm } from "@kiorex/engines";
+import { insuranceRcm as rcm } from "@kiorly/engines";
 import { PAYER_B2B_INVOICE_TOPIC } from "./claims";
 import { parseRemittanceCsv,
   claimExportChecklist,

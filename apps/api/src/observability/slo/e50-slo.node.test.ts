@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import { describe, it } from "node:test";
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
-import { slo as engine } from "@kiorex/engines";
+import { slo as engine } from "@kiorly/engines";
 import type { JwtUser } from "../../auth/jwt-user";
 import { ApiStats, apiStats } from "./api-stats";
 import { classOf, ROUTE_CLASSES } from "./slo-definitions";
@@ -16,7 +16,7 @@ const minute = 60_000;
 const feed = (s: ApiStats, path: string, n: number, status: number, ms: number, at: number) => { for (let i = 0; i < n; i++) s.record("GET", path, status, ms, at); };
 const user = (role: UserRole, email = "u@x.test"): JwtUser => ({ userId: "u", tenantId: role === UserRole.PLATFORM_SUPER_ADMIN ? null : "t", email, role, additionalRoles: [] });
 
-describe("E50 SLO engine adapter (shared @kiorex/engines)", () => {
+describe("E50 SLO engine adapter (shared @kiorly/engines)", () => {
   it("uses the shared package: a 14.4x burn over 1 h and 5 min pages, 6x over 1 h and 30 min tickets, healthy traffic is NONE", () => {
     const s = { name: "x", target: 0.999, windowDays: 30 };
     assert.equal(engine.evaluateRetained(s, { m5: { good: 80, total: 100 }, m30: { good: 80, total: 100 }, h1: { good: 80, total: 100 } }).severity, "PAGE");

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 import { BadRequestException, ForbiddenException, PayloadTooLargeException } from "@nestjs/common";
-import { objectStore } from "@kiorex/engines";
+import { objectStore } from "@kiorly/engines";
 import type { UploadBlobStorage } from "../storage/upload-blob.storage.contract";
 
 const { DEFAULT_POLICY, keyBelongsTo, objectKey, sniffType } = objectStore;
@@ -9,7 +9,7 @@ type FileCategory = objectStore.FileCategory;
 
 /**
  * Shared clinical media for the Nurse and Physio rows (S26 adoption: N02 wound photos, N10 doctor-order photos, T03 exercise images and videos).
- * One rule set from @kiorex/engines object-store: type sniffed from the bytes (never the client's header or file name), category size and type policy,
+ * One rule set from @kiorly/engines object-store: type sniffed from the bytes (never the client's header or file name), category size and type policy,
  * SHA-256 recorded, key = organisation / category / year / month / random id (no patient name, number or file name). Bytes go to the Clinic's upload storage
  * (local in dev, private S3 in production) through the malware-scanning wrapper (E47), never into the database.
  */

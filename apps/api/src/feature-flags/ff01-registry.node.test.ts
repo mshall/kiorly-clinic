@@ -66,8 +66,8 @@ describe("FF01 flag registry", () => {
     assert.equal(isKnownFeatureFlagKey("clinic.nope"), false);
   });
 
-  it("matches the pinned @kiorex/contracts flags/catalogue.json (always runs: the catalogue ships in the vendored package)", () => {
-    const p = join(dirname(createRequire(join(process.cwd(), "package.json")).resolve("@kiorex/contracts/package.json")), "flags", "catalogue.json");
+  it("matches the pinned @kiorly/contracts flags/catalogue.json (always runs: the catalogue ships in the vendored package)", () => {
+    const p = join(dirname(createRequire(join(process.cwd(), "package.json")).resolve("@kiorly/contracts/package.json")), "flags", "catalogue.json");
     assert.ok(existsSync(p), "the pinned contracts package carries flags/catalogue.json");
     const cat = JSON.parse(readFileSync(p, "utf8")) as {
       flags: { key: string; product: string; scopes: string[]; class: string; dependsOn: string[]; launchLocked: boolean }[];

@@ -17,7 +17,7 @@ import { after, before, describe, it } from "node:test";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { MessageChannel, RecordShareScope } from "@prisma/client";
-import { assertNoPii } from "@kiorex/patient-identity";
+import { assertNoPii } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import { RecordShareService } from "../marketplace/record-share.service";
 import { OutboxDispatcherService } from "../messaging/outbox-dispatcher.service";

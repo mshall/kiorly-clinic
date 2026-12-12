@@ -9,7 +9,7 @@ import {
   transliterationKeys,
   type PatientRecord,
   type SexValue,
-} from "@kiorex/patient-identity";
+} from "@kiorly/patient-identity";
 import { Gender } from "@prisma/client";
 import { normalizePhoneToE164 } from "../common/phone-e164";
 

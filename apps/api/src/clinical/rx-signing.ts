@@ -1,7 +1,7 @@
 import {
   activeKey, buildJwks, handoffContentDigest, detachJws, jwksCacheControl, publicOnlyJwk, retainUntil, signRxStatement, achievedTrust, sha256Hex,
   type JsonWebKeyEs256, type PublishedKey, type RxSigner, type RxSignedStatement,
-} from "@kiorex/erx-core";
+} from "@kiorly/erx-core";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { resolveRxSigner } from "./rx-signer";
 import { prescriptionIssuedData } from "./rx-snapshot";

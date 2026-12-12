@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, RegistrationSubmissionStatus } from "@prisma/client";
-import { stripNonDigits, toAsciiDigits } from "@kiorex/patient-identity";
+import { stripNonDigits, toAsciiDigits } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchClinicScopeIds } from "../common/clinic-scope";

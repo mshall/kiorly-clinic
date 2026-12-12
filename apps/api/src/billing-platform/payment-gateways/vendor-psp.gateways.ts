@@ -1,7 +1,7 @@
 import { type VendorPspConfig, vendorPspConfig } from "../../common/provider-env";
 import { providerHttp, type ProviderHttpRequest } from "../../common/provider-http";
-import { fawryCheckoutUrl, fawryRefundBody, fawryStatusUrl, parseFawryCallback, verifyFawryCallback } from "@kiorex/pay-contract/psp-vendors";
-import { paymobAuth, paymobIntentionBody, paymobRefundBody, paymobTransactionIdFromInquiry, parsePaymobCallback, parsePaymobIntention, verifyPaymobHmac } from "@kiorex/pay-contract/psp-vendors";
+import { fawryCheckoutUrl, fawryRefundBody, fawryStatusUrl, parseFawryCallback, verifyFawryCallback } from "@kiorly/pay-contract/psp-vendors";
+import { paymobAuth, paymobIntentionBody, paymobRefundBody, paymobTransactionIdFromInquiry, parsePaymobCallback, parsePaymobIntention, verifyPaymobHmac } from "@kiorly/pay-contract/psp-vendors";
 import type {
   CardSessionRequest, CardSessionResult, ChargeTokenRequest, ChargeTokenResult, ParsedWebhookEvent, PaymentGateway, PaymentLinkRequest, PaymentLinkResult,
   RefundRequest, RefundResult, TokenizeResult,
@@ -71,7 +71,7 @@ export class PaymobVendorGateway extends VendorBase implements PaymentGateway {
       return { idempotencyKey: `paymob_${o.id ?? "unknown"}_${o.pending ? "pending" : "ignored"}`, providerRef: String(o.order?.id ?? o.id ?? "unknown"), amount: toMajor(Number(o.amount_cents) || 0), currency, status: "pending" };
     }
     // Refund callbacks echo the same order id, so the refund resolves to the original KiorlyPayment.
-    // shared wire code (@kiorex/pay-contract/psp-vendors, G2): the payment is identified by the SIGNED order id only; a failed refund is a refund event, never a payment
+    // shared wire code (@kiorly/pay-contract/psp-vendors, G2): the payment is identified by the SIGNED order id only; a failed refund is a refund event, never a payment
     const isRefund = ev.type === "refund.settled" || ev.type === "refund.failed";
     return { idempotencyKey: ev.eventId, providerRef: isRefund ? String(o.order?.id ?? ev.pspRef) : ev.pspRef, amount: toMajor(ev.amountMinor), currency, status: ev.type === "payment.failed" || ev.type === "refund.failed" ? "failed" : "succeeded", kind: isRefund ? "refund" : "payment" };
   }

@@ -8,8 +8,8 @@
  */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { verifySurveyToken } from "@kiorex/contracts";
-import type { commsClient } from "@kiorex/engines";
+import { verifySurveyToken } from "@kiorly/contracts";
+import type { commsClient } from "@kiorly/engines";
 import type { CommsHubService } from "../comms-hub/comms-hub.service";
 import { AppointmentStatus, PlanKey } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";

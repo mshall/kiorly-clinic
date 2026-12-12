@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import { MobilePushService } from "../mobile/mobile-push.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";

@@ -1,7 +1,7 @@
 import {
   blockingKeys, buildExistingIndex, getCountryAdapter, hasArabicLetters, maskNationalId, maskPhone, planImport, rowIdempotencyKey, suggestColumnMapping, toAsciiDigits,
   type ColumnSuggestion, type ImportPlan, type ImportPlanRow, type PatientRecord,
-} from "@kiorex/patient-identity";
+} from "@kiorly/patient-identity";
 import { Gender } from "@prisma/client";
 import { toIdentityRecord } from "../../patient-identity/identity-core.contract";
 import type { PrismaService } from "../../prisma/prisma.service";

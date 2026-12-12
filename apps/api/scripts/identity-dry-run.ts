@@ -2,7 +2,7 @@
  * Read-only identity adoption report. Usage: npx tsx scripts/identity-dry-run.ts [--tenant <id>]
  * Prints mapping keys and counts only (no names, no registration numbers). Writes nothing.
  */
-import { dryRunMapping } from "@kiorex/contracts";
+import { dryRunMapping } from "@kiorly/contracts";
 import { clinicIdentityRecords } from "../src/identity-adoption/adapter";
 import { createPrismaClient } from "../src/prisma/create-prisma-client";
 import { registryResolver } from "../src/identity-adoption/resolver";

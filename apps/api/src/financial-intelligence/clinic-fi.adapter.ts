@@ -1,4 +1,4 @@
-import type { fiActionStore, fiCommandCenter, fiDetectors, fiMetrics } from "@kiorex/engines";
+import type { fiActionStore, fiCommandCenter, fiDetectors, fiMetrics } from "@kiorly/engines";
 import { ClaimLineStatus, ExpenseStatus } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";

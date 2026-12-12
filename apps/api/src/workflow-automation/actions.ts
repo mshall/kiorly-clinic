@@ -1,4 +1,4 @@
-import type { automationPolicy } from "@kiorex/engines";
+import type { automationPolicy } from "@kiorly/engines";
 type DomainAction = automationPolicy.DomainAction;
 
 /** First executable Clinic action: an internal front-desk follow-up TASK (a short staff-written title). It contacts nobody, sends no message and holds no patient data. R2, approval required, retry-safe by key, undo = cancel the task. */

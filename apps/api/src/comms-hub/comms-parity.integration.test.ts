@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import type { commsClient } from "@kiorex/engines";
+import type { commsClient } from "@kiorly/engines";
 import { MessageChannel } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import { buildWorld, cleanup, seedVisit, type World } from "../home-visits/hv-test-kit";

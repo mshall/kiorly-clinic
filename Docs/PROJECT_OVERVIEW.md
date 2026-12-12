@@ -300,7 +300,7 @@ Kiorly Clinic is the **only system of record for appointments**. Kiorex books ag
 | Consent-based record sharing, e-prescription and lab-order hand-offs | :white_check_mark: |
 | Sign in with Kiorex Passport, back-channel logout | :white_check_mark: |
 | Flag control plane (snapshot client, `flag.changed`, `FEATURE_DISABLED`) | :white_check_mark: |
-| Contract tests against `@kiorex/contracts` | :white_check_mark: (Kiorex CI wiring NH-019) |
+| Contract tests against `@kiorly/contracts` | :white_check_mark: (Kiorex CI wiring NH-019) |
 
 Local dev seed (`db:seed`) creates a marketplace client, a Kiorex dev tenant with two clinics and three live doctors; the dev secrets are in [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) and `apps/api/.env.example` (dev only).
 

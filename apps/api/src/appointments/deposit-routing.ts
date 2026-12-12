@@ -1,4 +1,4 @@
-import { orderProviders, type RouteCandidate, type RouteDecision } from "@kiorex/pay-contract";
+import { orderProviders, type RouteCandidate, type RouteDecision } from "@kiorly/pay-contract";
 
 /**
  * Deposit checkout routing on the shared Kiorly Pay contract. The two destinations a deposit link can use today are the clinic's own page ("CLINIC": the patient pays the clinic's own channels and the bank row is matched

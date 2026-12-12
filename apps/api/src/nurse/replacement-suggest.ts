@@ -1,7 +1,7 @@
-import { workforcePlan, credentialExpiry } from "@kiorex/engines";
+import { workforcePlan, credentialExpiry } from "@kiorly/engines";
 
 /**
- * V5 Part 9 §90 and §92. Thin adapter from Clinic facts to the shared `workforcePlan.replacement` engine (V5.1, @kiorex/engines 0.24.0).
+ * V5 Part 9 §90 and §92. Thin adapter from Clinic facts to the shared `workforcePlan.replacement` engine (V5.1, @kiorly/engines 0.24.0).
  * The ranking itself lives in the engine; this file only translates Clinic data and applies the two constraints the engine has no input for
  * (an existing booking that overlaps, and a patient gender restriction) by excluding those people before the engine runs. It proposes only;
  * a coordinator accepts, and the existing assignment path still applies its own checks.

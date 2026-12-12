@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
-import { patientMarketplaceAcquisition as pma } from "@kiorex/engines";
+import { patientMarketplaceAcquisition as pma } from "@kiorly/engines";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
 

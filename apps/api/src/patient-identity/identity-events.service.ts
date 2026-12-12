@@ -1,6 +1,6 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { assertNoPii, eventBuilders, type EventPayloads, type EventType } from "@kiorex/patient-identity";
+import { assertNoPii, eventBuilders, type EventPayloads, type EventType } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { OUTBOX_EVENT } from "../messaging/outbox-event-types.contract";

@@ -1,6 +1,6 @@
 # Provider onboarding: mega-prompt → product map (2026-12-04)
 
-World-class target: **one shared E09 composition** (`@kiorex/engines` `providerOnboarding` + ADR-040 partner intake + product ON-04 / Connect wizards). No second credentialing engine.
+World-class target: **one shared E09 composition** (`@kiorly/engines` `providerOnboarding` + ADR-040 partner intake + product ON-04 / Connect wizards). No second credentialing engine.
 
 | Prompt capability | Product home | Mode | Status |
 |---|---|---|---|

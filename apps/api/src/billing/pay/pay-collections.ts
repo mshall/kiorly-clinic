@@ -1,4 +1,4 @@
-import { BankIpnAdapter, type BankIpnConfig, type MatchTarget } from "@kiorex/pay-contract";
+import { BankIpnAdapter, type BankIpnConfig, type MatchTarget } from "@kiorly/pay-contract";
 
 /** The neutral bank IPN layout used until the bank's real file spec arrives (NEEDS_HUMAN LG-INT-PAY-12). `CLINIC_BANK_IPN_CONFIG_JSON` overrides it; a bad override never half-applies. */
 export const DEFAULT_CLINIC_IPN: BankIpnConfig = {

@@ -1,5 +1,5 @@
 import { createPublicKey } from "node:crypto";
-import { createRxSigner, type KmsLikeClient, type RxSigner } from "@kiorex/erx-core";
+import { createRxSigner, type KmsLikeClient, type RxSigner } from "@kiorly/erx-core";
 
 /**
  * eRx signer wiring (ADR-066, backlog P1-5). `ERX_SIGNER` is `off` unless set, and then nothing signs, no key is read, no cloud SDK is imported.

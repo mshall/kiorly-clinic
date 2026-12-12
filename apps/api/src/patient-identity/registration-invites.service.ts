@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { MessageChannel, Prisma, RegistrationInviteStatus } from "@prisma/client";
 import { createHmac } from "node:crypto";
-import { blindIndex, maskPhone } from "@kiorex/patient-identity";
+import { blindIndex, maskPhone } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchClinicScopeIds } from "../common/clinic-scope";

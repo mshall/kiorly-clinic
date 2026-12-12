@@ -63,7 +63,7 @@ accept returns `UNAVAILABLE` and never double-books. Migration `20261120010000_k
 
 ## Contract version
 
-`@kiorex/contracts` **1.1.0** (additive minor; `npm run pack:local` in kiorex-contracts): the endpoints above, events `WAITLIST_OFFER` and
+`@kiorly/contracts` **1.1.0** (additive minor; `npm run pack:local` in kiorex-contracts): the endpoints above, events `WAITLIST_OFFER` and
 `LabOrderPlaced`, `PrescriptionIssued` now emitted, `PRESCRIPTION_SHARED.pdf`. The OpenAPI file here and in kiorex-contracts are kept identical
 (drift test).
 

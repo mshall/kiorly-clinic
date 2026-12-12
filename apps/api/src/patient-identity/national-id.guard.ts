@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { decodeEgyptianNationalId } from "@kiorex/patient-identity";
+import { decodeEgyptianNationalId } from "@kiorly/patient-identity";
 import { toSexValue } from "./identity-core";
 
 /**

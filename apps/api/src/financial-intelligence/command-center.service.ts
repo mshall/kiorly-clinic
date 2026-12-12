@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
-import { fiActionCenter, fiActionStore, fiBriefing, fiCommandCenter, fiDetectors, fiTwin, type fiMetrics } from "@kiorex/engines";
+import { fiActionCenter, fiActionStore, fiBriefing, fiCommandCenter, fiDetectors, fiTwin, type fiMetrics } from "@kiorly/engines";
 import { AppointmentStatus, EncounterStatus, LabCriticalAckStatus, OrganizationEdition, UserRole } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
@@ -27,7 +27,7 @@ export type CommandCenterAction = {
 export type ViewQuery = { from?: string; to?: string; currency?: string; locale?: string };
 
 /**
- * Clinic / Nurse surface of the shared Financial Intelligence and Business Action Center (@kiorex/engines fi-*).
+ * Clinic / Nurse surface of the shared Financial Intelligence and Business Action Center (@kiorly/engines fi-*).
  * On unless CLINIC_COMMAND_CENTER_ENABLED=false (then 404). Organisation-wide money: owner or group administrator only.
  */
 @Injectable()

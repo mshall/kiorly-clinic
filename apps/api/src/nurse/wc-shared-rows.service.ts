@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
-import { checkTemplateVariables, signSurveyToken, templateKeyFor } from "@kiorex/contracts";
-import { commsClient, credentialExpiry, dataProtection, feedback, followupReminders } from "@kiorex/engines";
+import { checkTemplateVariables, signSurveyToken, templateKeyFor } from "@kiorly/contracts";
+import { commsClient, credentialExpiry, dataProtection, feedback, followupReminders } from "@kiorly/engines";
 import { randomBytes } from "node:crypto";
 import { CLINIC_PRODUCT, e164 } from "../comms-hub/comms-hub.mapping.contract";
 import { CommsHubService } from "../comms-hub/comms-hub.service";

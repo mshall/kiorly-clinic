@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { ClinicProviderHost } from "./provider-host.service";
 
 /**

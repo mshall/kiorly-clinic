@@ -70,8 +70,8 @@ test.describe("Clinic closure: lab correction and consent revocation end to end"
     expect(imps.map((i) => [i.reportVersion, i.status])).toEqual([[1, "SUPERSEDED"], [2, "ACTIVE"]]);
   });
 
-  test("the Lab's direct path (LAB_CLINIC_EVENTS=on): a full envelope signed with @kiorex/contracts signKiorlyRequest is accepted and de-duplicated", async ({ request }) => {
-    const { signKiorlyRequest } = await import("@kiorex/contracts");
+  test("the Lab's direct path (LAB_CLINIC_EVENTS=on): a full envelope signed with @kiorly/contracts signKiorlyRequest is accepted and de-duplicated", async ({ request }) => {
+    const { signKiorlyRequest } = await import("@kiorly/contracts");
     const path = "/marketplace/v1/lab-order-documents/events";
     const body = JSON.stringify({ eventId: `evt_labcorr_${LAB_REF}_rv3`, type: "LabReportCorrected", aggregateType: "LabReport", aggregateId: `${LAB_REF}_rv3`, target: "KIORLY_CLINIC", occurredAt: new Date().toISOString(), data: { reportId: `${LAB_REF}_rv3`, orderId: LAB_REF, reportVersion: 3 } });
     const send = () => { const s = signKiorlyRequest({ clientKey: KX_KEY, clientSecret: KX_SECRET, method: "POST", path, body }); return request.post(`${ORIGIN}${path}`, { data: body, headers: { ...s.headers, "content-type": "application/json", "X-Kiorly-Event-Id": `evt_labcorr_${LAB_REF}_rv3` } }); };

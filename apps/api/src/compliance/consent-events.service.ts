@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Prisma, RecordShareScope } from "@prisma/client";
-import { assertNoPii } from "@kiorex/patient-identity";
+import { assertNoPii } from "@kiorly/patient-identity";
 import { OUTBOX_EVENT, OUTBOX_STATUS, OUTBOX_TARGET_MARKETPLACE } from "../messaging/outbox-event.types";
 
 /**

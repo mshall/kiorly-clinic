@@ -4,7 +4,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PaymentMethod, Prisma } from "@prisma/client";
 import {
   clampMatchConfig, hmacHex, MATCH_FLOORS, matchSignal, qrPlan, readLink, reportCsv, rollup, rollupTable, signLink, type LinkClaim, type PayContext, type RollupLevel, type RollupRow,
-} from "@kiorex/pay-contract";
+} from "@kiorly/pay-contract";
 import type { JwtUser } from "../../auth/jwt-user";
 import { effectiveRoles } from "../../common/effective-roles";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -25,7 +25,7 @@ export const KIORLY_PAY_LINK_SUBJECT = "CLINIC_PAY_LINK";
 const INVOICE_INCLUDE = { lines: { select: { amountPaid: true } }, billingPayments: { select: { totalAmount: true } } } as const;
 
 /**
- * Clinic collections on the shared Kiorly Pay contract (@kiorex/pay-contract): bank IPN rows matched to invoices (auto only when exact, otherwise a finance review queue), amount-locked payment
+ * Clinic collections on the shared Kiorly Pay contract (@kiorly/pay-contract): bank IPN rows matched to invoices (auto only when exact, otherwise a finance review queue), amount-locked payment
  * links with a QR plan, a contract-shaped "prepare collection" for the front desk, and branch / organisation rollups. Kiorly never holds funds; recording a payment here records money that a
  * licensed partner / the clinic's own account already received.
  */

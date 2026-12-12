@@ -6358,7 +6358,7 @@ enum ReferralLinkStatus {
   REVOKED
 }
 
-/// Commission-relevant acquisition origin (ARCH 6.1). Mirrors @kiorex/contracts ACQUISITION_ORIGINS; Clinic keeps its own copy (src/growth/acquisition-contract.ts).
+/// Commission-relevant acquisition origin (ARCH 6.1). Mirrors @kiorly/contracts ACQUISITION_ORIGINS; Clinic keeps its own copy (src/growth/acquisition-contract.ts).
 enum AcquisitionOrigin {
   PROVIDER_LED
   MARKETPLACE
@@ -7550,7 +7550,7 @@ model CarePathwayInstance {
   @@index([tenantId, status])
 }
 
-/// ADR-101 durable product outbox for the Kiorex communication hub (mirrors @kiorex/engines COMMS_OUTBOX_DDL; tenantId is the hub orgId).
+/// ADR-101 durable product outbox for the Kiorex communication hub (mirrors @kiorly/engines COMMS_OUTBOX_DDL; tenantId is the hub orgId).
 /// The Clinic keeps working while Kiorex is unreachable: rows stay PENDING and the dispatcher retries with the same idempotency key.
 model CommsOutbox {
   id              String   @id
@@ -7581,7 +7581,7 @@ model CommsInboundEvent {
   receivedAt DateTime @default(now())
 }
 
-/// G-P1-05: the shared @kiorex/engines InboxRunner's records for the Clinic's inbound events (consumer "lab-events"). Written only while
+/// G-P1-05: the shared @kiorly/engines InboxRunner's records for the Clinic's inbound events (consumer "lab-events"). Written only while
 /// INBOUND_INBOX_RUNNER=true. Key (consumer, eventId); tenantId = the organisation the event belongs to (replay is scoped to it).
 model InboundInboxRecord {
   id            String   @id @default(cuid())

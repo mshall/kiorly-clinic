@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { signKiorlyRequest } from "@kiorex/contracts";
-import { providerOnboarding as po, type providerOnboardingWorkflow as wf } from "@kiorex/engines";
+import { signKiorlyRequest } from "@kiorly/contracts";
+import { providerOnboarding as po, type providerOnboardingWorkflow as wf } from "@kiorly/engines";
 import { marketplaceApiBase } from "../../marketplace/kiorex-connect.service";
 
 /**

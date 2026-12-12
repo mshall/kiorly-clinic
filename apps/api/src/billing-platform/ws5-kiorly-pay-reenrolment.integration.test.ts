@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { KiorlyPaymentMethodKind, UserRole } from "@prisma/client";
-import { PayApiError } from "@kiorex/pay-contract/client";
+import { PayApiError } from "@kiorly/pay-contract/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";

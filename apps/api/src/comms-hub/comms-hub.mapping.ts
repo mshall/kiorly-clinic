@@ -1,5 +1,5 @@
-import { checkTemplateVariables, templateKeyFor } from "@kiorex/contracts";
-import { commsClient } from "@kiorex/engines";
+import { checkTemplateVariables, templateKeyFor } from "@kiorly/contracts";
+import { commsClient } from "@kiorly/engines";
 
 export const CLINIC_PRODUCT = "kiorly-clinic";
 

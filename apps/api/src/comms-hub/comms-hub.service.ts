@@ -1,13 +1,13 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { MessageChannel, Prisma } from "@prisma/client";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { writeMessagingConsent } from "../patients/messaging-consent-write.service";
 import { MESSAGING_CONSENT_MARKETING } from "../patients/messaging-consent.types";
 import { CLINIC_PRODUCT, outboundIdFromKey, pushIdFromKey, purposeForTemplate, requestForOutbound, type BuiltRequest } from "./comms-hub.mapping";
-import { templateKeyFor } from "@kiorex/contracts";
+import { templateKeyFor } from "@kiorly/contracts";
 import { PrismaCommsOutboxStore } from "./prisma-comms-outbox.store";
 
 const webPushKey = (k: unknown) => typeof k === "string" && k.startsWith("clinic.webpush.");

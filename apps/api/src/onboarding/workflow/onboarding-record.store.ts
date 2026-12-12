@@ -1,4 +1,4 @@
-import { providerOnboardingWorkflow as wf } from "@kiorex/engines";
+import { providerOnboardingWorkflow as wf } from "@kiorly/engines";
 import type { Prisma } from "@prisma/client";
 import type { PrismaService } from "../../prisma/prisma.service";
 

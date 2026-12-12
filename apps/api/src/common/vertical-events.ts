@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { validateEvent } from "@kiorex/contracts";
+import { validateEvent } from "@kiorly/contracts";
 import type { Prisma } from "@prisma/client";
 import type { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import type { OutboxEventService } from "../messaging/outbox-event.service";

@@ -1,12 +1,12 @@
 /**
  * E06 flag gate parity, Clinic copy (Phase 0 estimate-engine test pass). Lab (shared engine) and Pharmacy (contracts) carry the same matrix against
- * the contract oracle; Clinic does not depend on @kiorex/contracts, so the oracle here is an independent reference model of KX-08 "How the effective
+ * the contract oracle; Clinic does not depend on @kiorly/contracts, so the oracle here is an independent reference model of KX-08 "How the effective
  * value is computed": any OFF at global, market (case-insensitive) or org wins and is ignored once expired; a launch-locked flag needs gate evidence;
  * every parent must be effective. The EFFECTIVE decision must match on every combination. Pure, offline, no database.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { flagGate } from "@kiorex/engines";
+import { flagGate } from "@kiorly/engines";
 import { FeatureFlagsService } from "./feature-flags.service";
 import type { FlagSnapshot, SnapshotFlag } from "./kiorex-flag-snapshot";
 import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
@@ -63,7 +63,7 @@ describe("E06 Clinic flag gate equals the reference model on every combination",
       const parentOff = offByValues(pv, market, "t1", exp);
       const childOff = offByValues(cv, market, "t1", exp);
       const expected = { [PARENT]: !parentOff, [CHILD]: !childOff && gate && !parentOff } as Record<string, boolean>;
-      // item 5 (G-P1-04): the SHARED engine gate (@kiorex/engines flagGate, the one Lab uses) is a second oracle over the same snapshot
+      // item 5 (G-P1-04): the SHARED engine gate (@kiorly/engines flagGate, the one Lab uses) is a second oracle over the same snapshot
       const defs = snapshot.flags.map((f) => ({ key: f.key, dependsOn: f.dependsOn ?? [], launchLocked: Boolean(f.launchLocked) }));
       for (const key of [PARENT, CHILD]) {
         const got = await svc.isEnabled("t1", key);

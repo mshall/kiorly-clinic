@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { inventoryCore } from "@kiorex/engines";
+import { inventoryCore } from "@kiorly/engines";
 import { AppointmentStatus, Prisma } from "@prisma/client";
 import { DateTime } from "luxon";
 import { AppointmentsService } from "../appointments/appointments.service";

@@ -185,7 +185,7 @@ The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`,
   snapshot version (and on an org-scope switch) and `MarketplaceListingService` recomputes LIVE/PAUSED, emitting `LISTING_STATUS_CHANGED`.
 - **Hand-offs** (`clinic.eprescription_handoff`, `clinic.lab_order_handoff`) are guarded controller actions that write one outbox event
   to Kiorex each; the patient's active record-share grant supplies an opaque `consentToken` (`rsc_…`) and there is no hand-off without it.
-  Contracts: `@kiorex/contracts` 1.1.0 (`PrescriptionIssued`, `LabOrderPlaced`).
+  Contracts: `@kiorly/contracts` 1.1.0 (`PrescriptionIssued`, `LabOrderPlaced`).
 - **Specialty templates** (launch-locked): Kiorly never hides built-in templates on its own. They are hidden only when the Kiorex snapshot
   carries the specialty flag with `gateSatisfied: false` or OFF. Local dev and a fresh deploy (no snapshot) show them.
 

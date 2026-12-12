@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { PrismaService } from "../prisma/prisma.service";
 
 /**
- * The Clinic's ONE provider host (shared `@kiorex/engines` ProviderHost): idempotency, circuit breaker, retry and an audit row for every outbound provider call.
+ * The Clinic's ONE provider host (shared `@kiorly/engines` ProviderHost): idempotency, circuit breaker, retry and an audit row for every outbound provider call.
  * Everything is OFF by default: a family runs only when its own flag `PROVIDER_<FAMILY>_ENABLED=true` is set, and without a row in `provider_settings` the
  * family is SIMULATED (deterministic fixture, never reaches a vendor, results are stamped SIMULATED). No real provider is configured by this code, no secret is read here.
  * All adapters are FIXTURE_TESTED only (never verified against a real provider).

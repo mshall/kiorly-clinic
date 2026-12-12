@@ -353,7 +353,7 @@ export class FeatureFlagsService {
 }
 
 /**
- * contracts 1.56.0 orgScope (same rule as `evaluateFlag` in @kiorex/contracts): in scope when the organisation's edition is listed, or it has explicitly enabled one of
+ * contracts 1.56.0 orgScope (same rule as `evaluateFlag` in @kiorly/contracts): in scope when the organisation's edition is listed, or it has explicitly enabled one of
  * the listed packs (tenant entitlement override, see EvalContext.activePacks). No organisation, or an edition that was not loaded, is out of scope unless a pack matches.
  */
 export function orgInScope(scope: NonNullable<FlagDefinitionLike["orgScope"]>, ctx: { tenantId: string | null; edition?: string | null; activePacks?: readonly string[] }): boolean {

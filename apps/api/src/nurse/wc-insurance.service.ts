@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
-import { insuranceCore } from "@kiorex/engines";
+import { insuranceCore } from "@kiorly/engines";
 import { Prisma, UserRole } from "@prisma/client";
 import { DateTime } from "luxon";
 import { AuditService } from "../audit/audit.service";

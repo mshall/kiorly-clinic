@@ -8,7 +8,7 @@ import { activePacksFor, FeatureFlagsService, requireFeature } from "../feature-
 import { MessagingService } from "../messaging/messaging.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage.contract";
-import { routePlanner } from "@kiorex/engines";
+import { routePlanner } from "@kiorly/engines";
 import { DateTime } from "luxon";
 import { decryptVisitAddress } from "../home-visits/address-crypto.contract";
 import { isHomeVisitDispatcher } from "../home-visits/home-visit-config.service";

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Readable } from "node:stream";
 import { HttpException, HttpStatus, Logger } from "@nestjs/common";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import type { ClinicProviderHost } from "../provider-host/provider-host.service";
 import { providerFamilyEnabled } from "../provider-host/provider-host.service";
 import type { UploadBlobStorage } from "./upload-blob.storage";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { workforcePlan } from "@kiorex/engines";
+import { workforcePlan } from "@kiorly/engines";
 import { attendanceFromShifts, localWindow, registrationsToCredentials, toMinor } from "./nurse-workforce.logic";
 
 describe("nurse workforce logic (pure)", () => {

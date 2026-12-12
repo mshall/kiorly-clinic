@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { HttpException } from "@nestjs/common";
 import { RxSigningSessionStatus, RxSnapshotStatus, UserRole, VerificationStatus } from "@prisma/client";
-import type { ProviderEvidence } from "@kiorex/erx-core";
+import type { ProviderEvidence } from "@kiorly/erx-core";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { DrugCatalogService } from "./drug-catalog.service";

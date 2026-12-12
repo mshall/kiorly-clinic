@@ -6,7 +6,7 @@ import {
   type IdOcrExtraction,
   type InsuranceExtraction,
   type SpeechExtraction,
-} from "@kiorex/patient-identity";
+} from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { DOCUMENT_TEXT_PROVIDER, type DocumentTextProvider } from "./document-text.provider";

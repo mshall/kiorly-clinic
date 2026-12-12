@@ -1,7 +1,7 @@
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 
 /**
- * Push delivery: the FCM / Expo / APNs sender is the shared `@kiorex/engines` provider-push-sender (no local copy, ADR-100). This file only adds what is
+ * Push delivery: the FCM / Expo / APNs sender is the shared `@kiorly/engines` provider-push-sender (no local copy, ADR-100). This file only adds what is
  * Clinic-specific: the default `fetch`, and the extra push-data keys the Clinic's own notifications already send.
  *
  * Behaviour note (the shared sender is stricter than the earlier local copy): data is an allow-list of ids and deep links whose values must be short

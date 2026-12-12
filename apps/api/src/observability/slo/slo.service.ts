@@ -1,5 +1,5 @@
 import { Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
-import { slo as engine } from "@kiorex/engines";
+import { slo as engine } from "@kiorly/engines";
 import { type ApiStats, apiStats } from "./api-stats";
 import { LATENCY_TARGET, LATENCY_THRESHOLD_MS, ROUTE_CLASSES } from "./slo-definitions";
 
@@ -10,7 +10,7 @@ const WINDOWS = { m5: 5, m30: 30, h1: 60 } as const;
 type Severity = "PAGE" | "TICKET" | "NONE";
 const RANK: Record<Severity, number> = { NONE: 0, TICKET: 1, PAGE: 2 };
 
-/** Burn-rate evaluation over the retained hour using the shared engine (`@kiorex/engines` slo.evaluateRetained). Pure given an ApiStats. */
+/** Burn-rate evaluation over the retained hour using the shared engine (`@kiorly/engines` slo.evaluateRetained). Pure given an ApiStats. */
 export function evaluateSlos(stats: ApiStats, now = Date.now()) {
   const rows = ROUTE_CLASSES.flatMap((c) => {
     const avail = engine.evaluateRetained({ name: `${c.id}-availability`, target: c.availabilityTarget, windowDays: 30 }, {

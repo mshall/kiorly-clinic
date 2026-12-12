@@ -18,7 +18,7 @@ import { hasRole } from "../../common/effective-roles";
 import { normalizePhoneToE164 } from "../../common/phone-e164";
 import { PrismaService } from "../../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../../storage/upload-blob.storage";
-import { rowIdempotencyKey } from "@kiorex/patient-identity";
+import { rowIdempotencyKey } from "@kiorly/patient-identity";
 import { detectInputFormat, parseSpreadsheet, toCsv } from "./import-parse";
 import { applyPatientMapping, engineRowChecks, fetchExistingCandidates, isTemplateHeaderRow, planPatientRows, reviewFields, suggestPatientMapping, toPlanRecord, type PatientMapTarget } from "./import-identity";
 import { IMPORT_COLUMNS, mapHeaders } from "./import-templates";

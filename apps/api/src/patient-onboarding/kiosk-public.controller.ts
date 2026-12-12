@@ -3,7 +3,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { createHash } from "node:crypto";
 import { clientIpOf } from "../common/http-hardening";
 import { IdentityRateLimiter } from "../patient-identity/identity-rate-limiter.service";
-import { stripNonDigits, toAsciiDigits } from "@kiorex/patient-identity";
+import { stripNonDigits, toAsciiDigits } from "@kiorly/patient-identity";
 import { KioskAssistDto, KioskCheckInDto, KioskIdentifyDto, KioskNewPatientDto, KioskPassportRedeemDto } from "./kiosk.dto";
 import { KioskService, type ResolvedKioskSession } from "./kiosk.service";
 

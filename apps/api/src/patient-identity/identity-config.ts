@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { HmacKey } from "@kiorex/patient-identity";
+import type { HmacKey } from "@kiorly/patient-identity";
 
 /**
  * Registration link signing keys: PATIENT_REG_LINK_KEYS = JSON array [{ "kid": "k2", "secret": "..." }, { "kid": "k1", "secret": "..." }].

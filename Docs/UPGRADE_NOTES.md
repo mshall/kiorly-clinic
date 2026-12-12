@@ -65,7 +65,7 @@ Branch `kiorex`. One logical group per commit (toolchain, TypeScript, lint/test 
 - **Install scripts**: npm 11.20 prints `install-scripts` warnings (packages whose lifecycle scripts are not allow-listed). Nothing needs them: `prisma generate` is run explicitly by the build scripts and esbuild/rolldown ship prebuilt binaries.
 - **Prisma 7 pooling**: pool defaults now come from `pg`. `connection_limit` in `DATABASE_URL` caps the pool; without it the pool is `DB_POOL_MAX`, else 10 (explicit default, `resolvePoolMax`; Prisma 6 used num_cpus*2+1) (the shared dev cluster has `max_connections = 100`, keep it small when several agents run tests).
 - **dotenv 18** logs a tip on load; the Prisma entry points call it with `quiet: true`.
-- **No vendored contracts tarball lives in this repo** (`@kiorex/contracts` is consumed from the kiorex-contracts repo); its recipe was not touched.
+- **No vendored contracts tarball lives in this repo** (`@kiorly/contracts` is consumed from the kiorex-contracts repo); its recipe was not touched.
 - **Do not run `npx ncu`**: it resolves to an unrelated package. Use `npx npm-check-updates`.
 
 ## Verification (Node 26.13.1, scratch databases on the shared 5433 cluster)

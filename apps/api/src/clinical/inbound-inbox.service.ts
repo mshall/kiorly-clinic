@@ -1,14 +1,14 @@
 import { HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
-import { inboxRunner } from "@kiorex/engines";
+import { inboxRunner } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { InboundDeadLetterService, releaseClaimsOnFailure, safeErrorText } from "./inbound-dead-letter.service";
 
 /**
- * G-P1-05: the Clinic's inbound event inbox on the shared @kiorex/engines InboxRunner (ADR-103 pattern), OFF by default (INBOUND_INBOX_RUNNER=true).
+ * G-P1-05: the Clinic's inbound event inbox on the shared @kiorly/engines InboxRunner (ADR-103 pattern), OFF by default (INBOUND_INBOX_RUNNER=true).
  *
  * The lab event handlers are idempotent by their own natural keys (report id + version, alert id + level, ...) and run their own transactions,
  * so the runner's `run` mode is used: durable dedupe per (consumer, eventId), retry with backoff, DEAD after the limit, and operator replay

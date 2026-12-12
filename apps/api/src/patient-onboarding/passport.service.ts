@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Gender, PatientAcquisitionChannel, Prisma } from "@prisma/client";
-import { rankCandidates, type PatientRecord } from "@kiorex/patient-identity";
+import { rankCandidates, type PatientRecord } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchPatientListClinicScopeIds } from "../common/clinic-scope";

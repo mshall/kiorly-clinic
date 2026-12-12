@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { signRxStatement, verifyRxJws, sha256Hex } from "@kiorex/erx-core";
+import { signRxStatement, verifyRxJws, sha256Hex } from "@kiorly/erx-core";
 import { generateKeyPairSync, sign as nodeSign } from "node:crypto";
 import { kmsClientFromAwsSdk, kmsClientFromHuaweiSdk, resolveRxSigner } from "./rx-signer";
 

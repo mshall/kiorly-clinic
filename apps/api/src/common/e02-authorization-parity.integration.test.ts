@@ -1,6 +1,6 @@
 /**
  * E02 Authorization parity (Phase 0 engine integration): the Clinic's live role decisions are compared with the E02 engine contract
- * (`@kiorex/engines` policy, the shared package itself since 2 Dec 2026; previously a vendored copy, SHA-256 pinned and
+ * (`@kiorly/engines` policy, the shared package itself since 2 Dec 2026; previously a vendored copy, SHA-256 pinned and
  * compared with the sibling checkout when present). The live role model is NOT replaced.
  *
  * For each capability the Clinic gates by role, a golden table says which of the 13 roles may do it. The table is loaded into the engine as ALLOW
@@ -33,7 +33,7 @@ import { assertCanGenerateInvoice } from "./invoice-generate-roles";
 import { canAdminEditCompletedOperation } from "./operation-admin-roles";
 import { assertOrgClinicalDeleteRole } from "./org-clinical-delete-roles";
 import { roleCanArchiveEmployees, roleCanManageEmployees } from "./employee-manage-roles";
-import { policy as policyEngine } from "@kiorex/engines";
+import { policy as policyEngine } from "@kiorly/engines";
 import { selfRegistrationRoleDefault } from "../patient-identity/self-registration-access.contract";
 const { decide } = policyEngine;
 type Policy = Parameters<typeof policyEngine.decide>[0][number];
@@ -70,8 +70,8 @@ const policiesFor = (c: Cap): Policy[] => [{ id: c.id, effect: "ALLOW", roles: c
 const engine = (c: Cap, roles: string[], tenant = "t1", resTenant = "t1") => decide(policiesFor(c), { id: "u", tenantId: tenant, roles, attrs: {} }, c.id, { type: "any", tenantId: resTenant });
 
 describe("E02 authorization parity: Clinic roles vs the engine contract", () => {
-  it("runs against the shared @kiorex/engines package itself (the vendored copy and its hash pin were retired: no repeated engine code)", () => {
-    assert.match(require("@kiorex/engines/package.json").version, /^0\.(9|[1-9][0-9])\./);
+  it("runs against the shared @kiorly/engines package itself (the vendored copy and its hash pin were retired: no repeated engine code)", () => {
+    assert.match(require("@kiorly/engines/package.json").version, /^0\.(9|[1-9][0-9])\./);
   });
 
   it("every role in the schema is in the golden table (a new role must be decided on purpose)", () => {

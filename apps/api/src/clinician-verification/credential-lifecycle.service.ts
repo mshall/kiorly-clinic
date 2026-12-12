@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import { validateEvent } from "@kiorex/contracts";
+import { validateEvent } from "@kiorly/contracts";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { ClinicOnboardingWorkflowService, type CredentialChange } from "../onboarding/workflow/clinic-onboarding-workflow.service";

@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { Logger } from "@nestjs/common";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import { AuthOtpChallengeService } from "../auth/auth-otp-challenge.service";
 import { DevInboxRecorder } from "../messaging/dev-inbox.recorder";

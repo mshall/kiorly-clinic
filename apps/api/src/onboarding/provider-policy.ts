@@ -7,7 +7,7 @@
  *  - the physiotherapy pack maps to the PHYSIO vertical, the Nurse edition to NURSE;
  *  - the organisation's market is honoured; an unknown market fails closed (PolicyPackError UNKNOWN_MARKET, the caller shows no advice).
  */
-import { providerOnboarding } from "@kiorex/engines";
+import { providerOnboarding } from "@kiorly/engines";
 
 export type ClinicProviderPolicyDto = {
   policyVersion: string;

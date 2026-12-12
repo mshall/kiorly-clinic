@@ -1,4 +1,4 @@
-import { receptionist as rc } from "@kiorex/engines";
+import { receptionist as rc } from "@kiorly/engines";
 
 /**
  * V5.1 receptionist at the kiosk (Parts 7, 32-39). The decision core is the shared engine (the receptionist engine); this file only binds it to the branch's own data.

@@ -3,7 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { NotFoundException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { Gender, PatientAcquisitionChannel, PrismaClient, UserRole } from "@prisma/client";
-import { issueRegistrationLink } from "@kiorex/patient-identity";
+import { issueRegistrationLink } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { FeatureDisabledException } from "../feature-flags/feature-disabled.exception";

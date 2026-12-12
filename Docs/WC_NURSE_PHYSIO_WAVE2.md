@@ -1,7 +1,7 @@
 # Wave 2: world-class Nurse and Physiotherapy rows (Kiorly Clinic)
 
 Source of truth: `kiorex-v2/_docs/verticals/WORLD_CLASS_GAP_AUDIT_2026-12-04.md` and `gap-table.json` (status key `wc-clinic-nurse-physio`).
-Pins: `@kiorex/contracts` 1.69.0, `@kiorex/engines` 0.13.2, `@kiorly/vertical-framework` 1.10.0 (vendored tarballs).
+Pins: `@kiorly/contracts` 1.69.0, `@kiorly/engines` 0.13.2, `@kiorly/vertical-framework` 1.10.0 (vendored tarballs).
 
 ## Scope rule: general clinics see no change
 

@@ -1,4 +1,4 @@
-import { documentIntelligence as di, zeroTouchRegistration as zt } from "@kiorex/engines";
+import { documentIntelligence as di, zeroTouchRegistration as zt } from "@kiorly/engines";
 
 /**
  * V5.1 desk assist (Parts 8, 9, 19): decision support for reception staff, built on the shared receptionist engines.

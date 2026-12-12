@@ -1,6 +1,6 @@
 # Electronic laboratory orders in Kiorly Clinic (L-P1-1, 30 Nov 2026)
 
-Backlog: `_docs/lab/LAB_BACKLOG.md` L-P1-1; gap rows L-03..L-05, L-25..L-30. Contracts 1.17.0 (vendored: `vendor/kiorex-contracts-1.17.0.tgz`; schemas and examples in `apps/api/openapi/events/`). Pattern: the eRx P0 snapshot (`Docs/ERX_P0_CLINIC.md`). Nothing deployed.
+Backlog: `_docs/lab/LAB_BACKLOG.md` L-P1-1; gap rows L-03..L-05, L-25..L-30. Contracts 1.17.0 (vendored: `vendor/kiorly-contracts-1.17.0.tgz`; schemas and examples in `apps/api/openapi/events/`). Pattern: the eRx P0 snapshot (`Docs/ERX_P0_CLINIC.md`). Nothing deployed.
 
 ## Order lifecycle
 `POST /clinical/lab-orders` creates a DRAFT (tests from the catalogue, free text allowed and flagged `unmapped`). `POST /:id/issue` runs, in this order: prescriber gate (403 `PRACTITIONER_NOT_VERIFIED`), restricted-test policy (422 `LAB_TEST_RESTRICTED`), LAB_RESULTS consent (409 `LAB_ORDER_NO_CONSENT`), duplicate check (409 `LAB_ORDER_DUPLICATE` unless `acknowledgeDuplicates`). Then, in one row-locked transaction: immutable `LabOrderSnapshot` v1 (canonical JSON, SHA-256, `issuedAt`, `validUntil`, prescriber identity and licence, priority, collection type, clinical info, preferred lab, `trustLevel PLATFORM_ATTESTED`), a verification token (hash only), order state, `LabOrderIssued` on the outbox and an audit row. Issuing twice returns the same version and writes nothing.

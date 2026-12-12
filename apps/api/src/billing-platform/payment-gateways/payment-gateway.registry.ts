@@ -8,7 +8,7 @@ import { HttpPspGateway } from "./http-psp.gateway";
 import { isMock } from "../../common/provider-mode";
 import { enabledPsps, kiorlyPayEnv, legacyHttpPspSet, pspVendor } from "../../common/provider-env";
 import { gatewayAsPayAdapter } from "./pay-contract-bridge";
-import type { PayAdapter } from "@kiorex/pay-contract";
+import type { PayAdapter } from "@kiorly/pay-contract";
 import { FawryVendorGateway, PaymobVendorGateway } from "./vendor-psp.gateways";
 import { kiorlyPayGateway } from "./kiorly-pay.gateway";
 
@@ -35,7 +35,7 @@ export class PaymentGatewayRegistry {
     return this.map.get(key as KiorlyPaymentProviderKey) ?? null;
   }
 
-  /** The same gateway as a shared Kiorly Pay adapter (@kiorex/pay-contract). */
+  /** The same gateway as a shared Kiorly Pay adapter (@kiorly/pay-contract). */
   getPayAdapter(key: string): PayAdapter | null {
     const g = this.get(key);
     return g ? gatewayAsPayAdapter(g) : null;

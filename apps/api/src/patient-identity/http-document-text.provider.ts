@@ -4,7 +4,7 @@
  * circuit breaker give status "unavailable" so manual registration is never blocked. The payload is sent from memory and never stored or logged.
  * The sidecar MUST be hosted in Egypt (patient data residency) and was evaluated on SYNTHETIC data only.
  */
-import type { OcrLine } from "@kiorex/patient-identity";
+import type { OcrLine } from "@kiorly/patient-identity";
 import type { DocumentTextProvider, RecogniserQuality, RecogniserStatus } from "./document-text.provider";
 export type { OcrLine };
 export type QualityVerdict = RecogniserQuality;
