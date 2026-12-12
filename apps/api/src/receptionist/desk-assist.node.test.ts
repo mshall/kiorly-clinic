@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { documentIntelligence as di } from "@kiorex/engines";
-import { deskAssistEnabled, planCheckIn, planRegistrationFor, processDocument, toEngineAppointments, unconfiguredPorts, type ApptRow, type LocalPatient } from "./desk-assist";
+import { deskAssistEnabled, type DocFieldClass, type DocPorts, type DocReceived, planCheckIn, planRegistrationFor, processDocument, toEngineAppointments, unconfiguredPorts, type ApptRow, type LocalPatient } from "./desk-assist";
 
 const NOW = new Date("2026-12-14T10:00:00Z");
 const appt = (o: Partial<ApptRow> = {}): ApptRow => ({ id: "a1", patientId: "p1", tenantId: "t1", clinicId: "c1", startsAt: new Date("2026-12-14T10:15:00Z"), status: "CONFIRMED", queueTicketNumber: null, ...o });
@@ -48,7 +47,7 @@ test("registration: revoked consent and a minor without verified guardian eviden
   assert.equal(planRegistrationFor({ ...base, phone: "01555550000", subjectIsMinorOrIncapable: true }, local).route, "NEED_GUARDIAN_EVIDENCE");
 });
 
-const received: di.Received = { docRef: "d1", orgRef: "t1", filename: "inv.pdf", mime: "application/pdf", sizeBytes: 1000, sha256: "a".repeat(64), receivedAt: "2026-12-14T10:00:00Z" };
+const received: DocReceived = { docRef: "d1", orgRef: "t1", filename: "inv.pdf", mime: "application/pdf", sizeBytes: 1000, sha256: "a".repeat(64), receivedAt: "2026-12-14T10:00:00Z" };
 const now = () => "2026-12-14T10:00:00Z";
 test("documents (scenarios 46-49): with no scanner or extractor configured nothing is treated as clean, read, posted or submitted", async () => {
   const o = await processDocument(received, unconfiguredPorts("t1", now));
@@ -56,8 +55,8 @@ test("documents (scenarios 46-49): with no scanner or extractor configured nothi
   assert.equal(o.keepsOriginal, true); assert.equal(o.draft, undefined);
 });
 test("documents (scenario 47-50): a clean invoice becomes a draft only, a duplicate is caught, a foreign-tenant store is refused and hidden instructions are ignored", async () => {
-  const f = (name: string, value: string, cls: di.FieldClass = "ADMIN", confidence = 0.99) => ({ name, value, confidence, cls });
-  const ports = (extra: Partial<di.Ports> = {}, rawText = ""): di.Ports => ({
+  const f = (name: string, value: string, cls: DocFieldClass = "ADMIN", confidence = 0.99) => ({ name, value, confidence, cls });
+  const ports = (extra: Partial<DocPorts> = {}, rawText = ""): DocPorts => ({
     ...unconfiguredPorts("t1", now), malwareScan: async () => "CLEAN", matchRecord: async () => ({ matchedRef: "po-1", ambiguous: false }),
     extract: async () => ({ kind: "SUPPLIER_INVOICE", kindConfidence: 0.99, rawText, fields: [f("supplierName", "Nile Med"), f("invoiceNumber", "INV-1"), f("invoiceDate", "2026-12-01"), f("currency", "EGP", "FINANCIAL"), f("total", "100.00", "FINANCIAL")] }), ...extra,
   });
