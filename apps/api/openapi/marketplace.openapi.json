@@ -768,6 +768,27 @@
         }
       }
     },
+    "/bookings/{externalRef}/queue-estimate": {
+      "get": {
+        "operationId": "marketplaceGetQueueEstimate",
+        "summary": "Patient's own queue position and wait range (CM12, anonymous); { available:false } while clinic.queue_display_v2 is off",
+        "parameters": [
+          {
+            "name": "externalRef",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/bookings/{externalRef}/cancel": {
       "post": {
         "operationId": "marketplaceCancelBooking",

@@ -231,6 +231,8 @@ enum AppointmentQueueStage {
   WAITING
   CALLED
   IN_EXAM
+  /// Slice C: called but not present; out of the live queue until re-called or checked in again.
+  SKIPPED
 }
 
 enum PatientActiveProblemStatus {
@@ -3089,6 +3091,10 @@ model Appointment {
   checkInTransferChannel       String?
   checkInTransferReference     String?
   calledAt                     DateTime?
+  /// Slice C (CM12): when the visit actually started (encounter opened, patient in the room) and ended; feeds the wait estimate and its audit.
+  examStartedAt                DateTime?
+  examEndedAt                  DateTime?
+  skippedAt                    DateTime?
   noShowAt                     DateTime?
   noShowRiskScore              Decimal?                     @db.Decimal(5, 2)
   recurrenceIndex              Int?
