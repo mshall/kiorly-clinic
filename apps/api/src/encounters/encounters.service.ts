@@ -54,6 +54,8 @@ import { effectiveTenantVisitFee } from "../common/effective-tenant-visit-fee";
 import { PrismaService } from "../prisma/prisma.service";
 import { FrontDeskFlowService } from "../front-desk/front-desk-flow.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
+import { CONTINUITY_EVENTS_FLAG, recallApprovalRef, recallInstructionData } from "../continuity/continuity-events";
+import { OUTBOX_EVENT } from "../messaging/outbox-event-types";
 import { applyPrescriberGate, type ErxWarning } from "../clinical/erx-prescriber-gate";
 import { assertNoControlledMedication, assertRxTrust, erxTrustEnforced } from "../clinical/erx-policy";
 import { loadSnapshotSource, supersedeOnAmend, writeSnapshot } from "../clinical/rx-snapshot";
@@ -229,6 +231,22 @@ export class EncountersService {
       dto.visitBalanceRevenueId = null;
     }
     return dto;
+  }
+
+  private async sendRecallInstruction(tenantId: string, enc: { id: string; clinicId: string; patientId: string }, due: Date | null | undefined, issuedAt: Date): Promise<void> {
+    if (!due) return;
+    try {
+      if (!this.featureFlags || !(await this.featureFlags.isEnabled(tenantId, CONTINUITY_EVENTS_FLAG))) return;
+      const patient = await this.prisma.patient.findFirst({ where: { id: enc.patientId, tenantId }, select: { isSample: true } });
+      if (!patient || patient.isSample) return;
+      const aggregateId = recallApprovalRef(enc.id);
+      const dup = await this.prisma.outboxEvent.findFirst({ where: { tenantId, type: OUTBOX_EVENT.RECALL_INSTRUCTION_ISSUED, aggregateType: "Recall", aggregateId }, select: { id: true } });
+      if (dup) return;
+      const payload = { ...recallInstructionData({ encounterId: enc.id, clinicId: enc.clinicId, patientRef: enc.patientId, dueAt: due, issuedAt }), aggregateType: "Recall", aggregateId };
+      await this.prisma.outboxEvent.create({ data: { tenantId, type: OUTBOX_EVENT.RECALL_INSTRUCTION_ISSUED, aggregateType: "Recall", aggregateId, payload: payload as Prisma.InputJsonValue, target: "KIOREX", status: "PENDING", attempts: 0, nextAttemptAt: new Date() } });
+    } catch (e) {
+      this.logger.warn(`recall instruction not queued for encounter ${enc.id}: ${e instanceof Error ? e.message.slice(0, 120) : "error"}`);
+    }
   }
 
   private async moneyOverrides(tenantId: string, viewer?: JwtUser): Promise<UserMoneyVisibilityOverrides> {
@@ -1410,6 +1428,9 @@ export class EncountersService {
       }
       return updated;
     });
+    // Depth Master 06.08 (clinic.continuity_events, default OFF): a follow-up the clinician set on a signed visit is the approval the Platform recall needs.
+    // Ids, a closed kind and a due date only. Never blocks the sign-off; one event per encounter (the approval ref is stable).
+    await this.sendRecallInstruction(tenantId, enc, row.followUpDueAt, finalizedAt);
     // KX-11 — share signed visit / Rx with Kiorly only when patient consented to those scopes.
     try {
       void this.recordShare.shareAfterSignOff(tenantId, encounterId).catch(() => undefined);

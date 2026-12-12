@@ -7,6 +7,8 @@ import { OutboxEventService } from "../messaging/outbox-event.service";
 import { OUTBOX_EVENT } from "../messaging/outbox-event-types";
 import { RecordShareService } from "../marketplace/record-share.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
+import { CONTINUITY_EVENTS_FLAG, isResultReviewOutcome, resultReviewedData, type ResultReviewOutcome } from "../continuity/continuity-events";
 import { InboundDeadLetterService, noteInboundClaim } from "./inbound-dead-letter.service";
 import { InboundInboxService, inboxRunnerEnabled, LAB_EVENTS_CONSUMER } from "./inbound-inbox.service";
 import { analyteKeyOf, buildTrend, normMethod, normUnit, unitFamily } from "./lab-trend";
@@ -60,6 +62,7 @@ export class LabResultsService {
     @Optional() private readonly push?: MobilePushService,
     @Optional() private readonly dlq?: InboundDeadLetterService,
     @Optional() private readonly inbox?: InboundInboxService,
+    @Optional() private readonly flags?: FeatureFlagsService,
   ) {}
 
   // ── inbound ─────────────────────────────────────────────────────────────────────
@@ -449,6 +452,32 @@ export class LabResultsService {
     if (res.count === 0) return { acknowledged: true, alreadyAcknowledged: true, acknowledgedAt: alert.acknowledgedAt };
     await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: alert.clinicId, action: "LAB_CRITICAL_ACKNOWLEDGED", resource: "LabCriticalAlert", resourceId: alert.id, metadata: { alertId: alert.alertId, orderId: alert.clinicalOrderId, level: alert.level } });
     return { acknowledged: true, alreadyAcknowledged: false, acknowledgedAt: now };
+  }
+
+  // ── review (Depth Master 06.07) ───────────────────────────────────────────────────
+  /**
+   * The ordering doctor records that they reviewed a received report version. Idempotent: the first review stands (a message or a notification
+   * never counts, only this). Only an ACTIVE version can be reviewed, so an amended result needs a new review. With `clinic.continuity_events` ON
+   * the Platform continuity queue is told once per (order, version): ids, a closed outcome and times only, never values or free text.
+   */
+  async markReviewed(tenantId: string, user: JwtUser, importId: string, outcome?: string) {
+    const outcomeCode: ResultReviewOutcome = outcome === undefined ? "NO_ACTION" : isResultReviewOutcome(outcome) ? outcome : (() => { throw new BadRequestException({ message: "Unknown review outcome", errorCode: "LAB_REVIEW_OUTCOME" }); })();
+    const imp = await this.prisma.labResultImport.findFirst({ where: { id: importId, tenantId }, include: { order: { select: { id: true, clinicId: true, patient: { select: { isSample: true } } } } } });
+    if (!imp) throw new NotFoundException("Result not found");
+    if (imp.status !== LabResultImportStatus.ACTIVE) throw new ConflictException({ message: "Only the current version of a report can be reviewed", errorCode: "LAB_REVIEW_NOT_CURRENT" });
+    if (imp.acknowledgedAt) return { reviewed: true, alreadyReviewed: true, reviewedAt: imp.acknowledgedAt };
+    const now = new Date();
+    const send = !imp.order.patient.isSample && (await this.flags?.isEnabled(tenantId, CONTINUITY_EVENTS_FLAG)) === true;
+    const claimed = await this.prisma.$transaction(async (tx) => {
+      const r = await tx.labResultImport.updateMany({ where: { id: imp.id, tenantId, acknowledgedAt: null, status: LabResultImportStatus.ACTIVE }, data: { acknowledgedAt: now, acknowledgedByUserId: user.userId } });
+      if (r.count === 1 && send) {
+        await this.outbox.enqueueEvent({ tenantId, type: OUTBOX_EVENT.RESULT_REVIEWED, aggregateType: "Referral", aggregateId: `lab:${imp.order.id}:v${imp.reportVersion}`, payload: resultReviewedData({ orderId: imp.order.id, version: imp.reportVersion, clinicId: imp.order.clinicId, reviewedAt: now, reviewerId: user.userId, outcomeCode }) }, tx);
+      }
+      return r.count === 1;
+    });
+    if (!claimed) return { reviewed: true, alreadyReviewed: true, reviewedAt: imp.acknowledgedAt };
+    await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: imp.order.clinicId, action: "LAB_RESULT_REVIEWED", resource: "LabResultImport", resourceId: imp.id, metadata: { orderId: imp.order.id, version: imp.reportVersion, outcomeCode, sentToPlatform: send } });
+    return { reviewed: true, alreadyReviewed: false, reviewedAt: now };
   }
 
   // ── follow-up ───────────────────────────────────────────────────────────────────

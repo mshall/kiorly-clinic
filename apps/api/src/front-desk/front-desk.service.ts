@@ -277,7 +277,8 @@ export class FrontDeskService {
       (w) =>
         w.queueStage === null ||
         w.queueStage === AppointmentQueueStage.WAITING ||
-        w.queueStage === AppointmentQueueStage.CALLED,
+        w.queueStage === AppointmentQueueStage.CALLED ||
+        w.queueStage === AppointmentQueueStage.SKIPPED, // staff still see a skipped ticket so they can re-call it
     );
     const inExam = dayAppointments.filter((w) => w.queueStage === AppointmentQueueStage.IN_EXAM);
 
@@ -345,6 +346,14 @@ export class FrontDeskService {
     });
 
     return { encounterId, alreadyOpen: Boolean(hadOpen) as boolean };
+  }
+
+  /** Slice C: skip a ticket whose patient did not answer the call. Idempotent: a second skip answers `skipped: false`. */
+  async skipTicket(tenantId: string, clinicId: string, ticketNumber: number) {
+    const apt = await this.prisma.appointment.findFirst({ where: { tenantId, clinicId, queueTicketNumber: ticketNumber, status: AppointmentStatus.CHECKED_IN } });
+    if (!apt) throw new NotFoundException("Ticket not found in the live queue");
+    const skipped = await this.prisma.$transaction((tx) => this.flow.markSkipped(tx, tenantId, apt.id));
+    return { ticketNumber, skipped };
   }
 
   async callTicket(tenantId: string, clinicId: string, ticketNumber: number) {

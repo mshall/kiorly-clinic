@@ -20,7 +20,7 @@ const outDir = join(api, "openapi", "events");
 const index = JSON.parse(readFileSync(join(srcDir, "index.json"), "utf8"));
 
 /** Inbound events the Clinic consumes (lab relay, eRx notices) beyond those it produces. */
-export const CONSUMED = ["LabOrderStatusChanged", "LabResultReleased", "LabStructuredResultsShared", "LabCriticalEscalated", "LabReportRevoked", "LabReportCorrected"];
+export const CONSUMED = ["LabOrderStatusChanged", "LabResultReleased", "LabStructuredResultsShared", "LabCriticalEscalated", "LabReportRevoked", "LabReportCorrected", "PrescriptionClarificationRequested"];
 /** Shared events the Clinic is a listed producer of (index `producers`), beyond those it owns. */
 export const CO_PRODUCED = ["ProviderCredentialStatusChanged"];
 

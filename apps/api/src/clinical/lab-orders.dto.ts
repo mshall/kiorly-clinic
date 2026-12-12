@@ -73,6 +73,10 @@ export class AckCriticalDto {
   @ApiPropertyOptional({ maxLength: 500 }) @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 
+export class ReviewResultDto {
+  @ApiPropertyOptional({ enum: ["NO_ACTION", "FOLLOW_UP_NEEDED", "PATIENT_CONTACTED", "ESCALATED"] }) @IsOptional() @IsString() outcomeCode?: string;
+}
+
 export class LinkFollowUpDto {
   @ApiProperty() @IsString() appointmentId!: string;
 }

@@ -231,6 +231,8 @@ enum AppointmentQueueStage {
   WAITING
   CALLED
   IN_EXAM
+  /// Slice C: called but not present; out of the live queue until re-called or checked in again.
+  SKIPPED
 }
 
 enum PatientActiveProblemStatus {
@@ -1537,6 +1539,7 @@ model Tenant {
   kiorexCommissionRateView                   KiorexCommissionRateView?
   prescriptionSignatures                     PrescriptionSignature[]
   erxNotices                                 ErxNotice[]
+  rxClarifications RxClarification[]
   operatingSettings OrgOperatingSettings?
 }
 
@@ -3089,6 +3092,10 @@ model Appointment {
   checkInTransferChannel       String?
   checkInTransferReference     String?
   calledAt                     DateTime?
+  /// Slice C (CM12): when the visit actually started (encounter opened, patient in the room) and ended; feeds the wait estimate and its audit.
+  examStartedAt                DateTime?
+  examEndedAt                  DateTime?
+  skippedAt                    DateTime?
   noShowAt                     DateTime?
   noShowRiskScore              Decimal?                     @db.Decimal(5, 2)
   recurrenceIndex              Int?
@@ -4869,6 +4876,33 @@ model ErxNotice {
 
   @@unique([tenantId, dedupeKey])
   @@index([tenantId, recipientUserId, readAt])
+}
+
+/// Depth Master 06.06 (contracts 1.87.0, clinic.rx_clarification): a pharmacy asked the prescriber to clarify an issued prescription. Closed codes and ids only: no free text, no drug or patient data.
+model RxClarification {
+  id              String    @id @default(cuid())
+  tenantId        String
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clinicId        String
+  encounterId     String
+  rxId            String
+  version         Int
+  clarificationId String
+  pharmacyRef     String
+  /// ILLEGIBLE_OR_INCOMPLETE | DOSE_OR_QUANTITY_QUERY | INTERACTION_OR_SAFETY_QUERY | NOT_AVAILABLE_ALTERNATIVE_NEEDED | OTHER
+  reasonCode      String
+  requestedAt     DateTime
+  /// OPEN | ANSWERED
+  status          String    @default("OPEN")
+  /// CONFIRMED_AS_WRITTEN | AMENDED_NEW_VERSION | CANCELLED | DECLINED_TO_CLARIFY
+  outcome         String?
+  answeredAt      DateTime?
+  answeredByUserId String?
+  createdAt       DateTime  @default(now())
+
+  @@unique([tenantId, clarificationId])
+  @@index([tenantId, encounterId])
+  @@index([tenantId, status])
 }
 
 /// Public keys the Clinic ever signed prescriptions with (public JWK only, never private material). ACTIVE signs, RETIRED only verifies and stays published

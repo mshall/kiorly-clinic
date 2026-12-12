@@ -65,6 +65,12 @@ export const OUTBOX_EVENT = {
   PATIENT_CONSENT_REVOKED: "PatientConsentRevoked",
   PATIENT_RELATIONSHIP_CREATED: "PatientRelationshipCreated",
   PATIENT_MIGRATION_COMPLETED: "PatientMigrationCompleted",
+  /** Depth Master 06.07 (contracts 1.87.0, clinic.continuity_events): the ordering team reviewed a released result version. Ids, a closed outcome and times only. */
+  RESULT_REVIEWED: "ResultReviewed",
+  /** Depth Master 06.08 (contracts 1.87.0, clinic.continuity_events): a clinician instructed a recall (the approval the Platform needs). */
+  RECALL_INSTRUCTION_ISSUED: "RecallInstructionIssued",
+  /** Depth Master 06.06 (contracts 1.87.0, clinic.rx_clarification): the prescriber answered a pharmacy clarification request (closed outcome only). */
+  PRESCRIPTION_CLARIFICATION_ANSWERED: "PrescriptionClarificationAnswered",
 } as const;
 
 export type OutboxEventType = (typeof OUTBOX_EVENT)[keyof typeof OUTBOX_EVENT];

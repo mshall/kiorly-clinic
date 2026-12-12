@@ -30,6 +30,10 @@ export type VisitPlanSpec = {
   weekdays?: number[];
   /** Preferred clinic-local time "HH:mm" for suggestions. */
   timeOfDay?: string;
+  /** The patient's choice for who serves the plan after a pause: the primary nurse or the nurse most recently assigned. Absent = primary if available, else the last assigned. */
+  nursePin?: "PRIMARY" | "LAST";
+  /** The nurse most recently assigned to the plan's future visits, remembered when the plan is paused. */
+  lastNurseId?: string;
 };
 
 export class VisitPlanError extends Error {

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { MarketplaceQueueEstimateService } from "./marketplace-queue-estimate.service";
 import { AuditModule } from "../audit/audit.module";
 import { AppointmentsModule } from "../appointments/appointments.module";
 import { ComplianceModule } from "../compliance/compliance.module";
@@ -113,6 +114,7 @@ import { PromotionsMarketplaceController } from "../promotions/promotions-market
   ],
   providers: [
     VerticalV1Service,
+    MarketplaceQueueEstimateService,
     WcSharedRowsService,
     StaffPhoneMatchService,
     MarketplaceSettingsService,
