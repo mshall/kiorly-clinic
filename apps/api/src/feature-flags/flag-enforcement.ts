@@ -167,6 +167,8 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   "clinic.credential_alerts": { kind: "service", files: ["nurse/wc-shared-rows.service.ts"] },
   "clinic.data_requests": { kind: "service", files: ["nurse/wc-shared-rows.service.ts"] },
   "clinic.prearrival_checkin": { kind: "service", files: ["scheduling/prearrival.service.ts", "messaging/appointment-reminder.scheduler.ts"] },
+  "clinic.continuity_events": { kind: "service", files: ["clinical/lab-results.service.ts", "encounters/encounters.service.ts"] },
+  "clinic.rx_clarification": { kind: "service", files: ["clinical/rx-clarification.service.ts"] },
   "clinic.agency_requests": { kind: "controller", files: ["agency-requests/agency-requests.controller.ts"] },
   "clinic.queue_display_v2": { kind: "service", files: ["front-desk/front-desk.service.ts", "front-desk/queue-display.ts"] },
   "clinic.field_offline": { kind: "pending", note: "contracts 1.56.0 world-class row, org-scoped (never effective for general clinics); capability not built yet" },

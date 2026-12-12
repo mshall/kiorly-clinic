@@ -12,7 +12,7 @@ import { BoundedObjectPipe } from "../common/bounded-json";
 import { clientIpOf } from "../common/http-hardening";
 import { LabOrdersService } from "./lab-orders.service";
 import { LabResultsService } from "./lab-results.service";
-import { AckCriticalDto, AdoptExternalOrderDto, AmendLabOrderDto, CancelLabOrderDto, ClaimCodeDto, CreateLabOrderDto, CreateTelehealthLabOrderDto, DuplicateCheckDto, IssueLabOrderDto, LabMappingDto, LinkFollowUpDto, RejectExternalOrderDto, UpdateLabOrderDto, UpsertLabPolicyDto } from "./lab-orders.dto";
+import { AckCriticalDto, AdoptExternalOrderDto, AmendLabOrderDto, CancelLabOrderDto, ClaimCodeDto, CreateLabOrderDto, CreateTelehealthLabOrderDto, DuplicateCheckDto, IssueLabOrderDto, LabMappingDto, LinkFollowUpDto, RejectExternalOrderDto, ReviewResultDto, UpdateLabOrderDto, UpsertLabPolicyDto } from "./lab-orders.dto";
 import { LabExternalOrdersService } from "./lab-external-orders.service";
 import { LabIntakeGuard } from "./lab-intake.guard";
 import { LabPolicyAdminService } from "./lab-policy-admin.service";
@@ -88,6 +88,14 @@ export class LabOrdersController {
   @ApiOperation({ summary: "Trend of one analyte; only values with the same unit and method share a series" })
   trend(@CurrentUser() user: JwtUser, @Param("patientId") patientId: string, @Query("analyteKey") analyteKey: string) {
     return this.results.trend(requireTenantId(user), patientId, analyteKey ?? "");
+  }
+
+  @Post("results/:importId/review")
+  @HttpCode(200)
+  @RequiresScope("orders.lab_radiology")
+  @ApiOperation({ summary: "Record that the ordering doctor reviewed the current version of a received report (idempotent; sends ResultReviewed only when clinic.continuity_events is on)" })
+  review(@CurrentUser() user: JwtUser, @Param("importId") importId: string, @Body() body: ReviewResultDto) {
+    return this.results.markReviewed(requireTenantId(user), user, importId, body.outcomeCode);
   }
 
   @Post("results/:importId/follow-up")
