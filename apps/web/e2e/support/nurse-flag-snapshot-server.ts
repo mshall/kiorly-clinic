@@ -19,7 +19,7 @@ if (process.env.NODE_ENV === "production") throw new Error("The E2E flag snapsho
 const port = Number(process.env.NURSE_E2E_FLAGS_PORT ?? 4101);
 /** Comma separated flag keys whose gate stays UNSATISFIED (the "locked" stack shows the awaiting-gate states for real). */
 const locked = new Set((process.env.NURSE_E2E_LOCKED_FLAGS ?? "").split(",").map((k) => k.trim()).filter(Boolean));
-const secret = process.env.KIOREX_FLAGS_SECRET ?? "e2e_flags_secret";
+const secret = process.env.KIORLY_FLAGS_SECRET ?? "e2e_flags_secret";
 
 const snapshot = {
   product: "kiorly-clinic",

@@ -20,7 +20,7 @@ before(async () => {
   issuer = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
 });
 after(() => server.close());
-const on = () => { process.env.NODE_ENV = "test"; process.env.KIOREX_OIDC_ISSUER = issuer; delete process.env.KIOREX_OIDC_ACCEPT_BEARER; };
+const on = () => { process.env.NODE_ENV = "test"; process.env.KIORLY_OIDC_ISSUER = issuer; delete process.env.KIORLY_OIDC_ACCEPT_BEARER; };
 
 type Row = Record<string, unknown>;
 function svc(opts: { links?: Row[]; employees?: Row[]; user?: Row | null } = {}) {
@@ -40,10 +40,10 @@ const emp = (over: Row = {}) => ({ userId: "u1", phone: "+201000002001", user: {
 describe("Passport bearer config", () => {
   it("needs an issuer; production needs an explicit opt-in; phone linking is off in production by default", () => {
     assert.equal(readBearerConfig({} as never), null);
-    assert.ok(readBearerConfig({ KIOREX_OIDC_ISSUER: "http://i/" } as never));
-    assert.equal(readBearerConfig({ KIOREX_OIDC_ISSUER: "http://i", KIOREX_OIDC_ACCEPT_BEARER: "false" } as never), null);
-    assert.equal(readBearerConfig({ KIOREX_OIDC_ISSUER: "http://i", NODE_ENV: "production" } as never), null);
-    assert.equal(readBearerConfig({ KIOREX_OIDC_ISSUER: "http://i", NODE_ENV: "production", AUTH_MODE: "oidc" } as never)!.phoneLink, false);
+    assert.ok(readBearerConfig({ KIORLY_OIDC_ISSUER: "http://i/" } as never));
+    assert.equal(readBearerConfig({ KIORLY_OIDC_ISSUER: "http://i", KIORLY_OIDC_ACCEPT_BEARER: "false" } as never), null);
+    assert.equal(readBearerConfig({ KIORLY_OIDC_ISSUER: "http://i", NODE_ENV: "production" } as never), null);
+    assert.equal(readBearerConfig({ KIORLY_OIDC_ISSUER: "http://i", NODE_ENV: "production", AUTH_MODE: "oidc" } as never)!.phoneLink, false);
     assert.equal(normalizePhone("+20 100 000-2001"), "+201000002001");
   });
 });

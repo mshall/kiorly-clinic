@@ -3,7 +3,7 @@
 Status: BUILT, FIXTURE_TESTED (fake hub over the injected http port). Not deployed, not enabled. `clinic.comms_via_hub` is launch-locked and OFF.
 
 ## Switches
-- Hub connection (secrets by reference, injected by the deploy): `KIOREX_COMMS_URL`, `KIOREX_COMMS_SECRET`, optional `KIOREX_COMMS_PRODUCT_KEY` (default `kiorly-clinic`), `KIOREX_COMMS_CALLBACK_SECRET`, `KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS` (rotation). Unset = hub path OFF everywhere.
+- Hub connection (secrets by reference, injected by the deploy): `KIORLY_COMMS_URL`, `KIORLY_COMMS_SECRET`, optional `KIORLY_COMMS_PRODUCT_KEY` (default `kiorly-clinic`), `KIORLY_COMMS_CALLBACK_SECRET`, `KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS` (rotation). Unset = hub path OFF everywhere.
 - Flag `clinic.comms_via_hub` (parent `kiorex.comms_ingress`, gate: shadow parity report, hub provider go-live, founder approval).
 - Per organisation `Tenant.commsHubMode`: null or `SHADOW` (legacy sends, hub dry run, comparison on `OutboundMessage.metadata.commsShadow`), `PRIMARY` (hub sends, legacy not called).
 
@@ -39,5 +39,5 @@ Staff OTP (physician phone login, password reset by phone, WhatsApp MFA) and sig
 - Only by SIGNED REQUEST from the durable `CommsOutbox` (never as CommunicationRequested): purpose OTP, `clinic.otp`, variables `{ code }`, consent SECURITY, expiry = the code's life capped at 5 minutes, idempotency key and recipient ref `otp_<OtpChallenge.id>` (no phone, no code), recipient kind STAFF or PROSPECT. The hub picks WhatsApp then SMS.
 - Sent at once: the row goes first in line and one dispatcher tick runs inside the request. Not SENT after it: the row is closed FAILED (never delivered late) and the legacy WhatsApp OTP sender is used until cut-over.
 - A final OTP row keeps neither the code nor the phone (variables removed, recipient reduced to ref and kind). The code is never logged.
-- Hub organisation for OTP rows: `KIOREX_COMMS_OTP_ORG_ID` (default `kiorly-clinic`).
+- Hub organisation for OTP rows: `KIORLY_COMMS_OTP_ORG_ID` (default `kiorly-clinic`).
 Tests: `comms-hub/adr101-otp-hub.integration.test.ts` (4; red on the previous senders).

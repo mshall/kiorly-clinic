@@ -8,11 +8,11 @@ import { showPasswordForm } from "./helpers";
  * Kiorly Nurse edition walk of the Kiorex tab and the home card (ADR-040), against a RUNNING dev stack, nothing mocked:
  * a fresh self-serve Nurse tenant (public sign-up, edition NURSE) signs in, sees the front door, dismisses the home card
  * (stored on the server per user), and finds it dismissed in a brand-new browser context.
- *   KIOREX_TAB_BASE_URL=http://localhost:5174 KIOREX_TAB_SHOTS_DIR=<dir> npx playwright test -c playwright.kiorex-tab.config.ts kiorex-tab-nurse
+ *   KIORLY_TAB_BASE_URL=http://localhost:5174 KIORLY_TAB_SHOTS_DIR=<dir> npx playwright test -c playwright.kiorex-tab.config.ts kiorex-tab-nurse
  */
-const BASE = process.env.KIOREX_TAB_BASE_URL ?? "http://localhost:5174";
+const BASE = process.env.KIORLY_TAB_BASE_URL ?? "http://localhost:5174";
 const API = `${new URL(BASE).origin}/api/v1`;
-const SHOTS = process.env.KIOREX_TAB_SHOTS_DIR;
+const SHOTS = process.env.KIORLY_TAB_SHOTS_DIR;
 const shot = async (page: Page, name: string) => { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `nurse-${name}.png`), fullPage: true }); };
 const PASSWORD = "demopass8";
 const stamp = () => `${Date.now()}${Math.floor(Math.random() * 90 + 10)}`;

@@ -7,7 +7,7 @@ import { orderProviders, type RouteCandidate, type RouteDecision } from "@kiorly
  */
 export type DepositDestination = "CLINIC" | "KIOREX_PAY";
 export type DepositRoutingInput = {
-  /** KIOREX_PAY_LINK_BASE_URL is set (a checkout host exists for this deployment). */
+  /** KIORLY_PAY_LINK_BASE_URL is set (a checkout host exists for this deployment). */
   kiorexPayConfigured: boolean;
   /** Circuit state of Kiorex Pay (false during an outage window). Unknown = available. */
   kiorexPayAvailable?: boolean;

@@ -30,7 +30,7 @@ How Kiorly talks to the **Kiorex** patient marketplace (HMAC marketplace API, co
 | Item | Value |
 |------|-------|
 | Marketplace client (`PlatformIntegrationClient`, scope `MARKETPLACE`) | key `kx_dev_client`, secret `kx_dev_secret_change_me` (HMAC headers per `marketplace-hmac.ts`) |
-| Kiorly → Kiorex webhook target | The Kiorex target is env-driven (`OutboxDeliveryService`), not a table: set `KIOREX_OUTBOX_WEBHOOK_URL=http://localhost:4000/api/v1/webhooks/kiorly` and `KIOREX_OUTBOX_WEBHOOK_SECRET=kx_dev_webhook_secret` (already in `.env.example` and the local `.env`). Tenant-level `IntegrationWebhook` rows are *not* created to avoid double delivery. |
+| Kiorly → Kiorex webhook target | The Kiorex target is env-driven (`OutboxDeliveryService`), not a table: set `KIORLY_OUTBOX_WEBHOOK_URL=http://localhost:4000/api/v1/webhooks/kiorly` and `KIORLY_OUTBOX_WEBHOOK_SECRET=kx_dev_webhook_secret` (already in `.env.example` and the local `.env`). Tenant-level `IntegrationWebhook` rows are *not* created to avoid double delivery. |
 | Tenant | "Kiorex Dev Marketplace Group" (EG market, PRO, ACTIVE) |
 | Clinics | Nile Family Clinic — Zamalek (Cairo), Pyramids Heart & Care Center — Dokki (Giza), with geo + AR/EN address |
 | LIVE verified doctors | Dr Mona Fahmy (paediatrics, Cairo), Dr Karim Adel (dermatology, Cairo), Dr Hesham Nabil (cardiology, Giza); logins `kxdev.*@kiorly.dev` / `demo` |

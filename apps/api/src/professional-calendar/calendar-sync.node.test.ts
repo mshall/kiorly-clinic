@@ -29,9 +29,9 @@ function setup(rows: ReturnType<typeof row>[], answer: (path: string, body: any)
 }
 
 test("off unless the address, key, secret and organisations are all set", () => {
-  const env = { KIOREX_PRO_CALENDAR_URL: "https://kx.test/", KIOREX_PRO_CALENDAR_PRODUCT_KEY: "k", KIOREX_PRO_CALENDAR_SECRET: "s" } as NodeJS.ProcessEnv;
+  const env = { KIORLY_PRO_CALENDAR_URL: "https://kx.test/", KIORLY_PRO_CALENDAR_PRODUCT_KEY: "k", KIORLY_PRO_CALENDAR_SECRET: "s" } as NodeJS.ProcessEnv;
   assert.equal(calendarSyncConfig(env), null);
-  assert.deepEqual(calendarSyncConfig({ ...env, KIOREX_PRO_CALENDAR_ORGS: "t1, t2" })?.orgs, ["t1", "t2"]);
+  assert.deepEqual(calendarSyncConfig({ ...env, KIORLY_PRO_CALENDAR_ORGS: "t1, t2" })?.orgs, ["t1", "t2"]);
 });
 
 test("sends ids and times only; a cancellation frees the time; an unchanged row is not sent twice", async () => {

@@ -249,17 +249,17 @@ export class CommissionCollectionsService {
 
   // ───────────── COM-3 settlement statement ─────────────
   /** `real` fetches the statement from the Kiorex statement API with the partner request HMAC; `mock` (default, workspace rule) mirrors it from this product's own rows. */
-  private statementMode(): "real" | "mock" { return (process.env.KIOREX_STATEMENT_MODE ?? "mock").toLowerCase() === "real" ? "real" : "mock"; }
+  private statementMode(): "real" | "mock" { return (process.env.KIORLY_STATEMENT_MODE ?? "mock").toLowerCase() === "real" ? "real" : "mock"; }
 
   private async fetchKiorex(tenantId: string, tail: string, range: { from: Date; to: Date }, accept: string): Promise<Response> {
-    const base = marketplaceApiBase(); const shared = process.env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim();
-    // per-organisation secret (KIOREX_STATEMENT_ORG_SECRET) when set, otherwise the shared secret (platform COMMISSION_STATEMENT_CLINIC_AUTH=either accepts both)
+    const base = marketplaceApiBase(); const shared = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim();
+    // per-organisation secret (KIORLY_STATEMENT_ORG_SECRET) when set, otherwise the shared secret (platform COMMISSION_STATEMENT_CLINIC_AUTH=either accepts both)
     const secret = statementSigningSecret(shared ?? "");
     if (!base || !secret) throw new ServiceUnavailableException({ code: "STATEMENT_NOT_CONFIGURED", message: "The Kiorly statement is not connected yet" });
     const url = new URL(`${base}/partner/commissions/settlement-statement${tail}`);
     url.searchParams.set("from", range.from.toISOString()); url.searchParams.set("to", range.to.toISOString());
     // the signature covers the FULL request path (without the query), exactly as the partner endpoints of Kiorex verify it (same scheme as the rate view and the evidence call)
-    const signed = signEvidenceRequest({ secret, clientKey: process.env.KIOREX_EVIDENCE_CLIENT_KEY?.trim() || process.env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "GET", path: url.pathname, orgRef: tenantId });
+    const signed = signEvidenceRequest({ secret, clientKey: process.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || process.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "GET", path: url.pathname, orgRef: tenantId });
     // the query string (from/to) is covered by a second HMAC bound to this request's timestamp and nonce (platform LG-COM-19, X-Kiorly-Query-Signature)
     const headers = { ...signed, [QUERY_SIGNATURE_HEADER]: signStatementQuery(secret, { timestamp: signed["x-kiorly-timestamp"], nonce: signed["x-kiorly-nonce"], method: "GET", path: url.pathname, query: url.searchParams }), accept };
     try {

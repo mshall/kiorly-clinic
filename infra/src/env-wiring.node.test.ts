@@ -7,14 +7,14 @@ import { loadClinicEnvConfig, validateClinicEnvConfig, wiringEnvVars, wiringSecr
 
 const ok: ClinicEnvConfig = {
   environment: "t",
-  env: { APP_WEB_URL: "https://clinics.example.test", KIOREX_OIDC_ISSUER: "https://passport.example.test", KIOREX_OIDC_CLIENT_ID: "kiorly-clinic" },
-  secrets: { KIOREX_OIDC_CLIENT_SECRET: { secretName: "/kx/test/clinic", key: "KIOREX_OIDC_CLIENT_SECRET" } },
+  env: { APP_WEB_URL: "https://clinics.example.test", KIORLY_OIDC_ISSUER: "https://passport.example.test", KIORLY_OIDC_CLIENT_ID: "kiorly-clinic" },
+  secrets: { KIORLY_OIDC_CLIENT_SECRET: { secretName: "/kx/test/clinic", key: "KIORLY_OIDC_CLIENT_SECRET" } },
 };
 
 describe("Clinic env wiring config", () => {
   it("accepts a clean config and emits sorted env vars and distinct secret names", () => {
     assert.deepEqual(validateClinicEnvConfig(ok), []);
-    assert.deepEqual(wiringEnvVars(ok).map((e) => e.name), ["APP_WEB_URL", "KIOREX_OIDC_CLIENT_ID", "KIOREX_OIDC_ISSUER"]);
+    assert.deepEqual(wiringEnvVars(ok).map((e) => e.name), ["APP_WEB_URL", "KIORLY_OIDC_CLIENT_ID", "KIORLY_OIDC_ISSUER"]);
     assert.deepEqual(wiringSecretNames(ok), ["/kx/test/clinic"]);
   });
   it("is a no-op without a config", () => {
@@ -24,11 +24,11 @@ describe("Clinic env wiring config", () => {
   it("refuses reserved names, secret-looking plain values, localhost, http and duplicates", () => {
     const bad: ClinicEnvConfig = {
       environment: "t",
-      env: { DB_SECRET_ARN: "x", KIOREX_OUTBOX_WEBHOOK_SECRET: "abc", APP_WEB_URL: "http://localhost:5174", OTHER_URL: "http://example.test", dup: "x" } as Record<string, string>,
-      secrets: { JWT_SECRET: { secretName: "/a", key: "k" }, KIOREX_OUTBOX_WEBHOOK_SECRET: { secretName: "no-slash", key: "bad key" } },
+      env: { DB_SECRET_ARN: "x", KIORLY_OUTBOX_WEBHOOK_SECRET: "abc", APP_WEB_URL: "http://localhost:5174", OTHER_URL: "http://example.test", dup: "x" } as Record<string, string>,
+      secrets: { JWT_SECRET: { secretName: "/a", key: "k" }, KIORLY_OUTBOX_WEBHOOK_SECRET: { secretName: "no-slash", key: "bad key" } },
     };
     const p = validateClinicEnvConfig(bad).join("\n");
-    for (const needle of ["DB_SECRET_ARN: reserved", "KIOREX_OUTBOX_WEBHOOK_SECRET: looks like a secret", "localhost", "http URL", "dup: invalid variable name", "JWT_SECRET: reserved", "also given as a plain env value", "secretName must be", "key must be"]) assert.ok(p.includes(needle), `missing: ${needle}\n${p}`);
+    for (const needle of ["DB_SECRET_ARN: reserved", "KIORLY_OUTBOX_WEBHOOK_SECRET: looks like a secret", "localhost", "http URL", "dup: invalid variable name", "JWT_SECRET: reserved", "also given as a plain env value", "secretName must be", "key must be"]) assert.ok(p.includes(needle), `missing: ${needle}\n${p}`);
   });
   it("loads a file, returns null when absent and throws on an invalid file", () => {
     const dir = mkdtempSync(join(tmpdir(), "kx-env-"));

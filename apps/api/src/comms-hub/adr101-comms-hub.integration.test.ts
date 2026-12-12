@@ -46,8 +46,8 @@ function fakeHub() {
 
 function service(flagOn: boolean, http: commsClient.CommsHttp, env = true) {
   const saved = { ...process.env };
-  if (env) Object.assign(process.env, { KIOREX_COMMS_URL: "http://hub.invalid", KIOREX_COMMS_SECRET: "comms_dev_secret_change_me", KIOREX_COMMS_CALLBACK_SECRET: CB, KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS: CB_OLD });
-  else for (const k of ["KIOREX_COMMS_URL", "KIOREX_COMMS_SECRET", "KIOREX_COMMS_CALLBACK_SECRET", "KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS"]) delete process.env[k];
+  if (env) Object.assign(process.env, { KIORLY_COMMS_URL: "http://hub.invalid", KIORLY_COMMS_SECRET: "comms_dev_secret_change_me", KIORLY_COMMS_CALLBACK_SECRET: CB, KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS: CB_OLD });
+  else for (const k of ["KIORLY_COMMS_URL", "KIORLY_COMMS_SECRET", "KIORLY_COMMS_CALLBACK_SECRET", "KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS"]) delete process.env[k];
   const s = new CommsHubService(p, { isEnabled: async () => flagOn } as never, audit, http);
   process.env = saved;
   return s;

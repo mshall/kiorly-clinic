@@ -48,48 +48,48 @@ const stripSlash = (v: string): string => v.replace(/\/+$/, "");
 /**
  * Passport (OIDC) client configuration, fully environment-driven (ADR-059, ENVIRONMENT_CONFIGURATION_STANDARD).
  *
- *   KIOREX_OIDC_ISSUER                   Passport issuer; unset = Passport sign-in off (button hidden, nothing changes)
- *   KIOREX_OIDC_CLIENT_ID                default `kiorly-clinic`
- *   KIOREX_OIDC_CLIENT_SECRET            injected from the secret store by reference (App Runner runtimeEnvironmentSecrets); never in git
- *   KIOREX_OIDC_REDIRECT_URI             default `<APP_WEB_URL or WEB_PUBLIC_ORIGIN>/auth/kiorex/callback`
- *   KIOREX_OIDC_REDIRECT_URI_NURSE       default `<NURSE_WEB_URL>/auth/kiorex/callback`
- *   KIOREX_OIDC_POST_LOGOUT_REDIRECT_URI default the origin of the redirect URI + `/`
- *   KIOREX_OIDC_BACKCHANNEL_LOGOUT_URI   the URL Passport calls (registered in Passport, informational here); default `<web origin>/api/v1/auth/kiorex/backchannel-logout`
+ *   KIORLY_OIDC_ISSUER                   Passport issuer; unset = Passport sign-in off (button hidden, nothing changes)
+ *   KIORLY_OIDC_CLIENT_ID                default `kiorly-clinic`
+ *   KIORLY_OIDC_CLIENT_SECRET            injected from the secret store by reference (App Runner runtimeEnvironmentSecrets); never in git
+ *   KIORLY_OIDC_REDIRECT_URI             default `<APP_WEB_URL or WEB_PUBLIC_ORIGIN>/auth/kiorex/callback`
+ *   KIORLY_OIDC_REDIRECT_URI_NURSE       default `<NURSE_WEB_URL>/auth/kiorex/callback`
+ *   KIORLY_OIDC_POST_LOGOUT_REDIRECT_URI default the origin of the redirect URI + `/`
+ *   KIORLY_OIDC_BACKCHANNEL_LOGOUT_URI   the URL Passport calls (registered in Passport, informational here); default `<web origin>/api/v1/auth/kiorex/backchannel-logout`
  *
  * Outside production the historic localhost defaults stay (local development). In production there is NO localhost default: a missing
  * web origin or secret makes the config unusable (`null` = Passport off, never a half-configured redirect), and `kiorexOidcProblems` names why.
  */
 export function readMarketplaceOidcConfig(env: NodeJS.ProcessEnv = process.env): MarketplaceOidcConfig | null {
-  const issuer = env.KIOREX_OIDC_ISSUER?.trim().replace(/\/+$/, "");
+  const issuer = env.KIORLY_OIDC_ISSUER?.trim().replace(/\/+$/, "");
   if (!issuer) return null;
   const prod = env.NODE_ENV === "production";
-  const clientSecret = env.KIOREX_OIDC_CLIENT_SECRET?.trim() || (prod ? "" : "dev-kiorly-clinic-secret");
+  const clientSecret = env.KIORLY_OIDC_CLIENT_SECRET?.trim() || (prod ? "" : "dev-kiorly-clinic-secret");
   if (!clientSecret) return null;
   const explicitWeb = env.APP_WEB_URL?.trim() || env.WEB_PUBLIC_ORIGIN?.trim() || "";
-  const explicitRedirect = env.KIOREX_OIDC_REDIRECT_URI?.trim() || "";
+  const explicitRedirect = env.KIORLY_OIDC_REDIRECT_URI?.trim() || "";
   if (prod && !explicitWeb && !explicitRedirect) return null; // no localhost default in production
   const web = stripSlash(explicitWeb || "http://localhost:5174");
   const redirectUri = explicitRedirect || `${web}/auth/kiorex/callback`;
   const webOrigin = (() => { try { return new URL(redirectUri).origin; } catch { return web; } })();
   return {
     issuer,
-    clientId: env.KIOREX_OIDC_CLIENT_ID?.trim() || "kiorly-clinic",
+    clientId: env.KIORLY_OIDC_CLIENT_ID?.trim() || "kiorly-clinic",
     clientSecret,
     redirectUri,
     nurseRedirectUri:
-      env.KIOREX_OIDC_REDIRECT_URI_NURSE?.trim() ||
+      env.KIORLY_OIDC_REDIRECT_URI_NURSE?.trim() ||
       `${stripSlash(env.NURSE_WEB_URL?.trim() || (prod ? `https://${HOST_DEFAULTS.nurseWebHost}` : "http://nurse.localhost:5174"))}/auth/kiorex/callback`,
-    postLogoutRedirectUri: env.KIOREX_OIDC_POST_LOGOUT_REDIRECT_URI?.trim() || `${webOrigin}/`,
-    backchannelLogoutUri: env.KIOREX_OIDC_BACKCHANNEL_LOGOUT_URI?.trim() || `${webOrigin}/api/v1/auth/kiorex/backchannel-logout`,
+    postLogoutRedirectUri: env.KIORLY_OIDC_POST_LOGOUT_REDIRECT_URI?.trim() || `${webOrigin}/`,
+    backchannelLogoutUri: env.KIORLY_OIDC_BACKCHANNEL_LOGOUT_URI?.trim() || `${webOrigin}/api/v1/auth/kiorex/backchannel-logout`,
   };
 }
 
-/** Why Passport is off although `KIOREX_OIDC_ISSUER` is set (variable NAMES only, never values). Empty when usable or deliberately unset. */
+/** Why Passport is off although `KIORLY_OIDC_ISSUER` is set (variable NAMES only, never values). Empty when usable or deliberately unset. */
 export function marketplaceOidcProblems(env: NodeJS.ProcessEnv = process.env): string[] {
-  if (!env.KIOREX_OIDC_ISSUER?.trim() || readMarketplaceOidcConfig(env)) return [];
+  if (!env.KIORLY_OIDC_ISSUER?.trim() || readMarketplaceOidcConfig(env)) return [];
   const out: string[] = [];
-  if (!env.KIOREX_OIDC_CLIENT_SECRET?.trim() && env.NODE_ENV === "production") out.push("KIOREX_OIDC_CLIENT_SECRET");
-  if (!env.APP_WEB_URL?.trim() && !env.WEB_PUBLIC_ORIGIN?.trim() && !env.KIOREX_OIDC_REDIRECT_URI?.trim() && env.NODE_ENV === "production") out.push("APP_WEB_URL (or WEB_PUBLIC_ORIGIN / KIOREX_OIDC_REDIRECT_URI)");
+  if (!env.KIORLY_OIDC_CLIENT_SECRET?.trim() && env.NODE_ENV === "production") out.push("KIORLY_OIDC_CLIENT_SECRET");
+  if (!env.APP_WEB_URL?.trim() && !env.WEB_PUBLIC_ORIGIN?.trim() && !env.KIORLY_OIDC_REDIRECT_URI?.trim() && env.NODE_ENV === "production") out.push("APP_WEB_URL (or WEB_PUBLIC_ORIGIN / KIORLY_OIDC_REDIRECT_URI)");
   return out;
 }
 
@@ -105,7 +105,7 @@ export function passportClientOverride(env: NodeJS.ProcessEnv = process.env): { 
       redirectUris: [...new Set([c.redirectUri, c.nurseRedirectUri])],
       postLogoutRedirectUris: [c.postLogoutRedirectUri],
       backchannelLogoutUri: c.backchannelLogoutUri,
-      clientSecret: "<same value as KIOREX_OIDC_CLIENT_SECRET (32+ random characters, from the secret store)>",
+      clientSecret: "<same value as KIORLY_OIDC_CLIENT_SECRET (32+ random characters, from the secret store)>",
     },
   };
 }

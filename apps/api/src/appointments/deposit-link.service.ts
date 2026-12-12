@@ -46,7 +46,7 @@ export type CreateDepositLinkBody = { amount?: number; provider?: DepositLinkPro
 /** Kiorly-hosted page for clinic links; Kiorex Pay hosts its own checkout (base URL from env). */
 export function depositLinkUrl(provider: DepositLinkProvider, token: string): string | null {
   if (provider === "KIOREX_PAY") {
-    const base = process.env.KIOREX_PAY_LINK_BASE_URL?.trim();
+    const base = process.env.KIORLY_PAY_LINK_BASE_URL?.trim();
     return base ? `${base.replace(/\/$/, "")}/deposit/${encodeURIComponent(token)}` : null;
   }
   const web = process.env.APP_WEB_URL?.trim() || "http://localhost:5173";
@@ -122,8 +122,8 @@ export class DepositLinkService implements OnModuleInit, OnModuleDestroy {
       ...req,
       currency,
       policy,
-      kiorexPayAvailable: Boolean(process.env.KIOREX_PAY_LINK_BASE_URL?.trim()),
-      suggestedProvider: routeDeposit({ kiorexPayConfigured: Boolean(process.env.KIOREX_PAY_LINK_BASE_URL?.trim()) }).destination,
+      kiorexPayAvailable: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()),
+      suggestedProvider: routeDeposit({ kiorexPayConfigured: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()) }).destination,
       deposit: deposit
         ? { ...deposit, amount: Number(deposit.amount), linkExpiresAt: deposit.linkExpiresAt?.toISOString() ?? null }
         : null,
@@ -135,7 +135,7 @@ export class DepositLinkService implements OnModuleInit, OnModuleDestroy {
     if (!canHandlePatientMoney(user)) throw new ForbiddenException("Front desk or finance role required");
     const requested = body.provider ?? "CLINIC";
     if (requested !== "AUTO" && !DEPOSIT_LINK_PROVIDERS.includes(requested)) throw new BadRequestException("Unknown payment link provider");
-    const routing = routeDeposit({ kiorexPayConfigured: Boolean(process.env.KIOREX_PAY_LINK_BASE_URL?.trim()) });
+    const routing = routeDeposit({ kiorexPayConfigured: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()) });
     const provider: DepositLinkProvider = requested === "AUTO" ? routing.destination : requested;
     const apt = await this.prisma.appointment.findFirst({
       where: { id: appointmentId, tenantId },

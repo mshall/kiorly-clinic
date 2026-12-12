@@ -33,7 +33,7 @@ interface ConnectDoc {
 
 /** Kiorex API base for the signed connection request: derived from the existing outbox webhook URL (no new secret, PHI-free body). */
 export function marketplaceApiBase(env: Record<string, string | undefined> = process.env): string | null {
-  const url = (env.KIOREX_API_BASE_URL ?? env.KIOREX_OUTBOX_WEBHOOK_URL ?? "").trim();
+  const url = (env.KIORLY_API_BASE_URL ?? env.KIORLY_OUTBOX_WEBHOOK_URL ?? "").trim();
   if (!url) return null;
   return url.replace(/\/+$/, "").replace(/\/webhooks\/kiorly$/, "");
 }
@@ -49,7 +49,7 @@ export const newIntakeNonce = (): string => randomBytes(18).toString("base64url"
 export const enrolmentIdOf = (code: string): string | undefined => /^(kxe_[A-Za-z0-9_-]{8,16})\.[A-Za-z0-9_-]{32,64}$/.exec(code.trim())?.[1];
 export function intakeHeaders(secret: string, ts: number, body: string, enrolmentCode?: string): Record<string, string> {
   const h: Record<string, string> = { "content-type": "application/json", "X-Kiorly-Timestamp": String(ts), "X-Kiorly-Signature": signConnectBody(deriveIntakeSigningKey(secret), ts, body) };
-  const id = enrolmentCode ? enrolmentIdOf(enrolmentCode) : undefined; if (id) h["X-Kiorex-Enrolment"] = id;
+  const id = enrolmentCode ? enrolmentIdOf(enrolmentCode) : undefined; if (id) { h["X-Kiorex-Enrolment"] = id; h["X-Kiorly-Enrolment"] = id; }
   return h;
 }
 

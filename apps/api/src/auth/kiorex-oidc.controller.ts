@@ -28,7 +28,7 @@ import { makeWindowLimiter } from "./sign-in-default";
 
 const configLimiter = makeWindowLimiter(300, 60_000);
 
-/** KCV-201 — "Sign in with Kiorex Passport" alongside existing login (opt-in via KIOREX_OIDC_ISSUER). */
+/** KCV-201 — "Sign in with Kiorex Passport" alongside existing login (opt-in via KIORLY_OIDC_ISSUER). */
 @ApiTags("auth")
 @Controller("auth/kiorex")
 export class KiorexOidcController {

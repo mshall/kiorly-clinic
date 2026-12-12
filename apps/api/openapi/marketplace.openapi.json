@@ -2072,7 +2072,7 @@
       "post": {
         "operationId": "kiorexReceiveOutboxEvent",
         "summary": "Kiorex signed status / marketplace outbox receiver (KX-05)",
-        "description": "Kiorly POSTs JSON envelopes when `KIOREX_OUTBOX_WEBHOOK_URL` is configured. Dedupe on `eventId` (same id = at-most-once processing on Kiorex side).",
+        "description": "Kiorly POSTs JSON envelopes when `KIORLY_OUTBOX_WEBHOOK_URL` is configured. Dedupe on `eventId` (same id = at-most-once processing on Kiorex side).",
         "parameters": [
           {
             "name": "X-Kiorly-Event",

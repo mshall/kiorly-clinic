@@ -6,9 +6,9 @@ const stmt = (o: Record<string, unknown> = {}) => ({ id: "s1", tenantId: "t1", c
 const sum = (facts: ReturnType<typeof statementFacts>, status: string) => facts.filter((f) => f.status === status).reduce((a, f) => a + f.amountMinor, 0);
 
 test("off unless the address, keys and an earnings list are all set", () => {
-  const env = { KIOREX_PRO_CALENDAR_URL: "https://kx.test", KIOREX_PRO_CALENDAR_PRODUCT_KEY: "k", KIOREX_PRO_CALENDAR_SECRET: "s", KIOREX_PRO_CALENDAR_ORGS: "t1" } as NodeJS.ProcessEnv;
+  const env = { KIORLY_PRO_CALENDAR_URL: "https://kx.test", KIORLY_PRO_CALENDAR_PRODUCT_KEY: "k", KIORLY_PRO_CALENDAR_SECRET: "s", KIORLY_PRO_CALENDAR_ORGS: "t1" } as NodeJS.ProcessEnv;
   assert.equal(earningsSyncConfig(env), null);
-  assert.deepEqual(earningsSyncConfig({ ...env, KIOREX_PRO_EARNINGS_ORGS: "t1" })?.orgs, ["t1"]);
+  assert.deepEqual(earningsSyncConfig({ ...env, KIORLY_PRO_EARNINGS_ORGS: "t1" })?.orgs, ["t1"]);
 });
 
 test("approved is expected, paid in full is settled, a part payment is split without changing the total", () => {

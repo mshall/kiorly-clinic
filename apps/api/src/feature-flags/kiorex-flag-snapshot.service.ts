@@ -65,26 +65,26 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
 
   /** Control plane base URL; unset ⇒ no polling (code defaults / local DB layers apply). */
   controlPlaneUrl(): string | null {
-    return (this.env("KIOREX_CONTROL_PLANE_URL") ?? this.env("KIOREX_FLAGS_URL") ?? "").replace(/\/+$/, "") || null;
+    return (this.env("KIORLY_CONTROL_PLANE_URL") ?? this.env("KIORLY_FLAGS_URL") ?? "").replace(/\/+$/, "") || null;
   }
 
   private productKey(): string {
-    return this.env("KIOREX_FLAGS_PRODUCT_KEY") ?? `ff_${SNAPSHOT_PRODUCT}_dev`;
+    return this.env("KIORLY_FLAGS_PRODUCT_KEY") ?? `ff_${SNAPSHOT_PRODUCT}_dev`;
   }
 
   private secret(): string | null {
-    const s = this.env("KIOREX_FLAGS_SECRET");
+    const s = this.env("KIORLY_FLAGS_SECRET");
     if (s) return s;
     return process.env.NODE_ENV === "production" ? null : "ff_dev_secret_change_me";
   }
 
   pollMs(): number {
-    const n = Number(this.env("KIOREX_FLAGS_POLL_MS"));
+    const n = Number(this.env("KIORLY_FLAGS_POLL_MS"));
     return Number.isFinite(n) && n >= 1000 ? n : DEFAULT_POLL_MS;
   }
 
   staleMs(): number {
-    const n = Number(this.env("KIOREX_FLAGS_STALE_ALERT_MS"));
+    const n = Number(this.env("KIORLY_FLAGS_STALE_ALERT_MS"));
     return Number.isFinite(n) && n > 0 ? n : DEFAULT_STALE_MS;
   }
 
@@ -209,7 +209,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
     const signature = signControlPlaneRequest({ secret, timestamp, nonce, method: "POST", path, body: Buffer.from(raw) });
     const res = await fetch(`${base}${path}`, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json", "X-Kiorex-Product-Key": this.productKey(), "X-Kiorly-Timestamp": timestamp, "X-Kiorly-Nonce": nonce, "X-Kiorly-Signature": signature },
+      headers: { Accept: "application/json", "Content-Type": "application/json", "X-Kiorex-Product-Key": this.productKey(), "X-Kiorly-Product-Key": this.productKey(), "X-Kiorly-Timestamp": timestamp, "X-Kiorly-Nonce": nonce, "X-Kiorly-Signature": signature },
       body: raw,
       signal: AbortSignal.timeout(8000),
     });
@@ -230,7 +230,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       const signature = signControlPlaneRequest({ secret, timestamp, nonce, method: "GET", path: SNAPSHOT_PATH });
       const headers: Record<string, string> = {
         Accept: "application/json",
-        "X-Kiorex-Product-Key": this.productKey(),
+        "X-Kiorex-Product-Key": this.productKey(), "X-Kiorly-Product-Key": this.productKey(),
         "X-Kiorly-Timestamp": timestamp,
         "X-Kiorly-Nonce": nonce,
         "X-Kiorly-Signature": signature,

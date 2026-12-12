@@ -41,7 +41,7 @@ export function canonicalJson(v: unknown): string {
  * N04 family grant check (contracts 1.58.0): the Clinic asks Kiorex `POST /api/v1/vertical/grants/verify {grantRef, orgRef, patientRef}`, signed like the
  * Health Passport partner calls (client key, timestamp, nonce, HMAC; X-Kiorly-Org-Ref = the organisation). The family view answers ONLY when Kiorex says
  * ACTIVE with the VIEW scope. Everything else fails closed (409 GRANT_NOT_ACTIVE): another status, missing VIEW, 403 (flag off at Kiorex), any other HTTP
- * status, a timeout or network error, or Kiorex not configured. Mode `KIOREX_FAMILY_GRANTS=mock` (dev and tests, never production) accepts
+ * status, a timeout or network error, or Kiorex not configured. Mode `KIORLY_FAMILY_GRANTS=mock` (dev and tests, never production) accepts
  * `kx_cf_mock_<patientRef>` for that patient only.
  */
 export interface FamilyGrantVerifier {
@@ -52,11 +52,11 @@ export class MarketplaceFamilyGrantVerifier implements FamilyGrantVerifier {
   constructor(private readonly env: Record<string, string | undefined> = process.env, private readonly fetchImpl: typeof fetch = fetch) {}
   async verify(g: { grantRef: string; orgRef: string; patientRef: string }) {
     const base = marketplaceApiBase(this.env);
-    const secret = statementSigningSecret(this.env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim() ?? "", this.env);
+    const secret = statementSigningSecret(this.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim() ?? "", this.env);
     if (!base || !secret) return { active: false, reason: "KIOREX_NOT_CONFIGURED" };
     const url = new URL(`${base}/vertical/grants/verify`);
     const raw = JSON.stringify({ grantRef: g.grantRef, orgRef: g.orgRef, patientRef: g.patientRef });
-    const headers = signEvidenceRequest({ secret, clientKey: this.env.KIOREX_PASSPORT_CLIENT_KEY?.trim() || this.env.KIOREX_EVIDENCE_CLIENT_KEY?.trim() || this.env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "POST", path: url.pathname, orgRef: g.orgRef, body: raw });
+    const headers = signEvidenceRequest({ secret, clientKey: this.env.KIORLY_PASSPORT_CLIENT_KEY?.trim() || this.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || this.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "POST", path: url.pathname, orgRef: g.orgRef, body: raw });
     try {
       const res = await this.fetchImpl(url, { method: "POST", headers: { ...headers, accept: "application/json", "content-type": "application/json" }, body: raw, signal: AbortSignal.timeout(5000) });
       if (res.status !== 200) return { active: false, reason: `KIOREX_${res.status}` };
@@ -72,7 +72,7 @@ export class MarketplaceFamilyGrantVerifier implements FamilyGrantVerifier {
 }
 
 export const familyGrantVerifier = (env: Record<string, string | undefined> = process.env): FamilyGrantVerifier =>
-  env.NODE_ENV !== "production" && (env.KIOREX_FAMILY_GRANTS ?? "mock").trim().toLowerCase() === "mock"
+  env.NODE_ENV !== "production" && (env.KIORLY_FAMILY_GRANTS ?? "mock").trim().toLowerCase() === "mock"
     ? { verify: async (g) => ({ active: g.grantRef === `kx_cf_mock_${g.patientRef}` }) }
     : new MarketplaceFamilyGrantVerifier(env);
 

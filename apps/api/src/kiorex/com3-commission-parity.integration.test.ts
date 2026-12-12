@@ -158,7 +158,7 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
 
   it("statement (real): fetched from the Kiorly statement API with the partner HMAC, normalised tolerantly; an unreachable Kiorly is a clear 503, never invented figures", async () => {
     const env = { ...process.env };
-    process.env.KIOREX_STATEMENT_MODE = "real"; process.env.KIOREX_API_BASE_URL = fakeBase; process.env.KIOREX_OUTBOX_WEBHOOK_SECRET = "test-secret-xyz"; process.env.KIOREX_EVIDENCE_CLIENT_KEY = "kx_test_client";
+    process.env.KIORLY_STATEMENT_MODE = "real"; process.env.KIORLY_API_BASE_URL = fakeBase; process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = "test-secret-xyz"; process.env.KIORLY_EVIDENCE_CLIENT_KEY = "kx_test_client";
     try {
       const s = await svc.statement(a.finance, a.tenantId, "2026-12");
       assert.deepEqual([s.source, s.orgRef, s.onlineCollectionsMinor, s.netPayableMinor, s.reconciliation, s.payouts[0]?.bankReference], ["KIOREX", a.tenantId, 50000, 46000, "MATCHED", "po-1"]);
@@ -172,12 +172,12 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
       assert.ok(call.path.includes("from=2026-12-01") && call.path.includes("to=2027-01-01"));
       const csv = await svc.statementExport(a.finance, a.tenantId, "2026-12");
       assert.match(csv.body, /netPayable,460\.00/); assert.equal(seen.at(-1)!.path.split("?")[0], "/api/v1/partner/commissions/settlement-statement/export");
-      process.env.KIOREX_API_BASE_URL = "http://127.0.0.1:1/api/v1";
+      process.env.KIORLY_API_BASE_URL = "http://127.0.0.1:1/api/v1";
       await assert.rejects(() => svc.statement(a.finance, a.tenantId, "2026-12"), (e: { getResponse?: () => { code?: string } }) => e.getResponse?.().code === "STATEMENT_UNAVAILABLE");
-      delete process.env.KIOREX_OUTBOX_WEBHOOK_SECRET;
+      delete process.env.KIORLY_OUTBOX_WEBHOOK_SECRET;
       await assert.rejects(() => svc.statement(a.finance, a.tenantId, "2026-12"), (e: { getResponse?: () => { code?: string } }) => e.getResponse?.().code === "STATEMENT_NOT_CONFIGURED");
     } finally {
-      for (const k of ["KIOREX_STATEMENT_MODE", "KIOREX_API_BASE_URL", "KIOREX_OUTBOX_WEBHOOK_SECRET", "KIOREX_EVIDENCE_CLIENT_KEY"]) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }
+      for (const k of ["KIORLY_STATEMENT_MODE", "KIORLY_API_BASE_URL", "KIORLY_OUTBOX_WEBHOOK_SECRET", "KIORLY_EVIDENCE_CLIENT_KEY"]) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }
     }
   });
 });

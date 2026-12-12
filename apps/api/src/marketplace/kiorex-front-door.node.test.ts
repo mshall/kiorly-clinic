@@ -34,6 +34,6 @@ describe("Kiorly tab front door (ADR-040)", () => {
     assert.equal(h["X-Kiorly-Timestamp"], "1700000000");
     assert.ok(leadSigningSecret({ NODE_ENV: "development" }));
     assert.equal(leadSigningSecret({ NODE_ENV: "production" }), null);
-    assert.equal(leadSigningSecret({ NODE_ENV: "production", KIOREX_LEAD_SIGNING_SECRET: "x" }), "x");
+    assert.equal(leadSigningSecret({ NODE_ENV: "production", KIORLY_LEAD_SIGNING_SECRET: "x" }), "x");
   });
 });

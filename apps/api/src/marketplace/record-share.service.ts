@@ -164,7 +164,7 @@ export class RecordShareService {
       where: { patientId_scope: { patientId, scope } },
     });
     if (!row || row.tenantId !== tenantId || !isActiveShareGrant(row)) return null;
-    const mac = createHmac("sha256", process.env.KIOREX_RECORD_SHARE_HMAC_SECRET?.trim() || "dev-record-share-secret")
+    const mac = createHmac("sha256", process.env.KIORLY_RECORD_SHARE_HMAC_SECRET?.trim() || "dev-record-share-secret")
       .update(`${row.id}:${row.scope}:${row.capturedAt.getTime()}`, "utf8")
       .digest("base64url")
       .slice(0, 32);
@@ -313,7 +313,7 @@ export class RecordShareService {
 }
 
 export function signPayload(payload: unknown): string {
-  const secret = process.env.KIOREX_RECORD_SHARE_HMAC_SECRET?.trim() || "dev-record-share-secret";
+  const secret = process.env.KIORLY_RECORD_SHARE_HMAC_SECRET?.trim() || "dev-record-share-secret";
   return createHmac("sha256", secret).update(JSON.stringify(payload), "utf8").digest("hex");
 }
 

@@ -29,7 +29,7 @@ describe("CM02 SHADOW parity end to end", () => {
       return { status: 202, headers: {}, body: JSON.stringify({ communicationId: "cm_x", status: "ACCEPTED", plannedChannels: body.channels ?? ["WHATSAPP"], dryRun: true, ...decide(body) }) };
     };
     const saved = { ...process.env };
-    Object.assign(process.env, { KIOREX_COMMS_URL: "http://hub.invalid", KIOREX_COMMS_SECRET: "comms_dev_secret_change_me" });
+    Object.assign(process.env, { KIORLY_COMMS_URL: "http://hub.invalid", KIORLY_COMMS_SECRET: "comms_dev_secret_change_me" });
     hub = new CommsHubService(p, { isEnabled: async () => true } as never, new AuditService(p), http);
     process.env = saved;
   });

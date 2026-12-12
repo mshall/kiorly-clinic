@@ -26,7 +26,7 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
   let svc: MarketplaceOidcService;
   let lastChecks: { state: string; nonce: string; codeVerifier: string } | null = null;
   let lastChallenge = "";
-  const savedIssuer = process.env.KIOREX_OIDC_ISSUER;
+  const savedIssuer = process.env.KIORLY_OIDC_ISSUER;
 
   const auth = {
     issueSsoSession: async (uid: string, mfaCode?: string) => {
@@ -75,7 +75,7 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
   before(async () => {
     await prisma.$connect();
     await prisma.kiorexLogoutTokenSeen.deleteMany({});
-    process.env.KIOREX_OIDC_ISSUER = ISSUER;
+    process.env.KIORLY_OIDC_ISSUER = ISSUER;
     const u = await prisma.user.findFirstOrThrow({ where: { email: "dr.ahmed@drahmedshall.com", deletedAt: null } });
     const o = await prisma.user.findFirstOrThrow({ where: { email: "admin@drahmedshall.com", deletedAt: null } });
     userId = u.id;
@@ -96,18 +96,18 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
     await prisma.kiorexIdentityLink.deleteMany({ where: { userId: { in: [userId, otherUserId] } } });
     await prisma.kiorexOidcTransaction.deleteMany({});
     await prisma.kiorexLogoutTokenSeen.deleteMany({}); // the replay cache is shared and the test counts it: a second run on the same database must start empty
-    if (savedIssuer === undefined) delete process.env.KIOREX_OIDC_ISSUER;
-    else process.env.KIOREX_OIDC_ISSUER = savedIssuer;
+    if (savedIssuer === undefined) delete process.env.KIORLY_OIDC_ISSUER;
+    else process.env.KIORLY_OIDC_ISSUER = savedIssuer;
     await prisma.$disconnect();
   });
 
-  it("unset KIOREX_OIDC_ISSUER ⇒ disabled, no behaviour change", async () => {
+  it("unset KIORLY_OIDC_ISSUER ⇒ disabled, no behaviour change", async () => {
     const off = new MarketplaceOidcService(prismaSvc, auth as never, new AuditService(prismaSvc), { isEnabledForUser: async () => true } as never);
-    const keep = process.env.KIOREX_OIDC_ISSUER;
-    delete process.env.KIOREX_OIDC_ISSUER;
+    const keep = process.env.KIORLY_OIDC_ISSUER;
+    delete process.env.KIORLY_OIDC_ISSUER;
     assert.equal(await off.isEnabled(), false);
     await assert.rejects(() => off.startLogin());
-    process.env.KIOREX_OIDC_ISSUER = keep;
+    process.env.KIORLY_OIDC_ISSUER = keep;
   });
 
   it("account.provider_sso OFF hides the button", async () => {
@@ -233,7 +233,7 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
     assert.equal(await prisma.kiorexIdentityLink.count({ where: { subject: "kx-sub-del" } }), 0);
   });
 
-  describe("verified-phone link (KIOREX_PASSPORT_PHONE_LINK)", () => {
+  describe("verified-phone link (KIORLY_PASSPORT_PHONE_LINK)", () => {
     let phone: string | null = null;
     let emp: { id: string; phone: string } | null = null;
     let phoneUser = "";
@@ -248,12 +248,12 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
     const run = async (claims: MarketplaceIdentityClaims) => { nextClaims = claims; const state = await startAndState(); return svc.handleCallback({ code: "c", state }, {}); };
     it("is OFF by default: the same verified phone still needs the explicit link", async (t) => {
       if (!phone) return t.skip("seed staff member has no phone");
-      delete process.env.KIOREX_PASSPORT_PHONE_LINK;
+      delete process.env.KIORLY_PASSPORT_PHONE_LINK;
       assert.deepEqual(await run({ sub: "kx-sub-phone-off", phone_number: phone, phone_number_verified: true }), { status: "LINK_REQUIRED" });
     });
     it("ON: a verified phone that matches exactly one staff member links and signs in; an unverified phone never does", async (t) => {
       if (!phone) return t.skip("seed staff member has no phone");
-      process.env.KIOREX_PASSPORT_PHONE_LINK = "true";
+      process.env.KIORLY_PASSPORT_PHONE_LINK = "true";
       try {
         assert.deepEqual(await run({ sub: "kx-sub-phone-unverified", phone_number: phone, phone_number_verified: false }), { status: "LINK_REQUIRED" });
         const r = await run({ sub: "kx-sub-phone-on", phone_number: phone, phone_number_verified: true });
@@ -262,7 +262,7 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
         assert.equal(link.linkedVia, "VERIFIED_PHONE"); assert.equal(link.subject, "kx-sub-phone-on");
         // a second Passport identity with the same phone never takes over an already linked user
         assert.deepEqual(await run({ sub: "kx-sub-phone-second", phone_number: phone, phone_number_verified: true }), { status: "LINK_REQUIRED" });
-      } finally { delete process.env.KIOREX_PASSPORT_PHONE_LINK; }
+      } finally { delete process.env.KIORLY_PASSPORT_PHONE_LINK; }
     });
   });
 });

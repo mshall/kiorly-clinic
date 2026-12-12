@@ -116,12 +116,12 @@ export class LiveProviderApplicationPort extends ProviderApplicationPort {
   }
 }
 
-/** LIVE only when explicitly configured (KIOREX_PROVIDER_APPLICATIONS_MODE=live) with the Kiorex API base and the partner signing key; else MOCK. */
+/** LIVE only when explicitly configured (KIORLY_PROVIDER_APPLICATIONS_MODE=live) with the Kiorex API base and the partner signing key; else MOCK. */
 export function providerApplicationPortFromEnv(env: Record<string, string | undefined> = process.env): ProviderApplicationPort {
-  if ((env.KIOREX_PROVIDER_APPLICATIONS_MODE ?? "").trim().toLowerCase() !== "live") return new MockProviderApplicationPort();
+  if ((env.KIORLY_PROVIDER_APPLICATIONS_MODE ?? "").trim().toLowerCase() !== "live") return new MockProviderApplicationPort();
   const base = marketplaceApiBase(env);
-  const clientKey = env.KIOREX_EVIDENCE_CLIENT_KEY?.trim() || env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim();
-  const clientSecret = env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim();
+  const clientKey = env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim();
+  const clientSecret = env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim();
   if (!base || !clientKey || !clientSecret) return new MockProviderApplicationPort();
   return new LiveProviderApplicationPort({ base, clientKey, clientSecret });
 }

@@ -15,8 +15,8 @@ import { FeatureFlagsService } from "./feature-flags.service";
 import type { FlagSnapshot } from "./kiorex-flag-snapshot";
 import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
 
-delete process.env.KIOREX_CONTROL_PLANE_URL;
-delete process.env.KIOREX_FLAGS_URL;
+delete process.env.KIORLY_CONTROL_PLANE_URL;
+delete process.env.KIORLY_FLAGS_URL;
 
 const SCOPED = CLINIC_FLAG_DEFINITIONS.filter((d) => d.orgScope);
 type Org = { id: string; edition: "CLINIC" | "NURSE"; entitlements: Record<string, unknown>; overrides: { key: string; valueJson: unknown; expiresAt: Date | null }[] };

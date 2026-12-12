@@ -13,24 +13,24 @@ import type { JwtUser } from "./jwt-user";
  * from our own user row. First Passport login by verified phone matches exactly one active staff member (Employee.phone) and
  * links them (audited). No match / ambiguous match / unverified phone: refused (`PASSPORT_NOT_LINKED`), never auto-created.
  *
- * Enabled when KIOREX_OIDC_ISSUER is set and KIOREX_OIDC_ACCEPT_BEARER is not "false" (production: only when "true" or AUTH_MODE=oidc).
+ * Enabled when KIORLY_OIDC_ISSUER is set and KIORLY_OIDC_ACCEPT_BEARER is not "false" (production: only when "true" or AUTH_MODE=oidc).
  */
 export type BearerConfig = { issuer: string; jwksUrl: string; audiences: string[]; allowedClients: string[]; phoneLink: boolean };
 
 const list = (v: string | undefined, d: string[]) => (v?.trim() ? v.split(",").map((s) => s.trim()).filter(Boolean) : d);
 
 export function readBearerConfig(env: NodeJS.ProcessEnv = process.env): BearerConfig | null {
-  const issuer = env.KIOREX_OIDC_ISSUER?.trim().replace(/\/+$/, "");
+  const issuer = env.KIORLY_OIDC_ISSUER?.trim().replace(/\/+$/, "");
   if (!issuer) return null;
   const prod = env.NODE_ENV === "production";
-  const flag = env.KIOREX_OIDC_ACCEPT_BEARER;
+  const flag = env.KIORLY_OIDC_ACCEPT_BEARER;
   if (prod ? !(flag === "true" || env.AUTH_MODE === "oidc") : flag === "false") return null;
   return {
     issuer,
-    jwksUrl: env.KIOREX_OIDC_JWKS_URL?.trim() || `${issuer}/jwks`,
-    audiences: list(env.KIOREX_OIDC_BEARER_AUDIENCE, ["kiorex-api", "kiorly-clinic"]),
-    allowedClients: list(env.KIOREX_OIDC_BEARER_CLIENTS, ["kiorly", "kiorly"]),
-    phoneLink: env.KIOREX_OIDC_PHONE_LINK ? env.KIOREX_OIDC_PHONE_LINK === "true" : !prod,
+    jwksUrl: env.KIORLY_OIDC_JWKS_URL?.trim() || `${issuer}/jwks`,
+    audiences: list(env.KIORLY_OIDC_BEARER_AUDIENCE, ["kiorex-api", "kiorly-clinic"]),
+    allowedClients: list(env.KIORLY_OIDC_BEARER_CLIENTS, ["kiorly", "kiorly"]),
+    phoneLink: env.KIORLY_OIDC_PHONE_LINK ? env.KIORLY_OIDC_PHONE_LINK === "true" : !prod,
   };
 }
 

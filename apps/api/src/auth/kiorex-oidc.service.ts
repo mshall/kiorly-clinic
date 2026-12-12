@@ -54,7 +54,7 @@ export class MarketplaceOidcService {
     this.portOverride = port;
   }
 
-  /** `KIOREX_OIDC_ISSUER` unset ⇒ disabled, button hidden, no behaviour change. */
+  /** `KIORLY_OIDC_ISSUER` unset ⇒ disabled, button hidden, no behaviour change. */
   isConfigured(): boolean {
     return this.portOverride != null || readMarketplaceOidcConfig() != null;
   }
@@ -157,7 +157,7 @@ export class MarketplaceOidcService {
     const link = await this.prisma.kiorexIdentityLink.findUnique({
       where: { issuer_subject: { issuer: port.issuer, subject: claims.sub } },
     });
-    // Never auto-create. An unlinked subject links explicitly from a signed-in session (password re-auth), OR, when the deployment sets KIOREX_PASSPORT_PHONE_LINK=true,
+    // Never auto-create. An unlinked subject links explicitly from a signed-in session (password re-auth), OR, when the deployment sets KIORLY_PASSPORT_PHONE_LINK=true,
     // automatically when Passport proved the same phone (OTP-verified, `phone_number_verified`) that a clinic admin recorded on exactly ONE active staff member (Employee.phone).
     if (!link) {
       const linked = await this.linkByVerifiedPhone(port.issuer, claims);
@@ -169,7 +169,7 @@ export class MarketplaceOidcService {
 
   /** Verified-phone link (default OFF). Never from an unverified phone, never when the phone matches zero or several staff, never over an existing link. Returns the user id or null. */
   private async linkByVerifiedPhone(issuer: string, claims: { sub: string; phone_number?: string; phone_number_verified?: boolean }): Promise<string | null> {
-    if (process.env.KIOREX_PASSPORT_PHONE_LINK !== "true") return null;
+    if (process.env.KIORLY_PASSPORT_PHONE_LINK !== "true") return null;
     if (claims.phone_number_verified !== true || !claims.phone_number) return null;
     const digits = normalizePhoneDigits(claims.phone_number);
     if (!digits) return null;

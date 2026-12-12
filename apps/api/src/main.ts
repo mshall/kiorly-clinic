@@ -1,3 +1,4 @@
+import "./common/env-alias"; // naming migration: mirror legacy KIOREX_* keys to KIORLY_* before any module reads configuration
 import "reflect-metadata";
 import { bootstrapTelemetry } from "./observability/telemetry.bootstrap";
 import { applyStagingEnvDefaults } from "./staging/staging-profile";
@@ -29,9 +30,9 @@ async function bootstrap() {
   applyStagingEnvDefaults();
   assertProductionSecrets(); // fail fast: production never signs sessions with a weak or published key (names only)
   assertProviderEnv(); // fail fast: MODE=real but URL/credentials missing
-  warnIfLeadSigningMissing(); // production without KIOREX_LEAD_SIGNING_SECRET: a notice only (names, never values)
+  warnIfLeadSigningMissing(); // production without KIORLY_LEAD_SIGNING_SECRET: a notice only (names, never values)
   const oidcProblems = marketplaceOidcProblems(); // Passport configured but unusable (names only): off, never half-configured
-  if (oidcProblems.length) console.warn(`[passport] KIOREX_OIDC_ISSUER is set but sign-in is OFF; missing: ${oidcProblems.join(", ")}`);
+  if (oidcProblems.length) console.warn(`[passport] KIORLY_OIDC_ISSUER is set but sign-in is OFF; missing: ${oidcProblems.join(", ")}`);
   const app = await NestFactory.create(AppModule, { rawBody: true });
   app.enableShutdownHooks();
   // Amazon SNS (SES bounce / complaint events) posts Content-Type text/plain; the controller needs the body as text

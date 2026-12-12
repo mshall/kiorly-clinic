@@ -350,6 +350,6 @@ export async function ensureKiorexDevIntegration(prisma: PrismaClient): Promise<
 
   console.log(
     `Kiorex dev seed OK — marketplace client ${KX_DEV_CLIENT_KEY}; tenant "${KX_DEV_TENANT_NAME}" with ${KX_DEV_DOCTORS.length} LIVE doctors in ${KX_DEV_CLINICS.length} clinics (login password: demo). ` +
-      `Kiorly→Kiorex outbox target: set KIOREX_OUTBOX_WEBHOOK_URL=${KX_DEV_WEBHOOK_URL} KIOREX_OUTBOX_WEBHOOK_SECRET=${KX_DEV_WEBHOOK_SECRET}.`,
+      `Kiorly→Kiorex outbox target: set KIORLY_OUTBOX_WEBHOOK_URL=${KX_DEV_WEBHOOK_URL} KIORLY_OUTBOX_WEBHOOK_SECRET=${KX_DEV_WEBHOOK_SECRET}.`,
   );
 }

@@ -62,7 +62,7 @@ export function validateWidgetSettings(input: unknown): SettingsResult {
   return { ok: true, settings: parseWidgetSettings(r) };
 }
 
-/** Embed snippets. The widget host is PROPOSED (`book.kiorex.com`, NEEDS_HUMAN) and comes from KIOREX_WIDGET_BASE_URL. Only public slugs appear in them. */
+/** Embed snippets. The widget host is PROPOSED (`book.kiorex.com`, NEEDS_HUMAN) and comes from KIORLY_WIDGET_BASE_URL. Only public slugs appear in them. */
 export function widgetSnippets(input: { slug: string; locale: "ar" | "en"; doctorSlug?: string | null; baseUrl?: string }) {
   const base = (input.baseUrl ?? widgetBaseUrl()).replace(/\/+$/, "");
   const slug = encodeURIComponent(input.slug);

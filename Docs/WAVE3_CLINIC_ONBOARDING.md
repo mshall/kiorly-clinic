@@ -72,7 +72,7 @@ verifies with `verifyKiorlyRequest`). The Clinic:
 - reads the server-side activation decision (risk, unmet requirements, restricted capabilities, the five gates).
 
 Only a Kiorex person verifies a task, and only Kiorex decides activation. The adapter is LIVE only with
-`KIOREX_PROVIDER_APPLICATIONS_MODE=live` plus the Kiorex API base and the partner key and secret; otherwise it is MOCK (tests and development).
+`KIORLY_PROVIDER_APPLICATIONS_MODE=live` plus the Kiorex API base and the partner key and secret; otherwise it is MOCK (tests and development).
 
 **Sync.** The Clinic syncs after every change, and when ON-04 is opened and the last sync is more than 10 minutes old. It stores the platform
 application id, the gates and the sync time. A failure keeps the last known gates and records only an error code; it never breaks the Clinic's own record.

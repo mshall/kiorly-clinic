@@ -138,7 +138,7 @@ export class AcquisitionInviteService {
 
   /** Best-effort Platform revoke of a minted jti (fixture/ops URL; flags stay OFF in prod paths). */
   private async propagateRevoke(jti: string): Promise<void> {
-    const base = (process.env.KIOREX_API_URL ?? process.env.KIOREX_BASE_URL ?? "").replace(/\/$/, "");
+    const base = (process.env.KIORLY_API_URL ?? process.env.KIORLY_BASE_URL ?? "").replace(/\/$/, "");
     const secret = (process.env.PATIENT_ACQUISITION_CLAIM_SECRET ?? "").trim();
     if (!base || secret.length < 16) return;
     const url = `${base}/api/v1/patient-acquisition/revoke-jti`;

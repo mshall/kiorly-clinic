@@ -79,7 +79,7 @@ Arabic is not a translation layer here; it is a design constraint. Every screen 
 | Controls | Layered feature flags from the clinic's own platform admin | Flags also come from the signed Kiorex snapshot (30 s poll plus `flag.changed` push) |
 | Safety controls | Identical | Identical |
 
-Integration is configured per environment (`KIOREX_OUTBOX_WEBHOOK_URL`, marketplace client) and per clinic (listings, Kiorex tab); turning it off never removes data.
+Integration is configured per environment (`KIORLY_OUTBOX_WEBHOOK_URL`, marketplace client) and per clinic (listings, Kiorex tab); turning it off never removes data.
 
 ## Modules and status
 
@@ -453,10 +453,10 @@ Minimal local set; the full commented list is in [`apps/api/.env.example`](../ap
 | `JWT_SECRET` | JWT signing; strong in any shared environment | dev placeholder |
 | `PORT`, `APP_WEB_URL`, `SWAGGER_ENABLED` | API port, web origin, Swagger | `3010`, `http://localhost:5174`, on |
 | `KIORLY_PROVIDER_MODE` (and per integration `_EMAIL`, `_WHATSAPP`, `_SMS`, `_PUSH`, `_PSP`) | `mock` or `real` adapters | `mock` |
-| `KIOREX_OUTBOX_WEBHOOK_URL`, `KIOREX_OUTBOX_WEBHOOK_SECRET` | Where marketplace events go | unset |
+| `KIORLY_OUTBOX_WEBHOOK_URL`, `KIORLY_OUTBOX_WEBHOOK_SECRET` | Where marketplace events go | unset |
 | `HOME_VISIT_ADDRESS_ENCRYPTION_KEY` | AES-256-GCM key for home addresses (required in production) | dev only |
 | `CLINICIAN_PII_ENCRYPTION_KEY` | Encrypts clinician national ID at rest | dev only |
-| `KIOREX_OIDC_REDIRECT_URI`, `NURSE_WEB_URL` | Passport redirect URIs per edition host | local |
+| `KIORLY_OIDC_REDIRECT_URI`, `NURSE_WEB_URL` | Passport redirect URIs per edition host | local |
 | `SIGNUP_OTP_DEV_CODE` | Fixed signup OTP for local and E2E | dev only |
 | `UPLOAD_STORAGE`, `S3_UPLOAD_BUCKET`, `AWS_REGION` | Local or private S3 uploads | local |
 | `VITE_API_URL` (web) | API base when not same-origin | empty (Vite proxies `/api`) |

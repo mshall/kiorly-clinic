@@ -29,7 +29,7 @@ import { createPrismaClient } from "../../src/prisma/create-prisma-client";
 const DAY = 86_400_000;
 const MIN = 60_000;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const PASSPORT_ISSUER = process.env.KIOREX_OIDC_ISSUER?.trim().replace(/\/+$/, "") || "http://localhost:4400";
+const PASSPORT_ISSUER = process.env.KIORLY_OIDC_ISSUER?.trim().replace(/\/+$/, "") || "http://localhost:4400";
 /** Passport (kiorex-account) subjects of the Nurse demo personas — keep in sync with kiorex-account/config/seed-users.json. */
 /** AWS staging (Cognito generates the subs): DEMO_SUB_MAP_JSON = { "+201000001001": "<cognito sub>" } from scripts/seed-cognito-demo.mjs; locally the dev IdP subs below. */
 const SUB_MAP: Record<string, string> = (() => { try { return JSON.parse(process.env.DEMO_SUB_MAP_JSON || "{}"); } catch { return {}; } })();

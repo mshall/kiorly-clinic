@@ -1,6 +1,6 @@
 /**
  * G-XP-03 = 4A (founder, 3 Dec 2026): PATIENT_IDENTITY_EVENTS_OUTBOX is ON by default. This covers the environment where the Kiorex target is NOT
- * configured (no KIOREX_OUTBOX_WEBHOOK_URL / KIOREX_OUTBOX_WEBHOOK_SECRET), which may be the live Clinic:
+ * configured (no KIORLY_OUTBOX_WEBHOOK_URL / KIORLY_OUTBOX_WEBHOOK_SECRET), which may be the live Clinic:
  *  - identity and consent events are still written to the outbox (default on) and WAIT there as PENDING: never marked SENT without a send, attempts
  *    untouched, no DEAD, no warn/error log per row, no lag alert, nothing thrown;
  *  - they never take batch slots, so other outbox traffic keeps flowing even when held rows are older and sort first;
@@ -20,8 +20,8 @@ import { OutboxEventService } from "./outbox-event.service";
 const prisma = createPrismaClient();
 const stamp = Date.now();
 const OLD = new Date("2001-02-03T04:05:06.000Z"); // unique createdAt so the lag check can be asserted against these rows only
-const saved = { url: process.env.KIOREX_OUTBOX_WEBHOOK_URL, secret: process.env.KIOREX_OUTBOX_WEBHOOK_SECRET, flag: process.env.PATIENT_IDENTITY_EVENTS_OUTBOX };
-const unconfigure = () => { delete process.env.KIOREX_OUTBOX_WEBHOOK_URL; delete process.env.KIOREX_OUTBOX_WEBHOOK_SECRET; };
+const saved = { url: process.env.KIORLY_OUTBOX_WEBHOOK_URL, secret: process.env.KIORLY_OUTBOX_WEBHOOK_SECRET, flag: process.env.PATIENT_IDENTITY_EVENTS_OUTBOX };
+const unconfigure = () => { delete process.env.KIORLY_OUTBOX_WEBHOOK_URL; delete process.env.KIORLY_OUTBOX_WEBHOOK_SECRET; };
 
 describe("G-XP-03 identity events on by default, Kiorly target not configured", () => {
   let tenantId = "";
@@ -40,7 +40,7 @@ describe("G-XP-03 identity events on by default, Kiorly target not configured", 
   });
   after(async () => {
     Logger.overrideLogger(["log", "warn", "error"]);
-    for (const [k, v] of [["KIOREX_OUTBOX_WEBHOOK_URL", saved.url], ["KIOREX_OUTBOX_WEBHOOK_SECRET", saved.secret], ["PATIENT_IDENTITY_EVENTS_OUTBOX", saved.flag]] as const) {
+    for (const [k, v] of [["KIORLY_OUTBOX_WEBHOOK_URL", saved.url], ["KIORLY_OUTBOX_WEBHOOK_SECRET", saved.secret], ["PATIENT_IDENTITY_EVENTS_OUTBOX", saved.flag]] as const) {
       if (v === undefined) delete process.env[k]; else process.env[k] = v;
     }
     await prisma.outboxEvent.deleteMany({ where: { tenantId } }).catch(() => undefined);
@@ -112,8 +112,8 @@ describe("G-XP-03 identity events on by default, Kiorly target not configured", 
   });
 
   it("once the target is configured every held row is delivered exactly once, in order, and ends SENT", async () => {
-    process.env.KIOREX_OUTBOX_WEBHOOK_URL = "https://kiorex.invalid/api/v1/webhooks/kiorly";
-    process.env.KIOREX_OUTBOX_WEBHOOK_SECRET = "synthetic-test-secret";
+    process.env.KIORLY_OUTBOX_WEBHOOK_URL = "https://kiorex.invalid/api/v1/webhooks/kiorly";
+    process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = "synthetic-test-secret";
     try {
       const count = new Map<string, number>();
       const stub = { deliver: async (row: { id: string; tenantId: string }) => { if (row.tenantId === tenantId) count.set(row.id, (count.get(row.id) ?? 0) + 1); return { ok: true as const }; } };

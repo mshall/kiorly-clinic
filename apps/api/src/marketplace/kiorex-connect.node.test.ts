@@ -69,7 +69,7 @@ describe("listing eligibility with the connection gate", () => {
 
 describe("signed request to Kiorly", () => {
   it("derives the API base from the outbox webhook URL and signs sha256=HMAC(ts.body) like the outbox", () => {
-    assert.equal(marketplaceApiBase({ KIOREX_OUTBOX_WEBHOOK_URL: "http://localhost:4000/api/v1/webhooks/kiorly" }), "http://localhost:4000/api/v1");
+    assert.equal(marketplaceApiBase({ KIORLY_OUTBOX_WEBHOOK_URL: "http://localhost:4000/api/v1/webhooks/kiorly" }), "http://localhost:4000/api/v1");
     assert.equal(marketplaceApiBase({}), null);
     assert.match(signConnectBody("s", 1, "{}"), /^sha256=[0-9a-f]{64}$/);
   });

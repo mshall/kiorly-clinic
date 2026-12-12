@@ -7,10 +7,10 @@ const PAGE = 200;
 
 /** Off unless the calendar address and keys AND an earnings list are set. Money is opted into apart from times. */
 export function earningsSyncConfig(env: NodeJS.ProcessEnv = process.env) {
-  const url = env.KIOREX_PRO_CALENDAR_URL?.trim().replace(/\/+$/, "");
-  const productKey = env.KIOREX_PRO_CALENDAR_PRODUCT_KEY?.trim();
-  const secret = env.KIOREX_PRO_CALENDAR_SECRET?.trim();
-  const orgs = (env.KIOREX_PRO_EARNINGS_ORGS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const url = env.KIORLY_PRO_CALENDAR_URL?.trim().replace(/\/+$/, "");
+  const productKey = env.KIORLY_PRO_CALENDAR_PRODUCT_KEY?.trim();
+  const secret = env.KIORLY_PRO_CALENDAR_SECRET?.trim();
+  const orgs = (env.KIORLY_PRO_EARNINGS_ORGS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   return url && productKey && secret && orgs.length ? { url, productKey, secret, orgs } : null;
 }
 

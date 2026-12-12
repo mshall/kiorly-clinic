@@ -61,8 +61,8 @@ export class OutboxDeliveryService {
     const timestamp = Math.floor(Date.now() / 1000);
 
     if (row.target === "KIOREX") {
-      const url = process.env.KIOREX_OUTBOX_WEBHOOK_URL?.trim();
-      const secret = process.env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim();
+      const url = process.env.KIORLY_OUTBOX_WEBHOOK_URL?.trim();
+      const secret = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim();
       if (!url || !secret) {
         // G-XP-03: identity/consent events are never reported delivered without a send; the dispatcher keeps them PENDING (this is a backstop)
         if (heldUntilMarketplaceConfigured(row)) return { ok: false, message: "Kiorly outbox target not configured", retryable: true };

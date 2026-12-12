@@ -24,7 +24,7 @@ Model: `PatientRecordShareConsent` (unique per patient+scope). Revocation sets `
 
 After encounter sign-off (`EncountersService`), `RecordShareService.shareAfterSignOff` checks active consents and enqueues:
 
-- `VISIT_SUMMARY_SHARED` — signed summary + HMAC signature (`KIOREX_RECORD_SHARE_HMAC_SECRET`)
+- `VISIT_SUMMARY_SHARED` — signed summary + HMAC signature (`KIORLY_RECORD_SHARE_HMAC_SECRET`)
 - `PRESCRIPTION_SHARED` — when prescriptions scope granted and meds exist; carries `pdf: { url, expiresAt }`, a signed expiring public link to the same Rx PDF the clinic prints (CL-03 verification token, TTL from the market pack, default 14 days). Kiorex fetches it into the patient vault before it expires.
 
 The Kiorex `POST /marketplace/v1/patients/:id/consents` endpoint is guarded by `clinic.record_share_patient_app`: **grants** return `403 FEATURE_DISABLED` when OFF, **revocations always succeed** (consent withdrawal is a safety control, ADR-025).

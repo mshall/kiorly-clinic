@@ -21,10 +21,10 @@ export function signStatementQuery(secret: string, i: { timestamp: string; nonce
 }
 
 /**
- * The secret that signs the statement request. `KIOREX_STATEMENT_ORG_SECRET` (the per-organisation value Kiorex derives from its master, 16+ characters, secret by reference) wins when set;
+ * The secret that signs the statement request. `KIORLY_STATEMENT_ORG_SECRET` (the per-organisation value Kiorex derives from its master, 16+ characters, secret by reference) wins when set;
  * otherwise the registered client secret is used (the platform accepts both while `COMMISSION_STATEMENT_CLINIC_AUTH` is `either`, and Pharmacy/Lab partners always use their registered secret).
  */
 export function statementSigningSecret(registered: string, env: Record<string, string | undefined> = process.env): string {
-  const own = env.KIOREX_STATEMENT_ORG_SECRET?.trim();
+  const own = env.KIORLY_STATEMENT_ORG_SECRET?.trim();
   return own && own.length >= 16 ? own : registered;
 }

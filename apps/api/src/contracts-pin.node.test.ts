@@ -37,7 +37,7 @@ describe("contracts pin (G-P1-01)", () => {
   });
 
   it("lags the contracts repo by at most one minor when it is checked out alongside", () => {
-    const candidates = [process.env.KIOREX_CONTRACTS_DIR, join(api, "../../../kiorex-v2/kiorex-contracts"), join(api, "../../../kiorex-contracts")].filter(Boolean) as string[];
+    const candidates = [process.env.KIORLY_CONTRACTS_DIR, join(api, "../../../kiorex-v2/kiorex-contracts"), join(api, "../../../kiorex-contracts")].filter(Boolean) as string[];
     const sibling = candidates.find((c) => existsSync(join(c, "package.json")));
     if (!sibling) return; // CI: the pinned tarball is the guard
     const upstream = JSON.parse(readFileSync(join(sibling, "package.json"), "utf8")).version as string;

@@ -6,8 +6,8 @@ import { marketplaceApiBase } from "../marketplace/kiorex-connect.service";
 
 /**
  * Provider side of the Kiorex Digital Health Passport (kiorex-platform Docs/HEALTH_PASSPORT.md): redeem a scanned `kxhp1` token and poll the patient's approval.
- * MODE mock (default, workspace rule) or real (`KIOREX_PASSPORT_MODE=real`): the real client signs like the other Kiorex partner calls (`signKiorlyRequest` scheme: client key, timestamp, nonce, signature,
- * `X-Kiorly-Org-Ref` = tenant) against `KIOREX_API_BASE_URL`. The token is never logged, stored or put in an error.
+ * MODE mock (default, workspace rule) or real (`KIORLY_PASSPORT_MODE=real`): the real client signs like the other Kiorex partner calls (`signKiorlyRequest` scheme: client key, timestamp, nonce, signature,
+ * `X-Kiorly-Org-Ref` = tenant) against `KIORLY_API_BASE_URL`. The token is never logged, stored or put in an error.
  */
 export type PassportField = "name" | "dob" | "sex" | "phone" | "nationalIdLast4" | "nationalIdFull";
 
@@ -146,11 +146,11 @@ export class RealMarketplacePassportClient implements MarketplacePassportClient 
 
   private async call(tenantId: string, method: "GET" | "POST", path: string, body?: unknown): Promise<{ status: number; json: unknown }> {
     const base = marketplaceApiBase(this.env);
-    const secret = statementSigningSecret(this.env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim() ?? "", this.env);
+    const secret = statementSigningSecret(this.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim() ?? "", this.env);
     if (!base || !secret) throw new ServiceUnavailableException({ code: "PASSPORT_NOT_CONFIGURED", message: "The Kiorly Health Passport is not connected yet" });
     const url = new URL(`${base}${path}`);
     const raw = body === undefined ? undefined : JSON.stringify(body);
-    const headers = signEvidenceRequest({ secret, clientKey: this.env.KIOREX_PASSPORT_CLIENT_KEY?.trim() || this.env.KIOREX_EVIDENCE_CLIENT_KEY?.trim() || this.env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method, path: url.pathname, orgRef: tenantId, body: raw });
+    const headers = signEvidenceRequest({ secret, clientKey: this.env.KIORLY_PASSPORT_CLIENT_KEY?.trim() || this.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || this.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method, path: url.pathname, orgRef: tenantId, body: raw });
     try {
       const res = await this.fetchImpl(url, { method, headers: { ...headers, accept: "application/json", ...(raw ? { "content-type": "application/json" } : {}) }, body: raw, signal: AbortSignal.timeout(8000) });
       const json = await res.json().catch(() => null);
@@ -190,7 +190,7 @@ export class RealMarketplacePassportClient implements MarketplacePassportClient 
   }
 }
 
-/** `KIOREX_PASSPORT_MODE=mock|real`, default mock. */
+/** `KIORLY_PASSPORT_MODE=mock|real`, default mock. */
 export function passportClientFromEnv(env: Record<string, string | undefined> = process.env): MarketplacePassportClient {
-  return (env.KIOREX_PASSPORT_MODE ?? "mock").trim().toLowerCase() === "real" ? new RealMarketplacePassportClient(env) : new MockMarketplacePassportClient();
+  return (env.KIORLY_PASSPORT_MODE ?? "mock").trim().toLowerCase() === "real" ? new RealMarketplacePassportClient(env) : new MockMarketplacePassportClient();
 }

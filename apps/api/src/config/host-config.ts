@@ -75,7 +75,7 @@ export function nurseParentDomains(env: Env = process.env): string[] {
 }
 
 export function widgetBaseUrl(env: Env = process.env): string {
-  return noSlash(clean(env.KIOREX_WIDGET_BASE_URL) || HOST_DEFAULTS.widgetBaseUrl);
+  return noSlash(clean(env.KIORLY_WIDGET_BASE_URL) || HOST_DEFAULTS.widgetBaseUrl);
 }
 
 export function demoEmailDomain(env: Env = process.env): string {

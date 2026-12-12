@@ -27,7 +27,7 @@ export class KiorexFlagWebhookController {
   constructor(private readonly snapshots: MarketplaceFlagSnapshotService) {}
 
   private secrets(): string[] {
-    const out = [process.env.KIOREX_FLAGS_WEBHOOK_SECRET?.trim(), process.env.KIOREX_FLAGS_SECRET?.trim()].filter(
+    const out = [process.env.KIORLY_FLAGS_WEBHOOK_SECRET?.trim(), process.env.KIORLY_FLAGS_SECRET?.trim()].filter(
       (s): s is string => !!s,
     );
     if (!out.length && process.env.NODE_ENV !== "production") out.push("ff_dev_secret_change_me");

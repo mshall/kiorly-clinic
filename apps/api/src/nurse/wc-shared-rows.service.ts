@@ -227,11 +227,11 @@ export class WcSharedRowsService {
   }
 
   private async signSurvey(tenantId: string, product: Product, survey: { id: string; expiresAt: Date }, clinicId: string, locale?: "ar" | "en") {
-    const secret = process.env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim() ?? "";
+    const secret = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim() ?? "";
     if (secret.length < 16) throw new ConflictException({ code: "SURVEY_SECRET_MISSING", message: "The Kiorly webhook secret is not configured" });
     const clinic = await this.prisma.clinic.findFirst({ where: { id: clinicId, tenantId }, select: { nameEn: true, nameAr: true } });
     const orgName = ((locale === "ar" ? clinic?.nameAr : clinic?.nameEn) || clinic?.nameEn || "").slice(0, 60);
-    const clientKey = process.env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim() || process.env.KIOREX_EVIDENCE_CLIENT_KEY?.trim() || "kx_dev_client";
+    const clientKey = process.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || process.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || "kx_dev_client";
     // contracts 1.68.0: orgName is optional (Kiorex shows the listing name); tokens up to 512 characters
     return { token: signSurveyToken(secret, { product, clientKey, orgRef: tenantId, ...(orgName ? { orgName } : {}), surveyRef: survey.id, expiresAt: survey.expiresAt.toISOString(), ...(locale ? { locale } : {}) }), orgName };
   }

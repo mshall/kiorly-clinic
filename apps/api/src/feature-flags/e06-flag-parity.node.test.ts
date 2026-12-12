@@ -11,8 +11,8 @@ import { FeatureFlagsService } from "./feature-flags.service";
 import type { FlagSnapshot, SnapshotFlag } from "./kiorex-flag-snapshot";
 import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
 
-delete process.env.KIOREX_CONTROL_PLANE_URL;
-delete process.env.KIOREX_FLAGS_URL;
+delete process.env.KIORLY_CONTROL_PLANE_URL;
+delete process.env.KIORLY_FLAGS_URL;
 
 const PARENT = "clinic.kiorex_listing";
 const CHILD = "clinic.commission_settlement"; // depends on PARENT; the matrix makes it launch-locked through the snapshot row

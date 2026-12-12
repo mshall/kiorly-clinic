@@ -13,7 +13,7 @@ import { PrismaCommsOutboxStore } from "./prisma-comms-outbox.store";
 const webPushKey = (k: unknown) => typeof k === "string" && k.startsWith("clinic.webpush.");
 
 /** The hub organisation an OTP is sent under: a sign-in code belongs to no clinic organisation yet (signup, reset by phone). */
-const COMMS_OTP_ORG = (process.env.KIOREX_COMMS_OTP_ORG_ID ?? "kiorly-clinic").trim() || "kiorly-clinic";
+const COMMS_OTP_ORG = (process.env.KIORLY_COMMS_OTP_ORG_ID ?? "kiorly-clinic").trim() || "kiorly-clinic";
 
 export type CommsHubMode = "OFF" | "SHADOW" | "PRIMARY";
 export const COMMS_FLAG = "clinic.comms_via_hub";
@@ -24,17 +24,17 @@ export const COMMS_CONTACT_RETENTION_DAYS = 7;
 
 /**
  * Hub connection from the environment (secrets by reference: the deploy injects them; nothing in code). Absent => the hub path is OFF everywhere,
- * whatever the flag says. KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS supports rotation.
+ * whatever the flag says. KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS supports rotation.
  */
 export function commsHubConfig(env: NodeJS.ProcessEnv = process.env) {
-  const baseUrl = env.KIOREX_COMMS_URL?.trim();
-  const secret = env.KIOREX_COMMS_SECRET?.trim();
+  const baseUrl = env.KIORLY_COMMS_URL?.trim();
+  const secret = env.KIORLY_COMMS_SECRET?.trim();
   if (!baseUrl || !secret) return null;
   return {
     baseUrl,
     secret,
-    productKey: env.KIOREX_COMMS_PRODUCT_KEY?.trim() || "kiorly-clinic",
-    callbackSecrets: [env.KIOREX_COMMS_CALLBACK_SECRET, env.KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS].map((s) => s?.trim()).filter((s): s is string => Boolean(s)),
+    productKey: env.KIORLY_COMMS_PRODUCT_KEY?.trim() || "kiorly-clinic",
+    callbackSecrets: [env.KIORLY_COMMS_CALLBACK_SECRET, env.KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS].map((s) => s?.trim()).filter((s): s is string => Boolean(s)),
   };
 }
 

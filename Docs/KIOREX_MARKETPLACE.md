@@ -77,7 +77,7 @@ Marketplace calls carry `clinicId`; tenant resolves from listing rows.
 
 - `OutboxEvent` is written in the **same DB transaction** as appointment status, listing recompute, commission charge, slots, and profile changes.
 - **Dispatcher** (5s): ordered by `aggregateType` + `aggregateId`, exponential backoff, **DEAD** after 8 attempts, lag error log when oldest `PENDING` > **2 minutes**.
-- **Targets:** `KIOREX` (env `KIOREX_OUTBOX_WEBHOOK_URL` + `KIOREX_OUTBOX_WEBHOOK_SECRET`) or `TENANT_WEBHOOK:<id>` for integration webhooks.
+- **Targets:** `KIOREX` (env `KIORLY_OUTBOX_WEBHOOK_URL` + `KIORLY_OUTBOX_WEBHOOK_SECRET`) or `TENANT_WEBHOOK:<id>` for integration webhooks.
 - **HMAC** body: `{ eventId, type, aggregateType, aggregateId, occurredAt, data }` with headers `X-Kiorly-Event-Id`, `X-Kiorly-Signature`.
 - **Event set:** `APPOINTMENT_CONFIRMED`, `RESCHEDULED`, `CANCELLED_BY_CLINIC`, `CANCELLED_BY_PATIENT`, `CHECKED_IN`, `CHECK_IN_REVERTED`, `COMPLETED`, `NO_SHOW`, `PROVIDER_PROFILE_UPDATED`, `LISTING_STATUS_CHANGED`, `SLOTS_CHANGED`, `COMMISSION_CHARGE_CREATED`, `COMMISSION_CHARGE_REVERSED`.
 - **Governance:** Admin → **Outbox** tab; `GET/POST /api/v1/admin/outbox-events` (+ `/summary`, `/:id/retry`).
@@ -115,7 +115,7 @@ Marketplace calls carry `clinicId`; tenant resolves from listing rows.
 - **Public:** `GET /api/v1/public/booking-pages/:slug` (no auth, no patient data) → clinic branding (logo, invoice colour, address, phone), LIVE doctors, marketplace-bookable visit types and the Kiorex widget URL with `channel=CLINIC_LINK`. Web page `/b/:slug`.
 - **Booking:** Kiorex posts `POST /marketplace/v1/bookings` with `channel: "CLINIC_LINK"` (+ optional `bookingPageSlug`, must belong to that clinic/doctor → else `400 BOOKING_PAGE_MISMATCH`). The appointment gets `bookingSource = CLINIC_LINK`, which `isCommissionChargeableBooking` never charges. Slots, holds, policies, confirmation timeouts and outbox events are shared with marketplace bookings.
 - **New-patient stamp:** marketplace/link bookings now stamp `isNewPatientAtBooking` at intake (previously missing, so Kiorex marketplace bookings were never commissionable at check-in).
-- **Config:** `BOOKING_LINK_BASE_URL` (default `${APP_WEB_URL}/b`, e.g. `https://kiorly.link`) and `KIOREX_BOOKING_WIDGET_URL` (until set, the page shows "Call to book").
+- **Config:** `BOOKING_LINK_BASE_URL` (default `${APP_WEB_URL}/b`, e.g. `https://kiorly.link`) and `KIORLY_BOOKING_WIDGET_URL` (until set, the page shows "Call to book").
 
 ## KX-10 Kiorex tab (settings + performance)
 

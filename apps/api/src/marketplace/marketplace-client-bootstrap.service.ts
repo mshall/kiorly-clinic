@@ -6,7 +6,7 @@ export interface MarketplaceClientBootstrapConfig { clientKey: string; secret: s
 
 /**
  * Registration of the Kiorex platform's marketplace client from deployment configuration (kx-test onwards). Env-driven and OFF unless BOTH
- * `KIOREX_MARKETPLACE_CLIENT_KEY` and `KIOREX_MARKETPLACE_CLIENT_SECRET` are set (the values come from the secret store by reference, the
+ * `KIORLY_MARKETPLACE_CLIENT_KEY` and `KIORLY_MARKETPLACE_CLIENT_SECRET` are set (the values come from the secret store by reference, the
  * same pair the platform holds as KIORLY_CLIENT_KEY / KIORLY_CLIENT_SECRET). There is no admin screen for this client yet.
  *
  *  - creates the `PlatformIntegrationClient` (scope MARKETPLACE) when the key is unknown;
@@ -15,16 +15,16 @@ export interface MarketplaceClientBootstrapConfig { clientKey: string; secret: s
  *  - never throws: a database hiccup must not stop the API from booting (the next boot retries); the secret is never logged.
  */
 export function readMarketplaceClientBootstrap(env: NodeJS.ProcessEnv = process.env): MarketplaceClientBootstrapConfig | null {
-  const clientKey = env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim();
-  const secret = env.KIOREX_MARKETPLACE_CLIENT_SECRET?.trim();
+  const clientKey = env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim();
+  const secret = env.KIORLY_MARKETPLACE_CLIENT_SECRET?.trim();
   if (!clientKey || !secret) return null;
   if (clientKey.length < 8 || secret.length < 24) return null; // a placeholder or truncated value is not a credential
   return { clientKey, secret };
 }
 
-/** Scopes of the configured Kiorex platform client: MARKETPLACE always; MARKET_ADMIN (Kiorly admin market launch, ADR-060) unless KIOREX_MARKET_ADMIN=off. */
+/** Scopes of the configured Kiorex platform client: MARKETPLACE always; MARKET_ADMIN (Kiorly admin market launch, ADR-060) unless KIORLY_MARKET_ADMIN=off. */
 export function platformClientScopes(env: NodeJS.ProcessEnv = process.env): string[] {
-  return env.KIOREX_MARKET_ADMIN?.trim().toLowerCase() === "off" ? ["MARKETPLACE"] : ["MARKETPLACE", "MARKET_ADMIN"];
+  return env.KIORLY_MARKET_ADMIN?.trim().toLowerCase() === "off" ? ["MARKETPLACE"] : ["MARKETPLACE", "MARKET_ADMIN"];
 }
 
 export type MarketplaceClientBootstrapResult = "off" | "created" | "rotated" | "unchanged" | "scopes-updated" | "deactivated-left-alone";
@@ -53,7 +53,7 @@ export class MarketplaceClientBootstrapService implements OnApplicationBootstrap
       return "created";
     }
     if (row.deactivatedAt) return "deactivated-left-alone";
-    // scopes follow the configuration: the configured platform client gains MARKET_ADMIN (and loses it when KIOREX_MARKET_ADMIN=off); other clients are never touched
+    // scopes follow the configuration: the configured platform client gains MARKET_ADMIN (and loses it when KIORLY_MARKET_ADMIN=off); other clients are never touched
     const wanted = platformClientScopes();
     const scopesChanged = wanted.length !== row.scopes.length || wanted.some((s) => !row.scopes.includes(s));
     if (await verifyIntegrationSecret(cfg.secret, row.secretHash)) {

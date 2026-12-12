@@ -4,9 +4,9 @@ Builds on `Docs/PATIENT_IDENTITY_CLINIC.md` (engine `@kiorly/patient-identity` 0
 
 ## 1. Provider-side Kiorex Health Passport scan
 
-`KiorexPassportClient` (`kiorex-passport.client.ts`), `KIOREX_PASSPORT_MODE=mock|real`, default **mock**.
+`KiorexPassportClient` (`kiorex-passport.client.ts`), `KIORLY_PASSPORT_MODE=mock|real`, default **mock**.
 - **mock**: tokens `kxhp1.mock.<scenario>.<seed>[.<nonce>]`. Scenarios: `valid` (pending approval, approved on the second poll, data released once), `granted` (a grant exists: released at once), `partial` (only name and date of birth), `denied`, and refusals `expired`, `replayed`, `revoked`, `wrongscope`, `wrongpurpose`, `invalid`, `subject`, `grantrequired`, `ratelimited`. A token used twice is a replay. The per-provider reference differs per organisation, like the platform's.
-- **real**: `POST /api/v1/partner/passport/redeem` and `GET /api/v1/partner/passport/approvals/:id` on `KIOREX_API_BASE_URL`, signed like the other Kiorex partner calls (`signEvidenceRequest`: client key, timestamp, nonce, HMAC over method, full path and body hash, `X-Kiorly-Org-Ref` = tenant). Secret: `KIOREX_STATEMENT_ORG_SECRET` if set, else `KIOREX_OUTBOX_WEBHOOK_SECRET`; client key `KIOREX_PASSPORT_CLIENT_KEY` (falls back to the evidence / marketplace key). The token is only in the request body; it is never logged, stored or put in an error. Not exercised against a live Kiorex (unit-tested with an injected fetch only).
+- **real**: `POST /api/v1/partner/passport/redeem` and `GET /api/v1/partner/passport/approvals/:id` on `KIORLY_API_BASE_URL`, signed like the other Kiorex partner calls (`signEvidenceRequest`: client key, timestamp, nonce, HMAC over method, full path and body hash, `X-Kiorly-Org-Ref` = tenant). Secret: `KIORLY_STATEMENT_ORG_SECRET` if set, else `KIORLY_OUTBOX_WEBHOOK_SECRET`; client key `KIORLY_PASSPORT_CLIENT_KEY` (falls back to the evidence / marketplace key). The token is only in the request body; it is never logged, stored or put in an error. Not exercised against a live Kiorex (unit-tested with an injected fetch only).
 
 | Endpoint | Notes |
 |---|---|
@@ -39,7 +39,7 @@ Registration needs none of the optional services.
 
 ## Flags, config, data
 
-Flags `patients.kiosk`, `patients.offline_drafts` (Module, G M O, ship ON) in `PENDING_CONTRACT_FLAG_KEYS` until contracts 1.21.0. Env: `KIOREX_PASSPORT_MODE`, `KIOREX_PASSPORT_CLIENT_KEY` (above). Migration `20270315090000_patient_onboarding_kiosk_passport` (additive): `Patient.isEmergency`, `Patient.approxAgeYears`, `RegistrationSubmission.channel` (default `QR`; QR | KIOSK | WHATSAPP), `.kioskSessionId`, `.queueNumber`, `linkId` made nullable (the one relaxation), tables `PatientExternalRef`, `PassportScan`, `KioskSession`, `KioskQueueCounter`, `PatientCreateIdempotency`.
+Flags `patients.kiosk`, `patients.offline_drafts` (Module, G M O, ship ON) in `PENDING_CONTRACT_FLAG_KEYS` until contracts 1.21.0. Env: `KIORLY_PASSPORT_MODE`, `KIORLY_PASSPORT_CLIENT_KEY` (above). Migration `20270315090000_patient_onboarding_kiosk_passport` (additive): `Patient.isEmergency`, `Patient.approxAgeYears`, `RegistrationSubmission.channel` (default `QR`; QR | KIOSK | WHATSAPP), `.kioskSessionId`, `.queueNumber`, `linkId` made nullable (the one relaxation), tables `PatientExternalRef`, `PassportScan`, `KioskSession`, `KioskQueueCounter`, `PatientCreateIdempotency`.
 
 ## Limits
 

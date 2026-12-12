@@ -8,9 +8,9 @@ import { AttributionEvidenceService, signEvidenceRequest } from "./attribution-e
  * `GROWTH_EVIDENCE_MODE=real` (partner request HMAC + X-Kiorly-Org-Ref), and checks the verdicts, the isolation between organisations and the failure modes.
  */
 const LIVE = process.env.GROWTH_EVIDENCE_LIVE === "1";
-const BASE = process.env.KIOREX_API_BASE_URL ?? "http://localhost:4000/api/v1";
-const SECRET = process.env.KIOREX_OUTBOX_WEBHOOK_SECRET ?? "kx_dev_webhook_secret";
-const DB = process.env.KIOREX_LIVE_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5433/kiorex_platform?schema=public";
+const BASE = process.env.KIORLY_API_BASE_URL ?? "http://localhost:4000/api/v1";
+const SECRET = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET ?? "kx_dev_webhook_secret";
+const DB = process.env.KIORLY_LIVE_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5433/kiorex_platform?schema=public";
 
 const tx = (bookingId: string) => ({ appointment: { findFirst: async () => ({ id: "apt_live", externalReference: bookingId, attributionJson: null }) } }) as never;
 async function withEnv<T>(env: Record<string, string | undefined>, fn: () => Promise<T>): Promise<T> {
@@ -39,7 +39,7 @@ describe("GrowthEvidence real mode against a live Kiorly", { skip: LIVE ? false 
     } finally { await db.end(); }
     assert.ok(led && mkt, "the live Kiorly database needs one PROVIDER_LED and one MARKETPLACE decision (run e2e 25 first)");
     const svc = new AttributionEvidenceService();
-    const real = { GROWTH_EVIDENCE_MODE: "real", KIOREX_API_BASE_URL: BASE, KIOREX_OUTBOX_WEBHOOK_SECRET: SECRET };
+    const real = { GROWTH_EVIDENCE_MODE: "real", KIORLY_API_BASE_URL: BASE, KIORLY_OUTBOX_WEBHOOK_SECRET: SECRET };
 
     const a = await withEnv(real, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
     assert.equal(a.source, "KIOREX");
@@ -55,15 +55,15 @@ describe("GrowthEvidence real mode against a live Kiorly", { skip: LIVE ? false 
     assert.deepEqual([other.source, other.providerLed, other.reason], ["UNAVAILABLE", false, "KIOREX_404"]);
 
     // a wrong secret cannot authenticate
-    const bad = await withEnv({ ...real, KIOREX_OUTBOX_WEBHOOK_SECRET: "not-the-secret" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
+    const bad = await withEnv({ ...real, KIORLY_OUTBOX_WEBHOOK_SECRET: "not-the-secret" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
     assert.deepEqual([bad.source, bad.providerLed, bad.reason], ["UNAVAILABLE", false, "KIOREX_401"]);
 
     // unreachable Kiorex never approves anything
-    const down = await withEnv({ ...real, KIOREX_API_BASE_URL: "http://127.0.0.1:1/api/v1" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
+    const down = await withEnv({ ...real, KIORLY_API_BASE_URL: "http://127.0.0.1:1/api/v1" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
     assert.deepEqual([down.source, down.providerLed], ["UNAVAILABLE", false]);
 
     // mock mode (the default) never calls Kiorex: with no link on the booking the verdict is local and negative
-    const mock = await withEnv({ GROWTH_EVIDENCE_MODE: undefined, KIOREX_API_BASE_URL: "http://127.0.0.1:1/api/v1" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
+    const mock = await withEnv({ GROWTH_EVIDENCE_MODE: undefined, KIORLY_API_BASE_URL: "http://127.0.0.1:1/api/v1" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
     assert.deepEqual([mock.source, mock.providerLed, mock.reason], ["MOCK_LOCAL", false, "NO_PROVIDER_LINK_ON_BOOKING"]);
   });
 });

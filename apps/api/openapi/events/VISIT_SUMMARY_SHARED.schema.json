@@ -91,7 +91,7 @@
         },
         "signature": {
           "type": "string",
-          "description": "hex HMAC-SHA256 over JSON.stringify(summary) with KIOREX_RECORD_SHARE_HMAC_SECRET."
+          "description": "hex HMAC-SHA256 over JSON.stringify(summary) with KIORLY_RECORD_SHARE_HMAC_SECRET."
         },
         "followUp": {
           "type": "object",

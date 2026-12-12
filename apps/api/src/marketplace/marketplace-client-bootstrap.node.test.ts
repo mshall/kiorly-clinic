@@ -20,9 +20,9 @@ const cfg = { clientKey: "kx_testkey_1234", secret: "s".repeat(32) };
 describe("marketplace client bootstrap (configuration-driven registration)", () => {
   it("is off unless both values are set and look like credentials", () => {
     assert.equal(readMarketplaceClientBootstrap({}), null);
-    assert.equal(readMarketplaceClientBootstrap({ KIOREX_MARKETPLACE_CLIENT_KEY: "kx_testkey_1234" }), null);
-    assert.equal(readMarketplaceClientBootstrap({ KIOREX_MARKETPLACE_CLIENT_KEY: "kx_testkey_1234", KIOREX_MARKETPLACE_CLIENT_SECRET: "short" }), null);
-    assert.deepEqual(readMarketplaceClientBootstrap({ KIOREX_MARKETPLACE_CLIENT_KEY: " kx_testkey_1234 ", KIOREX_MARKETPLACE_CLIENT_SECRET: "s".repeat(32) }), cfg);
+    assert.equal(readMarketplaceClientBootstrap({ KIORLY_MARKETPLACE_CLIENT_KEY: "kx_testkey_1234" }), null);
+    assert.equal(readMarketplaceClientBootstrap({ KIORLY_MARKETPLACE_CLIENT_KEY: "kx_testkey_1234", KIORLY_MARKETPLACE_CLIENT_SECRET: "short" }), null);
+    assert.deepEqual(readMarketplaceClientBootstrap({ KIORLY_MARKETPLACE_CLIENT_KEY: " kx_testkey_1234 ", KIORLY_MARKETPLACE_CLIENT_SECRET: "s".repeat(32) }), cfg);
   });
   it("does nothing when off", async () => { const f = fake([]); assert.equal(await f.svc.ensure(null), "off"); assert.deepEqual(f.calls, []); });
   it("creates a MARKETPLACE + MARKET_ADMIN client (Kiorly admin market launch), then leaves it unchanged on the next boot", async () => {
@@ -40,23 +40,23 @@ describe("marketplace client bootstrap (configuration-driven registration)", () 
     assert.equal(await g.svc.ensure(cfg), "deactivated-left-alone");
     assert.deepEqual(g.calls, []);
   });
-  it("an existing platform client gains MARKET_ADMIN on the next boot; KIOREX_MARKET_ADMIN=off keeps it MARKETPLACE only", async () => {
+  it("an existing platform client gains MARKET_ADMIN on the next boot; KIORLY_MARKET_ADMIN=off keeps it MARKETPLACE only", async () => {
     const f = fake([{ id: "1", clientKey: cfg.clientKey, secretHash: await hashIntegrationSecret(cfg.secret), deactivatedAt: null, scopes: ["MARKETPLACE"] }]);
     assert.equal(await f.svc.ensure(cfg), "scopes-updated");
     assert.deepEqual(f.calls, ["scopes:MARKETPLACE,MARKET_ADMIN"]);
     assert.equal(await f.svc.ensure(cfg), "unchanged");
-    process.env.KIOREX_MARKET_ADMIN = "off";
+    process.env.KIORLY_MARKET_ADMIN = "off";
     try {
       assert.deepEqual(platformClientScopes(), ["MARKETPLACE"]);
       assert.equal(await f.svc.ensure(cfg), "scopes-updated");
       assert.deepEqual(f.rows[0]!.scopes, ["MARKETPLACE"]);
     } finally {
-      delete process.env.KIOREX_MARKET_ADMIN;
+      delete process.env.KIORLY_MARKET_ADMIN;
     }
   });
   it("never throws at boot", async () => {
     const svc = new MarketplaceClientBootstrapService({ platformIntegrationClient: { findFirst: async () => { throw new Error("db down"); } } } as never);
-    process.env.KIOREX_MARKETPLACE_CLIENT_KEY = cfg.clientKey; process.env.KIOREX_MARKETPLACE_CLIENT_SECRET = cfg.secret;
-    try { await svc.onApplicationBootstrap(); } finally { delete process.env.KIOREX_MARKETPLACE_CLIENT_KEY; delete process.env.KIOREX_MARKETPLACE_CLIENT_SECRET; }
+    process.env.KIORLY_MARKETPLACE_CLIENT_KEY = cfg.clientKey; process.env.KIORLY_MARKETPLACE_CLIENT_SECRET = cfg.secret;
+    try { await svc.onApplicationBootstrap(); } finally { delete process.env.KIORLY_MARKETPLACE_CLIENT_KEY; delete process.env.KIORLY_MARKETPLACE_CLIENT_SECRET; }
   });
 });

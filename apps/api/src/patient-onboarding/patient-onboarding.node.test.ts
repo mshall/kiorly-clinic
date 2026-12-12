@@ -52,13 +52,13 @@ describe("mock Kiorly passport client", () => {
   });
   it("MODE defaults to mock; real only when asked", () => {
     assert.equal(passportClientFromEnv({}).mode, "mock");
-    assert.equal(passportClientFromEnv({ KIOREX_PASSPORT_MODE: "real" }).mode, "real");
-    assert.equal(passportClientFromEnv({ KIOREX_PASSPORT_MODE: "MOCK" }).mode, "mock");
+    assert.equal(passportClientFromEnv({ KIORLY_PASSPORT_MODE: "real" }).mode, "real");
+    assert.equal(passportClientFromEnv({ KIORLY_PASSPORT_MODE: "MOCK" }).mode, "mock");
   });
 });
 
 describe("real Kiorly passport client (signed partner request)", () => {
-  const env = { KIOREX_API_BASE_URL: "http://kiorex.test/api/v1", KIOREX_OUTBOX_WEBHOOK_SECRET: "a-shared-secret-of-16+", KIOREX_PASSPORT_CLIENT_KEY: "kx_clinic_key" };
+  const env = { KIORLY_API_BASE_URL: "http://kiorex.test/api/v1", KIORLY_OUTBOX_WEBHOOK_SECRET: "a-shared-secret-of-16+", KIORLY_PASSPORT_CLIENT_KEY: "kx_clinic_key" };
   const make = (status: number, body: unknown, seen: { url?: URL; init?: RequestInit } = {}) => new RealMarketplacePassportClient(env, (async (url: URL, init: RequestInit) => { seen.url = url; seen.init = init; return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }); }) as never);
   it("signs method, FULL path and body hash; org ref is the tenant; the token travels only in the body", async () => {
     const seen: { url?: URL; init?: RequestInit } = {};

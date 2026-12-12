@@ -33,7 +33,7 @@ export async function startMarketplacePassportSignIn(): Promise<void> {
   window.location.assign(r.authorizationUrl);
 }
 
-/** KCV-201 — hidden unless the API has KIOREX_OIDC_ISSUER configured (and account.provider_sso is not OFF). */
+/** KCV-201 — hidden unless the API has KIORLY_OIDC_ISSUER configured (and account.provider_sso is not OFF). */
 export function MarketplacePassportButton() {
   const { t } = useTranslation();
   const { data } = useMarketplaceConfig();

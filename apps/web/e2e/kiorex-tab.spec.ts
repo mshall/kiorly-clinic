@@ -8,7 +8,7 @@ import { login } from "./helpers";
  * The Kiorex tab is a state-aware front door (ADR-040). The five states are driven by mocking the two state endpoints on top of a real owner session
  * (the backend flows are covered by e2e/test/24-kiorex-front-door.e2e.ts in the workspace repo). LIVE is also checked against the real seeded organisation.
  */
-const SHOTS = process.env.KIOREX_TAB_SHOTS_DIR;
+const SHOTS = process.env.KIORLY_TAB_SHOTS_DIR;
 const shot = async (page: Page, name: string) => { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `clinic-${name}.png`), fullPage: true }); };
 const STEPS = ["subscription", "entitlement", "credentials", "appointment_types", "availability", "profile", "consent", "options", "request", "live"];
 const steps = (done: number, extra: Record<string, string> = {}) => STEPS.map((key, i) => ({ key, status: extra[key] ?? (i < done ? "done" : i === done ? "action_needed" : "blocked"), ...(key === "options" ? { optional: true } : {}) }));

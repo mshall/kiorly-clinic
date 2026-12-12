@@ -38,7 +38,7 @@ function fakeHub() {
 }
 function hub(flag: { org: boolean; global: boolean }, http: commsClient.CommsHttp) {
   const saved = { ...process.env };
-  Object.assign(process.env, { KIOREX_COMMS_URL: "http://hub.invalid", KIOREX_COMMS_SECRET: "comms_dev_secret_change_me", KIOREX_COMMS_CALLBACK_SECRET: "cb" });
+  Object.assign(process.env, { KIORLY_COMMS_URL: "http://hub.invalid", KIORLY_COMMS_SECRET: "comms_dev_secret_change_me", KIORLY_COMMS_CALLBACK_SECRET: "cb" });
   const s = new CommsHubService(p, { isEnabled: async () => flag.org, isEnabledForUser: async (t: string | null) => (t ? flag.org : flag.global) } as never, audit, http);
   process.env = saved;
   return s;

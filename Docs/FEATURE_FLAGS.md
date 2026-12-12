@@ -22,7 +22,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `ai_assistant` | AI | G M O | — | assistant chat |
 | `clinic.ai_scribe` | AI | G M O | — | scribe start / audio / stop |
 | `clinic.whatsapp_ai_receptionist` | Launch-locked | G M O | clinic.whatsapp_inbound · gate: Meta approval + consent copy | receptionist service |
-| `clinic.comms_via_hub` | Launch-locked | G M O | kiorex.comms_ingress · gate: ADR-101 shadow parity report, hub provider go-live, founder approval | comms-hub service (per-org mode SHADOW default, PRIMARY); OFF also when KIOREX_COMMS_URL/SECRET are unset |
+| `clinic.comms_via_hub` | Launch-locked | G M O | kiorex.comms_ingress · gate: ADR-101 shadow parity report, hub provider go-live, founder approval | comms-hub service (per-org mode SHADOW default, PRIMARY); OFF also when KIORLY_COMMS_URL/SECRET are unset |
 | `clinic.continuity_events` | Launch-locked | G M | none · gate: clinical operations confirm review protocol and recall wording; counsel | Contracts catalogue parity: registered OFF; no ResultReviewed or RecallInstructionIssued event is sent |
 | `clinic.rx_clarification` | Launch-locked | G M | none · gate: clinical governance approves the clarification flow | Contracts catalogue parity: registered OFF; the Clinic does not show or answer pharmacy clarification requests |
 | `clinic.kiorly_pay_gateway` | Launch-locked | G M O | none · gate: Kiorly Pay WS5 cut-over (product key and callback secret, callback registered in the Pay control plane, sandbox evidence, founder approval) | kiorly-payment service: new SaaS hosted-checkout payments (Paymob, Fawry) become Kiorly Pay intents; confirmed only by signed callbacks; existing kiorly_pay payments are always confirmed and refunded there |
@@ -164,7 +164,7 @@ The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`,
 - **Resolution (7 rules)**, `feature-flag-resolution.ts`: global → market → org → plan → gate evidence → dependencies → effective.
   Any OFF wins; unset = inherit, root = ON; launch-locked flags are OFF until `gateSatisfied` arrives in the snapshot
   ("ON · awaiting gate" in the UI); external parents (`kiorex.marketplace`, `pharmacy.module`, …) are inherited ON unless the snapshot carries them.
-- **Snapshot client** (`kiorex-flag-snapshot.service.ts`): polls `GET {KIOREX_CONTROL_PLANE_URL}/api/v1/control/v1/flags/snapshot?product=kiorly-clinic`
+- **Snapshot client** (`kiorex-flag-snapshot.service.ts`): polls `GET {KIORLY_CONTROL_PLANE_URL}/api/v1/control/v1/flags/snapshot?product=kiorly-clinic`
   every 30 s with `If-None-Match` (304 = unchanged), request signed with the marketplace HMAC scheme
   (`X-Kiorex-Product-Key`, `X-Kiorly-Timestamp/Nonce/Signature`; secret never sent), snapshot `signature` verified
   (base64url HMAC over sorted-key JSON). The last-known snapshot is persisted in `KiorexFlagSnapshot` and reloaded at boot
@@ -173,9 +173,9 @@ The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`,
 - **Audit (FF06)**: every snapshot version change writes `KiorexFlagAuditEvent` (actor-less diff) and, for org-scope changes,
   an `AuditLog` row `FEATURE_FLAG_SNAPSHOT_CHANGED` on the tenant. **Stale alert**: no successful contact for >10 min raises
   `FLAG_SNAPSHOT_STALE` through `notifyOnCall` (runbook `Docs/runbooks/FLAG_SNAPSHOT_STALE.md`).
-- **Env**: `KIOREX_CONTROL_PLANE_URL` (unset ⇒ no polling, pre-v2 local layers apply), `KIOREX_FLAGS_PRODUCT_KEY`
-  (dev `ff_kiorly-clinic_dev`), `KIOREX_FLAGS_SECRET` (dev `ff_dev_secret_change_me`; required in production),
-  `KIOREX_FLAGS_WEBHOOK_SECRET` (falls back to the flags secret), `KIOREX_FLAGS_POLL_MS`, `KIOREX_FLAGS_STALE_ALERT_MS`.
+- **Env**: `KIORLY_CONTROL_PLANE_URL` (unset ⇒ no polling, pre-v2 local layers apply), `KIORLY_FLAGS_PRODUCT_KEY`
+  (dev `ff_kiorly-clinic_dev`), `KIORLY_FLAGS_SECRET` (dev `ff_dev_secret_change_me`; required in production),
+  `KIORLY_FLAGS_WEBHOOK_SECRET` (falls back to the flags secret), `KIORLY_FLAGS_POLL_MS`, `KIORLY_FLAGS_STALE_ALERT_MS`.
 - **Managed mode** (control plane configured or a snapshot exists): platform/market flag pages are **read-only mirrors**
   ("Managed in Kiorex super admin" banner, AR/EN); `PATCH` on global/market returns `409 FLAG_MANAGED_BY_KIOREX`. Org admins may still
   switch **org-scope** flags for their own org but can never re-enable a platform/market OFF. The org page shows the effective value and its source.

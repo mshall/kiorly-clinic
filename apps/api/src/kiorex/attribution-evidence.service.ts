@@ -71,12 +71,12 @@ export class AttributionEvidenceService {
 
   private async fromKiorex(bookingRef: string | null, orgRef: string): Promise<EvidenceVerdict> {
     const base = marketplaceApiBase();
-    const secret = process.env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim();
+    const secret = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim();
     if (!base || !secret || !bookingRef) return { providerLed: false, source: "UNAVAILABLE", reason: "EVIDENCE_NOT_CONFIGURED" };
     try {
       const url = new URL(`${base}/growth/v1/evidence/${encodeURIComponent(bookingRef)}`);
       // the signature covers the FULL request path (`/api/v1/growth/v1/evidence/<id>`), exactly as Kiorex verifies it
-      const headers = signEvidenceRequest({ secret, clientKey: process.env.KIOREX_EVIDENCE_CLIENT_KEY?.trim() || process.env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "GET", path: url.pathname, orgRef });
+      const headers = signEvidenceRequest({ secret, clientKey: process.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || process.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "GET", path: url.pathname, orgRef });
       const res = await fetch(url, { headers, signal: AbortSignal.timeout(5000) });
       if (!res.ok) return { providerLed: false, source: "UNAVAILABLE", reason: `KIOREX_${res.status}` };
       const ev = (await res.json()) as MarketplaceEvidence;

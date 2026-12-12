@@ -69,8 +69,8 @@ describe("FF03 snapshot client (ETag, fail-static)", () => {
   let calls: { url: string; headers: Record<string, string> }[] = [];
   beforeEach(() => {
     calls = [];
-    process.env.KIOREX_CONTROL_PLANE_URL = "http://localhost:4000";
-    delete process.env.KIOREX_FLAGS_SECRET;
+    process.env.KIORLY_CONTROL_PLANE_URL = "http://localhost:4000";
+    delete process.env.KIORLY_FLAGS_SECRET;
   });
   afterEach(() => {
     globalThis.fetch = realFetch;

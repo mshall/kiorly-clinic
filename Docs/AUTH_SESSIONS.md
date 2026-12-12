@@ -29,7 +29,7 @@ Shared with signup OTP: 5 sends / phone / hour, 20 / IP / hour, 5 verify attempt
 ## Sign in with Kiorex Passport (KCV-201)
 
 Optional OIDC login **alongside** email/password and phone OTP (`KX-04` phase 2). Enabled only when
-`KIOREX_OIDC_ISSUER` is set (plus `KIOREX_OIDC_CLIENT_SECRET` in production; dev default `dev-kiorly-clinic-secret`);
+`KIORLY_OIDC_ISSUER` is set (plus `KIORLY_OIDC_CLIENT_SECRET` in production; dev default `dev-kiorly-clinic-secret`);
 unset ⇒ the button is hidden and nothing changes. Also hidden when Kiorex flag `account.provider_sso` is OFF globally.
 Implemented with `openid-client` (auth code + PKCE S256, confidential client `kiorly-clinic`, state + nonce) and `jose` (logout token verification); no custom crypto.
 

@@ -6,7 +6,7 @@ import { marketplaceApiBase } from "../marketplace/kiorex-connect.service";
 /**
  * Medical travel agencies ask this organisation for a consultation or a nursing visit through Kiorex; the patient agrees there before the
  * organisation can see it. Kiorex keeps the requests: this lists and answers them over the signed partner API (`X-Kiorly-Org-Ref` = tenant).
- * Nothing is stored in the Clinic. MODE mock (default, workspace rule) or real (`KIOREX_AGENCY_REQUESTS_MODE=real`).
+ * Nothing is stored in the Clinic. MODE mock (default, workspace rule) or real (`KIORLY_AGENCY_REQUESTS_MODE=real`).
  */
 export type AgencyRequest = {
   id: string;
@@ -67,11 +67,11 @@ export class RealAgencyRequestsClient implements AgencyRequestsClient {
 
   private async call(tenantId: string, method: "GET" | "POST", path: string, body?: unknown): Promise<unknown> {
     const base = marketplaceApiBase(this.env);
-    const secret = statementSigningSecret(this.env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim() ?? "", this.env);
+    const secret = statementSigningSecret(this.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim() ?? "", this.env);
     if (!base || !secret) throw new ServiceUnavailableException({ code: "AGENCY_REQUESTS_NOT_CONFIGURED", message: "Kiorly is not connected yet" });
     const url = new URL(`${base}${path}`);
     const raw = body === undefined ? undefined : JSON.stringify(body);
-    const headers = signEvidenceRequest({ secret, clientKey: this.env.KIOREX_EVIDENCE_CLIENT_KEY?.trim() || this.env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method, path: url.pathname, orgRef: tenantId, body: raw });
+    const headers = signEvidenceRequest({ secret, clientKey: this.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || this.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method, path: url.pathname, orgRef: tenantId, body: raw });
     const res = await this.fetchImpl(url, { method, headers: { ...headers, accept: "application/json", ...(raw ? { "content-type": "application/json" } : {}) }, body: raw, signal: AbortSignal.timeout(8000) }).catch(() => null);
     // never echo the cause: it could carry the URL or the body
     if (res?.status === 404 && method === "POST") throw gone();
@@ -91,5 +91,5 @@ export class RealAgencyRequestsClient implements AgencyRequestsClient {
 }
 
 export function agencyRequestsClientFromEnv(env: Record<string, string | undefined> = process.env): AgencyRequestsClient {
-  return (env.KIOREX_AGENCY_REQUESTS_MODE ?? "mock").trim().toLowerCase() === "real" ? new RealAgencyRequestsClient(env) : new MockAgencyRequestsClient();
+  return (env.KIORLY_AGENCY_REQUESTS_MODE ?? "mock").trim().toLowerCase() === "real" ? new RealAgencyRequestsClient(env) : new MockAgencyRequestsClient();
 }

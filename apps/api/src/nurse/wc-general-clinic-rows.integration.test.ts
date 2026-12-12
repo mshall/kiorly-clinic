@@ -35,13 +35,13 @@ const code = async (x: Promise<unknown>) => {
 describe("general clinics: S08 quality from the Kiorly survey, S12 credential alerts, S19 data requests (FC-WC)", () => {
   let g: World, other: World;
   let svc: WcSharedRowsService, off: WcSharedRowsService;
-  const prevSecret = process.env.KIOREX_OUTBOX_WEBHOOK_SECRET;
+  const prevSecret = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET;
   const finished = async (w: World, hoursAgo = 2) => {
     const { appt } = await seedVisit(prisma, w, { start: new Date(Date.now() - hoursAgo * 3_600_000) });
     return prisma.appointment.update({ where: { id: appt.id }, data: { status: AppointmentStatus.COMPLETED } });
   };
   before(async () => {
-    process.env.KIOREX_OUTBOX_WEBHOOK_SECRET = SECRET;
+    process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = SECRET;
     await prisma.$connect();
     g = await buildWorld(prisma, `${suffix}gc`, { plan: PlanKey.ENTERPRISE });
     other = await buildWorld(prisma, `${suffix}go`, { plan: PlanKey.ENTERPRISE });
@@ -49,8 +49,8 @@ describe("general clinics: S08 quality from the Kiorly survey, S12 credential al
     off = new WcSharedRowsService(p, new AuditService(p), (await buildKit(prisma, snapshotFor({ off: ["clinic.feedback", "clinic.credential_alerts", "clinic.data_requests"] }))).flags);
   });
   after(async () => {
-    if (prevSecret === undefined) delete process.env.KIOREX_OUTBOX_WEBHOOK_SECRET;
-    else process.env.KIOREX_OUTBOX_WEBHOOK_SECRET = prevSecret;
+    if (prevSecret === undefined) delete process.env.KIORLY_OUTBOX_WEBHOOK_SECRET;
+    else process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = prevSecret;
     for (const w of [g, other]) await cleanup(prisma, w.tenantId);
     await prisma.$disconnect();
   });

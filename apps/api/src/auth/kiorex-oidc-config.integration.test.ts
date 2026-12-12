@@ -25,7 +25,7 @@ describe("Passport configuration and per-organisation default sign-in (integrati
     orgId = (await prisma.user.findFirstOrThrow({ where: { email: "dr.ahmed@drahmedshall.com", deletedAt: null }, select: { tenantId: true } })).tenantId as string;
   });
   after(async () => {
-    for (const k of ["KIOREX_OIDC_ISSUER", "KIOREX_OIDC_CLIENT_SECRET", "APP_WEB_URL", "WEB_PUBLIC_ORIGIN", "SIGNIN_DEFAULT_METHOD", "NODE_ENV"]) {
+    for (const k of ["KIORLY_OIDC_ISSUER", "KIORLY_OIDC_CLIENT_SECRET", "APP_WEB_URL", "WEB_PUBLIC_ORIGIN", "SIGNIN_DEFAULT_METHOD", "NODE_ENV"]) {
       if (SAVED[k] === undefined) delete process.env[k]; else process.env[k] = SAVED[k];
     }
     await prisma.tenant.update({ where: { id: orgId }, data: { defaultSignInMethod: null } });
@@ -37,7 +37,7 @@ describe("Passport configuration and per-organisation default sign-in (integrati
   });
 
   it("Passport not configured (no issuer): the login page config is PASSWORD for the organisation, button hidden", async () => {
-    delete process.env.KIOREX_OIDC_ISSUER;
+    delete process.env.KIORLY_OIDC_ISSUER;
     const c = await controller().config(undefined, "app.example.test", orgId, { ip: "t1" } as never);
     assert.equal(c.enabled, false);
     assert.equal(c.passportAvailable, false);
@@ -45,7 +45,7 @@ describe("Passport configuration and per-organisation default sign-in (integrati
   });
 
   it("production without a web origin: Passport stays OFF (no localhost redirect is ever built)", async () => {
-    Object.assign(process.env, { NODE_ENV: "production", KIOREX_OIDC_ISSUER: ISSUER, KIOREX_OIDC_CLIENT_SECRET: "s".repeat(32) });
+    Object.assign(process.env, { NODE_ENV: "production", KIORLY_OIDC_ISSUER: ISSUER, KIORLY_OIDC_CLIENT_SECRET: "s".repeat(32) });
     delete process.env.APP_WEB_URL; delete process.env.WEB_PUBLIC_ORIGIN;
     const c = await controller().config(undefined, "app.example.test", orgId, { ip: "t2" } as never);
     assert.equal(c.enabled, false);
@@ -54,7 +54,7 @@ describe("Passport configuration and per-organisation default sign-in (integrati
   });
 
   it("configured and available: both methods offered, but the organisation default is STILL password until an admin switches it", async () => {
-    Object.assign(process.env, { NODE_ENV: "test", KIOREX_OIDC_ISSUER: ISSUER, KIOREX_OIDC_CLIENT_SECRET: "s".repeat(32), APP_WEB_URL: "https://clinic.example.test" });
+    Object.assign(process.env, { NODE_ENV: "test", KIORLY_OIDC_ISSUER: ISSUER, KIORLY_OIDC_CLIENT_SECRET: "s".repeat(32), APP_WEB_URL: "https://clinic.example.test" });
     delete process.env.SIGNIN_DEFAULT_METHOD;
     const c = controller();
     const before = await c.config(undefined, "clinic.example.test", orgId, { ip: "t3" } as never);

@@ -6,8 +6,8 @@ import type { FlagSnapshot, SnapshotFlag } from "./kiorex-flag-snapshot";
 import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
 
 // A developer .env may configure the control plane; these tests model an unmanaged deployment.
-delete process.env.KIOREX_CONTROL_PLANE_URL;
-delete process.env.KIOREX_FLAGS_URL;
+delete process.env.KIORLY_CONTROL_PLANE_URL;
+delete process.env.KIORLY_FLAGS_URL;
 
 const base: FlagResolutionInput = {
   globalValue: null,
