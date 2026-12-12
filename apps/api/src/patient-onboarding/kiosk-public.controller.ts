@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { clientIpOf } from "../common/http-hardening";
 import { IdentityRateLimiter } from "../patient-identity/identity-rate-limiter.service";
 import { stripNonDigits, toAsciiDigits } from "@kiorex/patient-identity";
-import { KioskCheckInDto, KioskIdentifyDto, KioskNewPatientDto, KioskPassportRedeemDto } from "./kiosk.dto";
+import { KioskAssistDto, KioskCheckInDto, KioskIdentifyDto, KioskNewPatientDto, KioskPassportRedeemDto } from "./kiosk.dto";
 import { KioskService, type ResolvedKioskSession } from "./kiosk.service";
 
 type Req_ = { headers?: Record<string, string | string[] | undefined>; socket?: { remoteAddress?: string }; ip?: string };
@@ -47,6 +47,15 @@ export class KioskPublicController {
     const info = await this.kiosk.publicInfo(s);
     if (!info) throw new NotFoundException({ code: KIOSK_SESSION_UNAVAILABLE, message: "This kiosk is not available" });
     return info;
+  }
+
+  @Post("assist")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Public (V5.1, OFF by default): the kiosk receptionist answers branch opening hours and address from the branch's own records, refuses medical questions, gives emergency guidance, and sends everything else to reception. No patient data is read or returned. Throttled per address and per kiosk session." })
+  @ApiOkResponse()
+  async assist(@Headers("x-kiosk-token") token: string | undefined, @Body() body: KioskAssistDto, @Req() req: Req_, @Res({ passthrough: true }) res: Res_) {
+    const s = await this.session(req, res, token, "assist", 30, 30);
+    return this.kiosk.assist(s, body.text);
   }
 
   @Post("new-patient")

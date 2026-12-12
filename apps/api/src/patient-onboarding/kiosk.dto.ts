@@ -34,3 +34,8 @@ export class KioskPassportRedeemDto {
   @ApiProperty({ description: "Must be true: the patient accepted the privacy notice shown on the kiosk" }) @IsBoolean() @Equals(true) consentAccepted!: boolean;
   @ApiProperty(KEY) @IsString() @MinLength(8) @MaxLength(80) @Matches(/^[A-Za-z0-9_-]+$/) idempotencyKey!: string;
 }
+
+/** Receptionist at the kiosk (V5.1): one short free-text message. Nothing else is accepted and nothing about a person is returned. */
+export class KioskAssistDto {
+  @ApiProperty({ maxLength: 500 }) @IsString() @IsNotEmpty() @MaxLength(500) text!: string;
+}
