@@ -45,6 +45,7 @@ import { RadiologyReferralsModule } from "./clinical/radiology-referrals.module"
 import { DevInboxModule } from "./dev-inbox/dev-inbox.module";
 import { SchedulingModule } from "./scheduling/scheduling.module";
 import { FrontDeskModule } from "./front-desk/front-desk.module";
+import { ReceptionistModule } from "./receptionist/receptionist.module";
 import { BillingModule } from "./billing/billing.module";
 import { ComplianceModule } from "./compliance/compliance.module";
 import { ExportsModule } from "./exports/exports.module";
@@ -125,6 +126,7 @@ import { OperatingSettingsModule } from "./org-settings/operating-settings.modul
     DevInboxModule,
     SchedulingModule,
     FrontDeskModule,
+    ReceptionistModule,
     BillingModule,
     ComplianceModule,
     ExportsModule,
