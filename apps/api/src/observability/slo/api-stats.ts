@@ -3,7 +3,7 @@ import { requestStats } from "@kiorex/engines";
 /**
  * E50: process-local request statistics (count, 5xx, 4xx, latency samples) per route class, per minute, kept for one hour. It measures what THIS process saw since
  * it started; it is NOT fleet-wide availability (that needs the load balancer or a synthetic monitor). Same pattern as Kiorly Lab ADR-085.
- * The bucketing and route classes are the shared `@kiorex/engines` requestStats (no repeated engine code); this wrapper keeps the Clinic's interface.
+ * The bucketing and route classes are the shared engines-package requestStats (no repeated engine code); this wrapper keeps the Clinic's interface.
  */
 export type Bucket = requestStats.Bucket;
 

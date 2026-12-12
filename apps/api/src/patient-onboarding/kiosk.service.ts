@@ -13,7 +13,7 @@ import { sanitizeFields } from "../patient-identity/registration-submissions.ser
 import { PrismaService } from "../prisma/prisma.service";
 import type { CreateKioskSessionDto, KioskCheckInDto, KioskIdentifyDto, KioskNewPatientDto, KioskPassportRedeemDto } from "./kiosk.dto";
 import { MARKETPLACE_PASSPORT_CLIENT, type MarketplacePassportClient, type PassportField, type PassportReleasedFields } from "./kiorex-passport.client";
-import { assist, assistEnabled } from "../receptionist/kiosk-assist";
+import { assist, assistEnabled } from "../receptionist";
 import { FLAG_KIOSK, PASSPORT_REQUESTED_FIELDS, PASSPORT_SCAN_TTL_MS, dayKey, kioskSessionTtlMs, newKioskToken, sha256Hex } from "./onboarding-config";
 import { passportRefusal } from "./passport.service";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
