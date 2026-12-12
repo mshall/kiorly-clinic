@@ -57,6 +57,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
 
   patients: "clinical",
   continuity: "clinical",
+  "workflow-automation": "clinical",
   fhir: "clinical",
   "provider-host": "compliance-fiscal",
   "comms-hub": "engagement",
