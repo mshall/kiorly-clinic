@@ -39,7 +39,7 @@ export class PhysioService {
     @Optional() private readonly wc?: PhysioWcService,
   ) {}
 
-  /** Launch-locked (GPR2): new physio actions are refused only when a Kiorex snapshot marks the flag gate-unsatisfied or OFF. Never records the gate. */
+  /** Launch-locked (GPR2): new physio actions are refused only when a Kiorly snapshot marks the flag gate-unsatisfied or OFF. Never records the gate. */
   private async assertTemplateLive(tenantId: string) {
     if (!this.flags) return;
     const key = specialtyTemplateFlagKey(PHYSIO_TEMPLATE_FLAG_CODE);

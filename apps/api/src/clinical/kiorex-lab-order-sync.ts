@@ -7,7 +7,7 @@ import type { LabSnapshotContent } from "./lab-order-snapshot";
 
 export type TelemedicineSyncResult = { synced: boolean; reason?: string };
 
-/** Pure: the body of Kiorex `POST /telemedicine/clinician/bookings/:id/lab-orders` from an issued snapshot. Null when Kiorex could not book it (a test without a catalogue code). */
+/** Pure: the body of Kiorly `POST /telemedicine/clinician/bookings/:id/lab-orders` from an issued snapshot. Null when Kiorly could not book it (a test without a catalogue code). */
 export function telemedicineOrderBody(orderId: string, c: Pick<LabSnapshotContent, "tests" | "priority" | "collectionType" | "clinicalInfo" | "prescriber">, clinicianId: string): Record<string, unknown> | null {
   if (!c.tests.length || c.tests.some((t) => !(t.code ?? t.labTestCode))) return null;
   const p = c.prescriber as { displayName?: string; licenceNo?: string | null; licenceVerified?: boolean; profession?: string | null; specialty?: string | null };
@@ -15,13 +15,13 @@ export function telemedicineOrderBody(orderId: string, c: Pick<LabSnapshotConten
     labOrderId: orderId,
     tests: c.tests.map((t) => ({ code: (t.labTestCode ?? t.code)!, nameEn: t.nameEn, ...(t.loincNum ? { loincNum: t.loincNum } : {}), ...(t.nameAr ? { nameAr: t.nameAr } : {}), ...(t.specimenType ? { specimenType: t.specimenType } : {}), ...(typeof t.fasting === "boolean" ? { fasting: t.fasting } : {}) })),
     priority: c.priority, collectionType: c.collectionType, ...(c.clinicalInfo ? { clinicalInfo: c.clinicalInfo } : {}),
-    // the verification the Clinic itself performed travels as is; Kiorex refuses anything but `true`, and a missing licence is never filled in
+    // the verification the Clinic itself performed travels as is; Kiorly refuses anything but `true`, and a missing licence is never filled in
     prescriber: { id: clinicianId, ...(p.displayName ? { name: p.displayName } : {}), ...(p.licenceNo ? { licenceNo: p.licenceNo } : {}), licenceVerified: p.licenceVerified === true, ...(p.profession ? { profession: String(p.profession).toUpperCase() } : {}), ...(p.specialty ? { specialty: p.specialty } : {}) },
   };
 }
 
 /**
- * L-P1-1 telemedicine: an order issued for a visit that came from a Kiorex telemedicine booking is also registered with Kiorex through its signed telemedicine route, carrying the
+ * L-P1-1 telemedicine: an order issued for a visit that came from a Kiorly telemedicine booking is also registered with Kiorly through its signed telemedicine route, carrying the
  * Clinic's own order id and the prescriber the Clinic verified. Best effort and never blocking: the LabOrderIssued event through the outbox remains the fallback path, and a failure is audited.
  */
 @Injectable()

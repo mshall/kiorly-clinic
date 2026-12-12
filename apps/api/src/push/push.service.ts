@@ -83,7 +83,7 @@ export class PushService {
   }
 
   /**
-   * Notify clinicians with push subscriptions about a new Kiorex booking.
+   * Notify clinicians with push subscriptions about a new Kiorly booking.
    * Delivery requires VAPID keys (`WEB_PUSH_VAPID_PUBLIC` / `WEB_PUSH_VAPID_PRIVATE`);
    * without them we audit a skip so CI stays secret-free.
    */

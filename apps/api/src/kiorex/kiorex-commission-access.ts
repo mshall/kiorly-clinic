@@ -3,7 +3,7 @@ import { moneyVisibilityFromOverride } from "../common/money-access-override";
 import { hasAnyRole, isTenantOwnerPrincipal, type RolePrincipal } from "../common/effective-roles";
 
 /**
- * COM-1 who may see the Kiorex commission money views of an organisation (charges, collections, deductions, statements, exports).
+ * COM-1 who may see the Kiorly commission money views of an organisation (charges, collections, deductions, statements, exports).
  *   finance        FINANCE_OFFICER: always (role default)
  *   owner / group  the tenant owner and GROUP_ADMIN: always (they are the contract holder; an override can never lock the owner out)
  *   admins         CLINIC_ADMIN and BRANCH_MANAGER: only when the organisation (or its market) enabled `kiorexCommissions.adminView`

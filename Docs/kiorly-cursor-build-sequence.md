@@ -138,27 +138,27 @@ Values marked "placeholder" or "confirm" are business decisions: seed them as co
 | Role assistant (AI) | — | Quota | Quota | Custom |
 | AI scribe | — | Add-on | Add-on | Add-on |
 | Integration clients / API | — | — | — | ✓ |
-| Kiorex listing | Fee per attended new patient | Commission credited vs subscription | Commission credited vs subscription | Negotiated |
+| Kiorly listing | Fee per attended new patient | Commission credited vs subscription | Commission credited vs subscription | Negotiated |
 | Clinic booking link (commission-free) | ✓ | ✓ | ✓ | ✓ |
 
 Prices (EG, placeholders to validate): Lite free · Pro EGP 999 per doctor/month billed annually, 1,299 monthly · Clinic EGP 3,499/month incl. 5 doctors, +699 per extra doctor · Enterprise custom.
 
 ---
 
-## 4. Trial & Kiorex credit engine reference (used by steps 026–032, 033)
+## 4. Trial & Kiorly credit engine reference (used by steps 026–032, 033)
 
 ### 4.1 Core rule: pay the higher of subscription or commission, never both
 
 ```text
 S = plan price + seats + add-ons (prorated, excl. VAT)       # 0 for Lite
-C = Σ CONFIRMED Kiorex charges in the period − disputes
+C = Σ CONFIRMED Kiorly charges in the period − disputes
 offset  = min(S, C)          → line KIOREX_COMMISSION_OFFSET (negative, informational)
 net     = max(S, C) − prepaid S (annual) − wallet credits used
 due     = net + VAT (Market.taxConfig.saasVatPercent)
 "Kiorly free this month"  ⇔  C ≥ S
 ```
 
-### 4.2 What is a chargeable Kiorex patient
+### 4.2 What is a chargeable Kiorly patient
 
 - `bookingSource` is `KIOREX_MARKETPLACE` or `KIOREX_WHATSAPP`. `CLINIC_LINK`, phone, walk-in, front desk, integration and import are **never** chargeable.
 - New to the tenant: no attended appointment or signed encounter in the last 24 months (config), matched on normalised phone **or** national ID. Decision stored on the appointment at booking time.
@@ -170,8 +170,8 @@ due     = net + VAT (Market.taxConfig.saasVatPercent)
 
 | # | Situation | S | C | Clinic pays (excl. VAT) |
 |---|---|---|---|---|
-| 1 | Pro, 5 Kiorex patients | 999 | 200 | 999 |
-| 2 | Pro, 30 Kiorex patients | 999 | 1,200 | 1,200 (Kiorly free) |
+| 1 | Pro, 5 Kiorly patients | 999 | 200 | 999 |
+| 2 | Pro, 30 Kiorly patients | 999 | 1,200 | 1,200 (Kiorly free) |
 | 3 | Clinic plan (5 doctors), 60 patients | 3,499 | 2,400 | 3,499 |
 | 4 | Pro in trial, 30 patients, policy WAIVE_UP_TO_PLAN_PRICE | 999 waived | 1,200 | 201 |
 | 5 | Pro in trial, 10 patients | 999 waived | 400 | 0 |
@@ -255,23 +255,23 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step 025 · PL-09 · Founding cohort & 24-month price lock — `12e3ea8`
 - [x] Step 026 · CR-01 · Trial engine (6-month founding trial, standard trial, activation rule) — verified on main · `cr01-trial.*.test.ts` · `Docs/TRIAL_ENGINE.md`
 - [x] Step 027 · CR-02 · Booking attribution & the "new patient" rule — verified on main · `cr02-*.test.ts` · `Docs/BOOKING_ATTRIBUTION.md`
-- [x] Step 028 · CR-04 · Kiorex fee configuration with competitor benchmark guardrail — verified on main · `cr04-kiorex-commission.node.test.ts` · `Docs/KIOREX_FEES.md`
+- [x] Step 028 · CR-04 · Kiorly fee configuration with competitor benchmark guardrail — verified on main · `cr04-kiorex-commission.node.test.ts` · `Docs/KIOREX_FEES.md`
 - [x] Step 029 · SB-01 · Kiorly invoices (separate from clinic patient invoices) — verified on main · `sb01-kiorly-invoice.*.test.ts` · `Docs/KIORLY_INVOICES.md`
 - [x] Step 030 · SB-02 · Payment collection: cards, Fawry, InstaPay, bank transfer — verified on main · `sb02-kiorly-payments.*.test.ts` · `Docs/KIORLY_PAYMENTS.md`
-- [x] Step 031 · CR-03 · Kiorex commission charge capture & lifecycle — verified on main · `cr03-commission-charge.*.test.ts` · `Docs/KIOREX_COMMISSION_CHARGES.md`
+- [x] Step 031 · CR-03 · Kiorly commission charge capture & lifecycle — verified on main · `cr03-commission-charge.*.test.ts` · `Docs/KIOREX_COMMISSION_CHARGES.md`
 - [x] Step 032 · CR-06 · Monthly settlement engine ("pay the higher of, never both") — verified on main · `cr06-settlement.*.test.ts` · `Docs/MONTHLY_SETTLEMENT.md`
 - [x] Step 033 · QA-03 · Settlement & credit engine test matrix — verified on main · `qa03-settlement-matrix.node.test.ts`
 - [x] Step 034 · SB-03 · Dunning & access policy that never blocks clinical records — verified on main · `sb03-dunning.*.test.ts` · `apps/web/e2e/sb03-read-only.spec.ts` · `Docs/DUNNING.md`
 - [x] Step 035 · PA-02 · Commercial configuration UI (plans, trials, fees, dunning) — verified on main · `pa02-commercial-config.*.test.ts` · `Docs/COMMERCIAL_CONFIG.md`
 - [x] Step 036 · SC-07 · Audit coverage for billing, credits and plan changes — verified on main · `sc07-*.test.ts` · `Docs/AUDIT_BILLING.md`
 
-**Stage D · Kiorex connector** — Marketplace-ready supply
+**Stage D · Kiorly connector** — Marketplace-ready supply
 
 - [x] Step 037 · ON-03 · Doctor verification (Syndicate number, licence) for marketplace listing — verified on main · `on03-verification.integration.test.ts` · `Docs/CLINICIAN_VERIFICATION.md`
 - [x] Step 038 · PA-03 · Verification review queue — verified on main · `pa03-verification-review.integration.test.ts`
-- [x] Step 039 · KX-01 · Platform-level Kiorex connector & per-doctor marketplace listing — verified on main · `kx01-*.test.ts` · `Docs/KIOREX_MARKETPLACE.md`
+- [x] Step 039 · KX-01 · Platform-level Kiorly connector & per-doctor marketplace listing — verified on main · `kx01-*.test.ts` · `Docs/KIOREX_MARKETPLACE.md`
 - [x] Step 040 · KX-02 · Provider profile publishing — verified on main · `kx02-provider-profile.integration.test.ts`
-- [x] Step 041 · KX-03 · Canonical slot engine shared by Kiorly UI and Kiorex — verified on main · `kx03-slot-*.test.ts`
+- [x] Step 041 · KX-03 · Canonical slot engine shared by Kiorly UI and Kiorly — verified on main · `kx03-slot-*.test.ts`
 - [x] Step 042 · KX-04 · Booking intake: slot holds, idempotency, patient matching — verified on main · `kx04-marketplace-booking.integration.test.ts`
 - [x] Step 043 · KX-05 · Transactional outbox & full status event set — verified on main · `kx05-outbox.integration.test.ts` · `outbox-*.node.test.ts`
 - [x] Step 044 · QA-01 · Golden-flow end-to-end tests (Playwright) — verified on main · `apps/web/e2e/qa01-golden-flow.spec.ts` · `Docs/QA_GOLDEN_FLOW.md`
@@ -297,7 +297,7 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step 061 · KX-06 · Reschedule & cancellation policies (both directions)
 - [x] Step 062 · KX-08 · Verified reviews after completed visits
 - [x] Step 063 · KX-09 · Clinic-branded booking page & link (commission-free)
-- [x] Step 064 · KX-10 · Kiorex tab inside Kiorly (settings + performance)
+- [x] Step 064 · KX-10 · Kiorly tab inside Kiorly (settings + performance)
 - [x] Step 065 · CL-03 · Prescription print & WhatsApp share with verification QR — `f53e999` · `cl03-rx-share.integration.test.ts` · `cl03-rx-print.node.test.ts` · `e2e/cl03-rx-verify.spec.ts` · `Docs/CLINICAL_WORKFLOW.md`
 - [x] Step 066 · CL-04 · Specialty template coverage for launch specialties — `1c36163` · `cl04-specialty-templates.node.test.ts` · `cl04-specialty-templates.integration.test.ts` · `e2e/cl04-specialty-templates.spec.ts` · `Docs/CLINICAL_WORKFLOW.md` · NH-010 (board sign-off)
 - [x] Step 067 · CL-05 · Doctor sign-off, amendments & auto-lock — `af7b7dd` · `cl05-encounter-lock.node.test.ts` · `cl05-encounter-lock.integration.test.ts` · `e2e/cl05-signoff-amendments.spec.ts` · `Docs/CLINICAL_WORKFLOW.md`
@@ -305,7 +305,7 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step 069 · FS-03 · Waitlist auto-fill on cancellations — `43703f5` · `fs03-waitlist-autofill.integration.test.ts` · `fs03-waitlist-autofill.node.test.ts` · `e2e/fs03-waitlist-autofill.spec.ts` · `Docs/FRONT_DESK.md`
 - [x] Step 070 · FS-05 · Show no-show risk in the UI with an honest label — `00b3005` · `fs05-no-show-risk.integration.test.ts` · `common/fs05-no-show-risk.node.test.ts` · `web/src/lib/fs05-no-show-risk.node.test.ts` · `e2e/fs05-no-show-risk.spec.ts` · `Docs/AI_HONEST_LABELS.md`
 - [x] Step 071 · MN-01 · Refunds, credit notes, deposits & prepaid packages (APIs + UI) — `67832a2` · `billing/mn01-patient-money.integration.test.ts` · `billing/mn01-patient-money.node.test.ts` · `e2e/mn01-patient-money.spec.ts` · `Docs/CLINIC_BILLING.md`
-- [x] Step 072 · KX-07 · Kiorex deposits & prepayments into clinic billing — `0dc47e1` · `billing/kx07-kiorex-deposits.integration.test.ts` · `billing/kx07-kiorex-deposits.node.test.ts` · `e2e/kx07-deposits.spec.ts` · `Docs/CLINIC_BILLING.md`, `Docs/KIOREX_MARKETPLACE.md`
+- [x] Step 072 · KX-07 · Kiorly deposits & prepayments into clinic billing — `0dc47e1` · `billing/kx07-kiorex-deposits.integration.test.ts` · `billing/kx07-kiorex-deposits.node.test.ts` · `e2e/kx07-deposits.spec.ts` · `Docs/CLINIC_BILLING.md`, `Docs/KIOREX_MARKETPLACE.md`
 - [x] Step 073 · FS-04 · Deposits & payment links for high-risk bookings — `250a0e4` · `appointments/fs04-deposit-links.integration.test.ts` · `billing/fs04-deposit-policy.node.test.ts` · `e2e/fs04-deposit-links.spec.ts` · `Docs/FRONT_DESK.md`, `Docs/CLINIC_BILLING.md` · NH-012
 - [x] Step 074 · MN-02 · Doctor revenue-share engine & statements — `5a23222` · `revenue-share/mn02-revenue-share.integration.test.ts` · `revenue-share/mn02-revenue-share-engine.node.test.ts` · `e2e/mn02-doctor-statements.spec.ts` · `Docs/CLINIC_BILLING.md`, `Docs/QA_MONEY_PATH.md`
 - [x] Step 075 · MN-03 · Cash drawer & shift close UI hardening — `2f9ca1e` · `billing/mn03-cashier-shift.integration.test.ts` · `billing/mn03-cashier-shift.node.test.ts` · `messaging/mn03-owner-shift-summary.integration.test.ts` · `e2e/mn03-cash-drawer.spec.ts` · `Docs/CLINIC_BILLING.md`, `Docs/QA_MONEY_PATH.md` · NH-013
@@ -316,12 +316,12 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step 080 · AI-04 · Gate the role assistant and clinic AI by plan — `f1ef8c5` · `entitlements/ai04-ai-plan-gates.node.test.ts` · `Docs/AI_PLAN_GATES.md`
 - [x] Step 081 · RP-01 · Operational KPIs: no-show rate, utilisation, revenue per doctor-hour, sources — `5c7ba01` · `reports/rp01-operations-kpis.*.test.ts` · `Docs/REPORTS_OPERATIONS.md`
 - [x] Step 082 · RP-02 · Excel/PDF exports & scheduled reports
-- [x] Step 083 · RP-03 · Kiorex impact report
+- [x] Step 083 · RP-03 · Kiorly impact report
 - [x] Step 084 · SC-04 · MFA policy for owners, admins and finance in every environment
 - [x] Step 085 · SC-05 · Tenant data export \& offboarding
 - [x] Step 086 · SC-06 · Rate limiting, WAF, secrets hygiene & penetration test — `8821d9e` · `common/rate-limit.node.test.ts` · `platform/secrets-hygiene.node.test.ts` · `Docs/SC06_RATE_LIMIT_WAF_SECRETS.md` · NH-017
 - [x] Step 087 · SC-08 · Backup restore drill
-- [x] Step 088 · QA-04 · Kiorex contract tests
+- [x] Step 088 · QA-04 · Kiorly contract tests
 - [x] Step 089 · QA-07 · Load & device performance tests
 - [x] Step 090 · UX-01 · Installable PWA with push and offline "today" view
 - [x] Step 091 · UX-02 · Mobile-first doctor views
@@ -346,7 +346,7 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step 108 · UX-04 · Thermal printing & accessibility — `bda08d7` · `billing-platform/ux04-thermal-print.node.test.ts` · `e2e/ux04-thermal-print.spec.ts` · `Docs/UX04_THERMAL_PRINTING.md`
 
 
-**Stage G · Kiorex v2 (Wave A, app side)** — branch `kiorex` only; specs in `_docs/KX-05` §07–08, `KX-08` §08–09, `KX-21` §01
+**Stage G · Kiorly v2 (Wave A, app side)** — branch `kiorex` only; specs in `_docs/KX-05` §07–08, `KX-08` §08–09, `KX-21` §01
 
 - [x] KX21-A · Application adapters: no `@aws-sdk/*` outside `src/platform/adapters/*` (secrets, email, object storage) — `platform/adapters/kx21-aws-sdk-boundary.node.test.ts` · `apps/api/src/platform/README.md`
 - [x] Step FF01 · Flag registry expanded to the full Kiorly Clinic catalogue (AR/EN, class, dependencies; unknown key fails CI) — `feature-flags/ff01-registry.node.test.ts` · `Docs/FEATURE_FLAGS.md`
@@ -355,13 +355,13 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step FF04 · `@RequiresFeature` / `FeatureGuard` → 403 FEATURE_DISABLED on module entry points; per-flag OFF contract tests; ADR-025 safety-never-flags test — `feature-flags/ff04-feature-guard.node.test.ts` · `feature-flags/ff-safety-never-flags.node.test.ts`
 - [x] Step FF05 · Platform flag pages read-only mirror + org page effective value/source (web) — `apps/web/e2e/ff05-flags.spec.ts` (Playwright not run locally)
 - [x] Step FF06 · Audit events on snapshot change + `FLAG_SNAPSHOT_STALE` on-call alert (>10 min) — `Docs/runbooks/FLAG_SNAPSHOT_STALE.md`
-- [x] Step KCV201 · Sign in with Kiorex Passport (OIDC auth code + PKCE, verified account link, back-channel logout) — `auth/kcv201-kiorex-oidc.integration.test.ts` · `Docs/AUTH_SESSIONS.md` · migration `20261119290000_kcv201_kiorex_oidc`
-- [x] Step KX-DEV · Local Kiorex integration seed: marketplace client `kx_dev_client`, 3 LIVE verified doctors in 2 clinics (Cairo/Giza), 14-day slots, idempotent — `marketplace/kx-dev-seed.integration.test.ts` · `Docs/KIOREX_CONNECTOR.md`
+- [x] Step KCV201 · Sign in with Kiorly Passport (OIDC auth code + PKCE, verified account link, back-channel logout) — `auth/kcv201-kiorex-oidc.integration.test.ts` · `Docs/AUTH_SESSIONS.md` · migration `20261119290000_kcv201_kiorex_oidc`
+- [x] Step KX-DEV · Local Kiorly integration seed: marketplace client `kx_dev_client`, 3 LIVE verified doctors in 2 clinics (Cairo/Giza), 14-day slots, idempotent — `marketplace/kx-dev-seed.integration.test.ts` · `Docs/KIOREX_CONNECTOR.md`
 - [x] Step PRSOP01-04 · Profession model, scope-of-practice matrix (market pack), `@RequiresScope` 403 `SCOPE_NOT_ALLOWED`, AI prompts carry profession — `scope-of-practice/*.test.ts` · `Docs/PROFESSIONS_AND_SCOPE.md` · migration `20261120103000_prsop01_profession_prver_registrations_expand`
 - [x] Step PRVER01-04 · Per-profession verification, registrations, badges, re-verification schedule, solo-nurse evidence — `clinician-verification/prsop-prver.integration.test.ts`
 - [x] Step KCV206 · `@kiorly/field-visit` package (zones, buffers, lifecycle, privacy, safety timer/SOS) + safety-drill suite + `FieldVisitPort` — `packages/field-visit` · `Docs/FIELD_VISIT.md`
 - [x] Step CL07-PT01..05 · Physio pack behind `clinic.specialty_templates.physio` (GPR2 human gate), `pack_physio` EGP 300 PROPOSED/NEEDS_HUMAN — `clinical/physio.integration.test.ts` · `Docs/CL07_SPECIALTY_PACKS.md` · migration `20261120113000_cl07_physio_pack_expand`
-- [x] Step HVCFG01-03/HVBK01-06 · Home visit types (30/30 travel buffers, surcharge, deposit), coverage zones, daily cap, hours, clinician gender restriction (BR60), front-desk + Kiorex bookings under the same rules — `home-visits/hv01-home-visits.integration.test.ts` · `Docs/HOME_VISITS.md` · migration `20261120130000_hv_nurse_home_visits_nurse_edition_expand`
+- [x] Step HVCFG01-03/HVBK01-06 · Home visit types (30/30 travel buffers, surcharge, deposit), coverage zones, daily cap, hours, clinician gender restriction (BR60), front-desk + Kiorly bookings under the same rules — `home-visits/hv01-home-visits.integration.test.ts` · `Docs/HOME_VISITS.md` · migration `20261120130000_hv_nurse_home_visits_nurse_edition_expand`
 - [x] Step HVPRV01 · Address AES-256-GCM (tenant-bound), visible only to the assigned clinician/admins from CONFIRMED, wiped 24 h after the visit; geostamps coarse, 12 months then district only; `POST /api/v1/internal/jobs/geostamp-retention-purge` — `home-visits/*.test.ts`
 - [x] Step HVEXE01-03 · "Today" route (list view / route view behind `clinic.home_route_view`), On my way · Arrived (= check-in) · Finished (= complete), mock route/maps adapter — `home-visits/hv01-home-visits.integration.test.ts` · web `features/home-visits/today-route-page.tsx`
 - [x] Step HVSAF01-04 · Safety timer, SOS (123/122, live location), unsafe-abort (never a no-show, deposit HOLD_FOR_REVIEW, incident), mock alert delivery <= 60 s, `safety_alert.*` log events, escalation after 10 min, runbook `SAFETY_ALERT_UNDELIVERED` — never flags (ADR-025)
@@ -371,7 +371,7 @@ Cursor: tick a step only after its acceptance tests pass. Add the PR or commit a
 - [x] Step KNED01-04 · `Tenant.edition` CLINIC|NURSE (+ SOLO|AGENCY), Nurse sign-up, edition-aware context/brand (Nurse Rose #E11D48)/terminology/navigation, Nurse Lite/Pro/Agency plans (PROPOSED, NEEDS_HUMAN), seeded demo tenants (`npm run db:seed:nurse`), host handling, edition-aware OIDC redirect (same client) — `nurse/*.test.ts` · `auth/kn03-nurse-oidc.integration.test.ts` · `Docs/NURSE_EDITION.md`
 - [x] Step KNSVC/KNCP/KNREC/KNMAR/KNESC/KNFAM/KNSH/KNAG/KNRPT · Service catalogue, care plans, visit record + vitals + escalation, doctor orders + MAR (never flags), shifts, family updates, agency roster/dispatch guard/pay, reports — `nurse/kn01-nurse.integration.test.ts` · `nurse/kn02-care-plans.integration.test.ts`
 - [x] Step FF01 (Rev 2.3) · 11 new keys (physio, home visits x3, nurse x7) in the registry, matching kiorex-contracts `flags/catalogue.json` — `feature-flags/ff01-registry.node.test.ts`
-- [x] Step KNCP/KNREC/KNESC/KNMAR/KNSVC/KNAG/KNSH/HVSAF/KNFAM/KNRPT/KNED03 web (Q7) · Kiorly Nurse screens under `apps/web/src/features/nurse/` (care plans, visit record + vitals + critical-value escalation, MAR with blocks, services + proposed plan prices, agency dispatch/roster/shifts, safety hub, Kiorex requests inbox, family consent + public summary, reports, solo/agency onboarding), Passport-first Nurse login, awaiting-gate states, AR/EN RTL — `features/nurse/nurse-i18n.node.test.ts` · `e2e/nurse-*.spec.ts` · `Docs/NURSE_EDITION.md`
+- [x] Step KNCP/KNREC/KNESC/KNMAR/KNSVC/KNAG/KNSH/HVSAF/KNFAM/KNRPT/KNED03 web (Q7) · Kiorly Nurse screens under `apps/web/src/features/nurse/` (care plans, visit record + vitals + critical-value escalation, MAR with blocks, services + proposed plan prices, agency dispatch/roster/shifts, safety hub, Kiorly requests inbox, family consent + public summary, reports, solo/agency onboarding), Passport-first Nurse login, awaiting-gate states, AR/EN RTL — `features/nurse/nurse-i18n.node.test.ts` · `e2e/nurse-*.spec.ts` · `Docs/NURSE_EDITION.md`
 - [x] Step KNLAB01 web (Q7) · lab-sample collection form + custody timeline (`features/nurse/lab-page.tsx`), plan-upgrade and gate states, named refusals AR/EN — `e2e/nurse-lab.spec.ts`
 - [x] Step KX-09 P3 draft · `POST /marketplace/v1/care-plan-requests` (contracts 1.5.0 shape) behind `nurse.care_plans` (403 until GKN1) + care-plan inbox accept/decline — `nurse/kn03-care-plan-requests.integration.test.ts` · migration `20261120140000_kn_care_plan_request_expand`
 
@@ -654,7 +654,7 @@ model EncounterMedication { drugProductId String? }
 | **Depends on** | None |
 | **Branch** | `kiorly/FS-01-scheduling-engine-completeness-buffers-r` |
 
-**Goal.** Both the front desk and Kiorex depend on precise appointment types and rules.
+**Goal.** Both the front desk and Kiorly depend on precise appointment types and rules.
 
 **Current state (inspect first).** AppointmentType (duration, fee, colour), templates weekJson/blockedJson, Clinic.timezone, frontDeskRoomLabels.
 
@@ -980,7 +980,7 @@ model TenantEntitlementOverride {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -988,7 +988,7 @@ model TenantEntitlementOverride {
 | **Depends on** | Step 008 (PL-02) |
 | **Branch** | `kiorly/CR-05-credit-wallet-immutable-ledger` |
 
-**Goal.** Credits come from several places: Kiorex offsets, referrals, promos, guarantees, goodwill and late dispute reversals. They need one auditable balance with expiry.
+**Goal.** Credits come from several places: Kiorly offsets, referrals, promos, guarantees, goodwill and late dispute reversals. They need one auditable balance with expiry.
 
 **Current state (inspect first).** Nothing (CreditNote exists but is for patient invoices, not Kiorly billing).
 
@@ -1149,7 +1149,7 @@ model OtpChallenge {
 
 **Build**
 - PlanNavPreset: allowed nav keys per plan; effective nav = role grants ∩ plan preset.
-- Lite nav: Today, Appointments, Patients, Visits & Rx, Billing (basic), Kiorex, Settings, Help.
+- Lite nav: Today, Appointments, Patients, Visits & Rx, Billing (basic), Kiorly, Settings, Help.
 - Pro adds: Reports, Catalog & packages, Messaging, Waitlist. Clinic adds: Cash drawer, Revenue share, Payers & claims, Operations, HR basic. Enterprise: everything.
 - Simplified settings page for Lite (one clinic, one doctor): profile, hours, appointment types, fees, WhatsApp, marketplace.
 - Hide multi-branch selectors when the plan allows one branch.
@@ -1183,7 +1183,7 @@ model OtpChallenge {
 **Current state (inspect first).** Planned in the capabilities doc; a guide feature exists.
 
 **Build**
-- Checklist: clinic profile and logo, working hours, appointment types and fees, doctor availability, invite receptionist, WhatsApp reminders on, import patients, first appointment, first check-in, Kiorex profile and verification.
+- Checklist: clinic profile and logo, working hours, appointment types and fees, doctor availability, invite receptionist, WhatsApp reminders on, import patients, first appointment, first check-in, Kiorly profile and verification.
 - OnboardingProgress per tenant with step timestamps; resumable; skippable steps.
 - Activation event when the CR-01 rule is met; celebrate in UI.
 
@@ -1453,7 +1453,7 @@ model MessagingConsent { id String @id @default(cuid())  tenantId String  patien
 
 **Build**
 - ConsentPolicy.require(patientId, purpose) used by AiGateway, marketplace sharing, marketing messaging.
-- Consent capture at check-in (tablet signature or receptionist attestation) and from Kiorex bookings.
+- Consent capture at check-in (tablet signature or receptionist attestation) and from Kiorly bookings.
 
 **API**
 - GET /patients/:id/consents
@@ -1483,7 +1483,7 @@ model MessagingConsent { id String @id @default(cuid())  tenantId String  patien
 **Current state (inspect first).** Docs say legal review required.
 
 **Build**
-- Terms of service, subscription terms (trial, renewal, dunning), Kiorex marketplace fee terms (new-patient rule, disputes), DPA with clinics, patient privacy notice (AR), acceptable use, refund policy.
+- Terms of service, subscription terms (trial, renewal, dunning), Kiorly marketplace fee terms (new-patient rule, disputes), DPA with clinics, patient privacy notice (AR), acceptable use, refund policy.
 - Versioned acceptance stored per user/tenant.
 
 **Data model** (adapt names to existing conventions; create a named migration)
@@ -1559,7 +1559,7 @@ model Cohort {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | Pro, Clinic |
 | **Status in repo** | Missing |
@@ -1597,7 +1597,7 @@ model Cohort {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -1605,16 +1605,16 @@ model Cohort {
 | **Depends on** | Step 002 (FD-01) |
 | **Branch** | `kiorly/CR-02-booking-attribution-the-new-patient-rule` |
 
-**Goal.** Commission is only fair if it's charged for the right bookings: new patients who came from Kiorex search, not the clinic's own regulars or its own booking link.
+**Goal.** Commission is only fair if it's charged for the right bookings: new patients who came from Kiorly search, not the clinic's own regulars or its own booking link.
 
 **Current state (inspect first).** Appointment has integrationClientId + externalReference; Patient.acquisitionChannel enum (social, website, doctor referral, other). No booking source.
 
 **Build**
-- Add Appointment.bookingSource enum and attributionJson (Kiorex search id, campaign, landing page).
+- Add Appointment.bookingSource enum and attributionJson (Kiorly search id, campaign, landing page).
 - Add KIOREX to PatientAcquisitionChannel.
 - NewPatientService.isNewToTenant(tenantId, phone, nationalId, atDate): no attended appointment or signed encounter in lookback months (config 24). Normalise phone to E.164 with libphonenumber; nationalId exact.
 - Persist the decision on the appointment (isNewPatientAtBooking, newPatientCheckedAt) so later edits don't change billing silently.
-- Front-desk created appointments default to FRONT_DESK; integration ones to INTEGRATION; Kiorex connector sets KIOREX_*.
+- Front-desk created appointments default to FRONT_DESK; integration ones to INTEGRATION; Kiorly connector sets KIOREX_*.
 
 **Data model** (adapt names to existing conventions; create a named migration)
 ```prisma
@@ -1631,7 +1631,7 @@ model Appointment {
 - Included in appointment payloads; filter ?bookingSource= on list endpoints.
 
 **UI**
-- Small source badge on appointment cards (Kiorex logo for marketplace bookings, "New" chip).
+- Small source badge on appointment cards (Kiorly logo for marketplace bookings, "New" chip).
 
 **Acceptance criteria** (write a test for each)
 - [ ] Matrix test: same phone with a visit 23 months ago → not new; 25 months → new; nationalId match with a different phone → not new.
@@ -1639,11 +1639,11 @@ model Appointment {
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 027 is ticked in §5.
 
-### Step 028 · CR-04 · Kiorex fee configuration with competitor benchmark guardrail
+### Step 028 · CR-04 · Kiorly fee configuration with competitor benchmark guardrail
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -1651,7 +1651,7 @@ model Appointment {
 | **Depends on** | Step 007 (PL-01) |
 | **Branch** | `kiorly/CR-04-kiorex-fee-configuration-with-competitor` |
 
-**Goal.** Your goal is a Kiorex fee about 50% below the cheapest competitor. Make the fee configurable per market and specialty, record the benchmark, and warn when a fee drifts above the target.
+**Goal.** Your goal is a Kiorly fee about 50% below the cheapest competitor. Make the fee configurable per market and specialty, record the benchmark, and warn when a fee drifts above the target.
 
 **Current state (inspect first).** Nothing.
 
@@ -1838,11 +1838,11 @@ model KiorlyPayment {
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 030 is ticked in §5.
 
-### Step 031 · CR-03 · Kiorex commission charge capture & lifecycle
+### Step 031 · CR-03 · Kiorly commission charge capture & lifecycle
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -1850,7 +1850,7 @@ model KiorlyPayment {
 | **Depends on** | Step 027 (CR-02), Step 028 (CR-04) |
 | **Branch** | `kiorly/CR-03-kiorex-commission-charge-capture-lifecyc` |
 
-**Goal.** One immutable charge row per attended new Kiorex patient is the basis for credits, invoices, disputes and the "free" meter.
+**Goal.** One immutable charge row per attended new Kiorly patient is the basis for credits, invoices, disputes and the "free" meter.
 
 **Current state (inspect first).** Nothing. Check-in and check-in revert logic exists in front-desk (appointment-check-in-revert.ts).
 
@@ -1860,7 +1860,7 @@ model KiorlyPayment {
 - CONFIRMED on encounter sign-off or appointment completion, or automatically 24h after check-in (job).
 - REVERSED on check-in revert, appointment deletion or an approved dispute; if already BILLED → create a credit for the next period (CR-05).
 - No charge on NO_SHOW or CANCELLED; reschedule moves the appointment, not the charge.
-- Emit outbox events COMMISSION_CHARGE_CREATED / REVERSED for Kiorex reconciliation.
+- Emit outbox events COMMISSION_CHARGE_CREATED / REVERSED for Kiorly reconciliation.
 
 **Data model** (adapt names to existing conventions; create a named migration)
 ```prisma
@@ -1892,7 +1892,7 @@ model KiorexCommissionCharge {
 - Internal: CommissionChargeService.onCheckIn / onRevert / onComplete
 
 **UI**
-- Kiorex tab: list of charged visits (date, doctor, patient initials, amount, status, dispute button).
+- Kiorly tab: list of charged visits (date, doctor, patient initials, amount, status, dispute button).
 
 **Acceptance criteria** (write a test for each)
 - [ ] Check-in → revert → check-in again yields exactly one active charge.
@@ -1905,7 +1905,7 @@ model KiorexCommissionCharge {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -1930,7 +1930,7 @@ model KiorexCommissionCharge {
 - Platform: POST /admin/platform/settlement/run { period, tenantIds? }
 
 **UI**
-- Invoice detail shows the "higher of" explanation in plain language: "Kiorex sent you 30 new patients (EGP 1,200). That covers your Pro subscription (EGP 999), so Kiorly was free this month."
+- Invoice detail shows the "higher of" explanation in plain language: "Kiorly sent you 30 new patients (EGP 1,200). That covers your Pro subscription (EGP 999), so Kiorly was free this month."
 
 **Acceptance criteria** (write a test for each)
 - [ ] All nine worked examples from section 04 are automated test cases with exact expected totals.
@@ -1988,9 +1988,9 @@ model KiorexCommissionCharge {
 
 **Build**
 - Timeline (config): reminder D−3, D0; PAST_DUE D+1; GRACE D+1…D+14 (full access, red banner); READ_ONLY from D+15; SUSPENDED from D+45.
-- READ_ONLY = no new appointments or Kiorex bookings, Pro features locked, but view, print and export of records always allowed.
+- READ_ONLY = no new appointments or Kiorly bookings, Pro features locked, but view, print and export of records always allowed.
 - SUSPENDED = login allowed for the owner only, to pay or export.
-- Marketplace listing paused from READ_ONLY (Kiorex shows "not taking online bookings").
+- Marketplace listing paused from READ_ONLY (Kiorly shows "not taking online bookings").
 - Lite with unpaid commission > 30 days: pause marketplace listing only.
 - Reactivation is instant on successful payment.
 
@@ -2023,7 +2023,7 @@ model KiorexCommissionCharge {
 **Current state (inspect first).** Market config screens exist for packs and flags.
 
 **Build**
-- Per-market commercial config: trial days, activation rule, trial commission policy, Kiorex rates and benchmarks, Lite caps and minimum invoice, dunning days, referral reward, cohorts, prices (versioned).
+- Per-market commercial config: trial days, activation rule, trial commission policy, Kiorly rates and benchmarks, Lite caps and minimum invoice, dunning days, referral reward, cohorts, prices (versioned).
 - Change preview and audit.
 
 **Data model** (adapt names to existing conventions; create a named migration)
@@ -2084,7 +2084,7 @@ model KiorexCommissionCharge {
 
 ---
 
-## Stage D · Kiorex connector
+## Stage D · Kiorly connector
 
 > Marketplace-ready supply. Steps 037–048.
 
@@ -2094,13 +2094,13 @@ model KiorexCommissionCharge {
 |---|---|
 | **Workstream** | Signup, verification & onboarding |
 | **Priority** | Blocker (before closed pilot) |
-| **Tiers** | All (needed for Kiorex) |
+| **Tiers** | All (needed for Kiorly) |
 | **Status in repo** | Missing |
 | **Type** | Code — Cursor implements fully |
 | **Depends on** | Step 013 (ON-01) |
 | **Branch** | `kiorly/ON-03-doctor-verification-syndicate-number-lic` |
 
-**Goal.** Patients must only book verified doctors. Verification gates the Kiorex listing, not Kiorly usage.
+**Goal.** Patients must only book verified doctors. Verification gates the Kiorly listing, not Kiorly usage.
 
 **Current state (inspect first).** Clinic.licenseNumber exists; nothing per doctor.
 
@@ -2137,10 +2137,10 @@ model ClinicianVerification {
 - Platform: GET /admin/platform/verifications?status=PENDING, POST /admin/platform/verifications/:id/decision
 
 **UI**
-- Verification step in onboarding; status chip in the Kiorex tab.
+- Verification step in onboarding; status chip in the Kiorly tab.
 
 **Acceptance criteria** (write a test for each)
-- [ ] An unverified doctor cannot go LIVE on Kiorex (enforced in KX-01).
+- [ ] An unverified doctor cannot go LIVE on Kiorly (enforced in KX-01).
 - [ ] Document URLs are never public.
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 037 is ticked in §5.
@@ -2175,11 +2175,11 @@ model ClinicianVerification {
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 038 is ticked in §5.
 
-### Step 039 · KX-01 · Platform-level Kiorex connector & per-doctor marketplace listing
+### Step 039 · KX-01 · Platform-level Kiorly connector & per-doctor marketplace listing
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Partial |
@@ -2187,7 +2187,7 @@ model ClinicianVerification {
 | **Depends on** | Step 037 (ON-03), Step 009 (PL-03) |
 | **Branch** | `kiorly/KX-01-platform-level-kiorex-connector-per-doct` |
 
-**Goal.** Kiorex is one platform talking to all tenants. Today integration clients are per tenant, which doesn't fit a marketplace.
+**Goal.** Kiorly is one platform talking to all tenants. Today integration clients are per tenant, which doesn't fit a marketplace.
 
 **Current state (inspect first).** IntegrationClient (tenantId, allowedClinicIds), integration auth guard, endpoints: auth/verify, clinics, physicians, appointments/availability, create, get, cancel; 4 webhook events.
 
@@ -2227,7 +2227,7 @@ model PlatformIntegrationClient {
 - /marketplace/v1/* (see KX-02…KX-07)
 
 **UI**
-- Kiorex tab: listing status per doctor with the reasons blocking LIVE.
+- Kiorly tab: listing status per doctor with the reasons blocking LIVE.
 
 **Acceptance criteria** (write a test for each)
 - [ ] A marketplace client cannot read data of a clinic without a LIVE or PAUSED listing.
@@ -2239,7 +2239,7 @@ model PlatformIntegrationClient {
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -2247,7 +2247,7 @@ model PlatformIntegrationClient {
 | **Depends on** | Step 039 (KX-01) |
 | **Branch** | `kiorly/KX-02-provider-profile-publishing` |
 
-**Goal.** Kiorex search needs rich, accurate, bilingual profiles that the clinic controls from Kiorly.
+**Goal.** Kiorly search needs rich, accurate, bilingual profiles that the clinic controls from Kiorly.
 
 **Current state (inspect first).** Clinic has names, address, locationUrl, phone, specialty, logo; users have displayName and avatar.
 
@@ -2258,22 +2258,22 @@ model PlatformIntegrationClient {
 
 **API**
 - GET/PUT /marketplace-listings/:id/profile (Kiorly UI)
-- GET /marketplace/v1/providers?updatedSince= (Kiorex pull, paged)
+- GET /marketplace/v1/providers?updatedSince= (Kiorly pull, paged)
 
 **UI**
 - Profile editor with completeness score.
 
 **Acceptance criteria** (write a test for each)
 - [ ] A profile below 80% completeness cannot go LIVE.
-- [ ] Kiorex can fully resync with the paged endpoint.
+- [ ] Kiorly can fully resync with the paged endpoint.
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 040 is ticked in §5.
 
-### Step 041 · KX-03 · Canonical slot engine shared by Kiorly UI and Kiorex
+### Step 041 · KX-03 · Canonical slot engine shared by Kiorly UI and Kiorly
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Partial |
@@ -2308,7 +2308,7 @@ model PlatformIntegrationClient {
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Partial |
@@ -2321,11 +2321,11 @@ model PlatformIntegrationClient {
 **Current state (inspect first).** POST integrations/appointments with externalReference uniqueness per integration client.
 
 **Build**
-- SlotHold (5 min, config) created when the patient picks a slot in Kiorex; confirmed booking consumes the hold; expired holds are released by job.
-- POST /marketplace/v1/bookings with Idempotency-Key = Kiorex booking id (stored as externalReference with the platform client).
+- SlotHold (5 min, config) created when the patient picks a slot in Kiorly; confirmed booking consumes the hold; expired holds are released by job.
+- POST /marketplace/v1/bookings with Idempotency-Key = Kiorly booking id (stored as externalReference with the platform client).
 - Patient matching: normalised phone → nationalId → create; never merge automatically across conflicting national IDs.
-- Set bookingSource, attributionJson, acquisitionChannel=KIOREX, consent record received from Kiorex (purpose: booking + reminders).
-- Auto-confirm or manual-confirm per clinic setting; manual confirmations time out (config) with notification to Kiorex.
+- Set bookingSource, attributionJson, acquisitionChannel=KIOREX, consent record received from Kiorly (purpose: booking + reminders).
+- Auto-confirm or manual-confirm per clinic setting; manual confirmations time out (config) with notification to Kiorly.
 - 409 SLOT_TAKEN response includes the 3 nearest alternatives.
 
 **Data model** (adapt names to existing conventions; create a named migration)
@@ -2351,7 +2351,7 @@ model SlotHold {
 - GET /marketplace/v1/bookings/:externalRef
 
 **UI**
-- Kiorex bookings appear with the Kiorex badge; manual-confirm queue for front desk.
+- Kiorly bookings appear with the Kiorly badge; manual-confirm queue for front desk.
 
 **Acceptance criteria** (write a test for each)
 - [ ] Two parallel bookings for one slot: exactly one succeeds.
@@ -2363,7 +2363,7 @@ model SlotHold {
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Blocker (before closed pilot) |
 | **Tiers** | All |
 | **Status in repo** | Partial |
@@ -2371,7 +2371,7 @@ model SlotHold {
 | **Depends on** | Step 039 (KX-01) |
 | **Branch** | `kiorly/KX-05-transactional-outbox-full-status-event-s` |
 
-**Goal.** Kiorex must know every status change reliably, or patients get wrong information and commissions drift.
+**Goal.** Kiorly must know every status change reliably, or patients get wrong information and commissions drift.
 
 **Current state (inspect first).** IntegrationWebhook with 4 events; integration-webhook.service sends HTTP; failure logs.
 
@@ -2400,7 +2400,7 @@ model OutboxEvent {
 ```
 
 **API**
-- Kiorex receiver contract documented in OpenAPI (webhooks section).
+- Kiorly receiver contract documented in OpenAPI (webhooks section).
 
 **UI**
 - Governance → Outbox with retry button.
@@ -2429,7 +2429,7 @@ model OutboxEvent {
 
 **Build**
 - E2E: book → check-in (InstaPay) → visit → Rx (drug from DB) → split pay → cash close → doctor statement.
-- Same flow for Lite owner-physician and for a Kiorex booking with deposit.
+- Same flow for Lite owner-physician and for a Kiorly booking with deposit.
 - Run in CI on every PR; AR and EN.
 
 **API**
@@ -2613,7 +2613,7 @@ model OutboxEvent {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | Pro, Clinic |
 | **Status in repo** | Missing |
@@ -2621,13 +2621,13 @@ model OutboxEvent {
 | **Depends on** | Step 031 (CR-03), Step 032 (CR-06) |
 | **Branch** | `kiorly/CR-07-kiorly-is-free-progress-meter-nudges` |
 
-**Goal.** The progress meter makes the model tangible and drives clinics to share and accept Kiorex bookings.
+**Goal.** The progress meter makes the model tangible and drives clinics to share and accept Kiorly bookings.
 
 **Current state (inspect first).** Nothing.
 
 **Build**
 - Endpoint computing current-period S, C, patients attended, patients still needed = ceil((S − C) / currentFee), isFree.
-- Dashboard widget and Kiorex tab card with a progress ring.
+- Dashboard widget and Kiorly tab card with a progress ring.
 - WhatsApp/in-app nudges to the owner at 50%, 80% and 100% ("Kiorly is free this month").
 - Monthly recap message with the amount saved.
 
@@ -2635,7 +2635,7 @@ model OutboxEvent {
 - GET /billing/kiorex-progress
 
 **UI**
-- Ring: "17 of 25 Kiorex patients · 8 more and Kiorly is free this month".
+- Ring: "17 of 25 Kiorly patients · 8 more and Kiorly is free this month".
 
 **Acceptance criteria** (write a test for each)
 - [ ] Meter matches the settlement preview for the same period.
@@ -2660,7 +2660,7 @@ model OutboxEvent {
 **Current state (inspect first).** Nothing.
 
 **Build**
-- Admin → Plan & billing page: plan card, trial countdown, Kiorex progress (CR-07), usage, invoices, payment methods, wallet balance.
+- Admin → Plan & billing page: plan card, trial countdown, Kiorly progress (CR-07), usage, invoices, payment methods, wallet balance.
 - UpgradeModal component triggered by any 402 PLAN_UPGRADE_REQUIRED response (global API interceptor in web).
 - Contextual triggers: add clinician, deposit toggle, export button, 2nd branch, WhatsApp quota.
 - Analytics event per paywall view and conversion (for PA-05).
@@ -2681,7 +2681,7 @@ model OutboxEvent {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -2731,7 +2731,7 @@ model CommissionDispute {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -2777,7 +2777,7 @@ model Referral {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -2790,7 +2790,7 @@ model Referral {
 **Current state (inspect first).** Invoice PDF generation exists for clinic invoices (reuse styling).
 
 **Build**
-- Statement per period: subscription, list of Kiorex patients (date, doctor, initials, fee), commission total, offset, credits used, wallet balance, net payable, VAT, payments.
+- Statement per period: subscription, list of Kiorly patients (date, doctor, initials, fee), commission total, offset, credits used, wallet balance, net payable, VAT, payments.
 - Bilingual PDF; also sent on WhatsApp and email when the invoice is issued.
 
 **API**
@@ -2816,7 +2816,7 @@ model Referral {
 | **Depends on** | Step 032 (CR-06), Step 029 (SB-01) |
 | **Branch** | `kiorly/SB-05-lite-commission-invoicing-minimum-invoic` |
 
-**Goal.** Lite doctors pay nothing except commission on attended new Kiorex patients. Small amounts shouldn't create noise.
+**Goal.** Lite doctors pay nothing except commission on attended new Kiorly patients. Small amounts shouldn't create noise.
 
 **Current state (inspect first).** Nothing.
 
@@ -2829,7 +2829,7 @@ model Referral {
 - Same as SB-01/02.
 
 **UI**
-- Lite plan page shows "Kiorex fees this month" instead of subscription.
+- Lite plan page shows "Kiorly fees this month" instead of subscription.
 
 **Acceptance criteria** (write a test for each)
 - [ ] Carry-forward balance is shown and included next month.
@@ -2918,7 +2918,7 @@ model ImportJob {
 
 **Acceptance criteria** (write a test for each)
 - [ ] 10,000-row patient file imports in under 2 minutes without blocking the API.
-- [ ] Imported patients get bookingSource/acquisition = IMPORT and never count as new Kiorex patients.
+- [ ] Imported patients get bookingSource/acquisition = IMPORT and never count as new Kiorly patients.
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 057 is ticked in §5.
 
@@ -3027,7 +3027,7 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -3042,14 +3042,14 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 **Build**
 - Clinic policy: patient can cancel/reschedule up to X hours before; deposit refundable before Y hours; clinic-initiated cancellations always refund and notify.
 - Marketplace endpoints for patient reschedule/cancel validating the policy.
-- Clinic-side cancellation of a Kiorex booking requires a reason (shown to the patient).
+- Clinic-side cancellation of a Kiorly booking requires a reason (shown to the patient).
 
 **API**
 - POST /marketplace/v1/bookings/:ref/reschedule
 - POST /marketplace/v1/bookings/:ref/cancel
 
 **UI**
-- Policy settings in the Kiorex tab.
+- Policy settings in the Kiorly tab.
 
 **Acceptance criteria** (write a test for each)
 - [ ] Policies enforced server-side; reasons audited.
@@ -3060,7 +3060,7 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | All |
 | **Status in repo** | Partial |
@@ -3073,16 +3073,16 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 **Current state (inspect first).** SatisfactionSurveyResponse table exists, unused.
 
 **Build**
-- On COMPLETED, emit an event; Kiorex sends the review invitation (single source of reviews in Kiorex).
+- On COMPLETED, emit an event; Kiorly sends the review invitation (single source of reviews in Kiorly).
 - Sync aggregate rating back to Kiorly (doctor score in reports).
-- Clinic can reply to reviews from Kiorly; moderation flags (abuse, PHI) handled by Kiorex.
+- Clinic can reply to reviews from Kiorly; moderation flags (abuse, PHI) handled by Kiorly.
 - Retire or repurpose SatisfactionSurveyResponse to store the synced score.
 
 **API**
-- POST /marketplace/v1/reviews/aggregate (Kiorex → Kiorly)
+- POST /marketplace/v1/reviews/aggregate (Kiorly → Kiorly)
 
 **UI**
-- Ratings card in the Kiorex tab and reports.
+- Ratings card in the Kiorly tab and reports.
 
 **Acceptance criteria** (write a test for each)
 - [ ] No review invitation for no-shows or cancelled bookings.
@@ -3093,7 +3093,7 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -3101,13 +3101,13 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 | **Depends on** | Step 041 (KX-03), Step 042 (KX-04) |
 | **Branch** | `kiorly/KX-09-clinic-branded-booking-page-link-commiss` |
 
-**Goal.** Every clinic gets its own booking page to share on WhatsApp, Instagram and Google Maps. Bookings there are free, and the page brings patients into Kiorex accounts.
+**Goal.** Every clinic gets its own booking page to share on WhatsApp, Instagram and Google Maps. Bookings there are free, and the page brings patients into Kiorly accounts.
 
 **Current state (inspect first).** Nothing.
 
 **Build**
 - Slug per clinic and per doctor (kiorly.link/dr-ahmed or kiorex.com/c/…); custom domain later.
-- Page renders the Kiorex booking widget with clinic branding (logo, colours from invoice settings).
+- Page renders the Kiorly booking widget with clinic branding (logo, colours from invoice settings).
 - bookingSource = CLINIC_LINK (never charged).
 - QR poster generator (A4 and A5, AR/EN) and a "Book on Google" setup guide.
 
@@ -3116,18 +3116,18 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 - Reuses marketplace slots/holds/bookings with channel CLINIC_LINK
 
 **UI**
-- Kiorex tab → "Your booking link" with copy, QR and share buttons.
+- Kiorly tab → "Your booking link" with copy, QR and share buttons.
 
 **Acceptance criteria** (write a test for each)
 - [ ] Bookings via the link never create commission charges (test).
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 063 is ticked in §5.
 
-### Step 064 · KX-10 · Kiorex tab inside Kiorly (settings + performance)
+### Step 064 · KX-10 · Kiorly tab inside Kiorly (settings + performance)
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | All |
 | **Status in repo** | Missing |
@@ -3135,7 +3135,7 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 | **Depends on** | Step 039 (KX-01), Step 050 (CR-07) |
 | **Branch** | `kiorly/KX-10-kiorex-tab-inside-kiorly-settings-perfor` |
 
-**Goal.** One place for the clinic to control and see the value of Kiorex.
+**Goal.** One place for the clinic to control and see the value of Kiorly.
 
 **Current state (inspect first).** Nothing.
 
@@ -3377,11 +3377,11 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 071 is ticked in §5.
 
-### Step 072 · KX-07 · Kiorex deposits & prepayments into clinic billing
+### Step 072 · KX-07 · Kiorly deposits & prepayments into clinic billing
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Launch (before public launch) |
 | **Tiers** | Pro, Clinic, Ent. |
 | **Status in repo** | Missing |
@@ -3389,7 +3389,7 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 | **Depends on** | Step 042 (KX-04), Step 071 (MN-01) |
 | **Branch** | `kiorly/KX-07-kiorex-deposits-prepayments-into-clinic` |
 
-**Goal.** Deposits cut no-shows. Money collected on Kiorex must show up correctly in the clinic's cash, revenue and statements.
+**Goal.** Deposits cut no-shows. Money collected on Kiorly must show up correctly in the clinic's cash, revenue and statements.
 
 **Current state (inspect first).** BillingPayment with allocations; one revenue path for every payment (postRevenue after FD-02); transfer channels.
 
@@ -3397,7 +3397,7 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 - Add payment source KIOREX_PAY (market payment method + TenantPaymentChannel).
 - On booking with deposit: record a pending deposit linked to the appointment; on check-in it becomes a BillingPayment through postRevenue.
 - Refunds per policy reverse the payment through the refund flow (MN-01).
-- Payout reconciliation report: deposits collected by Kiorex vs payouts received by the clinic.
+- Payout reconciliation report: deposits collected by Kiorly vs payouts received by the clinic.
 
 **API**
 - POST /marketplace/v1/bookings/:ref/deposit-paid
@@ -3430,7 +3430,7 @@ model Invitation { id String @id @default(cuid())  tenantId String  phoneOrEmail
 
 **Build**
 - Rules: deposit required if patient flag, no-show count ≥ N, risk score ≥ X, or type.depositAmount.
-- Payment link (clinic-side gateway or Kiorex Pay) sent on WhatsApp; unpaid after X hours → auto-cancel (config).
+- Payment link (clinic-side gateway or Kiorly Pay) sent on WhatsApp; unpaid after X hours → auto-cancel (config).
 - Deposit applied at check-in through postRevenue.
 
 **API**
@@ -3571,7 +3571,7 @@ model DoctorStatement {
 
 **Build**
 - Doctor: tomorrow's list at 20:00 local.
-- Owner: daily cash summary after shift close; weekly insights (visits, revenue, no-shows, Kiorex patients, free progress).
+- Owner: daily cash summary after shift close; weekly insights (visits, revenue, no-shows, Kiorly patients, free progress).
 
 **API**
 - Scheduler jobs.
@@ -3696,7 +3696,7 @@ model DoctorStatement {
 **Current state (inspect first).** Today dashboard, period KPIs, P&L, clinic breakdown.
 
 **Build**
-- No-show rate by doctor/type/day; utilisation = booked minutes / available minutes; revenue per doctor-hour; new vs returning; booking source mix including Kiorex.
+- No-show rate by doctor/type/day; utilisation = booked minutes / available minutes; revenue per doctor-hour; new vs returning; booking source mix including Kiorly.
 
 **API**
 - GET /reports/operations?period=
@@ -3740,7 +3740,7 @@ model DoctorStatement {
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 082 is ticked in §5.
 
-### Step 083 · RP-03 · Kiorex impact report
+### Step 083 · RP-03 · Kiorly impact report
 
 | | |
 |---|---|
@@ -3752,12 +3752,12 @@ model DoctorStatement {
 | **Depends on** | Step 064 (KX-10), Step 032 (CR-06) |
 | **Branch** | `kiorly/RP-03-kiorex-impact-report` |
 
-**Goal.** Shows the value Kiorex delivers: new patients, revenue from them, commission, credit offsets.
+**Goal.** Shows the value Kiorly delivers: new patients, revenue from them, commission, credit offsets.
 
 **Current state (inspect first).** Nothing.
 
 **Build**
-- Per period: Kiorex bookings, attended, new patients, their visit revenue, commission, offset, net cost per new patient.
+- Per period: Kiorly bookings, attended, new patients, their visit revenue, commission, offset, net cost per new patient.
 
 **API**
 - GET /reports/kiorex?period=
@@ -3892,7 +3892,7 @@ model DoctorStatement {
 
 **Done when:** all acceptance tests pass, §0.2 checks are green, en + ar strings added, docs updated, and Step 087 is ticked in §5.
 
-### Step 088 · QA-04 · Kiorex contract tests
+### Step 088 · QA-04 · Kiorly contract tests
 
 | | |
 |---|---|
@@ -3969,7 +3969,7 @@ model DoctorStatement {
 **Current state (inspect first).** No manifest or service worker.
 
 **Build**
-- Web manifest (Kiorly logo, AR/EN names), service worker (vite-plugin-pwa), offline cache of today's schedule and patient list (read-only), web push for new Kiorex bookings.
+- Web manifest (Kiorly logo, AR/EN names), service worker (vite-plugin-pwa), offline cache of today's schedule and patient list (read-only), web push for new Kiorly bookings.
 
 **API**
 - POST /push/subscriptions
@@ -3999,7 +3999,7 @@ model DoctorStatement {
 **Current state (inspect first).** Responsive e2e test exists.
 
 **Build**
-- Phone layouts for Today, patient header, encounter, Rx, scribe, Kiorex tab; bottom nav.
+- Phone layouts for Today, patient header, encounter, Rx, scribe, Kiorly tab; bottom nav.
 
 **API**
 - None.
@@ -4059,7 +4059,7 @@ model DoctorStatement {
 **Current state (inspect first).** Platform admin with markets, insights, tenants, feature flags, payment channels, integration failures.
 
 **Build**
-- Tenant page: subscription + events, trial actions (extend), wallet and grants, invoices and payments, entitlement overrides, Kiorex listings, verification, activation score, notes, rep.
+- Tenant page: subscription + events, trial actions (extend), wallet and grants, invoices and payments, entitlement overrides, Kiorly listings, verification, activation score, notes, rep.
 
 **API**
 - /admin/platform/tenants/:id/*
@@ -4119,7 +4119,7 @@ model DoctorStatement {
 **Current state (inspect first).** Platform insights exist.
 
 **Build**
-- Funnel: signup → onboarding steps → activated → trial end → paid; cohort retention; MRR/ARR; Kiorex attach rate; paywall conversions; by rep and source.
+- Funnel: signup → onboarding steps → activated → trial end → paid; cohort retention; MRR/ARR; Kiorly attach rate; paywall conversions; by rep and source.
 
 **API**
 - GET /admin/platform/growth
@@ -4149,7 +4149,7 @@ model DoctorStatement {
 **Current state (inspect first).** Nothing.
 
 **Build**
-- AR/EN site: product, specialties, pricing (from GET /public/plans), calculator "how many Kiorex patients make Kiorly free", founding counter (PL-09), signup CTA, demo booking.
+- AR/EN site: product, specialties, pricing (from GET /public/plans), calculator "how many Kiorly patients make Kiorly free", founding counter (PL-09), signup CTA, demo booking.
 
 **API**
 - Public endpoints.
@@ -4239,7 +4239,7 @@ model DoctorStatement {
 **Current state (inspect first).** Nothing.
 
 **Build**
-- Resettable demo tenants per tier; ROI calculator (no-shows, admin time, Kiorex patients); rep QR codes with salesRepCode.
+- Resettable demo tenants per tier; ROI calculator (no-shows, admin time, Kiorly patients); rep QR codes with salesRepCode.
 
 **API**
 - POST /admin/platform/demo/reset
@@ -4292,7 +4292,7 @@ model DoctorStatement {
 
 | | |
 |---|---|
-| **Workstream** | Trial, credits & Kiorex commission |
+| **Workstream** | Trial, credits & Kiorly commission |
 | **Priority** | Post-launch (Phase 1b) |
 | **Tiers** | Pro, Clinic |
 | **Status in repo** | Missing |
@@ -4324,7 +4324,7 @@ model DoctorStatement {
 
 | | |
 |---|---|
-| **Workstream** | Kiorex marketplace connector |
+| **Workstream** | Kiorly marketplace connector |
 | **Priority** | Post-launch (Phase 1b) |
 | **Tiers** | Pro+ |
 | **Status in repo** | Missing |
@@ -4332,14 +4332,14 @@ model DoctorStatement {
 | **Depends on** | Step 023 (SC-03), Step 043 (KX-05) |
 | **Branch** | `kiorly/KX-11-consent-based-record-sharing-with-the-pa` |
 
-**Goal.** Patients see their visit summary and prescriptions in Kiorex; later, the longitudinal record.
+**Goal.** Patients see their visit summary and prescriptions in Kiorly; later, the longitudinal record.
 
 **Current state (inspect first).** PatientDataProtectionConsent exists.
 
 **Build**
 - Consent scopes per patient: VISIT_SUMMARY, PRESCRIPTIONS, LAB_RESULTS, SHARE_WITH_OTHER_CLINICS.
-- Push signed visit summary and Rx PDF to Kiorex after sign-off when consented.
-- Revocation stops future sharing and requests deletion in Kiorex.
+- Push signed visit summary and Rx PDF to Kiorly after sign-off when consented.
+- Revocation stops future sharing and requests deletion in Kiorly.
 
 **API**
 - POST /marketplace/v1/patients/:id/consents
@@ -4365,7 +4365,7 @@ model DoctorStatement {
 | **Depends on** | None |
 | **Branch** | `kiorly/CL-06-lab-radiology-orders-as-records` |
 
-**Goal.** Orders tie into lab partners on Kiorex later.
+**Goal.** Orders tie into lab partners on Kiorly later.
 
 **Current state (inspect first).** Results only as uploaded documents.
 

@@ -34,7 +34,7 @@ describe("GRW-P2-S sponsored promotions (Clinic)", () => {
     scope: { doctorIds: [doctorId], appointmentTypeIds: [typeId], careTypes: ["IN_CLINIC"] }, discount: { kind: "FIXED_MINOR", value: 10_000 }, budgetCapMinor: 70_000, perPatientLimit: 1,
     eligibility: { newPatientsOnly: false, firstBookingOnly: false, minLeadHours: 0, kiorexOnly: true }, startsAt: new Date(Date.now() - 3_600_000).toISOString(), endsAt: new Date(Date.now() + 30 * dayMs).toISOString(), fundingMode: "WALLET_ONLY", ...o,
   });
-  /** A promotion approved by two Kiorex reviewers' rows and ACTIVE. */
+  /** A promotion approved by two Kiorly reviewers' rows and ACTIVE. */
   async function activePromo(o: Partial<VersionBody> = {}) {
     const p = await promos.create(actor(), body(o));
     await promos.submit(actor(), p.id);

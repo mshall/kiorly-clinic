@@ -5,7 +5,7 @@ import { MarketplaceAuthGuard } from "./marketplace-auth.guard";
 
 /**
  * `GET /marketplace/v1/growth/staff-phone-match?clinicId=&hashes=` (contracts 1.13.0, marketplace OpenAPI 1.7.0). Same HMAC as every marketplace call.
- * Kiorex sends keyed phone hashes and receives `{match: boolean}` for the referral fraud rule RF_PROVIDER_COLLUSION. No name, phone or count ever leaves the Clinic.
+ * Kiorly sends keyed phone hashes and receives `{match: boolean}` for the referral fraud rule RF_PROVIDER_COLLUSION. No name, phone or count ever leaves the Clinic.
  */
 @ApiTags("marketplace")
 @Controller("marketplace/v1/growth/staff-phone-match")

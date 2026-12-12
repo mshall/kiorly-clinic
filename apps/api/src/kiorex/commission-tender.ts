@@ -1,14 +1,14 @@
 /**
- * COM-3 tender of a commission claim (pure). Kiorex pays providers in Egypt by bank transfer only and never holds or pays cash; a commission on a cash-paid visit is accrued and netted in the
- * provider's next settlement. This product tells Kiorex how the visit was paid so the two sides show the same accrual:
- *   ONLINE  the visit (or its deposit) went through the Kiorex Pay layer (a HELD / APPLIED deposit paid by Kiorex Pay or a payment link, or a KIOREX_PAY allocation)
+ * COM-3 tender of a commission claim (pure). Kiorly pays providers in Egypt by bank transfer only and never holds or pays cash; a commission on a cash-paid visit is accrued and netted in the
+ * provider's next settlement. This product tells Kiorly how the visit was paid so the two sides show the same accrual:
+ *   ONLINE  the visit (or its deposit) went through the Kiorly Pay layer (a HELD / APPLIED deposit paid by Kiorly Pay or a payment link, or a KIOREX_PAY allocation)
  *   CASH    the visit was paid at the clinic in cash (check-in collection mode CASH_ON_VISIT, or a CASH allocation)
  *   null    not reported: the payment is unknown, or it went straight to the clinic by another route (direct bank transfer, card terminal). Nothing is guessed.
  *
  * LG-COM-20 (founder, 27 Nov 2026): a direct bank transfer, InstaPay transfer or card-terminal payment at the clinic is a CASH-TYPE tender (wire `tender` CASH: accrues and is netted in the next bank payout) AND its own
  * kind, `CASH_TRANSFER` ("cash transfer"), so Ops, providers and the statement tell it from plain cash. The wire tender stays CASH | ONLINE (contracts 1.13.0 unchanged); the kind travels as the additive optional
  * `tenderMethod` (CASH | CASH_TRANSFER) and `tenderDetail` (BANK_TRANSFER | INSTAPAY | CARD_TERMINAL). A payment method that is not one of these (an unknown channel, an unrecognised method) is NOT guessed: it stays null (not reported).
- * Mixed visits count as ONLINE when any part went through the Pay layer (that part is in the payout Kiorex nets from).
+ * Mixed visits count as ONLINE when any part went through the Pay layer (that part is in the payout Kiorly nets from).
  */
 export type TenderFacts = {
   checkInCollectionMode?: string | null;

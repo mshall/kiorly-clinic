@@ -214,7 +214,7 @@ describe("KXW marketplace extras: slot-capacity, waitlist, flag-driven listing s
         openKey: `kxw-${stamp}`,
       },
     });
-    // Isolate this slot: leftover WAITING rows / other OPEN slots on the shared Kiorex
+    // Isolate this slot: leftover WAITING rows / other OPEN slots on the shared Kiorly
     // demo tenant otherwise steal the offer before this entry is considered.
     await prisma.appointmentWaitlistEntry.updateMany({
       where: {

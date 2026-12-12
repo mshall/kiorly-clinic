@@ -84,7 +84,7 @@ export type OnboardingProgressDto = {
     gates: Record<string, boolean>;
     restrictedCapabilities: string[];
     platformMirror: "MOCK" | "LIVE";
-    /** Kiorex's server-side decision (OB-11) as last read. */
+    /** Kiorly's server-side decision (OB-11) as last read. */
     platform: { applicationId: string | null; gates: Array<{ gate: string; open: boolean; blockedBy?: string[]; evaluatedAt: string }>; syncedAt: string | null; error: string | null };
   };
 };

@@ -1,6 +1,6 @@
 /**
  * FC-WC (founder, 4 Dec 2026, contracts 1.62.0/1.63.0): the shared rows opened to general clinics, on the Nurse/Physio service widened by product CLINIC.
- *  S08: answers come only from the shared Kiorex survey page (signed link for a finished visit; the signed route records one answer per visit, replays the
+ *  S08: answers come only from the shared Kiorly survey page (signed link for a finished visit; the signed route records one answer per visit, replays the
  *       same responseId, refuses another with 409 ALREADY_ANSWERED, also in parallel); a low score opens a complaint; managers see the quality dashboard.
  *       Staff-recorded feedback stays Nurse/Physio.
  *  S12: credential expiry alerts for managers. S19: data requests (identity before release, one extension).

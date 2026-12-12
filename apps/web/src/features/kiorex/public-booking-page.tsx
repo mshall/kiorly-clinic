@@ -27,7 +27,7 @@ export function PublicBookingPage() {
   const { slug } = useParams();
   const [search] = useSearchParams();
   const linkCode = search.get("s");
-  /** GRW-P2-C: a shared slot card carries `slot=<ISO start>`; the API validates it and appends it to the Book links so Kiorex can prefill that time. */
+  /** GRW-P2-C: a shared slot card carries `slot=<ISO start>`; the API validates it and appends it to the Book links so Kiorly can prefill that time. */
   const slotParam = search.get("slot");
   const { t, i18n } = useTranslation();
   const isAr = i18n.language.startsWith("ar");

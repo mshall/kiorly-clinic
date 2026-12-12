@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { showPasswordForm } from "./helpers";
 
 /**
- * Kiorly Nurse edition walk of the Kiorex tab and the home card (ADR-040), against a RUNNING dev stack, nothing mocked:
+ * Kiorly Nurse edition walk of the Kiorly tab and the home card (ADR-040), against a RUNNING dev stack, nothing mocked:
  * a fresh self-serve Nurse tenant (public sign-up, edition NURSE) signs in, sees the front door, dismisses the home card
  * (stored on the server per user), and finds it dismissed in a brand-new browser context.
  *   KIORLY_TAB_BASE_URL=http://localhost:5174 KIORLY_TAB_SHOTS_DIR=<dir> npx playwright test -c playwright.kiorex-tab.config.ts kiorex-tab-nurse
@@ -52,7 +52,7 @@ test("Nurse edition: home card, Kiorly tab, server-side dismissal, AR/RTL, dark,
   await page.setViewportSize({ width: 390, height: 844 }); await noOverflow(page); await shot(page, "home-card-390");
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // Kiorex tab: not connected, Nurse wording, no horizontal overflow, axe clean
+  // Kiorly tab: not connected, Nurse wording, no horizontal overflow, axe clean
   await page.goto("/kiorex");
   await expect(page.getByTestId("kiorex-state")).toHaveAttribute("data-state", "NOT_CONNECTED", { timeout: 60_000 });
   await axe(page); await shot(page, "tab-1440");

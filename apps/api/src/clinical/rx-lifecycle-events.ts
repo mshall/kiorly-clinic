@@ -9,7 +9,7 @@ import { OUTBOX_EVENT } from "../messaging/outbox-event-types";
  * snapshot, so a state change and its event commit or roll back together.
  *
  * An event is only written for a prescription that LEFT the Clinic (a PrescriptionIssued hand-off for that version, or a PRESCRIPTION_SHARED copy
- * for the visit): the patient never agreed to anything else being told to Kiorex or a pharmacy. Sample patients never leave.
+ * for the visit): the patient never agreed to anything else being told to Kiorly or a pharmacy. Sample patients never leave.
  */
 
 export const RX_CANCEL_REASON_CODES = ["ISSUED_IN_ERROR", "CLINICAL_CHANGE", "PATIENT_REQUEST", "SAFETY", "OTHER"] as const;

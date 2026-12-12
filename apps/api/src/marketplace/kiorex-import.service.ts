@@ -17,7 +17,7 @@ import { REGISTRATION_MIN_PHONE_DIGITS } from "../patient-identity/registration-
 import { registrationProvenance } from "../patient-identity/registration-provenance.contract";
 
 /**
- * Kiorex org-onboarding import receiver (contract: kiorex-contracts docs/ORG_IMPORT.md).
+ * Kiorly org-onboarding import receiver (contract: kiorex-contracts docs/ORG_IMPORT.md).
  *
  * - Tenant isolation: a (client, orgId) pair only ever maps to a tenant THIS receiver provisioned; it never writes into a pre-existing tenant.
  * - Idempotent: every item is keyed by `idempotencyKey` in KiorexImportItem; a replay returns the stored targetId and writes nothing.

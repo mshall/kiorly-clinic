@@ -5,10 +5,10 @@ export type MarketplaceFreeProgress = {
   periodKey: string;
   currency: string;
   patientsAttended: number;
-  /** Kiorex patients needed so commission covers subscription this period. */
+  /** Kiorly patients needed so commission covers subscription this period. */
   patientsTarget: number;
   patientsStillNeeded: number;
-  /** Average commission per attended Kiorex patient this period. */
+  /** Average commission per attended Kiorly patient this period. */
   feePerPatient: number;
   subscriptionAmount: number;
   commissionGross: number;

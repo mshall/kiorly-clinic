@@ -4,7 +4,7 @@ import { MarketplaceConnectService } from "./kiorex-connect.service";
 import { MarketplaceAuthGuard } from "./marketplace-auth.guard";
 import { MarketplaceConnectionDecideBodyDto } from "./kiorex-connection.controller.dto";
 
-/** Kiorex -> Clinic over the signed marketplace API: ops decisions for a connection request and the signed ping used by the onboarding checks. No PHI. */
+/** Kiorly -> Clinic over the signed marketplace API: ops decisions for a connection request and the signed ping used by the onboarding checks. No PHI. */
 @ApiTags("marketplace")
 @Controller("marketplace/v1/connection")
 @UseGuards(MarketplaceAuthGuard)

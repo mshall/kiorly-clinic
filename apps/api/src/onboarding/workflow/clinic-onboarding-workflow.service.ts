@@ -22,9 +22,9 @@ export type ApplicationSummary = {
   gates: po.ActivationGates;
   gateReasons: po.ActivationDecision["reasons"];
   restrictedCapabilities: string[];
-  /** How the record reaches Kiorex's saved application (OB-09): LIVE (signed API) or MOCK (tests, development, not configured). */
+  /** How the record reaches Kiorly's saved application (OB-09): LIVE (signed API) or MOCK (tests, development, not configured). */
   platformMirror: "MOCK" | "LIVE";
-  /** Kiorex's server-side decision (OB-11): the application there and its activation gates, as last read; null before the first sync. */
+  /** Kiorly's server-side decision (OB-11): the application there and its activation gates, as last read; null before the first sync. */
   platform: { applicationId: string | null; gates: ContractGate[]; syncedAt: string | null; error: string | null };
 };
 
@@ -34,7 +34,7 @@ const RESYNC_MS = 10 * 60_000;
  * Wave 3: the organisation's onboarding state and gates live in the engines 0.14.0 durable workflow, the ONE state machine (no Clinic-local copy):
  * every change goes through `providerOnboardingWorkflow.apply` with optimistic concurrency (OnboardingWorkflow.dispatch), and gates come from the
  * engine's activationDecision. The Clinic records only what its own people decided (PA-03 human review of the principal clinician's licence);
- * Kiorex-held facts (agreements, subscription, payouts) and go-live stay with Kiorex (wave 2). Every call is a no-op while the flag is OFF, and a
+ * Kiorly-held facts (agreements, subscription, payouts) and go-live stay with Kiorly (wave 2). Every call is a no-op while the flag is OFF, and a
  * failure never breaks the verification flow that called it (logged and audited).
  */
 @Injectable()
@@ -149,7 +149,7 @@ export class ClinicOnboardingWorkflowService {
   }
 
   /**
-   * Mirror the record to Kiorex's saved application and keep the server-side gates it returns. Never throws: a failure keeps the last known result
+   * Mirror the record to Kiorly's saved application and keep the server-side gates it returns. Never throws: a failure keeps the last known result
    * and records an error code (no PHI), and the next change or the next ON-04 view (after 10 minutes) tries again.
    */
   async syncPlatform(tenantId: string, record: wf.OnboardingRecord): Promise<void> {

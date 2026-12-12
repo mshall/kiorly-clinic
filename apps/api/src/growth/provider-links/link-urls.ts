@@ -5,7 +5,7 @@ import { effectiveTags } from "./link-tags";
  * accepted anywhere (open-redirect protection by construction), and `assertAllowedRedirect` re-checks the host against the configured set.
  *
  *   BOOKING_LINK_BASE_URL   public clinic page base, today `${APP_WEB_URL}/b`, later `https://kiorly.link` (NH-008, config only)
- *   KIORLY_PATIENT_WEB_URL  Kiorex patient site that serves the canonical provider URL (default http://localhost:5180 in dev)
+ *   KIORLY_PATIENT_WEB_URL  Kiorly patient site that serves the canonical provider URL (default http://localhost:5180 in dev)
  *   KIORLY_BOOKING_WIDGET_URL  optional dedicated widget origin (ADR-044); when set it wins over the canonical URL for the Book button
  */
 type Env = NodeJS.ProcessEnv;
@@ -53,7 +53,7 @@ export interface CanonicalTarget {
   tags?: unknown;
 }
 
-/** Kiorex canonical URL (ARCH 4.1): `/{locale}/{cc}/{doctor|clinic}/{slug}` plus the signed touch and UTM tags (consumed by the Kiorex touch endpoint, stripped from its canonical). */
+/** Kiorly canonical URL (ARCH 4.1): `/{locale}/{cc}/{doctor|clinic}/{slug}` plus the signed touch and UTM tags (consumed by the Kiorly touch endpoint, stripped from its canonical). */
 export function marketplaceCanonicalUrl(t: CanonicalTarget, env: Env = process.env): string {
   const cc = (t.country ?? "EG").toLowerCase().replace(/[^a-z]/g, "").slice(0, 2) || "eg";
   const url = new URL(`${marketplaceWebBase(env)}/${t.locale ?? "ar"}/${cc}/${t.kind}/${encodeURIComponent(t.slug)}`);
@@ -64,7 +64,7 @@ export function marketplaceCanonicalUrl(t: CanonicalTarget, env: Env = process.e
   return url.toString();
 }
 
-/** The destination of the Book button on the public page: the dedicated widget origin when configured, else the Kiorex canonical URL. Never null. */
+/** The destination of the Book button on the public page: the dedicated widget origin when configured, else the Kiorly canonical URL. Never null. */
 export function widgetEmbedUrl(
   t: CanonicalTarget & { clinicId: string; clinicianId?: string; pageSlug: string },
   env: Env = process.env,
@@ -116,7 +116,7 @@ export function assertAllowedRedirect(url: string, env: Env = process.env): stri
 
 /**
  * GRW-P2-C shareable slot: the optional `slot=<ISO start>` a share card appends to the public page link. Only a real, future instant within 90 days is
- * kept (canonical `toISOString()`); anything else is dropped so the parameter can never carry free text onward to Kiorex.
+ * kept (canonical `toISOString()`); anything else is dropped so the parameter can never carry free text onward to Kiorly.
  */
 export function normalizeSlotParam(raw: unknown, now: Date = new Date()): string | null {
   if (typeof raw !== "string" || raw.length > 40) return null;

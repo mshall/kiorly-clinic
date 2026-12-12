@@ -12,7 +12,7 @@ const prisma = createPrismaClient();
 const svcPrisma = prisma as unknown as PrismaService;
 const sfx = `com2c-${Date.now()}`;
 
-/** COM-2 on the Clinic engine: the rate Kiorex reports for the organisation prices the charge (default per type, or the organisation's own rate, effective-dated); with none, nothing is charged. Every rate is a TEST placeholder. */
+/** COM-2 on the Clinic engine: the rate Kiorly reports for the organisation prices the charge (default per type, or the organisation's own rate, effective-dated); with none, nothing is charged. Every rate is a TEST placeholder. */
 describe("COM-2 Kiorly organisation rate prices the Clinic commission charge", () => {
   let marketId = ""; let charges: CommissionChargeService;
   const tenants: string[] = [];

@@ -37,9 +37,9 @@ All runtime host defaults live in `apps/api/src/config/host-config.ts` (API) and
 
 The frozen event schema identifier (`https://schemas...`) stays in `host-config.ts`: it is a contract identifier, not a deployment host.
 
-## 3. Passport (Kiorex sign-in)
+## 3. Passport (Kiorly sign-in)
 
-Already implemented (KCV-201, ADR-038/-031): auth code + PKCE, back-channel logout, per-organisation default sign-in method (`Tenant.defaultSignInMethod`, null = automatic, PASSWORD for an organisation not linked to Kiorex). Nothing about the default changes: it stays PASSWORD until an owner or admin chooses Passport.
+Already implemented (KCV-201, ADR-038/-031): auth code + PKCE, back-channel logout, per-organisation default sign-in method (`Tenant.defaultSignInMethod`, null = automatic, PASSWORD for an organisation not linked to Kiorly). Nothing about the default changes: it stays PASSWORD until an owner or admin chooses Passport.
 
 | Variable | Notes |
 |---|---|
@@ -79,6 +79,6 @@ The live App Runner service and its CloudFront distribution belong to the CDK st
 
 **Marketplace client registration.** There is no admin screen for the platform's `PlatformIntegrationClient`. When BOTH `KIORLY_MARKETPLACE_CLIENT_KEY` and `KIORLY_MARKETPLACE_CLIENT_SECRET` are set, `MarketplaceClientBootstrapService` creates that client (scope MARKETPLACE) at boot, replaces the stored hash when the secret changed, never reactivates a deactivated client and never fails the boot. Off when either is unset.
 
-**Outbound internet.** The Clinic VPC has no NAT, so the API could not reach Passport or the Kiorex API; the NAT gateway and the default routes are managed outside the CDK stack in `infra/tofu` of the workspace (module `clinic_link`).
+**Outbound internet.** The Clinic VPC has no NAT, so the API could not reach Passport or the Kiorly API; the NAT gateway and the default routes are managed outside the CDK stack in `infra/tofu` of the workspace (module `clinic_link`).
 
 **Two hosts, one service.** `https://clinics.test.kiorly.com` (a second CloudFront distribution that serves the SPA through the legacy distribution and sends `/api/*` and `/marketplace/*` to the same App Runner origin) and the legacy `https://d92iz83i79c05.cloudfront.net` both work. Passport redirects always return to `APP_WEB_URL`; both callbacks are registered in Passport. An organisation keeps its own default sign-in method (PASSWORD until an admin switches it).

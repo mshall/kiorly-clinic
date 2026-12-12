@@ -3,9 +3,9 @@ import { normalizeLinkCode } from "./link-code";
 
 /**
  * Signed link-touch token `lt` (ARCH 4.2 and 6.4 rule 1): carries only `{org, link code, ts}`, no patient data, no visitor key.
- * Signed with the marketplace HMAC secret Kiorex already shares with the Clinic (`KIORLY_OUTBOX_WEBHOOK_SECRET`; `LINK_TOUCH_SIGNING_SECRET`
+ * Signed with the marketplace HMAC secret Kiorly already shares with the Clinic (`KIORLY_OUTBOX_WEBHOOK_SECRET`; `LINK_TOUCH_SIGNING_SECRET`
  * overrides it), domain-separated with the `kx-lt1` prefix so it can never be replayed as a request signature.
- * Kiorex verifies the same format; a revoked link stops being signed, and the Clinic re-checks the link at booking time.
+ * Kiorly verifies the same format; a revoked link stops being signed, and the Clinic re-checks the link at booking time.
  */
 export const LINK_TOUCH_VERSION = 1;
 export const LINK_TOUCH_DEFAULT_TTL_MS = 72 * 60 * 60 * 1000;

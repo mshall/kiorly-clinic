@@ -1,7 +1,7 @@
 import { Prisma, type ProviderReferralLink } from "@prisma/client";
 
 /**
- * Clinic side of the Clinic -> Kiorex link registry (contracts 1.11.0, ARCH 4.2/6.4): the Clinic owns link codes, Kiorex learns the code -> organisation mapping
+ * Clinic side of the Clinic -> Kiorly link registry (contracts 1.11.0, ARCH 4.2/6.4): the Clinic owns link codes, Kiorly learns the code -> organisation mapping
  * from `ReferralLinkCreated` and `ReferralLinkRevoked` (outbox, target KIOREX, organisation reference in the payload) and can read any code back through the signed
  * marketplace lookup (`GET /marketplace/v1/referral-links/{code}`). Payloads carry the code, scope, channel and ids only: never a person.
  */
@@ -36,7 +36,7 @@ export function toReferralLinkRecord(l: Pick<ProviderReferralLink, "code" | "ten
 
 type OutboxClient = { outboxEvent: Pick<Prisma.TransactionClient["outboxEvent"], "create"> };
 
-/** Queue the registry event for Kiorex (same outbox, retry and signature as every other Clinic event). */
+/** Queue the registry event for Kiorly (same outbox, retry and signature as every other Clinic event). */
 export async function enqueueLinkEvent(
   client: OutboxClient,
   type: typeof REFERRAL_LINK_CREATED | typeof REFERRAL_LINK_REVOKED,

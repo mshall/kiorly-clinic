@@ -26,7 +26,7 @@ export type FrontDeskHomeBookingInput = {
   carePlanFollowUp?: boolean;
 };
 
-/** HVBK02 — the front desk books a home visit (phone or walk-in request) under the same rules as Kiorex bookings. */
+/** HVBK02 — the front desk books a home visit (phone or walk-in request) under the same rules as Kiorly bookings. */
 @Injectable()
 export class HomeVisitBookingService {
   constructor(

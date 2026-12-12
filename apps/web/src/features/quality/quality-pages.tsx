@@ -11,7 +11,7 @@ import { fmtDate, fmtDateTime, useErrorText } from "../nurse/nurse-shared-utils"
 
 /**
  * FC-WC (founder, 4 Dec 2026): pages for the shared rows opened to every clinic. New pages only; the API (`/clinic/wc/*`) decides who may see what.
- *  S08 quality: answers come from the Kiorex survey page (public feedback is collected once, by Kiorex); low scores open complaints for the manager.
+ *  S08 quality: answers come from the Kiorly survey page (public feedback is collected once, by Kiorly); low scores open complaints for the manager.
  *  S12 credential expiry alerts. S19 patient data requests.
  */
 const BASE = "/api/v1/clinic/wc";
@@ -72,7 +72,7 @@ export function QualityPage() {
 
 type Invitable = { appointmentId: string; startsAt: string; patientFirstName: string | null; patientFirstNameAr: string | null; clinician: string | null; invitedAt: string | null };
 
-/** S08: finished visits of the last week; the invitation goes through the Kiorex hub with the review link (once per visit). */
+/** S08: finished visits of the last week; the invitation goes through the Kiorly hub with the review link (once per visit). */
 function InviteCard() {
   const { t, i18n } = useTranslation();
   const ar = i18n.language.startsWith("ar");

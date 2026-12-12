@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Private Playwright stack: own database (kiorly_e2e_erx on the local 5433 cluster), API :3041, web :5241 (+ :5285 for the nurse-open project),
-# Kiorex flag-snapshot fixture :4141 (every launch gate satisfied, fixture only). Never touches the shared dev DB or the 3010/5174 ports.
+# Kiorly flag-snapshot fixture :4141 (every launch gate satisfied, fixture only). Never touches the shared dev DB or the 3010/5174 ports.
 # Usage: bash scripts/e2e-private-stack.sh            (starts everything, Ctrl+C stops)
 # Then, in another shell (DATABASE_URL must point at the SAME private DB because several specs use Prisma fixtures):
 #   export DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5433/kiorly_e2e_erx?schema=public"

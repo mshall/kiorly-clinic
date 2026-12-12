@@ -607,7 +607,7 @@ export class KiorlyPaymentService {
     const amountDue = invoice.total.sub(invoice.amountPaid);
     if (amountDue.lte(0)) return false;
 
-    // COM-3: when Kiorex says a saved-method charge is not permitted for this organisation, an invoice that collects Kiorex commission stays an invoice (the patient-visible listing is never touched: SB-05)
+    // COM-3: when Kiorly says a saved-method charge is not permitted for this organisation, an invoice that collects Kiorly commission stays an invoice (the patient-visible listing is never touched: SB-05)
     if (!savedMethodChargeAllowedWith(await loadRateParams(this.prisma, invoice.tenantId)) && (await this.prisma.kiorexCommissionCharge.count({ where: { kiorlyInvoiceId: invoiceId } })) > 0) return false;
 
     // WS5: a Kiorly Pay renewal already in flight for this invoice blocks every other charge (flag on or off) until its signed callback settles it
@@ -690,7 +690,7 @@ export class KiorlyPaymentService {
         continue;
       }
       const attempt = inv.autoChargeAttempts + 1;
-      // COM-3: retry days Kiorex set on the organisation's rate (commission invoices only), else the built-in 1 / 3 / 7
+      // COM-3: retry days Kiorly set on the organisation's rate (commission invoices only), else the built-in 1 / 3 / 7
       const isCommission = (await this.prisma.kiorexCommissionCharge.count({ where: { kiorlyInvoiceId: inv.id } })) > 0;
       const retryDay = (isCommission ? autoChargeRetryDaysWith(KIORLY_AUTO_CHARGE_RETRY_DAYS, await loadRateParams(this.prisma, inv.tenantId)) : KIORLY_AUTO_CHARGE_RETRY_DAYS)[attempt - 1];
       if (retryDay == null) {

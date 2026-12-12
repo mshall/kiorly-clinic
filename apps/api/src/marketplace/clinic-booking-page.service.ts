@@ -97,7 +97,7 @@ export class ClinicBookingPageService {
     return clinic;
   }
 
-  /** Kiorex tab "Your booking link": assigns slugs on first view so every clinic has a page. */
+  /** Kiorly tab "Your booking link": assigns slugs on first view so every clinic has a page. */
   async getForClinic(user: JwtUser, clinicId: string) {
     const clinic = await this.loadClinic(user, clinicId);
     let clinicSlug = clinic.bookingSlug;

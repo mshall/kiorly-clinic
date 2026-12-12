@@ -5,7 +5,7 @@ import { login } from "./helpers";
 import { provisionOrg, type Fixtures } from "./support/db-fixtures";
 
 /**
- * COM-1 / COM-2 Admin > Billing > Kiorex commissions against a private real API and database (the spec creates its own organisation with one charge, its decision, one collection run and
+ * COM-1 / COM-2 Admin > Billing > Kiorly commissions against a private real API and database (the spec creates its own organisation with one charge, its decision, one collection run and
  * a rate view, and removes it afterwards; it needs DATABASE_URL of that private database, see support/db-fixtures.ts): finance sees the panel (cards, ledger with fee basis, collection with timeline),
  * the receptionist never does. English and Arabic (RTL), 320 / 768 / 1440 / 2560 px, no horizontal overflow, axe serious/critical = 0.
  */

@@ -1,7 +1,7 @@
 /**
  * Actionable, patient-safe recommendations for the Growth workspace. A CLOSED catalogue (ids only; the wording lives in the web strings, AR and EN):
  * availability, profile completeness, response time, cancellations, plus first-use nudges. Guardrails (tested): nothing here, in the API or in the web
- * wording, may encourage over-treatment, extra procedures, fee changes aimed at patients, or any review/testimonial tactic. Reviews are verified Kiorex reviews only.
+ * wording, may encourage over-treatment, extra procedures, fee changes aimed at patients, or any review/testimonial tactic. Reviews are verified Kiorly reviews only.
  */
 export const RECOMMENDATION_IDS = [
   "AVAILABILITY_MISSING",

@@ -16,7 +16,7 @@ const WEBHOOK_MAX_SKEW_SECONDS = 5 * 60;
 const SEEN_MAX = 500;
 
 /**
- * FF03 push path: Kiorex control plane POSTs `flag.changed` (HMAC `sha256=hex(HMAC(secret, ts.rawBody))`).
+ * FF03 push path: Kiorly control plane POSTs `flag.changed` (HMAC `sha256=hex(HMAC(secret, ts.rawBody))`).
  * We verify, then re-fetch the snapshot immediately (ETag aware). The poll remains the source of truth.
  */
 @ApiExcludeController()

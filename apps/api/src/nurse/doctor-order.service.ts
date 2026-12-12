@@ -31,7 +31,7 @@ export class DoctorOrderService {
   }
 
   /**
-   * Shared path (MedicationOrderShared delivered by Kiorex). Idempotent on orderId; needs the patient's consent token and a signed version + expiry
+   * Shared path (MedicationOrderShared delivered by Kiorly). Idempotent on orderId; needs the patient's consent token and a signed version + expiry
    * (BR57). The event carries no medicine lines: `lines` come from the secure-link payload the nurse client fetched; they are validated here.
    */
   async ingestShared(tenantId: string, input: { orderId: string; patientId: string; prescriberName: string; orderVersion: number; signedAt: string; expiresAt: string; consentToken: string; controlled?: boolean; lines: OrderLine[] }) {

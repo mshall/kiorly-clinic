@@ -43,11 +43,11 @@ export function LoginPage() {
   const [loginMode, setLoginMode] = useState<"email" | "phone">("email");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
-  // Two methods only: Kiorex Passport (default, on every edition) and Password; the last method that signed this browser in is preselected.
+  // Two methods only: Kiorly Passport (default, on every edition) and Password; the last method that signed this browser in is preselected.
   // Passport availability comes from the API (`/auth/kiorex/config`); when it is not offered only the password form shows.
   const kx = useMarketplaceConfig();
   const sim = useSignInMethod(kx.isPending ? undefined : kx.data?.enabled === true, kx.data?.defaultMethod);
-  // Kiorly Home sends `?sso=passport[&edition=NURSE]`: start "Sign in with Kiorex Passport" by itself (once per page load; the Passport SSO session makes it silent).
+  // Kiorly Home sends `?sso=passport[&edition=NURSE]`: start "Sign in with Kiorly Passport" by itself (once per page load; the Passport SSO session makes it silent).
   const autostarted = useRef(false);
   // Kiorly Home password handoff: redeem the single-use code once, strip it from the address bar first, then adopt the normal session.
   const [handoff] = useState(() => readHandoff(window.location.search));

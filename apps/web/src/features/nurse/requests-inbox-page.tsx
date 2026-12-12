@@ -15,7 +15,7 @@ import { fmtDate, fmtDateTime, isGateError, todayIso, useErrorText, useHomeServi
 type PlanRequest = { id: string; requestRef: string; status: "RECEIVED" | "ACCEPTED" | "DECLINED"; clinicianId: string | null; typeId: string | null; preferredStartDate: string | null; notes: string | null; patient: { phone: string; firstNameEn: string; lastNameEn: string }; district: string | null; carePlanId: string | null; declineReason: string | null; createdAt: string };
 type HomeVisitRow = { id: string; state: string; plannedStartsAt: string; district: string; source: "KIOREX" | "KIORLY"; patient: { name?: string; id: string }; clinicianId: string | null };
 
-/** Kiorex requests inbox: home bookings that came through Kiorex (REQUESTED / CONFIRMED) and the P3 care-plan requests (accept creates the plan; decline answers DECLINED). */
+/** Kiorly requests inbox: home bookings that came through Kiorly (REQUESTED / CONFIRMED) and the P3 care-plan requests (accept creates the plan; decline answers DECLINED). */
 export function RequestsInboxPage() {
   const { t } = useTranslation();
   const ctx = useNurseContext();

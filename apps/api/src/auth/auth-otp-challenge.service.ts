@@ -92,7 +92,7 @@ export class AuthOtpChallengeService {
       ipOtpTimestamps.set(key, list);
     }
 
-    // ADR-101 F4b: through the Kiorex hub (signed request, sent at once) when the mode is PRIMARY; a code the hub did not accept now is
+    // ADR-101 F4b: through the Kiorly hub (signed request, sent at once) when the mode is PRIMARY; a code the hub did not accept now is
     // closed there and goes out on the legacy sender instead (until cut-over)
     if (this.comms && (await this.comms.otpViaHub(tenantId).catch(() => false))) {
       if ((await this.comms.sendOtpNow({ challengeId: challenge.id, phone, code, kind: "STAFF", expiresAt })) === "SENT") return { expiresAt: expiresAt.toISOString() };

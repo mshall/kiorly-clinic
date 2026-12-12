@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 export const FLAG_KIOSK = "patients.kiosk";
 export const FLAG_OFFLINE_DRAFTS = "patients.offline_drafts";
 
-/** External-id system under which a patient's per-provider pseudonymous Kiorex Health Passport reference is stored. */
+/** External-id system under which a patient's per-provider pseudonymous Kiorly Health Passport reference is stored. */
 export const PASSPORT_REF_SYSTEM = "kiorex-passport";
 
 /** A scan (and the fields the patient released) is kept for staff to confirm for at most this long, then scrubbed. */

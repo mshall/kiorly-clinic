@@ -58,7 +58,7 @@ export interface ClinicDto {
   recordStatus: ClinicRecordStatus;
   disabledAt: string | null;
   createdAt: string;
-  /** Opted out of Kiorex marketplace listing for this branch. */
+  /** Opted out of Kiorly marketplace listing for this branch. */
   kiorexExcludedFromMarketplace?: boolean;
 }
 

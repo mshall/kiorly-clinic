@@ -1,5 +1,5 @@
 /**
- * G-XP-03 = 4A (founder, 3 Dec 2026): PATIENT_IDENTITY_EVENTS_OUTBOX is ON by default. This covers the environment where the Kiorex target is NOT
+ * G-XP-03 = 4A (founder, 3 Dec 2026): PATIENT_IDENTITY_EVENTS_OUTBOX is ON by default. This covers the environment where the Kiorly target is NOT
  * configured (no KIORLY_OUTBOX_WEBHOOK_URL / KIORLY_OUTBOX_WEBHOOK_SECRET), which may be the live Clinic:
  *  - identity and consent events are still written to the outbox (default on) and WAIT there as PENDING: never marked SENT without a send, attempts
  *    untouched, no DEAD, no warn/error log per row, no lag alert, nothing thrown;

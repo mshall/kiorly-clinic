@@ -14,7 +14,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { ACTIVE_PRICE_WHERE, isPlanPriceActive } from "./plans-active-prices";
 import { PriceIndexationService, type PriceImpactPreview } from "./price-indexation.service";
 
-/** Who published a price: a Clinic user, or a Kiorly admin console user that the Kiorex platform authenticated. */
+/** Who published a price: a Clinic user, or a Kiorly admin console user that the Kiorly platform authenticated. */
 export type PlanPriceActor = { userId: string | null; source: "CLINIC_PLATFORM" | "KIORLY_ADMIN"; ref: string; /** Kiorly admin maker-checker record (proposal and proposer), written to the audit row. */ approval?: { proposalId: string; proposedBy: string } | null };
 
 export type PublicPlanDto = {
@@ -145,7 +145,7 @@ export class PlansService {
     return this.listAllPlansUnchecked();
   }
 
-  /** Same list, for the signed Kiorly admin route (the caller authenticated as the Kiorex platform client; the platform enforces the role). */
+  /** Same list, for the signed Kiorly admin route (the caller authenticated as the Kiorly platform client; the platform enforces the role). */
   async listAllPlansUnchecked() {
     const plans = await this.prisma.plan.findMany({
       orderBy: { sortOrder: "asc" },
@@ -276,7 +276,7 @@ export class PlansService {
     },
   ) {
     this.assertPlatform(user);
-    // Egypt launch governance: list-price publishes go through Kiorex maker-checker unless explicitly allowed.
+    // Egypt launch governance: list-price publishes go through Kiorly maker-checker unless explicitly allowed.
     if (!body.preview && process.env.ALLOW_DIRECT_PLAN_PRICE_PUBLISH !== "1") {
       throw new ForbiddenException({
         code: "PROPOSAL_REQUIRED",

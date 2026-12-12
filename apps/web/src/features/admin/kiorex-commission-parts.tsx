@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiDownload, apiGet } from "@/lib/http";
 
-/** COM-3 provider side (read only): settlement statement tab, disclosure blocks and the counsel status chip. No wording and no number is shipped here: the texts are Kiorex's, shown only when set. */
+/** COM-3 provider side (read only): settlement statement tab, disclosure blocks and the counsel status chip. No wording and no number is shipped here: the texts are Kiorly's, shown only when set. */
 export type Disclosure = { rateDisclosure: { en: string; ar: string }; termsSummary: { en: string; ar: string } } | null;
 export type CounselChip = { status: "NOT_REVIEWED" | "APPROVED_WITH_CONDITIONS" | "APPROVED" | "REJECTED" } | null;
 export type RateParams = { graceDays: number | null; retryDays: number[] | null; invoiceDueDays: number | null; reminderDays: number[] | null; disputeWindowDays: number | null; savedMethodChargeAllowed: boolean | null };
@@ -23,7 +23,7 @@ export type StatementData = {
 
 export type RateSpec = { feeType: "PERCENT" | "FLAT"; percentBps: number | null; flatMinor: number | null; minMinor: number | null; maxMinor: number | null; mode: string | null; currency?: string | null; tenders?: Partial<Record<"ONLINE" | "CASH" | "CASH_TRANSFER", { feeType?: "PERCENT" | "FLAT"; percentBps?: number | null; flatMinor?: number | null; minMinor?: number | null; maxMinor?: number | null; graceDays?: number | null }>> };
 
-/** COM-2: one rate in words. Kiorex sets it; this organisation only reads it. Amounts are minor units, percent is in basis points. The currency is the one Kiorex put on the rate, else the organisation's own (never a fixed one). */
+/** COM-2: one rate in words. Kiorly sets it; this organisation only reads it. Amounts are minor units, percent is in basis points. The currency is the one Kiorly put on the rate, else the organisation's own (never a fixed one). */
 export function RateText({ spec, currency }: { spec: RateSpec | null; currency?: string }) {
   const { t, i18n } = useTranslation();
   if (!spec) return <Badge variant="secondary" data-testid="kxc-rate-not-set">{t("kiorexCom.rate.notSet")}</Badge>;
@@ -75,14 +75,14 @@ export function useMoney(currency: string) {
   return (minor: number | null) => (minor === null ? "—" : fmt.format(minor / 100));
 }
 
-/** The funds-flow review status of Kiorex for this market, as a chip. Status only: never the reviewer, the document or the conditions. */
+/** The funds-flow review status of Kiorly for this market, as a chip. Status only: never the reviewer, the document or the conditions. */
 export function CounselBadge({ counsel }: { counsel: CounselChip }) {
   const { t } = useTranslation();
   if (!counsel) return null;
   return <Badge variant={counsel.status === "APPROVED" ? "default" : "secondary"} data-testid="kxc-counsel" data-status={counsel.status}>{t("kiorexCom.counsel.label")}: {t(`kiorexCom.counsel.status.${counsel.status}`)}</Badge>;
 }
 
-/** The two disclosure texts exactly as Kiorex wrote them, in the user's language (the other language when only that one is set, marked with its own lang / dir). Nothing at all when the wording is not set. */
+/** The two disclosure texts exactly as Kiorly wrote them, in the user's language (the other language when only that one is set, marked with its own lang / dir). Nothing at all when the wording is not set. */
 export function DisclosureBlocks({ disclosure }: { disclosure: Disclosure }) {
   const { t, i18n } = useTranslation();
   if (!disclosure) return null;
@@ -104,7 +104,7 @@ export function DisclosureBlocks({ disclosure }: { disclosure: Disclosure }) {
   );
 }
 
-/** The collection parameters Kiorex configured on the rate in force; each shown only when set. */
+/** The collection parameters Kiorly configured on the rate in force; each shown only when set. */
 export function RateParamsList({ params }: { params: RateParams | null | undefined }) {
   const { t } = useTranslation();
   if (!params) return null;
@@ -128,7 +128,7 @@ export function ScrollTable({ label, minWidth = "40rem", children }: { label: st
   return <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={label}><table className="w-full text-sm" style={{ minWidth }}>{children}</table></div>;
 }
 const reconVariant = (s: string) => (s === "MATCHED" ? "default" : "secondary");
-/** Settlement statement of one period: the same figures Kiorex finance sees. Providers are paid by bank transfer only; Kiorex never holds or pays cash. */
+/** Settlement statement of one period: the same figures Kiorly finance sees. Providers are paid by bank transfer only; Kiorly never holds or pays cash. */
 export function SettlementStatement({ base, period }: { base: string; period: string }) {
   const { t } = useTranslation();
   const q = useQuery({ queryKey: ["billing", "kiorex-com", "settlement", period], queryFn: () => apiGet<StatementData>(`${base}/statement?period=${period}`), retry: false });

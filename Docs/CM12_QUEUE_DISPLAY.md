@@ -1,6 +1,6 @@
 # CM12 — Waiting-room display
 
-Status: **BUILT**, **FIXTURE_TESTED** (unit). **Not enabled.** Flag `clinic.queue_display_v2` is launch-locked and OFF until a Kiorex snapshot records the gate for that organisation.
+Status: **BUILT**, **FIXTURE_TESTED** (unit). **Not enabled.** Flag `clinic.queue_display_v2` is launch-locked and OFF until a Kiorly snapshot records the gate for that organisation.
 
 Founder decision: approve (7 Dec 2026), recorded in `kiorex-v2/_docs/founder-approvals/DECISIONS.json`.
 

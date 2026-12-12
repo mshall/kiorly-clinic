@@ -6,14 +6,14 @@ import { prisma } from "./nurse-fixtures";
 /**
  * L-P1-1 doctor journey on a throw-away NEW organisation (gate ENFORCE by default), private stack (scripts/e2e-private-stack.sh):
  * unverified doctor is blocked -> verified doctor issues from the encounter -> status, results, trend, withdrawal, critical acknowledgement
- * arrive as signed Kiorex events -> cancel revokes the verification page -> Arabic/RTL and dark mode. Synthetic data only.
+ * arrive as signed Kiorly events -> cancel revokes the verification page -> Arabic/RTL and dark mode. Synthetic data only.
  */
 const KX_KEY = "kx_dev_client"; // local-dev seed client (prisma/kiorex-dev.seed.ts), synthetic
 const KX_SECRET = "kx_dev_secret_change_me";
 const LAB_ORDER_REF = `lab_ord_e2e_${Date.now()}`; // the lab's own order id (unique per run)
 
 async function kiorex(request: APIRequestContext, type: string, data: Record<string, unknown>) {
-  // The marketplace routes sit outside the /api/v1 prefix and are called by Kiorex server to server, so the spec talks to the private API port directly.
+  // The marketplace routes sit outside the /api/v1 prefix and are called by Kiorly server to server, so the spec talks to the private API port directly.
   const path = "/marketplace/v1/lab-order-documents/events";
   const body = JSON.stringify({ type, eventId: `e2e-${randomBytes(6).toString("hex")}`, data });
   const ts = String(Date.now());

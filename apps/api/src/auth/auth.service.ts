@@ -209,7 +209,7 @@ export class AuthService {
     return { userId: user.id, tenantId: user.tenantId, email: user.email, needsSecondFactor: Boolean(user.mfaEnabled) };
   }
 
-  /** Account/tenant/subscription gates shared by password login and Kiorex Passport sign-in. */
+  /** Account/tenant/subscription gates shared by password login and Kiorly Passport sign-in. */
   async assertLoginAllowed(user: {
     tenantId: string | null;
     isTenantOwner?: boolean;
@@ -242,7 +242,7 @@ export class AuthService {
     }
   }
 
-  /** KCV-201: session for a user already authenticated by Kiorex Passport (MFA step-up still applies). */
+  /** KCV-201: session for a user already authenticated by Kiorly Passport (MFA step-up still applies). */
   async issueSsoSession(userId: string, mfaCode: string | undefined, meta: LoginSessionMeta = {}) {
     const user = await this.prisma.user.findFirst({
       where: { id: userId },

@@ -26,11 +26,11 @@ export type SlotCapacityResponse = {
   from: string;
   to: string;
   items: SlotCapacityItem[];
-  /** Sum of openSlots per day across the returned listings, for Kiorex liquidity "slots/day". */
+  /** Sum of openSlots per day across the returned listings, for Kiorly liquidity "slots/day". */
   totals: { date: string; openSlots: number }[];
 };
 
-/** Counting-only view of Kiorly's live slots for Kiorex liquidity metrics (KX-03 ops). No PHI, no patient data. */
+/** Counting-only view of Kiorly's live slots for Kiorly liquidity metrics (KX-03 ops). No PHI, no patient data. */
 @Injectable()
 export class SlotCapacityService {
   constructor(

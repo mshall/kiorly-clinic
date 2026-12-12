@@ -27,7 +27,7 @@ const links = new RegistrationLinksService(p, flags, new IdentityEventsService(n
 const nav = new NavTabAccessService(p, new TenantRoleNavTabsService(p));
 const submissionsStub = { list: async () => ({ items: [], pendingCount: 0 }) } as never;
 const ctl = new RegistrationController(links, submissionsStub, nav, new IdentityRateLimiter(p));
-// the Health Passport scan path (xp-01): access only; the passport service itself is stubbed (no Kiorex call)
+// the Health Passport scan path (xp-01): access only; the passport service itself is stubbed (no Kiorly call)
 const passportStub = { redeem: async () => ({ status: "RELEASED" }), poll: async () => ({ status: "PENDING" }), confirm: async () => ({ ok: true }) } as never;
 const passportCtl = new PassportController(passportStub, nav);
 const scans = async (u: JwtUser) => {

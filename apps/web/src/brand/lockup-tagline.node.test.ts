@@ -1,4 +1,4 @@
-// Every product shows "Kiorly <Product> by Kiorex" with its management tagline beneath, in both languages (same file in all three web apps).
+// Every product shows "Kiorly <Product> by Kiorly" with its management tagline beneath, in both languages (same file in all three web apps).
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as React from "react";
@@ -13,7 +13,7 @@ import { KIORLY_PRODUCT, KiorlyBrandLockup, LanguageToggle } from "./ui-kit";
 const P = KIORLY_PRODUCT;
 const TAG = { clinic: ["Clinic Management", "إدارة العيادات"], pharmacy: ["Pharmacy Management", "إدارة الصيدليات"], lab: ["Laboratory Management", "إدارة المختبرات"] }[P];
 const NAME = { clinic: ["Kiorly Clinic", "كيورلي للعيادات"], pharmacy: ["Kiorly Pharmacy", "كيورلي للصيدليات"], lab: ["Kiorly Lab", "كيورلي لاب"] }[P];
-/** The logo itself no longer says "by Kiorex" (founder, 11 Dec 2026). */
+/** The logo itself no longer says "by Kiorly" (founder, 11 Dec 2026). */
 const LOGO = NAME.map((n) => n.replace(" by Kiorly", "").replace(" من كيورلي", ""));
 const loc = (l: string) => JSON.parse(readFileSync(new URL(`../locales/${l}.json`, import.meta.url), "utf8"));
 

@@ -14,7 +14,7 @@ import { createPrismaClient } from "../prisma/create-prisma-client";
 const prisma = createPrismaClient();
 const prismaSvc = prisma as unknown as PrismaService;
 
-/** KX-09 §04 / KXM-LC: completing a Kiorex visit by signing its encounter must tell Kiorex (COMPLETED + review invitation). */
+/** KX-09 §04 / KXM-LC: completing a Kiorly visit by signing its encounter must tell Kiorly (COMPLETED + review invitation). */
 describe("KX-09 finalizing the encounter completes the visit and emits COMPLETED", () => {
   const stamp = Date.now();
   let tenantId: string;

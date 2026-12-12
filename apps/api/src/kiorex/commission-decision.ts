@@ -4,7 +4,7 @@ import { isCommissionChargeableBooking } from "../appointments/booking-attributi
 
 /**
  * GRW-P1-D2 commission decision (ARCH 6.7). Pure, deterministic, versioned. It decides nothing new about money: it EXPLAINS the existing rules
- * (new patient, Kiorex source, follow-up) and adds ONE way to be non-chargeable (origin PROVIDER_LED). Evidence can only remove a fee, never add one.
+ * (new patient, Kiorly source, follow-up) and adds ONE way to be non-chargeable (origin PROVIDER_LED). Evidence can only remove a fee, never add one.
  */
 export const COMMISSION_POLICY_ID = "CP1";
 
@@ -65,7 +65,7 @@ export interface DecisionRowInput {
   decision: CommissionDecisionKind;
   reasonCodes: string[];
   rateId?: string | null;
-  /** COM-2: KIOREX_DEFAULT | KIOREX_OVERRIDE when the Kiorex rate of the organisation priced the charge (rateId is then null). */
+  /** COM-2: KIOREX_DEFAULT | KIOREX_OVERRIDE when the Kiorly rate of the organisation priced the charge (rateId is then null). */
   rateSource?: string | null;
   amount?: string | null;
   currency?: string | null;

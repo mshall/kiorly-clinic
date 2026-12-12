@@ -12,7 +12,7 @@ export const PROMOTION_EVENT = {
 } as const;
 export const PROMOTION_AGGREGATE = "SponsoredPromotion";
 
-/** The projection Kiorex keeps to quote and show "Discount sponsored by <clinic>". Public advertising text only; no budget, no wallet, no patient data. */
+/** The projection Kiorly keeps to quote and show "Discount sponsored by <clinic>". Public advertising text only; no budget, no wallet, no patient data. */
 export function updatedPayload(p: Pick<SponsoredPromotion, "id" | "tenantId" | "status">, v: SponsoredPromotionVersion, clinicId: string | null, at = new Date(), extra?: { reviewKinds?: string[] }): Record<string, unknown> {
   const scope = v.scope as { doctorIds?: string[]; appointmentTypeIds?: string[]; careTypes?: string[] };
   return {
@@ -20,7 +20,7 @@ export function updatedPayload(p: Pick<SponsoredPromotion, "id" | "tenantId" | "
     discount: { kind: v.discountKind, value: v.discountValue, ...(v.maxPerBookingMinor ? { maxPerBookingMinor: v.maxPerBookingMinor } : {}) },
     scope: { doctorIds: scope.doctorIds ?? [], appointmentTypeIds: scope.appointmentTypeIds ?? [], careTypes: scope.careTypes ?? [] },
     startsAt: v.startsAt.toISOString(), endsAt: v.endsAt.toISOString(), patientCopy: { ar: v.patientCopyAr, en: v.patientCopyEn }, contentHash: v.contentHash, at: at.toISOString(),
-    // additive fields the Kiorex review and quote need (contracts 1.12.1 request): the cap a reviewer weighs, the non-clinical eligibility rules, the funding mode, the reviews this version needs and the promotion name
+    // additive fields the Kiorly review and quote need (contracts 1.12.1 request): the cap a reviewer weighs, the non-clinical eligibility rules, the funding mode, the reviews this version needs and the promotion name
     budgetCapMinor: v.budgetCapMinor, perPatientLimit: v.perPatientLimit, eligibility: v.eligibility, fundingMode: v.fundingMode,
     name: { ar: v.nameAr, en: v.nameEn }, ...(extra?.reviewKinds ? { reviewKinds: extra.reviewKinds } : {}),
   };

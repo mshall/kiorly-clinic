@@ -31,7 +31,7 @@ export type RecordCollectionInput = {
   tubes: TubeInput[];
 };
 
-/** Lab-side order status (Kiorex push). Index = progress; a push can never move the mirror backwards (except CANCELLED / REJECTED which are final). */
+/** Lab-side order status (Kiorly push). Index = progress; a push can never move the mirror backwards (except CANCELLED / REJECTED which are final). */
 const STATUS_ORDER = ["HANDED_OFF", "ACCEPTED", "COLLECTED", "IN_LAB", "PARTIALLY_RESULTED", "AWAITING_VALIDATION", "VALIDATED", "RELEASED"] as const;
 const FINAL = new Set(["RELEASED", "CANCELLED", "REJECTED_BY_LAB"]);
 
@@ -52,10 +52,10 @@ const rule = (e: LabSampleRuleError) =>
   new UnprocessableEntityException({ code: e.code, message: e.message, ...(e.kind ? { identifierKind: e.kind } : {}) });
 
 /**
- * KNLAB01 / KLORD05 — the Nurse edition records the sample it collected against a LAB order and hands it to Kiorly Lab through Kiorex
+ * KNLAB01 / KLORD05 — the Nurse edition records the sample it collected against a LAB order and hands it to Kiorly Lab through Kiorly
  * (`LabOrderPlaced`, contracts 1.6.0). Pro+ (`nurse_lab_samples`), launch behind `clinic.lab_order_handoff`. The collection SAFETY checks
  * (identifiers, times, tube labels, consent) live in `lab-sample-safety.ts` and are never flagged.
- * The lab's status + sanitized chain of custody come back through Kiorex (`applyLabStatus`) and are shown to the nurse without PHI.
+ * The lab's status + sanitized chain of custody come back through Kiorly (`applyLabStatus`) and are shown to the nurse without PHI.
  */
 @Injectable()
 export class LabSampleService {
@@ -279,14 +279,14 @@ export class LabSampleService {
       labOrderNumber: c.labOrderNumber,
       labStatusAt: c.labStatusAt?.toISOString() ?? null,
       rejectionCode: c.rejectionCode,
-      /** Starts with the nurse's own collection, then the lab events relayed by Kiorex. */
+      /** Starts with the nurse's own collection, then the lab events relayed by Kiorly. */
       custody: [{ type: "COLLECTED", occurredAt: c.collectedAt.toISOString(), by: "NURSE" as const, temperatureC: c.temperatureC != null ? Number(c.temperatureC) : null }, ...custody.filter((e) => !(e.by === "NURSE" && e.type === "COLLECTED"))],
       result: c.reportId ? { reportId: c.reportId, reportVersion: c.reportVersion, secureLink: c.resultSecureLink, releasedAt: c.resultReleasedAt?.toISOString() ?? null } : null,
     };
   }
 
   /**
-   * Kiorex -> Kiorly status push (marketplace API `POST /lab-orders/:orderId/status`). Monotonic and idempotent; carries no results and no PHI.
+   * Kiorly -> Kiorly status push (marketplace API `POST /lab-orders/:orderId/status`). Monotonic and idempotent; carries no results and no PHI.
    * RELEASED marks the order RESULTS_READY and keeps only the report id + secure link.
    */
   async applyLabStatus(orderId: string, push: LabStatusPush): Promise<{ applied: boolean; status: string }> {

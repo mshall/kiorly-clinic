@@ -80,7 +80,7 @@ describe("an organisation belongs to its country for life (decision A, Clinic)",
     await assert.rejects(access.assertSameMarket(tenant.id, 42), (e) => code(e) === "CROSS_MARKET_BOOKING");
     await access.assertSameMarket(tenant.id, "WD");
     await access.assertSameMarket(tenant.id, "wd");
-    // older Kiorex that does not send the market keeps working
+    // older Kiorly that does not send the market keeps working
     await access.assertSameMarket(tenant.id, undefined);
     await access.assertSameMarket(tenant.id, null);
     await access.assertSameMarket(tenant.id, "");

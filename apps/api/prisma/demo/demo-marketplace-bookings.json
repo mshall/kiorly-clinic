@@ -1,5 +1,5 @@
 {
- "$comment": "DEV ONLY synthetic Kiorex marketplace bookings shared by the Kiorly Clinic demo seed (creates appointment demo_mk_<key>, externalReference demo_bk_<key>) and the Kiorex platform demo seed (creates BookingIntent demo_bk_<key> -> kiorlyAppointmentId demo_mk_<key>). dayOffset = days from today (UTC), hourUtc = start hour. Mirrored byte-identical in clinics-management/apps/api/prisma/demo and kiorex-platform/apps/api/prisma/demo.",
+ "$comment": "DEV ONLY synthetic Kiorly marketplace bookings shared by the Kiorly Clinic demo seed (creates appointment demo_mk_<key>, externalReference demo_bk_<key>) and the Kiorly platform demo seed (creates BookingIntent demo_bk_<key> -> kiorlyAppointmentId demo_mk_<key>). dayOffset = days from today (UTC), hourUtc = start hour. Mirrored byte-identical in clinics-management/apps/api/prisma/demo and kiorex-platform/apps/api/prisma/demo.",
  "bookings": [
   {
    "key": "mk01",

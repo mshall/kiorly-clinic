@@ -1,7 +1,7 @@
 import type { PdfSection } from "../../billing-platform/bilingual-pdf";
 
 /**
- * GRW-P2-C commission statement v2: pure builders (tested without a database). One line per appointment that has a Kiorex commission decision or charge in
+ * GRW-P2-C commission statement v2: pure builders (tested without a database). One line per appointment that has a Kiorly commission decision or charge in
  * the month. Money is summed in minor units (piastres) so a total can never drift from its lines. A line never carries a patient name or phone.
  */
 export type DecisionKind = "CHARGE" | "NO_CHARGE" | "WAIVED";

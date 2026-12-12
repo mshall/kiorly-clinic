@@ -78,7 +78,7 @@ See **[PLANS_AND_ENTITLEMENTS.md](./PLANS_AND_ENTITLEMENTS.md)** for the module 
 
 - See **[TRIAL_ENGINE.md](./TRIAL_ENGINE.md)** — founding vs standard trial, activation visits, extend-trial, `GET /billing/trial`, web banner.
 
-## CR-04 Kiorex fees
+## CR-04 Kiorly fees
 
 - See **[KIOREX_FEES.md](./KIOREX_FEES.md)** — commission rates, benchmark guardrail, `GET /public/kiorex-fees`, platform admin UI.
 
@@ -111,7 +111,7 @@ See **[PLANS_AND_ENTITLEMENTS.md](./PLANS_AND_ENTITLEMENTS.md)** for the module 
 | Item | Status |
 |------|--------|
 | Global 402 `PLAN_UPGRADE_REQUIRED` → upgrade modal | **Done** — `apps/web/src/lib/http.ts`, `UpgradePaywallModal` |
-| Admin Plan & billing hub (trial, Kiorex progress, usage, wallet, invoices) | **Done** — `AdminOrgBillingPanel` |
+| Admin Plan & billing hub (trial, Kiorly progress, usage, wallet, invoices) | **Done** — `AdminOrgBillingPanel` |
 | Paywall telemetry | **Done** — `POST /api/v1/billing/paywall-events` → `AuditLog` (`paywall.view` / `paywall.conversion_intent`) |
 | Non-owners | Pay controls hidden; modal copy directs to owner |
 
@@ -185,4 +185,4 @@ Admin, Plan and billing links to **/plan** (Upgrade plan): current plan, usage a
 - See **[AUDIT_BILLING.md](./AUDIT_BILLING.md)** — SC-07 billing audit catalog, `GET /admin/platform/audit`, platform org Audit tab.
 ## Marketing site (GT-01)
 
-Public `/marketing` and `/pricing` (same page). Plans from `GET /public/plans`, Kiorex fees from `GET /public/kiorex-fees`, founding seats from `GET /public/cohorts/FOUNDING_EG/remaining`. Calculator: ceil(monthly plan / fee). Display amounts are the API amount strings unchanged.
+Public `/marketing` and `/pricing` (same page). Plans from `GET /public/plans`, Kiorly fees from `GET /public/kiorex-fees`, founding seats from `GET /public/cohorts/FOUNDING_EG/remaining`. Calculator: ceil(monthly plan / fee). Display amounts are the API amount strings unchanged.

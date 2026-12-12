@@ -14,7 +14,7 @@ Pins: `@kiorly/contracts` 1.69.0, `@kiorly/engines` 0.13.2, `@kiorly/vertical-fr
   has no org scope any more and reaches every clinic (a "Group classes" menu entry for general clinics; the physiotherapy workspace itself stays pack-only).
   `clinic.digital_forms`, `clinic.insurance_claims`, `clinic.feedback`, `clinic.credential_alerts` and `clinic.data_requests` are ON Modules for general clinics.
   Built for general clinics (new routes `/clinic/wc/*` and manager pages under `/quality`, on the same service as Nurse/Physio with product CLINIC):
-  S08 quality (answers only from the shared Kiorex survey page, contracts 1.63.0 `POST /vertical/v1/surveys/{surveyRef}/responses`: one answer per finished
+  S08 quality (answers only from the shared Kiorly survey page, contracts 1.63.0 `POST /vertical/v1/surveys/{surveyRef}/responses`: one answer per finished
   visit, the same responseId replays, another is 409 ALREADY_ANSWERED; a score of 6 or less opens a complaint; staff-recorded feedback stays Nurse/Physio),
   S12 licence expiry alerts, S19 data requests, S06 insurance checks (eligibility answers MANUAL, MOCK only outside production, REAL refused; patient-share
   estimate from the contracted price; pre-authorisation workflow in its own table; denial report read from the existing claim lines, which stay unchanged).
@@ -27,10 +27,10 @@ Pins: `@kiorly/contracts` 1.69.0, `@kiorly/engines` 0.13.2, `@kiorly/vertical-fr
   No existing screen or route changed;
   S08 survey wiring (Nurse, physio and general clinics, the Dental binding as model): one opaque survey per finished visit (`VisitSurvey`, `sv-...`; the
   sv1 link carries no patient or visit id); `POST /clinic/wc/visits/{id}/feedback-invite` queues REVIEW_INVITATION with the link through the hub (PRIMARY
-  only, once per visit; Kiorex marketplace bookings are invited by Kiorex through the existing REVIEW_INVITATION_ELIGIBLE path, never twice); the
+  only, once per visit; Kiorly marketplace bookings are invited by Kiorly through the existing REVIEW_INVITATION_ELIGIBLE path, never twice); the
   answer arrives on `POST /vertical/v1/surveys/{surveyRef}/responses`. The existing review invitation is unchanged.
 * `clinic.vertical_events` (contracts 1.64.0, launch-locked OFF until VE-WC) is the one switch for sending the vertical events of Nurse and physiotherapy
-  organisations to Kiorex (`common/vertical-events.ts`): AssessmentScored (N01, T02, S03), VerticalBookingHeld / VerticalBookingHoldResolved (S01 holds:
+  organisations to Kiorly (`common/vertical-events.ts`): AssessmentScored (N01, T02, S03), VerticalBookingHeld / VerticalBookingHoldResolved (S01 holds:
   CONFIRMED, EXPIRED), FormSubmitted (S03 patient app, clinic tablet, home link), InsuranceClaimStateChanged (S06 pre-authorisations of physio organisations).
   Every payload is checked against the pinned contract as delivered; general clinics never emit; off = nothing queued. SerialDispensed is Pharmacy's.
   Unchanged: dictation, live payments, controlled drugs, eRx validity, `clinic.session_plans` (GKN1).
@@ -45,7 +45,7 @@ Pins: `@kiorly/contracts` 1.69.0, `@kiorly/engines` 0.13.2, `@kiorly/vertical-fr
 | N01 | Scored nursing assessments; triggered care tasks; critical GCS/AVPU blocks signing until escalated | `nurse/assessments.service.ts`, `clinical/instruments/*` | `nurse.assessments` | Morse, 'MUST' licences (recorded by a platform operator) |
 | N02 | Wound care: measurements, area, healing trend, photos outside the DB | `nurse/wounds.service.ts`, `clinical/clinical-media.ts` | `nurse.wound_care` | Production bucket per environment (S26) |
 | N03 | Visit verification: coarse location, one-time code or signature | `nurse/nurse-wc-should.service.ts` | `nurse.visit_verification` | WhatsApp template approval |
-| N04 | Family view for Kiorex (`GET /vertical/v1/patients/{ref}/family-view`); each read checks the family grant with Kiorex (`POST /vertical/grants/verify`, contracts 1.58.0, signed) | `nurse/vertical-v1.service.ts` (`KiorexFamilyGrantVerifier`) | `nurse.family_portal` | Fails closed: anything but ACTIVE + VIEW + unexpired, or any error, is 409 GRANT_NOT_ACTIVE; mock only outside production with `KIORLY_FAMILY_GRANTS=mock`; counsel on consent |
+| N04 | Family view for Kiorly (`GET /vertical/v1/patients/{ref}/family-view`); each read checks the family grant with Kiorly (`POST /vertical/grants/verify`, contracts 1.58.0, signed) | `nurse/vertical-v1.service.ts` (`KiorexFamilyGrantVerifier`) | `nurse.family_portal` | Fails closed: anything but ACTIVE + VIEW + unexpired, or any error, is 409 GRANT_NOT_ACTIVE; mock only outside production with `KIORLY_FAMILY_GRANTS=mock`; counsel on consent |
 | N05 | Incident register with two-person review | `nurse/incidents.service.ts` | none (ADR-025) | — |
 | N06 | Versioned amendments to signed visit records | `nurse/visit-record-amendments.service.ts` | none | — |
 | N07 | Open shift offers, first verified nurse in zone wins | `nurse/nurse-wc-should.service.ts` | `nurse.shift_offers` | — |
@@ -64,7 +64,7 @@ Pins: `@kiorly/contracts` 1.69.0, `@kiorly/engines` 0.13.2, `@kiorly/vertical-fr
 
 | Row | What | Where | Flag (orgScope kept) |
 |---|---|---|---|
-| S01 | Hold a slot for the Kiorex patient app, then confirm | `nurse/vertical-v1.service.ts` | nurse/physio booking flags |
+| S01 | Hold a slot for the Kiorly patient app, then confirm | `nurse/vertical-v1.service.ts` | nurse/physio booking flags |
 | S02 | Waitlist: the vertical flag applies to a NURSE organisation or a physiotherapist in a pack_physio clinic | `common/vertical-gates.ts`, scheduling and marketplace waitlists | `clinic.physio_waitlist` |
 | S03 | Form template and submission from the patient app | `nurse/vertical-v1.service.ts` | vertical forms flags |
 | S05 | Instalment plans (recorded, never charged), exact split, never above an instalment | `nurse/wc-shared-rows.service.ts` | nurse/physio instalment flags |
@@ -83,11 +83,11 @@ Pins: `@kiorly/contracts` 1.69.0, `@kiorly/engines` 0.13.2, `@kiorly/vertical-fr
 
 A general clinic gets 403 VERTICAL_SCOPE_REQUIRED on every shared row above; doctors in a physio-pack clinic are unaffected by S02/S15.
 
-## Kiorex patient side (contracts 1.57.0, `/vertical/v1`)
+## Kiorly patient side (contracts 1.57.0, `/vertical/v1`)
 
 HMAC-signed like the marketplace API (`nurse/vertical-v1.controller.ts`): providers, services, slots, forms due, plans, programmes, adherence, family view.
 Only NURSE-edition and pack_physio organisations are providers; a general clinic answers 404 on every organisation route. Patients are addressed only by
-the Kiorex pseudonym (`PatientExternalRef` system `kiorex-passport`).
+the Kiorly pseudonym (`PatientExternalRef` system `kiorex-passport`).
 
 ## Staff app (wc-staff-app)
 

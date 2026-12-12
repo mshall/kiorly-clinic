@@ -14,7 +14,7 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
   );
 
 /**
- * UX-02 — phone bottom nav for Lite/physician primary tasks (Today, patients, encounters, Kiorex, more).
+ * UX-02 — phone bottom nav for Lite/physician primary tasks (Today, patients, encounters, Kiorly, more).
  */
 export function MobileBottomNav() {
   const { t } = useTranslation();

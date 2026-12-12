@@ -25,7 +25,7 @@ A missing or unusable `PATIENT_REG_LINK_KEYS` no longer stops the API (`tryLoadR
 
 ## 3. Onboarding analytics (flag `patients.onboarding_analytics`)
 
-`GET /patients/onboarding/analytics`, page `/patients/onboarding-analytics`, definitions in `PATIENT_ONBOARDING_METRICS.md`. Events are written by: the register wizard (`POST /patients/onboarding/events`, no personal data accepted), public QR page open and submit, invites, accept and reject of submissions (annotates the COMPLETED event with match outcome, correction, confirmed duplicate, created), the import commit and review decisions, and the Kiorex booking intake.
+`GET /patients/onboarding/analytics`, page `/patients/onboarding-analytics`, definitions in `PATIENT_ONBOARDING_METRICS.md`. Events are written by: the register wizard (`POST /patients/onboarding/events`, no personal data accepted), public QR page open and submit, invites, accept and reject of submissions (annotates the COMPLETED event with match outcome, correction, confirmed duplicate, created), the import commit and review decisions, and the Kiorly booking intake.
 
 ## 4. Bulk migration upgrade (`apps/api/src/onboarding/imports`)
 

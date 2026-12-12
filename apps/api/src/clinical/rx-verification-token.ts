@@ -23,7 +23,7 @@ export function rxPdfUrl(raw: string): string {
   return `${rxWebBase()}/api/v1/public/rx/verify/${encodeURIComponent(raw)}/pdf`;
 }
 
-/** Mint a public verification/PDF token for a signed Rx (shared by print, WhatsApp send and the Kiorex push). */
+/** Mint a public verification/PDF token for a signed Rx (shared by print, WhatsApp send and the Kiorly push). */
 export async function mintRxVerificationToken(
   prisma: PrismaService,
   tenantId: string,

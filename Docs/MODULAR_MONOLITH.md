@@ -21,7 +21,7 @@ Definition of contexts and **allowed cross-context import edges** live in:
 
 ## Shared packages (`packages/`)
 
-Workspace libraries with their own semver and tests, consumed by the API (and later by Pharmacy / Lab / Kiorex products):
+Workspace libraries with their own semver and tests, consumed by the API (and later by Pharmacy / Lab / Kiorly products):
 
 | Package | Purpose | Doc |
 |---|---|---|

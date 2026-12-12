@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * The state-aware Kiorex tab (ADR-040 front door) against an ALREADY RUNNING dev stack (web :5174 + API :3010); starts nothing, so it never collides with another checkout.
+ * The state-aware Kiorly tab (ADR-040 front door) against an ALREADY RUNNING dev stack (web :5174 + API :3010); starts nothing, so it never collides with another checkout.
  *   KIORLY_TAB_BASE_URL=http://localhost:5174 KIORLY_TAB_SHOTS_DIR=/path/to/shots npx playwright test -c playwright.kiorex-tab.config.ts
  */
 export default defineConfig({

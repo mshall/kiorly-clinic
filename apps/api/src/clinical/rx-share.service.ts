@@ -200,9 +200,9 @@ export class RxShareService {
   }
 
   /**
-   * KCV203 — hand the signed e-prescription to Kiorly Pharmacy via Kiorex: emits `PrescriptionIssued` (KX-09 §04)
+   * KCV203 — hand the signed e-prescription to Kiorly Pharmacy via Kiorly: emits `PrescriptionIssued` (KX-09 §04)
    * on the outbox. Requires the patient's active PRESCRIPTIONS record-share consent (its token rides in the event).
-   * Idempotent per encounter. Real Pharmacy GA is not live: Kiorex receives the event and routes it later (mock-safe).
+   * Idempotent per encounter. Real Pharmacy GA is not live: Kiorly receives the event and routes it later (mock-safe).
    */
   async handoffToPharmacy(tenantId: string, encounterId: string, viewer: JwtUser) {
     const enc = await this.loadSignedEncounter(tenantId, encounterId, viewer);

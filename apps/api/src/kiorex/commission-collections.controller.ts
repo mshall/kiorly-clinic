@@ -7,7 +7,7 @@ import { requireTenantId } from "../auth/require-tenant";
 import { CommissionCollectionsService, EXPORT_VIEWS, type ExportView } from "./commission-collections.service";
 import { BadRequestException } from "@nestjs/common";
 
-/** COM-1: Admin > Billing > Kiorex commissions. Tenant comes from the token only; finance (and owner / group admin, and administrators when enabled) can read; exports are audited. */
+/** COM-1: Admin > Billing > Kiorly commissions. Tenant comes from the token only; finance (and owner / group admin, and administrators when enabled) can read; exports are audited. */
 @ApiTags("billing")
 @ApiBearerAuth("bearer")
 @UseGuards(JwtAuthGuard)

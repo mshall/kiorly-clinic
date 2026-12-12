@@ -2,12 +2,12 @@
 
 <div align="center">
 
-<img src="assets/clinic-lockup.svg" alt="Kiorly Clinic by Kiorex" height="84">
+<img src="assets/clinic-lockup.svg" alt="Kiorly Clinic by Kiorly" height="84">
 
 # Kiorly Clinic
 
 **The clinic management platform of the Kiorly suite, built Arabic-first.**
-Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, billing and reports, **home visits**, and the **Nurse edition** for home nursing and agencies. It works on its own; with Kiorex switched on it is also the only system of record for marketplace appointments.
+Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, billing and reports, **home visits**, and the **Nurse edition** for home nursing and agencies. It works on its own; with Kiorly switched on it is also the only system of record for marketplace appointments.
 
 ![NestJS](https://img.shields.io/badge/NestJS-12-0D9488?logo=nestjs&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-7-3730A3?logo=prisma&logoColor=white)
@@ -23,7 +23,7 @@ Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, b
 ![Tax authority](https://img.shields.io/badge/tax--authority%20reporting-never-E8735E)
 ![License](https://img.shields.io/badge/license-private-lightgrey)
 
-[At a glance](#at-a-glance) · [Arabic-first](#arabic-first) · [Standalone vs Integrated](#standalone-vs-integrated) · [Modules](#modules-and-status) · [Nurse edition](#kiorly-nurse-edition) · [Home visits](#home-visits) · [Professions](#professions-and-scope-of-practice) · [Kiorex](#kiorex-integration) · [Plans](#plans-and-entitlements) · [Quick start](#quick-start) · [Docs](#where-to-read-next)
+[At a glance](#at-a-glance) · [Arabic-first](#arabic-first) · [Standalone vs Integrated](#standalone-vs-integrated) · [Modules](#modules-and-status) · [Nurse edition](#kiorly-nurse-edition) · [Home visits](#home-visits) · [Professions](#professions-and-scope-of-practice) · [Kiorly](#kiorex-integration) · [Plans](#plans-and-entitlements) · [Quick start](#quick-start) · [Docs](#where-to-read-next)
 
 </div>
 
@@ -34,7 +34,7 @@ Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, b
 
 ## What and why
 
-Kiorly Clinic is a full-stack **clinic management system** for healthcare groups that run one clinic or many: parent locations and branches share one tenant with users, patients, schedules, money and audit. Reception checks patients in and calls them from a live queue, clinicians document and sign encounters and prescriptions within their **scope of practice**, finance and HR see only what their role allows, and group admins control plans, flags and branding. The same codebase also ships **Kiorly Nurse**, an *edition* (not a separate product) for solo nurses and home-nursing agencies, and **home visits** for any clinic, both built on one shared safety package. When a clinic connects to **Kiorex** it publishes live slots and receives bookings, deposits and reviews over HMAC REST and outbox webhooks; without Kiorex nothing is missing.
+Kiorly Clinic is a full-stack **clinic management system** for healthcare groups that run one clinic or many: parent locations and branches share one tenant with users, patients, schedules, money and audit. Reception checks patients in and calls them from a live queue, clinicians document and sign encounters and prescriptions within their **scope of practice**, finance and HR see only what their role allows, and group admins control plans, flags and branding. The same codebase also ships **Kiorly Nurse**, an *edition* (not a separate product) for solo nurses and home-nursing agencies, and **home visits** for any clinic, both built on one shared safety package. When a clinic connects to **Kiorly** it publishes live slots and receives bookings, deposits and reviews over HMAC REST and outbox webhooks; without Kiorly nothing is missing.
 
 <img src="assets/patient-journey.svg" alt="A visit in Kiorly Clinic: book, check in, call, visit, sign, bill" width="100%">
 
@@ -42,14 +42,14 @@ Kiorly Clinic is a full-stack **clinic management system** for healthcare groups
 
 | | |
 |---|---|
-| **Product** | Kiorly Clinic by Kiorex (accent Clinic Teal `#0D9488`), with the **Nurse edition** (accent Nurse Rose `#E11D48`) in the same app |
+| **Product** | Kiorly Clinic by Kiorly (accent Clinic Teal `#0D9488`), with the **Nurse edition** (accent Nurse Rose `#E11D48`) in the same app |
 | **API** | NestJS 12 + Prisma 7 (driver adapter) + PostgreSQL, **modular monolith**, `:3010`, prefix `/api/v1`, Swagger `/docs`; 190 Prisma models, 85 enums, 179 migrations |
 | **Web** | React 19 + Vite 8 + TanStack Query 5 + React Router 7 + Tailwind 4 + shadcn-style primitives (Radix), `:5174`; docs portal `:5175` |
 | **Languages** | **Arabic and English**, full RTL, Jost and IBM Plex Sans Arabic, light, dark and a compact density mode |
 | **Roles** | 13 user roles (group admin, branch manager, physician, nurse, receptionist, finance, HR, call centre ...) plus professions Physician, Dentist, Physiotherapist, Nurse, Assistant |
 | **Editions and plans** | Edition `CLINIC` or `NURSE`; plans Lite, Pro, Clinic, Enterprise and Nurse Lite, Pro, Agency (see [Plans](#plans-and-entitlements)) |
-| **Identity** | Staff login with JWT; "Sign in with Kiorex Passport" (OIDC, `aud=kiorly-clinic`, account linking, back-channel logout) |
-| **Talks to** | Kiorex (marketplace HMAC API + outbox), Kiorly Lab and Pharmacy (lab orders, e-prescriptions), Passport (OIDC), control-plane flag snapshot |
+| **Identity** | Staff login with JWT; "Sign in with Kiorly Passport" (OIDC, `aud=kiorly-clinic`, account linking, back-channel logout) |
+| **Talks to** | Kiorly (marketplace HMAC API + outbox), Kiorly Lab and Pharmacy (lab orders, e-prescriptions), Passport (OIDC), control-plane flag snapshot |
 | **Mobile** | A Kiorly mobile app (design in progress, see [Docs/MOBILE.md](MOBILE.md)); the web app is also an installable PWA |
 | **Providers** | Mocked by default (`KIORLY_PROVIDER_MODE=mock`): WhatsApp, email, SMS, push, PSPs, AI; a dev inbox at `/dev/inbox` shows every message |
 | **Standing rule** | No tax-authority reporting, ever (ADR-011): VAT lines and CSV or PDF exports only |
@@ -64,22 +64,22 @@ Arabic is not a translation layer here; it is a design constraint. Every screen 
 - **Arabic lockup**: the logo reads «كيورلي للعيادات من كيوريكس» with the mark on the right (start) side; the artwork is never mirrored. The brand spelling is **كيوريكس**.
 - **Open item**: the Arabic name of the Nurse edition is a placeholder until the founder decides question Q12 (NH-037).
 
-<img src="assets/clinic-lockup-ar.svg" alt="Arabic lockup: Kiorly Clinic by Kiorex" height="64">
+<img src="assets/clinic-lockup-ar.svg" alt="Arabic lockup: Kiorly Clinic by Kiorly" height="64">
 
 ## Standalone vs Integrated
 
-<img src="assets/standalone-vs-integrated.svg" alt="Kiorly Clinic standalone versus integrated with Kiorex, Passport, Pharmacy and Lab" width="100%">
+<img src="assets/standalone-vs-integrated.svg" alt="Kiorly Clinic standalone versus integrated with Kiorly, Passport, Pharmacy and Lab" width="100%">
 
 | | **Standalone** | **Integrated** |
 |---|---|---|
-| Staff sign-in | Email and password (JWT), TOTP MFA | Same, plus **Sign in with Kiorex Passport** |
-| Appointments | Booked by staff, phone, walk-in, the clinic's own booking link | The same, plus **Kiorex bookings** via holds with `Idempotency-Key`; Kiorly stays the only system of record (ADR-005) |
-| Payments | Cash, InstaPay, Fawry, card (mock or real PSP per market) | Plus Kiorex Pay deposits, payouts and commission statements |
+| Staff sign-in | Email and password (JWT), TOTP MFA | Same, plus **Sign in with Kiorly Passport** |
+| Appointments | Booked by staff, phone, walk-in, the clinic's own booking link | The same, plus **Kiorly bookings** via holds with `Idempotency-Key`; Kiorly stays the only system of record (ADR-005) |
+| Payments | Cash, InstaPay, Fawry, card (mock or real PSP per market) | Plus Kiorly Pay deposits, payouts and commission statements |
 | Hand-offs | PDF and print | e-prescription to Pharmacy and lab orders to Lab (`PrescriptionIssued`, `LabOrderPlaced`) |
-| Controls | Layered feature flags from the clinic's own platform admin | Flags also come from the signed Kiorex snapshot (30 s poll plus `flag.changed` push) |
+| Controls | Layered feature flags from the clinic's own platform admin | Flags also come from the signed Kiorly snapshot (30 s poll plus `flag.changed` push) |
 | Safety controls | Identical | Identical |
 
-Integration is configured per environment (`KIORLY_OUTBOX_WEBHOOK_URL`, marketplace client) and per clinic (listings, Kiorex tab); turning it off never removes data.
+Integration is configured per environment (`KIORLY_OUTBOX_WEBHOOK_URL`, marketplace client) and per clinic (listings, Kiorly tab); turning it off never removes data.
 
 ## Modules and status
 
@@ -95,7 +95,7 @@ Status icons: :white_check_mark: shipped, :test_tube: shipped on mock providers,
 | Egypt drug database | Brand to ingredient catalogue, search, Rx autocomplete | :white_check_mark: | [EGYPT_DRUG_DATABASE](EGYPT_DRUG_DATABASE.md) |
 | Billing, invoices, revenue, expenses | Visit fee ledger, invoices, deposits, cash drawer, installments, payers | :white_check_mark: :test_tube: | [CLINIC_BILLING](CLINIC_BILLING.md), [QA_MONEY_PATH](QA_MONEY_PATH.md) |
 | HR and payroll | Employees, attendance, leave, payroll estimate | :white_check_mark: | [Docs/README](README.md) |
-| Reports | Operations, finance, AR aging, branch P&L, exports, Kiorex impact | :white_check_mark: | [REPORTS_OPERATIONS](REPORTS_OPERATIONS.md), [REPORTS_EXPORTS](REPORTS_EXPORTS.md) |
+| Reports | Operations, finance, AR aging, branch P&L, exports, Kiorly impact | :white_check_mark: | [REPORTS_OPERATIONS](REPORTS_OPERATIONS.md), [REPORTS_EXPORTS](REPORTS_EXPORTS.md) |
 | Messaging | WhatsApp, email, SMS reminders with consent and templates | :test_tube: | [MESSAGING_CONSENT](MESSAGING_CONSENT.md), [MOCK_PROVIDERS](MOCK_PROVIDERS.md) |
 | AI assistant and scribe | Role-scoped assistant, scribe drafts, honest labels, plan gates | :white_check_mark: :test_tube: | [ASSISTANT](ASSISTANT.md), [AI_SCRIBE](AI_SCRIBE.md) |
 | Plans, billing platform, credits | Plans, entitlements, trials, dunning, credit wallet, usage metering | :white_check_mark: | [PLANS_AND_PRICING](PLANS_AND_PRICING.md), [CREDIT_WALLET](CREDIT_WALLET.md) |
@@ -104,7 +104,7 @@ Status icons: :white_check_mark: shipped, :test_tube: shipped on mock providers,
 | Professions and scope | Capability matrix per market pack, `@RequiresScope` | :white_check_mark: CMO sign-off :hourglass_flowing_sand: | [PROFESSIONS_AND_SCOPE](PROFESSIONS_AND_SCOPE.md) |
 | Home visits | Coverage, travel buffers, safety timer, SOS, address privacy | :lock: new bookings behind GHV1 and GHV2 | [HOME_VISITS](HOME_VISITS.md), [FIELD_VISIT](FIELD_VISIT.md) |
 | Kiorly Nurse edition | Care plans, visit records, MAR, shifts, agency dispatch, lab samples | :white_check_mark: structured MAR and care plans :lock: (GKN1) | [NURSE_EDITION](NURSE_EDITION.md) |
-| Kiorex connector | Listings, slots, holds, deposits, reviews, commission, record share, waitlist | :white_check_mark: :test_tube: | [KIOREX_CONNECTOR](KIOREX_CONNECTOR.md) |
+| Kiorly connector | Listings, slots, holds, deposits, reviews, commission, record share, waitlist | :white_check_mark: :test_tube: | [KIOREX_CONNECTOR](KIOREX_CONNECTOR.md) |
 | Self-serve signup and onboarding | Phone OTP signup, trial engine, onboarding wizard, field reps | :white_check_mark: | [PUBLIC_SIGNUP](PUBLIC_SIGNUP.md), [ONBOARDING](ONBOARDING.md), [TRIAL_ENGINE](TRIAL_ENGINE.md) |
 | Compliance and security | Consent, legal pack, audit, residency, backup drills, MFA policy | :white_check_mark: PDPC and counsel gates :hourglass_flowing_sand: | [COMPLIANCE_CONTROLS](COMPLIANCE_CONTROLS.md), [SC02_PDPC_EGYPT](SC02_PDPC_EGYPT.md) |
 | Customer support | Tickets, log tracking with resolution hints | :white_check_mark: | [SUPPORT_OPS](SUPPORT_OPS.md) |
@@ -112,7 +112,7 @@ Status icons: :white_check_mark: shipped, :test_tube: shipped on mock providers,
 <details>
 <summary><b>What "launch-locked" means</b></summary>
 
-Every capability ships ON and can be switched OFF at platform, market or organisation scope (ADR-023); OFF answers `403 FEATURE_DISABLED {key, scope}` and never hides data. A **launch-locked** flag (for example `clinic.home_visits`, `nurse.care_plans`, `nurse.mar`, `nurse.individual_kiorex_listing`) is effective only when a human has recorded the gate evidence in the Kiorex control plane (counsel memo, CMO-signed protocol). **Safety controls are never flags** (ADR-025): home-visit safety, scope of practice, MAR checks, lab-sample checks, critical vitals escalation, audit and tenant isolation. A test (`ff-safety-never-flags.node.test.ts`) fails CI if a safety path reads a flag.
+Every capability ships ON and can be switched OFF at platform, market or organisation scope (ADR-023); OFF answers `403 FEATURE_DISABLED {key, scope}` and never hides data. A **launch-locked** flag (for example `clinic.home_visits`, `nurse.care_plans`, `nurse.mar`, `nurse.individual_kiorex_listing`) is effective only when a human has recorded the gate evidence in the Kiorly control plane (counsel memo, CMO-signed protocol). **Safety controls are never flags** (ADR-025): home-visit safety, scope of practice, MAR checks, lab-sample checks, critical vitals escalation, audit and tenant isolation. A test (`ff-safety-never-flags.node.test.ts`) fails CI if a safety path reads a flag.
 </details>
 
 ## Architecture
@@ -132,8 +132,8 @@ flowchart LR
   SC[scope-of-practice<br/>RequiresScope]
   OB[Outbox + HMAC dispatcher]
   PR[providers<br/>mock or real adapters]
-  KX[Kiorex :4000]
-  PP[Kiorex Passport :4400]
+  KX[Kiorly :4000]
+  PP[Kiorly Passport :4400]
   PH[Kiorly Pharmacy :3100]
   LB[Kiorly Lab :3200]
   FD --> API
@@ -156,12 +156,12 @@ flowchart LR
 
 The API is a **modular monolith**: bounded contexts are Nest modules under `apps/api/src/*` that import each other only through public entry points ([Docs/MODULAR_MONOLITH.md](MODULAR_MONOLITH.md)). CI runs every `src/**/*.node.test.ts` and `*.integration.test.ts` by glob.
 
-### Key flow: a Kiorex booking
+### Key flow: a Kiorly booking
 
 ```mermaid
 sequenceDiagram
-  participant Pt as Patient (Kiorex)
-  participant X as Kiorex API
+  participant Pt as Patient (Kiorly)
+  participant X as Kiorly API
   participant K as Kiorly Clinic
   participant Staff as Clinic staff
   Pt->>X: choose slot
@@ -214,7 +214,7 @@ erDiagram
 
 ## Kiorly Nurse edition
 
-One codebase, one database, one API and one Kiorex connector: `Organization.edition = CLINIC | NURSE` (ADR-031). There is **no separate `kiorly-nurse` repo**. Only the Kiorex super admin changes an edition; a clinic that employs nurses stays CLINIC. Solo practices and agencies are distinguished by `nurseTenantKind` (ADR-032). Branding switches to Nurse Rose and nurse terminology (Clinic becomes Practice or Agency, Encounter becomes Visit record); `nurse.kiorly.com` selects the edition only before sign-in.
+One codebase, one database, one API and one Kiorly connector: `Organization.edition = CLINIC | NURSE` (ADR-031). There is **no separate `kiorly-nurse` repo**. Only the Kiorly super admin changes an edition; a clinic that employs nurses stays CLINIC. Solo practices and agencies are distinguished by `nurseTenantKind` (ADR-032). Branding switches to Nurse Rose and nurse terminology (Clinic becomes Practice or Agency, Encounter becomes Visit record); `nurse.kiorly.com` selects the edition only before sign-in.
 
 | Capability | What it does | Gate |
 |---|---|---|
@@ -226,7 +226,7 @@ One codebase, one database, one API and one Kiorex connector: `Organization.edit
 | Private-duty shifts | 8, 12 or 24 h shifts, geostamped check-in and out, handover note | `nurse.private_duty_shifts` |
 | Agency dispatch | Roster, zones, skills, pay rates, dispatch guard (only VERIFIED nurses in zone; aides never dispatchable) | entitlement `nurse_agency` |
 | Lab samples (KNLAB01) | Transcribe a doctor's lab order, record collection with tube labels and two identifier matches, hand off to Kiorly Lab | `nurse_lab_samples`, flag `clinic.lab_order_handoff` |
-| Kiorex listing | Agencies list; solo nurses only with `nurse.individual_kiorex_listing` (GKN2) **and** identity evidence | :lock: GKN2 |
+| Kiorly listing | Agencies list; solo nurses only with `nurse.individual_kiorex_listing` (GKN2) **and** identity evidence | :lock: GKN2 |
 
 Nurse plans are **PROPOSED** (NEEDS_HUMAN, NH-036): `NURSE_LITE`, `NURSE_PRO`, `NURSE_AGENCY`, no `PlanPrice` rows and no published price. Home-visit safety is in every plan including Lite. Demo tenants: `npm run db:seed:nurse -w api` and the Rev 2.3 demo set. Full detail: [Docs/NURSE_EDITION.md](NURSE_EDITION.md).
 
@@ -245,7 +245,7 @@ Built on the shared `@kiorly/field-visit` package ([Docs/FIELD_VISIT.md](FIELD_V
 | Execution | Route list in time order, legs and navigation link (Pro and up), depart, arrive (= check-in), finish (= complete) |
 | Safety | Prompt at planned end + 30 min, alert to the organisation safety contact 10 min later, escalation if unacknowledged; **SOS** shows 123 and 122; unsafe abort is never a no-show and holds the deposit for review |
 | Money | Home surcharge is a separate line and never enters commission or revenue share; cash at home reconciles through the cashier shift |
-| First visit rule | A new patient needs a Kiorex-verified phone or a deposit |
+| First visit rule | A new patient needs a Kiorly-verified phone or a deposit |
 
 ## Telehealth
 
@@ -253,7 +253,7 @@ Video visits (ADR-039, `Docs/adr/ADR-039-telehealth-p2p-webrtc.md`). **Our own p
 
 **How it works.** The API (`apps/api/src/telehealth`) owns a `TelehealthSession` per appointment (`serviceLocation = VIDEO`, shown as visit type Telehealth). Browsers exchange SDP/ICE through HTTP polling (about 1.2 s) behind a `SignalingTransport` interface. ICE servers are Cloudflare STUN plus short-lived Cloudflare Realtime TURN credentials minted on join (`TurnCredentialsProvider` / `CloudflareTurnProvider`); with no TURN secret (local dev, CI) the join returns STUN-only. TURN is only used by calls that cannot connect directly, so cost is per relayed GB (cost model in the ADR). The join window is computed at join (10 min before start to 60 min after the scheduled end) and is never in the link, so rescheduling does not change the link. Attendance (both present 3 min) is the check-in: it runs the same `CommissionChargeService.onCheckIn` billing once and creates the pre-filled Telehealth encounter once.
 
-**Flow A, patient books on Kiorex.** VIDEO slots exist only when flag `telehealth.video` and entitlement `telehealth_video` are on and the doctor switched on "Offers telehealth" (optional telehealth-only hours; own duration and price per service). Hold (5 min) then confirm with `Idempotency-Key` creates the Appointment and the linked session in one transaction; the booking response and the `APPOINTMENT_CONFIRMED` / `RESCHEDULED` / cancel events carry an additive `telehealth` block (sessionId, join URL, window), plus `telehealth.session.created | started | ended | missed` events. Contract proposal: `Docs/contracts/telehealth-contract-change.md`.
+**Flow A, patient books on Kiorly.** VIDEO slots exist only when flag `telehealth.video` and entitlement `telehealth_video` are on and the doctor switched on "Offers telehealth" (optional telehealth-only hours; own duration and price per service). Hold (5 min) then confirm with `Idempotency-Key` creates the Appointment and the linked session in one transaction; the booking response and the `APPOINTMENT_CONFIRMED` / `RESCHEDULED` / cancel events carry an additive `telehealth` block (sessionId, join URL, window), plus `telehealth.session.created | started | ended | missed` events. Contract proposal: `Docs/contracts/telehealth-contract-change.md`.
 
 **Flow B, clinic creates it inside Kiorly.** In the appointment wizard pick the doctor, then Visit type = Telehealth (patient phone required, email optional). The details page shows status (Scheduled / Waiting / Live / Ended / Cancelled / Missed), the link with Copy, Share, WhatsApp and SMS, "Start video visit" (active 10 minutes before), and "Regenerate link" (old link dies, patient is re-sent the new one). Time edits keep the link and tell the patient "moved to ..."; a doctor change reassigns access; converting to in-person turns the link into "changed to in-person"; cancelling turns it into "cancelled". Notifications: on creation, 24 h and 15 min reminders (SMS, WhatsApp only when the org enabled it and the market has an approved template, email when present; optional `.ics`).
 
@@ -263,7 +263,7 @@ Video visits (ADR-039, `Docs/adr/ADR-039-telehealth-p2p-webrtc.md`). **Our own p
 
 **Local testing.** `docker compose` / `npm run dev` work as-is with STUN-only. `npm run db:seed:demo -w api` adds the telehealth doctor (`nadia.na@demo.kiorex.test`) and service; `npm run db:seed:telehealth -w api` creates a fresh demo video visit starting in 3 minutes and prints BOTH join URLs (doctor `/telehealth/<id>`, patient `/v/<token>`). Tests: `npm run test:unit -w api`, `node --import tsx --test src/telehealth/*.integration.test.ts`, Playwright two-context test `apps/web/e2e/telehealth-p2p.spec.ts` (Chromium with `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`; CI runs it with `TELEHEALTH_ATTENDANCE_SECONDS=10`).
 
-**WebView requirements (Kiorex app showing `/v/<token>`).** The page needs no cookies, storage or popups and uses `playsInline`. iOS (WKWebView): `allowsInlineMediaPlayback = true`, `mediaTypesRequiringUserActionForPlayback = []`, `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` in Info.plist (iOS 14.3+ WKWebView can use `getUserMedia`; otherwise open in Safari). Android: `WebChromeClient.onPermissionRequest` granting `RESOURCE_VIDEO_CAPTURE` / `RESOURCE_AUDIO_CAPTURE` after the runtime `CAMERA` and `RECORD_AUDIO` permissions, `setMediaPlaybackRequiresUserGesture(false)`, and `<uses-permission>` for `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`. If a host app cannot grant them the page shows platform-specific help and offers audio only.
+**WebView requirements (Kiorly app showing `/v/<token>`).** The page needs no cookies, storage or popups and uses `playsInline`. iOS (WKWebView): `allowsInlineMediaPlayback = true`, `mediaTypesRequiringUserActionForPlayback = []`, `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` in Info.plist (iOS 14.3+ WKWebView can use `getUserMedia`; otherwise open in Safari). Android: `WebChromeClient.onPermissionRequest` granting `RESOURCE_VIDEO_CAPTURE` / `RESOURCE_AUDIO_CAPTURE` after the runtime `CAMERA` and `RECORD_AUDIO` permissions, `setMediaPlaybackRequiresUserGesture(false)`, and `<uses-permission>` for `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`. If a host app cannot grant them the page shows platform-specific help and offers audio only.
 
 **Feature switches.** Flag `telehealth.video` (ON by default; `Docs/FEATURE_FLAGS.md`) and entitlement `telehealth_video` (all plans for now; `Docs/PLANS_AND_ENTITLEMENTS.md`). OFF blocks new telehealth capability; scheduled visits stay visible and joinable.
 
@@ -287,22 +287,22 @@ Scope of practice and professional verification are **safety controls, never fla
 
 Verification per profession (syndicate card, ministry licence, extra documents for solo nurses) feeds the ops queue and the public badge; changes to name, profession or specialty force re-verification, and licence expiry triggers reminders ([Docs/CLINICIAN_VERIFICATION.md](CLINICIAN_VERIFICATION.md)).
 
-## Kiorex integration
+## Kiorly integration
 
-Kiorly Clinic is the **only system of record for appointments**. Kiorex books against it with holds and idempotency keys. Detail pages: [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) (hub), [KIOREX_MARKETPLACE](KIOREX_MARKETPLACE.md), [BOOKING_ATTRIBUTION](BOOKING_ATTRIBUTION.md), [KIOREX_FEES](KIOREX_FEES.md), [KIOREX_COMMISSION_CHARGES](KIOREX_COMMISSION_CHARGES.md), [REPORTS_KIOREX_IMPACT](REPORTS_KIOREX_IMPACT.md), [KX11_RECORD_SHARE](KX11_RECORD_SHARE.md), [QA_KIOREX_CONTRACT](QA_KIOREX_CONTRACT.md).
+Kiorly Clinic is the **only system of record for appointments**. Kiorly books against it with holds and idempotency keys. Detail pages: [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) (hub), [KIOREX_MARKETPLACE](KIOREX_MARKETPLACE.md), [BOOKING_ATTRIBUTION](BOOKING_ATTRIBUTION.md), [KIOREX_FEES](KIOREX_FEES.md), [KIOREX_COMMISSION_CHARGES](KIOREX_COMMISSION_CHARGES.md), [REPORTS_KIOREX_IMPACT](REPORTS_KIOREX_IMPACT.md), [KX11_RECORD_SHARE](KX11_RECORD_SHARE.md), [QA_KIOREX_CONTRACT](QA_KIOREX_CONTRACT.md).
 
 | Capability | Status |
 |---|---|
 | Marketplace listings, slots, holds, booking intake, reschedule and cancel policies | :white_check_mark: |
 | Outbox status events, signed webhooks, replay | :white_check_mark: |
-| Deposits and prepayments (Kiorex Pay), payouts, commission statements | :white_check_mark: :test_tube: |
+| Deposits and prepayments (Kiorly Pay), payouts, commission statements | :white_check_mark: :test_tube: |
 | Verified reviews, waitlist offers, liquidity counts | :white_check_mark: |
 | Consent-based record sharing, e-prescription and lab-order hand-offs | :white_check_mark: |
-| Sign in with Kiorex Passport, back-channel logout | :white_check_mark: |
+| Sign in with Kiorly Passport, back-channel logout | :white_check_mark: |
 | Flag control plane (snapshot client, `flag.changed`, `FEATURE_DISABLED`) | :white_check_mark: |
-| Contract tests against `@kiorly/contracts` | :white_check_mark: (Kiorex CI wiring NH-019) |
+| Contract tests against `@kiorly/contracts` | :white_check_mark: (Kiorly CI wiring NH-019) |
 
-Local dev seed (`db:seed`) creates a marketplace client, a Kiorex dev tenant with two clinics and three live doctors; the dev secrets are in [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) and `apps/api/.env.example` (dev only).
+Local dev seed (`db:seed`) creates a marketplace client, a Kiorly dev tenant with two clinics and three live doctors; the dev secrets are in [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) and `apps/api/.env.example` (dev only).
 
 ## Plans and entitlements
 
@@ -481,7 +481,7 @@ Minimal local set; the full commented list is in [`apps/api/.env.example`](../ap
 | **Edition** | `CLINIC` or `NURSE`; one codebase, different terminology, plans and flags |
 | **Profession** | Physician, Dentist, Physiotherapist, Nurse or Assistant; decides scope of practice |
 | **Scope of practice** | Server-enforced capability matrix; `403 SCOPE_NOT_ALLOWED` |
-| **Hold** | Temporary slot reservation made by Kiorex before confirmation |
+| **Hold** | Temporary slot reservation made by Kiorly before confirmation |
 | **Outbox** | Table written in the same transaction as a change and delivered reliably |
 | **Launch-locked flag** | A flag that works only with human-recorded gate evidence |
 | **MAR** | Medication administration record |
@@ -496,7 +496,7 @@ Minimal local set; the full commented list is in [`apps/api/.env.example`](../ap
 | [Docs/TEST_DATA.md](TEST_DATA.md) · [Docs/Test_Data_Users.md](Test_Data_Users.md) | Synthetic QA data, logins, reset |
 | [Docs/MOBILE.md](MOBILE.md) | Backend contract for the Kiorly mobile app (design in progress) |
 | [Docs/NURSE_EDITION.md](NURSE_EDITION.md) · [Docs/HOME_VISITS.md](HOME_VISITS.md) · [Docs/PROFESSIONS_AND_SCOPE.md](PROFESSIONS_AND_SCOPE.md) | Rev 2.3 features |
-| [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) | Everything about the Kiorex link |
+| [Docs/KIOREX_CONNECTOR.md](KIOREX_CONNECTOR.md) | Everything about the Kiorly link |
 | [Docs/UPGRADE_NOTES.md](UPGRADE_NOTES.md) | Toolchain and dependency upgrade log, overrides, pins |
 | [Docs/FEATURE_FLAGS.md](FEATURE_FLAGS.md) | Layered flags, safety list |
 | [Docs/PLANS_AND_ENTITLEMENTS.md](PLANS_AND_ENTITLEMENTS.md) | Entitlement matrix |
@@ -896,8 +896,8 @@ Use **Amazon Lightsail** (fixed monthly) **or** one **EC2** instance (e.g. **t4g
 
 Private / unlicensed unless you add a `LICENSE` file. Confirm ownership and terms with the repository owner before redistribution.
 
-## Brand ("Kiorly by Kiorex")
-Palette, typography and components come from the shared Kiorex brand kit (`_brand/` in the workspace), vendored into `apps/web/src/brand` and `apps/docs/src/brand` (tokens, Tailwind preset, `KiorexLogo`, shared UI primitives in `ui-kit.tsx`). Jost (Latin) and IBM Plex Sans Arabic are bundled via `@fontsource`. The Nurse edition keeps Nurse Rose `#E11D48` as its single accent (`html[data-edition="nurse"]`, see `brand-bridge.css`). Never redraw the logo: use the SVG/components. UI screenshots: `_docs/ui-review/kiorly-clinic` and `/kiorly-nurse` (`TAG=after node apps/web/scripts/ui-shots.mjs`; filters `ONLY`, `MODES`, `ROUTE`).
+## Brand ("Kiorly by Kiorly")
+Palette, typography and components come from the shared Kiorly brand kit (`_brand/` in the workspace), vendored into `apps/web/src/brand` and `apps/docs/src/brand` (tokens, Tailwind preset, `KiorexLogo`, shared UI primitives in `ui-kit.tsx`). Jost (Latin) and IBM Plex Sans Arabic are bundled via `@fontsource`. The Nurse edition keeps Nurse Rose `#E11D48` as its single accent (`html[data-edition="nurse"]`, see `brand-bridge.css`). Never redraw the logo: use the SVG/components. UI screenshots: `_docs/ui-review/kiorly-clinic` and `/kiorly-nurse` (`TAG=after node apps/web/scripts/ui-shots.mjs`; filters `ONLY`, `MODES`, `ROUTE`).
 
 ### Clinical OS UX conventions (apps/web)
 - **Density**: `html[data-density="compact"]` (toggle in the top bar or `Shift+D`) tightens card padding (`--kx-card-pad`) and table rows (`--kx-row-py`); persisted per device (`stores/density-store.ts`).

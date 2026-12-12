@@ -3,7 +3,7 @@
  *  - apps/api/package.json pins vendor/kiorly-contracts-<v>.tgz, the installed package is <v>, openapi/events/CONTRACTS_VERSION is <v>;
  *  - `node scripts/sync-contract-events.mjs --check` passes (no copy drifted);
  *  - when the contracts repo is checked out next to this one, the pin lags its version by at most one minor;
- *  - every event type the Clinic puts on its outbox for Kiorex is registered in the pinned index (no unregistered wire name);
+ *  - every event type the Clinic puts on its outbox for Kiorly is registered in the pinned index (no unregistered wire name);
  *  - the telehealth payload builders produce exactly what the 1.29.0 schemas accept.
  */
 import assert from "node:assert/strict";

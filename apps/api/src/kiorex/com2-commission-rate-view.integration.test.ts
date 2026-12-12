@@ -9,7 +9,7 @@ const prisma = createPrismaClient();
 const svcPrisma = prisma as unknown as PrismaService;
 const sfx = `com2-${Date.now()}`;
 
-/** COM-2 provider side: Kiorex pushes the organisation's rate view; admin / finance read it (read only); isolation and idempotency. Every rate is a TEST placeholder. */
+/** COM-2 provider side: Kiorly pushes the organisation's rate view; admin / finance read it (read only); isolation and idempotency. Every rate is a TEST placeholder. */
 describe("COM-2 commission rate view (Clinic)", () => {
   let marketId = ""; let svc: CommissionCollectionsService;
   const tenants: string[] = [];

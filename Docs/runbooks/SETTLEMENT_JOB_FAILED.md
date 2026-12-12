@@ -10,7 +10,7 @@
 
 1. Confirm `SettlementScheduler` tick errors in CloudWatch (search `Settlement scheduler`).
 2. Platform super-admin: dry-run settlement for affected `periodKey` via settlement API.
-3. Verify Kiorex commission rows and subscription period boundaries (CR-06).
+3. Verify Kiorly commission rows and subscription period boundaries (CR-06).
 4. Re-run platform **run settlement** for one tenant after fixing data; then batch.
 
 ## Escalation

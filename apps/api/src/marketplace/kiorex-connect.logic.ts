@@ -1,5 +1,5 @@
 /**
- * "Connect to Kiorex" (ADR-040): pure step model for a clinic / nurse organisation that started STANDALONE.
+ * "Connect to Kiorly" (ADR-040): pure step model for a clinic / nurse organisation that started STANDALONE.
  * The API computes this from real state; the wizard only renders it. No I/O here so it is unit tested without a database.
  */
 export type ConnectStatus = "STANDALONE" | "CONSENTED" | "REQUESTED" | "CHANGES_REQUESTED" | "REJECTED" | "APPROVED" | "PAUSED";
@@ -76,7 +76,7 @@ export const connectProgressPct = (steps: ConnectStep[]) => {
 };
 
 /**
- * Listing gate used by the eligibility function. `required` = the organisation started standalone and Kiorex has not approved it yet.
+ * Listing gate used by the eligibility function. `required` = the organisation started standalone and Kiorly has not approved it yet.
  * Existing organisations without a `kiorexConnect` document are legacy-connected and never gated.
  */
 export function connectionGateFromSettings(providerSettings: unknown): { required: boolean; requested: boolean; paused: boolean } | undefined {

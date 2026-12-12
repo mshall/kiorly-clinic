@@ -91,7 +91,7 @@ export class NurseClinicalController {
     return this.plans.shareDischarge(requireTenantId(u), id);
   }
 
-  // ---- care-plan inbox (Kiorex P3 requests; reading is never gated, accepting creates a plan and is gated by nurse.care_plans) ----
+  // ---- care-plan inbox (Kiorly P3 requests; reading is never gated, accepting creates a plan and is gated by nurse.care_plans) ----
   @Get("care-plan-requests")
   listPlanRequests(@CurrentUser() u: JwtUser, @Query("status") status?: string) {
     return this.planRequests.list(requireTenantId(u), status);

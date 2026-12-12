@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { login } from "./helpers";
 
 /**
- * The Kiorex tab is a state-aware front door (ADR-040). The five states are driven by mocking the two state endpoints on top of a real owner session
+ * The Kiorly tab is a state-aware front door (ADR-040). The five states are driven by mocking the two state endpoints on top of a real owner session
  * (the backend flows are covered by e2e/test/24-kiorex-front-door.e2e.ts in the workspace repo). LIVE is also checked against the real seeded organisation.
  */
 const SHOTS = process.env.KIORLY_TAB_SHOTS_DIR;

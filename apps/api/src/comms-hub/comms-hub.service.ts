@@ -51,7 +51,7 @@ const fetchHttp: commsClient.CommsHttp = async (r) => {
  *  - SHADOW (flag on, Tenant.commsHubMode null or SHADOW): the legacy sender still sends; the hub gets a dryRun request (sends nothing) and the
  *    comparison is kept on the row (metadata.commsShadow). Never a second real send.
  *  - PRIMARY (flag on, commsHubMode PRIMARY): the row is handed to the durable CommsOutbox in one transaction and the legacy sender is not called.
- *    The dispatcher retries with the same idempotency key while Kiorex is down; status callbacks update the row.
+ *    The dispatcher retries with the same idempotency key while Kiorly is down; status callbacks update the row.
  * Safety alerts (home-visit SOS, critical vitals) stay on their local in-app paths; they are not OutboundMessage rows.
  */
 @Injectable()

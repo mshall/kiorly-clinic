@@ -1,8 +1,8 @@
 /**
- * ALL marketing wording of the Kiorex front door lives in this ONE namespace (`kiorexMarketing`), so the founder and counsel can edit it in one place.
+ * ALL marketing wording of the Kiorly front door lives in this ONE namespace (`kiorexMarketing`), so the founder and counsel can edit it in one place.
  * NEEDS_HUMAN: founder and counsel must approve every sentence here (benefits, reassurance, fee line, consent text) before launch.
  * Rules the wording follows: only what the product really does today; no prices, no patient numbers, no promises of volume. The fee sentence is built from the published
- * market fee schedule at run time (never typed here); with no schedule the page says the fees are confirmed by the Kiorex team.
+ * market fee schedule at run time (never typed here); with no schedule the page says the fees are confirmed by the Kiorly team.
  * Product wording that differs per edition uses the `_CLINIC` / `_NURSE` suffix. Functional labels (dashboard, states) live in `kiorexDoor` in kiorex-door-strings.ts.
  */
 export const marketingEn = {

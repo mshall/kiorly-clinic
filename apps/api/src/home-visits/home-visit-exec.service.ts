@@ -81,7 +81,7 @@ export class HomeVisitExecService {
     const again = await this.replayed(tenantId, user, v, HomeVisitState.ON_MY_WAY);
     if (again) return again;
     const next = this.plan(v, { type: "DEPART", geostamp: this.geoOf(body, v.districtId) }, now);
-    // E28-G1: parallel taps all passed the replay check and each wrote a geostamp and a Kiorex event. The visit row is now locked and the event is recorded only
+    // E28-G1: parallel taps all passed the replay check and each wrote a geostamp and a Kiorly event. The visit row is now locked and the event is recorded only
     // if its geostamp does not exist yet; the losers fall through to the replay answer.
     const departed = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT 1 FROM "HomeVisit" WHERE id = ${v.id} FOR UPDATE`;
@@ -164,7 +164,7 @@ export class HomeVisitExecService {
     await this.prisma.$transaction(async (tx) => {
       await tx.homeVisit.update({ where: { id: v.id }, data: { state: HomeVisitState.ABORTED_UNSAFE, endedAt: now, abortReason: body.reason.trim() } });
       await tx.homeVisitGeostamp.create({ data: this.stampData(tenantId, v.id, "ABORTED_UNSAFE", next.history.at(-1), v.districtId, now) });
-      // Close the appointment WITHOUT the cancel/no-show outbox events: Kiorex must not refund or forfeit the deposit automatically.
+      // Close the appointment WITHOUT the cancel/no-show outbox events: Kiorly must not refund or forfeit the deposit automatically.
       await tx.appointment.update({
         where: { id: v.appointmentId },
         data: { status: AppointmentStatus.CANCELLED, cancelledAt: now, cancelledBy: "SYSTEM_UNSAFE_ABORT", cancellationReason: "UNSAFE_ABORT", depositRefundable: null },

@@ -59,7 +59,7 @@ Tests: `billing/cr10-no-show-guarantee.*.test.ts`.
 
 ## Follow-ups
 
-- Auto-grant hooks (Kiorex late reversal, promo campaigns beyond referral)
+- Auto-grant hooks (Kiorly late reversal, promo campaigns beyond referral)
 - Apply credits at Kiorly invoice issuance — wired on `KiorlyInvoicesService.issue` (`consume` with `invoiceId`)
 - Platform UI for manual grants (API only today)
 - `REVERSE` entry type for dispute workflows

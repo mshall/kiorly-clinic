@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { AppointmentStatus, BookingSource, Prisma } from "@prisma/client";
 
-/** Bookings the patient made through Kiorex (marketplace, WhatsApp, clinic link) — patient sees clinic cancellations. */
+/** Bookings the patient made through Kiorly (marketplace, WhatsApp, clinic link) — patient sees clinic cancellations. */
 const MARKETPLACE_PATIENT_SOURCES = new Set<BookingSource>([
   BookingSource.KIOREX_MARKETPLACE,
   BookingSource.KIOREX_WHATSAPP,
@@ -23,7 +23,7 @@ export function isMarketplacePatientBooking(source: BookingSource): boolean {
 }
 
 /**
- * KX-06: a clinic cancelling a Kiorex booking must give a reason (shown to the patient); the deposit is always refundable.
+ * KX-06: a clinic cancelling a Kiorly booking must give a reason (shown to the patient); the deposit is always refundable.
  * Returns the patch fields to merge into the appointment update, or null when the change is not a cancellation.
  */
 export function clinicCancellationPatch(
@@ -49,7 +49,7 @@ export function clinicCancellationPatch(
   };
 }
 
-/** Outbox payload extras so Kiorex can show the reason and refund the deposit. */
+/** Outbox payload extras so Kiorly can show the reason and refund the deposit. */
 export function clinicCancellationEventMetadata(row: {
   externalReference: string | null;
   cancellationReason: string | null;

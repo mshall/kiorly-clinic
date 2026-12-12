@@ -24,7 +24,7 @@ import { createPrismaClient } from "../prisma/create-prisma-client";
 const prisma = createPrismaClient();
 const suffix = `${Date.now()}`.slice(-9);
 
-/** KX-09 §03 v2.3 / contracts 1.5.0: the Kiorly side of home visits as Kiorex sees it (slots, holds, bookings, provider sync, events). */
+/** KX-09 §03 v2.3 / contracts 1.5.0: the Kiorly side of home visits as Kiorly sees it (slots, holds, bookings, provider sync, events). */
 describe("KX-09 v2.3 connector: HOME visits", () => {
   let w: World;
   let client: PlatformIntegrationPrincipal;
@@ -104,7 +104,7 @@ describe("KX-09 v2.3 connector: HOME visits", () => {
     assert.equal(row.visitDistrict, "nasr-city");
   });
 
-  it("booking from the hold: HomeVisit + encrypted address are created, surcharge stays separate, Kiorex-verified phone satisfies HVSAF03; zone changed after the hold => 422 and the hold is released", async () => {
+  it("booking from the hold: HomeVisit + encrypted address are created, surcharge stays separate, Kiorly-verified phone satisfies HVSAF03; zone changed after the hold => 422 and the hold is released", async () => {
     const { from } = range();
     const start = new Date(new Date(from).getTime() + 11 * 3600_000);
     const base = { clinicId: w.clinicId, clinicianId: w.clinician.row.id, typeId: w.homeType.id, startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 30 * 60_000).toISOString() };

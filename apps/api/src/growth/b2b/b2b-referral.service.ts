@@ -11,9 +11,9 @@ type Row = Awaited<ReturnType<PrismaService["providerB2BReferral"]["findFirstOrT
 export const toDto = (r: Row) => ({ id: r.id, clinicId: r.clinicId, companyName: r.companyName, sizeBucket: r.sizeBucket, contactRef: r.contactRef, status: r.status, createdAt: r.createdAt.toISOString() });
 
 /**
- * "Refer a company" (GRW-P4-C): a provider tells Kiorex about a company that could offer its staff a Kiorex benefit. Company data only: the name, a size bucket and the provider's OWN opaque reference to
- * the contact. It travels once through the outbox as `CorporateLeadReferred` and Kiorex ops see it as a lead. It creates NO reward, credit, fee share or wallet entry for the provider (any fee share is counsel
- * and CEO gated, NEEDS_HUMAN), changes no patient attribution and shares no patient data. A status page shows what was sent; Kiorex's own pipeline stages are internal and are not mirrored back in this phase.
+ * "Refer a company" (GRW-P4-C): a provider tells Kiorly about a company that could offer its staff a Kiorly benefit. Company data only: the name, a size bucket and the provider's OWN opaque reference to
+ * the contact. It travels once through the outbox as `CorporateLeadReferred` and Kiorly ops see it as a lead. It creates NO reward, credit, fee share or wallet entry for the provider (any fee share is counsel
+ * and CEO gated, NEEDS_HUMAN), changes no patient attribution and shares no patient data. A status page shows what was sent; Kiorly's own pipeline stages are internal and are not mirrored back in this phase.
  * Roles: the Growth matrix (organisation admin and marketing send; every Growth viewer reads).
  */
 @Injectable()

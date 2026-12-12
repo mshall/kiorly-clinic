@@ -12,7 +12,7 @@ First-class `ClinicalOrder` / `ClinicalOrderItem` rows (LAB | IMAGING) with stat
 
 | POST | `/clinical/orders/:id/results-pdf` | Attach the results as a PDF (multipart `file`, %PDF- checked, max 15 MB); stored privately under the tenant, key in `resultsPdfRelativePath` |
 | GET | `/clinical/orders/:id/results-pdf` | Stream the PDF back (tenant-scoped) |
-| POST | `/clinical/orders/:id/handoff` | KCV204 (`clinic.lab_order_handoff`): hand a LAB order to Kiorly Lab via Kiorex; emits `LabOrderPlaced` with the patient's LAB_RESULTS consent token; idempotent per order |
+| POST | `/clinical/orders/:id/handoff` | KCV204 (`clinic.lab_order_handoff`): hand a LAB order to Kiorly Lab via Kiorly; emits `LabOrderPlaced` with the patient's LAB_RESULTS consent token; idempotent per order |
 
 Structured results live on the items (`resultValue/unit/flag`) and `resultsJson`; the PDF is the signed report copy.
 

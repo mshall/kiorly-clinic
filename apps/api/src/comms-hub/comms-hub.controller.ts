@@ -5,7 +5,7 @@ import { commsClient } from "@kiorly/engines";
 import { CommsHubService } from "./comms-hub.service";
 
 /**
- * ADR-101 status callbacks from the Kiorex hub (CommunicationDelivered / Read / Failed / OptOutRecorded), signed with the webhook scheme and
+ * ADR-101 status callbacks from the Kiorly hub (CommunicationDelivered / Read / Failed / OptOutRecorded), signed with the webhook scheme and
  * verified against the current and previous callback secret (rotation). Fails closed: no configured secret = 404, bad or stale signature = 401.
  * De-duplicated on the hub's event id. Reply forwarding (communicationReply) and the recipient lookup are not exposed: the Clinic sends contact
  * points inside the signed request and inbound WhatsApp replies stay on the Clinic's own webhook until cut-over.

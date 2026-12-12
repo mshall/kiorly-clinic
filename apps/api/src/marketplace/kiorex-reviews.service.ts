@@ -43,7 +43,7 @@ export class MarketplaceReviewsService {
     private readonly audit: AuditService,
   ) {}
 
-  /** KX-08: Kiorex pushes the doctor's aggregate plus recent reviews; reviews not tied to a completed Kiorex visit are rejected. */
+  /** KX-08: Kiorly pushes the doctor's aggregate plus recent reviews; reviews not tied to a completed Kiorly visit are rejected. */
   async syncAggregate(client: PlatformIntegrationPrincipal, body: ReviewAggregateBody) {
     const avg = Number(body.averageRating);
     const count = Number(body.reviewCount);
@@ -165,7 +165,7 @@ export class MarketplaceReviewsService {
     };
   }
 
-  /** Clinic replies from Kiorly; Kiorex publishes it (and moderates) — sent through the outbox. */
+  /** Clinic replies from Kiorly; Kiorly publishes it (and moderates) — sent through the outbox. */
   async reply(user: JwtUser, reviewId: string, text: string) {
     const review = await this.prisma.kiorexReview.findFirst({
       where: { id: reviewId, tenantId: user.tenantId ?? undefined },

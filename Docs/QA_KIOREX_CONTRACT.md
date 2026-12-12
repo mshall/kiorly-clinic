@@ -1,6 +1,6 @@
-# QA-04 · Kiorex marketplace contract tests
+# QA-04 · Kiorly marketplace contract tests
 
-| Status | Done in Kiorly — Kiorex consumer CI wiring is **NH-019** |
+| Status | Done in Kiorly — Kiorly consumer CI wiring is **NH-019** |
 |--------|----------------------------------------------------------|
 
 ## Source of truth
@@ -19,11 +19,11 @@
 
 ## Consumer-driven (both repos)
 
-Kiorex should copy or fetch `kiorex-consumer-contract.json` + the OpenAPI spec and assert the same required surface in its CI. Until that job exists, track **NH-019**.
+Kiorly should copy or fetch `kiorex-consumer-contract.json` + the OpenAPI spec and assert the same required surface in its CI. Until that job exists, track **NH-019**.
 
 ## Extending the contract
 
 1. Update Nest controller.
 2. Update `marketplace.openapi.json` (and regenerate if you use `openapi:export` for the main API — marketplace stays hand-curated).
 3. Update `kiorex-consumer-contract.json` only for intentional consumer-visible changes.
-4. Notify Kiorex before merging breaking pin changes.
+4. Notify Kiorly before merging breaking pin changes.

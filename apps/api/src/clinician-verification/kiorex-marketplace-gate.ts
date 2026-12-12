@@ -1,6 +1,6 @@
 import { VerificationStatus } from "@prisma/client";
 
-/** KX-01: Kiorex marketplace listing requires at least one verified clinician (PRVER: verified for their profession). */
+/** KX-01: Kiorly marketplace listing requires at least one verified clinician (PRVER: verified for their profession). */
 export const MARKETPLACE_VERIFICATION_REQUIRED = "CLINICIAN_VERIFICATION_REQUIRED";
 
 const LISTABLE_PROFESSIONS = ["PHYSICIAN", "DENTIST", "PHYSIOTHERAPIST", "NURSE"];

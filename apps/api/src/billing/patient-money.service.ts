@@ -53,7 +53,7 @@ export type TakeDepositBody = {
   method: PaymentMethod;
 };
 
-/** Methods staff can pick; KIOREX_PAY only ever arrives from Kiorex itself. */
+/** Methods staff can pick; KIOREX_PAY only ever arrives from Kiorly itself. */
 const PAYMENT_METHODS = new Set<string>(Object.values(PaymentMethod).filter((m) => m !== PaymentMethod.KIOREX_PAY));
 
 function money(n: number): Prisma.Decimal {
@@ -546,7 +546,7 @@ export class PatientMoneyService {
     });
   }
 
-  /** Records a held deposit (liability) and the matching cash-in movement. Reused by Kiorex Pay and payment links. */
+  /** Records a held deposit (liability) and the matching cash-in movement. Reused by Kiorly Pay and payment links. */
   async recordHeldDeposit(
     tx: Tx,
     p: {
@@ -669,7 +669,7 @@ export class PatientMoneyService {
   }
 
   /**
-   * FS-04 — the patient paid the link (desk confirmed a transfer, or Kiorex Pay called back): PENDING → HELD
+   * FS-04 — the patient paid the link (desk confirmed a transfer, or Kiorly Pay called back): PENDING → HELD
    * with its cash-in movement. Replaying the same external reference is a no-op.
    */
   async markDepositPaidTx(

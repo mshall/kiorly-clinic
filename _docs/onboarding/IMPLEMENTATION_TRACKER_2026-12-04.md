@@ -48,7 +48,7 @@
 | Ops policy panel | BUILT |
 | Clinic web policy strip | BUILT |
 | Pharmacy/Lab/Rad/Dental connect policy | BUILT + unit FIXTURE_TESTED |
-| Rad/Dental connect | BUILT (logic FIXTURE_TESTED; live Kiorex intake UNVERIFIED until joint deploy) |
+| Rad/Dental connect | BUILT (logic FIXTURE_TESTED; live Kiorly intake UNVERIFIED until joint deploy) |
 | Mode A/B/C fixture smoke | FIXTURE_TESTED |
 | Document intelligence (platform+Clinic) | BUILT + unit FIXTURE_TESTED |
 | Guided MessagingHub onboarding | BUILT + unit FIXTURE_TESTED |

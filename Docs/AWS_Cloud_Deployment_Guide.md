@@ -61,12 +61,12 @@ Source: `infra/src/kiorly-clinics-management-stack.ts`.
 - One-time: `npx cdk bootstrap aws://ACCOUNT_ID/eu-central-1` from `infra/`.
 - GitHub secret **`AWS_DEPLOY_ROLE_ARN`** with permission to deploy the stack and invoke DbSeedFn.
 
-### Second pipeline (Kiorex account / `kiorex` branch)
+### Second pipeline (Kiorly account / `kiorex` branch)
 
 | Surface | AWS target |
 |---------|------------|
 | Branch **`main`** | Existing **Kiorly** account (OIDC `AWS_DEPLOY_ROLE_ARN`, local default credentials) |
-| Branch **`kiorex`** | Separate **Kiorex** AWS account via local profile **`aws-kiorex-profile`**, or GitHub secrets **`AWS_KIOREX_ACCESS_KEY_ID`** / **`AWS_KIOREX_SECRET_ACCESS_KEY`** |
+| Branch **`kiorex`** | Separate **Kiorly** AWS account via local profile **`aws-kiorex-profile`**, or GitHub secrets **`AWS_KIOREX_ACCESS_KEY_ID`** / **`AWS_KIOREX_SECRET_ACCESS_KEY`** |
 
 - Local: `scripts/resolve-aws-profile.sh` selects `aws-kiorex-profile` when the current branch is `kiorex`; `scripts/deploy-aws.sh` and `scripts/cicd-deploy.sh` honor it. Override with `AWS_PROFILE_OVERRIDE=…`.
 - CI: **`.github/workflows/deploy-aws-kiorex.yml`** on push to `kiorex` (refuses account `990597228737` so production cannot be overwritten by mistake).
@@ -83,11 +83,11 @@ Workflow: **`.github/workflows/deploy-aws.yml`** (Kiorly / `main`)
 | Push to **`main`** | Build API + web → `cdk deploy` → post-deploy seed |
 | **workflow_dispatch** | Same, manual |
 
-Workflow: **`.github/workflows/deploy-aws-kiorex.yml`** (Kiorex / `kiorex`)
+Workflow: **`.github/workflows/deploy-aws-kiorex.yml`** (Kiorly / `kiorex`)
 
 | Trigger | Action |
 |---------|--------|
-| Push to **`kiorex`** | Same deploy path into the Kiorex AWS account |
+| Push to **`kiorex`** | Same deploy path into the Kiorly AWS account |
 | **workflow_dispatch** | Same, manual |
 
 Steps (summary):

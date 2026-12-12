@@ -67,7 +67,7 @@ See [COMPLIANCE_CONTROLS.md](../COMPLIANCE_CONTROLS.md#backup-and-restore) and [
 
 ## 4. Legal pack (per clinic)
 
-Platform pack shipped (GT-02): terms, subscription, Kiorex fees, DPA, patient privacy notice (AR), AUP, refund — see [LEGAL_PACK.md](../LEGAL_PACK.md). **Counsel review still required** before charging or Kiorex listing.
+Platform pack shipped (GT-02): terms, subscription, Kiorly fees, DPA, patient privacy notice (AR), AUP, refund — see [LEGAL_PACK.md](../LEGAL_PACK.md). **Counsel review still required** before charging or Kiorly listing.
 
 ## 5. Support & pilot
 

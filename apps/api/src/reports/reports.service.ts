@@ -1132,7 +1132,7 @@ export class ReportsService {
     };
   }
 
-  /** RP-04 — payout tracking (Kiorex payouts + doctor statement payouts). */
+  /** RP-04 — payout tracking (Kiorly payouts + doctor statement payouts). */
   async payouts(tenantId: string, fromStr?: string, toStr?: string, viewer?: JwtUser) {
     if (viewer && hasRole(viewer, UserRole.PHYSICIAN) && !hasRole(viewer, UserRole.GROUP_ADMIN)) {
       throw new ForbiddenException("Physicians cannot view payouts report");

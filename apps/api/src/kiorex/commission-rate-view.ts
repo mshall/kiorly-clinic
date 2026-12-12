@@ -1,10 +1,10 @@
 /**
- * COM-2 provider-side rate view (pure). Kiorex sets the commission rate (default per organisation type, override per organisation, maker-checker); this product only displays it.
+ * COM-2 provider-side rate view (pure). Kiorly sets the commission rate (default per organisation type, override per organisation, maker-checker); this product only displays it.
  * The history rows arrive with their start time, so the effective rate is computed here at read time: a change that was future-dated takes effect by itself, and an old instant keeps the old rate.
  * Nothing here is a rate of its own: with no active row the answer is NOT_SET (no commission is charged, "rate not set").
  */
 /**
- * COM-3 (all optional, tolerant: an absent or malformed value reads as null = "Kiorex sets nothing here", the product's own default applies): currency, rounding of a percent charge, minimum to collect,
+ * COM-3 (all optional, tolerant: an absent or malformed value reads as null = "Kiorly sets nothing here", the product's own default applies): currency, rounding of a percent charge, minimum to collect,
  * the collection timeline (grace, dunning retries, invoice due, reminders relative to the due date, negative = before), the dispute window and whether a saved-method charge is permitted.
  */
 export type RateSpecView = {
@@ -33,7 +33,7 @@ export function effectiveRateAt(history: RateHistoryRow[], at: Date): EffectiveR
   return NOT_SET_VIEW;
 }
 
-/** Validation of what Kiorex pushes: a malformed view is refused whole rather than shown half. */
+/** Validation of what Kiorly pushes: a malformed view is refused whole rather than shown half. */
 export function rateViewProblems(b: unknown): string[] {
   if (!b || typeof b !== "object") return ["body must be an object"];
   const o = b as Record<string, unknown>;
@@ -53,7 +53,7 @@ export function rateViewProblems(b: unknown): string[] {
   return out;
 }
 
-/** Commission of one charge in minor units under an effective rate: percent of the fee basis (rounded per `rounding`, half up when unset: what always shipped) or the flat amount, then the floor and the cap. Same arithmetic as the Kiorex side and the contract vectors. */
+/** Commission of one charge in minor units under an effective rate: percent of the fee basis (rounded per `rounding`, half up when unset: what always shipped) or the flat amount, then the floor and the cap. Same arithmetic as the Kiorly side and the contract vectors. */
 export function commissionAmountMinor(basisMinor: number, spec: RateSpecView): number {
   const exact = basisMinor * (spec.percentBps ?? 0);
   const pct = spec.rounding === "DOWN" ? Math.floor(exact / 10_000) : spec.rounding === "UP" ? Math.ceil(exact / 10_000) : Math.floor((exact * 2 + 10_000) / 20_000);
@@ -64,7 +64,7 @@ export function commissionAmountMinor(basisMinor: number, spec: RateSpecView): n
 }
 
 /**
- * LG-COM-20: the spec that prices one tender kind (same rule as the Kiorex side): the entry replaces only what it sets, everything else inherits the base; no kind or no entry is the base itself.
+ * LG-COM-20: the spec that prices one tender kind (same rule as the Kiorly side): the entry replaces only what it sets, everything else inherits the base; no kind or no entry is the base itself.
  * Tolerant: a malformed entry is ignored (the base applies), it never throws. `treatment` says which one priced the charge.
  */
 export function specForTender(spec: RateSpecView, kind: "ONLINE" | "CASH" | "CASH_TRANSFER" | null): { spec: RateSpecView; treatment: "BASE" | "TENDER" } {
@@ -86,7 +86,7 @@ export function specForTender(spec: RateSpecView, kind: "ONLINE" | "CASH" | "CAS
 const wholeDays = (v: unknown, min: number, max: number): number | null => (typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : null);
 const dayList = (v: unknown, min: number, max: number, maxLen: number): number[] | null => (Array.isArray(v) && v.length > 0 && v.length <= maxLen && v.every((n, i, a) => wholeDays(n, min, max) !== null && (i === 0 || n > (a[i - 1] as number))) ? [...(v as number[])] : null);
 
-/** The configurable collection parameters of the rate in force; every one is null when Kiorex does not set it (then the Clinic default applies). Never throws on a malformed value. */
+/** The configurable collection parameters of the rate in force; every one is null when Kiorly does not set it (then the Clinic default applies). Never throws on a malformed value. */
 export type RateParams = { graceDays: number | null; retryDays: number[] | null; invoiceDueDays: number | null; reminderDays: number[] | null; disputeWindowDays: number | null; savedMethodChargeAllowed: boolean | null };
 export const NO_RATE_PARAMS: RateParams = { graceDays: null, retryDays: null, invoiceDueDays: null, reminderDays: null, disputeWindowDays: null, savedMethodChargeAllowed: null };
 export function rateParamsOf(spec: RateSpecView | null | undefined): RateParams {

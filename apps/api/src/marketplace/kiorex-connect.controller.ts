@@ -6,7 +6,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { MarketplaceConnectService } from "./kiorex-connect.service";
 import { MarketplaceConnectConsentBodyDto, MarketplaceConnectRequestBodyDto, MarketplaceConnectRefreshBodyDto } from "./kiorex-connect.controller.dto";
 
-/** Organisation-facing "Connect to Kiorex" wizard (ADR-040): a step checklist computed from real state, plus consent and Request to go live. */
+/** Organisation-facing "Connect to Kiorly" wizard (ADR-040): a step checklist computed from real state, plus consent and Request to go live. */
 @ApiTags("kiorex")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)

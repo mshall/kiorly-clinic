@@ -26,7 +26,7 @@ export class MarketplaceOverviewService {
     private readonly progress: MarketplaceProgressService,
   ) {}
 
-  /** Kiorex pushes daily profile views per doctor; re-sending a day replaces its count. */
+  /** Kiorly pushes daily profile views per doctor; re-sending a day replaces its count. */
   async syncProfileViews(_client: PlatformIntegrationPrincipal, body: ProfileViewsBody) {
     if (!body?.clinicId || !Array.isArray(body.items)) throw new BadRequestException("clinicId and items are required");
     if (body.items.length > MAX_VIEW_ITEMS) throw new BadRequestException(`At most ${MAX_VIEW_ITEMS} items per request`);
@@ -130,7 +130,7 @@ export class MarketplaceOverviewService {
       currency: charges[0]?.currency ?? clinic?.defaultCurrency ?? tenant?.baseCurrency ?? "EGP",
       ...figures,
       rating: weightedMarketplaceRating(ratings),
-      /** Tenant-wide (all branches): Kiorex commission offset against the Kiorly subscription (CR-07). */
+      /** Tenant-wide (all branches): Kiorly commission offset against the Kiorly subscription (CR-07). */
       creditOffset: freeProgress ? freeProgress.offsetAmount : null,
       freeProgress: freeProgress
         ? {

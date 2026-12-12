@@ -14,7 +14,7 @@ import { isValidBookingSlug } from "../../marketplace/booking-slug";
  * Public short-link resolver (no auth, no cookies). `kiorly.link` never redirects to a caller-supplied URL: it resolves a slug or a code to a stored
  * entity and redirects only to hosts that configuration allows (ARCH 4.2).
  *   GET /public/links/q/:code   -> 302 to the tracked page (`<page>/<slug>?s=<code>`); JSON `{target}` when `Accept: application/json`
- *   GET /public/links/go/:slug  -> 302 to the Kiorex canonical URL with the signed touch (`lt`) and UTM tags (counts one non-bot visit)
+ *   GET /public/links/go/:slug  -> 302 to the Kiorly canonical URL with the signed touch (`lt`) and UTM tags (counts one non-bot visit)
  */
 @ApiTags("public")
 @Controller("public/links")

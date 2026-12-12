@@ -181,7 +181,7 @@ export class MonthlyStatementService {
     });
   }
 
-  /** One row per billed Kiorex commission line; fee is the billed line amount (after any cap scaling). */
+  /** One row per billed Kiorly commission line; fee is the billed line amount (after any cap scaling). */
   private async patientRows(
     tenantId: string,
     lines: { type: KiorlyLineType; amount: number | string; refId?: string | null }[],

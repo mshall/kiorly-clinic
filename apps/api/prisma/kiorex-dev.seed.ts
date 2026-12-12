@@ -1,6 +1,6 @@
 /**
- * Local Kiorex integration seed (INTEGRATION.md): marketplace client, Kiorex webhook target documentation,
- * and three LIVE verified Kiorex-listed doctors in two clinics (Cairo / Giza) with 14+ days of bookable slots.
+ * Local Kiorly integration seed (INTEGRATION.md): marketplace client, Kiorly webhook target documentation,
+ * and three LIVE verified Kiorly-listed doctors in two clinics (Cairo / Giza) with 14+ days of bookable slots.
  * Idempotent: safe to run on every `db:seed`. Never runs in production (seed main() already blocks that).
  */
 import { randomBytes } from "node:crypto";

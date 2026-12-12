@@ -21,7 +21,7 @@ function defaultPeriod(): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/** SB-05: Lite plan shows Kiorex fees (commission only) instead of a subscription. */
+/** SB-05: Lite plan shows Kiorly fees (commission only) instead of a subscription. */
 export function AdminLiteMarketplaceFeesCard({ period = defaultPeriod() }: { period?: string }) {
   const { t } = useTranslation();
   const feesQuery = useQuery({

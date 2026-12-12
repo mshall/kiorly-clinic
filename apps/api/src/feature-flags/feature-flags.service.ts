@@ -33,7 +33,7 @@ export type FeatureFlagLayerView = {
   effective: boolean;
   /** Which rule decided the effective value. */
   source: FlagResolution["source"];
-  /** True when the Kiorex control plane is the authority (platform/market layers are read-only mirrors). */
+  /** True when the Kiorly control plane is the authority (platform/market layers are read-only mirrors). */
   managed: boolean;
 };
 
@@ -72,7 +72,7 @@ export class FeatureFlagsService {
     @Optional() private readonly snapshots?: MarketplaceFlagSnapshotService,
   ) {}
 
-  /** True when Kiorex is the authority for platform/market flag values (FF05 read-only mode). */
+  /** True when Kiorly is the authority for platform/market flag values (FF05 read-only mode). */
   isManaged(): boolean {
     return this.snapshots?.isManaged() ?? false;
   }
@@ -105,7 +105,7 @@ export class FeatureFlagsService {
   }
 
   /**
-   * Launch-locked specialty templates: hidden ONLY when a Kiorex snapshot exists AND (it marks the specialty flag
+   * Launch-locked specialty templates: hidden ONLY when a Kiorly snapshot exists AND (it marks the specialty flag
    * gate-unsatisfied, or the flag is switched OFF for this scope). No snapshot (local dev, fresh deploy) or a
    * snapshot that does not carry the flag at all => visible (dev defaults show them).
    */
@@ -186,7 +186,7 @@ export class FeatureFlagsService {
     });
   }
 
-  /** FF05: platform/market writes are rejected when Kiorex is the authority. */
+  /** FF05: platform/market writes are rejected when Kiorly is the authority. */
   assertNotManaged(): void {
     if (this.isManaged()) {
       throw new ConflictException({

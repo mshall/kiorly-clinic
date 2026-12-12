@@ -94,7 +94,7 @@ export class CommissionDecisionsService {
 
   /**
    * Platform-only override: waive an active charge (GOODWILL_WAIVER or POLICY_CORRECTION). Removal only: this endpoint can never create or raise a fee.
-   * The reason is mandatory, the decision is appended (never edited), the change is audited and CommissionAdjusted goes to Kiorex.
+   * The reason is mandatory, the decision is appended (never edited), the change is audited and CommissionAdjusted goes to Kiorly.
    */
   async override(user: JwtUser, body: { appointmentId?: string; reason?: string; note?: string }) {
     if (!isPlatformSuperAdmin(user)) throw new ForbiddenException("Platform super admin required");

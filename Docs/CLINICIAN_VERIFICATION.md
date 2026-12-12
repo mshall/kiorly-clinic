@@ -1,4 +1,4 @@
-# Clinician verification (ON-03) · Kiorex gate (KX-01)
+# Clinician verification (ON-03) · Kiorly gate (KX-01)
 
 | Item | Status |
 |------|--------|
@@ -12,7 +12,7 @@
 
 ## Purpose
 
-Patients on **Kiorex** must book **verified** doctors. Verification is required for **marketplace listing** (`AppointmentType.marketplaceBookable`), not for day-to-day Kiorly clinic use.
+Patients on **Kiorly** must book **verified** doctors. Verification is required for **marketplace listing** (`AppointmentType.marketplaceBookable`), not for day-to-day Kiorly clinic use.
 
 ## Data
 
@@ -41,7 +41,7 @@ Documents use upload kind `clinicians` (local/S3 private). **No public URLs** �
 ## Web
 
 - Physician: `/profile/verification` + onboarding step `doctor_verification`
-- Kiorex tab: verification status chip on appointment types panel
+- Kiorly tab: verification status chip on appointment types panel
 - Platform: `/platform/verifications` review queue (PA-03)
 
 ## Env
@@ -67,5 +67,5 @@ Production requires `CLINICIAN_PII_ENCRYPTION_KEY` (32-byte base64 or hex) for n
 ## Follow-ups
 
 - Automated expiry job (`EXPIRED`) + renewal reminders
-- Per-clinician marketplace profile (public Kiorex API) beyond appointment-type flag
+- Per-clinician marketplace profile (public Kiorly API) beyond appointment-type flag
 - Field-level KMS envelope via AWS Secrets Manager in production

@@ -5,7 +5,7 @@ import { hashIntegrationSecret, verifyIntegrationSecret } from "../integrations/
 export interface MarketplaceClientBootstrapConfig { clientKey: string; secret: string }
 
 /**
- * Registration of the Kiorex platform's marketplace client from deployment configuration (kx-test onwards). Env-driven and OFF unless BOTH
+ * Registration of the Kiorly platform's marketplace client from deployment configuration (kx-test onwards). Env-driven and OFF unless BOTH
  * `KIORLY_MARKETPLACE_CLIENT_KEY` and `KIORLY_MARKETPLACE_CLIENT_SECRET` are set (the values come from the secret store by reference, the
  * same pair the platform holds as KIORLY_CLIENT_KEY / KIORLY_CLIENT_SECRET). There is no admin screen for this client yet.
  *
@@ -22,7 +22,7 @@ export function readMarketplaceClientBootstrap(env: NodeJS.ProcessEnv = process.
   return { clientKey, secret };
 }
 
-/** Scopes of the configured Kiorex platform client: MARKETPLACE always; MARKET_ADMIN (Kiorly admin market launch, ADR-060) unless KIORLY_MARKET_ADMIN=off. */
+/** Scopes of the configured Kiorly platform client: MARKETPLACE always; MARKET_ADMIN (Kiorly admin market launch, ADR-060) unless KIORLY_MARKET_ADMIN=off. */
 export function platformClientScopes(env: NodeJS.ProcessEnv = process.env): string[] {
   return env.KIORLY_MARKET_ADMIN?.trim().toLowerCase() === "off" ? ["MARKETPLACE"] : ["MARKETPLACE", "MARKET_ADMIN"];
 }

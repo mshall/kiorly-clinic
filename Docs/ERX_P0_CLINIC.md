@@ -1,6 +1,6 @@
 # eRx P0 in Kiorly Clinic: snapshot, revocation, prescriber gate, public verify (29 Nov 2026)
 
-Scope: ERX backlog P0-1, P0-2, and the Clinic side of P0-4, plus the minimal first step of P1-4 (immutable snapshot). Not built here: cryptographic signing (P1-5), shared `ErxDocument` (P1-2), pharmacy-side items (P0-3, P0-5, P0-6), the Kiorex verify route.
+Scope: ERX backlog P0-1, P0-2, and the Clinic side of P0-4, plus the minimal first step of P1-4 (immutable snapshot). Not built here: cryptographic signing (P1-5), shared `ErxDocument` (P1-2), pharmacy-side items (P0-3, P0-5, P0-6), the Kiorly verify route.
 
 ## Prescription snapshot (E-02 first step)
 - `PrescriptionSnapshot` is written in the same transaction as sign-off (`EncountersService.finalize`) whenever the visit has medications. It stores the canonical JSON (sorted keys, no whitespace) that was hashed and its SHA-256 (`digestSha256`). It is a digest only: there is no signature or key yet, and nothing labels it "verified".
@@ -18,7 +18,7 @@ Scope: ERX backlog P0-1, P0-2, and the Clinic side of P0-4, plus the minimal fir
 ## Prescriber gate (E-07): setting `erx.require_verified_prescriber`
 `Tenant.erxRequireVerifiedPrescriber` = `OFF | WARN | ENFORCE`.
 - Existing organisations (including Dr Ahmed Shall): `OFF` (migration default). Nothing is checked or recorded.
-- New organisations (self sign-up, platform "create organization", Kiorex import): `ENFORCE`.
+- New organisations (self sign-up, platform "create organization", Kiorly import): `ENFORCE`.
 - `WARN`: signing and issuing proceed; audit `ERX_PRESCRIBER_NOT_VERIFIED_WARN` is recorded and the API returns `warnings: [{code: PRACTITIONER_NOT_VERIFIED, reason}]` (finalize, print, send); the web shows a non-blocking warning toast.
 - `ENFORCE`: 403 `{errorCode: PRACTITIONER_NOT_VERIFIED, reason}` at sign-off (visit with medications) and at print/send/hand-off (re-checked against the signer).
 - Eligible = `ClinicianVerification.status = VERIFIED`, `nextReverifyAt` not passed, `verifiedProfession` equals the current profession. Reasons: `NOT_VERIFIED`, `EXPIRED`, `PROFESSION_MISMATCH`. There is no SUSPENDED state yet (backlog P4-1); deactivating the seat (`billingSeatActive`) already blocks signing.
@@ -31,7 +31,7 @@ Scope: ERX backlog P0-1, P0-2, and the Clinic side of P0-4, plus the minimal fir
 - Access log (structured, `rx_verify_access`): route, outcome, 10-hex hash of the token, 10-hex hash of the IP, timestamp. No token, IP, prescription or patient data. `viewCount` / `lastViewedAt` still update on VALID.
 - Public output: clinic name, doctor name, patient initials, items, signed date (date only, no time), expiry date, version and short digest, `legacy` flag. No encounter id, MRN, phone, national id, DOB, diagnosis, notes. Headers: `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`.
 
-## Events to Pharmacy and Kiorex (P0-5 Clinic half, contracts 1.15.0)
+## Events to Pharmacy and Kiorly (P0-5 Clinic half, contracts 1.15.0)
 Vendored schemas: `apps/api/openapi/events/{PrescriptionIssued,PRESCRIPTION_SHARED,envelope}.schema.json` copied from `kiorex-contracts` tag `v1.15.0`; `rx-contract-1150.node.test.ts` validates the real builders against them.
 - Source: the immutable snapshot (schema `kiorly.rx.snapshot/2`; `/1` snapshots still read). Builders: `prescriptionIssuedData`, `sharedRxItems`, `sharedPrescriberAndValidity` in `rx-snapshot.ts`.
 - `prescriber {id, name, licenceNo, licenceVerified, profession, specialty, facility{id,name,nameAr}}`: licence = `ClinicianVerification.syndicateNumber` (else the first `ProfessionalRegistration`), `licenceVerified` = eligible at sign time (VERIFIED, not expired, same profession). No Arabic personal name is held for users yet, so `prescriber.nameAr` is not sent.
@@ -50,4 +50,4 @@ Vendored schemas: `apps/api/openapi/events/{PrescriptionIssued,PRESCRIPTION_SHAR
 - E2E: `apps/web/e2e/cl03-rx-verify.spec.ts` (cancel, then the old QR page is invalid), `apps/web/e2e/erx-prescriber-gate.spec.ts` (new org is ENFORCE, unverified doctor gets 403, verified doctor signs and prints v1).
 
 ## Remaining (see ERX_BACKLOG.md)
-Cryptographic signature and KMS (P1-5), `ErxDocument`/lifecycle states (P1-1..P1-4), cancel/supersede events to Pharmacy and Kiorex (P1-3), SUSPENDED/REVOKED verification states (P4-1), Kiorex-side verify hardening (P0-4 Kiorex part), a Clinic UI for the gate setting (platform API only for now). Turning the gate on for the live organisation is the lead's decision.
+Cryptographic signature and KMS (P1-5), `ErxDocument`/lifecycle states (P1-1..P1-4), cancel/supersede events to Pharmacy and Kiorly (P1-3), SUSPENDED/REVOKED verification states (P4-1), Kiorly-side verify hardening (P0-4 Kiorly part), a Clinic UI for the gate setting (platform API only for now). Turning the gate on for the live organisation is the lead's decision.

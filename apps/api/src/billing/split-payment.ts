@@ -4,7 +4,7 @@ import { roundMoney } from "./patient-money";
 export type SplitAllocationInput = { method: string; amount: number; reference?: string | null; channel?: string | null };
 export type SplitAllocation = { method: PaymentMethod; amount: number; reference: string | null; channel: string | null };
 
-/** Methods the desk can split across; Kiorex Pay is collected by Kiorex, never at the desk. */
+/** Methods the desk can split across; Kiorly Pay is collected by Kiorly, never at the desk. */
 export const DESK_SPLIT_METHODS: readonly PaymentMethod[] = [
   PaymentMethod.CASH,
   PaymentMethod.CARD,

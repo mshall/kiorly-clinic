@@ -2,11 +2,11 @@
 
 | Item | Status |
 |------|--------|
-| CR-02 Booking source, new-patient freeze, Kiorex attribution | **Done** |
+| CR-02 Booking source, new-patient freeze, Kiorly attribution | **Done** |
 
 ## Purpose
 
-Commission fairness: attribute each appointment to its booking channel (Kiorex vs clinic-owned) and **freeze** whether the patient was new to the organization at booking time so later chart edits do not silently change billing.
+Commission fairness: attribute each appointment to its booking channel (Kiorly vs clinic-owned) and **freeze** whether the patient was new to the organization at booking time so later chart edits do not silently change billing.
 
 ## Data model
 
@@ -16,7 +16,7 @@ Migration `20261117302000_cr02_booking_attribution`:
 |-------|--------|
 | `BookingSource` enum | `FRONT_DESK`, `PHONE`, `WALK_IN`, `CLINIC_LINK`, `KIOREX_MARKETPLACE`, `KIOREX_WHATSAPP`, `INTEGRATION`, `IMPORT` |
 | `Appointment.bookingSource` | Default `FRONT_DESK` |
-| `Appointment.attributionJson` | Kiorex search id, campaign, landing page |
+| `Appointment.attributionJson` | Kiorly search id, campaign, landing page |
 | `Appointment.isNewPatientAtBooking` | Set once at create |
 | `Appointment.newPatientCheckedAt` | Timestamp of the rule evaluation |
 | `PatientAcquisitionChannel.KIOREX` | Marketing channel enum extension |
@@ -32,7 +32,7 @@ Migration `20261117302000_cr02_booking_attribution`:
 
 ## Commission chargeability (CR-06 hand-off)
 
-`isCommissionChargeableBooking(source, isNewPatientAtBooking)` — `CLINIC_LINK` is **never** chargeable. Kiorex / integration only when `isNewPatientAtBooking` is true.
+`isCommissionChargeableBooking(source, isNewPatientAtBooking)` — `CLINIC_LINK` is **never** chargeable. Kiorly / integration only when `isNewPatientAtBooking` is true.
 
 ## API
 
@@ -42,7 +42,7 @@ Migration `20261117302000_cr02_booking_attribution`:
 
 ## Web
 
-- `AppointmentSourceBadges` on list + detail (Kiorex logo chip, “New” chip). en + ar `appointments.bookingSource.*`.
+- `AppointmentSourceBadges` on list + detail (Kiorly logo chip, “New” chip). en + ar `appointments.bookingSource.*`.
 
 ## Tests
 

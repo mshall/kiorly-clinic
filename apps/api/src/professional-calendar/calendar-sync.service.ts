@@ -32,10 +32,10 @@ export const fetchHttp: CalendarHttp = async (url, init) => {
 type Row = { id: string; tenantId: string; clinicianId: string; startsAt: Date; endsAt: Date | null; status: AppointmentStatus; updatedAt: Date };
 
 /**
- * Tells the practitioner's Kiorex calendar when the Clinic has booked, moved or cancelled them, so that other organisations see them as busy.
+ * Tells the practitioner's Kiorly calendar when the Clinic has booked, moved or cancelled them, so that other organisations see them as busy.
  * Booking and rescheduling (appointments, recurring series, waitlist autofill, the public reschedule page, home-visit assignment) ask first (reserve): a clinician who is busy elsewhere is refused, unless the user
- * overrides the overlap. If Kiorex is unreachable the booking goes ahead and is reported later. Marketplace bookings are held by Kiorex before
- * they reach the Clinic; imports are only reported after the fact, where Kiorex flags a collision. Only ids and times leave the Clinic.
+ * overrides the overlap. If Kiorly is unreachable the booking goes ahead and is reported later. Marketplace bookings are held by Kiorly before
+ * they reach the Clinic; imports are only reported after the fact, where Kiorly flags a collision. Only ids and times leave the Clinic.
  * The watermark is in memory: a restart sends every current and future appointment again, which is safe (same reference, same row).
  * A hard delete from the appointments screen is passed in through removed(); one pending at a restart, or made by an import rollback, is not
  * sent and its time stays busy until operations cancels it.

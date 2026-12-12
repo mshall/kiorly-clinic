@@ -24,7 +24,7 @@ export interface MarketplaceEvidence {
 const PROVIDER_TOUCH_KINDS = new Set(["PROVIDER_LINK", "PROVIDER_QR", "WIDGET"]);
 
 /**
- * Request signature of the Kiorex partner endpoints (contracts `signKiorlyRequest`, the same scheme the marketplace API verifies): headers
+ * Request signature of the Kiorly partner endpoints (contracts `signKiorlyRequest`, the same scheme the marketplace API verifies): headers
  * `X-Kiorly-Client-Key`, `-Timestamp` (ms), `-Nonce` (single use), `-Signature` = base64url HMAC-SHA256 over `ts\nnonce\nMETHOD\nfull path\nsha256(body)`.
  * The evidence endpoint (`GET /api/v1/growth/v1/evidence/{bookingId}`) also needs `X-Kiorly-Org-Ref`: only that organisation's bookings answer.
  */
@@ -36,7 +36,7 @@ export function signEvidenceRequest(i: { secret: string; clientKey: string; meth
   return { "x-kiorly-client-key": i.clientKey, "x-kiorly-timestamp": ts, "x-kiorly-nonce": nonce, "x-kiorly-signature": sig, "x-kiorly-org-ref": i.orgRef };
 }
 
-/** Pure: does Kiorex evidence say the booking was provider-led? A later decision (supersedesId) or a winning provider touch both count; nothing else does. */
+/** Pure: does Kiorly evidence say the booking was provider-led? A later decision (supersedesId) or a winning provider touch both count; nothing else does. */
 export function evidenceConfirmsProviderLed(ev: MarketplaceEvidence | null | undefined): boolean {
   if (!ev?.decision) return false;
   if (ev.decision.origin === "PROVIDER_LED") return true;
@@ -46,8 +46,8 @@ export function evidenceConfirmsProviderLed(ev: MarketplaceEvidence | null | und
 /**
  * Evidence for PROVIDER_LED_EVIDENCE disputes (GRW-P1-D2, ARCH 6.7 rule 3). Mock-first (founder decision 19 Nov 2026): `GROWTH_EVIDENCE_MODE=mock` (default)
  * reads the Clinic's own facts: a booking made through one of the organisation's provider links carries `attributionJson.referralLinkCode`, and that link exists.
- * `real` calls `GET /api/v1/growth/v1/evidence/{bookingId}` on Kiorex with the partner request HMAC (shared secret, `X-Kiorly-Org-Ref` = this organisation). Auto-approval sits behind
- * `GROWTH_EVIDENCE_DISPUTES` (default on; `off` leaves every such dispute OPEN for a human). Real mode was verified against a live local Kiorex (`growth-evidence-live.integration.test.ts`, `GROWTH_EVIDENCE_LIVE=1`);
+ * `real` calls `GET /api/v1/growth/v1/evidence/{bookingId}` on Kiorly with the partner request HMAC (shared secret, `X-Kiorly-Org-Ref` = this organisation). Auto-approval sits behind
+ * `GROWTH_EVIDENCE_DISPUTES` (default on; `off` leaves every such dispute OPEN for a human). Real mode was verified against a live local Kiorly (`growth-evidence-live.integration.test.ts`, `GROWTH_EVIDENCE_LIVE=1`);
  * production credentials stay NEEDS_HUMAN.
  */
 @Injectable()
@@ -75,7 +75,7 @@ export class AttributionEvidenceService {
     if (!base || !secret || !bookingRef) return { providerLed: false, source: "UNAVAILABLE", reason: "EVIDENCE_NOT_CONFIGURED" };
     try {
       const url = new URL(`${base}/growth/v1/evidence/${encodeURIComponent(bookingRef)}`);
-      // the signature covers the FULL request path (`/api/v1/growth/v1/evidence/<id>`), exactly as Kiorex verifies it
+      // the signature covers the FULL request path (`/api/v1/growth/v1/evidence/<id>`), exactly as Kiorly verifies it
       const headers = signEvidenceRequest({ secret, clientKey: process.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || process.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "GET", path: url.pathname, orgRef });
       const res = await fetch(url, { headers, signal: AbortSignal.timeout(5000) });
       if (!res.ok) return { providerLed: false, source: "UNAVAILABLE", reason: `KIOREX_${res.status}` };

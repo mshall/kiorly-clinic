@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { API_BASE, apiLogin, authHeaders } from "./golden-flow-helpers";
 
-/** SB-05: Lite plan shows "Kiorex fees this month" (with carry-forward) instead of a subscription. */
+/** SB-05: Lite plan shows "Kiorly fees this month" (with carry-forward) instead of a subscription. */
 test.describe("SB-05 Lite Kiorly marketplace fees", () => {
   test("GET /billing/lite-fees exposes fees, carry-forward and minimum invoice", async ({ request }) => {
     const admin = await apiLogin(request, "admin@kiorly.com");

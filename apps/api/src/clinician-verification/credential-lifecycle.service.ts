@@ -13,7 +13,7 @@ export const CREDENTIAL_EVENT = "ProviderCredentialStatusChanged";
  * Wave 3: the one place PRVER reports a clinician credential change (submitted, verified, rejected, lapsed, revoked). It is called after the change
  * is committed and never throws into the caller.
  *  - onboarding workflow (clinic.onboarding_engine): the principal clinician's licence moves the organisation's engine record;
- *  - OB-24 (clinic.credential_events): every clinician's verified / rejected / expired / revoked licence is sent to Kiorex as
+ *  - OB-24 (clinic.credential_events): every clinician's verified / rejected / expired / revoked licence is sent to Kiorly as
  *    ProviderCredentialStatusChanged (contracts 1.72.0) through the outbox: opaque ids, the credential kind, status, validity date and source only
  *    (no name, no licence number, no document). correlationId = the organisation's onboarding application; causationId = the PRVER event.
  */

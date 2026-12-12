@@ -65,7 +65,7 @@ export type MarketplaceBookingBody = {
   clinicId: string;
   clinicianId: string;
   typeId: string;
-  /** Founder decision A: the market Kiorex resolved for the provider; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING). */
+  /** Founder decision A: the market Kiorly resolved for the provider; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING). */
   market?: string;
   startsAt: string;
   endsAt?: string;
@@ -82,11 +82,11 @@ export type MarketplaceBookingBody = {
   /** KX-09 §03 — HOME visit types: the address normally travels on the hold; sending it here too is accepted. */
   visitAddress?: unknown;
   serviceLocation?: string;
-  /** GRW-P1-D2 (contracts 1.10.0): Kiorex attribution evidence, covered by the request HMAC. Absent = UNATTRIBUTED (today's rules). Validated, stored, never recomputed. */
+  /** GRW-P1-D2 (contracts 1.10.0): Kiorly attribution evidence, covered by the request HMAC. Absent = UNATTRIBUTED (today's rules). Validated, stored, never recomputed. */
   acquisition?: unknown;
   /** GRW-P1-D1: signed provider-link touch carried by the public page / widget; a valid one makes the booking provider-led. */
   lt?: string;
-  /** GRW-P2-S (contracts 1.12.0): optional block naming the reservation Kiorex holds for a provider-sponsored discount. The booking is never refused because of it. */
+  /** GRW-P2-S (contracts 1.12.0): optional block naming the reservation Kiorly holds for a provider-sponsored discount. The booking is never refused because of it. */
   sponsoredDiscount?: unknown;
 };
 
@@ -259,7 +259,7 @@ export class MarketplaceBookingService {
           source: viaClinicLink ? "FRONT_DESK" : "KIOREX",
         });
       } catch (e) {
-        // KX-09 §08: zone changed after the hold -> release the hold; Kiorex shows in-zone alternatives.
+        // KX-09 §08: zone changed after the hold -> release the hold; Kiorly shows in-zone alternatives.
         if (e instanceof OutOfCoverageException && holdRow) {
           await this.prisma.slotHold.delete({ where: { id: holdRow.id } }).catch(() => undefined);
           await this.slots.invalidateAndNotify(tenantId, body.clinicId, body.clinicianId, "slot_hold_released");
@@ -359,7 +359,7 @@ export class MarketplaceBookingService {
             status,
             bookingSource,
             attributionJson: (attribution ?? undefined) as Prisma.InputJsonValue | undefined,
-            // frozen at booking (D2): later Kiorex decisions never change these; only an approved PROVIDER_LED_EVIDENCE dispute may flip the origin, to PROVIDER_LED
+            // frozen at booking (D2): later Kiorly decisions never change these; only an approved PROVIDER_LED_EVIDENCE dispute may flip the origin, to PROVIDER_LED
             acquisitionOrigin,
             acquisitionDecisionRef,
             acquisitionPolicyVersion,
@@ -454,7 +454,7 @@ export class MarketplaceBookingService {
       if (e instanceof Prisma.PrismaClientKnownRequestError && (e.code === "P2002" || e.code === "P2034")) {
         const again = await replayForKey();
         if (again) return again;
-        // P2034 = serializable write conflict: a parallel booking for the same slot won the race (GRW-P1-D2 concurrency test). Same answer as SLOT_TAKEN, with alternatives, so Kiorex can retry.
+        // P2034 = serializable write conflict: a parallel booking for the same slot won the race (GRW-P1-D2 concurrency test). Same answer as SLOT_TAKEN, with alternatives, so Kiorly can retry.
         if (e.code === "P2034") {
           throw new ConflictException({ code: SLOT_TAKEN_CODE, message: "Slot already taken", alternatives: await this.nearestAlternatives(tenantId, body) });
         }
@@ -464,8 +464,8 @@ export class MarketplaceBookingService {
   }
 
   /**
-   * GRW-P2-S: after the booking has committed, confirm the reservation Kiorex holds for a provider-sponsored discount. Own transaction, never throws: a failure leaves the reservation RESERVED
-   * (the sweeper releases it) and the answer says the discount did not apply, so Kiorex charges the full deposit. The booking itself is never refused or rolled back because of a promotion.
+   * GRW-P2-S: after the booking has committed, confirm the reservation Kiorly holds for a provider-sponsored discount. Own transaction, never throws: a failure leaves the reservation RESERVED
+   * (the sweeper releases it) and the answer says the discount did not apply, so Kiorly charges the full deposit. The booking itself is never refused or rolled back because of a promotion.
    */
   private async confirmSponsored(
     tenantId: string,
@@ -515,7 +515,7 @@ export class MarketplaceBookingService {
     return row;
   }
 
-  /** KX-06: patient cancels via Kiorex — enforced against the clinic policy; deposit refund decided server-side. */
+  /** KX-06: patient cancels via Kiorly — enforced against the clinic policy; deposit refund decided server-side. */
   async cancelByPatient(
     client: PlatformIntegrationPrincipal,
     externalRef: string,
@@ -584,7 +584,7 @@ export class MarketplaceBookingService {
     return this.serializeBooking(updated);
   }
 
-  /** KX-06: patient moves a Kiorex booking to another free slot, within the clinic's reschedule window. */
+  /** KX-06: patient moves a Kiorly booking to another free slot, within the clinic's reschedule window. */
   async rescheduleByPatient(
     client: PlatformIntegrationPrincipal,
     externalRef: string,

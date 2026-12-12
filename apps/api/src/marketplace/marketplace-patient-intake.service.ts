@@ -14,7 +14,7 @@ import {
 } from "../patient-identity/identity-core.contract";
 import { registrationProvenance } from "../patient-identity/registration-provenance.contract";
 
-/** Never let an unrecognised gender string reach Prisma (it threw a 500, which Kiorex reads as "clinic busy"). */
+/** Never let an unrecognised gender string reach Prisma (it threw a 500, which Kiorly reads as "clinic busy"). */
 export function normalizeMarketplaceGender(raw: unknown): Gender {
   switch (String(raw ?? "").trim().toUpperCase()) {
     case "M":
@@ -37,7 +37,7 @@ export type MarketplacePatientInput = {
   lastNameEn: string;
   firstNameAr?: string;
   lastNameAr?: string;
-  /** Kiorex sends MALE | FEMALE | UNSPECIFIED; Kiorly's own enum is M | F | OTHER | UNKNOWN. Both are accepted. */
+  /** Kiorly sends MALE | FEMALE | UNSPECIFIED; Kiorly's own enum is M | F | OTHER | UNKNOWN. Both are accepted. */
   gender?: Gender | string;
   email?: string;
 };
@@ -50,7 +50,7 @@ export class MarketplacePatientIntakeService {
   ) {}
 
   /**
-   * Resolve or create the chart for a Kiorex-sourced booking.
+   * Resolve or create the chart for a Kiorly-sourced booking.
    *  - National ID path: the same national id reuses that chart unless the sex or the name clearly conflicts (409 PATIENT_IDENTITY_CONFLICT).
    *  - Phone-only path: a phone is NOT an identity (households share phones). The existing chart on that phone is reused ONLY when the given
    *    AND family name agree (Arabic normalisation / transliteration keys) and the sexes do not conflict. Otherwise a NEW chart is created on the
@@ -142,7 +142,7 @@ export class MarketplacePatientIntakeService {
         metadata: { reasonCode: MARKETPLACE_INTAKE_SHARED_PHONE, existingPatientIds: result.flaggedAgainst.slice(0, 10), channel: "KIOREX" },
       });
     }
-    // Onboarding analytics (no personal data): a Kiorex booking either reused a chart (a confirmed match) or created one.
+    // Onboarding analytics (no personal data): a Kiorly booking either reused a chart (a confirmed match) or created one.
     try {
       await this.prisma.onboardingEvent.create({
         data: { tenantId, clinicId, channel: "MARKETPLACE", stage: "COMPLETED", created: !result.reused, origin: "KIOREX", matchOutcome: result.outcome, duplicateConfirmed: result.outcome === "NO_MATCH" ? null : result.reused },

@@ -8,7 +8,7 @@ import { telehealthBlock } from "../telehealth/telehealth-events";
 type Tx = Pick<Prisma.TransactionClient, "outboxEvent">;
 
 /**
- * ADR-039: appointment events of a telehealth visit carry an additive `telehealth` block (sessionId, join URL, window), so Kiorex
+ * ADR-039: appointment events of a telehealth visit carry an additive `telehealth` block (sessionId, join URL, window), so Kiorly
  * keeps the same link after reschedule/cancel. Read through the caller's transaction (the session row is created in it).
  * Absent for in-person appointments and when no transaction client is supplied.
  */
@@ -21,7 +21,7 @@ async function telehealthPayload(tx: Tx | undefined, appointmentId: string): Pro
 
 /**
  * GRW-P1-D2 (contracts 1.10.0): every appointment status event carries `acquisitionOrigin` once it is known; absent = UNATTRIBUTED (additive, no PHI).
- * GRW-P1-J: and `isNewPatientAtBooking` when the Clinic stamped it (the contract has always allowed it on these events): Kiorex needs it to report attended NEW patients
+ * GRW-P1-J: and `isNewPatientAtBooking` when the Clinic stamped it (the contract has always allowed it on these events): Kiorly needs it to report attended NEW patients
  * (KX-32 ANP), including provider-led ones that never get a commission charge. A boolean about the visit, no identifier.
  */
 async function acquisitionPayload(tx: Tx | undefined, appointmentId: string): Promise<Record<string, unknown>> {
@@ -32,7 +32,7 @@ async function acquisitionPayload(tx: Tx | undefined, appointmentId: string): Pr
 }
 
 /**
- * Contracts 1.13.0 (optional): the visit times Kiorex's short-visit fraud rule needs. CHECKED_IN carries `checkedInAt`; COMPLETED carries `checkedInAt` (when the patient was checked in) and
+ * Contracts 1.13.0 (optional): the visit times Kiorly's short-visit fraud rule needs. CHECKED_IN carries `checkedInAt`; COMPLETED carries `checkedInAt` (when the patient was checked in) and
  * `completedAt` (now). Times only: never a fee input, never clinical content.
  */
 export async function visitTimesPayload(tx: Tx | undefined, appointmentId: string, nextStatus: AppointmentStatus, now = new Date()): Promise<Record<string, unknown>> {

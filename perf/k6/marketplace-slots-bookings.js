@@ -6,7 +6,7 @@
  *   K6_BASE_URL=https://staging.example k6 run perf/k6/marketplace-slots-bookings.js
  *
  * Auth: set KIORLY_CLIENT_KEY / KIORLY_CLIENT_SECRET / KIORLY_HMAC_SECRET
- * (HMAC signing helpers are simplified — staging runs use the Kiorex load harness).
+ * (HMAC signing helpers are simplified — staging runs use the Kiorly load harness).
  */
 import http from "k6/http";
 import { check, sleep } from "k6";

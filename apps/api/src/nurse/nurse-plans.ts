@@ -16,7 +16,7 @@ export type NursePlanDef = {
   unit: string;
   includedNurses: number | null;
   extraNurseMonthlyEgp: number | null;
-  /** Minimum invoice incl. Kiorex fees for Lite (EGP 0 + fees, EGP 100 minimum invoice). */
+  /** Minimum invoice incl. Kiorly fees for Lite (EGP 0 + fees, EGP 100 minimum invoice). */
   minimumInvoiceEgp: number | null;
   includesEn: string;
 };

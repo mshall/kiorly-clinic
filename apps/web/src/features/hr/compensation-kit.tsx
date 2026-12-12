@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { StatusChip, Surface } from "@/brand/ui-kit";
 
 /**
- * Payroll / compensation surfaces (Kiorly by Kiorex redesign, Q11g): one grouped, labelled block for contract + salary fields,
+ * Payroll / compensation surfaces (Kiorly by Kiorly redesign, Q11g): one grouped, labelled block for contract + salary fields,
  * and one prominent read-only summary. Salary figures are LTR tabular numerals inside RTL pages.
  */
 export function CompensationFields({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {

@@ -146,11 +146,11 @@ export class CommissionChargeService {
     const visitFee = sponsoredBasis.feeBasisMinor !== undefined ? sponsoredBasis.feeBasisMinor / 100 : Number(apt.feeAmount);
     // BR56: the home surcharge is a separate field (Appointment.homeSurchargeAmount) and is never part of visitFee (S) or the commission base (C).
     const profession = effectiveProfession(apt.clinician);
-    // COM-2: the rate Kiorex reported for THIS organisation (default for clinics, or the organisation's own rate, effective-dated) prices the charge; without one the Clinic's market rate table applies as before.
-    // Nothing is invented: no Kiorex rate and no market row = no charge (NO_RATE_CONFIGURED).
+    // COM-2: the rate Kiorly reported for THIS organisation (default for clinics, or the organisation's own rate, effective-dated) prices the charge; without one the Clinic's market rate table applies as before.
+    // Nothing is invented: no Kiorly rate and no market row = no charge (NO_RATE_CONFIGURED).
     const orgRate = await this.kiorexOrgRateAt(tx, tenantId, attendedAt);
     const marketRate = this.kiorexRates.resolveForBooking(rows, specialty, visitFee, attendedAt, { profession, serviceLocation: apt.serviceLocation });
-    // LG-COM-20: the treatment of the visit's tender kind (ONLINE, CASH, CASH_TRANSFER) from the same rate policy row; a kind with no setting, or a tender not reported, takes the base rate, so nothing changes until Kiorex sets it
+    // LG-COM-20: the treatment of the visit's tender kind (ONLINE, CASH, CASH_TRANSFER) from the same rate policy row; a kind with no setting, or a tender not reported, takes the base rate, so nothing changes until Kiorly sets it
     const tenderNow = await this.tenderKindOf(tx, tenantId, appointmentId);
     const forTender = orgRate ? specForTender(orgRate.spec!, tenderKindName(tenderNow ?? {})) : null;
     const resolved: { commissionAmount: number; rate: { id: string } | null; source: string | null; version: number | null; treatment: string | null } = orgRate
@@ -162,7 +162,7 @@ export class CommissionChargeService {
       return;
     }
     const amount = new Prisma.Decimal(resolved.commissionAmount.toFixed(2));
-    // a Kiorex rate change is a new policy version: the decision of an earlier version stays as it was written (append-only), the new one explains the new price
+    // a Kiorly rate change is a new policy version: the decision of an earlier version stays as it was written (append-only), the new one explains the new price
     const priced = orgRate ? { ...base, policyVersion: `${base.policyVersion}+${resolved.source}:v${resolved.version}` } : base;
     await writeCommissionDecision(tx, {
       ...priced,
@@ -174,7 +174,7 @@ export class CommissionChargeService {
       extra: { visitFee: visitFee.toFixed(2), ...(resolved.source ? { rateSource: resolved.source, ...(resolved.version != null ? { rateVersion: resolved.version } : {}) } : {}), ...(resolved.treatment ? { rateTreatment: resolved.treatment, tenderKind: tenderKindName(tenderNow ?? {}) } : {}) },
     });
 
-    // COM-3: the dispute window Kiorex set on the organisation's rate (days) replaces the market-pack / built-in 30 when present
+    // COM-3: the dispute window Kiorly set on the organisation's rate (days) replaces the market-pack / built-in 30 when present
     const disputeDays = disputeWindowDaysWith(resolveDisputeDeadlineDays(apt.clinic.tenant.market?.featureDefaults), rateParamsOf(orgRate?.spec));
     const disputeDeadline = new Date(attendedAt);
     disputeDeadline.setDate(disputeDeadline.getDate() + disputeDays);
@@ -243,7 +243,7 @@ export class CommissionChargeService {
     return commissionTenderKind({ checkInCollectionMode: visit?.checkInCollectionMode, checkInTransferChannel: visit?.checkInTransferChannel, deposits });
   }
 
-  /** COM-2: the effective Kiorex rate of this organisation at `at` (computed from the reported history), or null when none is in force. */
+  /** COM-2: the effective Kiorly rate of this organisation at `at` (computed from the reported history), or null when none is in force. */
   private async kiorexOrgRateAt(tx: Tx, tenantId: string, at: Date) {
     const row = await tx.kiorexCommissionRateView.findUnique({ where: { tenantId }, select: { view: true } });
     const history = ((row?.view as { history?: RateHistoryRow[] } | null)?.history ?? []);
@@ -568,14 +568,14 @@ export class CommissionChargeService {
     const d = await tx.kiorexCommissionDecision.findFirst({ where: { appointmentId: charge.appointmentId }, orderBy: { createdAt: "desc" }, select: { id: true, origin: true, policyVersion: true, feeBasisMinor: true, sponsoredDiscountMinor: true, basisPolicyVersion: true } });
     const dec = d ? await tx.kiorexCommissionDecision.findUnique({ where: { id: d.id }, select: { amount: true, decision: true } }) : null;
     const disp = await tx.commissionDispute.findUnique({ where: { chargeId: charge.id }, select: { status: true } });
-    // COM-3 / LG-COM-20: how the visit was paid (CASH accrues and is netted in the next bank-transfer settlement; Kiorex never holds cash). A direct transfer or card terminal is CASH on the wire with kind CASH_TRANSFER (additive fields). Not reported when unknown: nothing is guessed.
+    // COM-3 / LG-COM-20: how the visit was paid (CASH accrues and is netted in the next bank-transfer settlement; Kiorly never holds cash). A direct transfer or card terminal is CASH on the wire with kind CASH_TRANSFER (additive fields). Not reported when unknown: nothing is guessed.
     const kind = await this.tenderKindOf(tx, charge.tenantId, charge.appointmentId);
     const tender = kind?.tender ?? null;
     if (kind && (kind.tender !== charge.tender || kind.tenderMethod !== charge.tenderMethod || kind.tenderDetail !== charge.tenderDetail)) await tx.kiorexCommissionCharge.update({ where: { id: charge.id }, data: { tender: kind.tender, tenderMethod: kind.tenderMethod, tenderDetail: kind.tenderDetail } });
     return {
       ...(tender ? { tender } : {}),
       ...(kind?.tenderMethod ? { tenderMethod: kind.tenderMethod, ...(kind.tenderDetail ? { tenderDetail: kind.tenderDetail } : {}) } : {}),
-      // COM-1 (additive): everything Kiorex needs to mirror the claim and to reconcile it with the decision
+      // COM-1 (additive): everything Kiorly needs to mirror the claim and to reconcile it with the decision
       tenantId: charge.tenantId, clinicId: charge.clinicId, disputeDeadline: charge.disputeDeadline.toISOString(), disputeStatus: disp?.status ?? null,
       ...(dec?.decision === CommissionDecisionKind.CHARGE && dec.amount ? { decisionAmount: dec.amount.toFixed(2) } : {}),
       ...(d ? { decisionRef: d.id, origin: d.origin, policyVersion: d.policyVersion } : {}),
@@ -590,7 +590,7 @@ export class CommissionChargeService {
     };
   }
 
-  /** COM-1: tell Kiorex a charge changed status (confirmed, disputed, dispute rejected). Idempotent per charge, status and time bucket through the outbox dedupe on the caller's transaction. */
+  /** COM-1: tell Kiorly a charge changed status (confirmed, disputed, dispute rejected). Idempotent per charge, status and time bucket through the outbox dedupe on the caller's transaction. */
   async emitStatusChanged(tx: Tx, charge: KiorexCommissionCharge): Promise<void> {
     await this.outbox.enqueue(charge.tenantId, COMMISSION_CHARGE_STATUS_CHANGED, { ...(await this.outboxPayload(tx, charge)), confirmedAt: charge.confirmedAt?.toISOString() ?? null }, tx);
   }

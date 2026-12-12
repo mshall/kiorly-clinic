@@ -153,7 +153,7 @@ export class DunningService {
       const moved = await this.renewal.downgradeToLite(tenantId, "dunning_exhausted", null, now);
       if (moved) return true;
     }
-    // Lite pays commission only: an unpaid commission is reminded, aged and escalated, but never pauses or hides the Kiorex listing (SB-05, decided 26 Nov 2026).
+    // Lite pays commission only: an unpaid commission is reminded, aged and escalated, but never pauses or hides the Kiorly listing (SB-05, decided 26 Nov 2026).
     let target = isLite ? null : subscriptionStatusForDaysOverdue(daysOverdue, pack);
     if (downgradeMode && (target === SubscriptionStatus.READ_ONLY || target === SubscriptionStatus.SUSPENDED)) {
       target = SubscriptionStatus.GRACE; // full access with the banner until the downgrade day
@@ -306,7 +306,7 @@ export class DunningService {
   private async loadDunningPack(tenantId: string) {
     try {
       const ctx = await resolveMarketForTenant(this.prisma, tenantId);
-      // COM-3: the grace and reminder days Kiorex set on the organisation's rate replace the defaults when present
+      // COM-3: the grace and reminder days Kiorly set on the organisation's rate replace the defaults when present
       return applyRateToDunning(dunningTimelineFromFeatureDefaults(ctx.market.featureDefaults), await loadRateParams(this.prisma, tenantId));
     } catch {
       return dunningTimelineFromFeatureDefaults(null);
@@ -353,7 +353,7 @@ export class DunningService {
   }
 
   /**
-   * SB-05 (decided 26 Nov 2026): an unpaid commission never pauses or hides the Kiorex listing, so nothing sets
+   * SB-05 (decided 26 Nov 2026): an unpaid commission never pauses or hides the Kiorly listing, so nothing sets
    * `Tenant.kiorexBillingPausedAt` any more. This clears a flag left by an earlier version (once, audited) and re-evaluates the listings.
    */
   private async clearLegacyKiorexBillingPause(tenantId: string): Promise<void> {

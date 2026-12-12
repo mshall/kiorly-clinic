@@ -1,4 +1,4 @@
-/** Functional labels of the state-aware Kiorex tab (states, live dashboard). Marketing wording is NOT here: see kiorex-marketing-strings.ts. */
+/** Functional labels of the state-aware Kiorly tab (states, live dashboard). Marketing wording is NOT here: see kiorex-marketing-strings.ts. */
 export const doorEn = {
   state: { NOT_CONNECTED: "Not connected", IN_PROGRESS: "Connecting", WAITING: "Waiting for Kiorly", LIVE: "Live on Kiorly", ATTENTION: "Needs attention" },
   progress: { title: "Your connection to Kiorly", next: "Next step", allDone: "Every step is done", open: "Open the full checklist", step: "Step {{n}}", of: "{{done}} of {{total}} done" },

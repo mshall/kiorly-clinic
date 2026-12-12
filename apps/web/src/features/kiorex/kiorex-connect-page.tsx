@@ -69,7 +69,7 @@ function TermsCard({ data, clinicId }: { data: ConnectDto; clinicId: string }) {
   );
 }
 
-/** Connect to Kiorex wizard (ADR-040, Clinic + Nurse edition): a checklist computed by the API from real state, one deep link per fix. */
+/** Connect to Kiorly wizard (ADR-040, Clinic + Nurse edition): a checklist computed by the API from real state, one deep link per fix. */
 export function MarketplaceConnectPage() {
   const { t, i18n } = useTranslation(); const qc = useQueryClient();
   const clinics = useClinicsQuery(); const [clinicId, setClinicId] = useState("");

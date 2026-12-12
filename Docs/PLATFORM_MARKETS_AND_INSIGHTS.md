@@ -12,11 +12,11 @@
 
 **Audit and approval (founder decision C, 27 Nov 2026).** Every lifecycle decision writes an append-only `MarketAuditEvent` in the same transaction (a trigger forbids UPDATE and DELETE). A double click or two administrators change the state once and write one row; Enable and Disable are idempotent. `Market.requireSecondApprover` (default off): the change becomes a `MarketChangeRequest` that a different person approves.
 
-**An organisation belongs to its country for life (decision A).** `Tenant.marketId` never changes (API refuses, database trigger); a clinic's country is the organisation's and read-only in the UI; a Kiorex booking naming another market is refused (`409 CROSS_MARKET_BOOKING`). A correction is the documented data fix in ADR-060.
+**An organisation belongs to its country for life (decision A).** `Tenant.marketId` never changes (API refuses, database trigger); a clinic's country is the organisation's and read-only in the UI; a Kiorly booking naming another market is refused (`409 CROSS_MARKET_BOOKING`). A correction is the documented data fix in ADR-060.
 
 **Kiorly admin.** The same market data is reachable from the Kiorly admin edition of the Ops console over the signed `/marketplace/v1/markets` routes (scope `MARKET_ADMIN`, see ADR-060 and the platform's `Docs/KIORLY_ADMIN.md`); the Market table and the audit trail stay here.
 
-**Kiorly admin, plans (28 Nov 2026).** The same signed door, scope and actor rule serve the plan catalogue: `GET /marketplace/v1/plans` (every plan incl. non-public, all price versions, plus the markets), `PATCH /marketplace/v1/plans/:planId` (names, public flag, order) and `POST /marketplace/v1/plans/:planId/prices` (a new effective-dated price version, or `preview: true` for the SB-06 impact). Plans, entitlements and prices stay owned here; entitlements and plan creation are not exposed. A price published this way writes the usual `plan.price.published` audit row with `actorId` null (no Clinic user; the column is a foreign key) and the console user in `metadata.actorRef` with `actorSource KIORLY_ADMIN`. Amounts are checked (digits with at most two decimals) on both routes. The public catalogue `GET /api/v1/public/plans?market=` is unchanged and is what the Kiorly landing page reads through the Kiorex platform. **Maker-checker (28 Nov 2026):** a price PUBLISH (not a preview) through this route must carry `approval: { proposalId, proposedBy }` (the proposal lives in the Kiorex platform, Kiorly admin: ops proposes, a different super admin approves) and `proposedBy` may not be the acting console user (403 `TWO_PERSON_RULE`; 400 `APPROVAL_REQUIRED` without it); both ids land on the `plan.price.published` audit row (`approvalProposalId`, `proposedBy`). The Clinic web console (Clinic platform super admin) keeps its own direct price form: closing it is an open founder decision.
+**Kiorly admin, plans (28 Nov 2026).** The same signed door, scope and actor rule serve the plan catalogue: `GET /marketplace/v1/plans` (every plan incl. non-public, all price versions, plus the markets), `PATCH /marketplace/v1/plans/:planId` (names, public flag, order) and `POST /marketplace/v1/plans/:planId/prices` (a new effective-dated price version, or `preview: true` for the SB-06 impact). Plans, entitlements and prices stay owned here; entitlements and plan creation are not exposed. A price published this way writes the usual `plan.price.published` audit row with `actorId` null (no Clinic user; the column is a foreign key) and the console user in `metadata.actorRef` with `actorSource KIORLY_ADMIN`. Amounts are checked (digits with at most two decimals) on both routes. The public catalogue `GET /api/v1/public/plans?market=` is unchanged and is what the Kiorly landing page reads through the Kiorly platform. **Maker-checker (28 Nov 2026):** a price PUBLISH (not a preview) through this route must carry `approval: { proposalId, proposedBy }` (the proposal lives in the Kiorly platform, Kiorly admin: ops proposes, a different super admin approves) and `proposedBy` may not be the acting console user (403 `TWO_PERSON_RULE`; 400 `APPROVAL_REQUIRED` without it); both ids land on the `plan.price.published` audit row (`approvalProposalId`, `proposedBy`). The Clinic web console (Clinic platform super admin) keeps its own direct price form: closing it is an open founder decision.
 
 **Go live & AWS:** `POST …/markets/:id/launch` sets status `LIVE` and records a provision note. If `dataRegion` is in `PLATFORM_SHARED_DATA_REGIONS` (default `eu-central-1`), the market shares the existing Frankfurt stack. Otherwise ops runs `scripts/ensure-market-cell.sh` / `KIORLY_HOST_CELL=… bash scripts/deploy-aws.sh`. Optional: `MARKET_LAUNCH_RUN_DEPLOY=1` and `KIORLY_REPO_ROOT` to invoke the shell hook from the API.
 
@@ -45,7 +45,7 @@ Platform support cannot open a patient chart without an **owner-approved**, time
 
 **UI:** Platform → Organizations → **Open lifecycle console** (`/platform/organizations/:tenantId`).
 
-Tabbed view of subscription, trial (extend), wallet (grant credits), SaaS invoices, entitlement overrides, Kiorex listings, clinician verification, activation score, and recent audited events.
+Tabbed view of subscription, trial (extend), wallet (grant credits), SaaS invoices, entitlement overrides, Kiorly listings, clinician verification, activation score, and recent audited events.
 
 **API:** `GET /admin/platform/tenants/:tenantId` returns the lifecycle payload. Mutations: `POST …/extend-trial`, `POST …/credits`, `PUT …/entitlement-overrides/:key`. All require platform super admin and write `AuditLog` rows.
 
@@ -57,7 +57,7 @@ Tabbed view of subscription, trial (extend), wallet (grant credits), SaaS invoic
 |-----|-----|
 | Organizations 360° | `GET /admin/platform/insights/organizations` |
 | Platform performance | `GET /admin/platform/insights/platform` |
-| Growth (PA-05) | `GET /admin/platform/growth` — funnel, cohorts, MRR/ARR, Kiorex attach, by rep; counts match Tenant / OnboardingProgress / Subscription / MarketplaceListing / AuditLog |
+| Growth (PA-05) | `GET /admin/platform/growth` — funnel, cohorts, MRR/ARR, Kiorly attach, by rep; counts match Tenant / OnboardingProgress / Subscription / MarketplaceListing / AuditLog |
 
 ## MFA setup (profile)
 

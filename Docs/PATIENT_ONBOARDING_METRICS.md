@@ -14,7 +14,7 @@ One row per step: `channel` (MANUAL, ID_SCAN, VOICE, QR, WHATSAPP, KIOSK, PASSPO
 | QR | a page load of a valid QR link (reloads count) | the patient submitted the form (`created` false until reception acts; accept `create` sets it true, `link` keeps false, reject keeps false) | not recorded (a QR page open cannot be tied to a later close) | none |
 | WHATSAPP (a link sent by WhatsApp, SMS or email) | first open of the invite (once per invite) | the patient submitted (same `created` rules as QR) | invite expired after being opened | none |
 | IMPORT | none | `count` charts created; `count` rows skipped as already existing (`created` false) | none | `count` invalid or unwritten rows |
-| MARKETPLACE | none | a Kiorex booking created a chart (`created` true) or reused one (`created` false, `duplicateConfirmed` true), `origin` KIOREX | none | none |
+| MARKETPLACE | none | a Kiorly booking created a chart (`created` true) or reused one (`created` false, `duplicateConfirmed` true), `origin` KIOREX | none | none |
 | KIOSK, PASSPORT | recorded by the kiosk and passport streams | | | |
 
 ## Definitions
@@ -28,11 +28,11 @@ One row per step: `channel` (MANUAL, ID_SCAN, VOICE, QR, WHATSAPP, KIOSK, PASSPO
 | Abandonment rate (`abandonmentRate`) | min(ABANDONED, STARTED) / STARTED. QR abandonment is not recorded, see above. |
 | Duration (`duration`) | Over COMPLETED events with a `durationMs`: `avgMs` (rounded mean), `p50Ms`, `p95Ms` (nearest rank). Wizard: first entry to save. Invite: first open to submit. QR: the client reported fill time (tamperable, aggregate use only). Capped at 24 h per event. At most 100,000 events read. |
 | Duplicate detection rate (`duplicateDetection.rate`) | flagged / evaluated over COMPLETED events with a match outcome. evaluated = outcomes VERIFIED_EXISTING, POSSIBLE_MATCH, CONFLICT, NO_MATCH (INSUFFICIENT_INFO is left out); flagged = the first three. Imports carry no outcome and are not in it (review rows resolved by staff do). |
-| Confirmed duplicate rate (`duplicateDetection.confirmedRate`) | confirmed / flagged, where confirmed = flagged events with `duplicateConfirmed` true (staff linked the existing chart instead of creating one). Derivable only where staff decide: wizard, QR and invite accept, import review, Kiorex intake. |
+| Confirmed duplicate rate (`duplicateDetection.confirmedRate`) | confirmed / flagged, where confirmed = flagged events with `duplicateConfirmed` true (staff linked the existing chart instead of creating one). Derivable only where staff decide: wizard, QR and invite accept, import review, Kiorly intake. |
 | Human correction rate (`correction.rate`) | corrected / evaluated over COMPLETED events with a non-null `corrected`: scan or voice drafts the staff edited after filling (wizard), and QR or invite submissions where reception changed phone, national id, date of birth, sex or name before creating. Manual typing has no correction value. |
 | QR completion rate (`qr.completionRate`) | channel QR: min(COMPLETED, STARTED) / STARTED. |
 | WhatsApp conversion (`whatsapp.conversionRate`) | From table `RegistrationInvite` created in the range: COMPLETED invites / invites created. Also `sent`, `delivered`, `opened` (rows with the timestamp set), `expired`, `failed` (current status). An invite is counted in the day it was created, even if it completes later. |
-| Kiorex-originated vs standalone (`origin`) | Registrations (COMPLETED, created) by `origin`: `kiorex`, `standalone`, `unknown` (no origin recorded). |
+| Kiorly-originated vs standalone (`origin`) | Registrations (COMPLETED, created) by `origin`: `kiorex`, `standalone`, `unknown` (no origin recorded). |
 | Import success / failure (`import`) | `created`, `skippedDuplicates` (COMPLETED with created false), `failed`; `successRate` = (created + skippedDuplicates) / (created + skippedDuplicates + failed). Failed rows are rows that did not validate or were not written. |
 
 ## Known limits
@@ -40,4 +40,4 @@ One row per step: `channel` (MANUAL, ID_SCAN, VOICE, QR, WHATSAPP, KIOSK, PASSPO
 - QR STARTED counts page loads, not people: reloads make completion look lower, never higher.
 - Events recorded while the flag is OFF are kept; the endpoint answers 403 until it is ON.
 - Channels KIOSK and PASSPORT appear only when their streams write events.
-- `matchOutcome` for Kiorex intake is the intake rule's verdict (reused chart = POSSIBLE_MATCH with confirmation), not the full matcher.
+- `matchOutcome` for Kiorly intake is the intake rule's verdict (reused chart = POSSIBLE_MATCH with confirmation), not the full matcher.

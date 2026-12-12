@@ -8,7 +8,7 @@ import { wcProduct } from "../nurse/wc-shared-rows.service";
 
 /**
  * contracts 1.64.0 `clinic.vertical_events` (launch-locked, OFF until VE-WC): the single switch for the Clinic to send the six vertical events (contracts 1.59.0)
- * of its Nurse and physiotherapy organisations to Kiorex; the event's `product` says which. Off (or no flag service, or a general clinic): nothing is queued.
+ * of its Nurse and physiotherapy organisations to Kiorly; the event's `product` says which. Off (or no flag service, or a general clinic): nothing is queued.
  * Every payload is checked against the pinned contract before it is queued (a mismatch is a programming error, never sent).
  * SerialDispensed is Pharmacy's; the Clinic emits the other five.
  */

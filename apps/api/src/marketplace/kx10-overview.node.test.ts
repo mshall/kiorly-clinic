@@ -8,7 +8,7 @@ const end = new Date("2026-08-01T00:00:00.000Z");
 const at = (d: string) => new Date(`2026-07-${d}T09:00:00.000Z`);
 
 describe("KX-10 Kiorly overview aggregation", () => {
-  it("counts only Kiorex-sourced visits in the period, by channel and outcome", () => {
+  it("counts only Kiorly-sourced visits in the period, by channel and outcome", () => {
     const f = summarizeMarketplaceOverview(
       start,
       end,

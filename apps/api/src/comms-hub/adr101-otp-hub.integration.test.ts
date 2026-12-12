@@ -1,5 +1,5 @@
 /**
- * ADR-101 F4b (contracts 1.44.0): Clinic sign-in codes through the Kiorex hub, under clinic.comms_via_hub. Real Postgres (private database), fake hub
+ * ADR-101 F4b (contracts 1.44.0): Clinic sign-in codes through the Kiorly hub, under clinic.comms_via_hub. Real Postgres (private database), fake hub
  * over the injected http port, the legacy WhatsApp sender observed through the mock dev inbox. Asserts:
  *  - OFF and SHADOW: the legacy sender only; nothing reaches the hub (a dryRun would still carry the code);
  *  - PRIMARY: one SIGNED request at once (purpose OTP, clinic.otp, variables { code }, SECURITY basis, expiry <= 5 minutes, idempotency key and

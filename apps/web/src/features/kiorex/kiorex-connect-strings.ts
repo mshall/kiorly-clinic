@@ -1,4 +1,4 @@
-/** Strings for the Connect to Kiorex wizard (own bundle: the shared locale files stay untouched). Pure data, unit tested for AR/EN parity. */
+/** Strings for the Connect to Kiorly wizard (own bundle: the shared locale files stay untouched). Pure data, unit tested for AR/EN parity. */
 export const en = {
   title: "Connect to Kiorly",
   subtitle: "Your clinic works fully on its own. When you are ready, finish these steps and ask Kiorly to list you so patients can find and book you.",

@@ -88,7 +88,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
     return Number.isFinite(n) && n > 0 ? n : DEFAULT_STALE_MS;
   }
 
-  /** True when this deployment takes flag authority from Kiorex (control plane configured or a snapshot exists). */
+  /** True when this deployment takes flag authority from Kiorly (control plane configured or a snapshot exists). */
   isManaged(): boolean {
     return this.snapshot != null || this.controlPlaneUrl() != null;
   }
@@ -196,7 +196,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
   }
 
   /**
-   * Product-key HMAC POST to Kiorex with the same credentials as the flag poll (L-P1-1: the telemedicine lab order). Returns null when Kiorex is not configured here.
+   * Product-key HMAC POST to Kiorly with the same credentials as the flag poll (L-P1-1: the telemedicine lab order). Returns null when Kiorly is not configured here.
    * `path` is the full server path (for example /api/v1/telemedicine/clinician/bookings/<id>/lab-orders); the signature covers the method, path and body hash.
    */
   async signedPost(path: string, body: unknown): Promise<{ status: number; data: any } | null> {

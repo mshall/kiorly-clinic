@@ -18,7 +18,7 @@ import type { ConnectDto } from "./kiorex-connect-types";
 
 const TIMES = ["MORNING", "AFTERNOON", "EVENING", "ANYTIME"] as const;
 
-/** Talk to us: an inline form (no pop-up). Sends a signed lead to Kiorex; needs consent and a phone or e-mail. */
+/** Talk to us: an inline form (no pop-up). Sends a signed lead to Kiorly; needs consent and a phone or e-mail. */
 export function TalkToUsForm({ clinicId, already, onDone }: { clinicId: string; already: boolean; onDone: () => void }) {
   const { t } = useTranslation(); const qc = useQueryClient(); const user = useAuthStore((s) => s.user);
   const [f, setF] = useState({ contactName: user?.displayName ?? "", contactRole: "", phone: "", email: user?.email ?? "", preferredTime: "ANYTIME", note: "", consent: false });

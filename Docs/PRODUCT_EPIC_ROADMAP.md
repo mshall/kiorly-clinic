@@ -7,7 +7,7 @@
 ## Launch (shipped on `kiorly/launch`)
 
 - Plans, entitlements, credits, SaaS invoices/payments, dunning, settlement
-- Kiorex marketplace, commissions, deposits, waitlist, no-show risk
+- Kiorly marketplace, commissions, deposits, waitlist, no-show risk
 - Clinical SOAP/Rx safety, specialties templates (CL-04), AI scribe pilot
 - Front desk cash drawer, split pay, installments, revenue share
 - Messaging (WhatsApp + email), digests, support ops + help centre

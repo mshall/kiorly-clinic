@@ -91,7 +91,7 @@ export class AssessmentsService {
         if (open) continue;
         await tx.nursingCareTask.create({ data: { tenantId, patientId: b.patientId, code: task.code, titleEn: task.title.en, titleAr: task.title.ar, frequencyEn: task.frequency?.en ?? null, frequencyAr: task.frequency?.ar ?? null, source: "ASSESSMENT", sourceId: created.id, createdById: user.userId } });
       }
-      // contracts 1.64.0: sent to Kiorex only behind clinic.vertical_events (launch-locked, VE-WC)
+      // contracts 1.64.0: sent to Kiorly only behind clinic.vertical_events (launch-locked, VE-WC)
       await emitVerticalEvent({ prisma: this.prisma, flags: this.flags, outbox: this.outbox }, { tenantId, type: VERTICAL_EVENT.ASSESSMENT_SCORED, aggregateId: created.id, data: { recordId: created.id, instrumentRef: inst.code, instrumentVersion: inst.version, completedBy: "CLINICIAN", patientRef: b.patientId, scoredAt: created.assessedAt.toISOString() } }, tx);
       return created;
     }).catch(async (e: unknown) => {

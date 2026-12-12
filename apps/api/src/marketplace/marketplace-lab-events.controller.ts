@@ -7,7 +7,7 @@ import { BoundedObjectPipe } from "../common/bounded-json";
 import { MarketplaceAuthGuard } from "./marketplace-auth.guard";
 
 /**
- * L-P1-1 inbound lab events from Kiorex (contracts 1.17.0): LabOrderStatusChanged, LabResultReleased, LabStructuredResultsShared,
+ * L-P1-1 inbound lab events from Kiorly (contracts 1.17.0): LabOrderStatusChanged, LabResultReleased, LabStructuredResultsShared,
  * LabCriticalEscalated, LabReportRevoked. Signed marketplace client like the rest of marketplace/v1. Idempotent per event.
  */
 @ApiTags("marketplace")

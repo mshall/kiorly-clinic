@@ -1,4 +1,4 @@
-# Clinic on the Kiorex communication hub (ADR-101, brief B)
+# Clinic on the Kiorly communication hub (ADR-101, brief B)
 
 Status: BUILT, FIXTURE_TESTED (fake hub over the injected http port). Not deployed, not enabled. `clinic.comms_via_hub` is launch-locked and OFF.
 
@@ -14,7 +14,7 @@ Status: BUILT, FIXTURE_TESTED (fake hub over the injected http port). Not deploy
 Consent (E19) and the sample-patient rule run before anything is queued. Safety alerts (home-visit SOS, critical vitals, lab critical values) are not `OutboundMessage` rows and keep their local in-app paths.
 
 ## Durable outbox
-`CommsOutbox` (mirrors `COMMS_OUTBOX_DDL`), claimed with a lease (`FOR UPDATE SKIP LOCKED`), retried with the same idempotency key (`clinic.om.<outboundId>`) while Kiorex is down; final states update the row and write `COMMS_HUB_FINAL` audit rows (ids and codes only). Retention: an hourly job keeps only `recipient.ref`, `kind` and `subjectRef` and drops `variables` on rows final (SENT, FAILED, EXPIRED) for more than 7 days; a second run changes nothing.
+`CommsOutbox` (mirrors `COMMS_OUTBOX_DDL`), claimed with a lease (`FOR UPDATE SKIP LOCKED`), retried with the same idempotency key (`clinic.om.<outboundId>`) while Kiorly is down; final states update the row and write `COMMS_HUB_FINAL` audit rows (ids and codes only). Retention: an hourly job keeps only `recipient.ref`, `kind` and `subjectRef` and drops `variables` on rows final (SENT, FAILED, EXPIRED) for more than 7 days; a second run changes nothing.
 
 ## Callbacks
 `POST /api/v1/webhooks/kiorex/communications`: signature (current or previous secret), 5-minute window, 404 when no secret is configured, de-duplicated on event id (`CommsInboundEvent`), tenant-bound. `CommunicationOptOutRecorded` withdraws marketing consent for the channel through the one consent write path (publishes `PatientConsentRevoked`); transactional reminders continue.

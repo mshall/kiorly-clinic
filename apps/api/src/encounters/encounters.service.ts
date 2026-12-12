@@ -676,7 +676,7 @@ export class EncountersService {
       const sup = await supersedeOnAmend(tx, tenantId, encounterId, "AMENDED");
       revokedRxTokens = sup.revokedTokens;
       supersededRx = sup.superseded;
-      // ERX P2-6: tell Kiorex and Pharmacy the old version is replaced, in this same transaction (once per version; nothing is sent for a Rx that never left the Clinic).
+      // ERX P2-6: tell Kiorly and Pharmacy the old version is replaced, in this same transaction (once per version; nothing is sent for a Rx that never left the Clinic).
       // The new version is the next snapshot number; the re-sign writes exactly that one.
       if (sup.superseded.length) {
         const pat = await tx.patient.findFirst({ where: { id: enc.patientId, tenantId }, select: { isSample: true } });
@@ -1393,7 +1393,7 @@ export class EncountersService {
         });
         await syncHomeVisitWithAppointmentStatus(tx, tenantId, aptId, AppointmentStatus.COMPLETED);
         await this.commissionCharges.onComplete(tx, tenantId, aptId);
-        // KX-09 §04: finalizing the note completes the visit, so the COMPLETED (+ review-eligible) events must reach Kiorex too.
+        // KX-09 §04: finalizing the note completes the visit, so the COMPLETED (+ review-eligible) events must reach Kiorly too.
         if (before && before.status !== AppointmentStatus.COMPLETED) {
           await this.appointmentOutbox.emitStatusChange(
             {
@@ -1410,7 +1410,7 @@ export class EncountersService {
       }
       return updated;
     });
-    // KX-11 — share signed visit / Rx with Kiorex only when patient consented to those scopes.
+    // KX-11 — share signed visit / Rx with Kiorly only when patient consented to those scopes.
     try {
       void this.recordShare.shareAfterSignOff(tenantId, encounterId).catch(() => undefined);
     } catch {

@@ -6,7 +6,7 @@ import { prisma } from "./nurse-fixtures";
 /**
  * Clinic closure E2E (2 Dec 2026), private stack only (API, web and an e2e_* database of your own; never the live pilot or a shared DB).
  * Over real HTTP:
- *  G-P0-01 a corrected lab report arrives as SIGNED Kiorex events (release v1, LabReportCorrected v2, release v2): the order page marks v1
+ *  G-P0-01 a corrected lab report arrives as SIGNED Kiorly events (release v1, LabReportCorrected v2, release v2): the order page marks v1
  *          superseded and v2 current, in English and in Arabic (dir=rtl); an unsigned or badly signed event is refused.
  *  G-P0-02 consent revocation through the staff API publishes PatientConsentRevoked and cancels a queued share for that scope at once.
  * Run: PLAYWRIGHT_NO_SERVER=1 PLAYWRIGHT_BASE_URL=http://localhost:<web> LAB_E2E_API_ORIGIN=http://localhost:<api> DATABASE_URL=<e2e_ db> npx playwright test close-clinic-g-p0

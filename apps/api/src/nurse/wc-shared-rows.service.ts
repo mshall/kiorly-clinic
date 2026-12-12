@@ -17,7 +17,7 @@ import { isAgencyManager, trimText } from "./wc-nurse-scope";
 export type Product = "NURSE" | "PHYSIO" | "CLINIC";
 export const F = {
   instalments: { NURSE: "nurse.instalments", PHYSIO: "clinic.physio_instalments" },
-  /** staff-recorded feedback stays Nurse/Physio; a general clinic receives feedback only from the Kiorex survey page (founder: public feedback is collected once, by Kiorex) */
+  /** staff-recorded feedback stays Nurse/Physio; a general clinic receives feedback only from the Kiorly survey page (founder: public feedback is collected once, by Kiorly) */
   feedbackStaff: { NURSE: "nurse.feedback", PHYSIO: "clinic.physio_feedback" },
   feedback: { NURSE: "nurse.feedback", PHYSIO: "clinic.physio_feedback", CLINIC: "clinic.feedback" },
   credentials: { NURSE: "nurse.credential_alerts", PHYSIO: "clinic.physio_credential_alerts", CLINIC: "clinic.credential_alerts" },
@@ -232,7 +232,7 @@ export class WcSharedRowsService {
     const clinic = await this.prisma.clinic.findFirst({ where: { id: clinicId, tenantId }, select: { nameEn: true, nameAr: true } });
     const orgName = ((locale === "ar" ? clinic?.nameAr : clinic?.nameEn) || clinic?.nameEn || "").slice(0, 60);
     const clientKey = process.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || process.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || "kx_dev_client";
-    // contracts 1.68.0: orgName is optional (Kiorex shows the listing name); tokens up to 512 characters
+    // contracts 1.68.0: orgName is optional (Kiorly shows the listing name); tokens up to 512 characters
     return { token: signSurveyToken(secret, { product, clientKey, orgRef: tenantId, ...(orgName ? { orgName } : {}), surveyRef: survey.id, expiresAt: survey.expiresAt.toISOString(), ...(locale ? { locale } : {}) }), orgName };
   }
 
@@ -245,8 +245,8 @@ export class WcSharedRowsService {
   }
 
   /**
-   * S08: invite the patient of a finished visit to the Kiorex review form through the MessagingHub (REVIEW_INVITATION with the sv1 link), once per visit.
-   * Visits booked through the Kiorex marketplace are invited by Kiorex itself (the existing REVIEW_INVITATION_ELIGIBLE path), so they are not invited twice.
+   * S08: invite the patient of a finished visit to the Kiorly review form through the MessagingHub (REVIEW_INVITATION with the sv1 link), once per visit.
+   * Visits booked through the Kiorly marketplace are invited by Kiorly itself (the existing REVIEW_INVITATION_ELIGIBLE path), so they are not invited twice.
    * Only when the organisation sends through the hub (PRIMARY); nothing is sent by the legacy senders.
    */
   async feedbackInvite(tenantId: string, user: JwtUser, appointmentId: string, opts: { locale?: "ar" | "en" } = {}) {
@@ -274,7 +274,7 @@ export class WcSharedRowsService {
     return { surveyRef: survey.id, queued: true, duplicate: q.duplicate };
   }
 
-  /** S08: finished visits of the last 7 days the front desk can invite (not Kiorex marketplace bookings, not already answered). */
+  /** S08: finished visits of the last 7 days the front desk can invite (not Kiorly marketplace bookings, not already answered). */
   async invitable(tenantId: string, now = new Date()) {
     await this.gate(tenantId, F.feedback);
     const appts = await this.prisma.appointment.findMany({
@@ -301,7 +301,7 @@ export class WcSharedRowsService {
   }
 
   /**
-   * S08 (contracts 1.63.0 POST /vertical/v1/surveys/{surveyRef}/responses): Kiorex sends the patient's answer for one opaque survey of the organisation.
+   * S08 (contracts 1.63.0 POST /vertical/v1/surveys/{surveyRef}/responses): Kiorly sends the patient's answer for one opaque survey of the organisation.
    * One answer per survey (the same responseId replays, another is 409 ALREADY_ANSWERED, also in parallel); a low score opens a complaint ticket.
    */
   async surveyResponse(tenantId: string, surveyRef: string, b: { responseId: string; nps: number; comment?: string; answeredAt: string }) {

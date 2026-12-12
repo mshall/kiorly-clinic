@@ -10,7 +10,7 @@ import type { UploadKind } from "./upload-kind";
 /**
  * E47 Document and Media: malware scan in front of every upload. Decorates the real storage; `put` is the one choke point all uploads pass.
  *  - OFF (default; PROVIDER_MALWARE_ENABLED unset): a pure pass-through, no provider code runs, nothing is written anywhere else.
- *  - ON: the bytes go through the shared malware port (fixture in simulated mode, a scanner Kiorex runs when an organisation configures one). FAIL CLOSED:
+ *  - ON: the bytes go through the shared malware port (fixture in simulated mode, a scanner Kiorly runs when an organisation configures one). FAIL CLOSED:
  *    only CLEAN is stored; INFECTED, UNKNOWN, ERROR and any provider failure are refused with 422 UPLOAD_QUARANTINED and nothing is written to storage.
  * Reads, existence checks and deletes are never scanned. The organisation id is the first segment of the storage key (`<tenantId>/...`).
  */

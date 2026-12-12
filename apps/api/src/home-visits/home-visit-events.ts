@@ -55,7 +55,7 @@ export function homeVisitAbortedUnsafeData(i: Base & { abortedAt: Date; reasonCa
 
 export type SafetyAlertEventKind = "TIMER_EXPIRED" | "SOS" | "UNSAFE_ABORT";
 
-/** KX-09 §04 — delivered <= 60 s to the org safety contact; Kiorex ops also notified for Kiorex bookings. */
+/** KX-09 §04 — delivered <= 60 s to the org safety contact; Kiorly ops also notified for Kiorly bookings. */
 export function safetyAlertRaisedData(i: { alertId: string; clinicId: string; appointmentId: string; externalReference: string | null; kind: SafetyAlertEventKind; raisedAt: Date; district?: string | null; kiorexBooking: boolean }) {
   return {
     alertId: i.alertId,

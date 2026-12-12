@@ -9,7 +9,7 @@ import "./kiorex-connect-i18n";
 
 interface SignInSettings { defaultSignInMethod: "PASSWORD" | "PASSPORT" | null; effectiveSignInMethod: "PASSWORD" | "PASSPORT"; linkedToKiorex: boolean }
 
-/** Once live, offer to make Kiorex Passport the default sign-in (the org-level setting) and to invite staff to link their phone. Hidden when the setting is not available. */
+/** Once live, offer to make Kiorly Passport the default sign-in (the org-level setting) and to invite staff to link their phone. Hidden when the setting is not available. */
 export function MarketplaceConnectPassportCard() {
   const { t } = useTranslation(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ["admin", "sign-in-method"], queryFn: () => apiGet<SignInSettings>("/api/v1/admin/sign-in-method"), retry: false });

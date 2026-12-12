@@ -29,7 +29,7 @@ const FLAGS = {
 } as const;
 const minor = (d: Prisma.Decimal | number | null | undefined) => (d == null ? null : Math.round(Number(d) * 100));
 
-/** Canonical JSON (keys sorted, no whitespace, undefined dropped): the estimate digest Kiorex echoes on plan acceptance. */
+/** Canonical JSON (keys sorted, no whitespace, undefined dropped): the estimate digest Kiorly echoes on plan acceptance. */
 export function canonicalJson(v: unknown): string {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
   if (Array.isArray(v)) return `[${v.map(canonicalJson).join(",")}]`;
@@ -38,10 +38,10 @@ export function canonicalJson(v: unknown): string {
 }
 
 /**
- * N04 family grant check (contracts 1.58.0): the Clinic asks Kiorex `POST /api/v1/vertical/grants/verify {grantRef, orgRef, patientRef}`, signed like the
- * Health Passport partner calls (client key, timestamp, nonce, HMAC; X-Kiorly-Org-Ref = the organisation). The family view answers ONLY when Kiorex says
- * ACTIVE with the VIEW scope. Everything else fails closed (409 GRANT_NOT_ACTIVE): another status, missing VIEW, 403 (flag off at Kiorex), any other HTTP
- * status, a timeout or network error, or Kiorex not configured. Mode `KIORLY_FAMILY_GRANTS=mock` (dev and tests, never production) accepts
+ * N04 family grant check (contracts 1.58.0): the Clinic asks Kiorly `POST /api/v1/vertical/grants/verify {grantRef, orgRef, patientRef}`, signed like the
+ * Health Passport partner calls (client key, timestamp, nonce, HMAC; X-Kiorly-Org-Ref = the organisation). The family view answers ONLY when Kiorly says
+ * ACTIVE with the VIEW scope. Everything else fails closed (409 GRANT_NOT_ACTIVE): another status, missing VIEW, 403 (flag off at Kiorly), any other HTTP
+ * status, a timeout or network error, or Kiorly not configured. Mode `KIORLY_FAMILY_GRANTS=mock` (dev and tests, never production) accepts
  * `kx_cf_mock_<patientRef>` for that patient only.
  */
 export interface FamilyGrantVerifier {
@@ -77,9 +77,9 @@ export const familyGrantVerifier = (env: Record<string, string | undefined> = pr
     : new MarketplaceFamilyGrantVerifier(env);
 
 /**
- * contracts 1.57.0 patient-side reads Kiorex calls on Kiorly Clinic for NURSE-edition and pack_physio organisations (`/vertical/v1`, HMAC-signed by the
+ * contracts 1.57.0 patient-side reads Kiorly calls on Kiorly Clinic for NURSE-edition and pack_physio organisations (`/vertical/v1`, HMAC-signed by the
  * marketplace guard). A general clinic is never a vertical provider: every organisation route answers 404 for it, so nothing changes for general clinics.
- * Patients are addressed only by the organisation-local Kiorex pseudonym (PatientExternalRef `kiorex-passport`); responses carry no names or contacts.
+ * Patients are addressed only by the organisation-local Kiorly pseudonym (PatientExternalRef `kiorex-passport`); responses carry no names or contacts.
  */
 @Injectable()
 export class VerticalV1Service {
@@ -266,7 +266,7 @@ export class VerticalV1Service {
     return { items };
   }
 
-  /** Kiorex relays the patient's tick: today or yesterday (clinic time), an exercise of the programme, at most its rounds per day. Idempotent per day and exercise. */
+  /** Kiorly relays the patient's tick: today or yesterday (clinic time), an exercise of the programme, at most its rounds per day. Idempotent per day and exercise. */
   async logAdherence(orgRef: string | undefined, programmeRef: string, idemKey: string | undefined, b: { patientRef: string; date: string; exerciseRef: string; done: number; tickRef: string }, now = new Date()) {
     const { tenantId, product } = await this.org(orgRef);
     if (product !== "PHYSIO") throw new NotFoundException({ code: "NOT_A_PHYSIO_PROVIDER", message: "Home exercise programmes are physiotherapy only" });
@@ -340,7 +340,7 @@ export class VerticalV1Service {
   }
 
   /**
-   * S01 — Kiorex holds a free time of a Nurse or physiotherapy service (the Clinic SlotHold rules: listed provider, slot still free, expiry). Idempotent on
+   * S01 — Kiorly holds a free time of a Nurse or physiotherapy service (the Clinic SlotHold rules: listed provider, slot still free, expiry). Idempotent on
    * holdRef. Home services are not held here (the visit address travels on the marketplace home-visit flow); physiotherapy needs market direct access.
    */
   async createHold(client: PlatformIntegrationPrincipal, orgRefHeader: string | undefined, b: { holdRef: string; product: string; orgRef: string; clinicianRef?: string; serviceRef: string; startsAt: string; endsAt: string; channel: string; patientRef?: string }) {
@@ -447,7 +447,7 @@ export class VerticalV1Service {
     return { templateRef, version: inst.version, product, orgRef: tenantId, kind: "QUESTIONNAIRE", title: inst.name, fields, requiresSignature: false, status: "PUBLISHED", authoredBy: "PROVIDER" };
   }
 
-  /** S03 — the patient's answers through Kiorex: digest checked, scored with the shared instruments, stored as a patient-completed outcome; idempotent on submissionId. */
+  /** S03 — the patient's answers through Kiorly: digest checked, scored with the shared instruments, stored as a patient-completed outcome; idempotent on submissionId. */
   async submitForm(orgRef: string | undefined, templateRef: string, b: { submissionId: string; templateRef: string; templateVersion: number; orgRef: string; patientRef: string; channel: string; answers: Record<string, unknown>; answersSha256: string; submittedAt: string }) {
     const { tenantId, product } = await this.org(orgRef ?? b.orgRef);
     if (product !== "PHYSIO") throw new NotFoundException({ code: "TEMPLATE_NOT_FOUND", message: "Unknown form template" });

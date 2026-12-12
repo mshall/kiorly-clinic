@@ -43,7 +43,7 @@ const BOOKABLE = new Set<AppointmentStatus>([AppointmentStatus.SCHEDULED, Appoin
 /** `AUTO` routes through the Kiorly Pay contract (deposit-routing.ts); omitting `provider` keeps the old default (the clinic page). */
 export type CreateDepositLinkBody = { amount?: number; provider?: DepositLinkProvider | "AUTO"; send?: boolean };
 
-/** Kiorly-hosted page for clinic links; Kiorex Pay hosts its own checkout (base URL from env). */
+/** Kiorly-hosted page for clinic links; Kiorly Pay hosts its own checkout (base URL from env). */
 export function depositLinkUrl(provider: DepositLinkProvider, token: string): string | null {
   if (provider === "KIOREX_PAY") {
     const base = process.env.KIORLY_PAY_LINK_BASE_URL?.trim();

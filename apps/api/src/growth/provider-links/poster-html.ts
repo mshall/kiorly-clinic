@@ -1,6 +1,6 @@
 /**
  * Printable sheets for provider links (A4/A5 poster, reception desk card, doctor business-card sheet), Arabic and English with RTL, in the Kiorly Clinic
- * by Kiorex lockup (Kiorex mark: indigo ">" and teal "<" for the Clinic product accent, coral pulse). Plain HTML + print CSS: the browser prints it or saves
+ * by Kiorly lockup (Kiorly mark: indigo ">" and teal "<" for the Clinic product accent, coral pulse). Plain HTML + print CSS: the browser prints it or saves
  * it as PDF ("Save as PDF"); there is no server-side PDF engine. Pure function, escaped output, no scripts except `window.print()` on request.
  */
 export type PosterLang = "ar" | "en";

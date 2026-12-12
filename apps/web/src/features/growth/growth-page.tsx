@@ -25,7 +25,7 @@ import { WidgetSettings } from "./widget-settings";
 const TABS = ["links", "share", "slots", "widget", "performance", "statement", "verification", "companies"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Kiorly "Growth & Marketing" workspace (GRW-P1-D1): public profile preview, links and QR codes, widget configurator, acquisition performance, recommendations and the fee statement. Works without a Kiorex connection. */
+/** Kiorly "Growth & Marketing" workspace (GRW-P1-D1): public profile preview, links and QR codes, widget configurator, acquisition performance, recommendations and the fee statement. Works without a Kiorly connection. */
 export function GrowthPage() {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language.startsWith("ar");

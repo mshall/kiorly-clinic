@@ -10,7 +10,7 @@ import { applyReverification } from "./reverify";
 /**
  * PRVER03 — licence-expiry reminders and scheduled re-verification. Runs daily (see ProfessionReverificationScheduler).
  * Reminders are in-app staff notices (StaffInAppNotice) to the clinician and the organisation owner(s); no PHI.
- * A record past its next re-verification date moves to EXPIRED and drops off Kiorex until re-verified.
+ * A record past its next re-verification date moves to EXPIRED and drops off Kiorly until re-verified.
  */
 @Injectable()
 export class ProfessionReverificationService {

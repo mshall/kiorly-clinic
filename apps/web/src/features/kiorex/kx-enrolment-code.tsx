@@ -17,7 +17,7 @@ i18n.addResourceBundle("ar", "translation", { kiorexConnect: {
   },
 } }, true, false);
 
-/** Field of the "Request to go live" step: a one-time code from Kiorex ops, held in component state only and never stored. */
+/** Field of the "Request to go live" step: a one-time code from Kiorly ops, held in component state only and never stored. */
 export function EnrolmentCodeField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { t } = useTranslation();
   return (

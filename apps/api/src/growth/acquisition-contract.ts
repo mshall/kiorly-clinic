@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 export const ACQUISITION_ORIGINS = ["PROVIDER_LED", "MARKETPLACE", "UNATTRIBUTED"] as const;
 export type AcquisitionOriginName = (typeof ACQUISITION_ORIGINS)[number];
 
-/** Reason codes Kiorex emits today; receivers tolerate codes added later (the pattern is what is validated). */
+/** Reason codes Kiorly emits today; receivers tolerate codes added later (the pattern is what is validated). */
 export const ATTRIBUTION_REASON_CODES = [
   "EXPLICIT_PROVIDER_CHANNEL", "PRIOR_PROVIDER_TOUCH", "PATIENT_REFERRAL", "MARKETPLACE_TOUCH", "NO_PROVIDER_EVIDENCE",
 ] as const;

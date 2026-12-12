@@ -1,5 +1,5 @@
 /**
- * contracts 1.64.0 clinic.vertical_events (launch-locked, OFF until VE-WC), real Postgres: with the switch OFF nothing is queued for Kiorex; with it ON the
+ * contracts 1.64.0 clinic.vertical_events (launch-locked, OFF until VE-WC), real Postgres: with the switch OFF nothing is queued for Kiorly; with it ON the
  * Clinic queues the five vertical events it owns for Nurse and physiotherapy organisations, each valid against the pinned contract (envelope as delivered),
  * with the right product and no answers, scores or contact data; a general clinic never emits them.
  */

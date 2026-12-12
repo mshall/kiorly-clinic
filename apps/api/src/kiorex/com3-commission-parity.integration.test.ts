@@ -14,8 +14,8 @@ import { loadRateParams } from "./commission-rate-params";
 
 /**
  * COM-3 provider side on a PRIVATE database (DATABASE_URL must be a gap_*, e2e_* or test_* database). Every rate, text and figure is a TEST placeholder.
- * Parity: the run push below has the exact claim shape Kiorex pushes (platform `commission-collection.service`: disputeStatus, disputeDeadline, tender, rateSource, rateSnapshot) and the same charge must read the same in the
- * Clinic ledger as in the Kiorex ops claim row.
+ * Parity: the run push below has the exact claim shape Kiorly pushes (platform `commission-collection.service`: disputeStatus, disputeDeadline, tender, rateSource, rateSnapshot) and the same charge must read the same in the
+ * Clinic ledger as in the Kiorly ops claim row.
  */
 const url = process.env.DATABASE_URL ?? "";
 // Private DB by name, or the throwaway CI service database (CI=true and a loopback host only; never a shared or remote DB).

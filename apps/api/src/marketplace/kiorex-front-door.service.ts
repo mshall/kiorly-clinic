@@ -7,7 +7,7 @@ import { MarketplaceConnectService, marketplaceApiBase } from "./kiorex-connect.
 import { cleanTalkToUs, frontDoorState, leadHeaders, leadSigningSecret, LeadInputError, newLeadNonce, type TalkToUsInput } from "./kiorex-front-door.logic";
 import { MARKETPLACE_OVERVIEW_SOURCES } from "./kiorex-overview";
 
-/** Front door of the Kiorex tab: state, privacy-safe funnel markers and the Talk to us lead (all sent signed to Kiorex, no PHI). */
+/** Front door of the Kiorly tab: state, privacy-safe funnel markers and the Talk to us lead (all sent signed to Kiorly, no PHI). */
 @Injectable()
 export class MarketplaceFrontDoorService {
   private readonly log = new Logger("kiorex-front-door");
@@ -21,7 +21,7 @@ export class MarketplaceFrontDoorService {
     return { clinic, doc, legacy, status, started, state: frontDoorState({ legacy, status, started }) };
   }
 
-  /** State plus the live-dashboard extras (recent Kiorex bookings, no patient names). */
+  /** State plus the live-dashboard extras (recent Kiorly bookings, no patient names). */
   async get(user: JwtUser, clinicId: string) {
     const s = await this.state(user, clinicId);
     let recent: Array<{ id: string; startsAt: Date; status: string; channel: string; clinicianName: string }> = [];
@@ -36,7 +36,7 @@ export class MarketplaceFrontDoorService {
     return { clinicId, state: s.state, status: s.status, legacy: s.legacy, started: s.started, interestedAt: s.doc?.interestAt ?? null, leadAt: s.doc?.lead?.at ?? null, recent };
   }
 
-  /** The person opened the Kiorex tab of a standalone organisation: one funnel marker per organisation (best effort, never blocks). */
+  /** The person opened the Kiorly tab of a standalone organisation: one funnel marker per organisation (best effort, never blocks). */
   async interest(user: JwtUser, clinicId: string) {
     const s = await this.state(user, clinicId);
     if (s.legacy || s.status !== "STANDALONE" || s.doc?.interestAt) return { sent: false };
@@ -57,7 +57,7 @@ export class MarketplaceFrontDoorService {
     return this.get(user, clinicId);
   }
 
-  /** "Talk to us": a signed lead to Kiorex. Needs consent to be contacted and a phone or e-mail; nothing is sent otherwise. */
+  /** "Talk to us": a signed lead to Kiorly. Needs consent to be contacted and a phone or e-mail; nothing is sent otherwise. */
   async talk(user: JwtUser, clinicId: string, input: TalkToUsInput) {
     const s = await this.state(user, clinicId);
     if (s.legacy || !s.doc) throw new ConflictException({ code: "ALREADY_CONNECTED", message: "This organisation is already connected" });

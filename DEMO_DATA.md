@@ -5,22 +5,22 @@
 
 ## 1. What this demo is for
 
-Three Clinic-edition organisations (Pro, Pro, trial) and two Nurse-edition organisations (solo and agency), plus a Basic (Lite) clinic, so that every role, plan gate, appointment status, billing state, Kiorex marketplace state and Rev 2.3 home-care state can be seen on `http://localhost:5174` without creating data. The same people also exist in Kiorex (patients) and Passport, so cross-product flows (booking from Kiorex, nurse sample to Lab) run end to end.
+Three Clinic-edition organisations (Pro, Pro, trial) and two Nurse-edition organisations (solo and agency), plus a Basic (Lite) clinic, so that every role, plan gate, appointment status, billing state, Kiorly marketplace state and Rev 2.3 home-care state can be seen on `http://localhost:5174` without creating data. The same people also exist in Kiorly (patients) and Passport, so cross-product flows (booking from Kiorly, nurse sample to Lab) run end to end.
 
 ## All 36 specialties (added 22 Nov 2026)
-Every Kiorex specialty (36 codes) now has 2 LIVE verified doctors, with bookable slots, 3 demo bookings in varied states, 14 home-visit doctors and 11 video bookings: new Kiorly tenant `demo_t_sp` (72 doctors, staff logins `<key>.sp@demo.kiorex.test` / `Demo@12345`, owner `owner.sp@`), provider-synced into Kiorex, bookings for the demo patients `+201000001001`..`1012` (OTP `000000`). The full specialty -> doctor -> login/slug -> booking table is in [Docs/TEST_DATA.md](Docs/TEST_DATA.md) (section "All 36 specialties"). Seed order is unchanged (`scripts/seed-all.sh`).
+Every Kiorly specialty (36 codes) now has 2 LIVE verified doctors, with bookable slots, 3 demo bookings in varied states, 14 home-visit doctors and 11 video bookings: new Kiorly tenant `demo_t_sp` (72 doctors, staff logins `<key>.sp@demo.kiorex.test` / `Demo@12345`, owner `owner.sp@`), provider-synced into Kiorly, bookings for the demo patients `+201000001001`..`1012` (OTP `000000`). The full specialty -> doctor -> login/slug -> booking table is in [Docs/TEST_DATA.md](Docs/TEST_DATA.md) (section "All 36 specialties"). Seed order is unchanged (`scripts/seed-all.sh`).
 
 ## 2. Start and seed
 
 ```bash
-e2e/scripts/up.sh [--build] [--seed]            # workspace root: Postgres :5433, Passport :4400, Kiorly API :3010, Kiorex :4000, Pharmacy :3100, Lab :3200
+e2e/scripts/up.sh [--build] [--seed]            # workspace root: Postgres :5433, Passport :4400, Kiorly API :3010, Kiorly :4000, Pharmacy :3100, Lab :3200
 cd clinics-management && npm run dev -w web      # Kiorly Clinic web on http://localhost:5174 (Vite proxies /api to :3010)
 cd clinics-management/apps/api
 npm run db:seed                                  # base seed, once (plans, market EG, kx_dev_client, the older `demo` tenants)
 npm run db:seed:demo                             # idempotent demo dataset (prisma/demo/seed-demo.ts, includes the Rev 2.3 part)
 npm run db:seed:demo -- --reset                  # deletes ONLY demo tenants (demo_t_* incl. the two Nurse ones) and re-creates them, dates re-anchored to today
 npm run db:seed:mobile                           # Kiorly add-on: Basic clinic + mobile alerts (idempotent; scripts/seed-all.sh runs it right after db:seed:demo; see ../kiorly/DEMO_DATA.md)
-../../scripts/seed-all.sh [--reset]              # all products in order (needed once for the Kiorex mirror and the Lab hand-off)
+../../scripts/seed-all.sh [--reset]              # all products in order (needed once for the Kiorly mirror and the Lab hand-off)
 ```
 
 * `npm run dev` at the repo root (API + web + docs, with `scripts/wait-api-and-dev-web.sh`) uses branch-specific ports from `scripts/local-dev-ports.sh` (`kiorex`: API 3010, web 5174, docs 5175; `main`: 3020 / 5190 / 5191). `scripts/free-dev-ports.sh` frees only this branch's own ports (`KIORLY_FREE_ALL_PORTS=1` for the old wide sweep). To only add the web, use `npm run dev -w web` (:5174).
@@ -36,7 +36,7 @@ Password for every `@demo.kiorex.test` and `@nurse-demo.kiorly.test` account: **
 | Tenant id | Name | Edition / plan | Users | Patients | Appointments / home visits |
 |---|---|---|---|---|---|
 | `demo_t_na` | Nile Care Medical Center (DEMO), 2 branches Maadi + Heliopolis | CLINIC / **PRO** active | 16 | 70 | 1,098 appts (completed 649, cancelled 133, no-show 122, confirmed 109, scheduled 82, checked-in 5) |
-| `demo_t_df` | Delta Family Clinics (DEMO), Mansoura | CLINIC / **PRO** active (+ Kiorex commission on invoice) | 11 | 40 | 398 appts |
+| `demo_t_df` | Delta Family Clinics (DEMO), Mansoura | CLINIC / **PRO** active (+ Kiorly commission on invoice) | 11 | 40 | 398 appts |
 | `demo_t_ss` | Smile & Skin Studio (DEMO) | CLINIC / **LITE base, TRIALING** (14-day trial, CLINIC trial entitlements) | 9 | 24 | 270 appts |
 | `demo_t_bs` | Corner Family Clinic (DEMO Basic) | CLINIC / **LITE (Basic)** active | 3 | 1 | none |
 | `demo_t_nsolo` | Demo Home Nursing (Mona) | **NURSE** (SOLO) / NURSE_PRO | 1 | 4 | 10 seeded `demo_hv_*` home visits (66 rows live on 21 Nov: 56 are test leftovers, see section 7) |
@@ -54,10 +54,10 @@ Password for every `@demo.kiorex.test` and `@nurse-demo.kiorly.test` account: **
 | `accountant.na@` | FINANCE_OFFICER | expenses, operations, profile, reports, revenue (no Admin, Clinics, Patients, Encounters) | billing/money only |
 | `callcenter.na@` | CALL_CENTER | appointments, customer_support, patients, profile | |
 | `nadia.na@` Dr Nadia Fouad (paediatrics, also HOME visits) | PHYSICIAN | appointments, encounters, patients, profile, reports | |
-| `walid.na@` dermatology, `tamer.na@` cardiology, `rania.na@` ob-gyn, `khaled.na@` dentistry, `hossam.na@` orthopaedics, `ingy.na@` ENT, `sherif.na@` internal medicine | PHYSICIAN | as Nadia | 8 Nile Care doctors, all LIVE on Kiorex |
+| `walid.na@` dermatology, `tamer.na@` cardiology, `rania.na@` ob-gyn, `khaled.na@` dentistry, `hossam.na@` orthopaedics, `ingy.na@` ENT, `sherif.na@` internal medicine | PHYSICIAN | as Nadia | 8 Nile Care doctors, all LIVE on Kiorly |
 | `mai.na@` Dr Mai Hassan | PHYSICIAN (physiotherapist, MoH verified) | as Nadia | physio pack (`pack_physio`), home visits |
-| `ola.df@` paediatrics, `medhat.df@` family medicine, `samah.df@` ophthalmology (Kiorex listing **PAUSED**, MoH licence EXPIRED), `hany.df@` Dr Hany Sobhy (physiotherapist, licence PENDING renewal) | PHYSICIAN | as Nadia | + `owner/manager/frontdesk1/frontdesk2/nurse/accountant/callcenter.df@` |
-| `lamia.ss@` dermatology (Kiorex listing PAUSED by org flag), `adham.ss@` dentistry (verification **PENDING**) | PHYSICIAN | appointments, encounters, operations, patients, profile, reports | + `owner/manager/frontdesk1/frontdesk2/nurse/accountant/callcenter.ss@` |
+| `ola.df@` paediatrics, `medhat.df@` family medicine, `samah.df@` ophthalmology (Kiorly listing **PAUSED**, MoH licence EXPIRED), `hany.df@` Dr Hany Sobhy (physiotherapist, licence PENDING renewal) | PHYSICIAN | as Nadia | + `owner/manager/frontdesk1/frontdesk2/nurse/accountant/callcenter.df@` |
+| `lamia.ss@` dermatology (Kiorly listing PAUSED by org flag), `adham.ss@` dentistry (verification **PENDING**) | PHYSICIAN | appointments, encounters, operations, patients, profile, reports | + `owner/manager/frontdesk1/frontdesk2/nurse/accountant/callcenter.ss@` |
 
 ### 3.3 Basic (Lite) clinic, `demo_t_bs`
 
@@ -82,7 +82,7 @@ Password for every `@demo.kiorex.test` and `@nurse-demo.kiorly.test` account: **
 | Noha Nurse (`+201000003011`) | none | | | Passport only: pending agency invitation `demo-invite-agency-nurse` |
 | Nabila Hamdy (Kiorex/Passport `+201000001013`) | agency client | patient | | care plan, MAR, shifts |
 
-"Sign in with Kiorex Passport" on the Kiorly login works for the Nurse personas and the physio (identity links are seeded): phone `+2010000030xx`, OTP `000000`.
+"Sign in with Kiorly Passport" on the Kiorly login works for the Nurse personas and the physio (identity links are seeded): phone `+2010000030xx`, OTP `000000`.
 
 ### 3.5 Pre-existing data (kept; passwords are in the private demo-accounts register, not in git)
 
@@ -94,12 +94,12 @@ Patients: the first 12 of `na` are the Passport personas (`+201000001001..1012`,
 
 | Data | Detail | Where to click |
 |---|---|---|
-| Appointments | every status; sources front desk, phone, walk-in, clinic link, Kiorex WhatsApp, Kiorex marketplace; Kiorex ones are `demo_mk_<key>` (28, from `demo-marketplace-bookings.json`) | Appointments (list + calendar); set the dashboard period to the last 60 days |
+| Appointments | every status; sources front desk, phone, walk-in, clinic link, Kiorly WhatsApp, Kiorly marketplace; Kiorly ones are `demo_mk_<key>` (28, from `demo-marketplace-bookings.json`) | Appointments (list + calendar); set the dashboard period to the last 60 days |
 | Live queue | `na`: 4 checked-in walk-ins today (WAITING / CALLED / IN_EXAM), Room 3 | Appointments -> Front desk board (`/front-desk/board`) |
 | Encounters | SOAP, vitals, ICD-10, prescriptions (QR token `demo-rx-<encounterId>`), lab/imaging orders (ordered / in progress / results ready) | Patients -> patient -> Encounters; public Rx page `/rx/<token>` |
 | Billing | invoices with 14 % VAT line (plain configurable %, no tax authority), paid + receivable; expenses (35 in `na`: approved / pending / rejected) | Revenue, Invoices, Expenses |
 | Waitlist, recalls | entries and campaigns | Appointments -> Waitlist; Recalls |
-| Kiorex tab | listings LIVE / PAUSED / PENDING_VERIFICATION, reviews (some replied, one hidden), commission charges pending / confirmed / billed / disputed / waived (rate labelled *DEV-DEMO-NOT-A-REAL-RATE*) | `/kiorex` |
+| Kiorly tab | listings LIVE / PAUSED / PENDING_VERIFICATION, reviews (some replied, one hidden), commission charges pending / confirmed / billed / disputed / waived (rate labelled *DEV-DEMO-NOT-A-REAL-RATE*) | `/kiorex` |
 | Plan and billing | `na` PRO active, `df` PRO + commission invoice, `ss` TRIALING; credit wallet + ledger; SaaS invoices paid / issued / part-paid | Admin -> plan and billing / credits |
 | Messaging | dev inbox WhatsApp / e-mail, delivered / read / failed | `/dev/inbox` (Kiorly) |
 | Home visits (seed, 36) | REQUESTED 1, CONFIRMED 16 (incl. the unassigned agency queue), ON_MY_WAY 2, ARRIVED 2, FINISHED 8, ABORTED_UNSAFE 4, CANCELLED 2, NO_SHOW 1; addresses encrypted (visible to assignee + admins, wiped 24 h after) | Nurse views: `/home-visits/today`, `/nurse/dispatch`, `/nurse/visits/:id`, `/nurse/safety` |
@@ -116,19 +116,19 @@ Patients: the first 12 of `na` are the Passport personas (`+201000001001..1012`,
 
 **C2. Doctor consultation (nadia.na).** 1) Log in as Dr Nadia. 2) Appointments: only her own. 3) Open a CHECKED_IN patient -> Encounter. 4) Add a SOAP note, a diagnosis, a prescription line, finalize. *Expected:* encounter locks, the prescription gets a QR token and a public `/rx/<token>` page. 5) Patients -> Hoda -> allergies and problems are shown. *Not expected:* Revenue or Admin tabs.
 
-**C3. Owner dashboard and money (owner.na).** 1) Log in as owner, Dashboard -> period last 60 days. *Expected:* KPIs for 2 branches. 2) Revenue / Invoices: a 14 % VAT line on an invoice, paid and receivable rows. 3) Expenses: approve a pending one. 4) Admin -> plan and billing: Nile Care **PRO active**; credits wallet + ledger; SaaS invoices (paid / issued / part-paid). 5) Kiorex tab: listings (LIVE), reviews (reply to one), commission charges in each state.
+**C3. Owner dashboard and money (owner.na).** 1) Log in as owner, Dashboard -> period last 60 days. *Expected:* KPIs for 2 branches. 2) Revenue / Invoices: a 14 % VAT line on an invoice, paid and receivable rows. 3) Expenses: approve a pending one. 4) Admin -> plan and billing: Nile Care **PRO active**; credits wallet + ledger; SaaS invoices (paid / issued / part-paid). 5) Kiorly tab: listings (LIVE), reviews (reply to one), commission charges in each state.
 
 **C4. Plan gates (Basic and trial).** 1) `owner.basic@` -> *Expected:* no Clinics, Expenses, Reports tabs; opening `/expenses` or `/reports` directly is refused or shows the plan paywall (Lite has no `mod_expenses`/`mod_reports`). 2) `owner.ss@` (TRIALING) -> trial banner with days left; Operations and HR tabs present. 3) `owner.na@` (PRO) -> Reports present, Operations absent (`mod_operations` false on PRO).
 
-**C5. Kiorex booking arrives (cross-product).** 1) In Kiorex patient web (see ../kiorex-platform/DEMO_DATA.md K2) book Dr Nadia as Hoda. 2) In Kiorly as `frontdesk1.na@` open Appointments. *Expected:* a new appointment with source Kiorex marketplace and the deposit badge; checking it in and completing it feeds back to Kiorex (COMPLETED + review invitation).
+**C5. Kiorly booking arrives (cross-product).** 1) In Kiorly patient web (see ../kiorex-platform/DEMO_DATA.md K2) book Dr Nadia as Hoda. 2) In Kiorly as `frontdesk1.na@` open Appointments. *Expected:* a new appointment with source Kiorly marketplace and the deposit badge; checking it in and completing it feeds back to Kiorly (COMPLETED + review invitation).
 
-**C6. Listing states (Kiorex tab + flags).** 1) `owner.df@` -> Kiorex: Dr Samah is PAUSED (licence expired, eligibility sweep). 2) `owner.ss@` -> Kiorex: listings OFF because `clinic.kiorex_listing` is OFF for org `demo_t_ss`; Dr Adham verification PENDING. 3) As the Kiorex ops super admin switch the flag (ops console -> Flags) and watch the Kiorly tab follow within seconds.
+**C6. Listing states (Kiorly tab + flags).** 1) `owner.df@` -> Kiorly: Dr Samah is PAUSED (licence expired, eligibility sweep). 2) `owner.ss@` -> Kiorly: listings OFF because `clinic.kiorex_listing` is OFF for org `demo_t_ss`; Dr Adham verification PENDING. 3) As the Kiorly ops super admin switch the flag (ops console -> Flags) and watch the Kiorly tab follow within seconds.
 
 **C7. Nurse day: route, visit, vitals (nurse1@nurse-demo / Heba).** 1) Log in, open `/home-visits/today`. *Expected:* her route for today (assigned visits, en route / arrived). 2) Open a visit -> address is readable for the assigned nurse. 3) Depart, Arrive, record vitals (a systolic far out of range). *Expected:* a CRITICAL vitals alert and escalation. 4) Fill the visit record and sign. 5) Orders / MAR: administer a shared doctor order; a controlled one asks for a witness. 6) Press SOS on a test visit. *Expected:* SOS alert in `/nurse/safety` and in the inbox of the agency owner.
 
 **C8. Dispatch and the verification guard (dispatch@).** 1) Log in as Dina -> Dispatch. *Expected:* the unassigned agency visits queue. 2) Assign one to Heba or Salma -> succeeds (Salma shows a licence-expiry warning). 3) Try Nadine, Rawan, Yara, Aya -> refused (REJECTED / EXPIRED / UNVERIFIED / aide). *Expected:* a named refusal, no assignment.
 
-**C9. Care-plan requests (owner@nurse-demo).** 1) Log in as the agency owner -> `/nurse/inbox`. 2) `kx_cp_demo_2` (Mahmoud) is RECEIVED: accept it. *Expected:* a care plan with visits is created and Kiorex shows CONFIRMED for the patient. 3) `kx_cp_demo_1` ACCEPTED and `kx_cp_demo_3` DECLINED (reason) are listed read-only.
+**C9. Care-plan requests (owner@nurse-demo).** 1) Log in as the agency owner -> `/nurse/inbox`. 2) `kx_cp_demo_2` (Mahmoud) is RECEIVED: accept it. *Expected:* a care plan with visits is created and Kiorly shows CONFIRMED for the patient. 3) `kx_cp_demo_1` ACCEPTED and `kx_cp_demo_3` DECLINED (reason) are listed read-only.
 
 **C10. Nurse sample -> Lab -> result (KNLAB01).** 1) As Heba open `/nurse/lab`: `nl1` released with a custody timeline and report link; `nl2` awaiting validation; `nl3` in transit; `nl4` refused (`SAMPLE_UNMATCHED`). 2) Record a new sample for Hoda or Nabila (consent granted) -> hand-over succeeds. 3) Try Rana -> refused `LAB_HANDOFF_NO_CONSENT` (revoked); Nourhan -> refused (never asked). 4) In Kiorly Lab (../kiorly-lab/DEMO_DATA.md L6) receive `DEMO-NL3-EDTA`, then watch the status come back.
 
@@ -140,7 +140,7 @@ Patients: the first 12 of `na` are the Passport personas (`+201000001001..1012`,
 
 | Role | Should see | Should NOT see / do |
 |---|---|---|
-| Group admin (owner.*) | all clinics' data, Admin (users, plan, credits), Kiorex tab, Revenue, Expenses, Reports | other organisations; the Platform tab (only `superadmin@`) |
+| Group admin (owner.*) | all clinics' data, Admin (users, plan, credits), Kiorly tab, Revenue, Expenses, Reports | other organisations; the Platform tab (only `superadmin@`) |
 | Branch manager | same tab set as the owner for the tenant (API), incl. branch Admin | other tenants |
 | Receptionist / front desk | Appointments, front desk board, patients, check-in, queue | Revenue, Expenses, Admin, signing prescriptions |
 | Call centre | Appointments, patients, Customer support | encounters, Revenue |

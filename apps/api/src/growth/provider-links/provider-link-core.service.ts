@@ -29,7 +29,7 @@ export class ProviderLinkCoreService {
     return this.prisma.providerReferralLink.findUnique({ where: { code } });
   }
 
-  // ---- link registry (contracts 1.11.0): Kiorex learns codes and revocations from events and can read any code back through a signed marketplace call ----
+  // ---- link registry (contracts 1.11.0): Kiorly learns codes and revocations from events and can read any code back through a signed marketplace call ----
 
   async emitCreated(link: ProviderReferralLink): Promise<void> {
     await enqueueLinkEvent(this.prisma, REFERRAL_LINK_CREATED, link);
@@ -39,7 +39,7 @@ export class ProviderLinkCoreService {
     await enqueueLinkEvent(this.prisma, REFERRAL_LINK_REVOKED, link, reason);
   }
 
-  /** Signed lookup for Kiorex (marketplace HMAC). Code, organisation, status only. */
+  /** Signed lookup for Kiorly (marketplace HMAC). Code, organisation, status only. */
   async lookupRecord(rawCode: unknown): Promise<ReferralLinkRecord | null> {
     const link = await this.findByCode(rawCode);
     return link ? toReferralLinkRecord(link) : null;

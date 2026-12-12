@@ -1,5 +1,5 @@
 /**
- * ADR-101: staff push (MobilePushService) goes through the Kiorex communication hub as channel PUSH, behind clinic.comms_via_hub (per-org SHADOW /
+ * ADR-101: staff push (MobilePushService) goes through the Kiorly communication hub as channel PUSH, behind clinic.comms_via_hub (per-org SHADOW /
  * PRIMARY, OFF by default). Real Postgres (private database), fake hub over the injected http port, fake FCM/Expo over MobilePushService.fetchImpl.
  *  - OFF: direct device push exactly as before, nothing reaches the hub;
  *  - SHADOW: direct push once + one dryRun hub request (channel PUSH); the comparison is audited, both when the hub agrees and when it would not send;

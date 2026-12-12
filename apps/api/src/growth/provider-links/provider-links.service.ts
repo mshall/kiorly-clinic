@@ -498,12 +498,12 @@ export class ProviderLinksService {
       resourceId: clinic.id,
       metadata: { enabledBefore: before?.enabled ?? false, enabledAfter: enabled, originsBefore: (before?.allowedOrigins as string[] | undefined) ?? [], originsAfter: origins.origins },
     });
-    // Kiorex learns the allowlist through the profile projection (PROVIDER_PROFILE_UPDATED.widgetOrigins), same outbox, same retry semantics.
+    // Kiorly learns the allowlist through the profile projection (PROVIDER_PROFILE_UPDATED.widgetOrigins), same outbox, same retry semantics.
     if (this.profiles) await this.profiles.republishClinicProfiles(tenantId, clinic.id);
     return this.getWidget(user, clinic.id);
   }
 
-  /** Gives the clinic its public page address on first use (the Kiorex tab does the same), so "page not ready" can never wait for a visit to another screen. Best effort: a role that cannot manage the clinic leaves it unset. */
+  /** Gives the clinic its public page address on first use (the Kiorly tab does the same), so "page not ready" can never wait for a visit to another screen. Best effort: a role that cannot manage the clinic leaves it unset. */
   async ensureClinicSlug(user: JwtUser, clinicId: string): Promise<string | null> {
     const tenantId = this.assert(user, "view");
     const clinic = await this.clinicFor(tenantId, clinicId);

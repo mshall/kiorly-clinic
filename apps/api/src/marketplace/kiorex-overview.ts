@@ -1,7 +1,7 @@
 import { AppointmentStatus, BookingSource, CommissionChargeStatus } from "@prisma/client";
 import { ACTIVE_COMMISSION_CHARGE_STATUSES } from "../kiorex/commission-charge-status";
 
-/** Bookings that came through Kiorex (marketplace, WhatsApp bot) or the clinic's own Kiorex-powered link. */
+/** Bookings that came through Kiorly (marketplace, WhatsApp bot) or the clinic's own Kiorly-powered link. */
 export const MARKETPLACE_OVERVIEW_SOURCES: readonly BookingSource[] = [
   BookingSource.KIOREX_MARKETPLACE,
   BookingSource.KIOREX_WHATSAPP,
@@ -49,8 +49,8 @@ function round2(n: number): number {
 }
 
 /**
- * Period figures for the Kiorex tab. Appointments are bucketed by visit start, charges by attendance,
- * views by Kiorex day — all UTC calendar days inside [periodStart, periodEnd).
+ * Period figures for the Kiorly tab. Appointments are bucketed by visit start, charges by attendance,
+ * views by Kiorly day — all UTC calendar days inside [periodStart, periodEnd).
  */
 export function summarizeMarketplaceOverview(
   periodStart: Date,

@@ -14,7 +14,7 @@ export type NurseDemoResult = { solo: { tenantId: string; nurseEmail: string }; 
 /** Same staff password as the other demo tenants (workspace TEST_DATA.md). Existing demo users are re-hashed by the Rev 2.3 demo seed. */
 export const NURSE_DEMO_PASSWORD = "Demo@12345";
 const DEMO_PASSWORD = NURSE_DEMO_PASSWORD;
-/** Deterministic ids for NEW rows (so seeds and Kiorex mirrors can reference them); tenants created by older runs keep their cuids until `--reset`. */
+/** Deterministic ids for NEW rows (so seeds and Kiorly mirrors can reference them); tenants created by older runs keep their cuids until `--reset`. */
 export const NURSE_DEMO_TENANT_NAMES = ["Demo Home Nursing (Mona)", "Demo Care Agency"] as const;
 const TENANT_KEY: Record<"SOLO" | "AGENCY", string> = { SOLO: "nsolo", AGENCY: "nagy" };
 

@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { AttributionEvidenceService, signEvidenceRequest } from "./attribution-evidence.service";
 
 /**
- * GrowthEvidence mock/real wiring against a LIVE local Kiorex (GRW-P1-D2 follow-up). Opt-in: `GROWTH_EVIDENCE_LIVE=1` with the dev stack up (Kiorex API :4000,
- * Postgres :5433). It reads real bookings and decisions from the Kiorex database, then asks the Kiorex API for the evidence exactly as the Clinic does in
+ * GrowthEvidence mock/real wiring against a LIVE local Kiorly (GRW-P1-D2 follow-up). Opt-in: `GROWTH_EVIDENCE_LIVE=1` with the dev stack up (Kiorly API :4000,
+ * Postgres :5433). It reads real bookings and decisions from the Kiorly database, then asks the Kiorly API for the evidence exactly as the Clinic does in
  * `GROWTH_EVIDENCE_MODE=real` (partner request HMAC + X-Kiorly-Org-Ref), and checks the verdicts, the isolation between organisations and the failure modes.
  */
 const LIVE = process.env.GROWTH_EVIDENCE_LIVE === "1";
@@ -58,11 +58,11 @@ describe("GrowthEvidence real mode against a live Kiorly", { skip: LIVE ? false 
     const bad = await withEnv({ ...real, KIORLY_OUTBOX_WEBHOOK_SECRET: "not-the-secret" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
     assert.deepEqual([bad.source, bad.providerLed, bad.reason], ["UNAVAILABLE", false, "KIOREX_401"]);
 
-    // unreachable Kiorex never approves anything
+    // unreachable Kiorly never approves anything
     const down = await withEnv({ ...real, KIORLY_API_BASE_URL: "http://127.0.0.1:1/api/v1" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
     assert.deepEqual([down.source, down.providerLed], ["UNAVAILABLE", false]);
 
-    // mock mode (the default) never calls Kiorex: with no link on the booking the verdict is local and negative
+    // mock mode (the default) never calls Kiorly: with no link on the booking the verdict is local and negative
     const mock = await withEnv({ GROWTH_EVIDENCE_MODE: undefined, KIORLY_API_BASE_URL: "http://127.0.0.1:1/api/v1" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
     assert.deepEqual([mock.source, mock.providerLed, mock.reason], ["MOCK_LOCAL", false, "NO_PROVIDER_LINK_ON_BOOKING"]);
   });

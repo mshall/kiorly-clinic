@@ -18,7 +18,7 @@ describe("HVBK06 / HVSAF03 / HVFEE01 rules", () => {
     assert.equal(!r.ok && r.code, "HOME_VISIT_GENDER_RESTRICTED");
   });
 
-  it("first home visit needs a Kiorex-verified phone or a deposit (BR51/BR54)", () => {
+  it("first home visit needs a Kiorly-verified phone or a deposit (BR51/BR54)", () => {
     assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorex: false, depositRequired: false }).ok, false);
     assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorex: true, depositRequired: false }).ok, true);
     assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorex: false, depositRequired: true }).ok, true);

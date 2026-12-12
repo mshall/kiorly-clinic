@@ -22,7 +22,7 @@ export function weekdayLabel(weekday: number, locale: string): string {
   return new Date(Date.UTC(2024, 0, 7 + (((weekday % 7) + 7) % 7))).toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" });
 }
 
-/** Where a missing item is fixed: the doctor's Kiorex profile, or the clinic settings (address, hours, visit types and fees live there). */
+/** Where a missing item is fixed: the doctor's Kiorly profile, or the clinic settings (address, hours, visit types and fees live there). */
 export function missingTarget(key: string, clinicId: string, listingId?: string): string {
   if (listingId && key !== "fees" && key !== "geo" && key !== "address" && key !== "mapLink") return `/clinics/${encodeURIComponent(clinicId)}/kiorex-listings/${encodeURIComponent(listingId)}/profile`;
   return `/clinics/${encodeURIComponent(clinicId)}?tab=settings`;

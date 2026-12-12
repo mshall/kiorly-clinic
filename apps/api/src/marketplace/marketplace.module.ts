@@ -88,7 +88,7 @@ import { PromotionsMarketplaceController } from "../promotions/promotions-market
     ProviderLinkCoreModule,
     VerificationCoreModule,
     NurseModule,
-    // HVBK01/03: the @Optional() HomeVisitService must really be injected, otherwise every Kiorex HOME slot/hold/booking answers 400 "Home visits are not available"
+    // HVBK01/03: the @Optional() HomeVisitService must really be injected, otherwise every Kiorly HOME slot/hold/booking answers 400 "Home visits are not available"
     HomeVisitsModule,
   ],
   controllers: [

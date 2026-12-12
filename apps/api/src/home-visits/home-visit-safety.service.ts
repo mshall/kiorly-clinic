@@ -64,7 +64,7 @@ export class HomeVisitSafetyService {
     return { v: rest as VisitWithAppt, fv: this.toFieldVisit(rest, geostamps) };
   }
 
-  /** Persists the alert row, logs `safety_alert.raised`, delivers it to the organisation safety contact and (Kiorex bookings) queues SAFETY_ALERT_RAISED. */
+  /** Persists the alert row, logs `safety_alert.raised`, delivers it to the organisation safety contact and (Kiorly bookings) queues SAFETY_ALERT_RAISED. */
   async raise(
     tenantId: string,
     visitId: string,
@@ -89,7 +89,7 @@ export class HomeVisitSafetyService {
     }
 
     const kiorexBooking = loaded.v.appointment.platformIntegrationClientId != null;
-    // Kiorex ops is told through the outbox (5 s dispatch loop) for Kiorex bookings only: non-Kiorex visits have no Kiorex-side consumer.
+    // Kiorly ops is told through the outbox (5 s dispatch loop) for Kiorly bookings only: non-Kiorex visits have no Kiorly-side consumer.
     if (kiorexBooking) {
       await this.outbox.enqueueEvent({
         tenantId,
@@ -207,7 +207,7 @@ export class HomeVisitSafetyService {
     return { prompts, alerts };
   }
 
-  /** KX-09 failure table: no ack from the safety contact in 10 min -> Kiorex ops on-call (Kiorex bookings) and the org owner. */
+  /** KX-09 failure table: no ack from the safety contact in 10 min -> Kiorly ops on-call (Kiorly bookings) and the org owner. */
   async escalateUnacknowledged(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - SAFETY_ANSWER_WINDOW_MIN * 60_000);
     const stale = await this.prisma.homeSafetyAlert.findMany({

@@ -251,7 +251,7 @@ export class MarketplaceListingService implements OnModuleInit, OnApplicationBoo
       connection: connectionGateFromSettings(tenantMarket?.providerSettings),
     });
 
-    // clinic.kiorex_listing OFF: listing PAUSED on Kiorex; confirmed bookings and the booking link are untouched.
+    // clinic.kiorex_listing OFF: listing PAUSED on Kiorly; confirmed bookings and the booking link are untouched.
     const flagPaused =
       eligibility.status === ListingStatus.LIVE && !(await flagOn(this.flags, row.tenantId, "clinic.kiorex_listing"));
     const data: Prisma.MarketplaceListingUpdateInput = {

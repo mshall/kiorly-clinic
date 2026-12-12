@@ -45,7 +45,7 @@ Master checklist for **procedures, billing, messaging, reports, setup, and clini
 | Insurer billing, co-pay, pre-auth, TPA claims | **Shipped** | MN-05 — `ClaimBatch` / remittance match / B2B payer outbox; co-pay on `ContractServicePrice`; pre-auth foundation |
 | **Egypt: ETA e-receipts** | **Out of scope** | FD-02 — Kiorly never submits to ETA; clinics issue their own receipts |
 | **Receipt devices (multi-market)** | **Retired for ETA** | Fiscal device UI retained only where a market pack still uses non-ETA providers; EG uses clinic-issued receipts |
-| **Egypt: data protection consent** | **Shipped (SC-03)** | `ConsentPolicy.require`; `GET /patients/:id/consents`; check-in + Kiorex capture — [PATIENT_CONSENT.md](./PATIENT_CONSENT.md) |
+| **Egypt: data protection consent** | **Shipped (SC-03)** | `ConsentPolicy.require`; `GET /patients/:id/consents`; check-in + Kiorly capture — [PATIENT_CONSENT.md](./PATIENT_CONSENT.md) |
 
 ---
 

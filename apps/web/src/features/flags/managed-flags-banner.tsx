@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useFlagStatus } from "@/features/flags/use-flag-status";
 
-/** FF05 — platform/market flag pages are read-only mirrors when Kiorex is the authority. */
+/** FF05 — platform/market flag pages are read-only mirrors when Kiorly is the authority. */
 export function ManagedFlagsBanner() {
   const { t } = useTranslation();
   const { data } = useFlagStatus();

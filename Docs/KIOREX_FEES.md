@@ -1,15 +1,15 @@
-# Kiorex commission rates (CR-04)
+# Kiorly commission rates (CR-04)
 
 | Item | Status |
 |------|--------|
-| CR-04 Kiorex fee config, benchmark guardrail, public fees API | **Done** |
-| CR-03 Kiorex commission charge capture & lifecycle | **Done** — see [KIOREX_COMMISSION_CHARGES.md](./KIOREX_COMMISSION_CHARGES.md) |
+| CR-04 Kiorly fee config, benchmark guardrail, public fees API | **Done** |
+| CR-03 Kiorly commission charge capture & lifecycle | **Done** — see [KIOREX_COMMISSION_CHARGES.md](./KIOREX_COMMISSION_CHARGES.md) |
 | CR-08 Commission disputes & adjustments | **Done** — see [KIOREX_COMMISSION_CHARGES.md](./KIOREX_COMMISSION_CHARGES.md) |
-| CR-07 “Kiorly is free” progress meter & owner nudges | **Done** — `GET /billing/kiorex-progress`, Admin billing + Kiorex charges ring |
+| CR-07 “Kiorly is free” progress meter & owner nudges | **Done** — `GET /billing/kiorex-progress`, Admin billing + Kiorly charges ring |
 
 ## Purpose
 
-Configurable Kiorex booking commission per **market** and optional **clinical specialty**, with competitor benchmark fields and a **warning** (not a block) when the configured fee drifts above a target fraction of the lowest competitor fee (default **50%**).
+Configurable Kiorly booking commission per **market** and optional **clinical specialty**, with competitor benchmark fields and a **warning** (not a block) when the configured fee drifts above a target fraction of the lowest competitor fee (default **50%**).
 
 ## Data model
 
@@ -34,7 +34,7 @@ Migration `20261117303000_cr04_kiorex_commission_rates`:
 
 ## Web
 
-- Platform → **Kiorex fees** (`/platform/kiorex-rates`) — table with red **Above 50% target** chip when applicable (en + ar).
+- Platform → **Kiorly fees** (`/platform/kiorex-rates`) — table with red **Above 50% target** chip when applicable (en + ar).
 
 ## Tests
 
@@ -44,5 +44,5 @@ Migration `20261117303000_cr04_kiorex_commission_rates`:
 
 - **CR-06** — bill `CONFIRMED` charges on periodic Kiorly invoices (`BILLED`).
 - Edit/delete rate rows in UI; validity window picker.
-- Seed default EG Kiorex rates in market go-live template.
+- Seed default EG Kiorly rates in market go-live template.
 - Competitor benchmark refresh job + audit trail.

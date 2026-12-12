@@ -24,7 +24,7 @@ Variants:
 | Default org (EN + UI) | `apps/web/e2e/qa01-golden-flow.spec.ts` |
 | Arabic UI shell | `qa01-golden-flow.spec.ts` (`locale: ar-EG`) |
 | Lite sales pilot | same file (`SEED_PILOT_TENANTS=true`) |
-| Kiorex booking + scheduled deposit | `bookingSource: KIOREX_MARKETPLACE` + `scheduledFeeCollection` |
+| Kiorly booking + scheduled deposit | `bookingSource: KIOREX_MARKETPLACE` + `scheduledFeeCollection` |
 
 Shared helpers: `apps/web/e2e/golden-flow-helpers.ts`.
 

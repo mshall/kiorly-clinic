@@ -5,8 +5,8 @@ import { statementSigningSecret } from "../kiorex/commission-statement-signing.c
 import { marketplaceApiBase } from "../marketplace/kiorex-connect.service";
 
 /**
- * Provider side of the Kiorex Digital Health Passport (kiorex-platform Docs/HEALTH_PASSPORT.md): redeem a scanned `kxhp1` token and poll the patient's approval.
- * MODE mock (default, workspace rule) or real (`KIORLY_PASSPORT_MODE=real`): the real client signs like the other Kiorex partner calls (`signKiorlyRequest` scheme: client key, timestamp, nonce, signature,
+ * Provider side of the Kiorly Digital Health Passport (kiorex-platform Docs/HEALTH_PASSPORT.md): redeem a scanned `kxhp1` token and poll the patient's approval.
+ * MODE mock (default, workspace rule) or real (`KIORLY_PASSPORT_MODE=real`): the real client signs like the other Kiorly partner calls (`signKiorlyRequest` scheme: client key, timestamp, nonce, signature,
  * `X-Kiorly-Org-Ref` = tenant) against `KIORLY_API_BASE_URL`. The token is never logged, stored or put in an error.
  */
 export type PassportField = "name" | "dob" | "sex" | "phone" | "nationalIdLast4" | "nationalIdFull";

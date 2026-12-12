@@ -6,7 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import type { JwtUser } from "./jwt-user";
 
 /**
- * Kiorex Passport access tokens as bearer credentials (the Kiorly staff mobile app signs in at Passport with PKCE and sends the
+ * Kiorly Passport access tokens as bearer credentials (the Kiorly staff mobile app signs in at Passport with PKCE and sends the
  * access token to the product API; the web keeps its own session after the confidential-client callback).
  *
  * Identity only: the Passport `sub` maps to a Kiorly user through KiorexIdentityLink; role, tenant and permissions always come

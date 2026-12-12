@@ -31,14 +31,14 @@ const csv = (h: string[], rows: unknown[][]) => `﻿${[h, ...rows].map((r) => r.
 
 /**
  * COM-1 provider-side transparency. Everything is scoped by the tenant of the signed-in user (never by a request parameter), so a provider can never read another organisation's commission data.
- * Sources: this product's own charges, decisions and disputes, plus the collection runs Kiorex reports (`KiorexCommissionCollection`). Every figure is a sum of rows the same API lists.
+ * Sources: this product's own charges, decisions and disputes, plus the collection runs Kiorly reports (`KiorexCommissionCollection`). Every figure is a sum of rows the same API lists.
  */
 @Injectable()
 export class CommissionCollectionsService {
   private readonly log = new Logger(CommissionCollectionsService.name);
   constructor(private readonly prisma: PrismaService) {}
 
-  // ───────────── ingest (HMAC marketplace API, Kiorex -> Clinic) ─────────────
+  // ───────────── ingest (HMAC marketplace API, Kiorly -> Clinic) ─────────────
   async ingest(b: CollectionBody) {
     if (!b?.runId || !b.orgRef || !b.periodKey || !Number.isFinite(b.version)) throw new BadRequestException("runId, orgRef, periodKey and version are required");
     const ints = [b.claimsCount, b.claimsMinor, b.collectedMinor, b.deductedMinor, b.invoicedMinor, b.paidMinor];
@@ -67,7 +67,7 @@ export class CommissionCollectionsService {
     return { applied: true, id: row.id };
   }
 
-  /** COM-2 (Kiorex -> Clinic, HMAC): the organisation's commission rate view. Idempotent, the newest `version` wins; a view that names no known organisation or is malformed is refused whole. */
+  /** COM-2 (Kiorly -> Clinic, HMAC): the organisation's commission rate view. Idempotent, the newest `version` wins; a view that names no known organisation or is malformed is refused whole. */
   async ingestRate(b: CommissionRateViewBody | unknown) {
     const problems = rateViewProblems(b);
     if (problems.length) throw new BadRequestException({ code: "INVALID_RATE_VIEW", problems });
@@ -76,7 +76,7 @@ export class CommissionCollectionsService {
     if (!tenant) throw new NotFoundException("Organization not found");
     const existing = await this.prisma.kiorexCommissionRateView.findUnique({ where: { tenantId: tenant.id } });
     if (existing && existing.version >= BigInt(v.version)) return { applied: false };
-    // COM-3 (additive, optional): disclosure texts and the counsel STATUS only (never reviewer, document or conditions); anything else Kiorex adds is ignored
+    // COM-3 (additive, optional): disclosure texts and the counsel STATUS only (never reviewer, document or conditions); anything else Kiorly adds is ignored
     const disclosure = parseDisclosure(v.disclosure); const counsel = parseCounselStatus(v.counsel);
     const data = { product: v.product, version: BigInt(v.version), view: { history: v.history, mode: v.mode ?? null, disclosure, counsel: counsel ? { status: counsel.status } : null } as unknown as Prisma.InputJsonValue };
     if (existing) await this.prisma.kiorexCommissionRateView.update({ where: { id: existing.id }, data });
@@ -115,7 +115,7 @@ export class CommissionCollectionsService {
     const effective = effectiveRateAt(history, now);
     const defaultOnly = effectiveRateAt(history.filter((r) => r.scope === "DEFAULT"), now);
     const upcoming = history.filter((r) => new Date(r.effectiveFrom) > now).sort((a, b) => new Date(a.effectiveFrom).getTime() - new Date(b.effectiveFrom).getTime())[0] ?? null;
-    // COM-3: the wording blocks only when Kiorex set wording (EN and/or AR); the counsel status chip only (never reviewer, document, conditions); the override reason only when Kiorex pushed it (it pushes null when hidden)
+    // COM-3: the wording blocks only when Kiorly set wording (EN and/or AR); the counsel status chip only (never reviewer, document, conditions); the override reason only when Kiorly pushed it (it pushes null when hidden)
     return {
       known: !!row, product: row?.product ?? null, state: effective.state, effective, default: defaultOnly, override: effective.source === "OVERRIDE" ? effective : null, inheriting: effective.source !== "OVERRIDE", upcoming, history, receivedAt: row?.updatedAt ?? null,
       disclosure: disclosure && disclosure.wordingSet ? { rateDisclosure: disclosure.rateDisclosure, termsSummary: disclosure.termsSummary } : null,
@@ -159,7 +159,7 @@ export class CommissionCollectionsService {
       items: rows.map((r) => {
         const d = decisions.find((x) => x.appointmentId === r.appointmentId);
         return { id: r.id, appointmentId: r.appointmentId, attendedAt: r.attendedAt.toISOString(), clinician: r.clinician.displayName, amount: r.amount.toFixed(2), currency: r.currency, status: r.status, dispute: r.commissionDispute, decision: d ? { id: d.id, kind: d.decision, amount: d.amount?.toFixed(2) ?? null, policyVersion: d.policyVersion, origin: d.origin, reasonCodes: d.reasonCodes, feeBasis: d.feeBasisMinor != null ? m2(d.feeBasisMinor) : null, sponsoredDiscount: d.sponsoredDiscountMinor != null ? m2(d.sponsoredDiscountMinor) : null, basisPolicyVersion: d.basisPolicyVersion } : null, collection: runOf.get(r.id) ?? null, kiorlyInvoiceId: r.kiorlyInvoiceId,
-          // COM-3 parity with what Kiorex ops sees for the same charge: how it was paid, the dispute state and deadline, the rate source and the rate snapshot that priced it
+          // COM-3 parity with what Kiorly ops sees for the same charge: how it was paid, the dispute state and deadline, the rate source and the rate snapshot that priced it
           tender: claimOf.get(r.id)?.tender ?? asTender(r.tender), tenderMethod: claimOf.get(r.id)?.tender ? claimOf.get(r.id)!.tenderMethod : asTenderMethod(r.tenderMethod), tenderDetail: claimOf.get(r.id)?.tender ? claimOf.get(r.id)!.tenderDetail : asTenderDetail(r.tenderDetail), rateTreatment: r.rateTreatment ?? null, disputeStatus: claimOf.get(r.id)?.disputeStatus ?? r.commissionDispute?.status ?? null, disputeDeadline: claimOf.get(r.id)?.disputeDeadline ?? r.disputeDeadline.toISOString(),
           rateSource: claimOf.get(r.id)?.rateSource ?? r.rateSource ?? null, rateSnapshot: claimOf.get(r.id)?.rateSnapshot ?? null };
       }),
@@ -248,7 +248,7 @@ export class CommissionCollectionsService {
   }
 
   // ───────────── COM-3 settlement statement ─────────────
-  /** `real` fetches the statement from the Kiorex statement API with the partner request HMAC; `mock` (default, workspace rule) mirrors it from this product's own rows. */
+  /** `real` fetches the statement from the Kiorly statement API with the partner request HMAC; `mock` (default, workspace rule) mirrors it from this product's own rows. */
   private statementMode(): "real" | "mock" { return (process.env.KIORLY_STATEMENT_MODE ?? "mock").toLowerCase() === "real" ? "real" : "mock"; }
 
   private async fetchKiorex(tenantId: string, tail: string, range: { from: Date; to: Date }, accept: string): Promise<Response> {
@@ -258,7 +258,7 @@ export class CommissionCollectionsService {
     if (!base || !secret) throw new ServiceUnavailableException({ code: "STATEMENT_NOT_CONFIGURED", message: "The Kiorly statement is not connected yet" });
     const url = new URL(`${base}/partner/commissions/settlement-statement${tail}`);
     url.searchParams.set("from", range.from.toISOString()); url.searchParams.set("to", range.to.toISOString());
-    // the signature covers the FULL request path (without the query), exactly as the partner endpoints of Kiorex verify it (same scheme as the rate view and the evidence call)
+    // the signature covers the FULL request path (without the query), exactly as the partner endpoints of Kiorly verify it (same scheme as the rate view and the evidence call)
     const signed = signEvidenceRequest({ secret, clientKey: process.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || process.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "GET", path: url.pathname, orgRef: tenantId });
     // the query string (from/to) is covered by a second HMAC bound to this request's timestamp and nonce (platform LG-COM-19, X-Kiorly-Query-Signature)
     const headers = { ...signed, [QUERY_SIGNATURE_HEADER]: signStatementQuery(secret, { timestamp: signed["x-kiorly-timestamp"], nonce: signed["x-kiorly-nonce"], method: "GET", path: url.pathname, query: url.searchParams }), accept };
@@ -273,7 +273,7 @@ export class CommissionCollectionsService {
     }
   }
 
-  /** One period (YYYY-MM, default the current month): the same figures Kiorex finance sees for this organisation. Finance, owner and (when enabled) administrators only; never another organisation's. */
+  /** One period (YYYY-MM, default the current month): the same figures Kiorly finance sees for this organisation. Finance, owner and (when enabled) administrators only; never another organisation's. */
   async statement(user: JwtUser, tenantId: string, period?: string): Promise<StatementView & { period: StatementView["period"] & { key: string } }> {
     await this.need(user, tenantId);
     const r = periodRange(period); if (!r) throw new BadRequestException("period must be YYYY-MM");
@@ -305,7 +305,7 @@ export class CommissionCollectionsService {
     });
   }
 
-  /** CSV of the statement: in real mode Kiorex's own export through the Clinic API, in mock mode the same rows built here. Audited. */
+  /** CSV of the statement: in real mode Kiorly's own export through the Clinic API, in mock mode the same rows built here. Audited. */
   async statementExport(user: JwtUser, tenantId: string, period?: string) {
     await this.need(user, tenantId);
     const r = periodRange(period); if (!r) throw new BadRequestException("period must be YYYY-MM");

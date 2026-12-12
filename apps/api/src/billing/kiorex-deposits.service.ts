@@ -15,7 +15,7 @@ export type DepositTender = { cardMinor?: number; patientCreditMinor?: number; s
 export type DepositPaidBody = { amount: number; currency?: string; paymentRef: string; paidAt?: string; tender?: DepositTender };
 
 /**
- * Contracts 1.12.0 optional `tender` of the two deposit-paid calls: how the gross `amount` was funded (card, the patient's Kiorex credit, a clinic-sponsored discount).
+ * Contracts 1.12.0 optional `tender` of the two deposit-paid calls: how the gross `amount` was funded (card, the patient's Kiorly credit, a clinic-sponsored discount).
  * The Clinic honours it by validating it (non-negative integers in minor units that add up to the gross amount, no other key) and recording it on the audit trail of the deposit; it never
  * changes the held amount or the fee. Absent means all card (the old behaviour). Returns the normalised tender or null.
  */
@@ -36,7 +36,7 @@ export type PayoutBody = {
   currency?: string;
   paidAt?: string;
   depositPaymentRefs?: string[];
-  /** COM-1 (additive): commission Kiorex kept out of this payout; `amount` is the cash paid. */
+  /** COM-1 (additive): commission Kiorly kept out of this payout; `amount` is the cash paid. */
   commissionDeducted?: number;
 };
 
@@ -48,7 +48,7 @@ export type PayoutTotals = {
   outstanding: number;
 };
 
-/** Deposits Kiorex collected minus what it refunded to patients, against what it actually paid the clinic. */
+/** Deposits Kiorly collected minus what it refunded to patients, against what it actually paid the clinic. */
 export function reconcilePayouts(input: {
   deposits: { amount: number }[];
   releasedDeposits: { amount: number }[];
@@ -71,7 +71,7 @@ export class MarketplaceDepositsService {
     private readonly settlement: DepositSettlementService,
   ) {}
 
-  /** Kiorex tells us the patient paid a deposit for a booking it made; idempotent on `paymentRef`. */
+  /** Kiorly tells us the patient paid a deposit for a booking it made; idempotent on `paymentRef`. */
   async depositPaid(platformClientId: string, externalRef: string, body: DepositPaidBody) {
     const paymentRef = body.paymentRef?.trim();
     if (!paymentRef) throw new BadRequestException("paymentRef is required");
@@ -132,7 +132,7 @@ export class MarketplaceDepositsService {
     }
   }
 
-  /** FS-04 — Kiorex Pay collected a deposit-link payment (any booking source); idempotent on `paymentRef`. */
+  /** FS-04 — Kiorly Pay collected a deposit-link payment (any booking source); idempotent on `paymentRef`. */
   async depositLinkPaid(token: string, body: DepositPaidBody) {
     const paymentRef = body.paymentRef?.trim();
     if (!paymentRef) throw new BadRequestException("paymentRef is required");
@@ -173,7 +173,7 @@ export class MarketplaceDepositsService {
     });
   }
 
-  /** Kiorex reports a payout to the clinic; idempotent on `payoutRef`. */
+  /** Kiorly reports a payout to the clinic; idempotent on `payoutRef`. */
   async recordPayout(body: PayoutBody) {
     const payoutRef = body.payoutRef?.trim();
     if (!payoutRef) throw new BadRequestException("payoutRef is required");

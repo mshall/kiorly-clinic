@@ -11,7 +11,7 @@ import { InboundDeadLetterService, noteInboundClaim } from "./inbound-dead-lette
 import { InboundInboxService, inboxRunnerEnabled, LAB_EVENTS_CONSUMER } from "./inbound-inbox.service";
 import { analyteKeyOf, buildTrend, normMethod, normUnit, unitFamily } from "./lab-trend";
 
-/** Inbound events from Kiorex (contracts 1.17.0 and earlier lab events; LabReportCorrected since G-P0-01). Anything else is rejected. */
+/** Inbound events from Kiorly (contracts 1.17.0 and earlier lab events; LabReportCorrected since G-P0-01). Anything else is rejected. */
 export const LAB_INBOUND_TYPES = ["LabOrderStatusChanged", "LabResultReleased", "LabStructuredResultsShared", "LabCriticalEscalated", "LabReportRevoked", "LabReportCorrected"] as const;
 export type LabInboundType = (typeof LAB_INBOUND_TYPES)[number];
 /**
@@ -64,7 +64,7 @@ export class LabResultsService {
 
   // ── inbound ─────────────────────────────────────────────────────────────────────
   /**
-   * Find the Clinic order an event is about: our own order id (Kiorex relays it as `labOrderId` on every event, and as sourceRef / `<id>:vN` on status),
+   * Find the Clinic order an event is about: our own order id (Kiorly relays it as `labOrderId` on every event, and as sourceRef / `<id>:vN` on status),
    * or the lab's order id learned from LabOrderStatusChanged. Before G-P0-01 closure the report events looked only at the lab's id, so a release, correction
    * or revocation relayed before any status event was refused as an unknown order.
    */
@@ -368,7 +368,7 @@ export class LabResultsService {
     }
   }
 
-  /** Kiorex feed of laboratories a doctor may choose (verification comes from Kiorex only). */
+  /** Kiorly feed of laboratories a doctor may choose (verification comes from Kiorly only). */
   async upsertDirectory(body: { labs: { labId: string; name: string; nameAr?: string; city?: string; verifiedByKiorex?: boolean; acceptsHome?: boolean; active?: boolean }[] }) {
     const labs = Array.isArray(body?.labs) ? body.labs.slice(0, 500) : [];
     for (const l of labs) {

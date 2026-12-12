@@ -8,7 +8,7 @@ import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 /**
- * Prescription composer building blocks (Kiorly by Kiorex redesign, Q11g). One look for the encounter composer and the
+ * Prescription composer building blocks (Kiorly by Kiorly redesign, Q11g). One look for the encounter composer and the
  * draft panel: segmented mode switch in brand tokens, medication lines as cards with dosage/frequency chips, a calm upload
  * target, a preview card, and `kx-callout` hints. Logical (RTL-safe) utilities only; clinical numbers stay LTR.
  */

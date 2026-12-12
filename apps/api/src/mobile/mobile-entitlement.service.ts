@@ -30,7 +30,7 @@ export interface MobileEntitlement {
 }
 
 /**
- * Commercial entitlement (PlanEntitlement `mobile_staff_app`, per-tenant override honoured) AND the Kiorex control plane has not switched it OFF
+ * Commercial entitlement (PlanEntitlement `mobile_staff_app`, per-tenant override honoured) AND the Kiorly control plane has not switched it OFF
  * (global / market / org snapshot). NOT a safety control: the alert inbox never calls this (ADR-025).
  */
 @Injectable()

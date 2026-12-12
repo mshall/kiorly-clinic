@@ -55,7 +55,7 @@ export class ClinicalController {
     // PRSOP02: only the templates the clinician's profession may document with (physio / nursing / dental / SOAP families)
     const rows = this.scope ? await this.scope.filterTemplatesForUser(user.userId, allRows) : allRows;
     // clinic.specialty_templates.<code> (launch-locked): built-in launch-specialty templates are hidden from new
-    // encounters ONLY when a Kiorex snapshot exists AND marks them gate-unsatisfied (or switched OFF). No snapshot
+    // encounters ONLY when a Kiorly snapshot exists AND marks them gate-unsatisfied (or switched OFF). No snapshot
     // (dev / fresh deploy) => they show. Custom and already-used templates are never hidden.
     if (!this.flags) return rows;
     const visible: typeof rows = [];
@@ -201,7 +201,7 @@ export class ClinicalController {
     return new StreamableFile(stream, { type: "application/pdf", disposition: `inline; filename="${filename}"` });
   }
 
-  /** KCV204 — lab order handoff to Kiorly Lab via Kiorex (LabOrderPlaced; patient consent token required). */
+  /** KCV204 — lab order handoff to Kiorly Lab via Kiorly (LabOrderPlaced; patient consent token required). */
   @RequiresScope("orders.lab_radiology")
   @RequiresFeature("clinic.lab_order_handoff")
   @Post("orders/:id/handoff")

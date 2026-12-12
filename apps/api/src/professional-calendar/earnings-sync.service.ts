@@ -40,7 +40,7 @@ export function statementFacts(s: Pick<Statement, "id" | "currency" | "status" |
 }
 
 /**
- * Reports what the Clinic owes (and has paid) its doctors to the doctor's own Kiorex earnings view. Only ids, amounts and dates leave the Clinic: no
+ * Reports what the Clinic owes (and has paid) its doctors to the doctor's own Kiorly earnings view. Only ids, amounts and dates leave the Clinic: no
  * patient, visit or collection figure. Drafts are never sent. A doctor with no linked professional identity is tried again on a later pass.
  */
 @Injectable()

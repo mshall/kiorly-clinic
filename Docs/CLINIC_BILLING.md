@@ -5,8 +5,8 @@ Patient-side money for clinics (not Kiorly's own SaaS billing — that is `Kiorl
 | Step | Item | Status |
 |------|------|--------|
 | MN-01 | Refunds + credit notes, prepaid packages, deposits, patient balances, refund dialog + patient "Packages & refunds" tab | **Done** |
-| FS-04 | Payment-link deposits (`PENDING` → `HELD` on payment, `EXPIRED` / `CANCELLED` when unpaid), desk mark-paid, Kiorex Pay link callback; late patient cancellation forfeits per clinic policy — see [FRONT_DESK.md](./FRONT_DESK.md#deposits--payment-links-for-high-risk-bookings-fs-04) | **Done** |
-| KX-07 | Kiorex Pay deposits → held deposit on the booking → `BillingPayment` at check-in via `postRevenue`; refund/forfeit per policy; payouts reconciliation; deposit badge | **Done** |
+| FS-04 | Payment-link deposits (`PENDING` → `HELD` on payment, `EXPIRED` / `CANCELLED` when unpaid), desk mark-paid, Kiorly Pay link callback; late patient cancellation forfeits per clinic policy — see [FRONT_DESK.md](./FRONT_DESK.md#deposits--payment-links-for-high-risk-bookings-fs-04) | **Done** |
+| KX-07 | Kiorly Pay deposits → held deposit on the booking → `BillingPayment` at check-in via `postRevenue`; refund/forfeit per policy; payouts reconciliation; deposit badge | **Done** |
 | MN-03 | Cash drawer shifts: open with a float, blind count at close, variance note, review flag above the market threshold, owner WhatsApp summary, bilingual Z-report (A4 + 80 mm thermal), shift screen — see [Cash drawer shifts](#cash-drawer-shifts-mn-03) | **Done** |
 | MN-02 | Doctor revenue-share rules (percent / fixed per visit / room rental, by doctor · visit type · category · payer · branch), monthly statements with adjustments, approve-to-lock, payout, bilingual PDF, reconciliation — see [Doctor revenue share](#doctor-revenue-share-mn-02) | **Done** |
 | MN-06 | Split payments (cash + card + transfer/wallet in one receipt) and operation installment schedules with WhatsApp reminders — see [Split payments & installments](#split-payments--installments-mn-06) | **Done** |
@@ -53,20 +53,20 @@ Cash close (`POST /billing/cash-close`) adds every non-`PAYMENT` cash movement o
 | GET | `/patients/:id/balances` | deposits held, package balances (+ expired flag), refunds, credit notes, refundable items |
 | POST | `/billing/deposits/:id/mark-paid` | FS-04 — `{ method, reference }`; 400 `DEPOSIT_NOT_PENDING` / `DEPOSIT_LINK_EXPIRED` / `DEPOSIT_REFERENCE_REQUIRED` |
 | GET | `/billing/kiorex-payouts?from&to&clinicId` | approvers only — collected, refunded, net due, payouts received, outstanding + deposit rows |
-| POST | `/marketplace/v1/bookings/:ref/deposit-paid` | Kiorex (platform client) — `{ amount, currency?, paymentRef, paidAt? }`; idempotent per `paymentRef`; 400 `DEPOSIT_EXCEEDS_FEE` / `DEPOSIT_CURRENCY_MISMATCH` |
-| POST | `/marketplace/v1/payouts` | Kiorex — `{ payoutRef, clinicId?, amount, currency?, paidAt?, depositPaymentRefs? }`; idempotent per `payoutRef` |
+| POST | `/marketplace/v1/bookings/:ref/deposit-paid` | Kiorly (platform client) — `{ amount, currency?, paymentRef, paidAt? }`; idempotent per `paymentRef`; 400 `DEPOSIT_EXCEEDS_FEE` / `DEPOSIT_CURRENCY_MISMATCH` |
+| POST | `/marketplace/v1/payouts` | Kiorly — `{ payoutRef, clinicId?, amount, currency?, paidAt?, depositPaymentRefs? }`; idempotent per `payoutRef` |
 
-## Kiorex Pay deposits (KX-07)
+## Kiorly Pay deposits (KX-07)
 
-- Payment method `KIOREX_PAY` is in the market pack (`Market.paymentMethods`, no desk transfer channel) and a `TenantPaymentChannel` (`KIOREX_PAY`) is created on the first Kiorex deposit.
-- `deposit-paid` records a `PatientDeposit` (`source=KIOREX_PAY`, `HELD`, `externalRef` = Kiorex payment ref) on the booking. No revenue and no drawer movement — the money sits with Kiorex until payout.
+- Payment method `KIOREX_PAY` is in the market pack (`Market.paymentMethods`, no desk transfer channel) and a `TenantPaymentChannel` (`KIOREX_PAY`) is created on the first Kiorly deposit.
+- `deposit-paid` records a `PatientDeposit` (`source=KIOREX_PAY`, `HELD`, `externalRef` = Kiorly payment ref) on the booking. No revenue and no drawer movement — the money sits with Kiorly until payout.
 - Settlement (`DepositSettlementService`) runs inside front-desk check-in and every 60 s for bookings that ended elsewhere:
   - checked in / completed → a `BillingPayment` (method = deposit method) with one allocation; the allocation's revenue is the `DEPOSIT_APPLIED` row from `postRevenue` (`BillingPaymentAllocation.revenueEntryId`);
   - cancelled → released (refund to patient), or forfeited when the KX-06 cancellation policy made it non-refundable (`Appointment.depositRefundable=false`);
   - no-show → forfeited (`DEPOSIT_FORFEIT` revenue).
 - The visit-fee receivable is reduced by applied deposits (minus refunds), so a fully prepaid visit leaves no balance due.
 - Refunding the converted payment or its allocation row is one shared balance (MN-01 refund flow); the reversal posts negative revenue only — never a drawer `OUT` for `KIOREX_PAY`.
-- Cash close ignores payments converted from deposits (cash was counted when the deposit was taken, or never touched the drawer for Kiorex Pay).
+- Cash close ignores payments converted from deposits (cash was counted when the deposit was taken, or never touched the drawer for Kiorly Pay).
 - Payout report: `collected − (released + Kiorex-Pay refunds) = net due`; `net due − payouts = outstanding`. Audit: `KIOREX_DEPOSIT_PAID`, `KIOREX_PAYOUT_RECEIVED`.
 
 ## Cash drawer shifts (MN-03)
@@ -85,7 +85,7 @@ One open shift per clinic drawer (`CashierShift`, advisory lock per clinic). Fro
 
 Mixed cash + card + InstaPay is recorded as **one** `BillingPayment` with several allocations. **Each allocation posts its own revenue row through `postRevenue`** and stores `BillingPaymentAllocation.revenueEntryId` — never a bare payment without revenue.
 
-- **API** — `POST /billing/split-payments` (Pro+ `mod_invoices`, desk/finance roles or owner). Targets: `VISIT` (shrinks the encounter receivable via `applyVisitBalancePayment`), `OPERATION` (increments `Operation.paidAmount`, settles unpaid installments oldest-first when fully covered), `SERVICE` (requires a description). Desk methods only (`CASH` / `CARD` / `TRANSFER` / `WALLET` / `OTHER`); Kiorex Pay is never a desk method. Transfers/wallets use `MONEY_TRANSFER` collection with channel + reference.
+- **API** — `POST /billing/split-payments` (Pro+ `mod_invoices`, desk/finance roles or owner). Targets: `VISIT` (shrinks the encounter receivable via `applyVisitBalancePayment`), `OPERATION` (increments `Operation.paidAmount`, settles unpaid installments oldest-first when fully covered), `SERVICE` (requires a description). Desk methods only (`CASH` / `CARD` / `TRANSFER` / `WALLET` / `OTHER`); Kiorly Pay is never a desk method. Transfers/wallets use `MONEY_TRANSFER` collection with channel + reference.
 - **Installments** — `PUT /billing/operations/:id/installments` replaces unpaid rows (paid ones stay); `GET /billing/installments?clinicId=&status=OPEN|OVERDUE|DUE_SOON`. Reminder window from market pack `providerConfig.billing.installmentReminderDaysBefore` (default **2**). Hourly job + desk `POST /installment-reminders/:id` queue WhatsApp `installment_due_reminder` (once automatically; desk can resend). `OperationInstallment.paymentId` / `reminderSentAt` track settlement and nudges.
 - **UI** — Split dialog from visit balance collection and the Installments screen (`/front-desk/installments`, linked from the live board). EN + AR strings under `splitPayment` / `installments`.
 - Audit: `SPLIT_PAYMENT_RECORDED`, `INSTALLMENT_SCHEDULE_SET`.
@@ -106,7 +106,7 @@ Monthly statement per doctor, computed from **collected** revenue only — `POST
 
 - **Doctor attribution:** revenue row → encounter → appointment → operation `clinicianId`. Rows with no doctor (e.g. pharmacy counter sales) are reported as *not linked to a doctor* and stay with the clinic.
 - **Rules (`CommissionRule`):** `PERCENT` (of net collected), `FIXED_PER_VISIT` (per visit that still has positive net after refunds) and `ROOM_RENTAL` (doctor keeps unmatched collections and pays a fixed monthly rental; can go negative). The most specific matching rule wins: doctor 8, visit type 4, revenue category 2, payer 2, branch 1; then `priority`; then newest. No rule → clinic keeps it (`unmatchedNet`).
-- **Payer:** `KIOREX_PAY` when the row came from a Kiorex Pay allocation, otherwise `PATIENT`.
+- **Payer:** `KIOREX_PAY` when the row came from a Kiorly Pay allocation, otherwise `PATIENT`.
 - **Lifecycle (`DoctorStatement`):** `DRAFT` (recomputed on every read; owner/finance may add adjustments) → `APPROVED` (recomputed once, then frozen — later revenue does not move it) → `PAID` (payout recorded with method/reference). Each step writes an `AuditLog` row (`DOCTOR_STATEMENT_ADJUSTED` / `_APPROVED` / `_PAID`, `REVENUE_SHARE_RULE_CREATED` / `_DEACTIVATED`).
 - **Reconciliation:** `GET /revenue-share/reconciliation?period=YYYY-MM` — total collected = Σ doctor statements + not-linked rows (`balanced`).
 - **Access:** gated by `mod_revenue`. Doctors see only their own statement (Doctor revenue page); owners / finance / branch managers see all, approve, pay and manage rules (Revenue page). PDF: `GET /revenue-share/statements/:id/pdf` (EN + AR).
@@ -119,7 +119,7 @@ Monthly statement per doctor, computed from **collected** revenue only — `POST
 - `apps/web/e2e/mn01-patient-money.spec.ts` — sell package, use a session, refund a payment from the patient tab.
 - `apps/api/src/billing/kx07-kiorex-deposits.integration.test.ts` — deposit-paid idempotency, check-in conversion through `postRevenue`, refund reverses revenue without a drawer movement, cancellation release/forfeit, payouts reconciliation.
 - `apps/api/src/billing/kx07-kiorex-deposits.node.test.ts` — settlement outcomes, payout maths.
-- `apps/web/e2e/kx07-deposits.spec.ts` — deposit badge on the appointment, payouts card on the Kiorex tab.
+- `apps/web/e2e/kx07-deposits.spec.ts` — deposit badge on the appointment, payouts card on the Kiorly tab.
 - `apps/api/src/billing/mn03-cashier-shift.integration.test.ts` — float + blind count, note required on variance, review flag above the threshold and owner review, INTERNAL outbox event per close, A4 / thermal Z-report.
 - `apps/api/src/messaging/mn03-owner-shift-summary.integration.test.ts` — consumer sends each owner with a phone one `owner_shift_summary` per closed shift, once; nothing when WhatsApp is off.
 - `apps/api/src/billing/mn03-cashier-shift.node.test.ts` — threshold from the market pack, drawer summary, variance and review maths.
@@ -127,7 +127,7 @@ Monthly statement per doctor, computed from **collected** revenue only — `POST
 - `apps/api/src/revenue-share/mn02-revenue-share.integration.test.ts` — totals reconcile with revenue for the period, rule precedence, room rental, fixed per visit, doctor scope, adjust → approve lock → mark paid, PDF.
 - `apps/api/src/revenue-share/mn02-revenue-share-engine.node.test.ts` — precedence, refunds, rental, unmatched, payable, timezone periods.
 - `apps/web/e2e/mn02-doctor-statements.spec.ts` — owner sees statements + balanced reconciliation; a doctor sees only their own, no approve.
-- `apps/api/src/billing/mn06-split-payments.integration.test.ts` — each allocation posts revenue; visit balance clears / partial; fee reduction across split rows; operation installment settle + schedule guards; service + Kiorex Pay refused at desk.
+- `apps/api/src/billing/mn06-split-payments.integration.test.ts` — each allocation posts revenue; visit balance clears / partial; fee reduction across split rows; operation installment settle + schedule guards; service + Kiorly Pay refused at desk.
 - `apps/api/src/billing/mn06-split-payments.node.test.ts` — normalize allocations, settle oldest-first, status / reminder window.
 - `apps/api/src/messaging/mn06-installment-reminders.integration.test.ts` — due-soon WhatsApp once; off when flag disabled; desk resend.
 - `apps/web/e2e/mn06-split-payments.spec.ts` — schedule + split via API, installments screen lists rows.
@@ -142,4 +142,4 @@ Monthly statement per doctor, computed from **collected** revenue only — `POST
 - Store credit (credit note without cash out) and applying credit to a later visit.
 - Revenue recognition of unused value when a package expires (breakage) — today it stays a liability.
 - Voiding a sale that already has a refund leaves the refund row in place; the void flow should net the two.
-- Front-desk check-in does not emit an outbox `CHECKED_IN` event to Kiorex; deposit settlement does not need it (in-process + reconciler), but Kiorex learns of the visit only from its own status sync.
+- Front-desk check-in does not emit an outbox `CHECKED_IN` event to Kiorly; deposit settlement does not need it (in-process + reconciler), but Kiorly learns of the visit only from its own status sync.

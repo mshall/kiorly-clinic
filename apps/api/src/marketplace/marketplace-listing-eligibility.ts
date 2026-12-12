@@ -11,7 +11,7 @@ export const MARKETPLACE_BLOCKER = {
   QUALITY: "quality",
   /** KX-23 KNKX02 / ADR-032: a SOLO nurse lists only when nurse.individual_kiorex_listing is effective (launch-locked, gate GKN2) AND PRVER04 evidence was checked. */
   SOLO_NURSE: "solo_nurse_listing",
-  /** ADR-040: an organisation that started standalone lists only after it asked to connect and Kiorex ops approved it. */
+  /** ADR-040: an organisation that started standalone lists only after it asked to connect and Kiorly ops approved it. */
   CONNECTION: "connection",
 } as const;
 
@@ -53,7 +53,7 @@ export function evaluateMarketplaceListingEligibility(
   if (input.ownerPaused) {
     blockers.push(MARKETPLACE_BLOCKER.OWNER);
   }
-  // Subscription state only. An unpaid Kiorex commission never blocks the listing (SB-05, decided 26 Nov 2026).
+  // Subscription state only. An unpaid Kiorly commission never blocks the listing (SB-05, decided 26 Nov 2026).
   if (input.subscriptionStatus && BILLING_BLOCK_STATUSES.has(input.subscriptionStatus)) {
     blockers.push(MARKETPLACE_BLOCKER.BILLING);
   }
@@ -81,7 +81,7 @@ export function evaluateMarketplaceListingEligibility(
     return { blockers, status: ListingStatus.PAUSED, pausedReason: MARKETPLACE_BLOCKER.OWNER };
   }
   if (blockers.includes(MARKETPLACE_BLOCKER.SOLO_NURSE)) {
-    // Not listed on Kiorex; the software keeps working for the solo nurse (Q7 default: software only until GKN2).
+    // Not listed on Kiorly; the software keeps working for the solo nurse (Q7 default: software only until GKN2).
     return { blockers, status: ListingStatus.PAUSED, pausedReason: MARKETPLACE_BLOCKER.SOLO_NURSE };
   }
   if (blockers.includes(MARKETPLACE_BLOCKER.BILLING)) {
@@ -97,7 +97,7 @@ export function evaluateMarketplaceListingEligibility(
       pausedReason: MARKETPLACE_BLOCKER.VERIFICATION,
     };
   }
-  // Request to go live submitted and nothing else is missing: waiting for Kiorex ops.
+  // Request to go live submitted and nothing else is missing: waiting for Kiorly ops.
   if (input.connection?.requested && blockers.length === 1 && blockers[0] === MARKETPLACE_BLOCKER.CONNECTION) {
     return { blockers, status: ListingStatus.PENDING_VERIFICATION, pausedReason: MARKETPLACE_BLOCKER.CONNECTION };
   }

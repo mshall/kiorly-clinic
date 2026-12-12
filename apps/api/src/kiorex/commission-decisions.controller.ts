@@ -6,7 +6,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { CommissionDecisionsService } from "./commission-decisions.service";
 import { CommissionDecisionsOverrideBodyDto } from "./commission-decisions.controller.dto";
 
-/** GRW-P1-D2: why a Kiorex fee was or was not applied, the provider statement with reconciliation, and the audited platform override. */
+/** GRW-P1-D2: why a Kiorly fee was or was not applied, the provider statement with reconciliation, and the audited platform override. */
 @ApiTags("kiorex")
 @ApiBearerAuth("bearer")
 @UseGuards(JwtAuthGuard)

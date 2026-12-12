@@ -1,5 +1,5 @@
 /**
- * N04 (contracts 1.58.0): the Clinic's Kiorex family-grant check. The family view answers only on ACTIVE with VIEW; every other answer, error, timeout or
+ * N04 (contracts 1.58.0): the Clinic's Kiorly family-grant check. The family view answers only on ACTIVE with VIEW; every other answer, error, timeout or
  * missing configuration fails closed. The request is signed (client key, timestamp, nonce, HMAC) with X-Kiorly-Org-Ref = the organisation, and its body
  * carries the three references only.
  */

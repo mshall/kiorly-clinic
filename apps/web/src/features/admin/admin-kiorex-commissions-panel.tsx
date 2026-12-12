@@ -22,7 +22,7 @@ const TABS = ["summary", "ledger", "collections", "deductions", "disputes", "rat
 const B = "/api/v1/billing/kiorex-commissions";
 const month = () => new Date().toISOString().slice(0, 7);
 
-/** COM-1: Admin > Billing > Kiorex commissions. Finance (and owner / group admin, and administrators when the organization enables it); renders nothing for anyone else. */
+/** COM-1: Admin > Billing > Kiorly commissions. Finance (and owner / group admin, and administrators when the organization enables it); renders nothing for anyone else. */
 export function AdminMarketplaceCommissionsPanel({ standalone = false }: { standalone?: boolean } = {}) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<(typeof TABS)[number]>("summary");

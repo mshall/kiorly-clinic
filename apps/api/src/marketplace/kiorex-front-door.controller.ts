@@ -7,7 +7,7 @@ import { MarketplaceFrontDoorService } from "./kiorex-front-door.service";
 import type { TalkToUsInput } from "./kiorex-front-door.logic";
 import { MarketplaceFrontDoorInterestBodyDto, MarketplaceFrontDoorStartBodyDto } from "./kiorex-front-door.controller.dto";
 
-/** State-aware front door of the Kiorex tab (ADR-040). Owner / admin only (same guard as the Connect wizard). */
+/** State-aware front door of the Kiorly tab (ADR-040). Owner / admin only (same guard as the Connect wizard). */
 @ApiTags("kiorex")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)

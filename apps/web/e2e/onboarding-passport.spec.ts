@@ -5,7 +5,7 @@ import { provisionOrg, type Fixtures } from "./support/db-fixtures";
 import { axeClean, uniq } from "./support/onboarding-helpers";
 
 /**
- * Provider-side Kiorex Health Passport scan (mock mode: no Kiorex needed) on a PRIVATE stack: pending approval with a countdown, the released fields and match candidates,
+ * Provider-side Kiorly Health Passport scan (mock mode: no Kiorly needed) on a PRIVATE stack: pending approval with a countdown, the released fields and match candidates,
  * confirm = create or link (never automatic), partial grants, refusals, the camera path with a fake BarcodeDetector, the paste fallback, and axe in both languages.
  */
 let fx: Fixtures;

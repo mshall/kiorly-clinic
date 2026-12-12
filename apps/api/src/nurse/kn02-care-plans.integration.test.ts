@@ -54,10 +54,10 @@ describe("KNCP care plans (integration)", () => {
     assert.equal((plan as { unscheduled: unknown[] }).unscheduled.length, 0);
     const homeVisits = await prisma.homeVisit.findMany({ where: { tenantId: w.tenantId, appointmentId: { in: plan.visits.map((v) => v.appointmentId) } } });
     assert.equal(homeVisits.length, 3);
-    // idempotent on the Kiorex requestRef
+    // idempotent on the Kiorly requestRef
     const again = await svc.create(w.tenantId, w.admin.jwt, input({ requestRef: `kx_cpr_${suffix}` }));
     assert.equal(again.id, plan.id);
-    // CARE_PLAN_CONFIRMED is queued for Kiorex-originated plans
+    // CARE_PLAN_CONFIRMED is queued for Kiorly-originated plans
     const ev = await prisma.outboxEvent.findFirst({ where: { tenantId: w.tenantId, type: "CARE_PLAN_CONFIRMED", aggregateId: plan.id } });
     assert.ok(ev);
     const payload = ev!.payload as { visits: unknown[]; requestRef: string };

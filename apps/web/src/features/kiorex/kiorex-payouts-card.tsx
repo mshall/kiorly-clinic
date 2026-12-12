@@ -24,7 +24,7 @@ type PayoutReport = {
   payouts: { id: string; payoutRef: string; amount: number; currency: string; paidAt: string }[];
 };
 
-/** KX-07 — Kiorex Pay deposits collected on the clinic's behalf vs payouts received. */
+/** KX-07 — Kiorly Pay deposits collected on the clinic's behalf vs payouts received. */
 export function MarketplacePayoutsCard({ clinicId }: { clinicId: string }) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.language);

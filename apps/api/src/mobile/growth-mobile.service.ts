@@ -128,7 +128,7 @@ export class GrowthMobileService {
     };
   }
 
-  /** QR for one of my links (SVG string the app renders locally), or for the public Kiorex profile when no linkId is given. */
+  /** QR for one of my links (SVG string the app renders locally), or for the public Kiorly profile when no linkId is given. */
   async qr(u: JwtUser, q: { linkId?: string; clinicId?: string }) {
     const level = await this.level(u);
     const tenantId = requireTenantId(u);

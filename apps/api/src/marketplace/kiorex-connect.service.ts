@@ -22,16 +22,16 @@ interface ConnectDoc {
   startedAt?: string;
   consent?: { at: string; userId: string; termsVersion: string; feeAcknowledged: boolean; feeSnapshot: unknown };
   request?: { id: string; token: string; submittedAt: string };
-  /** AES-GCM sealed (field-crypto) intake key Kiorex issued once at the first request; signs every later request. The enrolment code itself is never stored. */
+  /** AES-GCM sealed (field-crypto) intake key Kiorly issued once at the first request; signs every later request. The enrolment code itself is never stored. */
   intakeKeyEnc?: string;
   kiorex?: { status: string; reason?: string | null; at: string };
-  /** Front door (ADR-040): the wizard was started; the Kiorex tab was viewed while standalone; a Talk to us lead was sent. */
+  /** Front door (ADR-040): the wizard was started; the Kiorly tab was viewed while standalone; a Talk to us lead was sent. */
   wizardStartedAt?: string;
   interestAt?: string;
   lead?: { at: string };
 }
 
-/** Kiorex API base for the signed connection request: derived from the existing outbox webhook URL (no new secret, PHI-free body). */
+/** Kiorly API base for the signed connection request: derived from the existing outbox webhook URL (no new secret, PHI-free body). */
 export function marketplaceApiBase(env: Record<string, string | undefined> = process.env): string | null {
   const url = (env.KIORLY_API_BASE_URL ?? env.KIORLY_OUTBOX_WEBHOOK_URL ?? "").trim();
   if (!url) return null;
@@ -43,7 +43,7 @@ export function signConnectBody(secret: string, ts: number, body: string): strin
   return `sha256=${createHmac("sha256", secret).update(`${ts}.${body}`).digest("hex")}`;
 }
 
-/** Intake auth (kiorex-contracts 1.9.0): the first request is signed with the one-time enrolment code from Kiorex ops, later ones with the issued intake key. */
+/** Intake auth (kiorex-contracts 1.9.0): the first request is signed with the one-time enrolment code from Kiorly ops, later ones with the issued intake key. */
 export const deriveIntakeSigningKey = (secret: string): string => createHash("sha256").update(secret, "utf8").digest("hex");
 export const newIntakeNonce = (): string => randomBytes(18).toString("base64url");
 export const enrolmentIdOf = (code: string): string | undefined => /^(kxe_[A-Za-z0-9_-]{8,16})\.[A-Za-z0-9_-]{32,64}$/.exec(code.trim())?.[1];
@@ -163,7 +163,7 @@ export class MarketplaceConnectService {
     };
   }
 
-  /** Terms + fee acknowledgement. The fee wording shown in the wizard is read from the market's configured Kiorex rate; this stores which version and what was displayed. */
+  /** Terms + fee acknowledgement. The fee wording shown in the wizard is read from the market's configured Kiorly rate; this stores which version and what was displayed. */
   async acceptTerms(user: JwtUser, body: { clinicId: string; termsVersion: string; feeAcknowledged: boolean }) {
     const clinic = await this.loadClinic(user, body.clinicId);
     if (body.termsVersion !== MARKETPLACE_TERMS_VERSION) throw new BadRequestException({ code: "TERMS_VERSION_MISMATCH", message: "Reload the page: the terms changed" });
@@ -223,7 +223,7 @@ export class MarketplaceConnectService {
     return (await res.json()) as { id: string; statusToken?: string; intakeKey?: string };
   }
 
-  /** Best-effort poll of Kiorex for the decision (the push endpoint is the primary path). */
+  /** Best-effort poll of Kiorly for the decision (the push endpoint is the primary path). */
   private async pullStatus(tenantId: string, doc: ConnectDoc): Promise<ConnectDoc | null> {
     const base = marketplaceApiBase(); if (!base || !doc.request?.token) return null;
     try {
@@ -235,7 +235,7 @@ export class MarketplaceConnectService {
     } catch { return null; }
   }
 
-  /** Kiorex -> Clinic decision (signed marketplace API) or pulled status. Maps Kiorex states to the organisation's connect state and recomputes listings. */
+  /** Kiorly -> Clinic decision (signed marketplace API) or pulled status. Maps Kiorly states to the organisation's connect state and recomputes listings. */
   async applyDecision(tenantId: string, decision: string, reason?: string, connectionId?: string): Promise<ConnectDoc | null> {
     const t = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { providerSettings: true } });
     if (!t) return null;
@@ -257,7 +257,7 @@ export class MarketplaceConnectService {
     return next;
   }
 
-  /** Counts for the Kiorex signed ping (never names or PHI). */
+  /** Counts for the Kiorly signed ping (never names or PHI). */
   async connectionSummary(tenantId: string, orgRef: string) {
     if (tenantId !== orgRef) return null;
     const rows = await this.prisma.marketplaceListing.findMany({ where: { tenantId }, select: { clinicianId: true, status: true, profileJson: true, clinicId: true } });

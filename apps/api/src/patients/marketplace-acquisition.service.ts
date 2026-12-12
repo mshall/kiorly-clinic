@@ -9,9 +9,9 @@ export const MARKETPLACE_ACQUISITION_FLAG = "patients.marketplace_acquisition";
 /**
  * ADR-110 Clinic adapter (P0 scaffold).
  *
- * After local patient registration, evaluate whether a Kiorex marketplace invitation
+ * After local patient registration, evaluate whether a Kiorly marketplace invitation
  * would be allowed. Never blocks registration. Never sends invitations while the
- * launch-locked flag is OFF (default). Never creates a Kiorex account.
+ * launch-locked flag is OFF (default). Never creates a Kiorly account.
  *
  * Invitation dispatch + permission UI land in a follow-up once counsel/pilot gates open.
  */
@@ -26,7 +26,7 @@ export class MarketplaceAcquisitionService {
 
   /**
    * Fire-and-forget after a successful local create. Failures are logged and swallowed
-   * so Kiorex / flag / DB issues never break care registration (brief §4.1).
+   * so Kiorly / flag / DB issues never break care registration (brief §4.1).
    */
   afterLocalRegistration(input: {
     tenantId: string;
@@ -91,7 +91,7 @@ export class MarketplaceAcquisitionService {
   }
 
   /**
-   * Mint a PHI-free Kiorex activation claim when (and only when) the flag is ON and
+   * Mint a PHI-free Kiorly activation claim when (and only when) the flag is ON and
    * eligibility passes. Does **not** send WhatsApp/SMS — MessagingHub integration is separate.
    * Returns null when OFF, ineligible, or misconfigured (fail-open for care).
    */
@@ -125,7 +125,7 @@ export class MarketplaceAcquisitionService {
         select: { phone: true },
       });
       const phone = (patient?.phone ?? "").trim();
-      // Kiorex refuses an unbound claim, so no phone on file means no claim. Redeem matches the Passport verified phone to this hash.
+      // Kiorly refuses an unbound claim, so no phone on file means no claim. Redeem matches the Passport verified phone to this hash.
       if (!phone) {
         this.log.warn("marketplace acquisition mint skipped: patient has no phone to bind the invitation to");
         return null;

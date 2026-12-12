@@ -18,7 +18,7 @@ function assertAdmin(client: PlatformIntegrationPrincipal) {
 
 /**
  * Kiorly admin edition of the Ops console -> Clinic plan catalogue, over the SIGNED marketplace API (same pattern and scope as Market launch, ADR-060). The Clinic stays the
- * only owner of Plan, PlanEntitlement and the effective-dated PlanPrice rows; the Kiorex platform authenticates the console user, enforces the role (super admin changes,
+ * only owner of Plan, PlanEntitlement and the effective-dated PlanPrice rows; the Kiorly platform authenticates the console user, enforces the role (super admin changes,
  * ops reads) and sends the actor, which lands on the existing `plan.price.published` audit row. Only the metadata and price routes of the Clinic web are exposed:
  * entitlements, plan creation and the SB-06 migrations stay in the Clinic's own platform console. No PHI.
  */

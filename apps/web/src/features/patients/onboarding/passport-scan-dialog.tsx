@@ -27,7 +27,7 @@ export type PassportScanDialogProps = {
 };
 
 /**
- * Provider-side Kiorex Health Passport scan: camera QR (BarcodeDetector) or pasted text -> redeem -> wait for the patient's approval -> review candidates and the released fields.
+ * Provider-side Kiorly Health Passport scan: camera QR (BarcodeDetector) or pasted text -> redeem -> wait for the patient's approval -> review candidates and the released fields.
  * NOTHING is created or linked until staff press "Register new patient" or "Link to this patient".
  */
 export function PassportScanDialog({ open, onOpenChange, workflow = "registration", onDone }: PassportScanDialogProps) {

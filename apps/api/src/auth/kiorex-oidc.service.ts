@@ -241,7 +241,7 @@ export class MarketplaceOidcService {
         | { errorCode?: string; mfaWhatsApp?: boolean }
         | undefined;
       if (body?.errorCode === "MFA_REQUIRED" && ticketState) {
-        // A Kiorex session alone never replaces TOTP step-up (SC-04): hold the verified identity behind a ticket.
+        // A Kiorly session alone never replaces TOTP step-up (SC-04): hold the verified identity behind a ticket.
         await this.prisma.kiorexOidcTransaction.create({
           data: {
             state: ticketState,

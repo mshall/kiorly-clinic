@@ -194,7 +194,7 @@ export class CarePlanService {
     return { ...(await this.get(tenantId, id)), unscheduled };
   }
 
-  /** KNCP03 — end with a discharge note; future visits are released; CARE_PLAN_ENDED goes to Kiorex for Kiorex-originated plans. */
+  /** KNCP03 — end with a discharge note; future visits are released; CARE_PLAN_ENDED goes to Kiorly for Kiorly-originated plans. */
   async end(tenantId: string, actor: JwtUser, id: string, body: { reason: CarePlanEndReason; dischargeNote: string }) {
     const p = await this.prisma.carePlan.findFirst({ where: { id, tenantId } });
     if (!p) throw new NotFoundException("Care plan not found");
@@ -211,7 +211,7 @@ export class CarePlanService {
     return { ...(await this.get(tenantId, id)), cancelledAppointmentIds: cancelled };
   }
 
-  /** KNCP03 — the discharge record reaches the patient's Kiorex vault only with the patient's VISIT_SUMMARY consent. */
+  /** KNCP03 — the discharge record reaches the patient's Kiorly vault only with the patient's VISIT_SUMMARY consent. */
   async shareDischarge(tenantId: string, id: string) {
     const p = await this.prisma.carePlan.findFirst({ where: { id, tenantId } });
     if (!p) throw new NotFoundException("Care plan not found");

@@ -4,8 +4,8 @@ import { statementSigningSecret } from "../kiorex/commission-statement-signing.c
 import { marketplaceApiBase } from "../marketplace/kiorex-connect.service";
 
 /**
- * Medical travel agencies ask this organisation for a consultation or a nursing visit through Kiorex; the patient agrees there before the
- * organisation can see it. Kiorex keeps the requests: this lists and answers them over the signed partner API (`X-Kiorly-Org-Ref` = tenant).
+ * Medical travel agencies ask this organisation for a consultation or a nursing visit through Kiorly; the patient agrees there before the
+ * organisation can see it. Kiorly keeps the requests: this lists and answers them over the signed partner API (`X-Kiorly-Org-Ref` = tenant).
  * Nothing is stored in the Clinic. MODE mock (default, workspace rule) or real (`KIORLY_AGENCY_REQUESTS_MODE=real`).
  */
 export type AgencyRequest = {

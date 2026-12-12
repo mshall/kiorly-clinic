@@ -19,7 +19,7 @@ const ACTOR_SYSTEM = "system";
 
 /**
  * Clinic side of GRW-P2-S: create, version, submit, pause, review decisions, activation and expiry. A promotion is a provider-owned asset (ADR-041): configured here, budget and wallet here,
- * Kiorex only reviews content and scope and keeps a signed projection to quote. Versions are immutable; an edit creates a new version and starts a new review (the running version stops being offered
+ * Kiorly only reviews content and scope and keeps a signed projection to quote. Versions are immutable; an edit creates a new version and starts a new review (the running version stops being offered
  * until the new one is approved; bookings already holding a reservation settle on the version they cited).
  */
 @Injectable()
@@ -38,7 +38,7 @@ export class PromotionService {
     if (scope.doctorIds.length) { const n = await tx.user.count({ where: { id: { in: scope.doctorIds }, tenantId } }); if (n !== scope.doctorIds.length) throw new BadRequestException({ code: "SCOPE_DOCTOR_NOT_FOUND", message: "A doctor in the scope is not part of this organisation" }); }
     const types = await tx.appointmentType.findMany({ where: { tenantId, isActive: true, marketplaceBookable: true, ...(scope.appointmentTypeIds.length ? { id: { in: scope.appointmentTypeIds } } : {}) }, select: { id: true, feeAmount: true, clinicId: true } });
     if (scope.appointmentTypeIds.length && types.length !== scope.appointmentTypeIds.length) throw new BadRequestException({ code: "SCOPE_TYPE_NOT_FOUND", message: "An appointment type in the scope is not bookable on Kiorly for this organisation" });
-    if (!types.length) throw new BadRequestException({ code: "SCOPE_EMPTY", message: "The clinic has no Kiorex-bookable visit type to sponsor" });
+    if (!types.length) throw new BadRequestException({ code: "SCOPE_EMPTY", message: "The clinic has no Kiorly-bookable visit type to sponsor" });
     return { referencePriceMinor: Math.max(...types.map((t) => Math.round(Number(t.feeAmount) * 100))), clinicId: types[0]!.clinicId };
   }
 
@@ -140,7 +140,7 @@ export class PromotionService {
   }
 
   /**
-   * Kiorex review decision (signed command). Idempotent per review kind. APPROVED by every required review, by different people, none of them the author: the promotion is APPROVED, and ACTIVE when its
+   * Kiorly review decision (signed command). Idempotent per review kind. APPROVED by every required review, by different people, none of them the author: the promotion is APPROVED, and ACTIVE when its
    * window is open and no enforced fraud rule holds it (PF_PRICE_INFLATION). REJECTED: REJECTED. NEEDS_CHANGES: back to DRAFT for a new version.
    */
   async applyReviewDecision(d: ReviewDecisionInput, now = new Date()) {

@@ -19,11 +19,11 @@ export type PutMarketplaceSettingsBody = {
   clinicId: string;
   /** Partial override; `null` resets to the market default. */
   cancellationPolicy?: Record<string, unknown> | null;
-  /** KX-10: confirm Kiorex bookings automatically (true) or keep them pending for the front desk (false). */
+  /** KX-10: confirm Kiorly bookings automatically (true) or keep them pending for the front desk (false). */
   autoConfirm?: boolean;
-  /** KX-10: per-doctor listing toggle and daily Kiorex booking cap. */
+  /** KX-10: per-doctor listing toggle and daily Kiorly booking cap. */
   doctors?: { listingId: string; listed?: boolean; dailyCap?: number }[];
-  /** KX-10: per visit type — bookable on Kiorex, min notice, booking horizon, deposit. */
+  /** KX-10: per visit type — bookable on Kiorly, min notice, booking horizon, deposit. */
   appointmentTypes?: {
     id: string;
     marketplaceBookable?: boolean;

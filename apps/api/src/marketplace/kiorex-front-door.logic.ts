@@ -2,9 +2,9 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { ConnectStatus } from "./kiorex-connect.logic";
 
 /**
- * The state-aware Kiorex tab (ADR-040 front door). Pure helpers, unit tested without a database.
- * NOT_CONNECTED = standalone and nothing started; IN_PROGRESS = the wizard was started or terms accepted; WAITING = request sent, Kiorex reviewing;
- * LIVE = approved (or a legacy organisation that was always connected); ATTENTION = Kiorex paused it, asked for changes or did not approve.
+ * The state-aware Kiorly tab (ADR-040 front door). Pure helpers, unit tested without a database.
+ * NOT_CONNECTED = standalone and nothing started; IN_PROGRESS = the wizard was started or terms accepted; WAITING = request sent, Kiorly reviewing;
+ * LIVE = approved (or a legacy organisation that was always connected); ATTENTION = Kiorly paused it, asked for changes or did not approve.
  */
 export type FrontDoorState = "NOT_CONNECTED" | "IN_PROGRESS" | "WAITING" | "LIVE" | "ATTENTION";
 

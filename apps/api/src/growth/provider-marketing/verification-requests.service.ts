@@ -59,8 +59,8 @@ export const toDto = (r: Row) => ({
 });
 
 /**
- * GRW-P2-C verification update requests: a provider asks Kiorex ops to change a verified public profile field. The new value is encrypted at rest and is
- * never put in an event: the event carries the request reference, the field and the evidence COUNT; Kiorex reads the value through the signed
+ * GRW-P2-C verification update requests: a provider asks Kiorly ops to change a verified public profile field. The new value is encrypted at rest and is
+ * never put in an event: the event carries the request reference, the field and the evidence COUNT; Kiorly reads the value through the signed
  * `GET /marketplace/v1/provider-verification/requests/{requestRef}` and answers through the signed `POST .../decisions` (the `ProviderVerificationDecided` body).
  * Prisma-only so the marketplace module can use it without a module cycle.
  */
@@ -128,7 +128,7 @@ export class VerificationRequestsService {
     return toDto(next);
   }
 
-  /** The provider answers a NEEDS_INFO decision with more evidence; the request returns to SUBMITTED and the event is sent again (same requestRef: idempotent for Kiorex). */
+  /** The provider answers a NEEDS_INFO decision with more evidence; the request returns to SUBMITTED and the event is sent again (same requestRef: idempotent for Kiorly). */
   async addEvidence(user: JwtUser, id: string, body: { evidenceFileRefs?: unknown }) {
     const tenantId = this.admin(user);
     const row = await this.prisma.providerVerificationUpdateRequest.findFirst({ where: { id, tenantId } });
@@ -144,9 +144,9 @@ export class VerificationRequestsService {
     return toDto(next);
   }
 
-  // ------------------------------------------------------------------ Kiorex side (signed marketplace calls; the caller is authenticated by the guard)
+  // ------------------------------------------------------------------ Kiorly side (signed marketplace calls; the caller is authenticated by the guard)
 
-  /** What Kiorex ops needs to decide: the field, the requested value and the evidence references. Never any patient data. */
+  /** What Kiorly ops needs to decide: the field, the requested value and the evidence references. Never any patient data. */
   async readForKiorex(requestRef: string) {
     const r = await this.prisma.providerVerificationUpdateRequest.findUnique({ where: { id: requestRef } });
     if (!r) throw new NotFoundException({ code: "VERIFICATION_REQUEST_NOT_FOUND", message: "No such request" });

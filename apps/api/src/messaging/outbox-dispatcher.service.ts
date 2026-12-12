@@ -16,7 +16,7 @@ import { shareStillConsented } from "../compliance/consent-share-guard.service";
 const BATCH_SIZE = 50;
 const OUTBOX_CLAIM_LEASE_MS = 120_000;
 
-/** Rows that wait while the Kiorex target is not configured (G-XP-03): excluded from the scan and the lag alert, so they never take batch slots. */
+/** Rows that wait while the Kiorly target is not configured (G-XP-03): excluded from the scan and the lag alert, so they never take batch slots. */
 function heldWhere(): Record<string, unknown> {
   return marketplaceOutboxConfigured() ? {} : { NOT: { target: "KIOREX", type: { startsWith: HELD_UNTIL_MARKETPLACE_CONFIGURED_PREFIX } } };
 }
@@ -66,7 +66,7 @@ export class OutboxDispatcherService {
     if (!row) return { ok: false };
     // G-P0-02: a share cancelled because consent was revoked is terminal; replay would send revoked data
     if (row.status === OUTBOX_STATUS.CANCELLED) return { ok: false };
-    // G-XP-03: a held identity event stays PENDING until the Kiorex target is configured (a manual retry must not mark it SENT unsent)
+    // G-XP-03: a held identity event stays PENDING until the Kiorly target is configured (a manual retry must not mark it SENT unsent)
     if (heldUntilMarketplaceConfigured(row) && !marketplaceOutboxConfigured()) return { ok: false };
     await this.prisma.outboxEvent.update({
       where: { id: eventId },

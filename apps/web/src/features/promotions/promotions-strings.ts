@@ -1,4 +1,4 @@
-/** GRW-P2-S wording. Arabic is Egyptian-friendly Modern Standard; human review of the Arabic copy and of the advertising rules is NEEDS_HUMAN (H-28). The patient always sees "sponsored by the clinic", never a Kiorex discount. */
+/** GRW-P2-S wording. Arabic is Egyptian-friendly Modern Standard; human review of the Arabic copy and of the advertising rules is NEEDS_HUMAN (H-28). The patient always sees "sponsored by the clinic", never a Kiorly discount. */
 export const promotionsEn = {
   title: "Sponsored patient discounts",
   intro: "Offer patients a discount on the visit fee and pay for it from your own Kiorly credit. The patient sees \"Discount sponsored by your clinic\". Your credit is used only when the visit takes place, and it is never shown to patients as money.",

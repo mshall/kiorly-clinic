@@ -6,7 +6,7 @@ import { provisionOrg, type Fixtures } from "./support/db-fixtures";
 
 /**
  * GRW-P2-S sponsored promotions screen against a running stack: the three-step wizard, the content guard refusing clinical wording, the draft, the budget card and the ledger, in English and Arabic (RTL),
- * no horizontal scroll at 320 and 1440, and axe (WCAG 2 A and AA). The spec creates its own organisation with one Kiorex-bookable visit type (and removes it afterwards): it needs DATABASE_URL of the private database the stack runs on (see support/db-fixtures.ts).
+ * no horizontal scroll at 320 and 1440, and axe (WCAG 2 A and AA). The spec creates its own organisation with one Kiorly-bookable visit type (and removes it afterwards): it needs DATABASE_URL of the private database the stack runs on (see support/db-fixtures.ts).
  */
 const axe = async (page: Page) => { const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze(); expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]); };
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -43,7 +43,7 @@ for (const lang of ["en", "ar"] as const) {
       await fill(page, { nameEn: `Visit discount ${stamp}${lang}${width}`, nameAr: `خصم الكشف ${stamp}`, copyEn: "A discount on the visit fee, sponsored by the clinic", copyAr: "خصم على سعر الكشف برعاية العيادة" });
       await page.getByTestId("promotion-save").click();
       const created = page.getByTestId("promotions-page");
-      await expect(page.getByTestId("promotion-error")).toHaveCount(0); // the fixture organisation has a Kiorex-bookable visit type: no skipping
+      await expect(page.getByTestId("promotion-error")).toHaveCount(0); // the fixture organisation has a Kiorly-bookable visit type: no skipping
       await expect(created).toBeVisible({ timeout: 15_000 });
       const card = page.locator('[data-testid^="promotion-"]').filter({ hasText: lang === "ar" ? `خصم الكشف ${stamp}` : `Visit discount ${stamp}${lang}${width}` }).first();
       await expect(card).toBeVisible();

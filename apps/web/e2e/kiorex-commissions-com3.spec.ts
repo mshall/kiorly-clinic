@@ -5,7 +5,7 @@ import { login } from "./helpers";
 import { provisionOrg, type Fixtures } from "./support/db-fixtures";
 
 /**
- * COM-3 provider side (read only) against a private real API and database; the spec creates its own organisations and removes them. Two organisations: one where Kiorex has set wording, counsel status,
+ * COM-3 provider side (read only) against a private real API and database; the spec creates its own organisations and removes them. Two organisations: one where Kiorly has set wording, counsel status,
  * parameters, a cash charge in dispute and a payout; one where the wording is NOT set (the text block must not appear, the numbers still do). English and Arabic (RTL) at 320, 640x450, 1440 and 2560 px:
  * no horizontal overflow, axe serious/critical = 0, no raw i18n key, no reviewer / document / conditions anywhere.
  */

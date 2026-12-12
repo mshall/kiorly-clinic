@@ -4,7 +4,7 @@ import { ProviderLinkCoreService } from "../growth/provider-links/provider-link-
 import { MarketplaceAuthGuard } from "./marketplace-auth.guard";
 
 /**
- * Link registry read side (contracts 1.11.0, marketplace OpenAPI 1.5.0). Same HMAC as every marketplace call. Kiorex asks which organisation owns a link code
+ * Link registry read side (contracts 1.11.0, marketplace OpenAPI 1.5.0). Same HMAC as every marketplace call. Kiorly asks which organisation owns a link code
  * and whether it is still active; it is the repair path when a `ReferralLinkCreated` or `ReferralLinkRevoked` event was missed. No patient data.
  */
 @ApiTags("marketplace")

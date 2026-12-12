@@ -1,15 +1,15 @@
 /**
- * COM-3 settlement statement of one period, provider side (pure; no I/O). Same figures and same shape as the Kiorex statement (ops route `GET /api/v1/admin/commissions/settlement-statement/{orgRef}`; this product reads the same statement from the signed partner route `GET /api/v1/partner/commissions/settlement-statement`): online collections,
- * cash-visit commission accrued and netted (Kiorex never holds or pays cash: a commission on a cash visit is accrued and netted in the next bank-transfer settlement), deductions, net payable, payout bank
+ * COM-3 settlement statement of one period, provider side (pure; no I/O). Same figures and same shape as the Kiorly statement (ops route `GET /api/v1/admin/commissions/settlement-statement/{orgRef}`; this product reads the same statement from the signed partner route `GET /api/v1/partner/commissions/settlement-statement`): online collections,
+ * cash-visit commission accrued and netted (Kiorly never holds or pays cash: a commission on a cash visit is accrued and netted in the next bank-transfer settlement), deductions, net payable, payout bank
  * reference and reconciliation status (MATCHED / UNMATCHED / DISPUTED). Providers are paid by bank transfer only. Amounts are minor units. Nothing here moves money.
- * `normalizeStatement` is tolerant: unknown fields are dropped and a missing one reads as null / 0, so a newer or older Kiorex never breaks the page.
+ * `normalizeStatement` is tolerant: unknown fields are dropped and a missing one reads as null / 0, so a newer or older Kiorly never breaks the page.
  */
 export type ReconciliationStatus = "MATCHED" | "UNMATCHED" | "DISPUTED";
 export type StatementReconciliation = ReconciliationStatus | "NO_PAYOUT";
 export type StatementPayout = { payoutRef: string; paidAt: string | null; cashMinor: number; commissionDeductedMinor: number; bankReference: string | null; reconciliation: ReconciliationStatus };
 export type TenderKindFigures = { accruedMinor: number; nettedMinor: number; openMinor: number; charges: number };
 export type StatementView = {
-  /** KIOREX = the figures Kiorex finance sees, fetched from the platform statement API. LOCAL_MIRROR = derived from this product's own mirror of what Kiorex reported (mock mode, or Kiorex unreachable by design in dev). */
+  /** KIOREX = the figures Kiorly finance sees, fetched from the platform statement API. LOCAL_MIRROR = derived from this product's own mirror of what Kiorly reported (mock mode, or Kiorly unreachable by design in dev). */
   source: "KIOREX" | "LOCAL_MIRROR";
   orgRef: string; period: { from: string; to: string }; currency: string; payoutMethod: "BANK_TRANSFER";
   onlineCollectionsMinor: number; cashVisitCommissionAccruedMinor: number; cashVisitCommissionNettedMinor: number; cashVisitCommissionOpenMinor: number; cashVisitCharges: number;
@@ -38,7 +38,7 @@ export function periodRange(period: string | undefined, now = new Date()): { fro
 }
 
 const kindFigures = (v: unknown): TenderKindFigures => { const k = obj(v); const a = int(k.accruedMinor); const n = int(k.nettedMinor); return { accruedMinor: a, nettedMinor: n, openMinor: int(k.openMinor, Math.max(0, a - n)), charges: int(k.charges) }; };
-/** A Kiorex that does not send the split yet (older platform) reads as: all cash-type is plain cash, nothing is claimed about transfers. */
+/** A Kiorly that does not send the split yet (older platform) reads as: all cash-type is plain cash, nothing is claimed about transfers. */
 function normBreakdown(o: Record<string, unknown>): StatementView["cashBreakdown"] {
   const b = obj(o.cashBreakdown); const t = obj(b.cashTransfer);
   const by = obj(t.byDetail);
@@ -76,7 +76,7 @@ export type LocalFacts = {
 };
 const OUT = new Set(["REVERSED", "WAIVED"]);
 const CASH_LIVE = new Set(["CONFIRMED", "BILLED", "PENDING", "DISPUTED"]);
-/** Mirror statement from this product's own rows (mock mode). Refunds and chargebacks are not known here (null); a bank match cannot be seen here, so a payout reads UNMATCHED until Kiorex reports it. */
+/** Mirror statement from this product's own rows (mock mode). Refunds and chargebacks are not known here (null); a bank match cannot be seen here, so a payout reads UNMATCHED until Kiorly reports it. */
 export function localStatement(f: LocalFacts): StatementView {
   const online = f.payouts.reduce((s, p) => s + p.cashMinor + p.commissionDeductedMinor, 0);
   const ded = f.payouts.reduce((s, p) => s + p.commissionDeductedMinor, 0);
@@ -104,7 +104,7 @@ export function localStatement(f: LocalFacts): StatementView {
 
 const major = (m: number | null) => (m === null ? "" : (m / 100).toFixed(2));
 const cell = (v: unknown): string => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-/** Same rows as the Kiorex export (item, amount, deducted, bankReference, status) so both sides open the same file. */
+/** Same rows as the Kiorly export (item, amount, deducted, bankReference, status) so both sides open the same file. */
 export function statementCsv(s: StatementView): { filename: string; body: string; rows: number } {
   const rows: unknown[][] = [
     ["onlineCollections", major(s.onlineCollectionsMinor)], ["cashVisitCommissionAccrued", major(s.cashVisitCommissionAccruedMinor)], ["cashVisitCommissionNetted", major(s.cashVisitCommissionNettedMinor)], ["cashOnlyAccrued", major(s.cashBreakdown.cash.accruedMinor)], ["cashOnlyNetted", major(s.cashBreakdown.cash.nettedMinor)], ["cashTransferAccrued", major(s.cashBreakdown.cashTransfer.accruedMinor)], ["cashTransferNetted", major(s.cashBreakdown.cashTransfer.nettedMinor)], ["unknownTenderCharges", String(s.unknownTender.charges)],

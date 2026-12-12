@@ -1,5 +1,5 @@
 /**
- * Founder-approved safety fix (A): rolling back a Kiorex import never deletes signed clinical records. A patient (or visit) that has clinical data since
+ * Founder-approved safety fix (A): rolling back a Kiorly import never deletes signed clinical records. A patient (or visit) that has clinical data since
  * the import (a lab order with its signed snapshot here) is kept and reported as kept; everything else of the batch is removed as before.
  */
 import assert from "node:assert/strict";

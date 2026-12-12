@@ -69,7 +69,7 @@ export class MarketplaceController {
     return this.visitPlans.availability(tenantId, body, SLOT_CHANNEL.MARKETPLACE);
   }
 
-  /** KNLAB01 (contracts 1.6.0): Kiorex relays the lab's status + sanitized custody (+ secure link on release) for a Nurse-edition hand-off. Idempotent, monotonic. */
+  /** KNLAB01 (contracts 1.6.0): Kiorly relays the lab's status + sanitized custody (+ secure link on release) for a Nurse-edition hand-off. Idempotent, monotonic. */
   @Post("lab-orders/:orderId/status")
   @HttpCode(200)
   @ApiOperation({ summary: "Kiorly relays the lab status/custody of a nurse-collected hand-off (no results, no PHI)" })
@@ -318,7 +318,7 @@ export class MarketplaceController {
     return this.api.cancelAppointment(client, clinicId, id);
   }
 
-  /** KX-11 — Kiorex patient-app consent scopes for record sharing. */
+  /** KX-11 — Kiorly patient-app consent scopes for record sharing. */
   @Post("patients/:id/consents")
   @ApiOperation({ summary: "Upsert record-share consents from the Kiorly marketplace patient app" })
   async upsertRecordShareConsents(

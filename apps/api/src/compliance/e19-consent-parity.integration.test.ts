@@ -6,7 +6,7 @@
  * How: each scenario is a sequence of grant / revoke steps for one patient and one scope or purpose. The same sequence is applied to
  *   (a) the live Clinic path on real Postgres (RecordShareService for record-share scopes incl. RADIOLOGY_REFERRALS and the eRx / Rx hand-off
  *       scope PRESCRIPTIONS; ConsentPolicyService for AI, data, marketplace and marketing purposes), and
- *   (b) the engine `ConsentLedger` (grantee = the Kiorex platform, purpose = the scope).
+ *   (b) the engine `ConsentLedger` (grantee = the Kiorly platform, purpose = the scope).
  * and the decisions must agree. Known divergences are asserted separately, with the Clinic's actual behaviour, so a change in either
  * direction fails a test and has to be decided on purpose:
  *   D1 hasActiveConsent ignores the tenant argument (consentTokenFor, the decision actually used to mint hand-off tokens, does check it);

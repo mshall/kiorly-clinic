@@ -1,6 +1,6 @@
 import { IsOptional, IsString, MaxLength } from "class-validator";
 
-/** Body DTOs for the Kiorex Passport endpoints: decorated classes so the global whitelist ValidationPipe validates them (max lengths, unknown fields refused). */
+/** Body DTOs for the Kiorly Passport endpoints: decorated classes so the global whitelist ValidationPipe validates them (max lengths, unknown fields refused). */
 export class MarketplaceCallbackDto {
   @IsOptional() @IsString() @MaxLength(4096) code?: string;
   @IsOptional() @IsString() @MaxLength(512) state?: string;

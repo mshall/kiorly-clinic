@@ -1,6 +1,6 @@
 /**
  * DEV / E2E FIXTURE ONLY (never a real launch gate, never loaded by the app).
- * Serves a signed Kiorex flag snapshot in which every launch-locked flag has its gate marked satisfied, so a SECOND, throw-away Kiorly API
+ * Serves a signed Kiorly flag snapshot in which every launch-locked flag has its gate marked satisfied, so a SECOND, throw-away Kiorly API
  * (port 3011, see scripts/nurse-e2e-stack.sh) can exercise the gated Nurse capabilities (care plans, structured MAR, family updates) in Playwright.
  * The shared dev stack (API 3010 / web 5174) is untouched: there those gates stay unrecorded and the web must show the awaiting-gate states.
  * Refuses to run when NODE_ENV=production.

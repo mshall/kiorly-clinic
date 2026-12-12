@@ -27,7 +27,7 @@ const trialSchema = z.object({
     .optional(),
 });
 
-/** KX-06 — patient-initiated change windows on Kiorex bookings (hours before start). */
+/** KX-06 — patient-initiated change windows on Kiorly bookings (hours before start). */
 export const marketplaceCancellationPolicySchema = z.object({
   patientCancelMinHours: z.number().int().min(0).max(168),
   patientRescheduleMinHours: z.number().int().min(0).max(168),

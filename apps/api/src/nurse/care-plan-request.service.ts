@@ -24,7 +24,7 @@ export type CarePlanRequestBody = {
   notes?: string;
   visitAddress?: unknown;
   patient: { phone: string; firstNameEn: string; lastNameEn: string };
-  /** Contracts 1.13.0 (optional): the Kiorex decision evidence. An invalid block is ignored (never a rejection of the request). */
+  /** Contracts 1.13.0 (optional): the Kiorly decision evidence. An invalid block is ignored (never a rejection of the request). */
   acquisition?: unknown;
   /** Visit plans (optional, additive): the plan the patient chose and the times picked from POST /marketplace/v1/care-plan-availability. */
   plan?: VisitPlanSpec;
@@ -37,7 +37,7 @@ const NOTES_MAX = 1000;
 const DECLINE_MAX = 500;
 
 /**
- * KX-09 §03 / KX-23 (P3 draft) — Kiorex asks a nurse or agency for a multi-visit care plan.
+ * KX-09 §03 / KX-23 (P3 draft) — Kiorly asks a nurse or agency for a multi-visit care plan.
  * Receive: launch-locked behind `nurse.care_plans` (GKN1, a human gate): 403 FEATURE_DISABLED until the control plane records the evidence. Idempotent on `requestRef`.
  * Inbox: the nurse accepts (creates a real CarePlan through the slot engine, same `requestRef`, which later emits CARE_PLAN_CONFIRMED) or declines.
  * Reading the inbox is never gated (requests already received are honoured).

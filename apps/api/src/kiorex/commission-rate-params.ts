@@ -2,7 +2,7 @@ import type { DunningTimelineConfig } from "../subscriptions/dunning-config";
 import { effectiveRateAt, NO_RATE_PARAMS, rateParamsOf, type RateHistoryRow, type RateParams } from "./commission-rate-view";
 
 /**
- * COM-3: the collection parameters Kiorex configures on the rate row (reminderDays, graceDays, retryDays, invoiceDueDays, disputeWindowDays, savedMethodChargeAllowed) replace the Clinic's
+ * COM-3: the collection parameters Kiorly configures on the rate row (reminderDays, graceDays, retryDays, invoiceDueDays, disputeWindowDays, savedMethodChargeAllowed) replace the Clinic's
  * built-in defaults WHEN PRESENT; an absent value keeps the current default. Pure functions here, one tiny loader below. SB-05 is untouched: no parameter can pause or hide the listing
  * (there is no such setting), an unpaid commission only runs the reminders and the invoice / retry timeline.
  */
@@ -36,6 +36,6 @@ export function applyRateToDunning(base: DunningTimelineConfig, p: RateParams): 
 }
 export const invoiceDueDaysWith = (base: number, p: RateParams): number => p.invoiceDueDays ?? base;
 export const autoChargeRetryDaysWith = (base: readonly number[], p: RateParams): readonly number[] => p.retryDays ?? base;
-/** false only when Kiorex says a saved-method (token) charge is not permitted; absent = permitted as today. A refused charge falls back to the invoice. */
+/** false only when Kiorly says a saved-method (token) charge is not permitted; absent = permitted as today. A refused charge falls back to the invoice. */
 export const savedMethodChargeAllowedWith = (p: RateParams): boolean => p.savedMethodChargeAllowed !== false;
 export const disputeWindowDaysWith = (base: number, p: RateParams): number => p.disputeWindowDays ?? base;

@@ -29,7 +29,7 @@ See **[Documentation_Portal.md](./Documentation_Portal.md)** for module layout, 
 | [**QA_STAGING.md**](./QA_STAGING.md) | Staging, WhatsApp sandbox, pilot tenants, `demo:reset` |
 | [**NO_TAX_AUTHORITY_REPORTING.md**](./NO_TAX_AUTHORITY_REPORTING.md) | **ADR-011:** no tax-authority reporting anywhere; clinics and doctors file their own taxes; VAT lines + CSV/PDF exports only |
 | [**MOCK_PROVIDERS.md**](./MOCK_PROVIDERS.md) | Mock providers by default (`KIORLY_PROVIDER_MODE`), the dev inbox (`/dev/inbox`), simulated delivery, replies and PSP callbacks |
-| [**QA_GOLDEN_FLOW.md**](./QA_GOLDEN_FLOW.md) | QA-01 launch golden-flow Playwright E2E (EN/AR, Lite, Kiorex) |
+| [**QA_GOLDEN_FLOW.md**](./QA_GOLDEN_FLOW.md) | QA-01 launch golden-flow Playwright E2E (EN/AR, Lite, Kiorly) |
 | [**QA_MONEY_PATH.md**](./QA_MONEY_PATH.md) | QA-02 money-path API tests + ≥85% coverage gate (billing, billing-platform, credits) |
 | [**QA_OBSERVABILITY.md**](./QA_OBSERVABILITY.md) | QA-05 operational alerts, runbooks, on-call webhooks, tracing hooks |
 | [**SC02_PDPC_EGYPT.md**](./SC02_PDPC_EGYPT.md) | SC-02 PDPC licences, DPO, privacy notice, ROPA, breach procedure, paid launch gate |
@@ -41,7 +41,7 @@ See **[Documentation_Portal.md](./Documentation_Portal.md)** for module layout, 
 | [**AI_HONEST_LABELS.md**](./AI_HONEST_LABELS.md) | AI-03: which features are model-backed vs rule-based (product copy) |
 | [**PATIENT_CONSENT.md**](./PATIENT_CONSENT.md) | SC-03: consent purposes, enforcement, capture |
 | [**LEGAL_PACK.md**](./LEGAL_PACK.md) | GT-02: legal documents, versioned acceptance, billing gate |
-| [**FEATURE_FLAGS.md**](./FEATURE_FLAGS.md) | Layered flags (platform · market · org): AI assistant, payments, WhatsApp, Kiorex modules |
+| [**FEATURE_FLAGS.md**](./FEATURE_FLAGS.md) | Layered flags (platform · market · org): AI assistant, payments, WhatsApp, Kiorly modules |
 | [**MULTI_MARKET.md**](./MULTI_MARKET.md) | `providerSettings` JSON, market payment channels, required market pack fields, privileged MFA on AWS production |
 | [**CLINIC_TAX_AND_LICENSING.md**](./CLINIC_TAX_AND_LICENSING.md) | Per-branch license and tax authority numbers (market labels, invoicing, fiscal) |
 | [**PLATFORM_MARKETS_AND_INSIGHTS.md**](./PLATFORM_MARKETS_AND_INSIGHTS.md) | Market pause/disable, org country picker, AWS launch, platform insights, MFA QR |

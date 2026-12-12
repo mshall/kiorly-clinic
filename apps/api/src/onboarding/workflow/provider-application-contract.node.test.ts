@@ -1,6 +1,6 @@
 /**
  * Contract test of the LIVE provider-application adapter against contracts 1.78.0 openapi/kiorex-provider-onboarding.v1 (pinned package). An in-process
- * fake Kiorex verifies every call like the platform does (contracts verifyKiorlyRequest + X-Kiorly-Org-Ref), checks the operation exists in the OpenAPI,
+ * fake Kiorly verifies every call like the platform does (contracts verifyKiorlyRequest + X-Kiorly-Org-Ref), checks the operation exists in the OpenAPI,
  * validates the request body against its schema, and answers responses that themselves validate against the OpenAPI. Then the adapter is driven
  * end to end on the product-facing base /api/v1/partners/v1: create (Idempotency-Key, no orgRef in the body), submit, evidence pointers, the server-side
  * activation decision; a second sync reads instead of creating; a wrong secret is refused (401).

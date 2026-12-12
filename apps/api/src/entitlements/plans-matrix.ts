@@ -91,7 +91,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "feature-flags/kiorex-flag-webhook.controller.ts": { kind: "webhook" },
   "comms-hub/comms-hub.controller.ts": { kind: "webhook" }, // ADR-101: signed Kiorly hub status callbacks (fails closed without a configured secret)
   "growth/growth-referral.controller.ts": { kind: "open" },
-  /** GRW-P1-D1: links work standalone (no Kiorex entitlement); plan limits are applied in the service (growth-plan-limits.ts). */
+  /** GRW-P1-D1: links work standalone (no Kiorly entitlement); plan limits are applied in the service (growth-plan-limits.ts). */
   "growth/provider-links/provider-links.controller.ts": { kind: "open" },
   "growth/b2b/b2b-referral.controller.ts": { kind: "open" }, // GRW-P4-C: growth.provider_marketing_v2 on send; Growth role matrix in the service; company data only
   "growth/b2b/b2b-mobile.controller.ts": { kind: "open" }, // GRW-P4-C: /mobile/* is plan-gated by MobilePlanGuard (mobile_staff_app)
@@ -215,7 +215,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "patients/patient-profile.controller.ts": { kind: "open" }, // CM04: clinic.patient_profile_v2 (launch-locked OFF) checked in the service; patient read/edit rules as today
   "scheduling/branch-hours.controller.ts": { kind: "open" }, // CM03: clinic.branch_hours_v2 (launch-locked OFF) and the manager role checked in the service // FC-WC shared rows for every clinic: clinic.feedback / credential_alerts / data_requests / insurance_claims checked in the services; manager and front-desk roles there
   "scheduling/prearrival.controller.ts": { kind: "open" }, // CM11: clinic.prearrival_checkin (launch-locked OFF); staff role in the service; the public link is a hashed token
-  /** contracts 1.57.0 /vertical/v1: HMAC-signed Kiorex calls (marketplace guard); NURSE edition and pack_physio organisations only. */
+  /** contracts 1.57.0 /vertical/v1: HMAC-signed Kiorly calls (marketplace guard); NURSE edition and pack_physio organisations only. */
   "nurse/vertical-v1.controller.ts": { kind: "webhook" },
   "marketplace/marketplace-org.controller.ts": { kind: "open" },
   "marketplace/marketplace-listings-profile.controller.ts": { kind: "open" },

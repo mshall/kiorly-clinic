@@ -1,7 +1,7 @@
 import { asTender, asTenderDetail, asTenderMethod, type CommissionTender, type TenderDetail, type TenderMethod } from "./commission-tender";
 
 /**
- * COM-3 claim of a collection run as Kiorex pushes it (contracts 1.13.0 run push). The five additive fields (disputeStatus, disputeDeadline, tender, rateSource, rateSnapshot) are kept when valid
+ * COM-3 claim of a collection run as Kiorly pushes it (contracts 1.13.0 run push). The five additive fields (disputeStatus, disputeDeadline, tender, rateSource, rateSnapshot) are kept when valid
  * and read as null otherwise; unknown fields are dropped. Nothing here can make an old or a newer push fail.
  */
 export type ClaimView = {

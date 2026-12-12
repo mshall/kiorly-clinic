@@ -146,7 +146,7 @@ async function main() {
     for (const d of T.docs) { addUser(U(d.key), email(d.key), d.nameEn, "PHYSICIAN"); addEmp(U(d.key), d.clinic, d.nameEn, d.titleEn, 45000, empSpecialty(d.spec)); }
     await many("user", userRows); await many("employee", empRows);
 
-    // ---- doctors: verification, availability, Kiorex listing -------------------------------------------------------
+    // ---- doctors: verification, availability, Kiorly listing -------------------------------------------------------
     const verRows: any[] = []; const availRows: any[] = []; const listRows: any[] = [];
     for (const d of T.docs) {
       const clinicId = `demo_c_${tk}_${d.clinic}`;
@@ -174,7 +174,7 @@ async function main() {
       const clinic = T.clinics[i % T.clinics.length].key;
       const id = `demo_p_${tk}_${i}`;
       patInfo.push({ id, clinic, name: `${fi[0]} ${li[0]}` });
-      patRows.push({ id, tenantId: tid, mrn: `${tk.toUpperCase()}-${String(100000 + i)}`, firstNameEn: fi[0], lastNameEn: li[0], firstNameAr: fi[1], lastNameAr: li[1], gender: male ? "M" : "F", dob: new Date(Date.UTC(2026 - age, i % 12, 1 + (i % 27))), phone: persona ? `+20100000${persona}` : `+20100005${String(i + (tk === "df" ? 300 : tk === "ss" ? 600 : 0)).padStart(3, "0")}`, email: `patient${i}.${tk}@demo.kiorex.test`, homeBranchId: `demo_c_${tk}_${clinic}`, isVip: i % 17 === 0, noShowCount: i % 11 === 0 ? 2 : 0, acquisitionChannel: pick(["SOCIAL_FACEBOOK", "SOCIAL_INSTAGRAM", "WEBSITE_GOOGLE", "DOCTOR_REFERRAL", "KIOREX"] as const) , isSample: !persona /* Kiorex/Passport personas are real linked identities: sample patients never get records shared to Kiorex */, nationalId: null });
+      patRows.push({ id, tenantId: tid, mrn: `${tk.toUpperCase()}-${String(100000 + i)}`, firstNameEn: fi[0], lastNameEn: li[0], firstNameAr: fi[1], lastNameAr: li[1], gender: male ? "M" : "F", dob: new Date(Date.UTC(2026 - age, i % 12, 1 + (i % 27))), phone: persona ? `+20100000${persona}` : `+20100005${String(i + (tk === "df" ? 300 : tk === "ss" ? 600 : 0)).padStart(3, "0")}`, email: `patient${i}.${tk}@demo.kiorex.test`, homeBranchId: `demo_c_${tk}_${clinic}`, isVip: i % 17 === 0, noShowCount: i % 11 === 0 ? 2 : 0, acquisitionChannel: pick(["SOCIAL_FACEBOOK", "SOCIAL_INSTAGRAM", "WEBSITE_GOOGLE", "DOCTOR_REFERRAL", "KIOREX"] as const) , isSample: !persona /* Kiorex/Passport personas are real linked identities: sample patients never get records shared to Kiorly */, nationalId: null });
     }
     await many("patient", patRows);
     // families, allergies, problems
@@ -239,7 +239,7 @@ async function main() {
       completedFor.push({ aptId: aptRow.id, encId });
     };
 
-    // marketplace appointments from the shared spec (the Kiorex seed mirrors them as BookingIntents)
+    // marketplace appointments from the shared spec (the Kiorly seed mirrors them as BookingIntents)
     const mk = marketplace.filter((b) => T.docs.some((d) => d.nameEn === b.doctorNameEn));
     const mkOcc = new Set<string>();
     for (const b of mk) {
@@ -398,12 +398,12 @@ const SPEC_CLIN: Record<string, { cases: Case[] }> = {
   ] },
 };
 
-/** Employee.clinicalSpecialty is a Prisma enum with 20 values: map the Kiorex specialty codes onto it (CUSTOM when there is no counterpart). */
+/** Employee.clinicalSpecialty is a Prisma enum with 20 values: map the Kiorly specialty codes onto it (CUSTOM when there is no counterpart). */
 const EMP_SPEC_ALIAS: Record<string, string> = { paediatrics: "PEDIATRICS", orthopaedics: "ORTHOPEDICS", obgyn: "OBSTETRICS_GYNECOLOGY", physiotherapy: "PHYSIO_THERAPY" };
 const EMP_SPEC_ENUM = new Set(["GENERAL_MEDICINE", "PAIN_MANAGEMENT", "ORTHOPEDICS", "PEDIATRICS", "DERMATOLOGY", "DENTISTRY", "PHYSIO_THERAPY", "CARDIOLOGY", "OBSTETRICS_GYNECOLOGY", "ENT", "OPHTHALMOLOGY", "PSYCHIATRY", "RADIOLOGY", "INTERNAL_MEDICINE", "FAMILY_MEDICINE", "UROLOGY"]);
 function empSpecialty(spec: string): string { const k = EMP_SPEC_ALIAS[spec] ?? spec.toUpperCase(); return EMP_SPEC_ENUM.has(k) ? k : "CUSTOM"; }
 
-/** Clinical case content: curated for the original specialties, a generic specialty-labelled case for the rest (Kiorex lowercase codes map onto the Kiorly keys). */
+/** Clinical case content: curated for the original specialties, a generic specialty-labelled case for the rest (Kiorly lowercase codes map onto the Kiorly keys). */
 const SPEC_ALIAS: Record<string, string> = { paediatrics: "PEDIATRICS", obgyn: "OBSTETRICS_GYNECOLOGY", orthopaedics: "ORTHOPEDICS" };
 function clinFor(spec: string): { cases: Case[] } {
   const k = SPEC_ALIAS[spec] ?? spec.toUpperCase();

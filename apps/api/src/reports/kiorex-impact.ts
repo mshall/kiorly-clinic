@@ -1,4 +1,4 @@
-/** RP-03 — Kiorex impact figures (pure helpers). */
+/** RP-03 — Kiorly impact figures (pure helpers). */
 
 export type MarketplaceImpactInput = {
   bookings: number;

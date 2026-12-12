@@ -181,7 +181,7 @@ export class ReportsController {
   @ApiOperation({ summary: "RP-03 Kiorly impact report for a billing period (all tiers with revenue)" })
   @ApiOkResponse()
   async kiorex(@CurrentUser() user: JwtUser, @Query("period") period?: string) {
-    // Available on Lite+ (mod_revenue); still requires reports nav for Pro+ UI, owners always see Kiorex tab.
+    // Available on Lite+ (mod_revenue); still requires reports nav for Pro+ UI, owners always see Kiorly tab.
     return this.kiorexImpact.report(requireTenantId(user), period, user);
   }
 

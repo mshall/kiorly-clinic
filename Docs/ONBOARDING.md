@@ -30,7 +30,7 @@ Tenant is **activated** when **first appointment** and **first check-in** steps 
 
 **Required (6):** clinic profile, working hours, appointment types, doctor availability, first appointment, first check-in.
 
-**Optional (skippable):** logo, invite receptionist, WhatsApp, patient import, ETA, Kiorex profile.
+**Optional (skippable):** logo, invite receptionist, WhatsApp, patient import, ETA, Kiorly profile.
 
 ## Web
 
@@ -51,12 +51,12 @@ Tenant is **activated** when **first appointment** and **first check-in** steps 
 - **Dedupe:** patients match existing records by mobile (E.164) or national ID. `SKIP` leaves them untouched; `MERGE` only fills empty fields (never overwrites). In-file duplicates are row errors.
 - **Commit:** `POST /api/v1/imports/:id/commit` → `202`, status `COMMITTING`, background chunked `createMany` (10,000 patients ≈ 1 s locally). Poll `GET /api/v1/imports/:id`.
 - **Undo:** `POST /api/v1/imports/:id/undo` within 24 h deletes rows created by the job that are untouched (not edited, no appointments / encounters / invoices / payments / sessions); others are kept and counted.
-- **Attribution:** imported patients get `acquisitionChannel = IMPORT`; imported appointments get `bookingSource = IMPORT`, `isNewPatientAtBooking = false` (completed history gets `checkedInAt`). `NewPatientService` treats any identity matching an imported patient as **not new**, so later Kiorex bookings never charge a new-patient commission.
+- **Attribution:** imported patients get `acquisitionChannel = IMPORT`; imported appointments get `bookingSource = IMPORT`, `isNewPatientAtBooking = false` (completed history gets `checkedInAt`). `NewPatientService` treats any identity matching an imported patient as **not new**, so later Kiorly bookings never charge a new-patient commission.
 - **Staff:** users are created with an unusable random password (reset / ON-06 invitation to sign in); physicians beyond `Subscription.clinicianSeats` get `billingSeatActive = false`.
 - **Field-rep hook (ON-07):** `ImportJob.actingRepUserId` records a rep importing on behalf of the clinic; `ImportsService.upload/commit` take an `ImportActor` with that id.
 - **Access:** tenant owner, group admin, clinic admin, branch manager. Audit: `IMPORT_UPLOADED`, `IMPORT_COMMITTED`, `IMPORT_UNDONE`.
 
-Tests: `onboarding/imports/on05-import.node.test.ts` (parsing, validation, templates) and `on05-import.integration.test.ts` (10k rows < 2 min non-blocking, IMPORT attribution never new for Kiorex, dedupe, error report, undo window).
+Tests: `onboarding/imports/on05-import.node.test.ts` (parsing, validation, templates) and `on05-import.integration.test.ts` (10k rows < 2 min non-blocking, IMPORT attribution never new for Kiorly, dedupe, error report, undo window).
 
 ## Staff invitations (ON-06)
 
@@ -88,18 +88,18 @@ Tests: `sales-reps/on07-sales-reps.integration.test.ts` (PENDING_OWNER until OTP
 ## Tour, sample patient & help (ON-08)
 
 - **First-run / Quick tour:** role-based popup walkthrough (physician, front desk, admin) with demo screenshots, Next / Back / Close on every step. Opens once on `/onboarding` and can be restarted from **Quick tour** in the side nav (above Guide book) or from Help; "seen" is stored per user in the browser. Last step offers the sample patient. No tour for platform admins or field reps.
-- **Quick setup wizard:** dashboard “Welcome — quick setup” opens a sequential wizard (saved progress). The checklist shows **one phase at a time** (Previous / Next): Clinic foundations → Team & schedule → Go live → Nurse practice (when applicable) → **Optional extras** last (logo, invite, WhatsApp, import, Kiorex). Multi-branch steps list each clinic (collapsed by default) with optional **Exclude from Kiorex** (confirm dialog; clinics directory shows an enable-booking reminder). Connect to Kiorex deep-links to `/kiorex` when already connected, otherwise `/kiorex/connect`. WhatsApp reminders deep-links to Admin → Organization `#whatsapp-reminders`. Full checklist page has Back to dashboard.
+- **Quick setup wizard:** dashboard “Welcome — quick setup” opens a sequential wizard (saved progress). The checklist shows **one phase at a time** (Previous / Next): Clinic foundations → Team & schedule → Go live → Nurse practice (when applicable) → **Optional extras** last (logo, invite, WhatsApp, import, Kiorly). Multi-branch steps list each clinic (collapsed by default) with optional **Exclude from Kiorly** (confirm dialog; clinics directory shows an enable-booking reminder). Connect to Kiorly deep-links to `/kiorex` when already connected, otherwise `/kiorex/connect`. WhatsApp reminders deep-links to Admin → Organization `#whatsapp-reminders`. Full checklist page has Back to dashboard.
 - **Help drawer:** `Help` button in the app header → link to **Help centre** (`/help`, GT-03), role guide sections (deep links into `/guide#<section>`), five 60-second Arabic videos (served from `VITE_HELP_VIDEO_BASE_URL/<id>-ar.mp4`; listed as "coming soon" until set), restart tour, sample patient.
 - **Help centre (GT-03):** `/help` — 20 bilingual task articles (top support questions) with plan-tier filters and search; golden-flow videos mirrored from the drawer. See [`HELP_CENTRE.md`](./HELP_CENTRE.md).
 - **Sample data:** `GET|POST|DELETE /api/v1/onboarding/sample-data` creates (idempotent) one patient `Patient.isSample = true` — MRN `SAMPLE-DEMO`, "Sample Patient (demo)" / "مريض تجريبي", no phone — plus a fee-free appointment later today with a physician; DELETE removes all sample patients (cascade). Audit `SAMPLE_DATA_CREATED|REMOVED`. A **Sample** badge shows on the patient list and chart.
-- **Guarantees (acceptance):** `postRevenue` rejects anything linked to a sample patient (`400 SAMPLE_PATIENT_NO_REVENUE`) and encounter visit-fee auto-posting skips it; Kiorex commission charging returns early on check-in; messaging consent treats sample patients as never consented (`assertCanSend` → `403 SAMPLE_PATIENT_NO_MESSAGES`), the reminder scheduler skips them and the outbound worker fails any queued row (`POLICY`). Sample patients/appointments/encounters are excluded from reports, dashboard KPIs, onboarding auto-steps and trial-activation visit counts.
+- **Guarantees (acceptance):** `postRevenue` rejects anything linked to a sample patient (`400 SAMPLE_PATIENT_NO_REVENUE`) and encounter visit-fee auto-posting skips it; Kiorly commission charging returns early on check-in; messaging consent treats sample patients as never consented (`assertCanSend` → `403 SAMPLE_PATIENT_NO_MESSAGES`), the reminder scheduler skips them and the outbound worker fails any queued row (`POLICY`). Sample patients/appointments/encounters are excluded from reports, dashboard KPIs, onboarding auto-steps and trial-activation visit counts.
 
 Tests: `onboarding/on08-sample-data.integration.test.ts` (no revenue, no commission, no WhatsApp, dashboard exclusion, idempotent create, delete + audit), `messaging/on08-sample-outbound.node.test.ts`, `e2e/on08-help-sample.spec.ts`.
 
 ## Follow-ups
 
 - Dedicated scheduling UI deep link for clinician availability.
-- Public Kiorex doctor profile API (listing payload beyond `marketplaceBookable`).
+- Public Kiorly doctor profile API (listing payload beyond `marketplaceBookable`).
 - Product analytics export for median time in production (pilot sessions).
 - ON-05: a durable job queue (the commit runs in-process; a restart mid-commit leaves the job `COMMITTING`); undo of `MERGE` field fills.
 - ON-06: INTERNAL outbox sender for `staff.invitation` (WhatsApp template + transactional email) — NH-005.

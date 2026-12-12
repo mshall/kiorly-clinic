@@ -79,7 +79,7 @@ describe("HV* home visits (integration)", () => {
   it("HVBK02/HVSAF03/HVFEE01: front-desk booking carries an encrypted address; a first home visit needs a verified phone or a deposit; surcharge is a separate field", async () => {
     const start = new Date("2031-04-07T08:00:00Z");
     const input = { clinicId: w.clinicId, patientId: w.patient.id, clinicianId: w.clinician.row.id, appointmentTypeId: w.homeType.id, startsAt: start.toISOString(), visitAddress: { district: "nasr-city", line1: "12 Example St", flat: "4" }, addressConfirmed: true };
-    // no deposit configured + front desk (no Kiorex verification) => refused
+    // no deposit configured + front desk (no Kiorly verification) => refused
     await assert.rejects(kit.booking.bookFromFrontDesk(w.tenantId, w.admin.jwt, input), (e: { getResponse: () => { code: string } }) => e.getResponse().code === "FIRST_HOME_VISIT_REQUIRES_VERIFIED_PHONE_OR_DEPOSIT");
     await prisma.appointmentType.update({ where: { id: w.homeType.id }, data: { depositAmount: 100 } });
     const booked = await kit.booking.bookFromFrontDesk(w.tenantId, w.admin.jwt, input);
@@ -141,7 +141,7 @@ describe("HV* home visits (integration)", () => {
     const stamps = await prisma.homeVisitGeostamp.findMany({ where: { visitId: visit.id }, orderBy: { recordedAt: "asc" } });
     assert.deepEqual(stamps.map((s) => s.kind), ["ON_MY_WAY", "ARRIVED", "FINISHED"]);
     assert.equal(stamps[0]!.lat, 30.06, "coarse (~1 km), never the exact point");
-    // Kiorex bookings emit HOME_VISIT_EN_ROUTE, with no address or coordinates
+    // Kiorly bookings emit HOME_VISIT_EN_ROUTE, with no address or coordinates
     const ev = await prisma.outboxEvent.findFirst({ where: { tenantId: w.tenantId, type: "HOME_VISIT_EN_ROUTE", aggregateId: appt.id } });
     assert.ok(ev);
     const text = JSON.stringify(ev!.payload);

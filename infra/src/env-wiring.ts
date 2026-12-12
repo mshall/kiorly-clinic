@@ -1,5 +1,5 @@
 /**
- * Environment wiring of the Clinic API (ADR-059): Passport, CORS, Kiorex URLs, partner registration. Pure functions, no AWS calls.
+ * Environment wiring of the Clinic API (ADR-059): Passport, CORS, Kiorly URLs, partner registration. Pure functions, no AWS calls.
  *
  * The values come from `infra/config/<name>.json`, which is GENERATED from the workspace URL registry
  * (`node _docs/registry/validate-registry.mjs --emit env|cors --env test`) and committed: hosts are not secrets, secrets are NEVER in it.

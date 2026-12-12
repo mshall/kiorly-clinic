@@ -1,5 +1,5 @@
 /**
- * ADR-101 brief B (Clinic migration onto the Kiorex communication hub), real Postgres (DATABASE_URL, a private database), fake hub over the
+ * ADR-101 brief B (Clinic migration onto the Kiorly communication hub), real Postgres (DATABASE_URL, a private database), fake hub over the
  * injected http port (no network, synthetic secrets). Asserts B.5:
  *  - flag off (or no hub config) = exactly the legacy behaviour, nothing reaches the hub;
  *  - SHADOW: the legacy sender sends once, the hub receives one dryRun request (never a second real send), the comparison is kept on the row;

@@ -6,13 +6,13 @@
  *
  * What it adds (all keyed by deterministic ids `demo_*`, written with skipDuplicates / upserts, never touching non-demo tenants):
  *   - the two Nurse-edition tenants of `db:seed:nurse` (solo "Demo Home Nursing (Mona)", agency "Demo Care Agency": dispatcher, 5 nurses, aide)
- *     extended with client patients, roster profiles, home settings (coverage districts), Kiorex listings and Passport identity links
+ *     extended with client patients, roster profiles, home settings (coverage districts), Kiorly listings and Passport identity links
  *   - physiotherapists (Nile Care, Delta) with the physio pack entitlement, assessments, plans, progress notes, outcome measures, a HEP link
  *   - professional registrations / verification in EVERY state (UNVERIFIED, PENDING, VERIFIED, REJECTED, EXPIRED)
  *   - home-visit-enabled providers + HOME appointment types, and home bookings in every state (assigned, en route, arrived, finished,
  *     aborted-unsafe, cancelled, no-show, requested), encrypted addresses (masked 24 h after the visit), geostamps, safety alerts, incidents
  *   - care plans (agency client), nursing visit records, vitals (one critical + escalation), doctor orders + MAR, private-duty shifts
- * The Kiorex side of every origin=KIOREX visit lives in kiorex-platform (same demo-home-visits.json). Gates are NOT recorded here.
+ * The Kiorly side of every origin=KIOREX visit lives in kiorex-platform (same demo-home-visits.json). Gates are NOT recorded here.
  */
 import { PrismaClient } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
@@ -64,7 +64,7 @@ const WEEK_ALL_DAY = { version: 1, timezone: "Africa/Cairo", days: [0, 1, 2, 3, 
 
 export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, hour: number, min?: number) => Date; reset?: boolean }): Promise<string> {
   const { at } = opts;
-  // seed-all.sh exports DEMO_SEED_NOW so the Kiorex seed anchors the live (relative-time) visits to the same instant
+  // seed-all.sh exports DEMO_SEED_NOW so the Kiorly seed anchors the live (relative-time) visits to the same instant
   const now = process.env.DEMO_SEED_NOW ? new Date(process.env.DEMO_SEED_NOW) : new Date();
   const market = await prisma.market.findFirstOrThrow({ where: { code: "EG" } });
   const mp = await prisma.platformIntegrationClient.findUnique({ where: { clientKey: "kx_dev_client" } });
@@ -102,7 +102,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
   U.mai = "demo_u_na_mai"; U.hany = "demo_u_df_hany";
   const physioEmail = new Map<string, string>([["mai", "mai.na@demo.kiorex.test"]]);
 
-  // the nurse clinics have an office address + pin so the Kiorex profile is complete (>= 80 %)
+  // the nurse clinics have an office address + pin so the Kiorly profile is complete (>= 80 %)
   await prisma.clinic.updateMany({ where: { id: { in: [clinicOf.nsolo, clinicOf.nagy] }, latitude: null }, data: { latitude: 30.0626, longitude: 31.3219 } });
 
   // ──────────────────────────── 2. appointment types (HOME + physio) ────────────────────────────
@@ -202,9 +202,9 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
       });
     }
   }
-  // Kiorex listing for Yara is deliberately absent (profession not verified); nothing else to seed.
+  // Kiorly listing for Yara is deliberately absent (profession not verified); nothing else to seed.
   for (const tk of ["na", "df"]) await prisma.tenantEntitlementOverride.upsert({ where: { tenantId_key: { tenantId: T[tk], key: "pack_physio" } }, create: { tenantId: T[tk], key: "pack_physio", valueJson: true, reason: "DEV demo: physio pack enabled (price PROPOSED, NEEDS_HUMAN)", createdBy: "DEMO_SEED" }, update: {} });
-  // Sign in with Kiorex Passport works for the Nurse personas out of the box (identity links normally require an explicit, password-confirmed link)
+  // Sign in with Kiorly Passport works for the Nurse personas out of the box (identity links normally require an explicit, password-confirmed link)
   for (const [email, n] of Object.entries(NURSE_PASSPORT)) {
     const u = email === "mai@demo.kiorex.test" ? await prisma.user.findFirst({ where: { email: physioEmail.get("mai")! } }) : uByEmail.get(email);
     if (!u) continue;
@@ -249,7 +249,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
     const nm = nameOf(phone, v);
     patRows.push({ id, tenantId: T[tk], mrn: `${tk.toUpperCase()}-H${phone.slice(-4)}`, firstNameEn: nm.en[0], lastNameEn: nm.en[1], firstNameAr: nm.ar[0], lastNameAr: nm.ar[1], gender: nm.male ? "M" : "F", dob: new Date(Date.UTC(2026 - nm.age, 4, 12)), phone, email: `h${phone.slice(-4)}.${tk}@demo.kiorex.test`, homeBranchId: clinicOf[tk], isSample: false, acquisitionChannel: v?.origin === "KIOREX" ? "KIOREX" : "DOCTOR_REFERRAL" });
   }
-  // agency clients (a small book of local clients besides the Kiorex personas)
+  // agency clients (a small book of local clients besides the Kiorly personas)
   for (const [i, nm] of [["Wafaa", "Mourad", "وفاء", "مراد", 74], ["Gamal", "Shehata", "جمال", "شحاتة", 79], ["Nadia", "Lotfy", "نادية", "لطفي", 66]].entries()) {
     patRows.push({ id: `demo_p_nagy_c${i + 1}`, tenantId: T.nagy, mrn: `NAGY-C${i + 1}`, firstNameEn: nm[0], lastNameEn: nm[1], firstNameAr: nm[2], lastNameAr: nm[3], gender: i === 1 ? "M" : "F", dob: new Date(Date.UTC(2026 - (nm[4] as number), 2, 3)), phone: `+20100000500${3 + i}`, email: `client${i + 1}.nagy@demo.kiorex.test`, homeBranchId: clinicOf.nagy, isSample: false, acquisitionChannel: "DOCTOR_REFERRAL" });
   }
@@ -416,7 +416,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
   for (let n = 1; n <= 8; n++) for (const scope of ["VISIT_SUMMARY", "PRESCRIPTIONS", "LAB_RESULTS"]) grant(`demo_p_na_${n}`, T.na, scope, "GRANTED");
   await many(prisma, "patientRecordShareConsent", consentRows);
 
-  // care-plan requests (KXMHV08 / KN-03): accepted (-> the real care plan), received (waiting in the nurse inbox) and declined, mirrored by Kiorex `CarePlanBooking`
+  // care-plan requests (KXMHV08 / KN-03): accepted (-> the real care plan), received (waiting in the nurse inbox) and declined, mirrored by Kiorly `CarePlanBooking`
   const nameFor = (tk: string, phone: string) => nameOf(phone, hvJson.visits.find((x) => x.phone === phone && patientTenant(x.provider) === tk)).en;
   const cpr: any[] = [];
   for (const c of hvJson.carePlans) {
@@ -430,7 +430,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
   }
   await many(prisma, "carePlanRequest", cpr);
 
-  // KNLAB01: samples a nurse collected at a visit (clinic side: order + collection + tubes; Lab and Kiorex seeds complete the other halves, the Kiorex seed pushes the lab status back)
+  // KNLAB01: samples a nurse collected at a visit (clinic side: order + collection + tubes; Lab and Kiorly seeds complete the other halves, the Kiorly seed pushes the lab status back)
   const nlSpec = JSON.parse(readFileSync(join(__dirname, "demo-nurse-lab.json"), "utf8")) as { consentTokenPrefix: string; orders: any[] };
   const TEST_NAME: Record<string, [string, string]> = { CBC: ["Complete blood count", "صورة دم كاملة"], KFT: ["Kidney function", "وظائف الكلى"], GLU: ["Fasting glucose", "سكر صائم"], LFT: ["Liver enzymes", "وظائف الكبد"], TSH: ["TSH", "هرمون الغدة الدرقية"] };
   const nlOrders: any[] = []; const nlItems: any[] = []; const nlCollections: any[] = []; const nlTubes: any[] = [];
