@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DoorOpen, Hourglass, Megaphone, MonitorPlay, Play, Stethoscope } from "lucide-react";
+import { DoorOpen, Hourglass, Megaphone, MonitorPlay, Play, SkipForward, Stethoscope } from "lucide-react";
 import { EmptyState, ErrorState, PageHeader, StatCard, StatusChip, type KTone } from "@/brand/ui-kit";
 import { Skeleton } from "@/components/skeleton";
 import { useClinicsQuery } from "@/lib/api-hooks";
@@ -46,6 +46,8 @@ function stageBadge(stage: string, t: (k: string, f: string) => string) {
       return t("frontDesk.stageCalled", "Called");
     case "IN_EXAM":
       return t("frontDesk.stageInExam", "In exam");
+    case "SKIPPED":
+      return t("frontDesk.stageSkipped", "Skipped (not present)");
     default:
       return t("frontDesk.stageWaiting", "Waiting");
   }
@@ -65,6 +67,12 @@ export function FrontDeskBoardPage() {
     queryFn: () => apiGet<Board>(`/api/v1/front-desk/board?clinicId=${encodeURIComponent(activeClinic)}`),
     enabled: Boolean(activeClinic),
     refetchInterval: 15_000,
+  });
+
+  // Slice C (CM12): a called patient who is not there leaves the live queue, so nobody waits behind them and the patient wait estimates stay honest. A later Call brings them back.
+  const skipMut = useMutation({
+    mutationFn: (ticketNumber: number) => apiPost("/api/v1/front-desk/skip-ticket", { clinicId: activeClinic, ticketNumber }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["front-desk"] }),
   });
 
   const callMut = useMutation({
@@ -147,6 +155,11 @@ export function FrontDeskBoardPage() {
             <Button type="button" size="sm" variant="secondary" className="min-h-10 min-w-16" disabled={!w.ticketNumber || w.queueStage === "CALLED"} onClick={() => w.ticketNumber && callMut.mutate(w.ticketNumber)}>
               <Megaphone className="size-4" aria-hidden />{t("frontDesk.callTicket", "Call")}
             </Button>
+            {isFlagOn(flags, "clinic.queue_display_v2") && w.ticketNumber && w.queueStage === "CALLED" ? (
+              <Button type="button" size="sm" variant="outline" className="min-h-10" disabled={skipMut.isPending} onClick={() => skipMut.mutate(w.ticketNumber!)}>
+                <SkipForward className="size-4" aria-hidden />{t("frontDesk.skipTicket", "Skip")}
+              </Button>
+            ) : null}
             <Button type="button" size="sm" className="min-h-10" disabled={startVisitMut.isPending} onClick={() => startVisitMut.mutate(w.appointmentId)}>
               <Play className="size-4" aria-hidden />{t("frontDesk.startVisit", "Start visit")}
             </Button>

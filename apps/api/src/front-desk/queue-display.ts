@@ -25,7 +25,7 @@ export type QueueDisplayLane = {
 export function queueDisplayLanes(rows: QueueDisplayRow[]): QueueDisplayLane[] {
   const groups = new Map<string, QueueDisplayRow[]>();
   for (const row of rows) {
-    if (row.ticketNumber == null || row.queueStage === "IN_EXAM") continue;
+    if (row.ticketNumber == null || row.queueStage === "IN_EXAM" || row.queueStage === "SKIPPED") continue;
     const key = `${row.clinicianName}\0${row.roomLabel ?? ""}`;
     const list = groups.get(key);
     if (list) list.push(row);

@@ -76,8 +76,17 @@ export class FrontDeskFlowService {
   async markCalled(tx: Tx, appointmentId: string): Promise<void> {
     await tx.appointment.update({
       where: { id: appointmentId },
-      data: { queueStage: AppointmentQueueStage.CALLED, calledAt: new Date() },
+      data: { queueStage: AppointmentQueueStage.CALLED, calledAt: new Date(), skippedAt: null },
     });
+  }
+
+  /** Slice C: the patient was called but is not here. Leaves the live queue (nobody waits behind them); a re-call or a new check-in brings them back. */
+  async markSkipped(tx: Tx, tenantId: string, appointmentId: string): Promise<boolean> {
+    const r = await tx.appointment.updateMany({
+      where: { id: appointmentId, tenantId, status: AppointmentStatus.CHECKED_IN, queueStage: { in: [AppointmentQueueStage.WAITING, AppointmentQueueStage.CALLED] } },
+      data: { queueStage: AppointmentQueueStage.SKIPPED, skippedAt: new Date() },
+    });
+    return r.count === 1;
   }
 
   /**
@@ -128,6 +137,8 @@ export class FrontDeskFlowService {
       data: {
         ...checkInPatch,
         queueStage: AppointmentQueueStage.IN_EXAM,
+        examStartedAt: now,
+        examEndedAt: null,
         roomLabel,
         roomAssignedAt: roomLabel ? now : null,
       },
@@ -144,6 +155,7 @@ export class FrontDeskFlowService {
         roomLabel: null,
         roomAssignedAt: null,
         queueStage: null,
+        examEndedAt: new Date(),
       },
     });
   }
@@ -160,6 +172,7 @@ export class FrontDeskFlowService {
         roomLabel: null,
         roomAssignedAt: null,
         queueStage: apt.calledAt ? AppointmentQueueStage.CALLED : AppointmentQueueStage.WAITING,
+        examStartedAt: null,
       },
     });
   }

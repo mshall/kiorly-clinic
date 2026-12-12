@@ -233,6 +233,8 @@
     "spokenTicket": "التذكرة {{n}}",
     "flowHint": "تسجيل → انتظار → نداء → بدء الزيارة (غرفة تلقائية) → إنهاء الزيارة يحرّر الغرفة.",
     "stageWaiting": "انتظار",
+    "stageSkipped": "تم التخطي (غير موجود)",
+    "skipTicket": "تخطي",
     "stageCalled": "تم النداء",
     "stageInExam": "في الغرفة",
     "startVisit": "بدء الزيارة",

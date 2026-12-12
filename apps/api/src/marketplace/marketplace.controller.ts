@@ -9,6 +9,7 @@ import { VisitPlanService } from "../nurse/visit-plan.service";
 import { VisitPlanAvailabilityBodyDto } from "../nurse/visit-plans.dto.contract";
 import { MarketplaceClient } from "./marketplace-client.decorator";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
+import { MarketplaceQueueEstimateService } from "./marketplace-queue-estimate.service";
 import { SlotHoldService } from "./slot-hold.service";
 import { MarketplaceBookingService, type MarketplaceBookingBody } from "./marketplace-booking.service";
 import { MarketplaceReviewsService, type ReviewAggregateBody } from "./kiorex-reviews.service";
@@ -49,6 +50,7 @@ export class MarketplaceController {
     private readonly labSamples: LabSampleService,
     private readonly access: MarketplaceAccessService,
     private readonly visitPlans: VisitPlanService,
+    private readonly queueEstimate: MarketplaceQueueEstimateService,
   ) {}
 
   @Post("care-plan-requests")
@@ -167,6 +169,12 @@ export class MarketplaceController {
   @ApiOperation({ summary: "Get booking by Kiorly idempotency / external reference" })
   getBooking(@MarketplaceClient() client: PlatformIntegrationPrincipal, @Param("externalRef") externalRef: string) {
     return this.bookings.getByExternalRef(client, externalRef);
+  }
+
+  @Get("bookings/:externalRef/queue-estimate")
+  @ApiOperation({ summary: "Slice C (CM12): the patient's own queue position and wait range, anonymous (a count and minutes, never other patients), Cairo-time stamped, with honest uncertainty. { available:false } while clinic.queue_display_v2 is off" })
+  getQueueEstimate(@MarketplaceClient() client: PlatformIntegrationPrincipal, @Param("externalRef") externalRef: string) {
+    return this.queueEstimate.forBooking(client, externalRef);
   }
 
   @Post("bookings/:externalRef/cancel")
