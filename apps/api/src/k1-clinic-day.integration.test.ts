@@ -18,6 +18,7 @@ import { BookingSource } from "@prisma/client";
 import { CashierShiftService } from "./billing/cashier-shift.service";
 import { SplitPaymentService } from "./billing/split-payment.service";
 import { postRevenue } from "./compliance/post-revenue";
+import { moneyPosition } from "./dashboard/money-position";
 import { DrugCatalogService } from "./clinical/drug-catalog.service";
 import { RxSafetyCheckService } from "./clinical/rx-safety-check.service";
 import { EncountersService } from "./encounters/encounters.service";
@@ -179,6 +180,10 @@ describe("K1 Clinic day: capacity, queue, split collection, doctor share vs dail
       assert.equal(t.collectedNet, 900.75, "the statement is built on the collected money");
       assert.equal(t.doctorShare, 360.3, "40% of 900.75");
       assert.equal(Math.round((t.doctorShare + t.clinicShare) * 100), 90075, "doctor share + clinic share = collected");
+      // the owner view: billed, collected and outstanding come from the same ledger rows and add up
+      const pos = await moneyPosition(svc, w.tenantId, { from: new Date(Date.now() - 86_400_000), to: new Date(Date.now() + 86_400_000) });
+      assert.deepEqual([pos.billed, pos.collected, pos.outstanding, pos.refunded], [1000, 900.75, 99.25, 0]);
+      assert.equal(pos.balanced, true);
       // daily close: counted cash = float + cash collected; card = card collected; variance zero; and the drawer's money equals the posted revenue
       const closed = await shifts.close(w.tenantId, desk, shiftId, { countedCash: 200 + 300.5, countedCard: 100.25 + 500 });
       assert.equal(closed.cashVariance, 0); assert.equal(closed.cardVariance, 0); assert.equal(closed.needsReview, false);
