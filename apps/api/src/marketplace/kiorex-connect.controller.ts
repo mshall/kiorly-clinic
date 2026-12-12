@@ -18,6 +18,10 @@ export class KiorexConnectController {
   @ApiOperation({ summary: "Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorex / blocked) with deep links, per-doctor progress" })
   get(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId: string) { return this.connect.get(user, clinicId); }
 
+  @Get("disconnect-summary")
+  @ApiOperation({ summary: "What stays open if the clinic stops being connected: upcoming marketplace appointments, open commission charges, held Kiorly Pay deposits, live listings (counts only), plus the existing exports. Records are never deleted." })
+  disconnectSummary(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId: string) { return this.connect.disconnectSummary(user, clinicId); }
+
   @Put("consent")
   @ApiOperation({ summary: "Accept the marketplace terms and the fee acknowledgement (group admin / clinic admin)" })
   consent(@CurrentUser() user: JwtUser, @Body() body: MarketplaceConnectConsentBodyDto) { return this.connect.acceptTerms(user, body); }
