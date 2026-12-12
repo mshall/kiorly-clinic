@@ -1,7 +1,7 @@
 import { receptionist as rc } from "@kiorex/engines";
 
 /**
- * V5.1 receptionist at the kiosk (Parts 7, 32-39). The decision core is the shared engine (@kiorex/engines 0.24.0 receptionist); this file only binds it to the branch's own data.
+ * V5.1 receptionist at the kiosk (Parts 7, 32-39). The decision core is the shared engine (the receptionist engine); this file only binds it to the branch's own data.
  * What it does: answers opening hours and the branch address from the branch's own records, and sends everything else to reception. What it never does: answer a medical question,
  * touch a booking, read or reveal anything about a person (a kiosk visitor is never a verified identity here, so personal intents are refused), or call a model.
  * Switched OFF unless RECEPTIONIST_ASSIST_ENABLED=true (deployment setting, default off) on top of the kiosk flag.
