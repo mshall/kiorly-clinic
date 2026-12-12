@@ -65,6 +65,12 @@ export class FrontDeskController {
     return this.frontDesk.callTicket(requireTenantId(user), body.clinicId, body.ticketNumber);
   }
 
+  @Post("skip-ticket")
+  @ApiOperation({ summary: "Slice C: skip a called ticket whose patient is not present; leaves the live queue" })
+  skipTicket(@CurrentUser() user: JwtUser, @Body() body: FrontDeskCallTicketBodyDto) {
+    return this.frontDesk.skipTicket(requireTenantId(user), body.clinicId, body.ticketNumber);
+  }
+
   @Get("patients/:patientId/header-alerts")
   headerAlerts(@CurrentUser() user: JwtUser, @Param("patientId") patientId: string) {
     return this.frontDesk.patientHeaderAlerts(requireTenantId(user), patientId);

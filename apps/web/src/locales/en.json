@@ -233,6 +233,8 @@
     "spokenTicket": "Ticket {{n}}",
     "flowHint": "Check-in → waiting → call → start visit (auto room) → finalize encounter frees the room.",
     "stageWaiting": "Waiting",
+    "stageSkipped": "Skipped (not present)",
+    "skipTicket": "Skip",
     "stageCalled": "Called",
     "stageInExam": "In exam",
     "startVisit": "Start visit",
