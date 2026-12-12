@@ -46,6 +46,7 @@ import { DevInboxModule } from "./dev-inbox/dev-inbox.module";
 import { SchedulingModule } from "./scheduling/scheduling.module";
 import { FrontDeskModule } from "./front-desk/front-desk.module";
 import { ReceptionistModule } from "./receptionist/receptionist.module";
+import { WorkflowAutomationModule } from "./workflow-automation/workflow-automation.module";
 import { BillingModule } from "./billing/billing.module";
 import { ComplianceModule } from "./compliance/compliance.module";
 import { ExportsModule } from "./exports/exports.module";
@@ -127,6 +128,7 @@ import { OperatingSettingsModule } from "./org-settings/operating-settings.modul
     SchedulingModule,
     FrontDeskModule,
     ReceptionistModule,
+    WorkflowAutomationModule,
     BillingModule,
     ComplianceModule,
     ExportsModule,
