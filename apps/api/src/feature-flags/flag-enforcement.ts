@@ -24,6 +24,8 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   "clinic.ai_scribe": { kind: "controller", files: ["clinic-ai/clinic-ai.controller.ts"] },
   "clinic.whatsapp_ai_receptionist": { kind: "service", files: ["messaging/whatsapp-ai-receptionist.service.ts"] },
   "clinic.comms_via_hub": { kind: "service", files: ["comms-hub/comms-hub.service.ts"] },
+  "clinic.continuity_events": { kind: "pending", note: "contracts catalogue parity: key registered OFF; the producer wiring lands with the continuity queue unit" },
+  "clinic.rx_clarification": { kind: "pending", note: "contracts catalogue parity: key registered OFF; the clarification screens land with the eRx clarification unit" },
   "clinic.kiorly_pay_gateway": { kind: "service", files: ["billing-platform/kiorly-payment.service.ts", "billing-platform/kiorly-pay-refunds.service.ts", "billing-platform/kiorly-pay-reenrolment.service.ts"] },
   "clinic.no_show_risk": { kind: "controller", files: ["clinic-ai/clinic-ai.controller.ts"] },
   "clinic.waitlist_autofill": { kind: "service", files: ["messaging/waitlist-autofill.service.ts"] },

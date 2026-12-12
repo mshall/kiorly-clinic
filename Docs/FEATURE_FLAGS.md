@@ -23,6 +23,8 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `clinic.ai_scribe` | AI | G M O | — | scribe start / audio / stop |
 | `clinic.whatsapp_ai_receptionist` | Launch-locked | G M O | clinic.whatsapp_inbound · gate: Meta approval + consent copy | receptionist service |
 | `clinic.comms_via_hub` | Launch-locked | G M O | kiorex.comms_ingress · gate: ADR-101 shadow parity report, hub provider go-live, founder approval | comms-hub service (per-org mode SHADOW default, PRIMARY); OFF also when KIOREX_COMMS_URL/SECRET are unset |
+| `clinic.continuity_events` | Launch-locked | G M | none · gate: clinical operations confirm review protocol and recall wording; counsel | Contracts catalogue parity: registered OFF; no ResultReviewed or RecallInstructionIssued event is sent |
+| `clinic.rx_clarification` | Launch-locked | G M | none · gate: clinical governance approves the clarification flow | Contracts catalogue parity: registered OFF; the Clinic does not show or answer pharmacy clarification requests |
 | `clinic.kiorly_pay_gateway` | Launch-locked | G M O | none · gate: Kiorly Pay WS5 cut-over (product key and callback secret, callback registered in the Pay control plane, sandbox evidence, founder approval) | kiorly-payment service: new SaaS hosted-checkout payments (Paymob, Fawry) become Kiorly Pay intents; confirmed only by signed callbacks; existing kiorly_pay payments are always confirmed and refunded there |
 | `clinic.no_show_risk` | AI | G M O | — | no-show-risk refresh |
 | `clinic.waitlist_autofill` | Module | G M O | whatsapp_reminders | waitlist autofill offers |
