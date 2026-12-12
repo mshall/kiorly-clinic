@@ -15,6 +15,17 @@ import {
 import { VisitCollectionDto } from "../../common/dto/visit-collection.dto";
 
 export class UpdateEncounterDto {
+  /**
+   * Slice C T12 (opt-in): the `updatedAt` of the draft this edit was made against (an offline client sends the value it last saw). When the draft has moved on since, the write is refused with 409
+   * ENCOUNTER_CONFLICT and the server's current values, so nothing is overwritten silently; the same edit sent again after it was applied is answered 200 and applied once. Absent: the previous
+   * last-write-wins behaviour, unchanged.
+   */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  baseUpdatedAt?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

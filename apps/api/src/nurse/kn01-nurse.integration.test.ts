@@ -186,7 +186,9 @@ describe("KN* Kiorly Nurse edition (integration)", () => {
     const kit = await buildKit(prisma);
     const ent = { isEntitled: async () => true } as unknown as EntitlementsService;
     const shifts = new ShiftService(p, kit.flags, ent, kit.audit);
-    const start = new Date(Date.now() + 86400_000);
+    // Nearest day from tomorrow that is Tue-Thu (UTC): the weekly-hours rule counts shifts per Monday-based week, so a start late on a Sunday would put the +12 h shift into the next week and the cap would not apply.
+    let start = new Date(Date.now() + 86400_000);
+    while (![2, 3, 4].includes(start.getUTCDay())) start = new Date(start.getTime() + 86400_000);
     await assert.rejects(shifts.book(w.tenantId, w.admin.jwt, { patientId: w.patient.id, nurseId: w.clinician.row.id, startsAt: start.toISOString(), durationHours: 10 }), /8, 12 or 24/);
     const s = await shifts.book(w.tenantId, w.admin.jwt, { patientId: w.patient.id, nurseId: w.clinician.row.id, startsAt: start.toISOString(), durationHours: 12 });
     await assert.rejects(shifts.book(w.tenantId, w.admin.jwt, { patientId: w.patient.id, nurseId: w.clinician.row.id, startsAt: start.toISOString(), durationHours: 8 }), (e: { getResponse: () => { code: string } }) => e.getResponse().code === "NURSE_BUSY");

@@ -742,7 +742,53 @@ export class EncountersService {
     await Promise.all(docs.map((d) => this.uploads.deleteObject("encounters", d.relativePath)));
   }
 
+  /** Fields compared by the T12 conflict check: the sent value against the stored one, as plain strings. */
+  private static readonly GUARDED_FIELDS = ["visitType", "chiefComplaint", "subjective", "objective", "assessment", "plan", "heartRate", "spo2", "bpSystolic", "bpDiastolic", "temperature", "weightKg", "heightCm", "noMedications"] as const;
+
+  /**
+   * Slice C T12: optimistic concurrency for offline editors. With `baseUpdatedAt` the edit is applied only if the draft is still at that version (an atomic compare-and-swap on `updatedAt`);
+   * otherwise 409 ENCOUNTER_CONFLICT with the server values of the fields the client tried to change. An identical edit that is already in place (a replay after a lost response) is a 200 no-op.
+   * Without `baseUpdatedAt` nothing changes (last write wins, as before).
+   */
   async update(tenantId: string, id: string, dto: UpdateEncounterDto, viewer?: JwtUser): Promise<EncounterDetailDto> {
+    if (!dto.baseUpdatedAt) return this.updateUnguarded(tenantId, id, dto, viewer);
+    const base = new Date(dto.baseUpdatedAt);
+    if (Number.isNaN(base.getTime())) throw new BadRequestException("baseUpdatedAt must be an ISO date-time");
+    const existing = await this.prisma.encounter.findFirst({ where: { id, tenantId } });
+    if (!existing) throw new NotFoundException("Encounter not found");
+    assertPhysicianEncounterAccess(viewer, existing);
+    const sent = EncountersService.GUARDED_FIELDS.filter((k) => (dto as Record<string, unknown>)[k] !== undefined);
+    const norm = (v: unknown) => (v === null || v === undefined ? "" : typeof v === "object" ? Number(String(v)).toString() : String(v));
+    const mine = (k: string) => norm((dto as Record<string, unknown>)[k]);
+    const theirs = (k: string) => norm((existing as unknown as Record<string, unknown>)[k]);
+    const sameAsServer = sent.length > 0 && sent.every((k) => (k === "temperature" || k === "weightKg" || k === "heightCm" ? Number(mine(k)) === Number(theirs(k)) : mine(k) === theirs(k)));
+    const conflict = async () => {
+      const cur = ((await this.prisma.encounter.findFirst({ where: { id, tenantId } })) ?? existing) as unknown as Record<string, unknown> & { updatedAt: Date }; // fresh: the value the winner just stored
+      return new ConflictException({
+        code: "ENCOUNTER_CONFLICT",
+        message: "This note was changed after the version you edited. Nothing was overwritten; review the current values and send your change again.",
+        serverUpdatedAt: cur.updatedAt.toISOString(),
+        serverValues: Object.fromEntries(sent.map((k) => [k, cur[k] === null ? null : typeof cur[k] === "object" ? Number(String(cur[k])) : cur[k]])),
+        yourFields: sent,
+        refetch: true, // when a parallel writer won the swap its field values may still be in flight: the client reloads the note before it decides
+      });
+    };
+    if (existing.updatedAt.getTime() !== base.getTime()) {
+      if (sameAsServer) return this.updateUnguarded(tenantId, id, { ...dto, baseUpdatedAt: undefined, ...Object.fromEntries(sent.map((k) => [k, undefined])) } as UpdateEncounterDto, viewer); // replay: already applied, answer with the current note
+      throw await conflict();
+    }
+    const bumped = new Date(Math.max(Date.now(), base.getTime() + 1));
+    const claimed = await this.prisma.$executeRaw`UPDATE "Encounter" SET "updatedAt" = ${bumped} WHERE id = ${id} AND "tenantId" = ${tenantId} AND "updatedAt" = ${base}`;
+    if (claimed !== 1) throw await conflict(); // a parallel writer won the swap
+    try {
+      return await this.updateUnguarded(tenantId, id, { ...dto, baseUpdatedAt: undefined } as UpdateEncounterDto, viewer);
+    } catch (e) {
+      await this.prisma.$executeRaw`UPDATE "Encounter" SET "updatedAt" = ${base} WHERE id = ${id} AND "tenantId" = ${tenantId} AND "updatedAt" = ${bumped}`; // a refused edit leaves the version where the client had it
+      throw e;
+    }
+  }
+
+  private async updateUnguarded(tenantId: string, id: string, dto: UpdateEncounterDto, viewer?: JwtUser): Promise<EncounterDetailDto> {
     const existing = await this.prisma.encounter.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, existing);
