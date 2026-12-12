@@ -804,7 +804,7 @@
             "description": ""
           }
         },
-        "summary": "Start Kiorex Passport sign-in (auth code + PKCE); returns the authorization URL",
+        "summary": "Start Kiorly Passport sign-in (auth code + PKCE); returns the authorization URL",
         "tags": [
           "auth"
         ]
@@ -819,7 +819,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexCallbackDto"
+                "$ref": "#/components/schemas/MarketplaceCallbackDto"
               }
             }
           }
@@ -844,7 +844,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexCompleteDto"
+                "$ref": "#/components/schemas/MarketplaceCompleteDto"
               }
             }
           }
@@ -854,7 +854,7 @@
             "description": ""
           }
         },
-        "summary": "Finish a Kiorex Passport sign-in that needs the MFA step-up code",
+        "summary": "Finish a Kiorly Passport sign-in that needs the MFA step-up code",
         "tags": [
           "auth"
         ]
@@ -888,7 +888,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexPasswordDto"
+                "$ref": "#/components/schemas/MarketplacePasswordDto"
               }
             }
           }
@@ -903,7 +903,7 @@
             "bearer": []
           }
         ],
-        "summary": "Start linking this Kiorly user to a Kiorex Passport (requires password re-authentication)",
+        "summary": "Start linking this Kiorly user to a Kiorly Passport (requires password re-authentication)",
         "tags": [
           "auth"
         ]
@@ -918,7 +918,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexPasswordDto"
+                "$ref": "#/components/schemas/MarketplacePasswordDto"
               }
             }
           }
@@ -947,7 +947,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexBackchannelDto"
+                "$ref": "#/components/schemas/MarketplaceBackchannelDto"
               }
             }
           }
@@ -2054,6 +2054,117 @@
         ],
         "tags": [
           "scheduling"
+        ]
+      }
+    },
+    "/scheduling/prearrival": {
+      "get": {
+        "operationId": "PrearrivalController_desk",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM11: pre-arrival checklist for one branch and local date (flag OFF answers FEATURE_DISABLED)",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/public/check-in/{token}": {
+      "get": {
+        "operationId": "PublicPrearrivalController_view",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      },
+      "post": {
+        "operationId": "PublicPrearrivalController_act",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrearrivalActDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/clinicians/me/verification/licence-warnings": {
+      "get": {
+        "operationId": "ClinicianVerificationController_licenceWarnings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM08: the signer's licences that are expired or expire within 7 days (warn only; empty when clinic.credential_expiry_v2 is OFF)",
+        "tags": [
+          "clinicians"
         ]
       }
     },
@@ -3747,6 +3858,402 @@
         ]
       }
     },
+    "/patients/{patientId}/profile-details": {
+      "get": {
+        "operationId": "PatientProfileController_get",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM04: address, emergency contact, preferred language and channel, insurance memberships",
+        "tags": [
+          "patients"
+        ]
+      },
+      "put": {
+        "operationId": "PatientProfileController_update",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientProfileDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM04: update the optional details (a field left out stays; null clears)",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{patientId}/profile-details/memberships": {
+      "post": {
+        "operationId": "PatientProfileController_addMembership",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientInsuranceMembershipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM04: add an insurance membership (the first one is primary)",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{patientId}/profile-details/memberships/{id}": {
+      "patch": {
+        "operationId": "PatientProfileController_updateMembership",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientInsuranceMembershipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM04: change an active membership",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{patientId}/profile-details/memberships/{id}/end": {
+      "post": {
+        "operationId": "PatientProfileController_endMembership",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM04: end a membership (kept as history)",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{patientId}/marketplace-invites": {
+      "get": {
+        "operationId": "AcquisitionInviteController_list",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List durable marketplace invitation permission rows for a patient (flag OFF → FEATURE_DISABLED)",
+        "tags": [
+          "patients-marketplace-acquisition"
+        ]
+      },
+      "post": {
+        "operationId": "AcquisitionInviteController_request",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request invitation permission (creates PERMISSION_PENDING row; does not send)",
+        "tags": [
+          "patients-marketplace-acquisition"
+        ]
+      }
+    },
+    "/patients/{patientId}/marketplace-invites/{inviteId}/actions": {
+      "post": {
+        "operationId": "AcquisitionInviteController_act",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inviteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "AUTHORIZE | DECLINE | CANCEL | REQUEST on an invite (no send)",
+        "tags": [
+          "patients-marketplace-acquisition"
+        ]
+      }
+    },
+    "/patients/{patientId}/marketplace-invites/{inviteId}/mint-queue": {
+      "post": {
+        "operationId": "AcquisitionInviteController_mintQueue",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inviteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MintQueueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mint PHI-free activation claim and mark QUEUED locally; never dispatches MessagingHub",
+        "tags": [
+          "patients-marketplace-acquisition"
+        ]
+      }
+    },
+    "/patients/{patientId}/marketplace-invites/{inviteId}/fixture-dispatch": {
+      "post": {
+        "operationId": "AcquisitionInviteController_fixtureDispatch",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inviteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record PHI-free MessagingHub fixture dispatch evidence for a QUEUED invite; never sends WhatsApp/SMS and never sets sentAt",
+        "tags": [
+          "patients-marketplace-acquisition"
+        ]
+      }
+    },
+    "/patients/{patientId}/marketplace-invites/{inviteId}/send": {
+      "post": {
+        "operationId": "AcquisitionInviteController_send",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hard-blocked: always INVITE_SEND_DISABLED until counsel enablement",
+        "tags": [
+          "patients-marketplace-acquisition"
+        ]
+      }
+    },
     "/compliance/patients/{patientId}/data-protection-consent": {
       "post": {
         "operationId": "ComplianceController_recordConsent",
@@ -3798,6 +4305,130 @@
         ],
         "responses": {
           "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/compliance/retention": {
+      "get": {
+        "operationId": "RetentionController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM09: what a disposal run would find today, per record type and reason (disposal is disabled)",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/compliance/retention/erasure-plan/{requestId}": {
+      "get": {
+        "operationId": "RetentionController_erasurePlan",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM09: for an erasure request, what could be erased and what must be kept (read only)",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/compliance/retention/holds": {
+      "get": {
+        "operationId": "RetentionController_holds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "compliance"
+        ]
+      },
+      "post": {
+        "operationId": "RetentionController_place",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceLegalHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM09: place a legal hold (always wins over any retention period)",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/compliance/retention/holds/{id}/release": {
+      "post": {
+        "operationId": "RetentionController_release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
             "description": ""
           }
         },
@@ -5599,7 +6230,7 @@
             "bearer": []
           }
         ],
-        "summary": "Scan a Kiorex Health Passport QR: redeem the token. 200 RELEASED with match candidates and a draft, or 200 PENDING_PATIENT_APPROVAL (poll). Nothing is created or linked.",
+        "summary": "Scan a Kiorly Health Passport QR: redeem the token. 200 RELEASED with match candidates and a draft, or 200 PENDING_PATIENT_APPROVAL (poll). Nothing is created or linked.",
         "tags": [
           "patient-passport"
         ]
@@ -5658,7 +6289,7 @@
             "bearer": []
           }
         ],
-        "summary": "Staff decision on a released scan: create a patient (normal create path, MRN generated) or link the Kiorex reference to an existing patient. Never automatic, never a merge.",
+        "summary": "Staff decision on a released scan: create a patient (normal create path, MRN generated) or link the Kiorly reference to an existing patient. Never automatic, never a merge.",
         "tags": [
           "patient-passport"
         ]
@@ -5785,6 +6416,31 @@
         ]
       }
     },
+    "/public/kiosk/assist": {
+      "post": {
+        "operationId": "KioskPublicController_assist",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KioskAssistDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public (V5.1, OFF by default): the kiosk receptionist answers branch opening hours and address from the branch's own records, refuses medical questions, gives emergency guidance, and sends everything else to reception. No patient data is read or returned. Throttled per address and per kiosk session.",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/kiosk/new-patient": {
       "post": {
         "operationId": "KioskPublicController_newPatient",
@@ -5879,7 +6535,7 @@
             "description": ""
           }
         },
-        "summary": "Public: scan a Kiorex Health Passport at the kiosk. The released details become a request for reception; no candidate is shown here.",
+        "summary": "Public: scan a Kiorly Health Passport at the kiosk. The released details become a request for reception; no candidate is shown here.",
         "tags": [
           "public"
         ]
@@ -6034,6 +6690,65 @@
         "summary": "Staff action: merge an emergency chart into the full record they identified. Never automatic.",
         "tags": [
           "patient-emergency"
+        ]
+      }
+    },
+    "/agency-requests": {
+      "get": {
+        "operationId": "AgencyRequestsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open requests from medical travel agencies that the patient agreed to",
+        "tags": [
+          "agency-requests"
+        ]
+      }
+    },
+    "/agency-requests/{id}/response": {
+      "post": {
+        "operationId": "AgencyRequestsController_respond",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgencyAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept, decline or complete an agency request. Accepting does not book an appointment.",
+        "tags": [
+          "agency-requests"
         ]
       }
     },
@@ -6625,6 +7340,361 @@
         ]
       }
     },
+    "/fi/accounting/journal": {
+      "get": {
+        "operationId": "CommandCenterController_journal",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Management accounting journal (ADR-113), computed read-only (404 when CLINIC_ACCOUNTING_MAP_ENABLED=false); owner or group admin",
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/command-center": {
+      "get": {
+        "operationId": "CommandCenterController_get",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Organisation command center (404 when CLINIC_COMMAND_CENTER_ENABLED=false); owner or group admin",
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/services/{id}/direct-cost": {
+      "put": {
+        "operationId": "CommandCenterController_serviceCost",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiServiceCostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enter or clear the direct cost of one delivery of a service",
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/actions/{id}/verification": {
+      "get": {
+        "operationId": "CommandCenterController_verification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Re-check an action against source records",
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/simulate": {
+      "post": {
+        "operationId": "CommandCenterController_simulate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiSimulateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One-period scenario estimate; changes nothing",
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/briefing": {
+      "get": {
+        "operationId": "CommandCenterController_briefing",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview of the daily or weekly briefing; nothing is sent",
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/detect": {
+      "post": {
+        "operationId": "CommandCenterController_detect",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Run the shared detectors and record new findings as actions",
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/actions": {
+      "get": {
+        "operationId": "CommandCenterController_actions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/actions/{id}/events": {
+      "get": {
+        "operationId": "CommandCenterController_events",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
+    "/fi/actions/{id}/commands": {
+      "post": {
+        "operationId": "CommandCenterController_command",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiCommandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "financial-intelligence"
+        ]
+      }
+    },
     "/health/live": {
       "get": {
         "operationId": "HealthController_live",
@@ -6881,6 +7951,72 @@
           }
         ],
         "summary": "Stream encounter document (inline display)",
+        "tags": [
+          "encounters"
+        ]
+      }
+    },
+    "/encounters/{id}/note-versions": {
+      "get": {
+        "operationId": "EncountersController_noteVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM05: signed versions of the visit note (hash, integrity, changes from the previous version)",
+        "tags": [
+          "encounters"
+        ]
+      }
+    },
+    "/encounters/{id}/note-versions/{version}": {
+      "get": {
+        "operationId": "EncountersController_noteVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM05: one signed version of the visit note as frozen",
         "tags": [
           "encounters"
         ]
@@ -9468,7 +10604,7 @@
             "bearer": []
           }
         ],
-        "summary": "List Kiorex commission rates (platform super admin)",
+        "summary": "List Kiorly marketplace commission rates (platform super admin)",
         "tags": [
           "admin-platform"
         ]
@@ -9481,7 +10617,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlatformKiorexRatesCreateBodyDto"
+                "$ref": "#/components/schemas/PlatformMarketplaceRatesCreateBodyDto"
               }
             }
           }
@@ -9496,7 +10632,7 @@
             "bearer": []
           }
         ],
-        "summary": "Create a Kiorex commission rate row",
+        "summary": "Create a Kiorly marketplace commission rate row",
         "tags": [
           "admin-platform"
         ]
@@ -9520,7 +10656,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlatformKiorexRatesPatchMarketSettingsBodyDto"
+                "$ref": "#/components/schemas/PlatformMarketplaceRatesPatchMarketSettingsBodyDto"
               }
             }
           }
@@ -9535,7 +10671,7 @@
             "bearer": []
           }
         ],
-        "summary": "Update Kiorex market settings (target ratio, Lite monthly cap)",
+        "summary": "Update Kiorly market settings (target ratio, Lite monthly cap)",
         "tags": [
           "admin-platform"
         ]
@@ -9564,7 +10700,7 @@
             "bearer": []
           }
         ],
-        "summary": "Update a Kiorex commission rate",
+        "summary": "Update a Kiorly marketplace commission rate",
         "tags": [
           "admin-platform"
         ]
@@ -9591,7 +10727,7 @@
             "bearer": []
           }
         ],
-        "summary": "Delete a Kiorex commission rate",
+        "summary": "Delete a Kiorly marketplace commission rate",
         "tags": [
           "admin-platform"
         ]
@@ -9636,7 +10772,7 @@
             "bearer": []
           }
         ],
-        "summary": "Kiorex commission dispute ops queue (platform super admin)",
+        "summary": "Kiorly marketplace commission dispute ops queue (platform super admin)",
         "tags": [
           "admin-platform"
         ]
@@ -9699,7 +10835,7 @@
             "description": ""
           }
         },
-        "summary": "Public Kiorex fee card per market (no auth)",
+        "summary": "Public Kiorly marketplace fee card per market (no auth)",
         "tags": [
           "public"
         ]
@@ -9752,7 +10888,7 @@
             "bearer": []
           }
         ],
-        "summary": "List Kiorex commission charges for the organization",
+        "summary": "List Kiorly marketplace commission charges for the organization",
         "tags": [
           "billing"
         ]
@@ -9791,7 +10927,7 @@
             "bearer": []
           }
         ],
-        "summary": "Open a dispute on a Kiorex commission charge before the deadline",
+        "summary": "Open a dispute on a Kiorly marketplace commission charge before the deadline",
         "tags": [
           "billing"
         ]
@@ -9811,7 +10947,7 @@
             "bearer": []
           }
         ],
-        "summary": "May the signed-in user see Kiorex commission figures",
+        "summary": "May the signed-in user see Kiorly marketplace commission figures",
         "tags": [
           "billing"
         ]
@@ -9913,7 +11049,7 @@
             "bearer": []
           }
         ],
-        "summary": "Kiorex collection runs for the organization",
+        "summary": "Kiorly collection runs for the organization",
         "tags": [
           "billing"
         ]
@@ -10002,7 +11138,7 @@
             "bearer": []
           }
         ],
-        "summary": "COM-2: the organization's effective commission rate, the default, any override and the history (read only; set by Kiorex)",
+        "summary": "COM-2: the organization's effective commission rate, the default, any override and the history (read only; set by Kiorly)",
         "tags": [
           "billing"
         ]
@@ -12487,7 +13623,7 @@
             "bearer": []
           }
         ],
-        "summary": "Create a deposit payment link (clinic page or Kiorex Pay) and send it on WhatsApp",
+        "summary": "Create a deposit payment link (clinic page or Kiorly Pay) and send it on WhatsApp",
         "tags": [
           "appointments"
         ]
@@ -13953,7 +15089,7 @@
             "bearer": []
           }
         ],
-        "summary": "Deposits collected by Kiorex vs payouts received by the clinic (KX-07)",
+        "summary": "Deposits collected by Kiorly vs payouts received by the clinic (KX-07)",
         "tags": [
           "billing"
         ]
@@ -14559,6 +15695,65 @@
         ]
       }
     },
+    "/claims/batches/{id}/export.csv": {
+      "get": {
+        "operationId": "ClaimsController_exportBatchCsv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export claim batch as CSV for manual/file-based partner submission",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/claims/remittances/preview-csv": {
+      "post": {
+        "operationId": "ClaimsController_previewRemittanceCsv",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimsRemittanceCsvPreviewBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dry-run remittance CSV match (no writes)",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
     "/claims/remittances": {
       "post": {
         "operationId": "ClaimsController_importRemittance",
@@ -14584,6 +15779,241 @@
           }
         ],
         "summary": "Import a remittance and auto-match claim lines",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/claims/remittances/review": {
+      "get": {
+        "operationId": "ClaimsController_listReviewReceipts",
+        "parameters": [
+          {
+            "name": "payerCompanyId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remittance receipts awaiting review (suggested / unmatched / conflicting)",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/claims/remittances/receipts/{id}/propose": {
+      "post": {
+        "operationId": "ClaimsController_proposeReceiptResolution",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimsProposeReceiptResolutionBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Maker: propose the claim line a reviewable receipt settles (no money moves)",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/claims/remittances/receipts/{id}/approve": {
+      "post": {
+        "operationId": "ClaimsController_approveReceiptResolution",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimsApproveReceiptBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Checker (not the maker): apply one exact proposal version once",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/claims/remittances/receipts/{id}/propose-reversal": {
+      "post": {
+        "operationId": "ClaimsController_proposeReceiptReversal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimsReceiptReasonBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Maker: propose reversing an applied receipt (compensating entry on approval)",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/claims/remittances/receipts/{id}/revoke": {
+      "post": {
+        "operationId": "ClaimsController_revokeReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimsReceiptReasonBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Withdraw a receipt that was never applied",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/claims/remittances/import-csv": {
+      "post": {
+        "operationId": "ClaimsController_importStatementCsv",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimsImportStatementCsvBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Manual payer statement import (CSV), durable and replay-safe",
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/claims/control-center/queues": {
+      "get": {
+        "operationId": "ClaimsController_insuranceQueues",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Insurance Control Center work queues",
         "tags": [
           "claims"
         ]
@@ -15916,6 +17346,35 @@
           }
         ],
         "summary": "List invoices (filter by patientId, encounterId, or operationId)",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/invoices/statement": {
+      "get": {
+        "operationId": "InvoicesController_statement",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM07: read-only patient account statement with derived status and balance (clinic.invoice_lifecycle, OFF)",
         "tags": [
           "invoices"
         ]
@@ -18285,7 +19744,7 @@
             "bearer": []
           }
         ],
-        "summary": "PA-05 — activation funnel, cohorts, MRR/ARR, Kiorex attach (platform super admin)",
+        "summary": "PA-05 — activation funnel, cohorts, MRR/ARR, Kiorly attach (platform super admin)",
         "tags": [
           "admin-platform"
         ]
@@ -18354,7 +19813,7 @@
             "bearer": []
           }
         ],
-        "summary": "Whether flags are managed by the Kiorex control plane + snapshot freshness (FF05)",
+        "summary": "Whether flags are managed by the Kiorly control plane + snapshot freshness (FF05)",
         "tags": [
           "admin-platform"
         ]
@@ -19473,7 +20932,7 @@
             "bearer": []
           }
         ],
-        "summary": "GT-05 — sales ROI calculator (no-shows, admin time, Kiorex patients)",
+        "summary": "GT-05 — sales ROI calculator (no-shows, admin time, Kiorly marketplace patients)",
         "tags": [
           "admin-platform"
         ]
@@ -21318,7 +22777,7 @@
             "bearer": []
           }
         ],
-        "summary": "SB-05 Lite plan: Kiorex fees this month, carry-forward and minimum invoice",
+        "summary": "SB-05 Lite plan: Kiorly marketplace fees this month, carry-forward and minimum invoice",
         "tags": [
           "billing"
         ]
@@ -21347,7 +22806,7 @@
             "bearer": []
           }
         ],
-        "summary": "CR-07 Kiorex progress toward Kiorly free this month",
+        "summary": "CR-07 Kiorly marketplace progress toward Kiorly free this month",
         "tags": [
           "billing"
         ]
@@ -21444,7 +22903,7 @@
             "bearer": []
           }
         ],
-        "summary": "Companies my organisation referred to Kiorex (tracking only, no reward)",
+        "summary": "Companies my organisation referred to Kiorly (tracking only, no reward)",
         "tags": [
           "growth"
         ]
@@ -21472,7 +22931,7 @@
             "bearer": []
           }
         ],
-        "summary": "Refer a company to Kiorex (company name, size bucket, your own opaque contact reference; never a person's details)",
+        "summary": "Refer a company to Kiorly (company name, size bucket, your own opaque contact reference; never a person's details)",
         "tags": [
           "growth"
         ]
@@ -21549,7 +23008,7 @@
             "bearer": []
           }
         ],
-        "summary": "Refer a company to Kiorex",
+        "summary": "Refer a company to Kiorly",
         "tags": [
           "mobile"
         ]
@@ -22010,7 +23469,7 @@
             "bearer": []
           }
         ],
-        "summary": "RP-03 Kiorex impact report for a billing period (all tiers with revenue)",
+        "summary": "RP-03 Kiorly impact report for a billing period (all tiers with revenue)",
         "tags": [
           "reports"
         ]
@@ -22129,7 +23588,7 @@
             "bearer": []
           }
         ],
-        "summary": "RP-04 Kiorex + doctor payout tracking",
+        "summary": "RP-04 Kiorly + doctor payout tracking",
         "tags": [
           "reports"
         ]
@@ -22281,6 +23740,51 @@
         ]
       }
     },
+    "/reports/accountant-export": {
+      "get": {
+        "operationId": "AccountantExportController_download",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM10: ledger export (invoices, credit notes, payments, VAT lines, tax numbers) as CSV or XLSX",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/users": {
       "get": {
         "operationId": "UsersController_list",
@@ -22369,6 +23873,88 @@
           }
         ],
         "summary": "Replace the list of dismissed card keys",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/me/preferences/dashboards/{dashboardId}": {
+      "get": {
+        "operationId": "DashboardLayoutController_read",
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "context",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The caller's saved arrangement of one dashboard (revision null when never saved)",
+        "tags": [
+          "users"
+        ]
+      },
+      "put": {
+        "operationId": "DashboardLayoutController_save",
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "context",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardLayoutPutBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the caller's arrangement; `revision` is the one that was edited (null for a first save)",
         "tags": [
           "users"
         ]
@@ -22690,6 +24276,111 @@
         ]
       }
     },
+    "/patients/{patientId}/health-twin/marks": {
+      "get": {
+        "operationId": "HealthTwinController_marks",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Source-coded and clinician-confirmed body locations of one patient's records",
+        "tags": [
+          "health-twin"
+        ]
+      }
+    },
+    "/patients/{patientId}/health-twin/confirmations": {
+      "post": {
+        "operationId": "HealthTwinController_confirm",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAnatomyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A clinician confirms the body location of one source record",
+        "tags": [
+          "health-twin"
+        ]
+      }
+    },
+    "/patients/{patientId}/health-twin/confirmations/{confirmationId}": {
+      "delete": {
+        "operationId": "HealthTwinController_withdraw",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "confirmationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Withdraw a confirmed body location (kept in history)",
+        "tags": [
+          "health-twin"
+        ]
+      }
+    },
     "/encounters/{id}/prescription/print": {
       "post": {
         "operationId": "RxShareController_print",
@@ -22839,7 +24530,7 @@
             "bearer": []
           }
         ],
-        "summary": "KCV203: hand the signed e-prescription to Kiorly Pharmacy via Kiorex (PrescriptionIssued; patient consent token required)",
+        "summary": "KCV203: hand the signed e-prescription to Kiorly Pharmacy via Kiorly marketplace (PrescriptionIssued; patient consent token required)",
         "tags": [
           "encounters"
         ]
@@ -23523,7 +25214,7 @@
             "bearer": []
           }
         ],
-        "summary": "Laboratories the doctor may choose (verified by Kiorex). Empty = leave the choice to the patient",
+        "summary": "Laboratories the doctor may choose (verified by Kiorly). Empty = leave the choice to the patient",
         "tags": [
           "lab-orders"
         ]
@@ -25228,6 +26919,236 @@
         "summary": "UX-04 80 mm payment receipt PDF",
         "tags": [
           "front-desk"
+        ]
+      }
+    },
+    "/receptionist/check-in/plan": {
+      "post": {
+        "operationId": "DeskAssistController_checkInPlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "V5.1 (OFF by default): what staff should do for this arrival (check in, or send to a staffed desk and why). Read-only; it does not check anyone in.",
+        "tags": [
+          "receptionist"
+        ]
+      }
+    },
+    "/receptionist/registration/plan": {
+      "post": {
+        "operationId": "DeskAssistController_registrationPlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "V5.1 (OFF by default): zero-touch registration route (bind existing, create provisional, escalate identity case, collect missing). Never merges, never creates, never needs a marketplace account.",
+        "tags": [
+          "receptionist"
+        ]
+      }
+    },
+    "/receptionist/documents/intake": {
+      "post": {
+        "operationId": "DeskAssistController_documentIntake",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentIntakeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "V5.1 (OFF by default): document intake metadata through the safety pipeline. Without a configured scanner and extractor it routes to manual review; never posts or submits anything.",
+        "tags": [
+          "receptionist"
+        ]
+      }
+    },
+    "/automation/status": {
+      "get": {
+        "operationId": "WorkflowAutomationController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "workflow-automation"
+        ]
+      }
+    },
+    "/automation/executions": {
+      "get": {
+        "operationId": "WorkflowAutomationController_executions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "workflow-automation"
+        ]
+      },
+      "post": {
+        "operationId": "WorkflowAutomationController_start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "workflow-automation"
+        ]
+      }
+    },
+    "/automation/center": {
+      "get": {
+        "operationId": "WorkflowAutomationController_center",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "workflow-automation"
+        ]
+      }
+    },
+    "/automation/executions/{id}/approve": {
+      "post": {
+        "operationId": "WorkflowAutomationController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "workflow-automation"
+        ]
+      }
+    },
+    "/automation/executions/{id}/cancel": {
+      "post": {
+        "operationId": "WorkflowAutomationController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "workflow-automation"
         ]
       }
     },
@@ -26976,6 +28897,54 @@
         ]
       }
     },
+    "/organization/operating-settings": {
+      "get": {
+        "operationId": "OperatingSettingsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The organisation's operating settings with their allowed ranges and defaults",
+        "tags": [
+          "organization"
+        ]
+      },
+      "put": {
+        "operationId": "OperatingSettingsController_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatingSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change one or more operating settings; unknown or out-of-range values are refused",
+        "tags": [
+          "organization"
+        ]
+      }
+    },
     "/public/nurse/edition": {
       "get": {
         "operationId": "NursePublicController_editionByHost",
@@ -27146,6 +29115,70 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "nurse"
+        ]
+      }
+    },
+    "/nurse/operations/metrics": {
+      "get": {
+        "operationId": "NurseClinicalController_operationsMetrics",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "nurse"
+        ]
+      }
+    },
+    "/nurse/operations/day": {
+      "get": {
+        "operationId": "NurseClinicalController_operationsDay",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -28241,6 +30274,86 @@
           },
           {
             "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "nurse"
+        ]
+      }
+    },
+    "/nurse/workforce/visits/{visitId}/replacements": {
+      "get": {
+        "operationId": "NurseWorkforceController_replacements",
+        "parameters": [
+          {
+            "name": "visitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "nurse"
+        ]
+      }
+    },
+    "/nurse/workforce/payroll-draft": {
+      "get": {
+        "operationId": "NurseWorkforceController_payrollDraft",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "overtimeAfterMinutes",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "overtimeBps",
             "required": true,
             "in": "query",
             "schema": {
@@ -30811,7 +32924,7 @@
             "bearer": []
           }
         ],
-        "summary": "S08: signed link to the shared Kiorex survey page for a finished visit (sent by the Kiorex hub; nothing is sent here)",
+        "summary": "S08: signed link to the shared Kiorly survey page for a finished visit (sent by the Kiorly hub; nothing is sent here)",
         "tags": [
           "clinic-quality"
         ]
@@ -30831,7 +32944,7 @@
             "bearer": []
           }
         ],
-        "summary": "S08: finished visits of the last 7 days that can be invited to the Kiorex review form",
+        "summary": "S08: finished visits of the last 7 days that can be invited to the Kiorly review form",
         "tags": [
           "clinic-quality"
         ]
@@ -30870,7 +32983,7 @@
             "bearer": []
           }
         ],
-        "summary": "S08: invite the patient of a finished visit to the Kiorex review form (REVIEW_INVITATION with the sv1 link through the hub), once per visit",
+        "summary": "S08: invite the patient of a finished visit to the Kiorly review form (REVIEW_INVITATION with the sv1 link through the hub), once per visit",
         "tags": [
           "clinic-quality"
         ]
@@ -31422,6 +33535,322 @@
         },
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/plans": {
+      "get": {
+        "operationId": "ClinicInsuranceV2Controller_registry",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM06: payers and their plans (a default plan is created for a payer without one)",
+        "tags": [
+          "clinic-wc"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/payers/{payerCompanyId}/plans": {
+      "post": {
+        "operationId": "ClinicInsuranceV2Controller_createPlan",
+        "parameters": [
+          {
+            "name": "payerCompanyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayerPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "clinic-wc"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/plans/{planId}": {
+      "patch": {
+        "operationId": "ClinicInsuranceV2Controller_updatePlan",
+        "parameters": [
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayerPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "clinic-wc"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/plans/{planId}/prices": {
+      "post": {
+        "operationId": "ClinicInsuranceV2Controller_setPrice",
+        "parameters": [
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanPriceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "clinic-wc"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/estimate": {
+      "post": {
+        "operationId": "ClinicInsuranceV2Controller_estimate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanEstimateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM06: payer and patient share for one service under a plan (read only)",
+        "tags": [
+          "clinic-wc"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/patients/{patientId}/coverage": {
+      "get": {
+        "operationId": "ClinicInsuranceV2Controller_coverage",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "on",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM06: primary card and eligibility answer for a date (booking and check-in)",
+        "tags": [
+          "clinic-wc"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/patients/{patientId}/coverage/check": {
+      "post": {
+        "operationId": "ClinicInsuranceV2Controller_check",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverageCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM06: record an eligibility answer for the primary card (MANUAL or MOCK; REAL refused)",
+        "tags": [
+          "clinic-wc"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/denials": {
+      "get": {
+        "operationId": "ClinicInsuranceV2Controller_denials",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bucket",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM06: denial work queue over rejected claim lines, with ageing",
+        "tags": [
+          "clinic-wc"
+        ]
+      }
+    },
+    "/clinic/insurance-v2/denials/{claimLineId}": {
+      "patch": {
+        "operationId": "ClinicInsuranceV2Controller_work",
+        "parameters": [
+          {
+            "name": "claimLineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DenialWorkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "CM06: code, assign, note or move a denial (the claim line itself is not changed)",
+        "tags": [
+          "clinic-wc"
         ]
       }
     },
@@ -33164,7 +35593,7 @@
             "description": ""
           }
         },
-        "summary": "N04: the family view under a Kiorex family grant (409 GRANT_NOT_ACTIVE otherwise); every read audited",
+        "summary": "N04: the family view under a Kiorly family grant (409 GRANT_NOT_ACTIVE otherwise); every read audited",
         "tags": [
           "vertical"
         ]
@@ -33498,7 +35927,7 @@
             "description": ""
           }
         },
-        "summary": "S08 (contracts 1.63.0): the patient's answer from the shared Kiorex survey page; idempotent on responseId, 409 ALREADY_ANSWERED; every clinic (FC-WC)",
+        "summary": "S08 (contracts 1.63.0): the patient's answer from the shared Kiorly survey page; idempotent on responseId, 409 ALREADY_ANSWERED; every clinic (FC-WC)",
         "tags": [
           "vertical"
         ]
@@ -33758,7 +36187,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex relays the lab status/custody of a nurse-collected hand-off (no results, no PHI)",
+        "summary": "Kiorly relays the lab status/custody of a nurse-collected hand-off (no results, no PHI)",
         "tags": [
           "marketplace"
         ]
@@ -33950,7 +36379,7 @@
             "description": ""
           }
         },
-        "summary": "Paged provider profiles for Kiorex resync (KX-02)",
+        "summary": "Paged provider profiles for Kiorly resync (KX-02)",
         "tags": [
           "marketplace"
         ]
@@ -34432,7 +36861,7 @@
             "description": ""
           }
         },
-        "summary": "Confirm Kiorex booking with idempotency (KX-04)",
+        "summary": "Confirm Kiorly marketplace booking with idempotency (KX-04)",
         "tags": [
           "marketplace"
         ]
@@ -34496,7 +36925,7 @@
             "description": ""
           }
         },
-        "summary": "Get booking by Kiorex idempotency / external reference",
+        "summary": "Get booking by Kiorly idempotency / external reference",
         "tags": [
           "marketplace"
         ]
@@ -34570,7 +36999,7 @@
             "description": ""
           }
         },
-        "summary": "Patient cancels a Kiorex booking, enforced against the clinic policy (KX-06)",
+        "summary": "Patient cancels a Kiorly marketplace booking, enforced against the clinic policy (KX-06)",
         "tags": [
           "marketplace"
         ]
@@ -34644,7 +37073,7 @@
             "description": ""
           }
         },
-        "summary": "Patient reschedules a Kiorex booking, enforced against the clinic policy (KX-06)",
+        "summary": "Patient reschedules a Kiorly marketplace booking, enforced against the clinic policy (KX-06)",
         "tags": [
           "marketplace"
         ]
@@ -34708,7 +37137,7 @@
             "description": ""
           }
         },
-        "summary": "Patient paid a deposit on Kiorex Pay; held for the clinic until check-in (KX-07)",
+        "summary": "Patient paid a deposit on Kiorly Pay; held for the clinic until check-in (KX-07)",
         "tags": [
           "marketplace"
         ]
@@ -34772,7 +37201,7 @@
             "description": ""
           }
         },
-        "summary": "Patient paid a clinic deposit link through Kiorex Pay (FS-04); idempotent on paymentRef",
+        "summary": "Patient paid a clinic deposit link through Kiorly Pay (FS-04); idempotent on paymentRef",
         "tags": [
           "marketplace"
         ]
@@ -34828,7 +37257,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex paid the clinic out for collected deposits (KX-07); idempotent on payoutRef",
+        "summary": "Kiorly paid the clinic out for collected deposits (KX-07); idempotent on payoutRef",
         "tags": [
           "marketplace"
         ]
@@ -34884,7 +37313,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex reports a commission collection run (COM-1); idempotent on runId, newest version wins, refused when it names another organization's charge",
+        "summary": "Kiorly reports a commission collection run (COM-1); idempotent on runId, newest version wins, refused when it names another organization's charge",
         "tags": [
           "marketplace"
         ]
@@ -34940,7 +37369,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex reports the organization's commission rate view (COM-2: default, override, history); idempotent, newest version wins",
+        "summary": "Kiorly reports the organization's commission rate view (COM-2: default, override, history); idempotent, newest version wins",
         "tags": [
           "marketplace"
         ]
@@ -34996,7 +37425,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex pushes daily profile views per doctor (KX-10); re-sending a day replaces it",
+        "summary": "Kiorly pushes daily profile views per doctor (KX-10); re-sending a day replaces it",
         "tags": [
           "marketplace"
         ]
@@ -35052,7 +37481,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex pushes a doctor's rating aggregate and verified reviews (KX-08)",
+        "summary": "Kiorly pushes a doctor's rating aggregate and verified reviews (KX-08)",
         "tags": [
           "marketplace"
         ]
@@ -35140,7 +37569,7 @@
             "description": ""
           }
         },
-        "summary": "Open marketplace slots per clinician per clinic-local day, for Kiorex liquidity (slots/day)",
+        "summary": "Open marketplace slots per clinician per clinic-local day, for Kiorly liquidity (slots/day)",
         "tags": [
           "marketplace"
         ]
@@ -35196,7 +37625,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex patient joins a clinic/doctor waitlist; idempotent on externalRef",
+        "summary": "Kiorly marketplace patient joins a clinic/doctor waitlist; idempotent on externalRef",
         "tags": [
           "marketplace"
         ]
@@ -35260,7 +37689,7 @@
             "description": ""
           }
         },
-        "summary": "Get a Kiorex waitlist entry",
+        "summary": "Get a Kiorly waitlist entry",
         "tags": [
           "marketplace"
         ]
@@ -35322,7 +37751,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex patient leaves the waitlist; idempotent, withdraws any pending offer",
+        "summary": "Kiorly marketplace patient leaves the waitlist; idempotent, withdraws any pending offer",
         "tags": [
           "marketplace"
         ]
@@ -35386,7 +37815,7 @@
             "description": ""
           }
         },
-        "summary": "Patient accepts a WAITLIST_OFFER: books the slot as a Kiorex booking (outcome BOOKED | UNAVAILABLE)",
+        "summary": "Patient accepts a WAITLIST_OFFER: books the slot as a Kiorly marketplace booking (outcome BOOKED | UNAVAILABLE)",
         "tags": [
           "marketplace"
         ]
@@ -35524,7 +37953,7 @@
             "description": ""
           }
         },
-        "summary": "Book appointment via Kiorex marketplace",
+        "summary": "Book appointment via Kiorly marketplace",
         "tags": [
           "marketplace"
         ]
@@ -35742,7 +38171,7 @@
             "description": ""
           }
         },
-        "summary": "Upsert record-share consents from the Kiorex patient app",
+        "summary": "Upsert record-share consents from the Kiorly marketplace patient app",
         "tags": [
           "marketplace"
         ]
@@ -35808,7 +38237,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex relays a lab event about an electronic lab order (envelope: {type, eventId?, data})",
+        "summary": "Kiorly relays a lab event about an electronic lab order (envelope: {type, eventId?, data})",
         "tags": [
           "marketplace"
         ]
@@ -35864,7 +38293,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex relays a patient's upload of an order from an outside doctor (PDF/JPEG/PNG, 5 MB). Stored UNVERIFIED; never sent to a lab from here. Idempotent per idempotencyKey",
+        "summary": "Kiorly relays a patient's upload of an order from an outside doctor (PDF/JPEG/PNG, 5 MB). Stored UNVERIFIED; never sent to a lab from here. Idempotent per idempotencyKey",
         "tags": [
           "marketplace"
         ]
@@ -35930,7 +38359,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex feed of laboratories a doctor may choose; `verifiedByKiorex` is set only here",
+        "summary": "Kiorly feed of laboratories a doctor may choose; `verifiedByKiorex` is set only here",
         "tags": [
           "marketplace"
         ]
@@ -35986,7 +38415,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex relays PrescriptionPharmacyChosen about a prescription this Clinic issued (envelope: {type, eventId?, data}); acknowledged and ignored while ERX_DOCTOR_NOTICES is off",
+        "summary": "Kiorly relays PrescriptionPharmacyChosen about a prescription this Clinic issued (envelope: {type, eventId?, data}); acknowledged and ignored while ERX_DOCTOR_NOTICES is off",
         "tags": [
           "marketplace"
         ]
@@ -36250,7 +38679,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex reads one verification update request: field, requested value and evidence file references",
+        "summary": "Kiorly reads one verification update request: field, requested value and evidence file references",
         "tags": [
           "marketplace"
         ]
@@ -36316,7 +38745,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex ops decision (APPROVED, REJECTED, NEEDS_INFO) for a verification update request; idempotent",
+        "summary": "Kiorly ops decision (APPROVED, REJECTED, NEEDS_INFO) for a verification update request; idempotent",
         "tags": [
           "marketplace"
         ]
@@ -36353,7 +38782,7 @@
             "bearer": []
           }
         ],
-        "summary": "Per-doctor Kiorex listing status at a clinic",
+        "summary": "Per-doctor Kiorly listing status at a clinic",
         "tags": [
           "marketplace"
         ]
@@ -36419,7 +38848,7 @@
             "bearer": []
           }
         ],
-        "summary": "Kiorex provider profile editor payload",
+        "summary": "Kiorly provider profile editor payload",
         "tags": [
           "marketplace"
         ]
@@ -36456,7 +38885,7 @@
             "bearer": []
           }
         ],
-        "summary": "Update Kiorex provider profile",
+        "summary": "Update Kiorly provider profile",
         "tags": [
           "marketplace"
         ]
@@ -36521,7 +38950,7 @@
             "bearer": []
           }
         ],
-        "summary": "Kiorex performance for a clinic or the whole organization and month: views, bookings, attendance, commission, free progress, rating (KX-10). Omit clinicId or pass clinicId=all for organization scope.",
+        "summary": "Kiorly performance for a clinic or the whole organization and month: views, bookings, attendance, commission, free progress, rating (KX-10). Omit clinicId or pass clinicId=all for organization scope.",
         "tags": [
           "kiorex"
         ]
@@ -36550,7 +38979,7 @@
             "bearer": []
           }
         ],
-        "summary": "Kiorex tab settings for a clinic (KX-06 / KX-10)",
+        "summary": "Kiorly tab settings for a clinic (KX-06 / KX-10)",
         "tags": [
           "kiorex"
         ]
@@ -36568,7 +38997,7 @@
             "bearer": []
           }
         ],
-        "summary": "Update Kiorex tab settings for a clinic (KX-06 / KX-10)",
+        "summary": "Update Kiorly tab settings for a clinic (KX-06 / KX-10)",
         "tags": [
           "kiorex"
         ]
@@ -36597,7 +39026,7 @@
             "bearer": []
           }
         ],
-        "summary": "Kiorex ratings per doctor and recent verified reviews (KX-08)",
+        "summary": "Kiorly ratings per doctor and recent verified reviews (KX-08)",
         "tags": [
           "kiorex"
         ]
@@ -36621,7 +39050,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexSettingsReplyBodyDto"
+                "$ref": "#/components/schemas/MarketplaceSettingsReplyBodyDto"
               }
             }
           }
@@ -36636,7 +39065,7 @@
             "bearer": []
           }
         ],
-        "summary": "Reply to a Kiorex review; Kiorex publishes and moderates it (KX-08)",
+        "summary": "Reply to a Kiorly review; Kiorly publishes and moderates it (KX-08)",
         "tags": [
           "kiorex"
         ]
@@ -36835,7 +39264,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexImportRollbackBodyDto"
+                "$ref": "#/components/schemas/MarketplaceImportRollbackBodyDto"
               }
             }
           }
@@ -36874,7 +39303,36 @@
             "bearer": []
           }
         ],
-        "summary": "Connect to Kiorex checklist: per-step status (done / action_needed / waiting_kiorex / blocked) with deep links, per-doctor progress",
+        "summary": "Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorex / blocked) with deep links, per-doctor progress",
+        "tags": [
+          "kiorex"
+        ]
+      }
+    },
+    "/kiorex/connect/disconnect-summary": {
+      "get": {
+        "operationId": "KiorexConnectController_disconnectSummary",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What stays open if the clinic stops being connected: upcoming marketplace appointments, open commission charges, held Kiorly Pay deposits, live listings (counts only), plus the existing exports. Records are never deleted.",
         "tags": [
           "kiorex"
         ]
@@ -36889,7 +39347,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexConnectConsentBodyDto"
+                "$ref": "#/components/schemas/MarketplaceConnectConsentBodyDto"
               }
             }
           }
@@ -36919,7 +39377,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexConnectRequestBodyDto"
+                "$ref": "#/components/schemas/MarketplaceConnectRequestBodyDto"
               }
             }
           }
@@ -36934,7 +39392,7 @@
             "bearer": []
           }
         ],
-        "summary": "Request to go live: listings DRAFT -> PENDING_VERIFICATION, then LIVE once Kiorex ops approves",
+        "summary": "Request to go live: listings DRAFT -> PENDING_VERIFICATION, then LIVE once Kiorly ops approves",
         "tags": [
           "kiorex"
         ]
@@ -36949,7 +39407,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexConnectRefreshBodyDto"
+                "$ref": "#/components/schemas/MarketplaceConnectRefreshBodyDto"
               }
             }
           }
@@ -36964,7 +39422,7 @@
             "bearer": []
           }
         ],
-        "summary": "Refresh the Kiorex decision now",
+        "summary": "Refresh the Kiorly decision now",
         "tags": [
           "kiorex"
         ]
@@ -36993,7 +39451,7 @@
             "bearer": []
           }
         ],
-        "summary": "Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorex bookings for the live dashboard",
+        "summary": "Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorly marketplace bookings for the live dashboard",
         "tags": [
           "kiorex"
         ]
@@ -37008,7 +39466,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexFrontDoorInterestBodyDto"
+                "$ref": "#/components/schemas/MarketplaceFrontDoorInterestBodyDto"
               }
             }
           }
@@ -37023,7 +39481,7 @@
             "bearer": []
           }
         ],
-        "summary": "Privacy-safe funnel marker: the standalone organisation viewed the Kiorex tab (once)",
+        "summary": "Privacy-safe funnel marker: the standalone organisation viewed the Kiorly tab (once)",
         "tags": [
           "kiorex"
         ]
@@ -37038,7 +39496,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexFrontDoorStartBodyDto"
+                "$ref": "#/components/schemas/MarketplaceFrontDoorStartBodyDto"
               }
             }
           }
@@ -37073,7 +39531,7 @@
             "bearer": []
           }
         ],
-        "summary": "Talk to us: send a signed lead (name, role, phone/e-mail, preferred time, note, consent) to Kiorex",
+        "summary": "Talk to us: send a signed lead (name, role, phone/e-mail, preferred time, note, consent) to Kiorly",
         "tags": [
           "kiorex"
         ]
@@ -37119,7 +39577,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KiorexConnectionDecideBodyDto"
+                "$ref": "#/components/schemas/MarketplaceConnectionDecideBodyDto"
               }
             }
           }
@@ -37734,7 +40192,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorex review decision (PromotionReviewDecided): the author cannot decide, a high-value promotion needs a second approver",
+        "summary": "Kiorly review decision (PromotionReviewDecided): the author cannot decide, a high-value promotion needs a second approver",
         "tags": [
           "marketplace-promotions"
         ]
@@ -38515,7 +40973,7 @@
             "bearer": []
           }
         ],
-        "summary": "Save widget settings: https exact origins only, no wildcard, at most 10; audited as growth.widget.updated and projected to Kiorex as PROVIDER_PROFILE_UPDATED.widgetOrigins",
+        "summary": "Save widget settings: https exact origins only, no wildcard, at most 10; audited as growth.widget.updated and projected to Kiorly as PROVIDER_PROFILE_UPDATED.widgetOrigins",
         "tags": [
           "growth"
         ]
@@ -38563,7 +41021,7 @@
             "description": ""
           }
         },
-        "summary": "Book from a public page: 302 to the Kiorex canonical provider URL with the signed touch parameters",
+        "summary": "Book from a public page: 302 to the Kiorly canonical provider URL with the signed touch parameters",
         "tags": [
           "public"
         ]
@@ -38676,7 +41134,7 @@
             "bearer": []
           }
         ],
-        "summary": "QR (SVG) for a link, or for the public Kiorex profile when linkId is omitted",
+        "summary": "QR (SVG) for a link, or for the public Kiorly profile when linkId is omitted",
         "tags": [
           "mobile"
         ]
@@ -38942,7 +41400,7 @@
             "bearer": []
           }
         ],
-        "summary": "Ask Kiorex ops to update a verified profile field (licence number, specialty, address, display name, photo, document); the value is encrypted at rest",
+        "summary": "Ask Kiorly ops to update a verified profile field (licence number, specialty, address, display name, photo, document); the value is encrypted at rest",
         "tags": [
           "growth"
         ]
@@ -39096,7 +41554,7 @@
             "bearer": []
           }
         ],
-        "summary": "Months that have Kiorex charges",
+        "summary": "Months that have Kiorly charges",
         "tags": [
           "growth"
         ]
@@ -39362,7 +41820,7 @@
             "bearer": []
           }
         ],
-        "summary": "Months with Kiorex charges (admin only)",
+        "summary": "Months with Kiorly charges (admin only)",
         "tags": [
           "mobile"
         ]
@@ -39456,7 +41914,7 @@
             "bearer": []
           }
         ],
-        "summary": "Ask Kiorex to update a verified profile field (admin)",
+        "summary": "Ask Kiorly to update a verified profile field (admin)",
         "tags": [
           "mobile"
         ]
@@ -40628,19 +43086,19 @@
           "newPassword"
         ]
       },
-      "KiorexCallbackDto": {
+      "MarketplaceCallbackDto": {
         "type": "object",
         "properties": {}
       },
-      "KiorexCompleteDto": {
+      "MarketplaceCompleteDto": {
         "type": "object",
         "properties": {}
       },
-      "KiorexPasswordDto": {
+      "MarketplacePasswordDto": {
         "type": "object",
         "properties": {}
       },
-      "KiorexBackchannelDto": {
+      "MarketplaceBackchannelDto": {
         "type": "object",
         "properties": {}
       },
@@ -40979,6 +43437,25 @@
           "startDate",
           "kind",
           "label"
+        ]
+      },
+      "PrearrivalActDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "details",
+              "consent",
+              "on_my_way"
+            ]
+          },
+          "signerName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step"
         ]
       },
       "SubmitClinicianVerificationDto": {
@@ -41592,6 +44069,76 @@
           "consents"
         ]
       },
+      "PatientProfileDetailsDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "object",
+            "nullable": true,
+            "description": "{line1, district, city, governorate, postalCode, landmark}; null clears"
+          },
+          "emergencyContact": {
+            "type": "object",
+            "nullable": true,
+            "description": "{name, phone, relation}; null clears"
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "nullable": true
+          },
+          "preferredChannel": {
+            "type": "string",
+            "enum": [
+              "WHATSAPP",
+              "SMS",
+              "EMAIL",
+              "PHONE_CALL"
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "PatientInsuranceMembershipDto": {
+        "type": "object",
+        "properties": {
+          "payerCompanyId": {
+            "type": "string"
+          },
+          "planRef": {
+            "type": "string",
+            "nullable": true,
+            "description": "plan reference (CM06 plan registry)"
+          },
+          "memberNumber": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "isPrimary": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InviteActionDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "MintQueueDto": {
+        "type": "object",
+        "properties": {}
+      },
       "ComplianceRecordConsentBodyDto": {
         "type": "object",
         "properties": {
@@ -41605,6 +44152,29 @@
             "type": "string"
           },
           "ipAddress": {
+            "type": "string"
+          }
+        }
+      },
+      "PlaceLegalHoldDto": {
+        "type": "object",
+        "properties": {
+          "patientId": {
+            "type": "string",
+            "nullable": true,
+            "description": "one patient's records; omit for the whole organisation"
+          },
+          "patientMrn": {
+            "type": "string",
+            "nullable": true,
+            "description": "or the patient's MRN"
+          },
+          "recordType": {
+            "type": "string",
+            "nullable": true,
+            "description": "PATIENT | ENCOUNTER | INVOICE | PATIENT_DOCUMENT | APPOINTMENT; omit for every type"
+          },
+          "reason": {
             "type": "string"
           }
         }
@@ -42497,7 +45067,7 @@
         "properties": {
           "approvalRef": {
             "type": "string",
-            "description": "The approvalRef of a released scan (this Clinic's id, not the Kiorex one)."
+            "description": "The approvalRef of a released scan (this Clinic's id, not the Kiorly one)."
           },
           "action": {
             "type": "string",
@@ -42536,6 +45106,18 @@
         },
         "required": [
           "clinicId"
+        ]
+      },
+      "KioskAssistDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "text"
         ]
       },
       "KioskNewPatientDto": {
@@ -42694,6 +45276,10 @@
         "required": [
           "patientId"
         ]
+      },
+      "AgencyAnswerDto": {
+        "type": "object",
+        "properties": {}
       },
       "ClinicDto": {
         "type": "object",
@@ -43297,7 +45883,7 @@
           },
           "kiorexExcludedFromMarketplace": {
             "type": "boolean",
-            "description": "When true, this branch is excluded from the Kiorex marketplace listing (online booking). Stored in clinic providerSettings; can be reversed later in clinic settings."
+            "description": "When true, this branch is excluded from the Kiorly marketplace listing (online booking). Stored in clinic providerSettings; can be reversed later in clinic settings."
           }
         }
       },
@@ -43414,6 +46000,48 @@
           "branches",
           "headcount",
           "employeeCount"
+        ]
+      },
+      "FiServiceCostDto": {
+        "type": "object",
+        "properties": {
+          "directCostMinor": {
+            "type": "number",
+            "nullable": true,
+            "description": "Minor units; null clears the cost (unknown)"
+          }
+        },
+        "required": [
+          "directCostMinor"
+        ]
+      },
+      "FiSimulateDto": {
+        "type": "object",
+        "properties": {
+          "change": {
+            "type": "object"
+          },
+          "assumptions": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "change"
+        ]
+      },
+      "FiCommandDto": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "object"
+          },
+          "expectedVersion": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "command",
+          "expectedVersion"
         ]
       },
       "VisitCollectionDto": {
@@ -43909,6 +46537,9 @@
       "UpdateEncounterDto": {
         "type": "object",
         "properties": {
+          "baseUpdatedAt": {
+            "type": "string"
+          },
           "visitType": {
             "type": "string"
           },
@@ -44645,7 +47276,7 @@
           "consents"
         ]
       },
-      "PlatformKiorexRatesCreateBodyDto": {
+      "PlatformMarketplaceRatesCreateBodyDto": {
         "type": "object",
         "properties": {
           "marketId": {
@@ -44729,7 +47360,7 @@
           "feeType"
         ]
       },
-      "PlatformKiorexRatesPatchMarketSettingsBodyDto": {
+      "PlatformMarketplaceRatesPatchMarketSettingsBodyDto": {
         "type": "object",
         "properties": {
           "benchmarkTargetRatio": {
@@ -44853,11 +47484,13 @@
         "properties": {
           "grossTotal": {
             "type": "number",
-            "description": "Legacy mixed-currency sum; prefer byCurrency when multiple currencies are present"
+            "nullable": true,
+            "description": "null when the period has more than one currency: use byCurrency"
           },
           "netTotal": {
             "type": "number",
-            "description": "Legacy mixed-currency sum; prefer byCurrency when multiple currencies are present"
+            "nullable": true,
+            "description": "null when the period has more than one currency: use byCurrency"
           },
           "byCurrency": {
             "type": "array",
@@ -46180,7 +48813,7 @@
           },
           "commissionChargeableAtBooking": {
             "type": "boolean",
-            "description": "Whether this booking may incur Kiorex commission (CR-02)"
+            "description": "Whether this booking may incur Kiorly marketplace commission (CR-02)"
           },
           "acquisitionOrigin": {
             "type": "string",
@@ -46190,7 +48823,7 @@
               "MARKETPLACE",
               "UNATTRIBUTED"
             ],
-            "description": "GRW-P1-D2: Kiorex attribution origin frozen at booking"
+            "description": "GRW-P1-D2: Kiorly attribution origin frozen at booking"
           },
           "noShowRisk": {
             "type": "object",
@@ -46376,7 +49009,7 @@
           },
           "attributionJson": {
             "type": "object",
-            "description": "Kiorex / campaign attribution (search id, campaign, landing page)"
+            "description": "Kiorly / campaign attribution (search id, campaign, landing page)"
           }
         },
         "required": [
@@ -46401,7 +49034,7 @@
           },
           "cancellationReason": {
             "type": "string",
-            "description": "Required when cancelling a Kiorex booking (shown to the patient)"
+            "description": "Required when cancelling a Kiorly marketplace booking (shown to the patient)"
           }
         },
         "required": [
@@ -46456,7 +49089,7 @@
           },
           "cancellationReason": {
             "type": "object",
-            "description": "Required when cancelling a Kiorex booking (shown to the patient)"
+            "description": "Required when cancelling a Kiorly marketplace booking (shown to the patient)"
           },
           "scheduledFeeCollection": {
             "type": "object",
@@ -47043,6 +49676,25 @@
           "reason"
         ]
       },
+      "ClaimsRemittanceCsvPreviewBodyDto": {
+        "type": "object",
+        "properties": {
+          "payerCompanyId": {
+            "type": "string"
+          },
+          "batchId": {
+            "type": "string"
+          },
+          "csvText": {
+            "type": "string",
+            "description": "Full CSV text including header row"
+          }
+        },
+        "required": [
+          "payerCompanyId",
+          "csvText"
+        ]
+      },
       "ClaimsImportRemittanceBodyDto": {
         "type": "object",
         "properties": {
@@ -47069,6 +49721,70 @@
           "payerCompanyId",
           "reference",
           "lines"
+        ]
+      },
+      "ClaimsProposeReceiptResolutionBodyDto": {
+        "type": "object",
+        "properties": {
+          "claimLineId": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "overrideRefMismatch": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "claimLineId"
+        ]
+      },
+      "ClaimsApproveReceiptBodyDto": {
+        "type": "object",
+        "properties": {
+          "proposalId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposalId"
+        ]
+      },
+      "ClaimsReceiptReasonBodyDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ClaimsImportStatementCsvBodyDto": {
+        "type": "object",
+        "properties": {
+          "payerCompanyId": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "csvText": {
+            "type": "string"
+          },
+          "batchId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payerCompanyId",
+          "reference",
+          "csvText"
         ]
       },
       "PayIpnUploadBodyDto": {
@@ -48631,7 +51347,7 @@
           },
           "marketplaceConsentGranted": {
             "type": "boolean",
-            "description": "When true (Kiorex booking flow), records MARKETPLACE_SHARING consent for the patient"
+            "description": "When true (Kiorly marketplace booking flow), records MARKETPLACE_SHARING consent for the patient"
           },
           "kiorexChannel": {
             "type": "string",
@@ -48639,11 +51355,11 @@
               "marketplace",
               "whatsapp"
             ],
-            "description": "Kiorex connector channel when not inferred from consent"
+            "description": "Kiorly connector channel when not inferred from consent"
           },
           "attribution": {
             "type": "object",
-            "description": "Kiorex search / campaign attribution"
+            "description": "Kiorly search / campaign attribution"
           }
         },
         "required": [
@@ -48955,6 +51671,18 @@
           }
         }
       },
+      "DashboardLayoutPutBodyDto": {
+        "type": "object",
+        "properties": {
+          "layout": {
+            "type": "object"
+          },
+          "revision": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "PublicInvitationsCreateBodyDto": {
         "type": "object",
         "properties": {
@@ -49251,6 +51979,29 @@
           "reply",
           "persona",
           "suggestedPrompts"
+        ]
+      },
+      "ConfirmAnatomyDto": {
+        "type": "object",
+        "properties": {
+          "sourceRecordType": {
+            "type": "string",
+            "enum": [
+              "active-problem",
+              "operation"
+            ]
+          },
+          "sourceRecordId": {
+            "type": "string"
+          },
+          "anatomyId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceRecordType",
+          "sourceRecordId",
+          "anatomyId"
         ]
       },
       "CancelRxDto": {
@@ -50152,7 +52903,7 @@
           },
           "marketplaceSharing": {
             "type": "boolean",
-            "description": "Consent to share profile with Kiorex / marketplace"
+            "description": "Consent to share profile with Kiorly / marketplace"
           },
           "signerName": {
             "type": "string"
@@ -50263,6 +53014,125 @@
           "patientName",
           "total"
         ]
+      },
+      "CheckInPlanDto": {
+        "type": "object",
+        "properties": {
+          "clinicId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string",
+            "description": "The patient the person at the desk is identified as"
+          },
+          "intakeFieldsMissing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "clinicId",
+          "patientId"
+        ]
+      },
+      "ConsentDto": {
+        "type": "object",
+        "properties": {
+          "treatment": {
+            "type": "boolean"
+          },
+          "dataSharing": {
+            "type": "boolean"
+          },
+          "messaging": {
+            "type": "boolean"
+          },
+          "revoked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "treatment",
+          "dataSharing",
+          "messaging"
+        ]
+      },
+      "RegistrationPlanDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "SELF",
+              "PASSPORT",
+              "QR",
+              "KIOSK",
+              "MOBILE",
+              "ASSISTED"
+            ]
+          },
+          "phone": {
+            "type": "string"
+          },
+          "nationalId": {
+            "type": "string"
+          },
+          "nationalIdSeenByStaff": {
+            "type": "boolean",
+            "description": "Staff looked at the identity document"
+          },
+          "contactOtpVerified": {
+            "type": "boolean"
+          },
+          "subjectIsMinorOrIncapable": {
+            "type": "boolean"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentDto"
+          },
+          "provided": {
+            "description": "Names of the fields already collected (not their values)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "consent",
+          "provided"
+        ]
+      },
+      "DocumentIntakeDto": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 of the file, 64 hex characters"
+          }
+        },
+        "required": [
+          "filename",
+          "mime",
+          "sizeBytes",
+          "sha256"
+        ]
+      },
+      "StartDto": {
+        "type": "object",
+        "properties": {}
       },
       "ExportsRequestPatientBodyDto": {
         "type": "object",
@@ -50501,6 +53371,17 @@
             "type": "string"
           }
         }
+      },
+      "OperatingSettingsDto": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "settings"
+        ]
       },
       "NurseEditionCompleteBodyDto": {
         "type": "object",
@@ -51993,6 +54874,132 @@
           "signature"
         ]
       },
+      "PayerPlanDto": {
+        "type": "object",
+        "properties": {
+          "planRef": {
+            "type": "string",
+            "description": "short code, unique per payer"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "coverageBps": {
+            "type": "number",
+            "description": "0-10000 basis points"
+          },
+          "copayMinor": {
+            "type": "number",
+            "nullable": true
+          },
+          "annualLimitMinor": {
+            "type": "number",
+            "nullable": true
+          },
+          "preauthRequired": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedServices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlanPriceDto": {
+        "type": "object",
+        "properties": {
+          "catalogItemId": {
+            "type": "string"
+          },
+          "amountMinor": {
+            "type": "number"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
+      "PlanEstimateDto": {
+        "type": "object",
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "catalogItemId": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "CoverageCheckDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "MOCK"
+            ]
+          },
+          "manual": {
+            "type": "object"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "DenialWorkDto": {
+        "type": "object",
+        "properties": {
+          "reasonCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "APPEALED",
+              "WRITTEN_OFF",
+              "CLOSED"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "assignedToUserId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "PublicSignupRequestOtpBodyDto": {
         "type": "object",
         "properties": {
@@ -52499,7 +55506,7 @@
           },
           "market": {
             "type": "string",
-            "description": "Market Kiorex resolved for the provider; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING)"
+            "description": "Market Kiorly resolved for the provider; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING)"
           },
           "externalRef": {
             "type": "string",
@@ -52664,7 +55671,7 @@
         "type": "object",
         "properties": {}
       },
-      "KiorexSettingsReplyBodyDto": {
+      "MarketplaceSettingsReplyBodyDto": {
         "type": "object",
         "properties": {
           "text": {
@@ -52675,7 +55682,7 @@
           "text"
         ]
       },
-      "KiorexImportRollbackBodyDto": {
+      "MarketplaceImportRollbackBodyDto": {
         "type": "object",
         "properties": {
           "orgId": {
@@ -52683,7 +55690,7 @@
           }
         }
       },
-      "KiorexConnectConsentBodyDto": {
+      "MarketplaceConnectConsentBodyDto": {
         "type": "object",
         "properties": {
           "clinicId": {
@@ -52702,7 +55709,7 @@
           "feeAcknowledged"
         ]
       },
-      "KiorexConnectRequestBodyDto": {
+      "MarketplaceConnectRequestBodyDto": {
         "type": "object",
         "properties": {
           "clinicId": {
@@ -52716,7 +55723,7 @@
           "clinicId"
         ]
       },
-      "KiorexConnectRefreshBodyDto": {
+      "MarketplaceConnectRefreshBodyDto": {
         "type": "object",
         "properties": {
           "clinicId": {
@@ -52727,7 +55734,7 @@
           "clinicId"
         ]
       },
-      "KiorexFrontDoorInterestBodyDto": {
+      "MarketplaceFrontDoorInterestBodyDto": {
         "type": "object",
         "properties": {
           "clinicId": {
@@ -52738,7 +55745,7 @@
           "clinicId"
         ]
       },
-      "KiorexFrontDoorStartBodyDto": {
+      "MarketplaceFrontDoorStartBodyDto": {
         "type": "object",
         "properties": {
           "clinicId": {
@@ -52749,7 +55756,7 @@
           "clinicId"
         ]
       },
-      "KiorexConnectionDecideBodyDto": {
+      "MarketplaceConnectionDecideBodyDto": {
         "type": "object",
         "properties": {
           "decision": {
