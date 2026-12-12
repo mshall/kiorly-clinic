@@ -10,7 +10,7 @@ import { SubscriptionAccessAction } from "../subscriptions/subscription-access-p
 import { NavTabAccessService } from "../user-nav-tabs/nav-tab-access.service";
 import { APPOINTMENTS_MUTATE_ROLES } from "../user-nav-tabs/nav-tab-module-roles.contract";
 import { VisitPlanService } from "./visit-plan.service";
-import { VisitPlanAvailabilityBodyDto, VisitPlanBookBodyDto, VisitPlanExtendBodyDto, VisitPlanPauseBodyDto, VisitPlanResumeBodyDto } from "./visit-plans.dto";
+import { VisitPlanAvailabilityBodyDto, VisitPlanBookBodyDto, VisitPlanExtendBodyDto, VisitPlanPauseBodyDto, VisitPlanPinBodyDto, VisitPlanResumeBodyDto } from "./visit-plans.dto";
 
 /** Visit plans (nurse and physiotherapy): availability from the clinician's calendar, booking the picked times, stopping a subscription's renewal. Same rights as booking appointments. */
 @ApiTags("visit-plans")
@@ -65,6 +65,14 @@ export class VisitPlansController {
   async resume(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: VisitPlanResumeBodyDto) {
     await this.mutate(u);
     return this.plans.resume(requireTenantId(u), u, id, b);
+  }
+
+  @Post(":id/pin")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Pin the primary nurse or the nurse most recently assigned for after a pause; refused with a plain message when that nurse is not free" })
+  async pin(@CurrentUser() u: JwtUser, @Param("id") id: string, @Body() b: VisitPlanPinBodyDto) {
+    await this.mutate(u);
+    return this.plans.setPin(requireTenantId(u), u, id, b);
   }
 
   @Post(":id/extend")

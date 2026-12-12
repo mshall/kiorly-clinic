@@ -34,6 +34,7 @@ const code = (e: unknown) => (e as { getResponse?: () => { code?: string } }).ge
 const address = { district: "nasr-city", line1: "9 Plan St", flat: "3" };
 const start = DateTime.now().setZone(Z).plus({ days: 21 }).startOf("week").plus({ days: 5 }).toISODate()!;
 
+let slotSvc: SlotService;
 describe("K1 Nursing day: late visit reassigned, device sync, recurring plan reconciled, scoped views", () => {
   let w: World; let kit: Awaited<ReturnType<typeof buildKit>>; let ops: NurseOperationsService; let visitPlans: VisitPlanService;
   before(async () => {
@@ -47,8 +48,9 @@ describe("K1 Nursing day: late visit reassigned, device sync, recurring plan rec
     for (const c of [w.clinician, w.other]) await prisma.clinicianAvailabilityTemplate.create({ data: { tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: c.row.id, weekJson: week } });
     await prisma.appointmentType.update({ where: { id: w.homeType.id }, data: { depositAmount: 100, minNoticeMinutes: 0, maxDaysAhead: 120 } });
     const outbox = new OutboxEventService(p);
-    const plans = new CarePlanService(p, kit.flags, new SlotService(p, outbox), kit.booking, kit.appointments as never, outbox, new AuditService(p));
-    visitPlans = new VisitPlanService(p, kit.flags, new SlotService(p, outbox), kit.booking, kit.appointments as never, plans, outbox, new AuditService(p));
+    slotSvc = new SlotService(p, outbox);
+    const plans = new CarePlanService(p, kit.flags, slotSvc, kit.booking, kit.appointments as never, outbox, new AuditService(p));
+    visitPlans = new VisitPlanService(p, kit.flags, slotSvc, kit.booking, kit.appointments as never, plans, outbox, new AuditService(p));
   });
   after(async () => {
     await prisma.homeVisit.deleteMany({ where: { tenantId: w.tenantId } }).catch(() => undefined);
@@ -121,11 +123,84 @@ describe("K1 Nursing day: late visit reassigned, device sync, recurring plan rec
     const { appts } = await reconcile(0);
     assert.ok(appts.length >= 2);
   });
-  // KNOWN DEFECT K1-NU-01 (todo until fixed): pause releases every future visit and resume re-books them all for the plan's first nurse, so a visit a dispatcher
-  // had given to another nurse is cancelled and re-created under the first nurse. Run as todo so the suite stays green and the failure stays visible.
-  it("3b. reconciling the plan keeps the newer assignment of a reassigned visit", { todo: "K1-NU-01: pause/resume re-books a reassigned visit for the plan's first nurse" }, async () => {
-    const { survivor } = await reconcile(35);
-    assert.ok(survivor, "the reassigned visit still exists");
-    assert.equal(survivor!.clinicianId, w.other.row.id, "and still belongs to the nurse it was reassigned to");
+  // K1-NU-01 (founder decision, 12 Dec 2026): on resume a visit goes back to the plan's primary nurse if she is available, otherwise it stays with the nurse most recently
+  // assigned. The patient can pin either nurse; the pin is checked against availability and refused, with a plain message, when that nurse is not free.
+  describe("3b. who serves the plan after a pause (K1-NU-01)", () => {
+    const week = () => { const wk = emptyAvailabilityWeek(); for (const d of Object.values(wk.days)) d.slots.push({ start: "09:00", end: "17:00" }); return wk; };
+    const setAvailable = async (nurse: { row: { id: string } }, on: boolean) => {
+      await prisma.clinicianAvailabilityTemplate.deleteMany({ where: { tenantId: w.tenantId, clinicianId: nurse.row.id } });
+      // not available = a calendar with no working hours (no template at all means open, so the template must exist and be empty)
+      await prisma.clinicianAvailabilityTemplate.create({ data: { tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: nurse.row.id, weekJson: on ? week() : emptyAvailabilityWeek() } });
+      await slotSvc.invalidateClinic(w.tenantId, w.clinicId, "K1_TEST");
+    };
+    /** a 2-visit plan for the primary nurse; visit 2 was given to the other nurse by a dispatcher; the plan is then paused */
+    const pausedPlan = async (offsetDays: number) => {
+      const from = DateTime.fromISO(start).plus({ days: offsetDays }).toISODate()!;
+      const target = { clinicId: w.clinicId, clinicianId: w.clinician.row.id, typeId: w.homeType.id };
+      const plan = { kind: "WEEKS" as const, startDate: from, weeks: 2, visitsPerWeek: 1 };
+      const a = await visitPlans.availability(w.tenantId, { ...target, plan });
+      const booked = await visitPlans.book(w.tenantId, w.admin.jwt, { ...target, patientId: w.patient.id, plan, starts: a.suggestion, visitAddress: address });
+      await kit.homeVisits.assign(w.tenantId, w.admin.jwt, (await prisma.homeVisit.findFirstOrThrow({ where: { appointmentId: booked.visits[1]!.appointmentId } })).id, w.other.row.id);
+      await visitPlans.pause(w.tenantId, w.admin.jwt, booked.id, "patient travelling");
+      return { id: booked.id, from };
+    };
+    const servedBy = async (planId: string) => {
+      const links = await prisma.carePlanVisit.findMany({ where: { carePlanId: planId } });
+      const live = await prisma.appointment.findMany({ where: { id: { in: links.map((l) => l.appointmentId) }, status: { notIn: ["CANCELLED"] } } });
+      return [...new Set(live.map((x) => x.clinicianId))];
+    };
+    after(async () => { await setAvailable(w.clinician, true); await setAvailable(w.other, true); });
+
+    it("primary available: the visits go back to the primary nurse", async () => {
+      await setAvailable(w.clinician, true); await setAvailable(w.other, true);
+      const { id, from } = await pausedPlan(28);
+      const r = await visitPlans.resume(w.tenantId, w.admin.jwt, id, { startDate: from });
+      assert.equal(r.servedBy, w.clinician.row.id); assert.equal(r.servedByReason, "PRIMARY_AVAILABLE"); assert.equal(r.unscheduled, 0);
+      assert.deepEqual(await servedBy(id), [w.clinician.row.id]);
+    });
+
+    it("primary unavailable: the visits stay with the nurse most recently assigned", async () => {
+      await setAvailable(w.clinician, true); await setAvailable(w.other, true);
+      const { id, from } = await pausedPlan(42);
+      await setAvailable(w.clinician, false);
+      const r = await visitPlans.resume(w.tenantId, w.admin.jwt, id, { startDate: from });
+      assert.equal(r.servedBy, w.other.row.id); assert.equal(r.servedByReason, "LAST_ASSIGNED");
+      assert.deepEqual(await servedBy(id), [w.other.row.id]);
+    });
+
+    it("the patient pins the last assigned nurse (accepted while she is free) and the resume honours it even though the primary is free", async () => {
+      await setAvailable(w.clinician, true); await setAvailable(w.other, true);
+      const { id, from } = await pausedPlan(56);
+      assert.deepEqual(await visitPlans.setPin(w.tenantId, w.admin.jwt, id, { pin: "LAST", startDate: from }), { id, pin: "LAST" });
+      const r = await visitPlans.resume(w.tenantId, w.admin.jwt, id, { startDate: from });
+      assert.equal(r.servedBy, w.other.row.id); assert.equal(r.servedByReason, "PIN_LAST");
+      assert.deepEqual(await servedBy(id), [w.other.row.id]);
+    });
+
+    it("the patient pins the primary nurse (accepted while she is free) and the resume honours it", async () => {
+      await setAvailable(w.clinician, true); await setAvailable(w.other, true);
+      const { id, from } = await pausedPlan(70);
+      await visitPlans.setPin(w.tenantId, w.admin.jwt, id, { pin: "PRIMARY", startDate: from });
+      const r = await visitPlans.resume(w.tenantId, w.admin.jwt, id, { startDate: from });
+      assert.equal(r.servedBy, w.clinician.row.id); assert.equal(r.servedByReason, "PIN_PRIMARY");
+      assert.deepEqual(await servedBy(id), [w.clinician.row.id]);
+    });
+
+    it("a pin is refused when that nurse is not free, with a plain message in both languages, and nothing is saved; a pinned nurse who became unavailable keeps the plan paused", async () => {
+      await setAvailable(w.clinician, true); await setAvailable(w.other, true);
+      const { id, from } = await pausedPlan(84);
+      await setAvailable(w.other, false);
+      await assert.rejects(() => visitPlans.setPin(w.tenantId, w.admin.jwt, id, { pin: "LAST", startDate: from }), (e) => {
+        const r = (e as { getResponse: () => { code: string; message: string; messageAr: string } }).getResponse();
+        return r.code === "PIN_NURSE_UNAVAILABLE" && /not free/.test(r.message) && r.messageAr.length > 10;
+      });
+      assert.equal(((await prisma.carePlan.findUniqueOrThrow({ where: { id } })).planSpecJson as { nursePin?: string }).nursePin, undefined, "the refused pin was not saved");
+      // pin the primary while she is free, then she becomes unavailable before the resume: the plan is not booked with someone else, and says so
+      await visitPlans.setPin(w.tenantId, w.admin.jwt, id, { pin: "PRIMARY", startDate: from });
+      await setAvailable(w.clinician, false);
+      await assert.rejects(() => visitPlans.resume(w.tenantId, w.admin.jwt, id, { startDate: from }), (e) => code(e) === "PIN_NURSE_UNAVAILABLE");
+      assert.equal((await prisma.carePlan.findUniqueOrThrow({ where: { id } })).status, "PAUSED");
+      assert.deepEqual(await servedBy(id), [], "nothing was booked with another nurse");
+    });
   });
 });
