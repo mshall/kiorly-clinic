@@ -14,6 +14,7 @@ import { normalizeWeekJson } from "../scheduling/availability-week-schema";
 import { CreditGrantsService } from "../credits/credit-grants.service";
 import { MARKETPLACE_TERMS_VERSION, canRequestGoLive, computeConnectSteps, connectProgressPct, type ConnectDoctorFacts, type ConnectStatus } from "./kiorex-connect.logic";
 import { MarketplaceListingService } from "./marketplace-listing.service";
+import { summariseDisconnect } from "./kiorex-disconnect.logic";
 import { PROVIDER_PROFILE_COMPLETENESS_MIN, parseProviderProfileJson, providerProfileCompletenessPercent } from "./provider-profile-schema";
 
 interface ConnectDoc {
@@ -86,6 +87,20 @@ export class MarketplaceConnectService {
     if (!clinic) throw new NotFoundException("Clinic not found");
     this.listings.assertClinicManage(user, clinic.tenantId);
     return clinic;
+  }
+
+
+  /** T11: what is still open if this clinic stops being connected. Read only; counts, never names; nothing is deleted or settled here. */
+  async disconnectSummary(user: JwtUser, clinicId: string) {
+    const clinic = await this.loadClinic(user, clinicId);
+    const tenantId = clinic.tenantId;
+    const [upcoming, charges, deposits, listings] = await Promise.all([
+      this.prisma.appointment.count({ where: { tenantId, clinicId, bookingSource: "KIOREX_MARKETPLACE", status: { in: ["SCHEDULED", "CONFIRMED"] }, startsAt: { gte: new Date() } } }),
+      this.prisma.kiorexCommissionCharge.count({ where: { tenantId, clinicId, status: { in: ["PENDING", "CONFIRMED", "DISPUTED"] } } }),
+      this.prisma.patientDeposit.count({ where: { tenantId, clinicId, source: "KIOREX_PAY", status: "HELD" } }),
+      this.prisma.marketplaceListing.count({ where: { clinicId, status: { in: ["LIVE", "PAUSED", "PENDING_VERIFICATION"] } } }),
+    ]);
+    return summariseDisconnect({ upcomingMarketplaceAppointments: upcoming, openCommissionCharges: charges, heldKiorlyPayDeposits: deposits, listingsToWithdraw: listings });
   }
 
   /** Everything the wizard shows, computed from real state on every call. */
