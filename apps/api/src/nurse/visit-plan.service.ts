@@ -241,7 +241,9 @@ export class VisitPlanService {
     await this.gate(tenantId);
     const p = await this.visitPlan(tenantId, id);
     if (p.status !== "ACTIVE") throw new ConflictException({ code: "PLAN_NOT_ACTIVE", message: "Only an active plan can be paused" });
+    const lastNurseId = await this.lastAssignedNurse(tenantId, p);
     const r = await this.carePlans.pause(tenantId, actor, id);
+    if (lastNurseId) await this.prisma.carePlan.update({ where: { id }, data: { planSpecJson: { ...(p.planSpecJson as object), lastNurseId } as unknown as Prisma.InputJsonValue } });
     await this.audit.recordEvent({ tenantId, actorId: actor.userId, clinicId: p.clinicId, action: "visit_plan.paused", resource: "CarePlan", resourceId: id, metadata: { released: r.cancelledAppointmentIds.length, reason: reason?.slice(0, 200) ?? null } });
     return { ...(await this.view(tenantId, id)), releasedAppointmentIds: r.cancelledAppointmentIds };
   }
@@ -261,10 +263,16 @@ export class VisitPlanService {
     const owed = monthly ? null : Math.max(0, this.shape(spec, tz).visitsWanted - kept.length);
     if (owed === 0) throw new ConflictException({ code: "PLAN_NOTHING_OWED", message: "Every visit of this plan is already done or booked; end the plan or extend it" });
     const next: VisitPlanSpec = monthly ? { ...spec, startDate: b.startDate } : { kind: "SESSIONS", startDate: b.startDate, sessions: owed!, ...(spec.visitsPerWeek ? { visitsPerWeek: spec.visitsPerWeek } : {}) };
-    const r = await this.autoBook(tenantId, actor, p, { ...next, ...(await this.pattern(spec, id, tz)) }, tz, now);
+    const window = { ...next, ...(await this.pattern(spec, id, tz)) };
+    const choice = await this.chooseNurse(tenantId, p, spec, window, tz, now);
+    if (!choice.nurseId) {
+      // a pinned nurse who is not free: nothing is booked, the plan stays paused, and the reason is plain
+      throw new ConflictException({ code: "PIN_NURSE_UNAVAILABLE", pin: spec.nursePin, message: "The nurse you chose is not free for these visits. Choose the other nurse or a different start date.", messageAr: "الممرضة التي اخترتها غير متاحة لهذه الزيارات. اختر الممرضة الأخرى أو موعد بدء مختلفا." });
+    }
+    const r = await this.autoBook(tenantId, actor, p, window, tz, now, choice.nurseId);
     await this.prisma.carePlan.update({ where: { id }, data: { status: "ACTIVE", visitsTotal: p.visitsTotal + r.booked, ...(monthly ? { periodStart: new Date(r.shape.from), periodEnd: new Date(r.shape.to) } : {}) } });
-    await this.audit.recordEvent({ tenantId, actorId: actor.userId, clinicId: p.clinicId, action: "visit_plan.resumed", resource: "CarePlan", resourceId: id, metadata: { from: r.shape.from, booked: r.booked, unscheduled: r.unscheduled } });
-    return { ...(await this.view(tenantId, id)), booked: r.booked, unscheduled: r.unscheduled };
+    await this.audit.recordEvent({ tenantId, actorId: actor.userId, clinicId: p.clinicId, action: "visit_plan.resumed", resource: "CarePlan", resourceId: id, metadata: { from: r.shape.from, booked: r.booked, unscheduled: r.unscheduled, nurseId: choice.nurseId, reason: choice.reason } });
+    return { ...(await this.view(tenantId, id)), booked: r.booked, unscheduled: r.unscheduled, servedBy: choice.nurseId, servedByReason: choice.reason };
   }
 
   /** N09 — extend an active plan: more weeks (WEEKS) or more sessions (SESSIONS, ONE_TIME), booked after the last visit on the same pattern. */
@@ -295,6 +303,61 @@ export class VisitPlanService {
     return { ...(await this.view(tenantId, id)), booked: r.booked, unscheduled: r.unscheduled };
   }
 
+  /** Can this nurse take every visit of the window? (all placed, none short). */
+  private async nurseCovers(tenantId: string, p: Prisma.CarePlanGetPayload<object>, nurseId: string, window: VisitPlanSpec, tz: string, now: Date): Promise<boolean> {
+    const typeId = (p.itemsJson as { appointmentTypeId: string }[])[0]!.appointmentTypeId;
+    const shape = this.shape(window, tz);
+    const free = await this.free(tenantId, { clinicId: p.clinicId, clinicianId: nurseId, typeId }, shape, tz, SLOT_CHANNEL.INTERNAL);
+    const { picks, shortfall } = suggestVisits(shape, window, availabilityByDay(shape, free, tz, now), tz);
+    return picks.length > 0 && shortfall === 0;
+  }
+
+  /** The nurse most recently assigned to the plan's future visits when it differs from the primary (a dispatcher's newer assignment); otherwise the primary. */
+  private async lastAssignedNurse(tenantId: string, p: Prisma.CarePlanGetPayload<object>): Promise<string | null> {
+    const links = await this.prisma.carePlanVisit.findMany({ where: { carePlanId: p.id }, select: { appointmentId: true } });
+    const future = await this.prisma.appointment.findMany({ where: { tenantId, id: { in: links.map((l) => l.appointmentId) }, status: { not: AppointmentStatus.CANCELLED }, startsAt: { gt: new Date() } }, orderBy: { updatedAt: "desc" }, select: { clinicianId: true } });
+    return future.find((a) => a.clinicianId !== p.nurseId)?.clinicianId ?? p.nurseId;
+  }
+
+  /**
+   * Who serves the plan after a pause. Pinned PRIMARY or LAST: only that nurse, and only if she can take every visit (else nurseId is null and the caller says so).
+   * No pin: the primary nurse if she is available; if not, the nurse most recently assigned; if neither covers all visits, the primary takes what she can (the rest is reported unscheduled).
+   */
+  private async chooseNurse(tenantId: string, p: Prisma.CarePlanGetPayload<object>, spec: VisitPlanSpec, window: VisitPlanSpec, tz: string, now: Date): Promise<{ nurseId: string | null; reason: "PRIMARY_AVAILABLE" | "LAST_ASSIGNED" | "PIN_PRIMARY" | "PIN_LAST" | "PRIMARY_PARTIAL" }> {
+    const primary = p.nurseId!; const last = spec.lastNurseId && spec.lastNurseId !== primary ? spec.lastNurseId : null;
+    if (spec.nursePin === "PRIMARY") return { nurseId: (await this.nurseCovers(tenantId, p, primary, window, tz, now)) ? primary : null, reason: "PIN_PRIMARY" };
+    if (spec.nursePin === "LAST") { const who = last ?? primary; return { nurseId: (await this.nurseCovers(tenantId, p, who, window, tz, now)) ? who : null, reason: "PIN_LAST" }; }
+    if (await this.nurseCovers(tenantId, p, primary, window, tz, now)) return { nurseId: primary, reason: "PRIMARY_AVAILABLE" };
+    if (last && (await this.nurseCovers(tenantId, p, last, window, tz, now))) return { nurseId: last, reason: "LAST_ASSIGNED" };
+    return { nurseId: primary, reason: "PRIMARY_PARTIAL" };
+  }
+
+  /**
+   * The patient (or staff for her) pins who serves the plan after a pause: the primary nurse or the nurse most recently assigned. Availability is checked before the pin
+   * is accepted; if that nurse cannot take the plan's visits from `startDate`, the pin is refused with a plain message and nothing changes. `pin: null` clears it.
+   */
+  async setPin(tenantId: string, actor: JwtUser, id: string, b: { pin: "PRIMARY" | "LAST" | null; startDate?: string }, now = new Date()) {
+    await this.gate(tenantId);
+    const p = await this.visitPlan(tenantId, id);
+    if (b.pin !== null && b.pin !== "PRIMARY" && b.pin !== "LAST") throw new BadRequestException({ code: "PIN_INVALID", message: "pin is PRIMARY, LAST or null" });
+    if (!["ACTIVE", "PAUSED"].includes(p.status)) throw new ConflictException({ code: "PLAN_NOT_ACTIVE", message: "Only an active or paused plan can be pinned" });
+    const spec = p.planSpecJson as unknown as VisitPlanSpec;
+    if (b.pin) {
+      const who = b.pin === "PRIMARY" ? p.nurseId! : (spec.lastNurseId && spec.lastNurseId !== p.nurseId ? spec.lastNurseId : (await this.lastAssignedNurse(tenantId, p)) ?? p.nurseId!);
+      const tz = await resolveClinicTimezone(this.prisma, tenantId, p.clinicId);
+      const kept = await this.keptVisits(tenantId, id);
+      const owed = Math.max(1, this.shape(spec, tz).visitsWanted - kept.length);
+      const window: VisitPlanSpec = { kind: "SESSIONS", startDate: b.startDate ?? DateTime.fromJSDate(now, { zone: tz }).plus({ days: 1 }).toISODate()!, sessions: owed, ...(spec.visitsPerWeek ? { visitsPerWeek: spec.visitsPerWeek } : {}), ...(await this.pattern(spec, id, tz)) };
+      if (!(await this.nurseCovers(tenantId, p, who, window, tz, now))) {
+        throw new ConflictException({ code: "PIN_NURSE_UNAVAILABLE", pin: b.pin, message: "That nurse is not free for these visits, so the choice was not saved. Choose the other nurse or a different start date.", messageAr: "هذه الممرضة غير متاحة لهذه الزيارات، لذلك لم يُحفظ الاختيار. اختر الممرضة الأخرى أو موعد بدء مختلفا." });
+      }
+    }
+    const next = { ...(spec as object), nursePin: b.pin ?? undefined } as unknown as Prisma.InputJsonValue;
+    await this.prisma.carePlan.update({ where: { id }, data: { planSpecJson: next } });
+    await this.audit.recordEvent({ tenantId, actorId: actor.userId, clinicId: p.clinicId, action: "visit_plan.nurse_pinned", resource: "CarePlan", resourceId: id, metadata: { pin: b.pin } });
+    return { id, pin: b.pin };
+  }
+
   private async visitPlan(tenantId: string, id: string) {
     const p = await this.prisma.carePlan.findFirst({ where: { id, tenantId } });
     if (!p) throw new NotFoundException("Plan not found");
@@ -318,9 +381,9 @@ export class VisitPlanService {
   }
 
   /** Books a plan window automatically from the clinician's free time (pause/resume and extend); each booked visit is linked to the plan in order. */
-  private async autoBook(tenantId: string, actor: JwtUser, p: Prisma.CarePlanGetPayload<object>, spec: VisitPlanSpec, tz: string, now: Date) {
+  private async autoBook(tenantId: string, actor: JwtUser, p: Prisma.CarePlanGetPayload<object>, spec: VisitPlanSpec, tz: string, now: Date, nurseId: string = p.nurseId!) {
     const typeId = (p.itemsJson as { appointmentTypeId: string }[])[0]!.appointmentTypeId;
-    const t = { clinicId: p.clinicId, clinicianId: p.nurseId!, typeId };
+    const t = { clinicId: p.clinicId, clinicianId: nurseId, typeId };
     const shape = this.shape(spec, tz);
     const { picks, shortfall } = suggestVisits(shape, spec, availabilityByDay(shape, await this.free(tenantId, t, shape, tz, SLOT_CHANNEL.INTERNAL), tz, now), tz);
     const home = p.serviceLocation === "HOME";
