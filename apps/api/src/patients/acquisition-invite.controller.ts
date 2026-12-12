@@ -95,7 +95,7 @@ export class AcquisitionInviteController {
 
   @Post(":inviteId/send")
   @ApiOperation({ summary: "Hard-blocked: always INVITE_SEND_DISABLED until counsel enablement" })
-  send() {
+  send(@Param("patientId") _patientId: string, @Param("inviteId") _inviteId: string) {
     return this.invites.dispatchSend();
   }
 }

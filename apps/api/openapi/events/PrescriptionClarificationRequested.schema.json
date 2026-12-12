@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.kiorex.com/events/PrescriptionClarificationRequested.schema.json",
+  "title": "PrescriptionClarificationRequested",
+  "description": "An authorised pharmacy asks the prescribing Clinic to clarify a prescription before it can be filled (1.87.0, additive; Depth Master 06.06). A closed reason code only: no free text, no drug names, no patient name. The pharmacy never changes, substitutes or fills the prescription on its own; the answer is a new version, a cancellation or a confirmation by the prescriber. Relayed by the Platform rx-relay. Idempotent on eventId and clarificationId.",
+  "x-producer": "kiorly-pharmacy",
+  "x-status": "v2-draft",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "PrescriptionClarificationRequested"
+    },
+    "aggregateType": {
+      "const": "Prescription"
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "clarificationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prescriptionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clinicId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pharmacyRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reasonCode": {
+          "enum": [
+            "ILLEGIBLE_OR_INCOMPLETE",
+            "DOSE_OR_QUANTITY_QUERY",
+            "INTERACTION_OR_SAFETY_QUERY",
+            "NOT_AVAILABLE_ALTERNATIVE_NEEDED",
+            "OTHER"
+          ]
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "aggregateType": {
+          "type": "string",
+          "description": "Injected by the Kiorly outbox; mirrors the envelope field."
+        },
+        "aggregateId": {
+          "type": "string",
+          "description": "Injected by the Kiorly outbox; mirrors the envelope field."
+        }
+      },
+      "required": [
+        "clarificationId",
+        "prescriptionId",
+        "clinicId",
+        "pharmacyRef",
+        "version",
+        "reasonCode",
+        "requestedAt"
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "aggregateType",
+    "data"
+  ]
+}

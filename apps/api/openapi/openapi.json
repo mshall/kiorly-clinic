@@ -4237,7 +4237,24 @@
     "/patients/{patientId}/marketplace-invites/{inviteId}/send": {
       "post": {
         "operationId": "AcquisitionInviteController_send",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inviteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": ""
