@@ -1,8 +1,8 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { JwtUser } from "../auth/jwt-user";
-import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
-import { requireFeature } from "../feature-flags/require-feature";
+import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
+import { requireFeature } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
 import { deskAssistEnabled, planCheckIn, planRegistrationFor, processDocument, unconfiguredPorts, type ApptRow } from "./desk-assist";
 import type { CheckInPlanDto, DocumentIntakeDto, RegistrationPlanDto } from "./desk-assist.dto";
