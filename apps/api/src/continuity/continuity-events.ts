@@ -11,7 +11,7 @@ export function isResultReviewOutcome(v: unknown): v is ResultReviewOutcome {
   return typeof v === "string" && (RESULT_REVIEW_OUTCOMES as readonly string[]).includes(v);
 }
 
-/** The reference the Platform queue uses for a lab order: `lab:<our own order id>` (Kiorex relays that id as labOrderId on every event). */
+/** The reference the Platform queue uses for a lab order: `lab:<our own order id>` (Kiorly relays that id as labOrderId on every event). */
 export function labReferralRef(orderId: string): string {
   return `lab:${orderId}`;
 }
