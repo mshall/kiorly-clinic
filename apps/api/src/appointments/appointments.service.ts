@@ -835,6 +835,12 @@ export class AppointmentsService {
         if (again.length > 0 && !dto.confirmOverlap) {
           throw new ConflictException({ message: "This clinician already has an appointment during this time.", conflicts: again.map((c) => this.mapRow(c)) });
         }
+        // Slice C T03: a live marketplace/widget hold is a promise to a patient who is checking out right now. Reception does not book over it (409 SLOT_HELD, retry after the hold lapses
+        // or pick another time); a deliberate allowDoubleBook skips this whole block. Integration callers (their own hold is consumed by their own booking path) are not affected.
+        if (!integration.integrationClientId) {
+          const heldNow = await tx.slotHold.findFirst({ where: { tenantId, clinicianId: dto.clinicianId.trim(), startsAt: { lt: blockEnd }, endsAt: { gt: blockStart }, expiresAt: { gt: new Date() } }, select: { expiresAt: true } });
+          if (heldNow && !dto.confirmOverlap) throw new ConflictException({ code: "SLOT_HELD", message: "This time is being held for an online booking for a few minutes. Pick another time or try again shortly.", heldUntil: heldNow.expiresAt.toISOString() });
+        }
       }
       await assertNoShiftOverlap(tx, tenantId, dto.clinicianId.trim(), start, end);
       const created = await tx.appointment.create({
