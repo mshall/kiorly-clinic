@@ -45,7 +45,7 @@ describe("T03 one slot, marketplace + widget + reception at once", () => {
     const slots = new SlotService(p, outbox);
     const access = new MarketplaceAccessService(p);
     const holds = new SlotHoldService(p, slots, access);
-    const bookings = new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorexBooking: async () => ({ queued: 0 }) } as never);
+    const bookings = new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), new Proxy({}, { get: () => async () => ({ queued: 0 }) }) as never);
     return { holds, bookings, slots, desk: buildThKit(prisma).appointments };
   };
 
