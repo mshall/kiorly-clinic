@@ -6,6 +6,7 @@ export * as dailyClose from "./daily-close.core";
 export * as migration from "./migration-rehearsal.core";
 export * as csvImportPreview from "./csv-import-preview.core";
 export * as revenueRecovery from "./revenue-recovery.core";
+export * as recoveryQueue from "./recovery-queue.core";
 export * as closedLoopReferral from "./closed-loop-referral.core";
 export * as dailyCloseSession from "./daily-close-session.core";
 export { OPS_DEPTH_FLAG, OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
