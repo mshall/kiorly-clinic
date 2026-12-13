@@ -22,8 +22,13 @@ export class OpsDepthDailyCloseService {
     private readonly audit: AuditService,
   ) {}
 
+  private tenantId(user: JwtUser): string {
+    if (!user.tenantId) throw new ForbiddenException("Tenant required");
+    return user.tenantId;
+  }
+
   async status(user: JwtUser) {
-    const tenantId = user.tenantId;
+    const tenantId = this.tenantId(user);
     const enabled = await this.flags.isEnabled(tenantId, OPS_DEPTH_FLAG);
     return { enabled, flag: OPS_DEPTH_FLAG };
   }
@@ -117,13 +122,22 @@ export class OpsDepthDailyCloseService {
     return { entries, splitTotals, visits: visitRowsToFacts(visitRows), currency: rows[0]?.currency };
   }
 
-  private toRecord(row: { day: string; version: number; fingerprint: string; closedBy: string; closedAt: Date; history: unknown }): CloseRecord {
-    return { day: row.day, version: row.version, fingerprint: row.fingerprint, closedBy: row.closedBy, closedAt: row.closedAt, history: row.history as CloseRecord["history"] };
+  private toRecord(row: { day: string; version: number; fingerprint: string; closedBy: string | null; closedAt: Date; history: unknown }): CloseRecord {
+    return { day: row.day, version: row.version, fingerprint: row.fingerprint, closedBy: row.closedBy ?? "", closedAt: row.closedAt, history: row.history as CloseRecord["history"] };
+  }
+
+  private failClose(result: { ok: false; code: string; reconciliation?: unknown; problems?: unknown; message?: string }): never {
+    throw new BadRequestException({
+      code: result.code,
+      ...(result.code === "EXPORT_MISMATCH" ? { reconciliation: result.reconciliation } : {}),
+      ...(result.code === "LEDGER_PROBLEMS" ? { problems: result.problems } : {}),
+      ...("message" in result && result.message ? { message: result.message } : {}),
+    });
   }
 
   async preview(user: JwtUser, clinicId: string, day: string) {
     this.assertFinance(user);
-    const tenantId = user.tenantId;
+    const tenantId = this.tenantId(user);
     const { timezone, currency } = await this.clinicTz(clinicId);
     const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, day, timezone);
     const cur = rowCurrency ?? currency;
@@ -144,8 +158,8 @@ export class OpsDepthDailyCloseService {
 
   async close(user: JwtUser, clinicId: string, day: string, exportRows: ExportRow[] | undefined, at = new Date()) {
     this.assertFinance(user);
-    await this.requireEnabled(user.tenantId);
-    const tenantId = user.tenantId;
+    const tenantId = this.tenantId(user);
+    await this.requireEnabled(tenantId);
     const dayKey = day.slice(0, 10);
     const { timezone, currency } = await this.clinicTz(clinicId);
     const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
@@ -166,9 +180,7 @@ export class OpsDepthDailyCloseService {
       by: user.userId,
       at,
     });
-    if (!result.ok) {
-      throw new BadRequestException({ code: result.code, ...(result.code === "EXPORT_MISMATCH" ? { reconciliation: result.reconciliation } : {}), ...(result.code === "LEDGER_PROBLEMS" ? { problems: result.problems } : { message: result.message }) });
-    }
+    if (!result.ok) this.failClose(result);
     const saved = await this.prisma.opsDailyClose.upsert({
       where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } },
       create: {
@@ -205,8 +217,8 @@ export class OpsDepthDailyCloseService {
 
   async reopen(user: JwtUser, clinicId: string, day: string, reason: string, exportRows: ExportRow[] | undefined, at = new Date()) {
     this.assertFinance(user);
-    await this.requireEnabled(user.tenantId);
-    const tenantId = user.tenantId;
+    const tenantId = this.tenantId(user);
+    await this.requireEnabled(tenantId);
     const dayKey = day.slice(0, 10);
     const { timezone, currency } = await this.clinicTz(clinicId);
     const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
@@ -228,9 +240,7 @@ export class OpsDepthDailyCloseService {
       by: user.userId,
       at,
     });
-    if (!result.ok) {
-      throw new BadRequestException({ code: result.code, ...(result.code === "EXPORT_MISMATCH" ? { reconciliation: result.reconciliation } : {}), ...(result.code === "LEDGER_PROBLEMS" ? { problems: result.problems } : { message: result.message }) });
-    }
+    if (!result.ok) this.failClose(result);
     const saved = await this.prisma.opsDailyClose.update({
       where: { id: existing.id },
       data: {

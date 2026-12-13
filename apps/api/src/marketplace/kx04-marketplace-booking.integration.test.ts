@@ -25,6 +25,7 @@ import { MarketplacePatientIntakeService } from "./marketplace-patient-intake.se
 import { SlotHoldService } from "./slot-hold.service";
 import { MarketplaceAccessService } from "./marketplace-access.service";
 import { SlotCapacityService } from "./slot-capacity.service";
+import { CONSENT_PURPOSE_MARKETPLACE } from "../compliance/consent-policy.constants";
 import { emptyAvailabilityWeek } from "../scheduling/availability-week-schema";
 import { SLOT_CHANNEL } from "../scheduling/slot-channel";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
@@ -58,7 +59,7 @@ function bookingStack() {
     new NewPatientService(prismaSvc),
     { notifyKiorexBooking: async () => ({ queued: 0 }) } as never,
   );
-  return { bookings, holds, slots, capacity: new SlotCapacityService(prismaSvc, slots) };
+  return { bookings, holds, slots, capacity: new SlotCapacityService(prismaSvc, slots), consent };
 }
 
 describe("KX-04 marketplace booking", () => {
@@ -351,5 +352,87 @@ describe("KX-04 marketplace booking", () => {
     const openAfter = (await capacity.capacity({ from: day, to: day, clinicId, clinicianId: physicianId })).items[0]?.openSlots ?? 0;
     assert.ok(openAfter <= openBefore, `capacity should not rise after booking (before=${openBefore} after=${openAfter})`);
     if (openBefore > 0) assert.equal(openAfter, openBefore - 1);
+  });
+
+  /**
+   * J01 / L4 toward reception persistence: a hard-reload equivalent is a *new* AppointmentsService
+   * instance (new HTTP request) listing from Postgres — not the in-memory page from the confirm call.
+   */
+  it("after confirm, a new reception list query (reload-equivalent) still returns the marketplace appointment", async () => {
+    const { bookings, holds } = bookingStack();
+    const monday = new Date(Date.now() + 28 * 86_400_000);
+    while (monday.getUTCDay() !== 1) monday.setUTCDate(monday.getUTCDate() + 1);
+    monday.setUTCHours(9, 0, 0, 0);
+    const startsAt = monday.toISOString();
+    const endsAt = new Date(monday.getTime() + 30 * 60_000).toISOString();
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(monday);
+    const hold = await holds.createHold(client, {
+      clinicId,
+      clinicianId: physicianId,
+      typeId,
+      startsAt,
+      endsAt,
+      externalRef: `HOLD-${suffix}-reload`,
+    });
+    const key = `KIOREX-${suffix}-reload`;
+    const booked = await bookings.createBooking(client, key, { ...body(), startsAt, endsAt, holdId: hold.id });
+    assert.equal(booked.status, AppointmentStatus.CONFIRMED);
+
+    const sot = await prisma.appointment.findUniqueOrThrow({ where: { id: booked.appointmentId } });
+    assert.equal(sot.externalReference, key);
+    assert.equal(sot.status, AppointmentStatus.CONFIRMED);
+
+    const freshDesk = buildThKit(prisma).appointments;
+    const page = await freshDesk.list(
+      tenantId,
+      "1",
+      "50",
+      day,
+      day,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      clinicId,
+      undefined,
+      undefined,
+      undefined,
+      BookingSource.KIOREX_MARKETPLACE,
+      reception,
+    );
+    const row = page.items.find((a: { id: string }) => a.id === booked.appointmentId);
+    assert.ok(row, "reload-equivalent list must include the confirmed marketplace appointment");
+    assert.equal(row.status, AppointmentStatus.CONFIRMED);
+    assert.equal(row.bookingSource, BookingSource.KIOREX_MARKETPLACE);
+  });
+
+  it("withdrawing marketplace consent after booking publishes PatientConsentRevoked and require() fails", async () => {
+    const { bookings, holds, consent } = bookingStack();
+    const monday = new Date(Date.now() + 35 * 86_400_000);
+    while (monday.getUTCDay() !== 1) monday.setUTCDate(monday.getUTCDate() + 1);
+    monday.setUTCHours(10, 0, 0, 0);
+    const startsAt = monday.toISOString();
+    const endsAt = new Date(monday.getTime() + 30 * 60_000).toISOString();
+    const hold = await holds.createHold(client, {
+      clinicId,
+      clinicianId: physicianId,
+      typeId,
+      startsAt,
+      endsAt,
+      externalRef: `HOLD-${suffix}-consent`,
+    });
+    const booked = await bookings.createBooking(client, `KIOREX-${suffix}-consent`, { ...body(), startsAt, endsAt, holdId: hold.id });
+    const patientId = (await prisma.appointment.findUniqueOrThrow({ where: { id: booked.appointmentId }, select: { patientId: true } })).patientId;
+    await consent.require(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE);
+    await consent.capture(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE, { granted: false, source: "staff" });
+    await assert.rejects(
+      () => consent.require(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE),
+      (e: { getResponse?: () => { errorCode?: string } }) => e.getResponse?.()?.errorCode === "PATIENT_CONSENT_MARKETPLACE_REQUIRED",
+    );
+    const revoked = await prisma.outboxEvent.findMany({
+      where: { tenantId, type: "PatientConsentRevoked", payload: { path: ["patientId"], equals: patientId } },
+    });
+    assert.ok(revoked.length >= 1, "withdrawal must publish PatientConsentRevoked");
+    assert.equal((revoked[0]!.payload as { purposeCode?: string }).purposeCode, "MARKETPLACE_SHARING");
   });
 });
