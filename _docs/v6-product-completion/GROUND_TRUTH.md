@@ -27,16 +27,28 @@ cd apps/api && node --import tsx --test --test-concurrency=1 \
 # → 17/17 pass
 ```
 
+## Nest Migration Center surface (Wave 1b — API L3 preview)
+
+| Route | Flag | Behaviour |
+|---|---|---|
+| `POST /ops-depth/migration/opening-balances/preview` | readable OFF | Strict CSV + money (V6-001…004) |
+| `POST /ops-depth/migration/patients/preview` | readable OFF | Fingerprint plan |
+| `POST /ops-depth/migration/patients/dry-run` | readable OFF | Against committed set |
+| `POST /ops-depth/migration/patients/commit` | **requires** `clinic.ops_depth_v4` | Fingerprint commit only (no Prisma patient rows yet) |
+
+Service tests: `ops-depth-migration.node.test.ts` **3/3**.
+
 ## Not done this wave
 
-- Migration Center API/UI/persistence (L3–L6)
+- Migration Center UI + Prisma job persistence / rollback (L4–L6)
 - Revenue recovery operational queue UI
 - Referral Nest module + cross-product persistence
 - J01 browser L4/L5/L6
 - Flag enablement on TEST tenants
 - Deploy to AWS (Clinic live) — requires founder auth; use `[skip ci]` until then
 - Control Center / Keycloak admin / AI
+- Remote `origin/kiorex` absent on `mshall/kiorly-clinic` — main only this push
 
 ## Maturity honesty
 
-Cores moved **L1 → L2** (unit/fixture). Not L3+ until Nest persistence + UI + TEST deploy verification.
+Cores **L2**; migration preview/commit API **L3** (in-memory fingerprints, no durable import jobs). Not L4+ (no UI / no TEST signed-in).
