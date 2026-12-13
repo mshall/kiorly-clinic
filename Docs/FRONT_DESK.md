@@ -194,3 +194,5 @@ npm run dev
 5. **Clinics → Doctors** — set **Default exam room** per physician (optional).
 6. Finalize encounter → room **Free** on board; appointment **Completed**.
 7. Open waiting-room tab for TV display; confirm chart header alerts (allergy / VIP) when seeded.
+
+**V5 P1 fixture (13 Dec 2026):** no-show → waitlist (autofill flag OFF, no auto-offer) + partial payment + shift close — `apps/api/src/ops-depth/v5-clinic-exceptions.node.test.ts` (FIXTURE_TESTED, flags OFF, synthetic).
