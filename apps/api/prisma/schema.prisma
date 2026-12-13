@@ -1443,6 +1443,7 @@ model Tenant {
   recallCampaigns                            RecallCampaign[]
   commissionRules                            CommissionRule[]
   cashierShiftCloses                         CashierShiftClose[]
+  opsDailyCloses                             OpsDailyClose[]
   patientServicePackages                     PatientServicePackage[]
   billingPayments                            BillingPayment[]
   fiscalDocuments                            FiscalDocument[]
@@ -1964,6 +1965,7 @@ model Clinic {
   billingPayments                    BillingPayment[]
   clinicalFormTemplates              ClinicalFormTemplate[]
   cashierShiftCloses                 CashierShiftClose[]
+  opsDailyCloses                     OpsDailyClose[]
   fiscalDocuments                    FiscalDocument[]
   registrationLinks                  RegistrationLink[]
   registrationSubmissions            RegistrationSubmission[]
@@ -4504,6 +4506,26 @@ model CashierShiftClose {
   closedAt      DateTime @default(now())
 
   @@index([tenantId, clinicId, shiftDate])
+}
+
+/// V4 ops depth (flag clinic.ops_depth_v4, OFF): finance daily close fingerprint and version history per clinic calendar day (local YYYY-MM-DD).
+model OpsDailyClose {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clinicId    String
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  day         String
+  version     Int      @default(1)
+  fingerprint String
+  closedBy    String
+  closedAt    DateTime @default(now())
+  history     Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, clinicId, day])
+  @@index([tenantId, day])
 }
 
 /// MN-03 — cash drawer shift per clinic: opened with a float, closed with a blind count.

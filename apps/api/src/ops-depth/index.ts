@@ -4,3 +4,5 @@ export * as inbox from "./exceptions-inbox.core";
 export * as standalone from "./standalone-reconcile.core";
 export * as dailyClose from "./daily-close.core";
 export * as migration from "./migration-rehearsal.core";
+export * as dailyCloseSession from "./daily-close-session.core";
+export { OPS_DEPTH_FLAG, OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
