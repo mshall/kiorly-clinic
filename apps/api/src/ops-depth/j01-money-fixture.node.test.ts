@@ -1,7 +1,7 @@
 /**
  * J01 money fixture (T22): synthetic EGP 500 billed, 300 collected, 200 outstanding, 0 refunded;
  * then collect the last 200. A mismatched accountant export must not close the day.
- * Pure ledger — no I/O, no production flags.
+ * Pure ledger — no I/O, no production flags. GitHub Actions CI (not skip).
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
