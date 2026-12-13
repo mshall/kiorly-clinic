@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { summariseDisconnect } from "./kiorex-disconnect.logic";
+import { disconnectSummaryCsv, summariseDisconnect } from "./kiorex-disconnect.logic";
 
 describe("disconnect summary (T11)", () => {
   it("nothing open: clean, records kept, exports still listed", () => {
@@ -16,5 +16,15 @@ describe("disconnect summary (T11)", () => {
   it("negative or fractional counts cannot invent or hide an obligation", () => {
     const s = summariseDisconnect({ upcomingMarketplaceAppointments: -4, openCommissionCharges: 1.9, heldKiorlyPayDeposits: 0, listingsToWithdraw: 0 });
     assert.deepEqual(s.obligations.map((x) => [x.key, x.count]), [["commission_charges", 1]]);
+  });
+});
+
+describe("disconnect export", () => {
+  const at = new Date("2026-12-12T10:00:00Z");
+  it("is a CSV with one row per open obligation, or one explicit row when nothing is open", () => {
+    const some = disconnectSummaryCsv(summariseDisconnect({ upcomingMarketplaceAppointments: 2, openCommissionCharges: 1, heldKiorlyPayDeposits: 0, listingsToWithdraw: 0 }), at);
+    assert.equal(some.trim().split("\r\n").length, 3); assert.match(some, /upcoming_appointments,2,keep_or_reschedule/);
+    const none = disconnectSummaryCsv(summariseDisconnect({ upcomingMarketplaceAppointments: 0, openCommissionCharges: 0, heldKiorlyPayDeposits: 0, listingsToWithdraw: 0 }), at);
+    assert.match(none, /none,0,nothing_open/);
   });
 });
