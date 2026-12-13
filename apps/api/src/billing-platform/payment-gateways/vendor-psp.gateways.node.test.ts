@@ -5,7 +5,7 @@ import { after, afterEach, before, describe, it } from "node:test";
 import { UnauthorizedException } from "@nestjs/common";
 import { providerEnvProblems, providerStatus, vendorPspConfig, type VendorPspConfig } from "../../common/provider-env";
 import { providerMode } from "../../common/provider-mode";
-import { fawryCallbackSignature, paymobHmac } from "@kiorex/pay-contract/psp-vendors";
+import { fawryCallbackSignature, paymobHmac } from "@kiorly/pay-contract/psp-vendors";
 import { KiorlyPaymentService } from "../kiorly-payment.service";
 import { PspError, HttpPspGateway } from "./http-psp.gateway";
 import { PaymentGatewayRegistry } from "./payment-gateway.registry";

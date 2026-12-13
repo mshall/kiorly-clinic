@@ -139,7 +139,7 @@ describe("GRW-P2-C provider marketing portal (real Postgres)", () => {
       assert.ok(u.searchParams.get("s"));
       const ar = await slots.card(w.A.admin, { clinicId: w.A.clinicId, clinicianId: w.A.doc, startsAt: pick, locale: "ar" });
       assert.ok(ar.svg.includes('direction="rtl"'));
-      // the page visit counts and signs a touch, the booking with that touch is provider-led and carries no Kiorex fee
+      // the page visit counts and signs a touch, the booking with that touch is provider-led and carries no Kiorly fee
       const touch = await w.svc.core.touch(c1.linkCode, w.A.tenantId, { bot: false });
       assert.ok(touch?.lt);
       const b = await w.book({ clinicId: w.A.clinicId, doc: w.A.doc, typeId: w.A.typeId }, pick[0]!, { lt: touch!.lt });

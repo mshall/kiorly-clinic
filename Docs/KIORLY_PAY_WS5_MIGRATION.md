@@ -2,7 +2,7 @@
 
 Status: BUILT, FIXTURE_TESTED (offline mock product API, real Postgres) and JOINT-TESTED against the real WS2 product API (kiorex-platform main 59567052, includes 0a074a4c, 518c0ed3 and c4f93d02) in SIMULATED mode with the synthetic provider (section 9). NOT DEPLOYED with the flag on. No real provider account, product secret or callback secret exists in any environment (UNVERIFIED with a real PSP).
 
-Source: Kiorly Pay mandate sections 7, 18, 21, 32 and 41; `@kiorex/pay-contract` 1.3.0 (client SDK, built from tag v1.3.0, 136 tests), product callbacks from platform commit 89dac412.
+Source: Kiorly Pay mandate sections 7, 18, 21, 32 and 41; `@kiorly/pay-contract` 1.3.0 (client SDK, built from tag v1.3.0, 136 tests), product callbacks from platform commit 89dac412.
 
 ## 1. What changed
 
@@ -14,7 +14,7 @@ Source: Kiorly Pay mandate sections 7, 18, 21, 32 and 41; `@kiorex/pay-contract`
 | SaaS refund | provider refund API | for `kiorly_pay` rows: `createRefund` (pending) settled only by the signed refund callback | unchanged |
 | Standalone model A: clinic invoice pay link | bank transfer / IPN match only | the link also gets an intent (subject `CLINIC_PAY_LINK:<linkId>`, context `CLINIC_INVOICE`, merchantRef `{orgId, branchId}`); the public page shows "Pay online" | unchanged |
 | Marketplace model B | not touched by WS5 | not touched | not touched |
-| Vendor wire code | `common/vendors/paymob.ts`, `fawry.ts` in the Clinic | deleted; `vendor-psp.gateways.ts` uses the single shared copy in `@kiorex/pay-contract/psp-vendors` | same |
+| Vendor wire code | `common/vendors/paymob.ts`, `fawry.ts` in the Clinic | deleted; `vendor-psp.gateways.ts` uses the single shared copy in `@kiorly/pay-contract/psp-vendors` | same |
 | Mock mode | mock PSP | kept: without `KIORLY_PAY_API_URL` + `KIORLY_PAY_PRODUCT_SECRET` (or with PSP mode mock) the gateway uses an offline mock product API that also signs its own callbacks | same |
 
 ## 2. Confirmation: signed callbacks only

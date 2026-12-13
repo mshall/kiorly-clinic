@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Po
 import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
 import { ApiBearerAuth, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { DEFAULT_ONBOARDING_POLICIES, assessCompleteness, type SexValue } from "@kiorex/patient-identity";
+import { DEFAULT_ONBOARDING_POLICIES, assessCompleteness, type SexValue } from "@kiorly/patient-identity";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";

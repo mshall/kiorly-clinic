@@ -128,7 +128,7 @@ export class AcquisitionInviteService {
       });
       return nextRow;
     });
-    // Propagate cancel/decline to Kiorex when a claim jti exists (blocks concurrent redeem).
+    // Propagate cancel/decline to Kiorly when a claim jti exists (blocks concurrent redeem).
     // Fail-open for care: local cancel still stands if Platform revoke is unreachable.
     if ((action === "CANCEL" || action === "DECLINE") && updated.jti) {
       await this.propagateRevoke(updated.jti).catch(() => undefined);
@@ -138,11 +138,11 @@ export class AcquisitionInviteService {
 
   /** Best-effort Platform revoke of a minted jti (fixture/ops URL; flags stay OFF in prod paths). */
   private async propagateRevoke(jti: string): Promise<void> {
-    const base = (process.env.KIOREX_API_URL ?? process.env.KIOREX_BASE_URL ?? "").replace(/\/$/, "");
+    const base = (process.env.KIORLY_API_URL ?? process.env.KIORLY_BASE_URL ?? "").replace(/\/$/, "");
     const secret = (process.env.PATIENT_ACQUISITION_CLAIM_SECRET ?? "").trim();
     if (!base || secret.length < 16) return;
     const url = `${base}/api/v1/patient-acquisition/revoke-jti`;
-    // The claim secret never travels: Kiorex verifies an HMAC over the jti.
+    // The claim secret never travels: Kiorly verifies an HMAC over the jti.
     const signature = createHmac("sha256", secret).update(`acq-revoke:v1:${jti}`).digest("hex");
     await fetch(url, {
       method: "POST",

@@ -25,9 +25,9 @@ function withoutActor(body: unknown): Record<string, unknown> {
 
 /**
  * Kiorly admin edition of the Ops console -> Clinic, over the SIGNED marketplace API (ADR-060). The Market table stays owned by the Clinic: this is
- * the only way the Kiorex platform reads or changes it. The Kiorex platform authenticates the Ops console user, enforces the role (super admin changes,
+ * the only way the Kiorly platform reads or changes it. The Kiorly platform authenticates the Ops console user, enforces the role (super admin changes,
  * ops reads) and sends the actor; the Clinic records that actor in the append-only market audit trail. Needs the MARKET_ADMIN scope, which only the
- * configured Kiorex platform client receives (MarketplaceClientBootstrapService). No PHI.
+ * configured Kiorly platform client receives (MarketplaceClientBootstrapService). No PHI.
  */
 @ApiTags("marketplace")
 @Controller("marketplace/v1/markets")

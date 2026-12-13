@@ -12,7 +12,7 @@ import { LocalUploadBlobStorage } from "../storage/local-upload-blob.storage";
 import { ClinicianVerificationService } from "./clinician-verification.service";
 import { ProfessionReverificationService } from "./profession-reverification.service";
 import { applyReverification } from "./reverify";
-import { tenantHasVerifiedPhysician } from "./kiorex-marketplace-gate";
+import { tenantHasVerifiedPhysician } from "./kiorly-marketplace-gate";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 
 const prisma = createPrismaClient();

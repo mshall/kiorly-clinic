@@ -2,7 +2,7 @@ import { FeatureFlagsService, flagOn } from "../feature-flags/feature-flags-publ
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { AppointmentStatus, MessageChannel, Prisma } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
-import { hoursUntil, resolveMarketplaceCancellationPolicy } from "../marketplace/kiorex-booking-policy";
+import { hoursUntil, resolveMarketplaceCancellationPolicy } from "../marketplace/kiorly-booking-policy";
 import { PrismaService } from "../prisma/prisma.service";
 import { SchedulingService } from "../scheduling/scheduling.service";
 import { AppointmentRescheduleTokenService } from "./appointment-reschedule-token.service";

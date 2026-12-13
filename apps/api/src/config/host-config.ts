@@ -34,7 +34,7 @@ export const HOST_DEFAULTS = Object.freeze({
   opsContactAddress: "ops@kiorly.com",
   /** Public contact address on the marketing page. */
   contactAddress: "hello@kiorly.com",
-  /** Frozen schema identifier base of Kiorex events (contracts keep it forever; never a deployment host). */
+  /** Frozen schema identifier base of Kiorly events (contracts keep it forever; never a deployment host). */
   eventSchemaBase: "https://schemas.kiorex.com",
   /** Base of the identifier and code-system URIs in the FHIR export (E12). These are names, not endpoints: they must stay stable once a recipient stores them. */
   fhirNamespaceBase: "https://kiorly.com/fhir",
@@ -75,7 +75,7 @@ export function nurseParentDomains(env: Env = process.env): string[] {
 }
 
 export function widgetBaseUrl(env: Env = process.env): string {
-  return noSlash(clean(env.KIOREX_WIDGET_BASE_URL) || HOST_DEFAULTS.widgetBaseUrl);
+  return noSlash(clean(env.KIORLY_WIDGET_BASE_URL) || HOST_DEFAULTS.widgetBaseUrl);
 }
 
 export function demoEmailDomain(env: Env = process.env): string {

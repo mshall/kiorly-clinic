@@ -18,7 +18,7 @@ import { ClinicCurrencySettingsPanel } from "@/features/clinics/clinic-currency-
 import { ClinicHoursSettingsPanel } from "@/features/clinics/clinic-hours-settings-panel";
 import { ClinicRoomsSettingsPanel } from "@/features/clinics/clinic-rooms-settings-panel";
 import { ClinicAppointmentTypesPanel } from "@/features/clinics/clinic-appointment-types-panel";
-import { ClinicMarketplaceListingsPanel } from "@/features/clinics/clinic-kiorex-listings-panel";
+import { ClinicMarketplaceListingsPanel } from "@/features/clinics/clinic-kiorly-listings-panel";
 import { ClinicClinicalTemplatesPanel } from "@/features/clinics/clinic-clinical-templates-panel";
 import { ClinicRegistrationLinksPanel } from "@/features/clinics/clinic-registration-links-panel";
 import { ClinicReactivateDialog } from "@/features/clinics/clinic-reactivate-dialog";

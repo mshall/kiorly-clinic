@@ -30,7 +30,7 @@ Nurse remains an **edition of Clinic**, not a separate repo.
 - Cross-product xp harness as a **launch gate** for Kiorly standalone  
 - Kiorex ops growth / marketplace Control Center as P0 for Kiorly ship  
 
-Shared packages (`@kiorex/engines`, contracts, patient-identity, pay-contract, KVF) remain **allowed dependencies** for Kiorly products. “Exclude Kiorex” means exclude **marketplace product delivery**, not delete shared libraries.
+Shared packages (`@kiorly/engines`, contracts, patient-identity, pay-contract, KVF) remain **allowed dependencies** for Kiorly products. “Exclude Kiorex” means exclude **marketplace product delivery**, not delete shared libraries.
 
 ---
 

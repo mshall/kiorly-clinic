@@ -130,7 +130,7 @@ function NewLabOrder({ appointmentId }: { appointmentId: string }) {
 
 const IDENT = ["FULL_NAME", "DATE_OF_BIRTH", "PHONE"] as const;
 
-/** One lab order: the collection form (until handed over) and the chain-of-custody timeline relayed by Kiorex (no PHI, no results). */
+/** One lab order: the collection form (until handed over) and the chain-of-custody timeline relayed by Kiorly (no PHI, no results). */
 export function LabOrderDetailPage() {
   const { orderId = "" } = useParams();
   const [search] = useSearchParams();

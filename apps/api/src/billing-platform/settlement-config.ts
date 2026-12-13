@@ -1,5 +1,5 @@
-import { DEFAULT_MARKETPLACE_DISPUTE_DEADLINE_DAYS } from "../kiorex/kiorex-commission-config";
-import { marketplacePackFromFeatureDefaults } from "../kiorex/kiorex-commission-config";
+import { DEFAULT_MARKETPLACE_DISPUTE_DEADLINE_DAYS } from "../kiorly/kiorly-commission-config";
+import { marketplacePackFromFeatureDefaults } from "../kiorly/kiorly-commission-config";
 import type { TrialCommissionPolicy } from "./settlement-calculator";
 
 /** Matches `commercialConfig.lite.minInvoice` default; markets override via `kiorlyBilling.liteMinInvoice`. */

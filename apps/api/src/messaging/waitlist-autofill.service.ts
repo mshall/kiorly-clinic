@@ -156,7 +156,7 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
     for (const entry of candidates) {
       const phone = entry.patient.phone?.trim();
       const viaKiorex = entry.source === MARKETPLACE_WAITLIST_SOURCE;
-      // Kiorex-sourced entries are reached through the Kiorex patient app (WAITLIST_OFFER event), not WhatsApp,
+      // Kiorly-sourced entries are reached through the Kiorly patient app (WAITLIST_OFFER event), not WhatsApp,
       // so a clinic-side phone is not required for them.
       if (entry.patient.isSample || (!viaKiorex && !phone)) {
         await this.recordSkip(slot, entry, now, !phone ? "NO_PHONE" : "SAMPLE_PATIENT");
@@ -292,8 +292,8 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Accept / decline an offer. Shared by the WhatsApp button reply and the Kiorex marketplace endpoints
-   * (`opts.kiorexClientId` set). Kiorex-sourced entries book as KIOREX_MARKETPLACE with the waitlist ref as the
+   * Accept / decline an offer. Shared by the WhatsApp button reply and the Kiorly marketplace endpoints
+   * (`opts.kiorexClientId` set). Kiorly-sourced entries book as KIOREX_MARKETPLACE with the waitlist ref as the
    * booking's external reference and send no WhatsApp messages.
    */
   async respondToOffer(
@@ -416,7 +416,7 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
         where: { id: offer.waitlistEntryId, status: AppointmentWaitlistStatus.OFFERED },
         data: { status: AppointmentWaitlistStatus.WAITING, offeredSlotAt: null },
       });
-      // GRW-GC-2 G-8 (contracts 1.12.0): tell Kiorex an offer ended without a booking. A decline is the patient's own call and is already known to Kiorex.
+      // GRW-GC-2 G-8 (contracts 1.12.0): tell Kiorly an offer ended without a booking. A decline is the patient's own call and is already known to Kiorly.
       const reason = waitlistExpiredReason(status, skipReason);
       if (reason && offer.waitlistEntry.source === MARKETPLACE_WAITLIST_SOURCE && offer.waitlistEntry.externalRef && this.outbox) {
         await this.outbox.enqueueEvent({

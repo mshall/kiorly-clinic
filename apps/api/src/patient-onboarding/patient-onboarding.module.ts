@@ -7,7 +7,7 @@ import { PatientsModule } from "../patients/patients.module";
 import { UserNavTabsModule } from "../user-nav-tabs/user-nav-tabs.module";
 import { EmergencyController } from "./emergency.controller";
 import { EmergencyService } from "./emergency.service";
-import { MARKETPLACE_PASSPORT_CLIENT, passportClientFromEnv } from "./kiorex-passport.client";
+import { MARKETPLACE_PASSPORT_CLIENT, passportClientFromEnv } from "./kiorly-passport.client";
 import { KioskController } from "./kiosk.controller";
 import { KioskPublicController } from "./kiosk-public.controller";
 import { KioskService } from "./kiosk.service";

@@ -10,7 +10,7 @@ async function pickLanguage(page: import("@playwright/test").Page, code: "ar" | 
 }
 
 /**
- * Founder, 24 Nov 2026 (ADR-038 amendment): Kiorly Clinic by Kiorex sign-in = Kiorly Home design language for ONE product, and the preselected method is decided
+ * Founder, 24 Nov 2026 (ADR-038 amendment): Kiorly Clinic by Kiorly sign-in = Kiorly Home design language for ONE product, and the preselected method is decided
  * per organisation. Runs against the dev stack (web http://localhost:5174, API http://localhost:3010) through `playwright.signin.config.ts`; nothing is deployed.
  * Order of the preselected method: remembered last method > org default (`?org=`, remembered org) > deployment default.
  */

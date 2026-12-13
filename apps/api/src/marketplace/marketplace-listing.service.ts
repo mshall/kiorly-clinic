@@ -10,14 +10,14 @@ import type { JwtUser } from "../auth/jwt-user";
 import { activeSchedulingPhysicianWhere } from "../common/active-scheduling-physician";
 import { hasAnyRoleInSet } from "../common/effective-roles";
 import { FeatureFlagsService, flagOn } from "../feature-flags/feature-flags-public";
-import { MarketplaceFlagSnapshotService } from "../feature-flags/kiorex-flag-snapshot.service";
+import { MarketplaceFlagSnapshotService } from "../feature-flags/kiorly-flag-snapshot.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { normalizeWeekJson } from "../scheduling/availability-week-schema";
 import {
   evaluateMarketplaceListingEligibility,
   type MarketplaceBlockerCode,
 } from "./marketplace-listing-eligibility";
-import { connectionGateFromSettings } from "./kiorex-connect.logic";
+import { connectionGateFromSettings } from "./kiorly-connect.logic";
 import { parseProviderProfileJson, providerProfileCompletenessPercent } from "./provider-profile-schema";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { effectiveVerificationStatus } from "../clinician-verification/profession-verification";
@@ -251,7 +251,7 @@ export class MarketplaceListingService implements OnModuleInit, OnApplicationBoo
       connection: connectionGateFromSettings(tenantMarket?.providerSettings),
     });
 
-    // clinic.kiorex_listing OFF: listing PAUSED on Kiorex; confirmed bookings and the booking link are untouched.
+    // clinic.kiorex_listing OFF: listing PAUSED on Kiorly; confirmed bookings and the booking link are untouched.
     const flagPaused =
       eligibility.status === ListingStatus.LIVE && !(await flagOn(this.flags, row.tenantId, "clinic.kiorex_listing"));
     const data: Prisma.MarketplaceListingUpdateInput = {

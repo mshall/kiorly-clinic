@@ -1,4 +1,4 @@
-import { ledgerExport } from "@kiorex/engines";
+import { ledgerExport } from "@kiorly/engines";
 import { lineChargeMinor } from "../invoices/invoice-lifecycle.contract";
 
 /**

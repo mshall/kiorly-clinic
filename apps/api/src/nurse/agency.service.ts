@@ -27,7 +27,7 @@ export class AgencyService {
     return { userId, skills: row.skills, languages: row.languages, payPerVisit: row.payPerVisit?.toString() ?? null, payPerShiftHour: row.payPerShiftHour?.toString() ?? null };
   }
 
-  /** KNAG01/04 — the roster: verified nurses are dispatchable; unverified staff and ASSISTANT aides are listed but NEVER dispatchable (never sent alone, never listed on Kiorex). */
+  /** KNAG01/04 — the roster: verified nurses are dispatchable; unverified staff and ASSISTANT aides are listed but NEVER dispatchable (never sent alone, never listed on Kiorly). */
   async roster(tenantId: string, actor: JwtUser) {
     if (!isManager(actor) && !hasAnyRole(actor, [UserRole.RECEPTIONIST, UserRole.CALL_CENTER])) throw new ForbiddenException("Managers and dispatchers only");
     const users = await this.prisma.user.findMany({
@@ -49,7 +49,7 @@ export class AgencyService {
     return { items };
   }
 
-  /** KNAG03 — nurse pay for a period from FINISHED visits (per-visit rate) and COMPLETED shifts (per-hour rate), plus cash the nurse collected at homes. Agency pays the nurse; Kiorex Pay never does. */
+  /** KNAG03 — nurse pay for a period from FINISHED visits (per-visit rate) and COMPLETED shifts (per-hour rate), plus cash the nurse collected at homes. Agency pays the nurse; Kiorly Pay never does. */
   async payStatement(tenantId: string, actor: JwtUser, nurseId: string, from: Date, to: Date) {
     if (!isManager(actor) && actor.userId !== nurseId) throw new ForbiddenException("Managers or the nurse only");
     const [profile, visits, shifts, cash] = await Promise.all([

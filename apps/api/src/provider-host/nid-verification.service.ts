@@ -1,5 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import { IdentityEventsService } from "../patient-identity/identity-events.service";
 import { ClinicProviderHost } from "./provider-host.service";

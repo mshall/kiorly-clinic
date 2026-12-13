@@ -889,7 +889,7 @@ export class AdminService {
     };
   }
 
-  /** Org default sign-in method: the stored choice (null = automatic), what is effective now, and whether the org is linked to Kiorex. */
+  /** Org default sign-in method: the stored choice (null = automatic), what is effective now, and whether the org is linked to Kiorly. */
   async getSignInDefault(tenantId: string) {
     const t = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true, defaultSignInMethod: true } });
     if (!t) throw new NotFoundException("Tenant not found");

@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
-import { assessControlled } from "@kiorex/erx-core";
+import { assessControlled } from "@kiorly/erx-core";
 import {
   SETTING_MAX_VALIDITY_DAYS, SETTING_MIN_VALIDITY_DAYS, achievedTrust, evaluateTrust, isDrugClass, isValiditySetting, parseTrustPolicy, resolveValidityDays,
   type DrugClass, type TrustDecision,
-} from "@kiorex/erx-core";
+} from "@kiorly/erx-core";
 
 /**
  * eRx settings (founder decisions 30 Nov 2026).

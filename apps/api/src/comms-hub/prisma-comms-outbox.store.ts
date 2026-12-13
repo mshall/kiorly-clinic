@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 
 type Db = Pick<Prisma.TransactionClient, "commsOutbox" | "$queryRaw" | "$executeRaw">;
 type Row = commsClient.CommsOutboxRow;

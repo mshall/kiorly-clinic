@@ -339,7 +339,7 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
     jwtSecret.grantRead(instanceRole);
     openAiSecret.grantRead(instanceRole);
 
-    // Environment wiring (Passport, CORS, Kiorex URLs, partner registration): values from infra/config/*.json (generated from the URL
+    // Environment wiring (Passport, CORS, Kiorly URLs, partner registration): values from infra/config/*.json (generated from the URL
     // registry, no secrets), secrets by reference (Secrets Manager name + JSON key). No config file = nothing added.
     const wiring = loadClinicEnvConfig(path.join(__dirname, "..", "config"));
     const wiringSecrets = new Map(

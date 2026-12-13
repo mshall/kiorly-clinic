@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { PrismaClient } from "@prisma/client";
-import { dryRunMapping } from "@kiorex/contracts";
+import { dryRunMapping } from "@kiorly/contracts";
 import { clinicIdentityRecords } from "./adapter";
 
 // Synthetic rows. The fake has only findMany, so any write would throw.

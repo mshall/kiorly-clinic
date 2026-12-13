@@ -14,7 +14,7 @@ import {
   type MatchReason,
   type PatientRecord,
   type SexValue,
-} from "@kiorex/patient-identity";
+} from "@kiorly/patient-identity";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchPatientListClinicScopeIds } from "../common/clinic-scope";
 import { PrismaService } from "../prisma/prisma.service";

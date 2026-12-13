@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
-/** FF05 — platform flag page is a read-only mirror when Kiorex is the authority; org page shows value + source. */
+/** FF05 — platform flag page is a read-only mirror when Kiorly is the authority; org page shows value + source. */
 for (const lang of ["en", "ar"] as const) {
   test(`FF05 org flag page shows effective value and source (${lang})`, async ({ page }) => {
     test.setTimeout(60_000);

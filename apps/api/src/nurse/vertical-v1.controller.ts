@@ -9,7 +9,7 @@ import { MarketplaceAuthGuard } from "../marketplace/marketplace-auth.guard.cont
 import { VerticalV1Service } from "./vertical-v1.service";
 import { WcSharedRowsService } from "./wc-shared-rows.service";
 
-/** contracts 1.63.0 survey answer from the shared Kiorex survey page. */
+/** contracts 1.63.0 survey answer from the shared Kiorly survey page. */
 @Lenient()
 export class VerticalSurveyResponseBodyDto {
   @ApiProperty({ type: String, minLength: 8, maxLength: 64 }) @IsString() @MaxLength(64) responseId!: string;
@@ -68,8 +68,8 @@ export class VerticalPlanAcceptanceBodyDto {
 }
 
 /**
- * contracts 1.57.0 `/vertical/v1` patient-side reads that Kiorex calls on Kiorly Clinic (NURSE-edition and pack_physio organisations only; a general clinic
- * is never listed and answers 404). Signed like the marketplace API. Organisation-local patient keys only (Kiorex pseudonym), never names or contacts.
+ * contracts 1.57.0 `/vertical/v1` patient-side reads that Kiorly calls on Kiorly Clinic (NURSE-edition and pack_physio organisations only; a general clinic
+ * is never listed and answers 404). Signed like the marketplace API. Organisation-local patient keys only (Kiorly pseudonym), never names or contacts.
  */
 @ApiTags("vertical")
 @Controller("vertical/v1")

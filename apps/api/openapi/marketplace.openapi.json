@@ -2093,7 +2093,7 @@
       "post": {
         "operationId": "kiorexReceiveOutboxEvent",
         "summary": "Kiorex signed status / marketplace outbox receiver (KX-05)",
-        "description": "Kiorly POSTs JSON envelopes when `KIOREX_OUTBOX_WEBHOOK_URL` is configured. Dedupe on `eventId` (same id = at-most-once processing on Kiorex side).",
+        "description": "Kiorly POSTs JSON envelopes when `KIORLY_OUTBOX_WEBHOOK_URL` is configured. Dedupe on `eventId` (same id = at-most-once processing on Kiorex side).",
         "parameters": [
           {
             "name": "X-Kiorly-Event",
@@ -2569,7 +2569,7 @@
           "evidenceHash": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$",
-            "description": "sha256 hex of the canonical decision inputs (see computeAttributionInputsHash in @kiorex/contracts)."
+            "description": "sha256 hex of the canonical decision inputs (see computeAttributionInputsHash in @kiorly/contracts)."
           },
           "touch": {
             "type": "object",

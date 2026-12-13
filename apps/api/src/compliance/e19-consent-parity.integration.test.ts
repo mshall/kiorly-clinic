@@ -1,12 +1,12 @@
 /**
  * E19 Consent parity (Phase 0 engine integration): pins the Clinic's CURRENT consent decisions against the E19 engine contract
- * (`@kiorex/engines` consent, the shared package itself since 2 Dec 2026; previously a vendored copy whose SHA-256 was pinned
+ * (`@kiorly/engines` consent, the shared package itself since 2 Dec 2026; previously a vendored copy whose SHA-256 was pinned
  * below and compared with the sibling checkout when present). The live consent code is NOT replaced or changed.
  *
  * How: each scenario is a sequence of grant / revoke steps for one patient and one scope or purpose. The same sequence is applied to
  *   (a) the live Clinic path on real Postgres (RecordShareService for record-share scopes incl. RADIOLOGY_REFERRALS and the eRx / Rx hand-off
  *       scope PRESCRIPTIONS; ConsentPolicyService for AI, data, marketplace and marketing purposes), and
- *   (b) the engine `ConsentLedger` (grantee = the Kiorex platform, purpose = the scope).
+ *   (b) the engine `ConsentLedger` (grantee = the Kiorly platform, purpose = the scope).
  * and the decisions must agree. Known divergences are asserted separately, with the Clinic's actual behaviour, so a change in either
  * direction fails a test and has to be decided on purpose:
  *   D1 hasActiveConsent ignores the tenant argument (consentTokenFor, the decision actually used to mint hand-off tokens, does check it);
@@ -29,7 +29,7 @@ import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { CONSENT_PURPOSE_AI, CONSENT_PURPOSE_DATA, CONSENT_PURPOSE_MARKETPLACE, CONSENT_PURPOSE_MESSAGING_MARKETING } from "./consent-policy.constants";
 import { ConsentPolicyService } from "./consent-policy.service";
-import { consent as consentEngine } from "@kiorex/engines";
+import { consent as consentEngine } from "@kiorly/engines";
 const { ConsentLedger } = consentEngine;
 
 // retired: const CONTRACT_SHA256 = "f699b550d7810c468698db3092ab48111b30baa3a63a39906d05acf1b9d7fc80";
@@ -70,8 +70,8 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
     await prisma.$disconnect();
   });
 
-  it("runs against the shared @kiorex/engines package itself (the vendored copy and its hash pin were retired: no repeated engine code)", () => {
-    assert.match(require("@kiorex/engines/package.json").version, /^0\.(9|[1-9][0-9])\./);
+  it("runs against the shared @kiorly/engines package itself (the vendored copy and its hash pin were retired: no repeated engine code)", () => {
+    assert.match(require("@kiorly/engines/package.json").version, /^0\.(9|[1-9][0-9])\./);
   });
 
   for (const scope of RECORD_SHARE_SCOPES) {

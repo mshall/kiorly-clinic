@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 
-/** The maker-checker record the Kiorly admin sends with a price it publishes (the proposal lives in the Kiorex platform; the Clinic keeps the price and this trail). */
+/** The maker-checker record the Kiorly admin sends with a price it publishes (the proposal lives in the Kiorly platform; the Clinic keeps the price and this trail). */
 export type PriceApproval = { proposalId: string; proposedBy: string };
 
 const REF = /^[A-Za-z0-9._:@+\-]{1,200}$/;

@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="Docs/assets/clinic-lockup.svg" alt="Kiorly Clinic by Kiorex" height="84">
+<img src="Docs/assets/clinic-lockup.svg" alt="Kiorly Clinic by Kiorly" height="84">
 
 # Kiorly Clinic
 
 **The clinic management platform of the Kiorly suite, built Arabic-first.**
-Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, billing and reports, home visits, and the Nurse edition. It works on its own; with Kiorex switched on it is also the system of record for marketplace appointments.
+Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, billing and reports, home visits, and the Nurse edition. It works on its own; with Kiorly switched on it is also the system of record for marketplace appointments.
 
 ![NestJS](https://img.shields.io/badge/NestJS-12-0D9488?logo=nestjs&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-7-3730A3?logo=prisma&logoColor=white)
@@ -52,7 +52,7 @@ npm run test:unit                        # integration suites need a PRIVATE dat
 | Start here | |
 |---|---|
 | [Docs/README.md](Docs/README.md) | **Index of every document in this repository** (grouped by topic) |
-| [Docs/PROJECT_OVERVIEW.md](Docs/PROJECT_OVERVIEW.md) | Full overview: modules, architecture, data model, Nurse edition, home visits, Kiorex integration, plans, screens, environment variables, security notes |
+| [Docs/PROJECT_OVERVIEW.md](Docs/PROJECT_OVERVIEW.md) | Full overview: modules, architecture, data model, Nurse edition, home visits, Kiorly integration, plans, screens, environment variables, security notes |
 | [Docs/AWS_Cloud_Deployment_Guide.md](Docs/AWS_Cloud_Deployment_Guide.md) | AWS deployment (read by the deploy workflows) |
 | [Docs/FEATURE_FLAGS.md](Docs/FEATURE_FLAGS.md) | Layered flags, launch-locked features |
 | [Docs/KIORLY_NEEDS_HUMAN.md](Docs/KIORLY_NEEDS_HUMAN.md) | Open items that need a human |
@@ -61,4 +61,4 @@ npm run test:unit                        # integration suites need a PRIVATE dat
 
 Ecosystem documentation (handbook with diagrams, five PDFs, architecture, launch map, Phase 0 verdict) lives in the workspace repository: [github.com/mshall/kiorex-workspace](https://github.com/mshall/kiorex-workspace) under `_docs/`.
 
-Brand: Kiorly by Kiorex (indigo `#3730A3`, ocean `#0369A1`, coral `#E8735E` for highlights only).
+Brand: Kiorly by Kiorly (indigo `#3730A3`, ocean `#0369A1`, coral `#E8735E` for highlights only).

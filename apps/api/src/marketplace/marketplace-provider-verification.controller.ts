@@ -6,7 +6,7 @@ import { MarketplaceAuthGuard } from "./marketplace-auth.guard";
 
 /**
  * GRW-P2-C signed channel for provider verification updates (events `ProviderVerificationUpdateRequested` and `ProviderVerificationDecided`, contracts 1.12.0).
- * The event never carries the new value; Kiorex ops reads it here, and delivers the decision here. Same HMAC as every marketplace call.
+ * The event never carries the new value; Kiorly ops reads it here, and delivers the decision here. Same HMAC as every marketplace call.
  */
 @ApiTags("marketplace")
 @Controller("marketplace/v1/provider-verification")

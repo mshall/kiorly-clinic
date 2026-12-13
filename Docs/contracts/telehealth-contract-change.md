@@ -48,7 +48,7 @@ Envelope as everywhere (`{eventId,type,aggregateType:"TelehealthSession",aggrega
 
 `telehealth.session.missed` `data`: `{ ...base, status:"MISSED", missedAt, absentParty: "PATIENT"|"CLINICIAN", patientCharged: false (const), needsStaffReview: boolean }`. Doctor absent => `needsStaffReview: true`, appointment stays open and the patient is not charged; patient absent => the usual `NO_SHOW` event follows.
 
-Required in every schema: `sessionId`, `appointmentId`, `clinicId`, `serviceLocation` (const `VIDEO`), `visitType` (const `TELEHEALTH`), `status`; `externalReference` nullable. Never PHI beyond ids; `joinUrl` is a bearer link (Kiorex shows it to the booking patient only).
+Required in every schema: `sessionId`, `appointmentId`, `clinicId`, `serviceLocation` (const `VIDEO`), `visitType` (const `TELEHEALTH`), `status`; `externalReference` nullable. Never PHI beyond ids; `joinUrl` is a bearer link (Kiorly shows it to the booking patient only).
 
 ## 4. `flags/catalogue.json`
 
@@ -57,14 +57,14 @@ Required in every schema: `sessionId`, `appointmentId`, `clinicId`, `serviceLoca
   "dependsOn": [], "launchLocked": false,
   "descriptionEn": "Telehealth video visits (peer-to-peer WebRTC, no recording)",
   "descriptionAr": "زيارات الفيديو عن بُعد (اتصال مباشر بين الطرفين دون تسجيل)",
-  "whenOffEn": "No telehealth slots on Kiorex, no visit-type option, no new sessions; scheduled visits stay visible with a banner",
+  "whenOffEn": "No telehealth slots on Kiorly, no visit-type option, no new sessions; scheduled visits stay visible with a banner",
   "whenOffAr": "لا مواعيد فيديو على كيوريكس ولا خيار نوع الزيارة ولا جلسات جديدة؛ تبقى الزيارات المجدولة ظاهرة مع تنبيه" }
 ```
-Note: Kiorex's own `kiorex.telemedicine` (launch-locked) is separate; Kiorex should treat `telehealth.video` as the Clinic-side capability and keep its Daily `VideoAdapter` dormant for `visitType=TELEHEALTH` bookings.
+Note: Kiorly's own `kiorex.telemedicine` (launch-locked) is separate; Kiorly should treat `telehealth.video` as the Clinic-side capability and keep its Daily `VideoAdapter` dormant for `visitType=TELEHEALTH` bookings.
 
 ## 5. Checklist for the PR
 
 - [ ] Schemas + OpenAPI diff above, examples under `examples/`, CHANGELOG 1.9.0 (additive).
 - [ ] Regenerate `src/generated/`; contract tests for the four events.
 - [ ] After merge: remove `telehealth.video` from `PENDING_CONTRACT_FLAG_KEYS` (`apps/api/src/feature-flags/ff01-registry.node.test.ts`), refresh `apps/api/openapi/marketplace.openapi.json` and `kiorex-consumer-contract.json` snapshots, add the event schema validation to `src/telehealth/telehealth-events` tests.
-- [ ] Kiorex: render `telehealth.joinUrl` for TELEHEALTH bookings (patient web / Expo WebView), stop creating Daily rooms for them, ignore-safe for unknown event types today (default IGNORED).
+- [ ] Kiorly: render `telehealth.joinUrl` for TELEHEALTH bookings (patient web / Expo WebView), stop creating Daily rooms for them, ignore-safe for unknown event types today (default IGNORED).

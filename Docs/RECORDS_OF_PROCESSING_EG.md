@@ -15,7 +15,7 @@ Published **2026-11-18** for SC-02. Each Egyptian clinic remains **controller** 
 | Billing & receipts | Payment, fiscal buyer name | Patients | Finance / ETA | Legal obligation (tax) | Finance policy |
 | Messaging | Phone, reminder content | Patients | Appointments | Consent (WhatsApp) | Messaging logs |
 
-**Recipients:** Kiorly (processor), ETA (receipt buyer fields when required), WhatsApp BSP, Kiorex (marketplace bookings only).
+**Recipients:** Kiorly (processor), ETA (receipt buyer fields when required), WhatsApp BSP, Kiorly (marketplace bookings only).
 
 **Cross-border:** Frankfurt (`eu-central-1`) per Path A — PDPC cross-border filing required before live PHI.
 

@@ -8,9 +8,9 @@ import {
   verifySnapshot,
   canonicalJson,
   type FlagSnapshot,
-} from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
-import { KiorexFlagWebhookController } from "./kiorex-flag-webhook.controller";
+} from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
+import { KiorexFlagWebhookController } from "./kiorly-flag-webhook.controller";
 
 const SECRET = "ff_dev_secret_change_me";
 
@@ -69,8 +69,8 @@ describe("FF03 snapshot client (ETag, fail-static)", () => {
   let calls: { url: string; headers: Record<string, string> }[] = [];
   beforeEach(() => {
     calls = [];
-    process.env.KIOREX_CONTROL_PLANE_URL = "http://localhost:4000";
-    delete process.env.KIOREX_FLAGS_SECRET;
+    process.env.KIORLY_CONTROL_PLANE_URL = "http://localhost:4000";
+    delete process.env.KIORLY_FLAGS_SECRET;
   });
   afterEach(() => {
     globalThis.fetch = realFetch;

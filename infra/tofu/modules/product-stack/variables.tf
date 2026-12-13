@@ -133,9 +133,9 @@ variable "waf_enabled" {
 }
 
 variable "waf_rules" {
-  description = "Decoded platform/waf-rules.json."
+  description = "Decoded platform/waf-rules.json (an object with a rules list). The empty default only keeps static analysis evaluating; the waf module refuses an empty list when the WAF is enabled."
   type        = any
-  default     = null
+  default     = { rules = [] }
 }
 
 variable "waf_geo_count_countries" {
@@ -276,7 +276,7 @@ variable "telehealth_turn_secret" {
 }
 
 variable "lead_signing_secret" {
-  description = "ADR-040 front door: create the EMPTY Secrets Manager container for the partner-lead signing secret (kiorex-platform: /kiorex-platform/<env>/partner-lead-signing = PARTNER_LEAD_SIGNING_SECRET; products: /<product>/<env>/kiorex-lead-signing = KIOREX_LEAD_SIGNING_SECRET). The value is written ONLY by kiorex-platform scripts/setup-partner-lead-secret.sh, never by OpenTofu."
+  description = "ADR-040 front door: create the EMPTY Secrets Manager container for the partner-lead signing secret (kiorex-platform: /kiorex-platform/<env>/partner-lead-signing = PARTNER_LEAD_SIGNING_SECRET; products: /<product>/<env>/kiorex-lead-signing = KIORLY_LEAD_SIGNING_SECRET). The value is written ONLY by kiorex-platform scripts/setup-partner-lead-secret.sh, never by OpenTofu."
   type        = bool
   default     = false
 }

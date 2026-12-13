@@ -507,7 +507,7 @@ test.describe("roles", () => {
     await page.goto("/login");
     await login(page, "assistant@kiorly.com");
     await page.goto("/kiorex/growth?tab=widget");
-    // the assistant may not even reach the Kiorex area in the seed, or reaches it read-limited: either way the widget form is not editable
+    // the assistant may not even reach the Kiorly area in the seed, or reaches it read-limited: either way the widget form is not editable
     const form = page.getByTestId("widget-section");
     if (await form.count()) {
       await expect(page.getByTestId("widget-origins")).toBeDisabled();

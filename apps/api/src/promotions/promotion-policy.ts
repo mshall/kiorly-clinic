@@ -1,5 +1,5 @@
 /**
- * SPONSORED_PROMOTION_POLICY as the Clinic reads it (GRW-P2-S). The authoritative config kind lives in the Kiorex growth configuration (maker-checker, two approvers, effective 7 days after approval,
+ * SPONSORED_PROMOTION_POLICY as the Clinic reads it (GRW-P2-S). The authoritative config kind lives in the Kiorly growth configuration (maker-checker, two approvers, effective 7 days after approval,
  * contracts 1.12.0). There is no config push channel to the Clinic yet, so the Clinic reads the same keys from the market `featureDefaults.sponsoredPromotions` (PROPOSED_DEFAULT below, founder
  * and finance to confirm: H-25 to H-28) and cites `policyVersion` on every promotion version and every commission decision. Amounts in minor units.
  */

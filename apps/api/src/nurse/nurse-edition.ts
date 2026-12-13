@@ -1,5 +1,5 @@
 /**
- * Kiorly Nurse = an EDITION of Kiorly Clinic (ADR-031, KX-23): same code, database, commerce kernel and Kiorex connector.
+ * Kiorly Nurse = an EDITION of Kiorly Clinic (ADR-031, KX-23): same code, database, commerce kernel and Kiorly connector.
  * The edition changes name, navigation, terminology, plans and visible modules, never the data model or the API.
  * Pure data + functions: shared by the API (`/nurse/edition`), signup and tests; the web mirrors it in `apps/web/src/lib/edition.ts`.
  */
@@ -113,11 +113,11 @@ export function resolveEdition(input: { orgEdition?: Edition | null; host?: stri
   return editionFromHost(input.host) ?? "CLINIC";
 }
 
-/** KNED04 — only the Kiorex super admin may change an organization's edition; a clinic that employs nurses stays CLINIC. */
+/** KNED04 — only the Kiorly super admin may change an organization's edition; a clinic that employs nurses stays CLINIC. */
 export function canChangeEdition(actor: { isPlatformSuperAdmin: boolean }): boolean {
   return actor.isPlatformSuperAdmin;
 }
 
-/** OIDC (Kiorex Passport): one client for both editions (aud = kiorly-clinic); the edition is a UI default, never a token claim. */
+/** OIDC (Kiorly Passport): one client for both editions (aud = kiorly-clinic); the edition is a UI default, never a token claim. */
 export const OIDC_AUDIENCE = "kiorly-clinic";
 export const OIDC_NURSE_REDIRECT_HOST = nurseWebHost();

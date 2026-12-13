@@ -1,6 +1,6 @@
 import { AcquisitionOrigin, BookingSource } from "@prisma/client";
 
-/** Kiorex / integration attribution payload (search id, campaign, landing page). */
+/** Kiorly / integration attribution payload (search id, campaign, landing page). */
 export type BookingAttributionJson = {
   searchId?: string;
   campaign?: string;
@@ -15,7 +15,7 @@ const KIOREX_SOURCES = new Set<BookingSource>([
 
 /**
  * Commission chargeability (CR-06): clinic-owned booking links are never chargeable.
- * GRW-P1-D2: an optional third parameter carries the Kiorex attribution origin. PROVIDER_LED is one more way to be non-chargeable; MARKETPLACE,
+ * GRW-P1-D2: an optional third parameter carries the Kiorly attribution origin. PROVIDER_LED is one more way to be non-chargeable; MARKETPLACE,
  * UNATTRIBUTED, null and undefined all keep today's rules, so evidence can only REMOVE a fee, never add one.
  */
 export function isCommissionChargeableBooking(

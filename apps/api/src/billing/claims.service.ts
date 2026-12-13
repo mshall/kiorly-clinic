@@ -14,7 +14,7 @@ import { randomUUID } from "node:crypto";
 import type { JwtUser } from "../auth/jwt-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { canApproveRefunds, canHandlePatientMoney, roundMoney } from "./patient-money";
-import { insuranceRcm as rcm } from "@kiorex/engines";
+import { insuranceRcm as rcm } from "@kiorly/engines";
 import { PAYER_B2B_INVOICE_TOPIC } from "./claims";
 import { parseRemittanceCsv,
   claimExportChecklist,
@@ -654,7 +654,7 @@ export class ClaimsService {
   }
 
   private async emitSettlement(tx: Prisma.TransactionClient, tenantId: string, entryId: string, payload: { claimLineId: string; receiptId: string; kind: string }) {
-    // Opaque ids only; INTERNAL target, never sent to Kiorex.
+    // Opaque ids only; INTERNAL target, never sent to Kiorly.
     await tx.outboxEvent.create({ data: { tenantId, aggregateType: "ClaimSettlementEntry", aggregateId: entryId, type: "claims.settlement.posted", target: "INTERNAL", payload } });
   }
 

@@ -1,7 +1,7 @@
 import { roundMoney } from "./settlement-rounding";
 import type { SettlementCalculatorResult } from "./settlement-calculator";
 
-/** SB-05: "Kiorex fees this month" card for Lite (commission-only) tenants. */
+/** SB-05: "Kiorly fees this month" card for Lite (commission-only) tenants. */
 export type LiteMarketplaceFeesSummary = {
   periodKey: string;
   currency: string;

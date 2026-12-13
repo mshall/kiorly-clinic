@@ -293,7 +293,7 @@ enum PaymentMethod {
   TRANSFER
   WALLET
   OTHER
-  /// KX-07 — collected by Kiorex on the clinic's behalf, paid out to the clinic later.
+  /// KX-07 — collected by Kiorly on the clinic's behalf, paid out to the clinic later.
   KIOREX_PAY
 }
 
@@ -529,9 +529,9 @@ model Market {
 }
 
 /// Clinic market rate table. KEPT AS THE FALLBACK pricing source (rateSource MARKET_ROW): since COM-2 a charge is priced first from the
-/// organisation's Kiorex rate (KiorexCommissionRateView); this table applies only when Kiorex has sent no rate in force, and no
+/// organisation's Kiorly rate (KiorexCommissionRateView); this table applies only when Kiorly has sent no rate in force, and no
 /// row means no charge (NO_RATE_CONFIGURED). Not retired on purpose: old charges reference it (rateId) and it keeps the Clinic
-/// working when Kiorex is unreachable. Do not add new pricing logic here. See Docs/KIOREX_COMMISSION_CHARGES.md.
+/// working when Kiorly is unreachable. Do not add new pricing logic here. See Docs/KIORLY_COMMISSION_CHARGES.md.
 model KiorexCommissionRate {
   id                 String             @id @default(cuid())
   marketId           String
@@ -574,7 +574,7 @@ enum CommissionDisputeReason {
   DID_NOT_ATTEND
   DUPLICATE
   OTHER
-  /// Growth engine (GRW-P1-D0): the provider shows Kiorex attribution evidence that the booking was provider-led (auto-approvable when the signed evidence confirms it).
+  /// Growth engine (GRW-P1-D0): the provider shows Kiorly attribution evidence that the booking was provider-led (auto-approvable when the signed evidence confirms it).
   PROVIDER_LED_EVIDENCE
 }
 
@@ -597,13 +597,13 @@ model KiorexCommissionCharge {
   patient           Patient                @relation(fields: [patientId], references: [id], onDelete: Cascade)
   clinicianId       String
   clinician         User                   @relation("KiorexCommissionClinician", fields: [clinicianId], references: [id], onDelete: Restrict)
-  /// COM-2: null when the charge was priced by the organisation's Kiorex rate (default per type or own rate; see rateSource) instead of a market rate row.
+  /// COM-2: null when the charge was priced by the organisation's Kiorly rate (default per type or own rate; see rateSource) instead of a market rate row.
   rateId            String?
   rate              KiorexCommissionRate?  @relation(fields: [rateId], references: [id], onDelete: Restrict)
-  /// COM-2: "MARKET_ROW" (Clinic market rate table) or "KIOREX_DEFAULT" / "KIOREX_OVERRIDE" (the rate Kiorex reported for this organisation); never rewritten.
+  /// COM-2: "MARKET_ROW" (Clinic market rate table) or "KIOREX_DEFAULT" / "KIOREX_OVERRIDE" (the rate Kiorly reported for this organisation); never rewritten.
   rateSource        String?
   rateVersion       Int?
-  /// COM-3: how the visit was paid, as reported to Kiorex on the claim: CASH (accrued, netted in the next bank-transfer settlement; Kiorex never holds cash), ONLINE (through the Kiorex Pay layer) or null (not reported).
+  /// COM-3: how the visit was paid, as reported to Kiorly on the claim: CASH (accrued, netted in the next bank-transfer settlement; Kiorly never holds cash), ONLINE (through the Kiorly Pay layer) or null (not reported).
   tender            String?
   /// LG-COM-20: kind of a CASH tender: CASH | CASH_TRANSFER (direct bank / InstaPay transfer or card terminal at the clinic: cash-type, its own kind). null = plain cash of an older charge or not reported.
   tenderMethod      String?
@@ -987,7 +987,7 @@ model UsageMeterDedup {
   @@unique([tenantId, metric, sourceId])
 }
 
-/// CR-07 — owner nudges at 50/80/100% Kiorex free progress (once per period).
+/// CR-07 — owner nudges at 50/80/100% Kiorly free progress (once per period).
 model KiorexProgressNudge {
   id        String   @id @default(cuid())
   tenantId  String
@@ -1332,7 +1332,7 @@ model Tenant {
   ownerConfirmedAt                           DateTime?
   baseCurrency                               String                               @default("EGP")
   defaultLocale                              String                               @default("en")
-  /// Preselected sign-in method (both stay offered). null = automatic: PASSPORT when the org is linked to Kiorex, else PASSWORD.
+  /// Preselected sign-in method (both stay offered). null = automatic: PASSPORT when the org is linked to Kiorly, else PASSWORD.
   defaultSignInMethod                        SignInMethod?
   defaultVisitFee                            Decimal?                             @db.Decimal(14, 2)
   encounterAutoLockHours                     Int                                  @default(72)
@@ -1508,10 +1508,10 @@ model Tenant {
   /// SB-05: period whose settlement last wrote `kiorlySettlementCarry` (re-runs reuse `kiorlySettlementCarryIn`).
   kiorlySettlementCarryPeriodKey             String?
   kiorlySettlementCarryIn                    Decimal?                             @db.Decimal(14, 2)
-  /// SB-05: Lite commission unpaid past the market pause window — Kiorex listings paused (Kiorly keeps working).
-  /// Legacy (SB-05, decided 26 Nov 2026): an unpaid commission never pauses the Kiorex listing, so this is never set; the dunning job clears any old value.
+  /// SB-05: Lite commission unpaid past the market pause window — Kiorly listings paused (Kiorly keeps working).
+  /// Legacy (SB-05, decided 26 Nov 2026): an unpaid commission never pauses the Kiorly listing, so this is never set; the dunning job clears any old value.
   kiorexBillingPausedAt                      DateTime?
-  /// ADR-031 — CLINIC | NURSE. Changeable only by the Kiorex super admin (KNED04); never changes DB, API or connector.
+  /// ADR-031 — CLINIC | NURSE. Changeable only by the Kiorly super admin (KNED04); never changes DB, API or connector.
   edition                                    OrganizationEdition                  @default(CLINIC)
   /// NURSE edition: SOLO (organization of one) | AGENCY (ADR-032). Null for the Clinic edition.
   nurseTenantKind                            String?
@@ -1751,7 +1751,7 @@ model User {
   dashboardLayouts                DashboardLayout[]
 }
 
-/// UX-01 — Web Push subscription for Kiorex booking alerts (and future digests).
+/// UX-01 — Web Push subscription for Kiorly booking alerts (and future digests).
 model PushSubscription {
   id        String   @id @default(cuid())
   tenantId  String
@@ -1997,9 +1997,9 @@ model Clinic {
   bookingWidgetConfig                BookingWidgetConfig?
   marketplaceListings                MarketplaceListing[]
   slotHolds                          SlotHold[]
-  /// When false, Kiorex bookings stay SCHEDULED until front desk confirms (KX-04).
+  /// When false, Kiorly bookings stay SCHEDULED until front desk confirms (KX-04).
   marketplaceBookingAutoConfirm      Boolean                             @default(true)
-  /// KX-06: clinic override of the market pack Kiorex cancellation policy (partial JSON; null = market default).
+  /// KX-06: clinic override of the market pack Kiorly cancellation policy (partial JSON; null = market default).
   kiorexCancellationPolicy           Json?
   /// FS-04 — partial override of market pack `commercialConfig.deposits` (rules, link expiry, auto-cancel).
   depositPolicy                      Json?
@@ -2484,7 +2484,7 @@ model ClinicalOrder {
   labPriority            LabOrderPriority?
   collectionType         LabCollectionType?
   clinicalInfo           String?
-  /// Doctor's chosen lab (Kiorex lab id from the directory feed) or null = left to the patient.
+  /// Doctor's chosen lab (Kiorly lab id from the directory feed) or null = left to the patient.
   preferredLabId         String?
   preferredLabName       String?
   /// Latest issued snapshot version (0 = never issued) and its state.
@@ -2502,7 +2502,7 @@ model ClinicalOrder {
   labSnapshots           LabOrderSnapshot[]
   labTokens              LabOrderVerificationToken[]
   labResults             LabResultImport[]
-  /// L-P1-1 follow-up: how the electronic order came about. NULL = in person (legacy and default); TELEMEDICINE = from a Kiorex telehealth visit (same gate, consent, policy and snapshot).
+  /// L-P1-1 follow-up: how the electronic order came about. NULL = in person (legacy and default); TELEMEDICINE = from a Kiorly telehealth visit (same gate, consent, policy and snapshot).
   labOrigin              LabOrderOrigin?
   telehealthSessionId    String?
   /// Set when a verified Clinic doctor re-issued an UNVERIFIED external order through the normal path.
@@ -2697,7 +2697,7 @@ model LabTestPolicy {
   @@index([tenantId, active])
 }
 
-/// Labs a doctor may pick (fed by Kiorex; empty until the feed runs). `verifiedByKiorex` is set only by that feed, never by the Clinic.
+/// Labs a doctor may pick (fed by Kiorly; empty until the feed runs). `verifiedByKiorex` is set only by that feed, never by the Clinic.
 model LabDirectoryEntry {
   id               String   @id @default(cuid())
   labId            String   @unique
@@ -3107,7 +3107,7 @@ model Appointment {
   bookedByPatientId            String?
   bookedByRelation             String?
   attributionJson              Json?
-  /// Growth engine (GRW-P1-D0): commission-relevant origin from the Kiorex attribution decision. Null = UNATTRIBUTED, today's rules apply unchanged.
+  /// Growth engine (GRW-P1-D0): commission-relevant origin from the Kiorly attribution decision. Null = UNATTRIBUTED, today's rules apply unchanged.
   acquisitionOrigin            AcquisitionOrigin?
   acquisitionDecisionRef       String?
   acquisitionPolicyVersion     String?
@@ -3474,8 +3474,8 @@ model MarketplaceListing {
   @@index([clinicId, status])
 }
 
-/// KX-08 — aggregate Kiorex rating per doctor at a clinic, synced from Kiorex.
-/// KX-10: daily Kiorex profile views per doctor, pushed by Kiorex (idempotent per day).
+/// KX-08 — aggregate Kiorly rating per doctor at a clinic, synced from Kiorly.
+/// KX-10: daily Kiorly profile views per doctor, pushed by Kiorly (idempotent per day).
 model KiorexProfileViewDaily {
   id          String   @id @default(cuid())
   tenantId    String
@@ -3507,7 +3507,7 @@ model KiorexRating {
   @@index([tenantId])
 }
 
-/// KX-08 — individual verified review (completed visit only) synced from Kiorex; clinic may reply once.
+/// KX-08 — individual verified review (completed visit only) synced from Kiorly; clinic may reply once.
 model KiorexReview {
   id               String    @id @default(cuid())
   tenantId         String
@@ -3518,7 +3518,7 @@ model KiorexReview {
   appointmentId    String
   rating           Int
   comment          String?
-  /// VISIBLE | HIDDEN (moderation is done by Kiorex: abuse, PHI).
+  /// VISIBLE | HIDDEN (moderation is done by Kiorly: abuse, PHI).
   moderationStatus String    @default("VISIBLE")
   reviewedAt       DateTime
   replyText        String?
@@ -3778,7 +3778,7 @@ model AppointmentType {
   isActive            Boolean                            @default(true)
   /// ADR-030 — IN_CLINIC | HOME. HOME types use bufferBeforeMin/bufferAfterMin as travel buffers (default 30/30).
   serviceLocation     ServiceLocation                    @default(IN_CLINIC)
-  /// HVFEE01 — separate invoice line, included in the fee shown on Kiorex; never enters S or C (BR56).
+  /// HVFEE01 — separate invoice line, included in the fee shown on Kiorly; never enters S or C (BR56).
   homeSurchargeAmount Decimal?                           @db.Decimal(14, 2)
   appointments        Appointment[]
   series              AppointmentSeries[]
@@ -3866,9 +3866,9 @@ model AppointmentWaitlistEntry {
   status                      AppointmentWaitlistStatus @default(WAITING)
   offeredSlotAt               DateTime?
   notes                       String?
-  /// CLINIC (front desk) | KIOREX (joined from the Kiorex patient app via marketplace/v1/waitlist).
+  /// CLINIC (front desk) | KIOREX (joined from the Kiorly patient app via marketplace/v1/waitlist).
   source                      String                    @default("CLINIC")
-  /// Kiorex waitlist reference for source=KIOREX (idempotency key for join / leave / offers).
+  /// Kiorly waitlist reference for source=KIOREX (idempotency key for join / leave / offers).
   externalRef                 String?                   @unique
   platformIntegrationClientId String?
   createdAt                   DateTime                  @default(now())
@@ -4449,9 +4449,9 @@ model PatientDeposit {
   status             String        @default("HELD")
   revenueEntryId     String?       @unique
   paymentId          String?       @unique
-  /// KX-07 — payment reference from the collector (Kiorex Pay payment id, gateway ref).
+  /// KX-07 — payment reference from the collector (Kiorly Pay payment id, gateway ref).
   externalRef        String?
-  /// KX-07 — Kiorex payout that settled this deposit to the clinic.
+  /// KX-07 — Kiorly payout that settled this deposit to the clinic.
   payoutRef          String?
   /// FS-04 — sha256 of the payment-link token (raw token only ever goes to the patient).
   linkTokenHash      String?       @unique
@@ -4472,7 +4472,7 @@ model PatientDeposit {
   @@index([appointmentId])
 }
 
-/// KX-07 — money Kiorex paid out to the clinic for deposits it collected.
+/// KX-07 — money Kiorly paid out to the clinic for deposits it collected.
 model KiorexPayout {
   id                 String   @id @default(cuid())
   tenantId           String
@@ -4482,7 +4482,7 @@ model KiorexPayout {
   currency           String
   paidAt             DateTime
   depositRefs        Json     @default("[]")
-  /// COM-1: commission Kiorex kept out of this payout (NET_FROM_PAYOUT); `amount` is the cash paid
+  /// COM-1: commission Kiorly kept out of this payout (NET_FROM_PAYOUT); `amount` is the cash paid
   commissionDeducted Decimal  @default(0) @db.Decimal(14, 2)
   createdAt          DateTime @default(now())
 
@@ -4578,7 +4578,7 @@ model CommissionRule {
   appointmentTypeId    String?
   /// MN-02 — service match on the revenue category (VISIT_FEE, OPERATION_PAYMENT, PACKAGE_SESSION…).
   revenueCategory      String?
-  /// MN-02 — payer match: PATIENT, KIOREX_PAY (deposit collected by Kiorex)…
+  /// MN-02 — payer match: PATIENT, KIOREX_PAY (deposit collected by Kiorly)…
   payerKey             String?
   /// PERCENT | FIXED_PER_VISIT | ROOM_RENTAL
   ruleType             String   @default("PERCENT")
@@ -4648,7 +4648,7 @@ model PatientDataProtectionConsent {
   @@index([tenantId, patientId])
 }
 
-/// KX-11 — consent scopes for sharing clinical records with the Kiorex patient app.
+/// KX-11 — consent scopes for sharing clinical records with the Kiorly patient app.
 enum RecordShareScope {
   VISIT_SUMMARY
   PRESCRIPTIONS
@@ -5046,7 +5046,7 @@ model RecallCampaign {
   @@index([tenantId, kind])
 }
 
-/// Retired by KX-08: Kiorex is the single source of reviews (see KiorexRating / KiorexReview). Kept read-only; no writers.
+/// Retired by KX-08: Kiorly is the single source of reviews (see KiorexRating / KiorexReview). Kept read-only; no writers.
 model SatisfactionSurveyResponse {
   id            String       @id @default(cuid())
   tenantId      String
@@ -5435,7 +5435,7 @@ model UserSession {
   ipHash           String?
   createdAt        DateTime  @default(now())
   lastSeenAt       DateTime  @default(now())
-  /// KCV-201 — Kiorex Passport `sid` this session is bound to (back-channel logout revokes by sid).
+  /// KCV-201 — Kiorly Passport `sid` this session is bound to (back-channel logout revokes by sid).
   kiorexSid        String?
 
   @@index([userId, revokedAt])
@@ -5443,7 +5443,7 @@ model UserSession {
   @@index([kiorexSid])
 }
 
-/// FF03 — last-known Kiorex control-plane flag snapshot per product (fail-static persistence).
+/// FF03 — last-known Kiorly control-plane flag snapshot per product (fail-static persistence).
 model KiorexFlagSnapshot {
   product       String    @id
   version       Int
@@ -5470,7 +5470,7 @@ model KiorexFlagAuditEvent {
   @@index([product, createdAt])
 }
 
-/// KCV-201 — explicit, verified link between a Kiorly user and a Kiorex Passport subject (never auto-merged).
+/// KCV-201 — explicit, verified link between a Kiorly user and a Kiorly Passport subject (never auto-merged).
 model KiorexIdentityLink {
   id            String   @id @default(cuid())
   userId        String   @unique
@@ -5485,7 +5485,7 @@ model KiorexIdentityLink {
   @@unique([issuer, subject])
 }
 
-/// KCV-201 — jti of every accepted Kiorex Passport logout_token (back-channel-logout replay protection, shared by all API instances). Purged after the token's own expiry.
+/// KCV-201 — jti of every accepted Kiorly Passport logout_token (back-channel-logout replay protection, shared by all API instances). Purged after the token's own expiry.
 model KiorexLogoutTokenSeen {
   jti       String   @id
   seenAt    DateTime @default(now())
@@ -5919,7 +5919,7 @@ model NurseRosterProfile {
   userId          String
   skills          String[] @default([])
   languages       String[] @default([])
-  /// KNAG03 — pay per finished visit / per shift hour, agency-owned (never paid by Kiorex Pay).
+  /// KNAG03 — pay per finished visit / per shift hour, agency-owned (never paid by Kiorly Pay).
   payPerVisit     Decimal? @db.Decimal(14, 2)
   payPerShiftHour Decimal? @db.Decimal(14, 2)
   notes           String?
@@ -5950,9 +5950,9 @@ model CarePlan {
   servicePackageId       String?
   endedAt                DateTime?
   dischargeNote          String?
-  /// Kiorex care-plan request this plan answers (P3, idempotent); CARE_PLAN_CONFIRMED / _ENDED are emitted only for plans with a requestRef.
+  /// Kiorly care-plan request this plan answers (P3, idempotent); CARE_PLAN_CONFIRMED / _ENDED are emitted only for plans with a requestRef.
   requestRef             String?         @unique
-  /// KNCP03 — record shared to the patient's Kiorex vault only by consent.
+  /// KNCP03 — record shared to the patient's Kiorly vault only by consent.
   sharedToVaultAt        DateTime?
   /// Visit plans (4 Dec 2026): ONE_TIME | WEEKS | MONTHLY | SESSIONS; null = a legacy frequency x duration plan (itemsJson).
   planKind               String?
@@ -6063,7 +6063,7 @@ model DoctorOrder {
   prescriberName     String
   orderedOn          DateTime                   @db.Date
   expiresOn          DateTime                   @db.Date
-  /// BR35 — controlled medicines need an order marked controlled and a witness; never supplied through Kiorex.
+  /// BR35 — controlled medicines need an order marked controlled and a witness; never supplied through Kiorly.
   controlled         Boolean                    @default(false)
   /// [{ medicineName, drugProductId?, dose, route, frequency }]
   linesJson          Json
@@ -6151,11 +6151,11 @@ model CarePlanRequest {
   patientPhone           String
   patientFirstName       String
   patientLastName        String
-  /// Optional Kiorex acquisition block (contracts 1.13.0): stored as received after validation, never recomputed; a care plan carries no Kiorex fee, so it is evidence only.
+  /// Optional Kiorly acquisition block (contracts 1.13.0): stored as received after validation, never recomputed; a care plan carries no Kiorly fee, so it is evidence only.
   acquisition            Json?
   /// RECEIVED | ACCEPTED | DECLINED
   status                 String    @default("RECEIVED")
-  /// Visit plans (contracts, additive): the plan the patient chose on Kiorex and the visit times they picked from the clinician's availability.
+  /// Visit plans (contracts, additive): the plan the patient chose on Kiorly and the visit times they picked from the clinician's availability.
   planSpecJson           Json?
   selectedStartsJson     Json?
   carePlanId             String?
@@ -6168,8 +6168,8 @@ model CarePlanRequest {
   @@index([tenantId, status, createdAt])
 }
 
-/// KNLAB01 / KLORD05 — a sample the nurse collected against a LAB order, handed to Kiorly Lab through Kiorex (`LabOrderPlaced`).
-/// Stores identifier KINDS (never values), the SHA-256 of the consent token, and the lab status/custody mirror pushed back by Kiorex (no PHI, no results).
+/// KNLAB01 / KLORD05 — a sample the nurse collected against a LAB order, handed to Kiorly Lab through Kiorly (`LabOrderPlaced`).
+/// Stores identifier KINDS (never values), the SHA-256 of the consent token, and the lab status/custody mirror pushed back by Kiorly (no PHI, no results).
 model LabSampleCollection {
   id                 String          @id @default(cuid())
   tenantId           String
@@ -6188,7 +6188,7 @@ model LabSampleCollection {
   consentTokenHash   String
   prescriberName     String?
   outboxEventId      String?
-  /// Mirror of the Kiorex push (POST /marketplace/v1/lab-orders/:orderId/status). RECEIVED_BY_KIOREX until the lab answers.
+  /// Mirror of the Kiorly push (POST /marketplace/v1/lab-orders/:orderId/status). RECEIVED_BY_KIOREX until the lab answers.
   labStatus          String          @default("HANDED_OFF")
   labOrderNumber     String?
   labId              String?
@@ -6318,7 +6318,7 @@ model MobileResultReview {
   @@unique([tenantId, orderId])
 }
 
-/// Kiorex org-onboarding import (HMAC receiver): one Clinic organization (tenant + clinic) provisioned per (integration client, Kiorex org ref).
+/// Kiorly org-onboarding import (HMAC receiver): one Clinic organization (tenant + clinic) provisioned per (integration client, Kiorly org ref).
 model KiorexImportOrg {
   id             String   @id @default(cuid())
   clientId       String
@@ -6334,7 +6334,7 @@ model KiorexImportOrg {
   @@index([tenantId])
 }
 
-/// One Kiorex import batch; every row it created is listed in KiorexImportItem so the whole batch can be rolled back.
+/// One Kiorly import batch; every row it created is listed in KiorexImportItem so the whole batch can be rolled back.
 model KiorexImportBatch {
   id            String          @id @default(cuid())
   orgRowId      String
@@ -6387,7 +6387,7 @@ model HandoffCode {
 }
 
 // ───────────────────────── growth engine: provider links, widget settings, commission decisions (GRW-P1-D0, ARCH sections 4.2, 6.7, 11) ─────────────────────────
-// Links work standalone (no Kiorex connection needed) and never carry a Kiorex fee. KiorexCommissionDecision is append-only (DB trigger in migration 20261128110000_growth_links_attribution).
+// Links work standalone (no Kiorly connection needed) and never carry a Kiorly fee. KiorexCommissionDecision is append-only (DB trigger in migration 20261128110000_growth_links_attribution).
 
 enum ReferralLinkOwnerScope {
   ORG
@@ -6414,7 +6414,7 @@ enum ReferralLinkStatus {
   REVOKED
 }
 
-/// Commission-relevant acquisition origin (ARCH 6.1). Mirrors @kiorex/contracts ACQUISITION_ORIGINS; Clinic keeps its own copy (src/growth/acquisition-contract.ts).
+/// Commission-relevant acquisition origin (ARCH 6.1). Mirrors @kiorly/contracts ACQUISITION_ORIGINS; Clinic keeps its own copy (src/growth/acquisition-contract.ts).
 enum AcquisitionOrigin {
   PROVIDER_LED
   MARKETPLACE
@@ -6471,7 +6471,7 @@ model ProviderReferralLinkDaily {
   @@index([tenantId, date])
 }
 
-/// Org-owned widget settings. allowedOrigins: JSON array of exact https origins, at most 10 (CHECK in the migration); changes are audited by D1 and projected to Kiorex as PROVIDER_PROFILE_UPDATED.widgetOrigins.
+/// Org-owned widget settings. allowedOrigins: JSON array of exact https origins, at most 10 (CHECK in the migration); changes are audited by D1 and projected to Kiorly as PROVIDER_PROFILE_UPDATED.widgetOrigins.
 model BookingWidgetConfig {
   id             String   @id @default(cuid())
   tenantId       String
@@ -6491,7 +6491,7 @@ model BookingWidgetConfig {
   @@index([tenantId])
 }
 
-/// Append-only explanation of why a Kiorex fee was or was not applied (1:1 per appointment and policy version). Written by the commission service at check-in.
+/// Append-only explanation of why a Kiorly fee was or was not applied (1:1 per appointment and policy version). Written by the commission service at check-in.
 model KiorexCommissionDecision {
   id                     String                 @id @default(cuid())
   tenantId               String
@@ -6505,13 +6505,13 @@ model KiorexCommissionDecision {
   decision               CommissionDecisionKind
   reasonCodes            String[]
   rateId                 String?
-  /// COM-2: KIOREX_DEFAULT | KIOREX_OVERRIDE when the price came from the Kiorex rate of the organisation (rateId is then null); null = a market rate row.
+  /// COM-2: KIOREX_DEFAULT | KIOREX_OVERRIDE when the price came from the Kiorly rate of the organisation (rateId is then null); null = a market rate row.
   rateSource             String?
   amount                 Decimal?               @db.Decimal(14, 2)
   currency               String?
   inputsHash             String
   createdAt              DateTime               @default(now())
-  /// GRW-P2-S (additive, contracts 1.12.0): the fee the Kiorex fee was computed on, before any sponsored discount; reference fields only, NOT part of inputsHash.
+  /// GRW-P2-S (additive, contracts 1.12.0): the fee the Kiorly fee was computed on, before any sponsored discount; reference fields only, NOT part of inputsHash.
   feeBasisMinor          Int?
   sponsoredDiscountMinor Int?
   basisPolicyVersion     String?
@@ -6639,7 +6639,7 @@ model ProviderRecommendationState {
   @@index([tenantId])
 }
 
-/// A provider asks Kiorex ops to change a verified public profile field. `newValueEnc` is encrypted at rest (AES-256-GCM, the clinician PII key) and travels to Kiorex only in the signed marketplace call body, never in an event.
+/// A provider asks Kiorly ops to change a verified public profile field. `newValueEnc` is encrypted at rest (AES-256-GCM, the clinician PII key) and travels to Kiorly only in the signed marketplace call body, never in an event.
 model ProviderVerificationUpdateRequest {
   id               String                   @id @default(cuid())
   tenantId         String
@@ -6868,7 +6868,7 @@ model PromotionReservation {
   @@index([promotionId, patientRef])
 }
 
-/// GRW-P4-C: a provider refers a COMPANY to Kiorex as an enterprise lead (Kiorex ops follow up). Company data only: `contactRef` is the provider's own opaque reference to the contact (never a name, phone or e-mail).
+/// GRW-P4-C: a provider refers a COMPANY to Kiorly as an enterprise lead (Kiorly ops follow up). Company data only: `contactRef` is the provider's own opaque reference to the contact (never a name, phone or e-mail).
 /// No reward, credit, fee share or wallet entry exists for this referral (any fee share is counsel and CEO gated). Delivered once through the outbox as `CorporateLeadReferred`.
 model ProviderB2BReferral {
   id          String   @id @default(cuid())
@@ -6882,7 +6882,7 @@ model ProviderB2BReferral {
   /// 1_49 50_199 200_999 1000_PLUS UNKNOWN
   sizeBucket  String   @default("UNKNOWN")
   contactRef  String?
-  /// SUBMITTED (Kiorex has the lead; Kiorex's own pipeline is internal and is not mirrored back in this phase)
+  /// SUBMITTED (Kiorly has the lead; Kiorly's own pipeline is internal and is not mirrored back in this phase)
   status      String   @default("SUBMITTED")
   createdBy   String
   createdAt   DateTime @default(now())
@@ -6941,9 +6941,9 @@ model WhatsAppChannelEvent {
   @@index([kind, createdAt])
 }
 
-/// COM-1: Kiorex's commission collection run for this organisation, as reported by Kiorex (idempotent on runRef, newest `version` wins). The provider-side statement, timeline and exports read it.
-/// Source of truth is Kiorex's ledger; the charge, decision and dispute rows it refers to are this product's own (KiorexCommissionCharge, KiorexCommissionDecision, CommissionDispute).
-/// COM-2: the organisation's commission rate as Kiorex reports it (default for the organisation type, this organisation's override, history). Read-only here: the rate is set in Kiorex by super admins (maker-checker).
+/// COM-1: Kiorly's commission collection run for this organisation, as reported by Kiorly (idempotent on runRef, newest `version` wins). The provider-side statement, timeline and exports read it.
+/// Source of truth is Kiorly's ledger; the charge, decision and dispute rows it refers to are this product's own (KiorexCommissionCharge, KiorexCommissionDecision, CommissionDispute).
+/// COM-2: the organisation's commission rate as Kiorly reports it (default for the organisation type, this organisation's override, history). Read-only here: the rate is set in Kiorly by super admins (maker-checker).
 /// One row per tenant, the newest `version` wins; the effective rate is computed at read time from the history so a future-dated change takes effect on its own.
 model KiorexCommissionRateView {
   id         String   @id @default(cuid())
@@ -7606,8 +7606,8 @@ model CarePathwayInstance {
   @@index([tenantId, status])
 }
 
-/// ADR-101 durable product outbox for the Kiorex communication hub (mirrors @kiorex/engines COMMS_OUTBOX_DDL; tenantId is the hub orgId).
-/// The Clinic keeps working while Kiorex is unreachable: rows stay PENDING and the dispatcher retries with the same idempotency key.
+/// ADR-101 durable product outbox for the Kiorly communication hub (mirrors @kiorly/engines COMMS_OUTBOX_DDL; tenantId is the hub orgId).
+/// The Clinic keeps working while Kiorly is unreachable: rows stay PENDING and the dispatcher retries with the same idempotency key.
 model CommsOutbox {
   id              String   @id
   tenantId        String
@@ -7637,7 +7637,7 @@ model CommsInboundEvent {
   receivedAt DateTime @default(now())
 }
 
-/// G-P1-05: the shared @kiorex/engines InboxRunner's records for the Clinic's inbound events (consumer "lab-events"). Written only while
+/// G-P1-05: the shared @kiorly/engines InboxRunner's records for the Clinic's inbound events (consumer "lab-events"). Written only while
 /// INBOUND_INBOX_RUNNER=true. Key (consumer, eventId); tenantId = the organisation the event belongs to (replay is scoped to it).
 model InboundInboxRecord {
   id            String   @id @default(cuid())
@@ -7930,7 +7930,7 @@ model HepAdherenceLog {
   doneOn      DateTime @db.Date
   setsDone    Int?
   painDuring  Int?
-  /// contracts 1.57.0 (POST /vertical/v1/programmes/{ref}/adherence): rounds done that day (1..perDay); Kiorex's tick reference for idempotent replays.
+  /// contracts 1.57.0 (POST /vertical/v1/programmes/{ref}/adherence): rounds done that day (1..perDay); Kiorly's tick reference for idempotent replays.
   rounds      Int      @default(1)
   tickRef     String?
   createdAt   DateTime @default(now())
@@ -8044,7 +8044,7 @@ model VisitPhoto {
 // contracts 1.56.0/1.57.0 /vertical/v1 writes for Nurse and Physio organisations (S01 holds, S03 submissions, S16 acceptance). Additive.
 // ---------------------------------------------------------------------------------------------------------------
 
-/// S01 — a Kiorex hold on a Nurse or Physio service (wraps the Clinic SlotHold); confirmation books the appointment for the linked patient.
+/// S01 — a Kiorly hold on a Nurse or Physio service (wraps the Clinic SlotHold); confirmation books the appointment for the linked patient.
 model VerticalHold {
   id          String   @id @default(cuid())
   tenantId    String
@@ -8066,7 +8066,7 @@ model VerticalHold {
   @@index([tenantId, status])
 }
 
-/// S03 — a form submitted through Kiorex (outcome instruments today: templateRef instrument:<code>); idempotent on submissionId.
+/// S03 — a form submitted through Kiorly (outcome instruments today: templateRef instrument:<code>); idempotent on submissionId.
 model VerticalFormSubmission {
   id              String   @id @default(cuid())
   tenantId        String
@@ -8137,9 +8137,9 @@ model VisitFeedback {
   ticketResolveDue DateTime?
   ticketHistory    Json      @default("[]")
   submittedAt      DateTime  @default(now())
-  /// STAFF (recorded in the Clinic) | KIOREX_SURVEY (answer from the shared Kiorex survey page, contracts 1.63.0)
+  /// STAFF (recorded in the Clinic) | KIOREX_SURVEY (answer from the shared Kiorly survey page, contracts 1.63.0)
   source           String    @default("STAFF")
-  /// Kiorex response id: the same id replays, another id for the same survey is 409 ALREADY_ANSWERED
+  /// Kiorly response id: the same id replays, another id for the same survey is 409 ALREADY_ANSWERED
   responseId       String?   @unique
   answeredAt       DateTime?
 
@@ -8366,7 +8366,7 @@ model ClinicFormLink {
 }
 
 /// FC-WC S08 (contracts 1.63.0 survey link): one opaque survey per finished visit. The signed sv1 link carries only this reference (no patient or visit id);
-/// the Kiorex review form sends the 0-10 score back to POST /vertical/v1/surveys/{surveyRef}/responses.
+/// the Kiorly review form sends the 0-10 score back to POST /vertical/v1/surveys/{surveyRef}/responses.
 model VisitSurvey {
   /// sv-<random>: the only reference that leaves the Clinic
   id            String    @id
@@ -8595,7 +8595,7 @@ model ProviderOnboardingRecord {
   status                String
   revision              Int
   recordJson            Json
-  /// Kiorex saved application (OB-09) this record is mirrored to, and the server-side gates Kiorex last returned (OB-11).
+  /// Kiorly saved application (OB-09) this record is mirrored to, and the server-side gates Kiorly last returned (OB-11).
   platformApplicationId String?
   platformGatesJson     Json?
   platformSyncedAt      DateTime?

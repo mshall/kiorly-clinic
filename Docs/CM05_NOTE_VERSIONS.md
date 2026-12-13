@@ -5,7 +5,7 @@ Status: BUILT, FIXTURE_TESTED. No flag (record integrity, ADR-025): snapshots ar
 ## What it does
 - Each sign-off of a visit note writes an immutable snapshot in the same transaction, and so does each re-sign after an amendment. The snapshot holds the
   chief complaint, SOAP text, vitals, diagnoses, template answers, follow-up and "no medications". It is stored as canonical JSON with its SHA-256 (the
-  same canonical form as the prescription snapshot, `@kiorex/erx-core`) and chained to the previous version's digest.
+  same canonical form as the prescription snapshot, `@kiorly/erx-core`) and chained to the previous version's digest.
   Provenance: `SIGNED`, `RESIGNED`, `CAPTURED_AT_MIGRATION`.
 - Writing notes does not change: amend still reopens the note for in-place editing, and the snapshot keeps every signed version.
 - A database trigger (`EncounterNoteSnapshot_immutable`) refuses any change to a snapshot's content.

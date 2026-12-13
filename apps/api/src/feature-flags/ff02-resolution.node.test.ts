@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { resolveFlag, type FlagResolutionInput } from "./feature-flag-resolution";
 import { FeatureFlagsService } from "./feature-flags.service";
-import type { FlagSnapshot, SnapshotFlag } from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
+import type { FlagSnapshot, SnapshotFlag } from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 // A developer .env may configure the control plane; these tests model an unmanaged deployment.
-delete process.env.KIOREX_CONTROL_PLANE_URL;
-delete process.env.KIOREX_FLAGS_URL;
+delete process.env.KIORLY_CONTROL_PLANE_URL;
+delete process.env.KIORLY_FLAGS_URL;
 
 const base: FlagResolutionInput = {
   globalValue: null,

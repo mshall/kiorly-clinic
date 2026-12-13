@@ -73,7 +73,7 @@ const ACTION_TARGET: Record<RecAction, (clinicId: string) => string> = {
   statements: () => "/kiorex/growth?tab=statement",
 };
 
-/** Profile-type steps open the first doctor who still lacks the thing (their Kiorex profile), everything else the screen named by the rule. */
+/** Profile-type steps open the first doctor who still lacks the thing (their Kiorly profile), everything else the screen named by the rule. */
 export function recommendationTarget(r: { id: string; action: RecAction }, clinicId: string, doctors: Array<Pick<ProfileDoctor, "listingId" | "hasPhoto" | "missing" | "languages">> = []): string {
   const keysFor: Record<string, (d: Pick<ProfileDoctor, "listingId" | "hasPhoto" | "missing" | "languages">) => boolean> = {
     PROFILE_PHOTO_MISSING: (d) => !d.hasPhoto,

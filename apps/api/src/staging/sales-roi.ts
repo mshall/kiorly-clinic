@@ -1,4 +1,4 @@
-/** GT-05 — sales ROI calculator (no-shows, admin time, Kiorex patients). */
+/** GT-05 — sales ROI calculator (no-shows, admin time, Kiorly patients). */
 
 export type SalesRoiInput = {
   /** Expected no-shows prevented per month. */
@@ -9,9 +9,9 @@ export type SalesRoiInput = {
   adminHoursSavedPerWeek: number;
   /** Fully loaded hourly cost of admin staff. */
   adminHourlyCost: number;
-  /** Extra Kiorex marketplace patients per month. */
+  /** Extra Kiorly marketplace patients per month. */
   kiorexPatientsPerMonth: number;
-  /** Average net contribution per Kiorex patient after fee. */
+  /** Average net contribution per Kiorly patient after fee. */
   contributionPerKiorexPatient: number;
   /** Monthly SaaS plan price. */
   planMonthlyAmount: number;

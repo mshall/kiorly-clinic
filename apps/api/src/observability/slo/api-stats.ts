@@ -1,4 +1,4 @@
-import { requestStats } from "@kiorex/engines";
+import { requestStats } from "@kiorly/engines";
 
 /**
  * E50: process-local request statistics (count, 5xx, 4xx, latency samples) per route class, per minute, kept for one hour. It measures what THIS process saw since

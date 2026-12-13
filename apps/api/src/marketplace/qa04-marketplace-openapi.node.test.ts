@@ -118,7 +118,7 @@ describe("QA-04 marketplace OpenAPI contract", () => {
     }
   });
 
-  it("controller still requires Kiorex HMAC auth headers", () => {
+  it("controller still requires Kiorly HMAC auth headers", () => {
     const consumer = loadConsumer();
     const src = readFileSync(CONTROLLER_PATH, "utf8");
     assert.match(src, /MarketplaceAuthGuard/);
@@ -144,13 +144,13 @@ describe("QA-04 marketplace OpenAPI contract", () => {
     const booking = spec.paths["/bookings"]?.post;
     const channelEnum =
       booking?.requestBody?.content?.["application/json"]?.schema?.properties?.channel?.enum ?? [];
-    // contracts 1.12.0 (marketplace 1.6.0) only APPENDS KIOREX_WHATSAPP; the consumer fixture lists what Kiorex sends today, so it may be a subset.
+    // contracts 1.12.0 (marketplace 1.6.0) only APPENDS KIOREX_WHATSAPP; the consumer fixture lists what Kiorly sends today, so it may be a subset.
     const added = (channelEnum as string[]).filter((c) => !(consumer.bookingChannelEnum as string[]).includes(c));
     assert.deepEqual(added.filter((c) => c !== "KIOREX_WHATSAPP"), [], "breaking: booking.channel enum changed");
     for (const c of consumer.bookingChannelEnum as string[]) assert.ok(channelEnum.includes(c), `breaking: booking.channel lost ${c}`);
   });
 
-  it("consumer contract fixture is published for the Kiorex repo", () => {
+  it("consumer contract fixture is published for the Kiorly repo", () => {
     const consumer = loadConsumer();
     assert.equal(consumer.basePath, "/marketplace/v1");
     assert.ok(consumer.requiredOperations.length >= 18);
@@ -168,7 +168,7 @@ describe("QA-04 marketplace OpenAPI contract", () => {
     assert.deepEqual([...block.properties!.origin!.enum!].sort(), ["MARKETPLACE", "PROVIDER_LED", "UNATTRIBUTED"]);
     assert.deepEqual([...spec.components.schemas.AcquisitionError!.properties!.code!.enum!].sort(), ["ACQUISITION_BLOCK_INVALID", "ACQUISITION_EVIDENCE_HASH_INVALID"]);
     const required = (spec.paths["/bookings"]?.post as { requestBody?: { required?: boolean } }).requestBody?.required;
-    assert.notEqual(required, true, "an older Kiorex that sends no acquisition block must keep working");
+    assert.notEqual(required, true, "an older Kiorly that sends no acquisition block must keep working");
   });
 
   it("GRW-P1-D2 the origins and error codes the service accepts are the ones the spec documents", async () => {
@@ -222,7 +222,7 @@ describe("QA-04 marketplace OpenAPI contract", () => {
     // G-13 slot counts for the liquidity dashboard: the documented path is analytics/slot-capacity and it is routed
     assert.ok(spec.paths["/analytics/slot-capacity"]?.get);
     assert.ok(routes.some((r) => r.method === "get" && r.path === "/analytics/slot-capacity"));
-    // G-12 pay-link registration is documented in the copy (hosted by Kiorex, called by Kiorly)
+    // G-12 pay-link registration is documented in the copy (hosted by Kiorly, called by Kiorly)
     assert.ok(spec.paths["/pay/links"]?.post, "POST /pay/links documented");
     // G-10 telemedicine capability: `modalities` includes VIDEO and the profile publisher sets it
     const provider = Object.values(spec.components.schemas).find((sc) => sc.properties?.modalities);

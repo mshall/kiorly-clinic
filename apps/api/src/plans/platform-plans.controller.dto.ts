@@ -89,7 +89,7 @@ export class PlatformPlansCreatePriceBodyDto {
   preview?: boolean;
 }
 
-/** Signed Kiorly admin route (Ops console, Kiorly edition, over the marketplace API): the actor is the console user the Kiorex platform authenticated. */
+/** Signed Kiorly admin route (Ops console, Kiorly edition, over the marketplace API): the actor is the console user the Kiorly platform authenticated. */
 @Lenient()
 export class KiorlyAdminPlanActorDto {
   @ApiPropertyOptional({ type: Object })

@@ -8,7 +8,7 @@ import { RequiresScope, ScopeGuard } from "../scope-of-practice/scope-of-practic
 import { LabSampleService, type CreateNurseLabOrderInput, type RecordCollectionInput } from "./lab-sample.service";
 
 /**
- * KNLAB01 / KLORD05 — sample collection against a lab order, handed to Kiorly Lab via Kiorex. The edition (NURSE), the plan (`nurse_lab_samples`,
+ * KNLAB01 / KLORD05 — sample collection against a lab order, handed to Kiorly Lab via Kiorly. The edition (NURSE), the plan (`nurse_lab_samples`,
  * Pro+) and `clinic.lab_order_handoff` are enforced in the service (new action only: reads keep working when the flag is OFF). The collection
  * safety checks are never flagged. Scope: the nurse's own documentation scope (`encounter.template.nursing`).
  */
@@ -46,7 +46,7 @@ export class NurseLabController {
     return this.samples.recordCollection(requireTenantId(user), user, orderId, body);
   }
 
-  /** Lab status + chain of custody as relayed by Kiorex (no names, no PHI, no results). */
+  /** Lab status + chain of custody as relayed by Kiorly (no names, no PHI, no results). */
   @Get("lab-orders/:orderId/custody")
   @RequiresScope("encounter.template.nursing")
   custody(@CurrentUser() user: JwtUser, @Param("orderId") orderId: string) {

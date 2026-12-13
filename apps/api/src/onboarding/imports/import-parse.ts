@@ -1,4 +1,4 @@
-import { csvWriter } from "@kiorex/engines";
+import { csvWriter } from "@kiorly/engines";
 import { strFromU8, unzipSync } from "fflate";
 
 export type SheetRows = string[][];

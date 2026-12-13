@@ -371,7 +371,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start Kiorex Passport sign-in (auth code + PKCE); returns the authorization URL */
+        /** Start Kiorly Passport sign-in (auth code + PKCE); returns the authorization URL */
         post: operations["KiorexOidcController_start"];
         delete?: never;
         options?: never;
@@ -405,7 +405,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Finish a Kiorex Passport sign-in that needs the MFA step-up code */
+        /** Finish a Kiorly Passport sign-in that needs the MFA step-up code */
         post: operations["KiorexOidcController_complete"];
         delete?: never;
         options?: never;
@@ -438,7 +438,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start linking this Kiorly user to a Kiorex Passport (requires password re-authentication) */
+        /** Start linking this Kiorly user to a Kiorly Passport (requires password re-authentication) */
         post: operations["KiorexOidcController_linkStart"];
         delete?: never;
         options?: never;
@@ -2742,10 +2742,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Kiorex commission rates (platform super admin) */
+        /** List Kiorly commission rates (platform super admin) */
         get: operations["PlatformKiorexRatesController_list"];
         put?: never;
-        /** Create a Kiorex commission rate row */
+        /** Create a Kiorly commission rate row */
         post: operations["PlatformKiorexRatesController_create"];
         delete?: never;
         options?: never;
@@ -2766,7 +2766,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Kiorex market settings (target ratio, Lite monthly cap) */
+        /** Update Kiorly market settings (target ratio, Lite monthly cap) */
         patch: operations["PlatformKiorexRatesController_patchMarketSettings"];
         trace?: never;
     };
@@ -2780,11 +2780,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a Kiorex commission rate */
+        /** Delete a Kiorly commission rate */
         delete: operations["PlatformKiorexRatesController_remove"];
         options?: never;
         head?: never;
-        /** Update a Kiorex commission rate */
+        /** Update a Kiorly commission rate */
         patch: operations["PlatformKiorexRatesController_patch"];
         trace?: never;
     };
@@ -2795,7 +2795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kiorex commission dispute ops queue (platform super admin) */
+        /** Kiorly commission dispute ops queue (platform super admin) */
         get: operations["PlatformCommissionDisputesController_list"];
         put?: never;
         post?: never;
@@ -2829,7 +2829,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public Kiorex fee card per market (no auth) */
+        /** Public Kiorly fee card per market (no auth) */
         get: operations["PublicKiorexFeesController_list"];
         put?: never;
         post?: never;
@@ -2846,7 +2846,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Kiorex commission charges for the organization */
+        /** List Kiorly commission charges for the organization */
         get: operations["KiorexBillingChargesController_list"];
         put?: never;
         post?: never;
@@ -2865,7 +2865,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open a dispute on a Kiorex commission charge before the deadline */
+        /** Open a dispute on a Kiorly commission charge before the deadline */
         post: operations["KiorexBillingChargesController_dispute"];
         delete?: never;
         options?: never;
@@ -2880,7 +2880,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** May the signed-in user see Kiorex commission figures */
+        /** May the signed-in user see Kiorly commission figures */
         get: operations["CommissionCollectionsController_access"];
         put?: never;
         post?: never;
@@ -2931,7 +2931,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kiorex collection runs for the organization */
+        /** Kiorly collection runs for the organization */
         get: operations["CommissionCollectionsController_collections"];
         put?: never;
         post?: never;
@@ -2999,7 +2999,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** COM-2: the organization's effective commission rate, the default, any override and the history (read only; set by Kiorex) */
+        /** COM-2: the organization's effective commission rate, the default, any override and the history (read only; set by Kiorly) */
         get: operations["CommissionCollectionsController_rate"];
         put?: never;
         post?: never;
@@ -3808,7 +3808,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a deposit payment link (clinic page or Kiorex Pay) and send it on WhatsApp */
+        /** Create a deposit payment link (clinic page or Kiorly Pay) and send it on WhatsApp */
         post: operations["DepositLinksController_createLink"];
         delete?: never;
         options?: never;
@@ -4560,7 +4560,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Deposits collected by Kiorex vs payouts received by the clinic (KX-07) */
+        /** Deposits collected by Kiorly vs payouts received by the clinic (KX-07) */
         get: operations["PatientMoneyController_kiorexPayouts"];
         put?: never;
         post?: never;
@@ -6260,7 +6260,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PA-05 — activation funnel, cohorts, MRR/ARR, Kiorex attach (platform super admin) */
+        /** PA-05 — activation funnel, cohorts, MRR/ARR, Kiorly attach (platform super admin) */
         get: operations["PlatformAdminController_growth"];
         put?: never;
         post?: never;
@@ -6311,7 +6311,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether flags are managed by the Kiorex control plane + snapshot freshness (FF05) */
+        /** Whether flags are managed by the Kiorly control plane + snapshot freshness (FF05) */
         get: operations["PlatformAdminController_featureFlagStatus"];
         put?: never;
         post?: never;
@@ -6678,7 +6678,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** GT-05 — sales ROI calculator (no-shows, admin time, Kiorex patients) */
+        /** GT-05 — sales ROI calculator (no-shows, admin time, Kiorly patients) */
         post: operations["PlatformAdminController_salesRoi"];
         delete?: never;
         options?: never;
@@ -7458,7 +7458,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SB-05 Lite plan: Kiorex fees this month, carry-forward and minimum invoice */
+        /** SB-05 Lite plan: Kiorly fees this month, carry-forward and minimum invoice */
         get: operations["KiorexProgressController_liteKiorexFees"];
         put?: never;
         post?: never;
@@ -7475,7 +7475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CR-07 Kiorex progress toward Kiorly free this month */
+        /** CR-07 Kiorly progress toward Kiorly free this month */
         get: operations["KiorexProgressController_kiorexProgress"];
         put?: never;
         post?: never;
@@ -7543,10 +7543,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Companies my organisation referred to Kiorex (tracking only, no reward) */
+        /** Companies my organisation referred to Kiorly (tracking only, no reward) */
         get: operations["B2bReferralController_list"];
         put?: never;
-        /** Refer a company to Kiorex (company name, size bucket, your own opaque contact reference; never a person's details) */
+        /** Refer a company to Kiorly (company name, size bucket, your own opaque contact reference; never a person's details) */
         post: operations["B2bReferralController_create"];
         delete?: never;
         options?: never;
@@ -7581,7 +7581,7 @@ export interface paths {
         /** Companies my organisation referred (tracking only) */
         get: operations["B2bMobileController_list"];
         put?: never;
-        /** Refer a company to Kiorex */
+        /** Refer a company to Kiorly */
         post: operations["B2bMobileController_create"];
         delete?: never;
         options?: never;
@@ -7732,7 +7732,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** RP-03 Kiorex impact report for a billing period (all tiers with revenue) */
+        /** RP-03 Kiorly impact report for a billing period (all tiers with revenue) */
         get: operations["ReportsController_kiorex"];
         put?: never;
         post?: never;
@@ -7783,7 +7783,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** RP-04 Kiorex + doctor payout tracking */
+        /** RP-04 Kiorly + doctor payout tracking */
         get: operations["ReportsController_payouts"];
         put?: never;
         post?: never;
@@ -8094,7 +8094,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** KCV203: hand the signed e-prescription to Kiorly Pharmacy via Kiorex (PrescriptionIssued; patient consent token required) */
+        /** KCV203: hand the signed e-prescription to Kiorly Pharmacy via Kiorly (PrescriptionIssued; patient consent token required) */
         post: operations["RxShareController_handoff"];
         delete?: never;
         options?: never;
@@ -8279,7 +8279,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Laboratories the doctor may choose (verified by Kiorex). Empty = leave the choice to the patient */
+        /** Laboratories the doctor may choose (verified by Kiorly). Empty = leave the choice to the patient */
         get: operations["LabOrdersController_eligibleLabs"];
         put?: never;
         post?: never;
@@ -11009,7 +11009,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex relays the lab status/custody of a nurse-collected hand-off (no results, no PHI) */
+        /** Kiorly relays the lab status/custody of a nurse-collected hand-off (no results, no PHI) */
         post: operations["MarketplaceController_labOrderStatus"];
         delete?: never;
         options?: never;
@@ -11058,7 +11058,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Paged provider profiles for Kiorex resync (KX-02) */
+        /** Paged provider profiles for Kiorly resync (KX-02) */
         get: operations["MarketplaceController_listProviders"];
         put?: never;
         post?: never;
@@ -11162,7 +11162,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm Kiorex booking with idempotency (KX-04) */
+        /** Confirm Kiorly booking with idempotency (KX-04) */
         post: operations["MarketplaceController_createBooking"];
         delete?: never;
         options?: never;
@@ -11177,7 +11177,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get booking by Kiorex idempotency / external reference */
+        /** Get booking by Kiorly idempotency / external reference */
         get: operations["MarketplaceController_getBooking"];
         put?: never;
         post?: never;
@@ -11196,7 +11196,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Patient cancels a Kiorex booking, enforced against the clinic policy (KX-06) */
+        /** Patient cancels a Kiorly booking, enforced against the clinic policy (KX-06) */
         post: operations["MarketplaceController_cancelBooking"];
         delete?: never;
         options?: never;
@@ -11213,7 +11213,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Patient reschedules a Kiorex booking, enforced against the clinic policy (KX-06) */
+        /** Patient reschedules a Kiorly booking, enforced against the clinic policy (KX-06) */
         post: operations["MarketplaceController_rescheduleBooking"];
         delete?: never;
         options?: never;
@@ -11230,7 +11230,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Patient paid a deposit on Kiorex Pay; held for the clinic until check-in (KX-07) */
+        /** Patient paid a deposit on Kiorly Pay; held for the clinic until check-in (KX-07) */
         post: operations["MarketplaceController_depositPaid"];
         delete?: never;
         options?: never;
@@ -11247,7 +11247,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Patient paid a clinic deposit link through Kiorex Pay (FS-04); idempotent on paymentRef */
+        /** Patient paid a clinic deposit link through Kiorly Pay (FS-04); idempotent on paymentRef */
         post: operations["MarketplaceController_depositLinkPaid"];
         delete?: never;
         options?: never;
@@ -11264,7 +11264,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex paid the clinic out for collected deposits (KX-07); idempotent on payoutRef */
+        /** Kiorly paid the clinic out for collected deposits (KX-07); idempotent on payoutRef */
         post: operations["MarketplaceController_recordPayout"];
         delete?: never;
         options?: never;
@@ -11281,7 +11281,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex reports a commission collection run (COM-1); idempotent on runId, newest version wins, refused when it names another organization's charge */
+        /** Kiorly reports a commission collection run (COM-1); idempotent on runId, newest version wins, refused when it names another organization's charge */
         post: operations["MarketplaceController_recordCommissionCollection"];
         delete?: never;
         options?: never;
@@ -11298,7 +11298,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex reports the organization's commission rate view (COM-2: default, override, history); idempotent, newest version wins */
+        /** Kiorly reports the organization's commission rate view (COM-2: default, override, history); idempotent, newest version wins */
         post: operations["MarketplaceController_recordCommissionRate"];
         delete?: never;
         options?: never;
@@ -11315,7 +11315,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex pushes daily profile views per doctor (KX-10); re-sending a day replaces it */
+        /** Kiorly pushes daily profile views per doctor (KX-10); re-sending a day replaces it */
         post: operations["MarketplaceController_syncProfileViews"];
         delete?: never;
         options?: never;
@@ -11332,7 +11332,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex pushes a doctor's rating aggregate and verified reviews (KX-08) */
+        /** Kiorly pushes a doctor's rating aggregate and verified reviews (KX-08) */
         post: operations["MarketplaceController_syncReviews"];
         delete?: never;
         options?: never;
@@ -11347,7 +11347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Open marketplace slots per clinician per clinic-local day, for Kiorex liquidity (slots/day) */
+        /** Open marketplace slots per clinician per clinic-local day, for Kiorly liquidity (slots/day) */
         get: operations["MarketplaceController_slotCapacityCounts"];
         put?: never;
         post?: never;
@@ -11366,7 +11366,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex patient joins a clinic/doctor waitlist; idempotent on externalRef */
+        /** Kiorly patient joins a clinic/doctor waitlist; idempotent on externalRef */
         post: operations["MarketplaceController_joinWaitlist"];
         delete?: never;
         options?: never;
@@ -11381,11 +11381,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a Kiorex waitlist entry */
+        /** Get a Kiorly waitlist entry */
         get: operations["MarketplaceController_getWaitlist"];
         put?: never;
         post?: never;
-        /** Kiorex patient leaves the waitlist; idempotent, withdraws any pending offer */
+        /** Kiorly patient leaves the waitlist; idempotent, withdraws any pending offer */
         delete: operations["MarketplaceController_leaveWaitlist"];
         options?: never;
         head?: never;
@@ -11401,7 +11401,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Patient accepts a WAITLIST_OFFER: books the slot as a Kiorex booking (outcome BOOKED | UNAVAILABLE) */
+        /** Patient accepts a WAITLIST_OFFER: books the slot as a Kiorly booking (outcome BOOKED | UNAVAILABLE) */
         post: operations["MarketplaceController_acceptWaitlistOffer"];
         delete?: never;
         options?: never;
@@ -11435,7 +11435,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Book appointment via Kiorex marketplace */
+        /** Book appointment via Kiorly marketplace */
         post: operations["MarketplaceController_book"];
         delete?: never;
         options?: never;
@@ -11486,7 +11486,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upsert record-share consents from the Kiorex patient app */
+        /** Upsert record-share consents from the Kiorly patient app */
         post: operations["MarketplaceController_upsertRecordShareConsents"];
         delete?: never;
         options?: never;
@@ -11503,7 +11503,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex relays a lab event about an electronic lab order (envelope: {type, eventId?, data}) */
+        /** Kiorly relays a lab event about an electronic lab order (envelope: {type, eventId?, data}) */
         post: operations["MarketplaceLabEventsController_event"];
         delete?: never;
         options?: never;
@@ -11520,7 +11520,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex relays a patient's upload of an order from an outside doctor (PDF/JPEG/PNG, 5 MB). Stored UNVERIFIED; never sent to a lab from here. Idempotent per idempotencyKey */
+        /** Kiorly relays a patient's upload of an order from an outside doctor (PDF/JPEG/PNG, 5 MB). Stored UNVERIFIED; never sent to a lab from here. Idempotent per idempotencyKey */
         post: operations["MarketplaceLabEventsController_externalUpload"];
         delete?: never;
         options?: never;
@@ -11537,7 +11537,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex feed of laboratories a doctor may choose; `verifiedByKiorex` is set only here */
+        /** Kiorly feed of laboratories a doctor may choose; `verifiedByKiorex` is set only here */
         post: operations["MarketplaceLabEventsController_directory"];
         delete?: never;
         options?: never;
@@ -11603,7 +11603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kiorex reads one verification update request: field, requested value and evidence file references */
+        /** Kiorly reads one verification update request: field, requested value and evidence file references */
         get: operations["MarketplaceProviderVerificationController_read"];
         put?: never;
         post?: never;
@@ -11622,7 +11622,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex ops decision (APPROVED, REJECTED, NEEDS_INFO) for a verification update request; idempotent */
+        /** Kiorly ops decision (APPROVED, REJECTED, NEEDS_INFO) for a verification update request; idempotent */
         post: operations["MarketplaceProviderVerificationController_decide"];
         delete?: never;
         options?: never;
@@ -11637,7 +11637,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Per-doctor Kiorex listing status at a clinic */
+        /** Per-doctor Kiorly listing status at a clinic */
         get: operations["MarketplaceOrgController_list"];
         put?: never;
         post?: never;
@@ -11671,9 +11671,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kiorex provider profile editor payload */
+        /** Kiorly provider profile editor payload */
         get: operations["MarketplaceListingsProfileController_getProfile"];
-        /** Update Kiorex provider profile */
+        /** Update Kiorly provider profile */
         put: operations["MarketplaceListingsProfileController_putProfile"];
         post?: never;
         delete?: never;
@@ -11705,7 +11705,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kiorex performance for a clinic or the whole organization and month: views, bookings, attendance, commission, free progress, rating (KX-10). Omit clinicId or pass clinicId=all for organization scope. */
+        /** Kiorly performance for a clinic or the whole organization and month: views, bookings, attendance, commission, free progress, rating (KX-10). Omit clinicId or pass clinicId=all for organization scope. */
         get: operations["KiorexSettingsController_overview"];
         put?: never;
         post?: never;
@@ -11722,9 +11722,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kiorex tab settings for a clinic (KX-06 / KX-10) */
+        /** Kiorly tab settings for a clinic (KX-06 / KX-10) */
         get: operations["KiorexSettingsController_get"];
-        /** Update Kiorex tab settings for a clinic (KX-06 / KX-10) */
+        /** Update Kiorly tab settings for a clinic (KX-06 / KX-10) */
         put: operations["KiorexSettingsController_put"];
         post?: never;
         delete?: never;
@@ -11740,7 +11740,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kiorex ratings per doctor and recent verified reviews (KX-08) */
+        /** Kiorly ratings per doctor and recent verified reviews (KX-08) */
         get: operations["KiorexSettingsController_ratings"];
         put?: never;
         post?: never;
@@ -11759,7 +11759,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reply to a Kiorex review; Kiorex publishes and moderates it (KX-08) */
+        /** Reply to a Kiorly review; Kiorly publishes and moderates it (KX-08) */
         post: operations["KiorexSettingsController_reply"];
         delete?: never;
         options?: never;
@@ -11843,7 +11843,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Connect to Kiorex checklist: per-step status (done / action_needed / waiting_kiorex / blocked) with deep links, per-doctor progress */
+        /** Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorex / blocked) with deep links, per-doctor progress */
         get: operations["KiorexConnectController_get"];
         put?: never;
         post?: never;
@@ -11879,7 +11879,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request to go live: listings DRAFT -> PENDING_VERIFICATION, then LIVE once Kiorex ops approves */
+        /** Request to go live: listings DRAFT -> PENDING_VERIFICATION, then LIVE once Kiorly ops approves */
         post: operations["KiorexConnectController_request"];
         delete?: never;
         options?: never;
@@ -11896,7 +11896,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refresh the Kiorex decision now */
+        /** Refresh the Kiorly decision now */
         post: operations["KiorexConnectController_refresh"];
         delete?: never;
         options?: never;
@@ -11911,7 +11911,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorex bookings for the live dashboard */
+        /** Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorly bookings for the live dashboard */
         get: operations["KiorexFrontDoorController_get"];
         put?: never;
         post?: never;
@@ -11930,7 +11930,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Privacy-safe funnel marker: the standalone organisation viewed the Kiorex tab (once) */
+        /** Privacy-safe funnel marker: the standalone organisation viewed the Kiorly tab (once) */
         post: operations["KiorexFrontDoorController_interest"];
         delete?: never;
         options?: never;
@@ -11964,7 +11964,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Talk to us: send a signed lead (name, role, phone/e-mail, preferred time, note, consent) to Kiorex */
+        /** Talk to us: send a signed lead (name, role, phone/e-mail, preferred time, note, consent) to Kiorly */
         post: operations["KiorexFrontDoorController_talk"];
         delete?: never;
         options?: never;
@@ -12328,7 +12328,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorex review decision (PromotionReviewDecided): the author cannot decide, a high-value promotion needs a second approver */
+        /** Kiorly review decision (PromotionReviewDecided): the author cannot decide, a high-value promotion needs a second approver */
         post: operations["PromotionsMarketplaceController_reviewDecision"];
         delete?: never;
         options?: never;
@@ -12689,7 +12689,7 @@ export interface paths {
         };
         /** Widget settings, allowed origins and embed snippets for a clinic */
         get: operations["ProviderLinksController_getWidget"];
-        /** Save widget settings: https exact origins only, no wildcard, at most 10; audited as growth.widget.updated and projected to Kiorex as PROVIDER_PROFILE_UPDATED.widgetOrigins */
+        /** Save widget settings: https exact origins only, no wildcard, at most 10; audited as growth.widget.updated and projected to Kiorly as PROVIDER_PROFILE_UPDATED.widgetOrigins */
         put: operations["ProviderLinksController_putWidget"];
         post?: never;
         delete?: never;
@@ -12722,7 +12722,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Book from a public page: 302 to the Kiorex canonical provider URL with the signed touch parameters */
+        /** Book from a public page: 302 to the Kiorly canonical provider URL with the signed touch parameters */
         get: operations["PublicLinkController_go"];
         put?: never;
         post?: never;
@@ -12774,7 +12774,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** QR (SVG) for a link, or for the public Kiorex profile when linkId is omitted */
+        /** QR (SVG) for a link, or for the public Kiorly profile when linkId is omitted */
         get: operations["GrowthMobileController_qr"];
         put?: never;
         post?: never;
@@ -12896,7 +12896,7 @@ export interface paths {
         /** Verification update requests of the organisation, with the badge state (VERIFIED or UPDATE_UNDER_REVIEW) */
         get: operations["ProviderMarketingController_verificationList"];
         put?: never;
-        /** Ask Kiorex ops to update a verified profile field (licence number, specialty, address, display name, photo, document); the value is encrypted at rest */
+        /** Ask Kiorly ops to update a verified profile field (licence number, specialty, address, display name, photo, document); the value is encrypted at rest */
         post: operations["ProviderMarketingController_verificationCreate"];
         delete?: never;
         options?: never;
@@ -12979,7 +12979,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Months that have Kiorex charges */
+        /** Months that have Kiorly charges */
         get: operations["ProviderMarketingController_months"];
         put?: never;
         post?: never;
@@ -13115,7 +13115,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Months with Kiorex charges (admin only) */
+        /** Months with Kiorly charges (admin only) */
         get: operations["GrowthMarketingMobileController_months"];
         put?: never;
         post?: never;
@@ -13152,7 +13152,7 @@ export interface paths {
         /** Verification update requests (admin) */
         get: operations["GrowthMarketingMobileController_verification"];
         put?: never;
-        /** Ask Kiorex to update a verified profile field (admin) */
+        /** Ask Kiorly to update a verified profile field (admin) */
         post: operations["GrowthMarketingMobileController_verificationCreate"];
         delete?: never;
         options?: never;
@@ -14182,7 +14182,7 @@ export interface components {
              *     ]
              */
             frontDeskRoomLabels?: string[];
-            /** @description When true, this branch is excluded from the Kiorex marketplace listing (online booking). Stored in clinic providerSettings; can be reversed later in clinic settings. */
+            /** @description When true, this branch is excluded from the Kiorly marketplace listing (online booking). Stored in clinic providerSettings; can be reversed later in clinic settings. */
             kiorexExcludedFromMarketplace?: boolean;
         };
         DeactivateClinicDto: {
@@ -14937,10 +14937,10 @@ export interface components {
             /** @description Frozen at booking time for commission attribution */
             isNewPatientAtBooking?: Record<string, never> | null;
             newPatientCheckedAt?: Record<string, never> | null;
-            /** @description Whether this booking may incur Kiorex commission (CR-02) */
+            /** @description Whether this booking may incur Kiorly commission (CR-02) */
             commissionChargeableAtBooking?: boolean;
             /**
-             * @description GRW-P1-D2: Kiorex attribution origin frozen at booking
+             * @description GRW-P1-D2: Kiorly attribution origin frozen at booking
              * @enum {string|null}
              */
             acquisitionOrigin?: "PROVIDER_LED" | "MARKETPLACE" | "UNATTRIBUTED" | null;
@@ -14999,13 +14999,13 @@ export interface components {
              * @enum {string}
              */
             bookingSource?: "FRONT_DESK" | "PHONE" | "WALK_IN" | "CLINIC_LINK" | "KIOREX_MARKETPLACE" | "KIOREX_WHATSAPP" | "INTEGRATION" | "IMPORT";
-            /** @description Kiorex / campaign attribution (search id, campaign, landing page) */
+            /** @description Kiorly / campaign attribution (search id, campaign, landing page) */
             attributionJson?: Record<string, never>;
         };
         PatchAppointmentStatusDto: {
             /** @enum {string} */
             status: "SCHEDULED" | "CONFIRMED" | "CHECKED_IN" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
-            /** @description Required when cancelling a Kiorex booking (shown to the patient) */
+            /** @description Required when cancelling a Kiorly booking (shown to the patient) */
             cancellationReason?: string;
         };
         UpdateAppointmentDto: {
@@ -15024,7 +15024,7 @@ export interface components {
             /** @enum {string} */
             status?: "SCHEDULED" | "CONFIRMED" | "CHECKED_IN" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
             notes?: Record<string, never> | null;
-            /** @description Required when cancelling a Kiorex booking (shown to the patient) */
+            /** @description Required when cancelling a Kiorly booking (shown to the patient) */
             cancellationReason?: Record<string, never>;
             /** @description Scheduled fee payment plan (cash vs transfer channel) */
             scheduledFeeCollection?: Record<string, never>;
@@ -15692,14 +15692,14 @@ export interface components {
             /** @description Set true to allow double-booking the same clinician */
             confirmOverlap?: boolean;
             notes?: string;
-            /** @description When true (Kiorex booking flow), records MARKETPLACE_SHARING consent for the patient */
+            /** @description When true (Kiorly booking flow), records MARKETPLACE_SHARING consent for the patient */
             marketplaceConsentGranted?: boolean;
             /**
-             * @description Kiorex connector channel when not inferred from consent
+             * @description Kiorly connector channel when not inferred from consent
              * @enum {string}
              */
             kiorexChannel?: "marketplace" | "whatsapp";
-            /** @description Kiorex search / campaign attribution */
+            /** @description Kiorly search / campaign attribution */
             attribution?: Record<string, never>;
         };
         IntegrationBookOperationDto: {
@@ -16006,7 +16006,7 @@ export interface components {
             dataProcessing?: boolean;
             /** @description Consent to send PHI to the AI assistant / LLM */
             aiProcessing?: boolean;
-            /** @description Consent to share profile with Kiorex / marketplace */
+            /** @description Consent to share profile with Kiorly / marketplace */
             marketplaceSharing?: boolean;
             signerName?: string;
             signedOnTablet?: boolean;
@@ -16262,7 +16262,7 @@ export interface components {
             /** @description ISO 8601 start of the slot */
             startsAt: string;
             endsAt?: string;
-            /** @description Market Kiorex resolved for the provider; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING) */
+            /** @description Market Kiorly resolved for the provider; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING) */
             market?: string;
             /** @description The caller's reference; one live hold per reference */
             externalRef: string;

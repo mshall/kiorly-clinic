@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Founder, 24 Nov 2026: exactly two sign-in methods, Kiorex Passport first and the default, Password behind a toggle on the same screen. */
+/** Founder, 24 Nov 2026: exactly two sign-in methods, Kiorly Passport first and the default, Password behind a toggle on the same screen. */
 const KEY = "kiorly.signin.method";
 const offerPassport = (page: Page, enabled: boolean) =>
   page.route("**/api/v1/auth/kiorex/config*", (r) => r.fulfill({ json: { enabled, edition: "CLINIC", defaultSignIn: "KIOREX_PASSPORT", passportAvailable: enabled, defaultMethod: enabled ? "PASSPORT" : "PASSWORD" } }));

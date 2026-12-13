@@ -10,7 +10,7 @@ export const DEFAULT_DUNNING_TIMELINE = {
   graceEndDay: 14,
   readOnlyFromDay: 15,
   suspendedFromDay: 45,
-  // SB-05 decision (26 Nov 2026): collecting an unpaid Kiorex commission never pauses or hides the Kiorex listing, so there is no
+  // SB-05 decision (26 Nov 2026): collecting an unpaid Kiorly commission never pauses or hides the Kiorly listing, so there is no
   // "pause after N days" setting here (a safety control is a code rule, never a market-pack knob). A stale
   // `liteCommissionMarketplacePauseDays` in an old market pack is ignored.
 } as const;

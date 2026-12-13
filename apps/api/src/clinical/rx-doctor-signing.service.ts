@@ -4,7 +4,7 @@ import { DoctorSigningEnrolmentStatus, Prisma, RxSigningSessionStatus } from "@p
 import {
   applyRxEvent, cancelSession, confirmSession, deriveStatus, handoffContentDigest, markAwaitingProvider, newRxMachines, openSigningSession,
   type ProviderEvidence, type RxMachines, type RxStatus, type SigningSession,
-} from "@kiorex/erx-core";
+} from "@kiorly/erx-core";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { prescriberEligibility, PRACTITIONER_NOT_VERIFIED } from "./erx-prescriber-gate";

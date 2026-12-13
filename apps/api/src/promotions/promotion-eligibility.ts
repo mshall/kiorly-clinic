@@ -1,5 +1,5 @@
 /**
- * GRW-P2-S eligibility and discount arithmetic (PURE). Eligibility is NON-CLINICAL only: the clinic's own doctors and visit types, the care type, new to this clinic, first Kiorex
+ * GRW-P2-S eligibility and discount arithmetic (PURE). Eligibility is NON-CLINICAL only: the clinic's own doctors and visit types, the care type, new to this clinic, first Kiorly
  * booking, a time window and a minimum lead time. There is no attribute that can express a diagnosis, a drug, a test, a procedure or a health condition, and the discount applies to the VISIT
  * FEE component of the appointment type only (consultation, follow-up, video or home visit fee), never to a prescription, test or procedure.
  */

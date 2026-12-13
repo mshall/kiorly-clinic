@@ -270,7 +270,7 @@ describe("KN* Kiorly Nurse edition (integration)", () => {
   });
 
   it("BR55: only the first attended visit of a care plan is commissionable (follow-ups, sequence > 1, never)", async () => {
-    const { CommissionChargeService } = await import("../kiorex/commission-charge.service");
+    const { CommissionChargeService } = await import("../kiorly/commission-charge.service");
     const { appt: a1 } = await seedVisit(prisma, w, { start: new Date(Date.now() + 7 * 3600_000), kiorex: true });
     const { appt: a2 } = await seedVisit(prisma, w, { start: new Date(Date.now() + 9 * 3600_000), kiorex: true });
     await prisma.appointment.updateMany({ where: { id: { in: [a1.id, a2.id] } }, data: { isNewPatientAtBooking: true } });
@@ -279,7 +279,7 @@ describe("KN* Kiorly Nurse edition (integration)", () => {
     const market = await prisma.market.findFirstOrThrow({ where: { code: "EG" } });
     const rate = await prisma.kiorexCommissionRate.create({ data: { marketId: market.id, feeType: "FLAT", amount: 40, serviceLocation: "HOME", validFrom: new Date("2020-01-01") } });
     try {
-      const { MarketplaceCommissionService: MarketplaceCommissionService } = await import("../kiorex/kiorex-commission.service");
+      const { MarketplaceCommissionService: MarketplaceCommissionService } = await import("../kiorly/kiorly-commission.service");
       const svc = new CommissionChargeService(p, new MarketplaceCommissionService(p), { enqueue: async () => undefined } as never, {} as never);
       await prisma.$transaction(async (tx) => {
         await svc.onCheckIn(tx, w.tenantId, a1.id, new Date());

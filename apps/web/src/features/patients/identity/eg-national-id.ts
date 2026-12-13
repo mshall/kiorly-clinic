@@ -1,6 +1,6 @@
 /**
  * Egyptian National ID, structure only. FORMAT CHECK, NOT GOVERNMENT VERIFICATION: it proves nothing about who holds the number, and the 14th digit
- * (check digit) is not verified. Mirrors @kiorex/patient-identity (century digit, a real calendar date not in the future, a known governorate code,
+ * (check digit) is not verified. Mirrors @kiorly/patient-identity (century digit, a real calendar date not in the future, a known governorate code,
  * digit 13 odd = male). The server does the authoritative check on save; this only lets the form show what the number encodes.
  */
 export type DecodedNationalId = { birthDate: string; sex: "male" | "female"; governorateCode: string; governorateEn: string; governorateAr: string };

@@ -205,7 +205,7 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
     return sent;
   }
 
-  /** Owner weekly insights (Pro+ via mod_messaging): visits, revenue, no-shows, Kiorex, free progress. */
+  /** Owner weekly insights (Pro+ via mod_messaging): visits, revenue, no-shows, Kiorly, free progress. */
   async sendOwnerWeekly(tenantId: string, now = new Date()): Promise<number> {
     if (!(await this.featureFlags.isEnabled(tenantId, "whatsapp_reminders"))) return 0;
     if (!(await this.entitlements.isEntitled(tenantId, "mod_messaging"))) return 0;

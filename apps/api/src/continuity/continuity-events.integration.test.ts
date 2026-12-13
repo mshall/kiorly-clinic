@@ -38,7 +38,7 @@ const results = new LabResultsService(p, audit, new RecordShareService(p), new O
 const clar = new RxClarificationService(p, new ErxNoticeService(p), audit, flags);
 
 const api = join(__dirname, "../..");
-const dir = join(dirname(createRequire(join(api, "package.json")).resolve("@kiorex/contracts/package.json")), "events");
+const dir = join(dirname(createRequire(join(api, "package.json")).resolve("@kiorly/contracts/package.json")), "events");
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 addFormats(ajv);
 ajv.addSchema(JSON.parse(readFileSync(join(dir, "envelope.schema.json"), "utf8")));

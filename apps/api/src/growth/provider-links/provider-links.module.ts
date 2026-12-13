@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { FeatureFlagsModule } from "../../feature-flags/feature-flags.module";
-import { KiorexModule } from "../../kiorex/kiorex.module";
+import { KiorexModule } from "../../kiorly/kiorly.module";
 import { GrowthMobileController } from "../../mobile/growth-mobile.controller";
 import { GrowthMobileService } from "../../mobile/growth-mobile.service";
 import { MarketplaceModule } from "../../marketplace/marketplace.module";

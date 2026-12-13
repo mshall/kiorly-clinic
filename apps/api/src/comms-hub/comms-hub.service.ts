@@ -1,19 +1,19 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { MessageChannel, Prisma } from "@prisma/client";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { writeMessagingConsent } from "../patients/messaging-consent-write.service";
 import { MESSAGING_CONSENT_MARKETING } from "../patients/messaging-consent.types";
 import { CLINIC_PRODUCT, outboundIdFromKey, pushIdFromKey, purposeForTemplate, requestForOutbound, type BuiltRequest } from "./comms-hub.mapping";
-import { templateKeyFor } from "@kiorex/contracts";
+import { templateKeyFor } from "@kiorly/contracts";
 import { PrismaCommsOutboxStore } from "./prisma-comms-outbox.store";
 
 const webPushKey = (k: unknown) => typeof k === "string" && k.startsWith("clinic.webpush.");
 
 /** The hub organisation an OTP is sent under: a sign-in code belongs to no clinic organisation yet (signup, reset by phone). */
-const COMMS_OTP_ORG = (process.env.KIOREX_COMMS_OTP_ORG_ID ?? "kiorly-clinic").trim() || "kiorly-clinic";
+const COMMS_OTP_ORG = (process.env.KIORLY_COMMS_OTP_ORG_ID ?? "kiorly-clinic").trim() || "kiorly-clinic";
 
 export type CommsHubMode = "OFF" | "SHADOW" | "PRIMARY";
 export const COMMS_FLAG = "clinic.comms_via_hub";
@@ -24,17 +24,17 @@ export const COMMS_CONTACT_RETENTION_DAYS = 7;
 
 /**
  * Hub connection from the environment (secrets by reference: the deploy injects them; nothing in code). Absent => the hub path is OFF everywhere,
- * whatever the flag says. KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS supports rotation.
+ * whatever the flag says. KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS supports rotation.
  */
 export function commsHubConfig(env: NodeJS.ProcessEnv = process.env) {
-  const baseUrl = env.KIOREX_COMMS_URL?.trim();
-  const secret = env.KIOREX_COMMS_SECRET?.trim();
+  const baseUrl = env.KIORLY_COMMS_URL?.trim();
+  const secret = env.KIORLY_COMMS_SECRET?.trim();
   if (!baseUrl || !secret) return null;
   return {
     baseUrl,
     secret,
-    productKey: env.KIOREX_COMMS_PRODUCT_KEY?.trim() || "kiorly-clinic",
-    callbackSecrets: [env.KIOREX_COMMS_CALLBACK_SECRET, env.KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS].map((s) => s?.trim()).filter((s): s is string => Boolean(s)),
+    productKey: env.KIORLY_COMMS_PRODUCT_KEY?.trim() || "kiorly-clinic",
+    callbackSecrets: [env.KIORLY_COMMS_CALLBACK_SECRET, env.KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS].map((s) => s?.trim()).filter((s): s is string => Boolean(s)),
   };
 }
 
@@ -51,7 +51,7 @@ const fetchHttp: commsClient.CommsHttp = async (r) => {
  *  - SHADOW (flag on, Tenant.commsHubMode null or SHADOW): the legacy sender still sends; the hub gets a dryRun request (sends nothing) and the
  *    comparison is kept on the row (metadata.commsShadow). Never a second real send.
  *  - PRIMARY (flag on, commsHubMode PRIMARY): the row is handed to the durable CommsOutbox in one transaction and the legacy sender is not called.
- *    The dispatcher retries with the same idempotency key while Kiorex is down; status callbacks update the row.
+ *    The dispatcher retries with the same idempotency key while Kiorly is down; status callbacks update the row.
  * Safety alerts (home-visit SOS, critical vitals) stay on their local in-app paths; they are not OutboundMessage rows.
  */
 @Injectable()

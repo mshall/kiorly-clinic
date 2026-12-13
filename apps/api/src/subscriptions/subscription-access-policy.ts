@@ -60,7 +60,7 @@ export function subscriptionAllowsAction(
 }
 
 /**
- * The Kiorex listing pauses only with the subscription state (READ_ONLY / SUSPENDED). An unpaid Kiorex commission never pauses or hides
+ * The Kiorly listing pauses only with the subscription state (READ_ONLY / SUSPENDED). An unpaid Kiorly commission never pauses or hides
  * the listing (SB-05, decided 26 Nov 2026): collection of commission is separate from visibility.
  */
 export function marketplaceMarketplacePaused(status: SubscriptionStatus): boolean {

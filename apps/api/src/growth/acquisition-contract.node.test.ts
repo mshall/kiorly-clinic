@@ -8,7 +8,7 @@ import {
   ACQUISITION_ORIGINS, LINK_CODE_PATTERN, acquisitionOriginOf, canonicalJson, computeInputsHash, isValidWidgetOrigin, parseAcquisitionBlock, type DecisionInputs,
 } from "./acquisition-contract";
 
-describe("Clinic copy of the @kiorex/contracts 1.10.0 growth helpers matches the contract vectors (Clinic does not vendor the package)", () => {
+describe("Clinic copy of the @kiorly/contracts 1.10.0 growth helpers matches the contract vectors (Clinic does not vendor the package)", () => {
   it("canonical JSON vectors", () => {
     for (const v of vectors.canonicalJson) assert.equal(canonicalJson(v.input), v.output);
   });

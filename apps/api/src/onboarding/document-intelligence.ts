@@ -2,7 +2,7 @@
  * E09 document-intelligence for Clinic ON-04 / clinician verification uploads.
  * Fixture only — never auto-approves a credential.
  */
-import { providerOnboarding } from "@kiorex/engines";
+import { providerOnboarding } from "@kiorly/engines";
 
 export function analyseClinicDocument(i: {
   documentRef: string;

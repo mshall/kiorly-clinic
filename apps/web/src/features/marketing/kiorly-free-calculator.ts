@@ -1,4 +1,4 @@
-/** GT-01 — patients needed so Kiorex commission offsets the SaaS plan price. */
+/** GT-01 — patients needed so Kiorly commission offsets the SaaS plan price. */
 export function patientsToMakeKiorlyFree(planMonthlyAmount: number, feePerPatient: number): number | null {
   if (!Number.isFinite(planMonthlyAmount) || planMonthlyAmount <= 0) return null;
   if (!Number.isFinite(feePerPatient) || feePerPatient <= 0) return null;

@@ -19,7 +19,7 @@ import { EmergencyService } from "./emergency.service";
 import { KioskPublicController } from "./kiosk-public.controller";
 import { KioskService } from "./kiosk.service";
 import { KioskController } from "./kiosk.controller";
-import { MockMarketplacePassportClient } from "./kiorex-passport.client";
+import { MockMarketplacePassportClient } from "./kiorly-passport.client";
 import { OfflineDraftsController } from "./offline-drafts.controller";
 import { OfflineDraftsService } from "./offline-drafts.service";
 import { PassportService } from "./passport.service";

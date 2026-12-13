@@ -5,7 +5,7 @@ import { verificationBadge } from "../clinician-verification/profession-verifica
 
 export { resolveProfessionPack };
 
-/** Badge text for the HOME_VISIT_ASSIGNED event ("Verified nurse"): names the profession, English label for Kiorex. */
+/** Badge text for the HOME_VISIT_ASSIGNED event ("Verified nurse"): names the profession, English label for Kiorly. */
 export function verificationBadgeFor(u: { profession: Profession | null; role: UserRole; additionalRoles: UserRole[]; tenant?: { market?: { code: string; clinicalConfig: unknown } | null } | null }, status?: import("@prisma/client").VerificationStatus | null) {
   const pack: ProfessionPack = resolveProfessionPack(u.tenant?.market as never);
   return verificationBadge(pack, effectiveProfession(u), status ?? "VERIFIED");

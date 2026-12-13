@@ -6,8 +6,8 @@ import { FeatureDisabledException } from "./feature-disabled.exception";
 import { FeatureFlagsService } from "./feature-flags.service";
 import { FeatureGuard } from "./feature.guard";
 import { RequiresFeature, REQUIRES_FEATURE_KEY } from "./requires-feature.decorator";
-import type { FlagSnapshot, SnapshotFlag } from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
+import type { FlagSnapshot, SnapshotFlag } from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 function flagsWith(flags: SnapshotFlag[]) {
   const prisma = {

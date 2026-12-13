@@ -1,7 +1,7 @@
 /**
  * contracts 1.57.0 `/vertical/v1` on Kiorly Clinic (real Postgres): providers, services, slots, forms-due, plans, programmes, adherence and the family view.
  *  - a general clinic is never a provider (404 on every organisation route, absent from /providers) even on a plan that includes pack_physio;
- *  - patients are addressed only by the Kiorex pseudonym; another organisation's patient is unknown;
+ *  - patients are addressed only by the Kiorly pseudonym; another organisation's patient is unknown;
  *  - physiotherapy is self-bookable only where the market allows direct access; adherence ticks are idempotent and refused outside today/yesterday or above
  *    the daily rounds; the family view needs an active grant (409 GRANT_NOT_ACTIVE otherwise) and carries no clinical content.
  */

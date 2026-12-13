@@ -3,7 +3,7 @@ import { cleanOrgHint, deploymentDefaultMethod, effectiveOrgDefault, resolvePubl
 
 type Db = Pick<PrismaService, "tenant" | "kiorexIdentityLink" | "marketplaceListing">;
 
-/** Linked to Kiorex = a user with a Kiorex Passport identity link, or a marketplace listing (the clinic is on the Kiorex marketplace). */
+/** Linked to Kiorly = a user with a Kiorly Passport identity link, or a marketplace listing (the clinic is on the Kiorly marketplace). */
 export async function tenantLinkedToMarketplace(prisma: Db, tenantId: string): Promise<boolean> {
   if ((await prisma.kiorexIdentityLink.count({ where: { user: { tenantId } } })) > 0) return true;
   return (await prisma.marketplaceListing.count({ where: { tenantId } })) > 0;

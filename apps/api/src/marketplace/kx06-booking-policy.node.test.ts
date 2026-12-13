@@ -3,13 +3,13 @@ import { describe, it } from "node:test";
 import { AppointmentStatus, BookingSource } from "@prisma/client";
 import { BadRequestException } from "@nestjs/common";
 import { MARKETPLACE_CANCELLATION_POLICY_DEFAULTS, DEFAULT_COMMERCIAL_CONFIG } from "../markets/commercial-config.schema";
-import { clinicCancellationPatch } from "../appointments/kiorex-clinic-cancel";
+import { clinicCancellationPatch } from "../appointments/kiorly-clinic-cancel";
 import {
   POLICY_ERROR,
   evaluatePatientCancel,
   evaluatePatientReschedule,
   resolveMarketplaceCancellationPolicy,
-} from "./kiorex-booking-policy";
+} from "./kiorly-booking-policy";
 
 const now = new Date("2027-03-01T08:00:00.000Z");
 const at = (hours: number) => new Date(now.getTime() + hours * 3_600_000);

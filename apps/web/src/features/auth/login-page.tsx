@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BrandLockup } from "@/components/brand-lockup";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { startMarketplacePassportSignIn } from "@/features/auth/kiorex-passport";
+import { startMarketplacePassportSignIn } from "@/features/auth/kiorly-passport";
 import { rememberSignInMethod } from "@/lib/sign-in-method";
 import { UnifiedSignIn } from "@/components/unified-sign-in";
 import { useSignInMethod } from "@/components/use-sign-in-method";
@@ -13,7 +13,7 @@ import { Pulse } from "@/brand/ui-kit";
 import { useNurseEditionDom } from "@/lib/use-nurse-edition-dom";
 import { currentNavigationType, wantsPassportAutostart, readHandoff, withoutHandoff } from "@/lib/kiorly-home";
 import { toast } from "sonner";
-import { useMarketplaceConfig } from "@/features/auth/use-kiorex-config";
+import { useMarketplaceConfig } from "@/features/auth/use-kiorly-config";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Button } from "@/components/ui/button";
@@ -43,11 +43,11 @@ export function LoginPage() {
   const [loginMode, setLoginMode] = useState<"email" | "phone">("email");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
-  // Two methods only: Kiorex Passport (default, on every edition) and Password; the last method that signed this browser in is preselected.
+  // Two methods only: Kiorly Passport (default, on every edition) and Password; the last method that signed this browser in is preselected.
   // Passport availability comes from the API (`/auth/kiorex/config`); when it is not offered only the password form shows.
   const kx = useMarketplaceConfig();
   const sim = useSignInMethod(kx.isPending ? undefined : kx.data?.enabled === true, kx.data?.defaultMethod);
-  // Kiorly Home sends `?sso=passport[&edition=NURSE]`: start "Sign in with Kiorex Passport" by itself (once per page load; the Passport SSO session makes it silent).
+  // Kiorly Home sends `?sso=passport[&edition=NURSE]`: start "Sign in with Kiorly Passport" by itself (once per page load; the Passport SSO session makes it silent).
   const autostarted = useRef(false);
   // Kiorly Home password handoff: redeem the single-use code once, strip it from the address bar first, then adopt the normal session.
   const [handoff] = useState(() => readHandoff(window.location.search));

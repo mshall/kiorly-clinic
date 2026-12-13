@@ -6,15 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RateSection, SettlementStatement, type RateView } from "@/features/admin/kiorex-commission-parts";
+import { RateSection, SettlementStatement, type RateView } from "@/features/admin/kiorly-commission-parts";
 import { useClinicsQuery } from "@/lib/api-hooks";
 import { apiGet } from "@/lib/http";
 
 const B = "/api/v1/billing/kiorex-commissions";
 
 /**
- * COM-2 / COM-3 inside Growth (same card as Pharmacy and Lab): the commission rate Kiorex set (with its disclosure, counsel status and collection timeline) and the monthly settlement statement
- * (CSV and print). Read only; the figures are the ones Kiorex finance sees. Shown to the roles that may see money; everyone else gets one line saying so.
+ * COM-2 / COM-3 inside Growth (same card as Pharmacy and Lab): the commission rate Kiorly set (with its disclosure, counsel status and collection timeline) and the monthly settlement statement
+ * (CSV and print). Read only; the figures are the ones Kiorly finance sees. Shown to the roles that may see money; everyone else gets one line saying so.
  */
 export function CommissionSettlement({ clinicId }: { clinicId: string }) {
   const { t } = useTranslation();

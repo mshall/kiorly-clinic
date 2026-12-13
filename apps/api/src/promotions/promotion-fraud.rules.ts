@@ -1,6 +1,6 @@
 /**
  * GRW-P2-S fraud rules (PURE), rule ids as in the work package. Each rule returns a signal or null; the service decides what to do with it from the policy:
- * `fraudEnforce` lists the rules that hold (enforce), everything else is shadow (recorded in the promotion audit and reported to Kiorex, nothing blocked), like AD-11.
+ * `fraudEnforce` lists the rules that hold (enforce), everything else is shadow (recorded in the promotion audit and reported to Kiorly, nothing blocked), like AD-11.
  * A reservation that already exists is never silently reduced: a hold goes to review, the patient's discount stays.
  */
 export type PromotionFraudRule = "PF_SELF_DEAL" | "PF_FARM" | "PF_PRICE_INFLATION" | "PF_NO_ATTENDANCE" | "PF_VELOCITY" | "PF_COLLUSION_LOOP" | "PF_CLINICAL_INDUCEMENT";
@@ -40,7 +40,7 @@ export function velocity(i: { burnRatio: number; multiple?: number }, weight = 4
   const m = i.multiple ?? 3; return i.burnRatio >= m ? { rule: "PF_VELOCITY", score: weight, detail: `BURN_${i.burnRatio.toFixed(1)}X` } : null;
 }
 
-/** PF_COLLUSION_LOOP: the same patientRef is the beneficiary of promotions of several clinics of related owners (computed on the Kiorex side, which sees all clinics; here for the shared vector test). */
+/** PF_COLLUSION_LOOP: the same patientRef is the beneficiary of promotions of several clinics of related owners (computed on the Kiorly side, which sees all clinics; here for the shared vector test). */
 export function collusionLoop(i: { patientRefReuseAcrossClinics: number; relatedOwners: boolean; threshold?: number }, weight = 60): FraudSignal | null {
   return i.relatedOwners && i.patientRefReuseAcrossClinics >= (i.threshold ?? 3) ? { rule: "PF_COLLUSION_LOOP", score: weight, detail: `REUSE:${i.patientRefReuseAcrossClinics}` } : null;
 }

@@ -215,7 +215,7 @@ export class SlotHoldService {
     visitDistrict?: string | null;
   }) {
     return {
-      // Only the district is ever echoed (KX-09: addresses are carried Kiorex -> Kiorly, not back).
+      // Only the district is ever echoed (KX-09: addresses are carried Kiorly -> Kiorly, not back).
       ...(hold.visitDistrict ? { serviceLocation: "HOME" as const, district: hold.visitDistrict } : {}),
       id: hold.id,
       clinicId: hold.clinicId,

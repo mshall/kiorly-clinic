@@ -1,4 +1,4 @@
-/** Kiorex / marketplace outbox event types (KX-05). */
+/** Kiorly / marketplace outbox event types (KX-05). */
 export const OUTBOX_EVENT = {
   APPOINTMENT_CONFIRMED: "APPOINTMENT_CONFIRMED",
   APPOINTMENT_RESCHEDULED: "RESCHEDULED",
@@ -15,11 +15,11 @@ export const OUTBOX_EVENT = {
   COMMISSION_CHARGE_REVERSED: "COMMISSION_CHARGE_REVERSED",
   REVIEW_INVITATION_ELIGIBLE: "REVIEW_INVITATION_ELIGIBLE",
   REVIEW_REPLY_POSTED: "REVIEW_REPLY_POSTED",
-  /** KX-11 — signed visit summary pushed to Kiorex patient app when consented. */
+  /** KX-11 — signed visit summary pushed to Kiorly patient app when consented. */
   VISIT_SUMMARY_SHARED: "VISIT_SUMMARY_SHARED",
   PRESCRIPTION_SHARED: "PRESCRIPTION_SHARED",
   RECORD_SHARE_REVOKED: "RECORD_SHARE_REVOKED",
-  /** KCV203 — e-prescription handed off to Kiorly Pharmacy via Kiorex (patient consent token required, KX-09 §04). */
+  /** KCV203 — e-prescription handed off to Kiorly Pharmacy via Kiorly (patient consent token required, KX-09 §04). */
   PRESCRIPTION_ISSUED: "PrescriptionIssued",
   /** ERX P2-6 (contracts 1.16.0): the doctor cancelled an issued prescription; aggregateType Prescription, ids and a closed reason code only. */
   PRESCRIPTION_CANCELLED: "PrescriptionCancelled",
@@ -27,7 +27,7 @@ export const OUTBOX_EVENT = {
   PRESCRIPTION_SUPERSEDED: "PrescriptionSuperseded",
   /** OB-24 (contracts 1.72.0, clinic.credential_events): a clinician's licence was verified, rejected, expired or revoked; ids, kind, status, date only. */
   PROVIDER_CREDENTIAL_STATUS_CHANGED: "ProviderCredentialStatusChanged",
-  /** KCV204 — lab order handed off to Kiorly Lab via Kiorex (patient consent token required). */
+  /** KCV204 — lab order handed off to Kiorly Lab via Kiorly (patient consent token required). */
   LAB_ORDER_PLACED: "LabOrderPlaced",
   /** L-P1-1 (contracts 1.17.0): a verified practitioner issued an immutable, hashed electronic lab order version; aggregateType LabOrderDocument. */
   LAB_ORDER_ISSUED: "LabOrderIssued",
@@ -37,18 +37,18 @@ export const OUTBOX_EVENT = {
   RADIOLOGY_REFERRAL_ISSUED: "RadiologyReferralIssued",
   RADIOLOGY_REFERRAL_CANCELLED: "RadiologyReferralCancelled",
   RADIOLOGY_REFERRAL_SUPERSEDED: "RadiologyReferralSuperseded",
-  /** Contracts 1.18.0: the ordering doctor acknowledged a critical lab result in the Clinic; ids, who, when and channel only, never values. Kiorex relays it to the lab. */
+  /** Contracts 1.18.0: the ordering doctor acknowledged a critical lab result in the Clinic; ids, who, when and channel only, never values. Kiorly relays it to the lab. */
   LAB_CRITICAL_ACKNOWLEDGED: "LabCriticalAcknowledged",
   /** Contracts 1.13.0: the clinician of a signed visit suggested follow-up care at home (ids and a time only). */
   CARE_PLAN_SUGGESTED: "CARE_PLAN_SUGGESTED",
-  /** KX waitlist — a slot opened for a Kiorex-sourced waitlist entry; Kiorex offers it to the patient. */
+  /** KX waitlist — a slot opened for a Kiorly-sourced waitlist entry; Kiorly offers it to the patient. */
   WAITLIST_OFFER: "WAITLIST_OFFER",
   /** GRW-GC-2 G-8 (contracts 1.12.0): explicit counterparts; WAITLIST_OFFER stays the delivered event. */
   WAITLIST_OFFER_CREATED: "WAITLIST_OFFER_CREATED",
   WAITLIST_OFFER_EXPIRED: "WAITLIST_OFFER_EXPIRED",
-  /** GRW-P2-C (contracts 1.12.0): provider asks Kiorex ops to update a verified listing field. */
+  /** GRW-P2-C (contracts 1.12.0): provider asks Kiorly ops to update a verified listing field. */
   PROVIDER_VERIFICATION_UPDATE_REQUESTED: "ProviderVerificationUpdateRequested",
-  /** GRW-P4-C (unreleased contracts 1.14.0 set): a provider referred a company to Kiorex as an enterprise lead. Company data only; no reward or fee share. */
+  /** GRW-P4-C (unreleased contracts 1.14.0 set): a provider referred a company to Kiorly as an enterprise lead. Company data only; no reward or fee share. */
   CORPORATE_LEAD_REFERRED: "CorporateLeadReferred",
   /** Patient identity programme (contracts 1.21.0): minimal-PII events, opaque ids and closed codes only; aggregateType PatientIdentity. */
   PATIENT_REGISTRATION_STARTED: "PatientRegistrationStarted",
@@ -98,7 +98,7 @@ export function outboxTargetTenantWebhook(webhookId: string): string {
 
 /**
  * G-XP-03 (4A): patient identity and consent events (contracts 1.21.0, every `Patient*` wire type the Clinic produces) are on by default. Where the
- * Kiorex target is not configured (no KIOREX_OUTBOX_WEBHOOK_URL or secret) they WAIT in the outbox as PENDING: never marked SENT without a send,
+ * Kiorly target is not configured (no KIORLY_OUTBOX_WEBHOOK_URL or secret) they WAIT in the outbox as PENDING: never marked SENT without a send,
  * never claimed, never counted as lag, never logged per row. They leave on the first dispatch after the target is configured.
  */
 export const HELD_UNTIL_MARKETPLACE_CONFIGURED_PREFIX = "Patient";
@@ -106,7 +106,7 @@ export function heldUntilMarketplaceConfigured(row: { target: string; type: stri
   return row.target === OUTBOX_TARGET_MARKETPLACE && /^Patient[A-Z]/.test(row.type);
 }
 export function marketplaceOutboxConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
-  return Boolean(env.KIOREX_OUTBOX_WEBHOOK_URL?.trim() && env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim());
+  return Boolean(env.KIORLY_OUTBOX_WEBHOOK_URL?.trim() && env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim());
 }
 
 export const OUTBOX_DISPATCH_MAX_ATTEMPTS = 8;

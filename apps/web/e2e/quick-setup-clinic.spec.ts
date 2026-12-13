@@ -223,10 +223,10 @@ test.describe("Quick setup - Clinic multi-entity, roles, plans, locale", () => {
 
   test("completion state: celebration, dismissal remembered per organisation, reopens when a new clinic is added", async ({ page, request }) => {
     const f = await apiSignup(request, { planKey: "PRO" });
-    // every step satisfied through real data (steps that need outside review are set in the database: verification, Kiorex request)
+    // every step satisfied through real data (steps that need outside review are set in the database: verification, Kiorly request)
     const H = { Authorization: `Bearer ${f.accessToken}` };
     await request.patch(`${API}/clinics/${f.clinicId}`, { headers: H, data: { licenseNumber: "LIC-ALL-1", openingTime: "08:00", closingTime: "20:00", logoUrl: "https://example.com/logo.png" } });
-    // platform review is outside the product UI: the doctor is marked verified in the database (needed before a type can be bookable on Kiorex)
+    // platform review is outside the product UI: the doctor is marked verified in the database (needed before a type can be bookable on Kiorly)
     await prisma.clinicianVerification.upsert({ where: { userId: f.userId }, create: { tenantId: f.tenantId, userId: f.userId, status: "VERIFIED" }, update: { status: "VERIFIED" } });
     const types = (await (await request.get(`${API}/scheduling/appointment-types?clinicId=${f.clinicId}`, { headers: H })).json()) as { id: string; nameEn: string; durationMinutes: number; feeAmount: string }[];
     await new Promise((r) => setTimeout(r, 2500)); // "edited" means after the 2 s the sign-up seed needs; a person always takes longer

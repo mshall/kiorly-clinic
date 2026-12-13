@@ -9,11 +9,11 @@ import { parseReserve, parseRelease, parseReverse, parseReviewDecision } from ".
 import { PromotionService } from "./promotion.service";
 
 /**
- * Signed commands from Kiorex (same HMAC guard as every marketplace call). The Clinic is the system of record of the budget and the wallet; Kiorex asks, the Clinic re-checks and answers.
+ * Signed commands from Kiorly (same HMAC guard as every marketplace call). The Clinic is the system of record of the budget and the wallet; Kiorly asks, the Clinic re-checks and answers.
  *  POST /marketplace/v1/promotions/{id}/reserve  (contracts 1.12.0)   200 {reservationRef, expiresAt} | 409 {code}
  *  POST /marketplace/v1/promotions/{id}/release  (contracts 1.12.0)   200 always (idempotent)
  *  POST /marketplace/v1/promotions/{id}/reverse  (refund after completion; contracts 1.12.1 request)
- *  POST /marketplace/v1/promotions/{id}/review-decision  (PromotionReviewDecided, Kiorex to Clinic; contracts 1.12.1 request)
+ *  POST /marketplace/v1/promotions/{id}/review-decision  (PromotionReviewDecided, Kiorly to Clinic; contracts 1.12.1 request)
  */
 @ApiTags("marketplace-promotions")
 @Controller("marketplace/v1/promotions")

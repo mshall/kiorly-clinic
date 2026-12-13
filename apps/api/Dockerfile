@@ -6,7 +6,7 @@ COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/field-visit/package.json packages/field-visit/
-# @kiorex/pay-contract is a file: dependency on this tarball; npm ci fails (ENOENT) without it.
+# @kiorly/pay-contract is a file: dependency on this tarball; npm ci fails (ENOENT) without it.
 COPY vendor ./vendor
 RUN npm ci
 

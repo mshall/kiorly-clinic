@@ -30,12 +30,12 @@ export type PublishedFee = {
   nameAr: string;
   amount: number;
   currency: string;
-  /** KXM-PAY-01: the clinic's deposit for this visit type (null = none). Kiorex requires it before confirming payment. */
+  /** KXM-PAY-01: the clinic's deposit for this visit type (null = none). Kiorly requires it before confirming payment. */
   depositAmount: number | null;
   /** Rev 2.3 (contracts 1.5.0): only present for HOME visit types. */
   /** ADR-039: VIDEO types are published only while telehealth is on and the doctor offers it. */
   serviceLocation?: "HOME" | "VIDEO";
-  /** BR56: separate from `amount`; Kiorex shows amount + homeSurcharge; Kiorly never lets it enter commission (S) or the settlement base (C). */
+  /** BR56: separate from `amount`; Kiorly shows amount + homeSurcharge; Kiorly never lets it enter commission (S) or the settlement base (C). */
   homeSurcharge?: number;
 };
 
@@ -90,7 +90,7 @@ export function modalitiesOf(inClinic: boolean, home: boolean, video: boolean): 
 }
 
 export type PublishedProviderDto = {
-  /** Founder decision A (27 Nov 2026, contracts additive): the ISO country market the organisation belongs to for life. Kiorex lists the provider ONLY in this market and refuses a change. */
+  /** Founder decision A (27 Nov 2026, contracts additive): the ISO country market the organisation belongs to for life. Kiorly lists the provider ONLY in this market and refuses a change. */
   market?: string;
   /** Rev 2.3 (KX-09 §03, contracts 1.5.0): additive provider-sync fields. */
   profession?: string;
@@ -103,7 +103,7 @@ export type PublishedProviderDto = {
   verification?: { register: string };
   /** Agencies only: the agency assigns a clinician after booking (HOME_VISIT_ASSIGNED). */
   assignsClinician?: boolean;
-  /** GRW-P1-D1 (contracts 1.10.0): exact https origins allowed to embed the Kiorex booking widget (empty when the widget is off). */
+  /** GRW-P1-D1 (contracts 1.10.0): exact https origins allowed to embed the Kiorly booking widget (empty when the widget is off). */
   widgetOrigins?: string[];
   listingId: string;
   tenantId: string;
@@ -297,7 +297,7 @@ export class MarketplaceProviderProfileService {
     return (cfg.allowedOrigins as unknown[]).filter((o): o is string => typeof o === "string");
   }
 
-  /** GRW-P1-D1: widget settings changed -> Kiorex gets a PROVIDER_PROFILE_UPDATED (with widgetOrigins) for every published listing of the clinic. Returns how many were queued. */
+  /** GRW-P1-D1: widget settings changed -> Kiorly gets a PROVIDER_PROFILE_UPDATED (with widgetOrigins) for every published listing of the clinic. Returns how many were queued. */
   async republishClinicProfiles(tenantId: string, clinicId: string): Promise<number> {
     const rows = await this.prisma.marketplaceListing.findMany({
       where: { tenantId, clinicId, status: { in: [ListingStatus.LIVE, ListingStatus.PAUSED] } },

@@ -5,8 +5,8 @@ import type { JwtUser } from "../auth/jwt-user";
 import { DepositSettlementService } from "../billing/deposit-settlement.service";
 import { PatientMoneyService } from "../billing/patient-money.service";
 import { CreditWalletService } from "../credits/credit-wallet.service";
-import { CommissionChargeService } from "../kiorex/commission-charge.service";
-import { MarketplaceCommissionService } from "../kiorex/kiorex-commission.service";
+import { CommissionChargeService } from "../kiorly/commission-charge.service";
+import { MarketplaceCommissionService } from "../kiorly/kiorly-commission.service";
 import { AppointmentOutboxService } from "../messaging/appointment-outbox.service";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -47,7 +47,7 @@ export async function buildThWorld(prisma: PrismaClient, suffix: string) {
   const market = await prisma.market.create({
     data: { code: `TH${suffix}`.slice(0, 12), nameEn: `TH market ${suffix}`, hostCell: "frankfurt", defaultCurrency: "EGP", defaultLocale: "en", defaultTimezone: "Africa/Cairo", weekendDays: [5, 6], enabledLanguages: ["en", "ar"], defaultPhoneRegion: "EG" },
   });
-  // the existing market rate row: EGP 40 flat per attended new Kiorex patient (NOT a telehealth-specific row)
+  // the existing market rate row: EGP 40 flat per attended new Kiorly patient (NOT a telehealth-specific row)
   await prisma.kiorexCommissionRate.create({ data: { marketId: market.id, feeType: FeeType.FLAT, amount: 40, validFrom: new Date("2020-01-01") } });
   const tenant = await prisma.tenant.create({ data: { name: `TH ${suffix}`, deploymentCell: "frankfurt", marketId: market.id, baseCurrency: "EGP" } });
   const tenantId = tenant.id;
@@ -68,7 +68,7 @@ export async function buildThWorld(prisma: PrismaClient, suffix: string) {
 }
 export type ThWorld = Awaited<ReturnType<typeof buildThWorld>>;
 
-/** A VIDEO appointment + session as Flow A would leave them (Kiorex source = commissionable) starting `inMin` minutes from now. */
+/** A VIDEO appointment + session as Flow A would leave them (Kiorly source = commissionable) starting `inMin` minutes from now. */
 export async function seedVideoAppointment(prisma: PrismaClient, w: ThWorld, kit: ThKit, opts: { inMin?: number; kiorex?: boolean; notes?: string; clinicianId?: string; minutes?: number } = {}) {
   const startsAt = new Date(Date.now() + (opts.inMin ?? 2) * 60_000);
   const client = opts.kiorex ? await prisma.platformIntegrationClient.create({ data: { name: `th_${Math.random().toString(36).slice(2, 8)}`, clientKey: `plt_th_${Math.random().toString(36).slice(2, 10)}`, secretHash: "x", scopes: ["MARKETPLACE"] } }) : null;

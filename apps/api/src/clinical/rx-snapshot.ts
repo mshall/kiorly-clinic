@@ -1,4 +1,4 @@
-import { canonicalJson, digestOfContent as coreDigestOfContent, sha256Hex, snapshotIntegrityOk } from "@kiorex/erx-core";
+import { canonicalJson, digestOfContent as coreDigestOfContent, sha256Hex, snapshotIntegrityOk } from "@kiorly/erx-core";
 import { Prisma, RxSnapshotProvenance, RxSnapshotStatus, type PrismaClient } from "@prisma/client";
 import { assessPrescriber } from "./erx-prescriber-gate";
 import { resolveRxValidity } from "./erx-policy";
@@ -9,7 +9,7 @@ import { parseDurationDays } from "./rx-duration";
 
 export const RX_SNAPSHOT_SCHEMA = "kiorly.rx.snapshot/2"; // /1 snapshots (before 29 Nov 2026 evening) lack prescriber identity, validity and quantities; readers accept both
 
-/** Canonical JSON, SHA-256 and the integrity check live in `@kiorex/erx-core` (shared with Pharmacy and Kiorex); re-exported here so callers and stored digests are unchanged. */
+/** Canonical JSON, SHA-256 and the integrity check live in `@kiorly/erx-core` (shared with Pharmacy and Kiorly); re-exported here so callers and stored digests are unchanged. */
 export { canonicalJson, sha256Hex, snapshotIntegrityOk };
 
 export type RxSnapshotContent = {

@@ -2,7 +2,7 @@
 
 ## Verdict
 
-Reuse **E09** (`providerOnboarding` in `@kiorex/engines`) + **ADR-040** partner intake as the global spine. Product ON-04 / Connect wizards are adapters. Do not build a parallel credentialing product.
+Reuse **E09** (`providerOnboarding` in `@kiorly/engines`) + **ADR-040** partner intake as the global spine. Product ON-04 / Connect wizards are adapters. Do not build a parallel credentialing product.
 
 ## Gaps closed this wave
 

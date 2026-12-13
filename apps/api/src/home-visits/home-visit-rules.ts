@@ -13,7 +13,7 @@ export function checkGenderRestriction(restrictTo: Gender | null | undefined, pa
 }
 
 /**
- * HVSAF03 (BR51, BR54) — a FIRST home visit to a new patient needs a Kiorex-verified phone (Kiorex Passport phone OTP) or a deposit.
+ * HVSAF03 (BR51, BR54) — a FIRST home visit to a new patient needs a Kiorly-verified phone (Kiorly Passport phone OTP) or a deposit.
  * "New" = no earlier attended (checked-in / completed) home visit for this patient in this organization.
  */
 export function checkFirstHomeVisit(input: {
@@ -25,7 +25,7 @@ export function checkFirstHomeVisit(input: {
   return {
     ok: false,
     code: "FIRST_HOME_VISIT_REQUIRES_VERIFIED_PHONE_OR_DEPOSIT",
-    message: "A first home visit needs a Kiorex-verified phone or a deposit",
+    message: "A first home visit needs a Kiorly-verified phone or a deposit",
   };
 }
 

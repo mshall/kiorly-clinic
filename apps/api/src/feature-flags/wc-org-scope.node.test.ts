@@ -9,14 +9,14 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { evaluateFlag, FLAG_CATALOGUE } from "@kiorex/contracts";
+import { evaluateFlag, FLAG_CATALOGUE } from "@kiorly/contracts";
 import { CLINIC_FLAG_DEFINITIONS } from "./feature-flag-keys";
 import { FeatureFlagsService } from "./feature-flags.service";
-import type { FlagSnapshot } from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
+import type { FlagSnapshot } from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
-delete process.env.KIOREX_CONTROL_PLANE_URL;
-delete process.env.KIOREX_FLAGS_URL;
+delete process.env.KIORLY_CONTROL_PLANE_URL;
+delete process.env.KIORLY_FLAGS_URL;
 
 const SCOPED = CLINIC_FLAG_DEFINITIONS.filter((d) => d.orgScope);
 type Org = { id: string; edition: "CLINIC" | "NURSE"; entitlements: Record<string, unknown>; overrides: { key: string; valueJson: unknown; expiresAt: Date | null }[] };
@@ -97,7 +97,7 @@ describe("wave 2: Nurse and Physio flags never reach general clinics (orgScope, 
     assert.equal((await service(NURSE).evaluate(null, "clinic.physio_outcomes")).effective, false);
   });
 
-  it("the Clinic decision equals @kiorex/contracts evaluateFlag for every org-scoped key and organisation kind", async () => {
+  it("the Clinic decision equals @kiorly/contracts evaluateFlag for every org-scoped key and organisation kind", async () => {
     for (const org of [GENERAL, NURSE, PHYSIO, PHYSIO_FALSE, PHYSIO_EXPIRED]) {
       const svc = service(org, snapshotFor(SCOPED.map((d) => d.key)));
       const packs = org.overrides.filter((o) => o.valueJson === true && !(o.expiresAt && o.expiresAt <= new Date())).map((o) => o.key); // the Clinic's definition of an active pack

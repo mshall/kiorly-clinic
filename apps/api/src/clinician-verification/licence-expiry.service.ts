@@ -1,5 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import { credentialExpiry } from "@kiorex/engines";
+import { credentialExpiry } from "@kiorly/engines";
 import { Prisma, UserRole } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";

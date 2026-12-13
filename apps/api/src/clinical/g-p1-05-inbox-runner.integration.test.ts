@@ -1,5 +1,5 @@
 /**
- * G-P1-05: the Clinic's lab event inbox on the shared @kiorex/engines InboxRunner, behind INBOUND_INBOX_RUNNER (OFF by default). Real Postgres.
+ * G-P1-05: the Clinic's lab event inbox on the shared @kiorly/engines InboxRunner, behind INBOUND_INBOX_RUNNER (OFF by default). Real Postgres.
  * Duplicate, transient failure (with the natural-key claim released so the retry is not lost), dead letter after the limit, admin-only
  * org-scoped audited replay, and 4xx pass-through. Flag off = the previous path.
  */

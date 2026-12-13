@@ -6,7 +6,7 @@ import { provisionOrg, type Fixtures } from "./support/db-fixtures";
 
 /**
  * Growth & Marketing end to end on REAL data: nothing is mocked. The spec creates its own organisation in the private database the stack runs on (support/db-fixtures.ts:
- * a clinic, a bookable visit type, a charge, a Kiorex rate with wording and counsel status, a payout), adds a live doctor with weekly hours, drives the Growth page as the owner and checks every
+ * a clinic, a bookable visit type, a charge, a Kiorly rate with wording and counsel status, a payout), adds a live doctor with weekly hours, drives the Growth page as the owner and checks every
  * number and text against what the API itself answers. Needs DATABASE_URL of that private database (test_*), and the stack on GROWTH_BASE_URL.
  *   DATABASE_URL=postgresql://…/test_grw_clinic GROWTH_BASE_URL=http://127.0.0.1:5481 npx playwright test -c playwright.growth.config.ts growth-real
  */

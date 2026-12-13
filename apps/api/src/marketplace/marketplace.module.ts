@@ -26,11 +26,11 @@ import { SlotHoldService } from "./slot-hold.service";
 import { MarketplaceBookingService } from "./marketplace-booking.service";
 import { MarketplacePatientIntakeService } from "./marketplace-patient-intake.service";
 import { SlotHoldExpiryScheduler } from "./slot-hold-expiry.scheduler";
-import { KiorexSettingsController } from "./kiorex-settings.controller";
-import { MarketplaceSettingsService } from "./kiorex-settings.service";
-import { MarketplaceReviewsService } from "./kiorex-reviews.service";
+import { KiorexSettingsController } from "./kiorly-settings.controller";
+import { MarketplaceSettingsService } from "./kiorly-settings.service";
+import { MarketplaceReviewsService } from "./kiorly-reviews.service";
 import { ClinicBookingPageService } from "./clinic-booking-page.service";
-import { MarketplaceOverviewService } from "./kiorex-overview.service";
+import { MarketplaceOverviewService } from "./kiorly-overview.service";
 import { PublicBookingPageController } from "./public-booking-page.controller";
 import { HomeVisitsModule } from "../home-visits/home-visits.module";
 import { NurseModule } from "../nurse/nurse.module";
@@ -44,20 +44,20 @@ import { MarketplaceErxEventsController } from "../clinical/erx-notices.controll
 import { MarketplaceLabEventsController } from "./marketplace-lab-events.controller";
 import { SlotCapacityService } from "./slot-capacity.service";
 import { MarketplaceWaitlistService } from "./marketplace-waitlist.service";
-import { KiorexImportController } from "./kiorex-import.controller";
-import { MarketplaceImportService } from "./kiorex-import.service";
-import { KiorexModule } from "../kiorex/kiorex.module";
+import { KiorexImportController } from "./kiorly-import.controller";
+import { MarketplaceImportService } from "./kiorly-import.service";
+import { KiorexModule } from "../kiorly/kiorly.module";
 import { ProviderLinkCoreModule } from "../growth/provider-links/provider-link-core.module";
 import { VerificationCoreModule } from "../growth/provider-marketing/verification-core.module";
 import { MarketplaceProviderVerificationController } from "./marketplace-provider-verification.controller";
 import { MarketplaceReferralLinksController } from "./marketplace-referral-links.controller";
 import { MarketplaceStaffPhoneMatchController } from "./marketplace-staff-phone-match.controller";
 import { StaffPhoneMatchService } from "../growth/staff-phone-match.service";
-import { KiorexConnectController } from "./kiorex-connect.controller";
-import { MarketplaceConnectService } from "./kiorex-connect.service";
-import { KiorexFrontDoorController } from "./kiorex-front-door.controller";
-import { MarketplaceFrontDoorService } from "./kiorex-front-door.service";
-import { KiorexConnectionController } from "./kiorex-connection.controller";
+import { KiorexConnectController } from "./kiorly-connect.controller";
+import { MarketplaceConnectService } from "./kiorly-connect.service";
+import { KiorexFrontDoorController } from "./kiorly-front-door.controller";
+import { MarketplaceFrontDoorService } from "./kiorly-front-door.service";
+import { KiorexConnectionController } from "./kiorly-connection.controller";
 import { KiorlyAdminMarketsController } from "./kiorly-admin-markets.controller";
 import { KiorlyAdminPlansController } from "./kiorly-admin-plans.controller";
 import { MarketsModule } from "../markets/markets.module";
@@ -89,7 +89,7 @@ import { PromotionsMarketplaceController } from "../promotions/promotions-market
     ProviderLinkCoreModule,
     VerificationCoreModule,
     NurseModule,
-    // HVBK01/03: the @Optional() HomeVisitService must really be injected, otherwise every Kiorex HOME slot/hold/booking answers 400 "Home visits are not available"
+    // HVBK01/03: the @Optional() HomeVisitService must really be injected, otherwise every Kiorly HOME slot/hold/booking answers 400 "Home visits are not available"
     HomeVisitsModule,
   ],
   controllers: [

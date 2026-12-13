@@ -32,7 +32,7 @@ export async function shareableClinic(prisma: PrismaService, tenantId: string, c
 
 /**
  * The provider link a share carries. Sharing never creates a fee-bearing path: the link is the provider's own (`PROVIDER_LED`), so a booking made from a
- * share is provider-led and never carries the Kiorex fee. Preference: an explicit active `linkId`, then an active SOCIAL link of the clinic, then any
+ * share is provider-led and never carries the Kiorly fee. Preference: an explicit active `linkId`, then an active SOCIAL link of the clinic, then any
  * active link of the clinic. Returns null when none exists (the caller may create one when the role allows it).
  */
 export async function pickShareLink(prisma: PrismaService, tenantId: string, clinicId: string, linkId?: string) {

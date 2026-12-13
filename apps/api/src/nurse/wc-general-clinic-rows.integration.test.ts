@@ -1,6 +1,6 @@
 /**
  * FC-WC (founder, 4 Dec 2026, contracts 1.62.0/1.63.0): the shared rows opened to general clinics, on the Nurse/Physio service widened by product CLINIC.
- *  S08: answers come only from the shared Kiorex survey page (signed link for a finished visit; the signed route records one answer per visit, replays the
+ *  S08: answers come only from the shared Kiorly survey page (signed link for a finished visit; the signed route records one answer per visit, replays the
  *       same responseId, refuses another with 409 ALREADY_ANSWERED, also in parallel); a low score opens a complaint; managers see the quality dashboard.
  *       Staff-recorded feedback stays Nurse/Physio.
  *  S12: credential expiry alerts for managers. S19: data requests (identity before release, one extension).
@@ -8,8 +8,8 @@
  */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { verifySurveyToken } from "@kiorex/contracts";
-import type { commsClient } from "@kiorex/engines";
+import { verifySurveyToken } from "@kiorly/contracts";
+import type { commsClient } from "@kiorly/engines";
 import type { CommsHubService } from "../comms-hub/comms-hub.service";
 import { AppointmentStatus, PlanKey } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
@@ -35,13 +35,13 @@ const code = async (x: Promise<unknown>) => {
 describe("general clinics: S08 quality from the Kiorly survey, S12 credential alerts, S19 data requests (FC-WC)", () => {
   let g: World, other: World;
   let svc: WcSharedRowsService, off: WcSharedRowsService;
-  const prevSecret = process.env.KIOREX_OUTBOX_WEBHOOK_SECRET;
+  const prevSecret = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET;
   const finished = async (w: World, hoursAgo = 2) => {
     const { appt } = await seedVisit(prisma, w, { start: new Date(Date.now() - hoursAgo * 3_600_000) });
     return prisma.appointment.update({ where: { id: appt.id }, data: { status: AppointmentStatus.COMPLETED } });
   };
   before(async () => {
-    process.env.KIOREX_OUTBOX_WEBHOOK_SECRET = SECRET;
+    process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = SECRET;
     await prisma.$connect();
     g = await buildWorld(prisma, `${suffix}gc`, { plan: PlanKey.ENTERPRISE });
     other = await buildWorld(prisma, `${suffix}go`, { plan: PlanKey.ENTERPRISE });
@@ -49,8 +49,8 @@ describe("general clinics: S08 quality from the Kiorly survey, S12 credential al
     off = new WcSharedRowsService(p, new AuditService(p), (await buildKit(prisma, snapshotFor({ off: ["clinic.feedback", "clinic.credential_alerts", "clinic.data_requests"] }))).flags);
   });
   after(async () => {
-    if (prevSecret === undefined) delete process.env.KIOREX_OUTBOX_WEBHOOK_SECRET;
-    else process.env.KIOREX_OUTBOX_WEBHOOK_SECRET = prevSecret;
+    if (prevSecret === undefined) delete process.env.KIORLY_OUTBOX_WEBHOOK_SECRET;
+    else process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = prevSecret;
     for (const w of [g, other]) await cleanup(prisma, w.tenantId);
     await prisma.$disconnect();
   });

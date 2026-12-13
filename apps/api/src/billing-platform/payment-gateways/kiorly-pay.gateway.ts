@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { signControlPlaneRequest, signWebhook, verifyWebhook } from "@kiorex/contracts";
-import { createPayClient, PayApiError, type ChargeSavedMethodRequest, type CreatePaymentIntentRequest, type SavedMethodOwnerQuery, type SavedMethodView, type PayClient, type PaymentIntentView, type RefundView } from "@kiorex/pay-contract/client";
+import { signControlPlaneRequest, signWebhook, verifyWebhook } from "@kiorly/contracts";
+import { createPayClient, PayApiError, type ChargeSavedMethodRequest, type CreatePaymentIntentRequest, type SavedMethodOwnerQuery, type SavedMethodView, type PayClient, type PaymentIntentView, type RefundView } from "@kiorly/pay-contract/client";
 import { isMock } from "../../common/provider-mode";
 import type {
   CardSessionResult, ChargeTokenResult, ParsedWebhookEvent, PaymentGateway, PaymentLinkRequest, PaymentLinkResult, RefundRequest, RefundResult, TokenizeResult,
@@ -8,7 +8,7 @@ import type {
 
 /**
  * Kiorly Pay WS5 (mandate sections 7, 18, 32): the Clinic as a thin client of the WS2 product payment API (`/api/v1/kiorly-pay/v1`) through the
- * `@kiorex/pay-contract` 1.3.0 client SDK. The Clinic holds only its PRODUCT key (signed with signControlPlaneRequest), never a provider credential,
+ * `@kiorly/pay-contract` 1.3.0 client SDK. The Clinic holds only its PRODUCT key (signed with signControlPlaneRequest), never a provider credential,
  * never card data, never a clinical value (subject = the invoice id, merchantRef = the organisation).
  *
  * Model C (Kiorly SaaS billing): `context: "SAAS_INVOICE"`, subject SAAS_INVOICE:<KiorlyInvoice.id>. Kept apart from the marketplace (no commission).

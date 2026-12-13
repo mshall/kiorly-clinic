@@ -1,9 +1,9 @@
-import { canonicalJson, sha256Hex, snapshotIntegrityOk } from "@kiorex/erx-core";
+import { canonicalJson, sha256Hex, snapshotIntegrityOk } from "@kiorly/erx-core";
 import type { Prisma } from "@prisma/client";
 
 /**
  * CM05 (founder-approved Clinic modification; record integrity, ADR-025, no flag): the signed visit note is frozen at every sign and re-sign as canonical
- * JSON with a SHA-256 digest, chained to the previous version's digest. Same canonical form as the prescription snapshot (@kiorex/erx-core).
+ * JSON with a SHA-256 digest, chained to the previous version's digest. Same canonical form as the prescription snapshot (@kiorly/erx-core).
  * Rows are immutable (database trigger). Existing signed notes receive a v1 labelled CAPTURED_AT_MIGRATION by the one-off backfill.
  */
 export const NOTE_SNAPSHOT_SCHEMA = "kiorly.note.snapshot/1";

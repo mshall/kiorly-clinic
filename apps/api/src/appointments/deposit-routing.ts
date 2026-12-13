@@ -1,15 +1,15 @@
-import { orderProviders, type RouteCandidate, type RouteDecision } from "@kiorex/pay-contract";
+import { orderProviders, type RouteCandidate, type RouteDecision } from "@kiorly/pay-contract";
 
 /**
  * Deposit checkout routing on the shared Kiorly Pay contract. The two destinations a deposit link can use today are the clinic's own page ("CLINIC": the patient pays the clinic's own channels and the bank row is matched
- * to the deposit) and Kiorex Pay ("KIOREX_PAY": a hosted checkout). `orderProviders` (its safety floors included) ranks them; nothing here moves money and no fee is ever assumed (a destination with no configured fee
+ * to the deposit) and Kiorly Pay ("KIOREX_PAY": a hosted checkout). `orderProviders` (its safety floors included) ranks them; nothing here moves money and no fee is ever assumed (a destination with no configured fee
  * is never ranked as cheap). The clinic page is the floor: it needs no external configuration, so a deposit can always be routed, and an organisation can pin it explicitly.
  */
 export type DepositDestination = "CLINIC" | "KIOREX_PAY";
 export type DepositRoutingInput = {
-  /** KIOREX_PAY_LINK_BASE_URL is set (a checkout host exists for this deployment). */
+  /** KIORLY_PAY_LINK_BASE_URL is set (a checkout host exists for this deployment). */
   kiorexPayConfigured: boolean;
-  /** Circuit state of Kiorex Pay (false during an outage window). Unknown = available. */
+  /** Circuit state of Kiorly Pay (false during an outage window). Unknown = available. */
   kiorexPayAvailable?: boolean;
   /** The organisation's own preference, if it set one. */
   orgPreference?: DepositDestination | null;

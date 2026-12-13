@@ -6,12 +6,12 @@ import { prisma } from "./nurse-fixtures";
 /**
  * Clinic closure E2E (2 Dec 2026), private stack only (API, web and an e2e_* database of your own; never the live pilot or a shared DB).
  * Over real HTTP:
- *  G-P0-01 a corrected lab report arrives as SIGNED Kiorex events (release v1, LabReportCorrected v2, release v2): the order page marks v1
+ *  G-P0-01 a corrected lab report arrives as SIGNED Kiorly events (release v1, LabReportCorrected v2, release v2): the order page marks v1
  *          superseded and v2 current, in English and in Arabic (dir=rtl); an unsigned or badly signed event is refused.
  *  G-P0-02 consent revocation through the staff API publishes PatientConsentRevoked and cancels a queued share for that scope at once.
  * Run: PLAYWRIGHT_NO_SERVER=1 PLAYWRIGHT_BASE_URL=http://localhost:<web> LAB_E2E_API_ORIGIN=http://localhost:<api> DATABASE_URL=<e2e_ db> npx playwright test close-clinic-g-p0
  */
-const KX_KEY = "kx_dev_client"; // local-dev seed client (prisma/kiorex-dev.seed.ts), synthetic
+const KX_KEY = "kx_dev_client"; // local-dev seed client (prisma/kiorly-dev.seed.ts), synthetic
 const KX_SECRET = "kx_dev_secret_change_me";
 const ORIGIN = process.env.LAB_E2E_API_ORIGIN ?? "http://localhost:3051";
 const LAB_REF = `lab_ord_gp001_${Date.now()}`;
@@ -70,8 +70,8 @@ test.describe("Clinic closure: lab correction and consent revocation end to end"
     expect(imps.map((i) => [i.reportVersion, i.status])).toEqual([[1, "SUPERSEDED"], [2, "ACTIVE"]]);
   });
 
-  test("the Lab's direct path (LAB_CLINIC_EVENTS=on): a full envelope signed with @kiorex/contracts signKiorlyRequest is accepted and de-duplicated", async ({ request }) => {
-    const { signKiorlyRequest } = await import("@kiorex/contracts");
+  test("the Lab's direct path (LAB_CLINIC_EVENTS=on): a full envelope signed with @kiorly/contracts signKiorlyRequest is accepted and de-duplicated", async ({ request }) => {
+    const { signKiorlyRequest } = await import("@kiorly/contracts");
     const path = "/marketplace/v1/lab-order-documents/events";
     const body = JSON.stringify({ eventId: `evt_labcorr_${LAB_REF}_rv3`, type: "LabReportCorrected", aggregateType: "LabReport", aggregateId: `${LAB_REF}_rv3`, target: "KIORLY_CLINIC", occurredAt: new Date().toISOString(), data: { reportId: `${LAB_REF}_rv3`, orderId: LAB_REF, reportVersion: 3 } });
     const send = () => { const s = signKiorlyRequest({ clientKey: KX_KEY, clientSecret: KX_SECRET, method: "POST", path, body }); return request.post(`${ORIGIN}${path}`, { data: body, headers: { ...s.headers, "content-type": "application/json", "X-Kiorly-Event-Id": `evt_labcorr_${LAB_REF}_rv3` } }); };

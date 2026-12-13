@@ -12,7 +12,7 @@ import { MarketplacePatientIntakeService, type MarketplacePatientInput } from ".
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
 
 export type MarketplaceWaitlistJoinBody = {
-  /** Kiorex waitlist reference (idempotency key). */
+  /** Kiorly waitlist reference (idempotency key). */
   externalRef: string;
   clinicId: string;
   clinicianId?: string;
@@ -37,7 +37,7 @@ type EntryRow = {
   createdAt: Date;
 };
 
-/** Kiorex <-> Kiorly waitlist: join / leave / read, plus accept / decline of the offers Kiorly emits (WAITLIST_OFFER). */
+/** Kiorly <-> Kiorly waitlist: join / leave / read, plus accept / decline of the offers Kiorly emits (WAITLIST_OFFER). */
 @Injectable()
 export class MarketplaceWaitlistService {
   constructor(

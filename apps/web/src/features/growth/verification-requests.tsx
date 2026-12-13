@@ -14,7 +14,7 @@ import { LoadFailure } from "./load-failure";
 
 const FIELDS: VerificationField[] = ["LICENSE_NUMBER", "SPECIALTY", "ADDRESS", "DISPLAY_NAME", "PHOTO", "DOCUMENT"];
 
-/** GRW-P2-C verification update requests: ask Kiorex ops to change a verified field. The value is encrypted by the server and never leaves in an event. */
+/** GRW-P2-C verification update requests: ask Kiorly ops to change a verified field. The value is encrypted by the server and never leaves in an event. */
 export function VerificationRequests({ clinicId, access }: { clinicId: string; access: GrowthAccess }) {
   const { t, i18n } = useTranslation();
   const list = useVerificationRequests(clinicId);

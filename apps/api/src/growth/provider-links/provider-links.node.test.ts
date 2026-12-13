@@ -18,7 +18,7 @@ import { renderPosterHtml } from "./poster-html";
 import { qrPng, qrSvg } from "./qr-svg";
 import { DEFAULT_WIDGET_SETTINGS, validateWidgetOrigins, validateWidgetSettings, widgetSnippets } from "./widget-settings";
 
-const ENV = { APP_WEB_URL: "https://app.kiorly.test", KIOREX_PATIENT_WEB_URL: "https://kiorex.test" } as NodeJS.ProcessEnv;
+const ENV = { APP_WEB_URL: "https://app.kiorly.test", KIORLY_PATIENT_WEB_URL: "https://kiorex.test" } as NodeJS.ProcessEnv;
 
 describe("GRW-P1-D1 link code", () => {
   it("is 8 Crockford characters without I L O U and matches the contract pattern", () => {
@@ -99,7 +99,7 @@ describe("GRW-P1-D1 URLs and open-redirect protection", () => {
   it("the Book button always has a working destination, and the dedicated widget origin wins when configured", () => {
     const base = { kind: "doctor" as const, slug: "dr-ahmed", pageSlug: "clinic-x", clinicId: "c1", clinicianId: "d1", lt: "T.S" };
     assert.match(widgetEmbedUrl(base, ENV), /^https:\/\/kiorex\.test\/ar\/eg\/doctor\/dr-ahmed\?lt=T\.S$/);
-    const w = new URL(widgetEmbedUrl(base, { ...ENV, KIOREX_BOOKING_WIDGET_URL: "https://book.kiorex.test/v1/embed" }));
+    const w = new URL(widgetEmbedUrl(base, { ...ENV, KIORLY_BOOKING_WIDGET_URL: "https://book.kiorex.test/v1/embed" }));
     assert.equal(w.host, "book.kiorex.test");
     assert.deepEqual([w.searchParams.get("channel"), w.searchParams.get("lt"), w.searchParams.get("clinicianId")], ["CLINIC_LINK", "T.S", "d1"]);
   });
@@ -109,7 +109,7 @@ describe("GRW-P1-D1 URLs and open-redirect protection", () => {
     for (const evil of ["https://evil.example/", "//evil.example", "https://kiorex.test.evil.example/", "https://user:pw@kiorex.test/", "http://kiorex.test/", "javascript:alert(1)", "data:text/html,x", "https://kiorex.test@evil.example/", "not a url"]) {
       assert.throws(() => assertAllowedRedirect(evil, ENV), /REDIRECT_NOT_ALLOWED/, evil);
     }
-    assert.ok(assertAllowedRedirect("http://localhost:5180/x", { ...ENV, KIOREX_PATIENT_WEB_URL: "http://localhost:5180" }));
+    assert.ok(assertAllowedRedirect("http://localhost:5180/x", { ...ENV, KIORLY_PATIENT_WEB_URL: "http://localhost:5180" }));
   });
 });
 

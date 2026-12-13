@@ -2,7 +2,7 @@
 
 **Audience:** any AI agent continuing Kiorex/Kiorly work.  
 **Canonical handoff:** `_docs/LLM_HANDOFF.md` §2 / §11–12.  
-**Rule:** one E09 composition (`@kiorex/engines` `providerOnboarding`) — do **not** invent a second credentialing engine.
+**Rule:** one E09 composition (`@kiorly/engines` `providerOnboarding`) — do **not** invent a second credentialing engine.
 
 ## GitHub tips (pushed this session)
 
@@ -43,7 +43,7 @@
 - `documentNextActions`
 - `providerPassportShareEligibility` (never `allowed: true`)
 
-Vendored tarball: `kiorex-engines/kiorex-engines-0.13.4.tgz` → product `vendor/` pins.
+Vendored tarball: `kiorex-engines/kiorly-engines-0.13.4.tgz` → product `vendor/` pins.
 
 ## How to continue
 

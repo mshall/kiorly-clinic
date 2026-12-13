@@ -1,5 +1,5 @@
 /**
- * Environment wiring of the Clinic API (ADR-059): Passport, CORS, Kiorex URLs, partner registration. Pure functions, no AWS calls.
+ * Environment wiring of the Clinic API (ADR-059): Passport, CORS, Kiorly URLs, partner registration. Pure functions, no AWS calls.
  *
  * The values come from `infra/config/<name>.json`, which is GENERATED from the workspace URL registry
  * (`node _docs/registry/validate-registry.mjs --emit env|cors --env test`) and committed: hosts are not secrets, secrets are NEVER in it.
@@ -9,7 +9,7 @@
  * File shape:
  *   { "environment": "kx-test",
  *     "env":     { "APP_WEB_URL": "https://clinics.test.kiorly.com", ... },
- *     "secrets": { "KIOREX_OIDC_CLIENT_SECRET": { "secretName": "/kx/test/clinic", "key": "KIOREX_OIDC_CLIENT_SECRET" }, ... } }
+ *     "secrets": { "KIORLY_OIDC_CLIENT_SECRET": { "secretName": "/kx/test/clinic", "key": "KIORLY_OIDC_CLIENT_SECRET" }, ... } }
  *
  * No file = no change at all (a fork or a standalone deployment keeps today's behaviour).
  */
@@ -33,7 +33,7 @@ export const RESERVED_ENV_NAMES: readonly string[] = [
 const NAME_RE = /^[A-Z][A-Z0-9_]{1,63}$/;
 const SECRETISH_RE = /(SECRET|PASSWORD|TOKEN|PRIVATE|API_KEY|CLIENT_KEY|SIGNING)/;
 /** Public names that merely look secret-ish (identifiers, not values). */
-const SECRETISH_OK = new Set(["KIOREX_OIDC_CLIENT_ID"]);
+const SECRETISH_OK = new Set(["KIORLY_OIDC_CLIENT_ID"]);
 
 export function validateClinicEnvConfig(cfg: ClinicEnvConfig): string[] {
   const problems: string[] = [];

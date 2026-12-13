@@ -6,12 +6,12 @@
 
 ## Purpose
 
-Edit **section 03** commercial parameters per market without deploys: trial, Kiorex, Lite billing, dunning, referral rewards. Plan **prices** remain versioned on **Platform → Plans** (PL-01).
+Edit **section 03** commercial parameters per market without deploys: trial, Kiorly, Lite billing, dunning, referral rewards. Plan **prices** remain versioned on **Platform → Plans** (PL-01).
 
 ## Data
 
 - `Market.commercialConfig` (JSON, Zod-validated) — migration `20261117309000_pa02_commercial_config`
-- On save, config is **merged** into `Market.featureDefaults` so runtime readers (trial engine, dunning, settlement, Kiorex) pick up changes immediately — no API restart.
+- On save, config is **merged** into `Market.featureDefaults` so runtime readers (trial engine, dunning, settlement, Kiorly) pick up changes immediately — no API restart.
 
 ## API
 
@@ -38,7 +38,7 @@ Audit: `market.commercial_config_updated` on `AuditLog` (platform actor, `resour
 
 - Cohort editor UI (array) alongside trial section
 - ~~Wire `referral` block into credit wallet grants~~ Done: `ReferralRewardService` grants both sides on the referred organisation's first paid invoice (REFERRAL reason, category REFERRAL, idempotency key `referral:<referralId>:<role>`, expiry from `referral.expiryMonths`); GRW-P2-W added the key and the end-to-end tests
-- `autoConfirmHours` consumption in Kiorex charge lifecycle
+- `autoConfirmHours` consumption in Kiorly charge lifecycle
 - Diff viewer comparing `commercialConfig` vs synced `featureDefaults`
 
 ## `credit` block (GRW-P2-W, optional, ADR-048 Proposed)
@@ -46,7 +46,7 @@ Audit: `market.commercial_config_updated` on `AuditLog` (platform actor, `resour
 | Key | Default | Meaning |
 |---|---|---|
 | `onboardingAmount` | 0 | one onboarding credit per organisation (reason ONBOARDING). 0 = nothing is granted. The amount is a founder decision (KX-12), NEEDS_HUMAN |
-| `connectBonusAmount` | 0 | one credit per organisation on the first approval of its Kiorex connection (reason CONNECT_BONUS, unique key `connect:<orgId>`). 0 = nothing is granted |
+| `connectBonusAmount` | 0 | one credit per organisation on the first approval of its Kiorly connection (reason CONNECT_BONUS, unique key `connect:<orgId>`). 0 = nothing is granted |
 | `promotionalExpiryMonths` | 12 | expiry of ONBOARDING, PROMOTIONAL and REFERRAL lots when the grant gives none (W-4) |
 | `recoveryExpiryMonths` | 24 | expiry of returned or waived fees and goodwill when the grant gives none |
 | `usageBundlesEnabled` | false | the usage bundle skeleton also needs this (and the flag `clinic.usage_bundles`) |

@@ -1,4 +1,4 @@
-import { PATIENT_IDENTITY_VERSION } from "@kiorex/patient-identity";
+import { PATIENT_IDENTITY_VERSION } from "@kiorly/patient-identity";
 
 export type RegistrationSource = "STAFF" | "QUICK_BOOK" | "EMERGENCY" | "MARKETPLACE" | "KIOREX_IMPORT" | "BULK_IMPORT" | "PLATFORM_ADMIN";
 

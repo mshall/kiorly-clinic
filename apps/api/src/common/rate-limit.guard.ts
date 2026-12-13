@@ -11,7 +11,7 @@ export class PublicAuthRateLimitGuard implements CanActivate {
   private readonly log = new Logger("auth-rate-limit");
   private readonly shared?: PgRateLimiter;
   /**
-   * KX-PT-L1: the counters live in Postgres (`PgRateLimiter`, the shared limiter Pharmacy, Lab and Kiorex use), so N API instances enforce ONE budget instead of N.
+   * KX-PT-L1: the counters live in Postgres (`PgRateLimiter`, the shared limiter Pharmacy, Lab and Kiorly use), so N API instances enforce ONE budget instead of N.
    * Without a database handle (unit tests constructing the guard directly) or when the table is unavailable it degrades to the per-instance in-memory window.
    */
   constructor(@Optional() prisma?: PrismaService) {

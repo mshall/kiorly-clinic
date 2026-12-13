@@ -28,10 +28,10 @@ describe("KX-05 transactional outbox dispatcher", () => {
   it("leaves event retryable after failed delivery (worker interrupted)", async () => {
     const prismaSvc = prisma as unknown as PrismaService;
     const outbox = new OutboxEventService(prismaSvc);
-    const prevUrl = process.env.KIOREX_OUTBOX_WEBHOOK_URL;
-    const prevSecret = process.env.KIOREX_OUTBOX_WEBHOOK_SECRET;
-    process.env.KIOREX_OUTBOX_WEBHOOK_URL = "http://127.0.0.1:9/unreachable";
-    process.env.KIOREX_OUTBOX_WEBHOOK_SECRET = "test-secret";
+    const prevUrl = process.env.KIORLY_OUTBOX_WEBHOOK_URL;
+    const prevSecret = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET;
+    process.env.KIORLY_OUTBOX_WEBHOOK_URL = "http://127.0.0.1:9/unreachable";
+    process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = "test-secret";
 
     const eventId = await outbox.enqueueEvent({
       tenantId,
@@ -52,8 +52,8 @@ describe("KX-05 transactional outbox dispatcher", () => {
     assert.ok(row.attempts >= 1);
     assert.equal(row.status, OUTBOX_STATUS.FAILED);
 
-    process.env.KIOREX_OUTBOX_WEBHOOK_URL = prevUrl;
-    process.env.KIOREX_OUTBOX_WEBHOOK_SECRET = prevSecret;
+    process.env.KIORLY_OUTBOX_WEBHOOK_URL = prevUrl;
+    process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = prevSecret;
 
     await prisma.outboxEvent.delete({ where: { id: eventId } }).catch(() => undefined);
   });
@@ -61,8 +61,8 @@ describe("KX-05 transactional outbox dispatcher", () => {
   it("marks KIOREX events SENT when no URL configured (noop) without losing row", async () => {
     const prismaSvc = prisma as unknown as PrismaService;
     const outbox = new OutboxEventService(prismaSvc);
-    const prevUrl = process.env.KIOREX_OUTBOX_WEBHOOK_URL;
-    delete process.env.KIOREX_OUTBOX_WEBHOOK_URL;
+    const prevUrl = process.env.KIORLY_OUTBOX_WEBHOOK_URL;
+    delete process.env.KIORLY_OUTBOX_WEBHOOK_URL;
 
     const eventId = await outbox.enqueueEvent({
       tenantId,
@@ -79,7 +79,7 @@ describe("KX-05 transactional outbox dispatcher", () => {
     assert.equal(row.status, OUTBOX_STATUS.SENT);
     assert.ok(row.sentAt);
 
-    if (prevUrl) process.env.KIOREX_OUTBOX_WEBHOOK_URL = prevUrl;
+    if (prevUrl) process.env.KIORLY_OUTBOX_WEBHOOK_URL = prevUrl;
     await prisma.outboxEvent.delete({ where: { id: eventId } }).catch(() => undefined);
   });
 });

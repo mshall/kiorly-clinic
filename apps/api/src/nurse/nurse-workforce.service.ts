@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { HomeVisitState, Profession, UserRole } from "@prisma/client";
-import { workforcePlan } from "@kiorex/engines";
+import { workforcePlan } from "@kiorly/engines";
 import type { JwtUser } from "../auth/jwt-user";
 import { hasAnyRole } from "../common/effective-roles";
 import { HomeVisitService, checkGenderRestriction } from "../home-visits/home-visit.service";

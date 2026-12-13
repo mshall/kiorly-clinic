@@ -10,7 +10,7 @@ change until the founder records each gate.
 | Engine state | One engines `OnboardingRecord` per organisation (`ProviderOnboardingRecord`, optimistic revision) is the only onboarding state machine. ON-04 shows its status, tasks and gates | `clinic.onboarding_engine` |
 | Credential-led restriction | Only prescribing and marketplace listing are restricted, and only for the affected clinician | `clinic.onboarding_engine` |
 | Staff invites | A clinical invite needs the licence before clinical privileges | `clinic.onboarding_engine` |
-| OB-24 | Credential events to Kiorex | `clinic.credential_events` |
+| OB-24 | Credential events to Kiorly | `clinic.credential_events` |
 | OB-25 | Platform org-import receiver | `clinic.org_import_receiver` |
 
 ## Engine state (no second state machine)
@@ -25,7 +25,7 @@ change until the founder records each gate.
   - A lapse is `CREDENTIAL_LAPSED`.
   - Another clinician never changes the organisation record.
 - A failure is logged and audited (`onboarding.workflow_failed`) and never breaks verification.
-- Kiorex-held facts (agreements, subscription, payouts) and go-live stay with Kiorex. The Clinic never asserts them.
+- Kiorly-held facts (agreements, subscription, payouts) and go-live stay with Kiorly. The Clinic never asserts them.
 
 ## Credential-led restriction
 Read from the existing PRVER state, with no new state. Prescribing (eRx sign) is refused with `CREDENTIAL_RESTRICTED` for a clinician whose licence:
@@ -59,27 +59,27 @@ The backlog's "unbuilt" was outdated. OB-25 now puts it behind `clinic.org_impor
 rollback and provisions nothing. An organisation the receiver already provisioned is evaluated as itself; a first chunk is evaluated globally. With no
 flag service the receiver is OFF.
 
-## Kiorex saved application and server-side gates (OB-09, OB-11)
-`ProviderApplicationPort` mirrors the organisation's record to Kiorex's provider application API (contracts 1.78.0
+## Kiorly saved application and server-side gates (OB-09, OB-11)
+`ProviderApplicationPort` mirrors the organisation's record to Kiorly's provider application API (contracts 1.78.0
 `openapi/kiorex-provider-onboarding.v1`, product-facing base `/api/v1/partners/v1/provider-applications`), still under
 `clinic.onboarding_engine`.
 
-**LIVE adapter.** It signs every call like other Kiorex partner calls (contracts `signKiorlyRequest` plus `X-Kiorly-Org-Ref`; the platform
+**LIVE adapter.** It signs every call like other Kiorly partner calls (contracts `signKiorlyRequest` plus `X-Kiorly-Org-Ref`; the platform
 verifies with `verifyKiorlyRequest`). The Clinic:
 - creates the application with an Idempotency-Key;
 - submits it once its own record is submitted;
 - attaches an opaque evidence pointer per task (`kiorly-clinic:<org>:prver:<task>`; the documents stay in the Clinic);
 - reads the server-side activation decision (risk, unmet requirements, restricted capabilities, the five gates).
 
-Only a Kiorex person verifies a task, and only Kiorex decides activation. The adapter is LIVE only with
-`KIOREX_PROVIDER_APPLICATIONS_MODE=live` plus the Kiorex API base and the partner key and secret; otherwise it is MOCK (tests and development).
+Only a Kiorly person verifies a task, and only Kiorly decides activation. The adapter is LIVE only with
+`KIORLY_PROVIDER_APPLICATIONS_MODE=live` plus the Kiorly API base and the partner key and secret; otherwise it is MOCK (tests and development).
 
 **Sync.** The Clinic syncs after every change, and when ON-04 is opened and the last sync is more than 10 minutes old. It stores the platform
 application id, the gates and the sync time. A failure keeps the last known gates and records only an error code; it never breaks the Clinic's own record.
 
-**ON-04.** Shows "Kiorex decision": the five gates, open or not yet.
+**ON-04.** Shows "Kiorly decision": the five gates, open or not yet.
 
-**Contract test** (`provider-application-contract.node.test.ts`). An in-process Kiorex:
+**Contract test** (`provider-application-contract.node.test.ts`). An in-process Kiorly:
 - verifies every signature;
 - checks every call is an operation of the OpenAPI;
 - validates request and response bodies against its schemas.

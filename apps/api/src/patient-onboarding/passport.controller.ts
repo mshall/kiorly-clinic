@@ -10,7 +10,7 @@ import { PassportConfirmDto, PassportRedeemDto } from "./passport.dto";
 import { PassportService } from "./passport.service";
 
 /**
- * Provider-side Kiorex Health Passport scan (staff). Fixed segments under /patients/passport so they never collide with "GET /patients/:id".
+ * Provider-side Kiorly Health Passport scan (staff). Fixed segments under /patients/passport so they never collide with "GET /patients/:id".
  * The generic audit interceptor skips these paths (the body carries the scanned token and the released fields); the service records ids and field NAMES only.
  */
 @ApiTags("patient-passport")

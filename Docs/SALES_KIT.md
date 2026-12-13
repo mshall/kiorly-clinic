@@ -10,7 +10,7 @@
 
 - **Demo reset API:** `POST /api/v1/admin/platform/demo/reset` `{ tier?: "lite"|"pro"|"clinic"|"all" }` — wraps QA-06 pilot reset; acceptance test asserts **&lt; 60 s**.
 - **CLI (unchanged):** `npm run demo:reset -- --tier=pro`
-- **ROI calculator:** no-shows + admin time + Kiorex patients vs plan — `POST /api/v1/rep/roi` and `POST /api/v1/admin/platform/sales/roi`
+- **ROI calculator:** no-shows + admin time + Kiorly patients vs plan — `POST /api/v1/rep/roi` and `POST /api/v1/admin/platform/sales/roi`
 - **Rep QR:** `GET /api/v1/rep/me` returns `signupUrl` (`/signup?rep=<salesRepCode>`) + `qrDataUrl` PNG; shown on the rep console.
 
 ## Tests

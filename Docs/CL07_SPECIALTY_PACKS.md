@@ -26,7 +26,7 @@ Paid add-ons (off on all base plans):
 ## Physiotherapy pack (Rev 2.3, KX-05 §07: CL07-PT01..05)
 
 Add-on `pack_physio`: **EGP 300 / org / month, PROPOSED and NEEDS_HUMAN** (pricing owner confirms; nothing bills it automatically). Add-on on Lite / Pro / Clinic, included in Enterprise.
-The built-in physio template is launch-locked behind `clinic.specialty_templates.physio` (**gate GPR2, human: specialty board with a physiotherapist reviewer; never recorded by code**, `PHYSIO_TEMPLATE_REVIEW.boardSignOff` stays `null`). New physio actions are refused (403 `FEATURE_DISABLED`) only when a Kiorex snapshot marks the flag gate-unsatisfied or OFF; reading existing records is never blocked. Writes need the `encounter.template.physio` / `sessions.record` scope (PRSOP).
+The built-in physio template is launch-locked behind `clinic.specialty_templates.physio` (**gate GPR2, human: specialty board with a physiotherapist reviewer; never recorded by code**, `PHYSIO_TEMPLATE_REVIEW.boardSignOff` stays `null`). New physio actions are refused (403 `FEATURE_DISABLED`) only when a Kiorly snapshot marks the flag gate-unsatisfied or OFF; reading existing records is never blocked. Writes need the `encounter.template.physio` / `sessions.record` scope (PRSOP).
 
 | ID | Implementation |
 |----|----------------|

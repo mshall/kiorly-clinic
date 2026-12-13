@@ -1,21 +1,21 @@
 # Patient identity, Clinic phase 1: Health Passport scan, kiosk, offline drafts, emergency patients (30 Nov 2026)
 
-Builds on `Docs/PATIENT_IDENTITY_CLINIC.md` (engine `@kiorex/patient-identity` 0.1.1). Branch `feat/identity-onboarding-a`, not merged, not pushed, not deployed. Everything is a hint for a human: nothing is created, linked or merged without a staff decision, nothing is government verified. Code: `apps/api/src/patient-onboarding/`, web `apps/web/src/features/patients/onboarding/` and `apps/web/src/features/kiosk/`.
+Builds on `Docs/PATIENT_IDENTITY_CLINIC.md` (engine `@kiorly/patient-identity` 0.1.1). Branch `feat/identity-onboarding-a`, not merged, not pushed, not deployed. Everything is a hint for a human: nothing is created, linked or merged without a staff decision, nothing is government verified. Code: `apps/api/src/patient-onboarding/`, web `apps/web/src/features/patients/onboarding/` and `apps/web/src/features/kiosk/`.
 
-## 1. Provider-side Kiorex Health Passport scan
+## 1. Provider-side Kiorly Health Passport scan
 
-`KiorexPassportClient` (`kiorex-passport.client.ts`), `KIOREX_PASSPORT_MODE=mock|real`, default **mock**.
+`KiorexPassportClient` (`kiorly-passport.client.ts`), `KIORLY_PASSPORT_MODE=mock|real`, default **mock**.
 - **mock**: tokens `kxhp1.mock.<scenario>.<seed>[.<nonce>]`. Scenarios: `valid` (pending approval, approved on the second poll, data released once), `granted` (a grant exists: released at once), `partial` (only name and date of birth), `denied`, and refusals `expired`, `replayed`, `revoked`, `wrongscope`, `wrongpurpose`, `invalid`, `subject`, `grantrequired`, `ratelimited`. A token used twice is a replay. The per-provider reference differs per organisation, like the platform's.
-- **real**: `POST /api/v1/partner/passport/redeem` and `GET /api/v1/partner/passport/approvals/:id` on `KIOREX_API_BASE_URL`, signed like the other Kiorex partner calls (`signEvidenceRequest`: client key, timestamp, nonce, HMAC over method, full path and body hash, `X-Kiorly-Org-Ref` = tenant). Secret: `KIOREX_STATEMENT_ORG_SECRET` if set, else `KIOREX_OUTBOX_WEBHOOK_SECRET`; client key `KIOREX_PASSPORT_CLIENT_KEY` (falls back to the evidence / marketplace key). The token is only in the request body; it is never logged, stored or put in an error. Not exercised against a live Kiorex (unit-tested with an injected fetch only).
+- **real**: `POST /api/v1/partner/passport/redeem` and `GET /api/v1/partner/passport/approvals/:id` on `KIORLY_API_BASE_URL`, signed like the other Kiorly partner calls (`signEvidenceRequest`: client key, timestamp, nonce, HMAC over method, full path and body hash, `X-Kiorly-Org-Ref` = tenant). Secret: `KIORLY_STATEMENT_ORG_SECRET` if set, else `KIORLY_OUTBOX_WEBHOOK_SECRET`; client key `KIORLY_PASSPORT_CLIENT_KEY` (falls back to the evidence / marketplace key). The token is only in the request body; it is never logged, stored or put in an error. Not exercised against a live Kiorly (unit-tested with an injected fetch only).
 
 | Endpoint | Notes |
 |---|---|
 | `POST /patients/passport/redeem` `{token, workflow: registration|check_in|lookup, clinicId?}` | 200 `RELEASED` (granted fields, `match` candidates, `draft`, `missingForCreate`, `autoActions: "NONE"`) or 200 `PENDING_PATIENT_APPROVAL` (`approvalRef`, `expiresAt`, `pollAfterSeconds`). Refusals carry the platform code (`PASSPORT_TOKEN_EXPIRED` 410, `..._REPLAYED` 409, `..._REVOKED`, `PASSPORT_WRONG_SCOPE` 403, ...). 20/min per user. |
-| `GET /patients/passport/approvals/:id` | Poll. `approvalRef` is this Clinic's id (`PassportScan`), never the Kiorex one. |
+| `GET /patients/passport/approvals/:id` | Poll. `approvalRef` is this Clinic's id (`PassportScan`), never the Kiorly one. |
 | `POST /patients/passport/confirm` `{approvalRef, action: create|link, patientId?, overrides?}` | `create` = the normal `PatientsService.create` (all checks, MRN generated, missing fields via `overrides` or `PASSPORT_DRAFT_INCOMPLETE`); `link` = store the reference only. Refuses a second link of one reference (`PASSPORT_REF_ALREADY_LINKED`) and a second reference on one patient (`PATIENT_ALREADY_HAS_PASSPORT_LINK`). Scan is claimed atomically; a failed create puts it back. |
 
 Matching: the engine ranks the tenant's patients (branch scoped) with the `kiorexPatientRef` as external id (system `kiorex-passport`). A stored reference is the only way to `VERIFIED_EXISTING`; name, date of birth and phone never verify. Candidates are masked. Released fields live in `PassportScan.payload` for at most 30 minutes and are scrubbed on confirm and expiry. Audit rows (`PASSPORT_SCAN_*`) hold ids, codes and field names only. The generic audit interceptor skips `patients/passport/`.
-Web: "Scan Kiorex Health Passport" on the patients page and in the register wizard. Camera reading uses the browser `BarcodeDetector` (no QR-reading dependency exists in the workspace; `qrcode` only draws), with a paste-the-text fallback. Pending state with a countdown, then candidates and the released fields; create or link is a button press.
+Web: "Scan Kiorly Health Passport" on the patients page and in the register wizard. Camera reading uses the browser `BarcodeDetector` (no QR-reading dependency exists in the workspace; `qrcode` only draws), with a paste-the-text fallback. Pending state with a countdown, then candidates and the released fields; create or link is a button press.
 
 ## 2. Self-service kiosk (`/kiosk`, flag `patients.kiosk`)
 
@@ -39,11 +39,11 @@ Registration needs none of the optional services.
 
 ## Flags, config, data
 
-Flags `patients.kiosk`, `patients.offline_drafts` (Module, G M O, ship ON) in `PENDING_CONTRACT_FLAG_KEYS` until contracts 1.21.0. Env: `KIOREX_PASSPORT_MODE`, `KIOREX_PASSPORT_CLIENT_KEY` (above). Migration `20270315090000_patient_onboarding_kiosk_passport` (additive): `Patient.isEmergency`, `Patient.approxAgeYears`, `RegistrationSubmission.channel` (default `QR`; QR | KIOSK | WHATSAPP), `.kioskSessionId`, `.queueNumber`, `linkId` made nullable (the one relaxation), tables `PatientExternalRef`, `PassportScan`, `KioskSession`, `KioskQueueCounter`, `PatientCreateIdempotency`.
+Flags `patients.kiosk`, `patients.offline_drafts` (Module, G M O, ship ON) in `PENDING_CONTRACT_FLAG_KEYS` until contracts 1.21.0. Env: `KIORLY_PASSPORT_MODE`, `KIORLY_PASSPORT_CLIENT_KEY` (above). Migration `20270315090000_patient_onboarding_kiosk_passport` (additive): `Patient.isEmergency`, `Patient.approxAgeYears`, `RegistrationSubmission.channel` (default `QR`; QR | KIOSK | WHATSAPP), `.kioskSessionId`, `.queueNumber`, `linkId` made nullable (the one relaxation), tables `PatientExternalRef`, `PassportScan`, `KioskSession`, `KioskQueueCounter`, `PatientCreateIdempotency`.
 
 ## Limits
 
-- Real Passport mode not tested against a live Kiorex. Format checks only; nothing government verified.
+- Real Passport mode not tested against a live Kiorly. Format checks only; nothing government verified.
 - Kiosk passport scans keep the reference in the request payload but do not link it; linking happens through the staff scan. The kiosk inbox rows are not labelled by channel in the existing inbox page.
 - Accepting kiosk requests needs `patients.self_registration` ON (existing accept endpoints).
 - A forced sign-out on any 401 purges offline drafts (same code path as logout); the sync call itself never signs out.

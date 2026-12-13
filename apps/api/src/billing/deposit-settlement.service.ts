@@ -88,7 +88,7 @@ export class DepositSettlementService implements OnModuleInit, OnModuleDestroy {
     return { outcome, settled: held.length };
   }
 
-  /** FS-04 — payment link paid (desk-confirmed transfer or Kiorex Pay callback), then settled if the visit already happened. */
+  /** FS-04 — payment link paid (desk-confirmed transfer or Kiorly Pay callback), then settled if the visit already happened. */
   async markLinkPaid(
     tenantId: string,
     actorId: string | null,
@@ -126,7 +126,7 @@ export class DepositSettlementService implements OnModuleInit, OnModuleDestroy {
     return { paymentId: payment.id, amount: roundMoney(Number(d.amount)) };
   }
 
-  /** Reconciler for status changes that happen outside the front desk (Kiorex cancel, WhatsApp, integrations). */
+  /** Reconciler for status changes that happen outside the front desk (Kiorly cancel, WhatsApp, integrations). */
   async settleDue(batch = 100): Promise<number> {
     const apts = await this.prisma.$queryRaw<{ id: string; tenantId: string }[]>`
       SELECT DISTINCT a."id", a."tenantId"

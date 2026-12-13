@@ -38,7 +38,7 @@ export function categoryOfReason(reason: CreditReason): CreditCategory {
   }
 }
 
-/** Spendable-on list per category. Returned fee credit and recovery credit can pay for anything the provider owes Kiorex or funds itself; promotional credit is for fees and usage. */
+/** Spendable-on list per category. Returned fee credit and recovery credit can pay for anything the provider owes Kiorly or funds itself; promotional credit is for fees and usage. */
 export const SPENDABLE_ON: Record<CreditCategory, readonly CreditUse[]> = {
   SERVICE_RECOVERY: ["KIOREX_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"],
   ONBOARDING: ["KIOREX_FEES", "SUBSCRIPTION", "USAGE"],
@@ -76,13 +76,13 @@ export function defaultExpiryFor(category: CreditCategory, from: Date, cfg?: { p
   return d;
 }
 
-/** W-8 guard: a ledger reference must never name a patient-credit object (Kiorex patient ledger, reward, coupon, wallet of a patient). */
+/** W-8 guard: a ledger reference must never name a patient-credit object (Kiorly patient ledger, reward, coupon, wallet of a patient). */
 const PATIENT_REF = /(^|[:_\-/])(patient|pcl|pcredit|reward|coupon|kxcl|kx_pc|sub)([:_\-/]|$)/i;
 export function namesPatientLedgerObject(ref: string | null | undefined): boolean {
   return !!ref && PATIENT_REF.test(ref);
 }
 
-/** The reason a billed Kiorex fee returns as credit with: a dispute win, a waiver (goodwill) or the generic late reversal. Pure so it can be table-tested. */
+/** The reason a billed Kiorly fee returns as credit with: a dispute win, a waiver (goodwill) or the generic late reversal. Pure so it can be table-tested. */
 export function reasonForFeeReturn(reversalReason: string): CreditReason {
   if (reversalReason === "dispute_approved") return "DISPUTE_WIN";
   if (reversalReason.startsWith("override_")) return "GOODWILL";

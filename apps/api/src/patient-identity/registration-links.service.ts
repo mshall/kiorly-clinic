@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { RegistrationLinkKind } from "@prisma/client";
-import { issueRegistrationLink, verifyRegistrationLink } from "@kiorex/patient-identity";
+import { issueRegistrationLink, verifyRegistrationLink } from "@kiorly/patient-identity";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchClinicScopeIds } from "../common/clinic-scope";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";

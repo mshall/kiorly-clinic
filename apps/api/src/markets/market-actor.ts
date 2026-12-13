@@ -19,7 +19,7 @@ export function actorFromJwt(user: Pick<JwtUser, "userId" | "email" | "role" | "
 
 const ACTOR_ID = /^[A-Za-z0-9._:@+\-]{1,200}$/;
 
-/** The signed route receives the actor from the Kiorex platform (which authenticated the Ops console user). Strictly validated, never trusted blindly. */
+/** The signed route receives the actor from the Kiorly platform (which authenticated the Ops console user). Strictly validated, never trusted blindly. */
 export function actorFromSignedBody(raw: unknown): MarketActor {
   const a = raw as { id?: unknown; email?: unknown } | null | undefined;
   const id = typeof a?.id === "string" ? a.id.trim() : "";

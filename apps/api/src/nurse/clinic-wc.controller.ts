@@ -12,7 +12,7 @@ import { WcSharedRowsService } from "./wc-shared-rows.service";
 
 /**
  * FC-WC (founder, 4 Dec 2026, contracts 1.62.0): the shared rows opened to every clinic, on the same service as the Nurse and Physio side.
- * S08 quality (answers arrive from the Kiorex survey page; low scores open complaints), S12 credential expiry alerts, S19 patient data requests,
+ * S08 quality (answers arrive from the Kiorly survey page; low scores open complaints), S12 credential expiry alerts, S19 patient data requests,
  * S06 insurance (eligibility, pre-authorisation, share estimate, denials) next to the existing payer register.
  * New routes only: no existing Clinic screen or route changes.
  */

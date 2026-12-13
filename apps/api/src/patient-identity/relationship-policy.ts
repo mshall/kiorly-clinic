@@ -1,4 +1,4 @@
-import { DELEGATION_SCOPES, RELATIONSHIP_TYPES, canActFor, isMinorForCountry, type DelegationScope, type Relationship, type RelationshipType } from "@kiorex/patient-identity";
+import { DELEGATION_SCOPES, RELATIONSHIP_TYPES, canActFor, isMinorForCountry, type DelegationScope, type Relationship, type RelationshipType } from "@kiorly/patient-identity";
 import { PatientFamilyRelation } from "@prisma/client";
 
 /** Pure rules for delegated access between patients. No I/O. `fromPatientId` is the person who may act, `toPatientId` the patient. */

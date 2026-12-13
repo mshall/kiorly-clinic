@@ -10,7 +10,7 @@ Canonical checklist: **[markets/egypt.md](./markets/egypt.md)** (market pack **E
 
 | Task | Doc | Notes |
 |------|-----|--------|
-| QA-01 Golden-flow E2E | [QA_GOLDEN_FLOW.md](./QA_GOLDEN_FLOW.md) | Playwright EN/AR, Lite, Kiorex — CI on PR |
+| QA-01 Golden-flow E2E | [QA_GOLDEN_FLOW.md](./QA_GOLDEN_FLOW.md) | Playwright EN/AR, Lite, Kiorly — CI on PR |
 | QA-02 Money-path API tests | [QA_MONEY_PATH.md](./QA_MONEY_PATH.md) | ≥85% line coverage gate (`billing`, `billing-platform`, `credits`) |
 | QA-05 Observability | [QA_OBSERVABILITY.md](./QA_OBSERVABILITY.md) | Operational alerts, runbooks, on-call webhooks |
 | SC-02 PDPC / privacy | [SC02_PDPC_EGYPT.md](./SC02_PDPC_EGYPT.md) | ROPA, breach procedure, paid launch gate; **business filings** still with Legal |

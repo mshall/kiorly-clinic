@@ -45,7 +45,7 @@ describe("GRW-P1-D1 provider links (real Postgres)", () => {
     assert.equal(desk.deskLabel, "Reception 1");
     const audits = await prisma.auditLog.count({ where: { tenantId: w.A.tenantId, action: "growth.link.created" } });
     assert.equal(audits, 5);
-    // no Kiorex connection exists for this organisation, yet creation worked
+    // no Kiorly connection exists for this organisation, yet creation worked
     assert.equal(await prisma.marketplaceListing.count({ where: { tenantId: w.A.tenantId, status: { not: "LIVE" } } }), 0);
   });
 
@@ -249,7 +249,7 @@ describe("GRW-P1-D1 provider links (real Postgres)", () => {
     const revoked = res();
     await ctrl.qr(l.code, undefined, revoked as never);
     assert.ok(revoked.location!.endsWith(`/b/${slug}`) && !revoked.location!.includes("?s="));
-    // go/<slug>: redirects to the Kiorex canonical URL with the signed touch, only to configured hosts
+    // go/<slug>: redirects to the Kiorly canonical URL with the signed touch, only to configured hosts
     const active = await links.create(w.A.admin, { clinicId: w.A.clinicId, label: "Go link", channelKind: "SOCIAL" });
     const go = res();
     await ctrl.go(slug, active.code, { headers: CHROME } as never, go as never);

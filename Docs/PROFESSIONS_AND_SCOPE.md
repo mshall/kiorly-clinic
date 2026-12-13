@@ -51,13 +51,13 @@ profession and allowed capabilities (the web hides, the server enforces).
 Registration-number formats are a generic pattern until Ops confirm each register's real format (NEEDS_HUMAN); the criminal-record certificate
 wording/retention is open question Q8 (NEEDS_HUMAN). The ID selfie is compared by the human reviewer (no biometric provider; if one is added it
 goes behind a `MODE=mock|real` adapter). The badge reads "Verified physiotherapist" etc. (AR/EN) and only counts when the record was verified
-**for the clinician's current profession** (`effectiveVerificationStatus`): a profession change, an ASSISTANT, or an expired record never lists on Kiorex.
+**for the clinician's current profession** (`effectiveVerificationStatus`): a profession change, an ASSISTANT, or an expired record never lists on Kiorly.
 
 ## Re-verification schedule (PRVER03)
 
 On approval `nextReverifyAt = min(approval + pack.reverification.intervalMonths (12), earliest register expiry)`. The daily
 `ProfessionReverificationService` sends in-app notices to the clinician and organisation owners at 60 / 30 / 7 days (once per stage) and moves
-an overdue record to `EXPIRED` (reason `LICENCE_EXPIRED` or `INTERVAL_ELAPSED`), which pauses the Kiorex listing. Name changes
+an overdue record to `EXPIRED` (reason `LICENCE_EXPIRED` or `INTERVAL_ELAPSED`), which pauses the Kiorly listing. Name changes
 (`PATCH admin user displayName`), profession changes and specialty changes send a VERIFIED record to PENDING with `reverifyReason`.
 
 ## Follow-ups (not in this change)

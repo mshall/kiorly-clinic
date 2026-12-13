@@ -9,10 +9,10 @@ Target file: `.github/workflows/ci-test-reusable.yml` (the reusable gate, called
 | Job | Command (cwd = repo root) | Needs | Local result 24 Nov 2026 |
 |---|---|---|---|
 | API unit incl. security and ratchets | `npm run test:unit -w api` | nothing | 1,252 tests; 1 failure is cross-repo drift (see section 4) |
-| API integration (edge, marketplace, DTO ratchets, Kiorex) | `npm run test:integration -w api` | Postgres, seeded `db:seed`, `db:seed:demo`, `db:seed:mobile` | 457 of 457 |
+| API integration (edge, marketplace, DTO ratchets, Kiorly) | `npm run test:integration -w api` | Postgres, seeded `db:seed`, `db:seed:demo`, `db:seed:mobile` | 457 of 457 |
 | Free-form body ratchet | included in `test:unit` (`src/common/inline-dto-coverage.node.test.ts`) | nothing | pass |
 | Web production bundle hygiene | `npm run check:dev-test-users -w web` | nothing (builds twice, about 1 minute) | OK: no dev panel, no local address in production |
-| Sign-in edge, Growth, Kiorex tab (Chrome) | `npx playwright test -c playwright.signin.config.ts` etc. in `apps/web` | running API and web | green in the EDGE 2026-11 round against the dev stack; not re-run in this round |
+| Sign-in edge, Growth, Kiorly tab (Chrome) | `npx playwright test -c playwright.signin.config.ts` etc. in `apps/web` | running API and web | green in the EDGE 2026-11 round against the dev stack; not re-run in this round |
 
 ## 2. Patch for `.github/workflows/ci-test-reusable.yml`
 
@@ -25,7 +25,7 @@ Add two inputs next to the existing ones:
         required: false
         default: true
       run_web_e2e_edge:
-        description: Sign-in default method, edge widths and the Kiorex tab (Playwright, system Chrome)
+        description: Sign-in default method, edge widths and the Kiorly tab (Playwright, system Chrome)
         type: boolean
         required: false
         default: true
@@ -50,7 +50,7 @@ Add these steps to the existing `ci_test` job, after "Unit tests (api)":
 Add this step after "E2E golden flow (Playwright)" (the API and web are already built by the preceding "Build API and web for E2E" step):
 
 ```yaml
-      - name: Sign-in default method + edge cases + Kiorex tab (Playwright, system Chrome)
+      - name: Sign-in default method + edge cases + Kiorly tab (Playwright, system Chrome)
         if: ${{ inputs.run_web_e2e_edge }}
         run: |
           (cd apps/api && PORT=3010 NODE_ENV=development SIGNIN_DEFAULT_METHOD=PASSWORD nohup node dist/src/main.js > ../../api.log 2>&1 &)
@@ -58,7 +58,7 @@ Add this step after "E2E golden flow (Playwright)" (the API and web are already 
           for i in $(seq 1 90); do curl -fs localhost:3010/api/v1/health/ready >/dev/null && curl -fs 127.0.0.1:5174/ >/dev/null && break; sleep 1; done
           cd apps/web
           SIGNIN_BASE_URL=http://localhost:5174 npx playwright test -c playwright.signin.config.ts
-          KIOREX_TAB_BASE_URL=http://localhost:5174 npx playwright test -c playwright.kiorex-tab.config.ts
+          KIORLY_TAB_BASE_URL=http://localhost:5174 npx playwright test -c playwright.kiorly-tab.config.ts
         env:
           SEED_PILOT_TENANTS: "true"
           SWAGGER_ENABLED: "false"

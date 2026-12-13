@@ -57,7 +57,7 @@ export class VerificationEvidenceBodyDto {
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(50) @IsString({ each: true }) @MaxLength(300, { each: true }) evidenceFileRefs?: string[];
 }
 
-/** `POST marketplace/v1/provider-verification/decisions` (`ProviderVerificationDecided`, signed by Kiorex). */
+/** `POST marketplace/v1/provider-verification/decisions` (`ProviderVerificationDecided`, signed by Kiorly). */
 @Lenient()
 export class VerificationDecisionBodyDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) requestRef?: string;

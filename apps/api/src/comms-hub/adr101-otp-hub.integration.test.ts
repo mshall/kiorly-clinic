@@ -1,5 +1,5 @@
 /**
- * ADR-101 F4b (contracts 1.44.0): Clinic sign-in codes through the Kiorex hub, under clinic.comms_via_hub. Real Postgres (private database), fake hub
+ * ADR-101 F4b (contracts 1.44.0): Clinic sign-in codes through the Kiorly hub, under clinic.comms_via_hub. Real Postgres (private database), fake hub
  * over the injected http port, the legacy WhatsApp sender observed through the mock dev inbox. Asserts:
  *  - OFF and SHADOW: the legacy sender only; nothing reaches the hub (a dryRun would still carry the code);
  *  - PRIMARY: one SIGNED request at once (purpose OTP, clinic.otp, variables { code }, SECURITY basis, expiry <= 5 minutes, idempotency key and
@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { Logger } from "@nestjs/common";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import { AuthOtpChallengeService } from "../auth/auth-otp-challenge.service";
 import { DevInboxRecorder } from "../messaging/dev-inbox.recorder";
@@ -38,7 +38,7 @@ function fakeHub() {
 }
 function hub(flag: { org: boolean; global: boolean }, http: commsClient.CommsHttp) {
   const saved = { ...process.env };
-  Object.assign(process.env, { KIOREX_COMMS_URL: "http://hub.invalid", KIOREX_COMMS_SECRET: "comms_dev_secret_change_me", KIOREX_COMMS_CALLBACK_SECRET: "cb" });
+  Object.assign(process.env, { KIORLY_COMMS_URL: "http://hub.invalid", KIORLY_COMMS_SECRET: "comms_dev_secret_change_me", KIORLY_COMMS_CALLBACK_SECRET: "cb" });
   const s = new CommsHubService(p, { isEnabled: async () => flag.org, isEnabledForUser: async (t: string | null) => (t ? flag.org : flag.global) } as never, audit, http);
   process.env = saved;
   return s;

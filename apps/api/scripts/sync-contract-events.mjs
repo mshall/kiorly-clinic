@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * G-P1-01: the Clinic's copies of the contract event schemas (openapi/events) are regenerated from the VENDORED @kiorex/contracts
- * (vendor/kiorex-contracts-<v>.tgz, pinned in apps/api/package.json), byte for byte. Copied: every schema already here, every event the
+ * G-P1-01: the Clinic's copies of the contract event schemas (openapi/events) are regenerated from the VENDORED @kiorly/contracts
+ * (vendor/kiorly-contracts-<v>.tgz, pinned in apps/api/package.json), byte for byte. Copied: every schema already here, every event the
  * index lists with producer kiorly-clinic, and the inbound events the Clinic consumes. Writes CONTRACTS_VERSION.
  * Usage: node scripts/sync-contract-events.mjs [--check]   (--check exits 1 when a copy differs, CI-friendly)
  */
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const api = join(here, "..");
 const require = createRequire(join(api, "package.json"));
-const pkgDir = dirname(require.resolve("@kiorex/contracts/package.json"));
+const pkgDir = dirname(require.resolve("@kiorly/contracts/package.json"));
 const version = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")).version;
 const srcDir = join(pkgDir, "events");
 const outDir = join(api, "openapi", "events");
@@ -34,11 +34,11 @@ let drift = 0;
 for (const name of [...wanted].sort()) {
   const from = join(srcDir, `${name}.schema.json`);
   const to = join(outDir, `${name}.schema.json`);
-  if (!existsSync(from)) { console.error(`not in @kiorex/contracts ${version}: ${name}`); drift++; continue; }
+  if (!existsSync(from)) { console.error(`not in @kiorly/contracts ${version}: ${name}`); drift++; continue; }
   const same = existsSync(to) && readFileSync(to).equals(readFileSync(from));
   if (same) continue;
   drift++;
-  if (check) console.error(`differs from @kiorex/contracts ${version}: ${name}`);
+  if (check) console.error(`differs from @kiorly/contracts ${version}: ${name}`);
   else copyFileSync(from, to);
 }
 const stamp = join(outDir, "CONTRACTS_VERSION");
@@ -46,4 +46,4 @@ if (!existsSync(stamp) || readFileSync(stamp, "utf8").trim() !== version) {
   if (check) { console.error(`CONTRACTS_VERSION is not ${version}`); drift++; } else writeFileSync(stamp, `${version}\n`);
 }
 if (check && drift) process.exit(1);
-console.log(`${check ? "checked" : "synced"} ${wanted.size} schemas against @kiorex/contracts ${version}${check ? "" : ` (${drift} updated)`}`);
+console.log(`${check ? "checked" : "synced"} ${wanted.size} schemas against @kiorly/contracts ${version}${check ? "" : ` (${drift} updated)`}`);

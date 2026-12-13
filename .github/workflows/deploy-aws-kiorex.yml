@@ -1,10 +1,10 @@
-# Deploys the CDK stack to the **Kiorex** AWS account (second pipeline).
+# Deploys the CDK stack to the **Kiorly** AWS account (second pipeline).
 # Trigger: MANUAL ONLY (workflow_dispatch). The push-to-`kiorex` trigger was removed because the OpenTofu migration
 # (ADR-028, infra/tofu) replaces this CDK pipeline and a push must not deploy to AWS before the founder approves
 # the first deploy. Re-enable only if the CDK pipeline is deliberately resumed. Does not touch main / deploy-aws.yml.
 #
 # Local laptop: AWS CLI profile `aws-kiorex-profile` (see Docs/AWS_Cloud_Deployment_Guide.md).
-# GitHub Actions: repository secrets (IAM user access keys for the Kiorex account):
+# GitHub Actions: repository secrets (IAM user access keys for the Kiorly account):
 #   AWS_KIOREX_ACCESS_KEY_ID
 #   AWS_KIOREX_SECRET_ACCESS_KEY
 #
@@ -69,10 +69,10 @@ jobs:
             package-lock.json
             infra/package-lock.json
 
-      - name: Check Kiorex AWS secrets
+      - name: Check Kiorly AWS secrets
         run: |
           if [ -z "${{ secrets.AWS_KIOREX_ACCESS_KEY_ID }}" ] || [ -z "${{ secrets.AWS_KIOREX_SECRET_ACCESS_KEY }}" ]; then
-            echo "::error::Add repository secrets AWS_KIOREX_ACCESS_KEY_ID and AWS_KIOREX_SECRET_ACCESS_KEY for the Kiorex AWS account."
+            echo "::error::Add repository secrets AWS_KIOREX_ACCESS_KEY_ID and AWS_KIOREX_SECRET_ACCESS_KEY for the Kiorly AWS account."
             exit 1
           fi
 
@@ -83,7 +83,7 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_KIOREX_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Verify Kiorex AWS account
+      - name: Verify Kiorly AWS account
         run: |
           ACC="$(aws sts get-caller-identity --query Account --output text)"
           echo "Deploying as account=${ACC}"

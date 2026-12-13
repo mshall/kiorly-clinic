@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { UserNavTabsModule } from "../user-nav-tabs/user-nav-tabs.module";
 import { AuditModule } from "../audit/audit.module";
-import { KiorexModule } from "../kiorex/kiorex.module";
+import { KiorexModule } from "../kiorly/kiorly.module";
 import { ClinicalModule } from "../clinical/clinical.module";
 import { PatientsModule } from "../patients/patients.module";
 import { FrontDeskFlowModule } from "../front-desk/front-desk-flow.module";

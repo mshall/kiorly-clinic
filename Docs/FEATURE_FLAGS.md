@@ -2,7 +2,7 @@
 
 Product capabilities such as **AI assistant**, **ETA fiscal receipts**, **WhatsApp reminders**, and **payment channels** (InstaPay, Fawry, card) are gated by **layered feature flags**. No code deploy is required to turn a capability on or off at the right scope.
 
-> **Kiorex v2 (FF01–FF06).** Kiorex super admin is the authority for flags (ADR-023). Kiorly Clinic evaluates a signed,
+> **Kiorly v2 (FF01–FF06).** Kiorly super admin is the authority for flags (ADR-023). Kiorly Clinic evaluates a signed,
 > persisted snapshot locally. Spec: `_docs/KX-05` §07–08, `_docs/KX-08` §08–09. Registry:
 > `apps/api/src/feature-flags/feature-flag-keys.ts`.
 
@@ -22,24 +22,24 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `ai_assistant` | AI | G M O | — | assistant chat |
 | `clinic.ai_scribe` | AI | G M O | — | scribe start / audio / stop |
 | `clinic.whatsapp_ai_receptionist` | Launch-locked | G M O | clinic.whatsapp_inbound · gate: Meta approval + consent copy | receptionist service |
-| `clinic.comms_via_hub` | Launch-locked | G M O | kiorex.comms_ingress · gate: ADR-101 shadow parity report, hub provider go-live, founder approval | comms-hub service (per-org mode SHADOW default, PRIMARY); OFF also when KIOREX_COMMS_URL/SECRET are unset |
+| `clinic.comms_via_hub` | Launch-locked | G M O | kiorex.comms_ingress · gate: ADR-101 shadow parity report, hub provider go-live, founder approval | comms-hub service (per-org mode SHADOW default, PRIMARY); OFF also when KIORLY_COMMS_URL/SECRET are unset |
 | `clinic.kiorly_pay_gateway` | Launch-locked | G M O | none · gate: Kiorly Pay WS5 cut-over (product key and callback secret, callback registered in the Pay control plane, sandbox evidence, founder approval) | kiorly-payment service: new SaaS hosted-checkout payments (Paymob, Fawry) become Kiorly Pay intents; confirmed only by signed callbacks; existing kiorly_pay payments are always confirmed and refunded there |
 | `clinic.no_show_risk` | AI | G M O | — | no-show-risk refresh |
 | `clinic.waitlist_autofill` | Module | G M O | whatsapp_reminders | waitlist autofill offers |
-| `clinic.record_share_patient_app` | Module | G M O | kiorex.record_vault | clinic consent writes (403) and Kiorex `POST /marketplace/v1/patients/:id/consents` **grants** (revocations always pass: consent withdrawal is a safety control, ADR-025) |
+| `clinic.record_share_patient_app` | Module | G M O | kiorex.record_vault | clinic consent writes (403) and Kiorly `POST /marketplace/v1/patients/:id/consents` **grants** (revocations always pass: consent withdrawal is a safety control, ADR-025) |
 | `clinic.eprescription_handoff` | Module | G M O | pharmacy.module | `POST /encounters/:id/prescription/handoff` emits `PrescriptionIssued` (patient PRESCRIPTIONS consent token required, once per encounter) |
 | `clinic.lab_order_handoff` | Module | G M O | lab.module | `POST /clinical/orders/:id/handoff` emits `LabOrderPlaced` (patient LAB_RESULTS consent token required, once per order) |
 | `clinic.health_twin_marks` | Launch-locked | G M O | none · gate: founder enables after clinical review | `health-twin` controller: coded and clinician-confirmed body locations (`GET /patients/:id/health-twin/marks`, confirm and withdraw). Off: reference anatomy and the record list only; saved confirmations are kept |
 | `clinic.radiology_referral_handoff` | Module | G M O | none | `POST /clinical/radiology-referrals/:id/issue` and `/amend` emit `RadiologyReferralIssued` / `RadiologyReferralSuperseded` (patient RADIOLOGY_REFERRALS consent token required) |
 | `clinic.payers_tpa` | Module | G M O | — | claims: new payers / batches |
-| `clinic.specialty_templates.<code>` | Launch-locked | G M | gate: specialty board sign-off (NH010); physio (`clinic.specialty_templates.physio`): GPR2, human, never recorded by code | form-template list: hidden **only when a Kiorex snapshot exists AND marks the specialty gate-unsatisfied** (or OFF); no snapshot or a snapshot without the key ⇒ dev defaults show them |
+| `clinic.specialty_templates.<code>` | Launch-locked | G M | gate: specialty board sign-off (NH010); physio (`clinic.specialty_templates.physio`): GPR2, human, never recorded by code | form-template list: hidden **only when a Kiorly snapshot exists AND marks the specialty gate-unsatisfied** (or OFF); no snapshot or a snapshot without the key ⇒ dev defaults show them |
 | `clinic.referral_rewards` | Commercial | G M | — | referral attribution at signup, **new code minting** (`GET /growth/referral`) and **new reward grants** (referral stays PENDING while OFF; credits already earned are honoured) |
 | `clinic.field_rep_onboarding` | Commercial | G M | — | rep code at public signup |
-| `growth.provider_links` | Module | G M O | — | growth engine (contracts 1.10.0): creating provider referral links, QR codes and posters (enforced by `@RequiresFeature` on `POST /growth/links` and the QR/poster endpoints; OFF keeps existing links resolving and counting, and bookings through them never carry a Kiorex fee) |
+| `growth.provider_links` | Module | G M O | — | growth engine (contracts 1.10.0): creating provider referral links, QR codes and posters (enforced by `@RequiresFeature` on `POST /growth/links` and the QR/poster endpoints; OFF keeps existing links resolving and counting, and bookings through them never carry a Kiorly fee) |
 | `growth.provider_marketing_v2` | Module | G M O | — | provider marketing portal v2 (GRW-P2-C, contracts 1.12.0): social share cards, shareable slot cards, share counting, recommendation dismiss and snooze, verification update requests (`@RequiresFeature` on the new POST actions: `growth/provider-marketing/provider-marketing.controller.ts`, `mobile/growth-marketing-mobile.controller.ts`). OFF answers 403 `FEATURE_DISABLED` on those actions only; the template list, shareable-slot list, statements (JSON, CSV, PDF), verification list, links, QR and every existing record keep working |
 | `clinic.provider_credit_v2` | Module | G M O | — | provider credit v2 (growth Phase 2, contracts 1.12.0, Rev 2.6): fee draw-down, dispute-win credit, grants, credit statements, promotion holds. Enforced in `credits/credits.controller.ts` (`@RequiresFeature` on the wallet and statement views) and in `credit-fee-drawdown.service.ts`, `credit-grants.service.ts`, `credit-promotion-hold.service.ts`; OFF falls back to today's single ADJUSTMENT consume and the generic late-reversal credit, and never hides the wallet or its history |
 | `clinic.sponsored_promotions` | Module | G M O | `clinic.provider_credit_v2` | provider-sponsored promotions, the Clinic mirror of `growth.sponsored_promotions` (growth Phase 2, contracts 1.13.0). Registered only, default OFF, enforcement pending: the promotion editor, reserve and review routes are still gated by `clinic.provider_credit_v2` so nothing changes for a live organisation; when switched, OFF hides and refuses those routes and discounts already reserved settle normally |
-| `clinic.pay_collections` | Launch-locked | G M O | — | Kiorly Pay collections screens (matching queue, links and status, refund requests, rollup) and the staff routes `billing/pay/*`. Enforced in `billing/pay/pay-collections.controller.ts`. Launch-locked so it is OFF in every environment until the gate is recorded in the Kiorex control plane (not in the contracts catalogue yet: listed in `PENDING_CONTRACT_FLAG_KEYS`, request it in the next contracts release). Public payment links already issued keep working when OFF. Mock providers only. |
+| `clinic.pay_collections` | Launch-locked | G M O | — | Kiorly Pay collections screens (matching queue, links and status, refund requests, rollup) and the staff routes `billing/pay/*`. Enforced in `billing/pay/pay-collections.controller.ts`. Launch-locked so it is OFF in every environment until the gate is recorded in the Kiorly control plane (not in the contracts catalogue yet: listed in `PENDING_CONTRACT_FLAG_KEYS`, request it in the next contracts release). Public payment links already issued keep working when OFF. Mock providers only. |
 | `patients.identity_match` | Module | G M O | — | patient identity programme: `POST /patients/identity/match` (explainable matcher, masked identifiers, top 5) and the "possible existing patients" panel. Enforced in `patient-identity/identity.controller.ts`. Not in the contracts catalogue yet (`PENDING_CONTRACT_FLAG_KEYS`). Manual registration, search and the phone duplicate checks never depend on it |
 | `patients.self_registration` | Module | G M O | — | QR/link self-registration and the reception inbox (`/registration/*`, `/public/registration/:token`). NEW actions answer 403 `FEATURE_DISABLED` when OFF (create/show link, match, accept, the public form); listing, revoking and rejecting always work. Enforced in `patient-identity/registration.controller.ts` and the public controller/services. Pending in the contracts catalogue |
 | `patients.voice_draft` | Module | G M O | — | `POST /patients/onboarding/draft/voice-text` (unconfirmed draft from a transcript; never writes a patient). Enforced in `patient-identity/identity.controller.ts`. Pending in the contracts catalogue |
@@ -47,7 +47,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `patients.kiosk` | Module | G M O | — | Self-service kiosk: `POST /kiosk/sessions` and the public `/public/kiosk/*` calls (new patient, check-in, appointment lookup, passport scan). Ending a session and listing sessions always work. Enforced in `patient-onboarding/kiosk.controller.ts` and `kiosk.service.ts`. Pending in the contracts catalogue |
 | `patients.offline_drafts` | Module | G M O | — | `POST /patients/offline-drafts/sync` (sync of encrypted offline registration drafts; the web queue is hidden when OFF). Online registration is unchanged. Enforced in `patient-onboarding/offline-drafts.controller.ts`. Pending in the contracts catalogue |
 | `patients.whatsapp_onboarding` | Module | G M O | — | registration links sent by WhatsApp, SMS or email (`POST /patients/registration/invites`, `PUT /patients/registration/invite-templates`): OFF answers 403 `FEATURE_DISABLED`; listing invites and reading templates always work, QR and branch links and the reception inbox never depend on it. The invite job stops sending reminders, fallbacks and thank-yous while it is OFF. Enforced in `patient-identity/registration-invites.controller.ts` and `registration-invites.service.ts`. Pending in the contracts catalogue |
-| `patients.marketplace_acquisition` | Launch-locked | G M O | gate: ADR-110 counsel + pilot (NEEDS_HUMAN) | Consent-based Kiorex marketplace invitation eligibility after local registration (ADR-110). OFF by default: no invitations, no account creation, registration never blocked. Enforced in `patients/marketplace-acquisition.service.ts` (evaluate + optional claim mint when ON), `patients/acquisition-invite.controller.ts` (permission/mint-queue/fixture-dispatch APIs → 403 FEATURE_DISABLED when OFF; fixture-dispatch is audit-only PHI-free evidence; send always INVITE_SEND_DISABLED). Distinct from `patients.whatsapp_onboarding` (clinic self-registration). Engines 0.16.0 / contracts 1.79.0 |
+| `patients.marketplace_acquisition` | Launch-locked | G M O | gate: ADR-110 counsel + pilot (NEEDS_HUMAN) | Consent-based Kiorly marketplace invitation eligibility after local registration (ADR-110). OFF by default: no invitations, no account creation, registration never blocked. Enforced in `patients/marketplace-acquisition.service.ts` (evaluate + optional claim mint when ON), `patients/acquisition-invite.controller.ts` (permission/mint-queue/fixture-dispatch APIs → 403 FEATURE_DISABLED when OFF; fixture-dispatch is audit-only PHI-free evidence; send always INVITE_SEND_DISABLED). Distinct from `patients.whatsapp_onboarding` (clinic self-registration). Engines 0.16.0 / contracts 1.79.0 |
 | `patients.onboarding_analytics` | Module | G M O | — | `GET /patients/onboarding/analytics` and the Onboarding analytics page (aggregates only). OFF answers 403 `FEATURE_DISABLED`; events keep being recorded so history is complete when it is switched back on. Enforced in `patient-identity/onboarding-analytics.controller.ts`. Pending in the contracts catalogue |
 | `clinic.usage_bundles` | Commercial | G M O | — | prepaid usage bundle skeleton (growth Phase 2, contracts 1.12.0, Rev 2.6). Enforced in `credits/usage-bundles/usage-bundle.service.ts`; it is ALSO off until the market config `credit.usageBundlesEnabled` is true (bundle prices are NEEDS_HUMAN, KX-12 H-2 and H-25; the contracts catalogue has no default-OFF class, a 1.12.1 request makes this flag launch-locked) |
 | `clinic.profession.physiotherapy` | Module | G M | — | `PATCH /clinicians/:id/profession` to PHYSIOTHERAPIST (new physio sign-ups; existing physios keep working) |
@@ -64,7 +64,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `nurse.payroll_draft` | Launch-locked | G M | nurse.edition; gate: V5.1 employer/accountant review (NEEDS_HUMAN) | `GET /nurse/workforce/payroll-draft` (OFF = 403); draft only, never pays or files payroll tax |
 | `nurse.private_duty_shifts` | Module | G M O | nurse.edition | shift booking |
 | `nurse.family_updates` | Integration | G M O | whatsapp_reminders | post-visit family WhatsApp updates |
-| `nurse.individual_kiorex_listing` | Launch-locked | G M | kiorex.home_visits · gate: GKN2 | listing of SOLO nurses on Kiorex (agencies list under `clinic.kiorex_listing`) |
+| `nurse.individual_kiorex_listing` | Launch-locked | G M | kiorex.home_visits · gate: GKN2 | listing of SOLO nurses on Kiorly (agencies list under `clinic.kiorex_listing`) |
 | `nurse.online_booking` | Module | G M O | orgScope NURSE edition | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `clinic.physio_online_booking` | Module | G M O | orgScope pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `clinic.physio_waitlist` | Module | G M O | orgScope pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
@@ -101,7 +101,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `clinic.physio_outcomes` | Module | G M O | orgScope pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `clinic.physio_hep_app` | Module | G M O | orgScope pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `clinic.group_sessions` | Module | G M O | every clinic (FC-WC) | contracts 1.62.0: group classes reach every clinic (founder decision FC-WC, 4 Dec 2026); before 1.62.0 pack_physio only |
-| `clinic.vertical_events` | Launch-locked | G M O | Nurse and physio organisations | contracts 1.64.0: one switch for emitting the vertical events (1.59.0) to Kiorex; OFF until VE-WC (wc-e2e proves the Kiorex consumers + founder approval). Built: `common/vertical-events.ts` (five Clinic events; general clinics never emit) |
+| `clinic.vertical_events` | Launch-locked | G M O | Nurse and physio organisations | contracts 1.64.0: one switch for emitting the vertical events (1.59.0) to Kiorly; OFF until VE-WC (wc-e2e proves the Kiorly consumers + founder approval). Built: `common/vertical-events.ts` (five Clinic events; general clinics never emit) |
 | `clinic.branch_hours_v2` | Launch-locked | G M O | — · gate: founder per organisation | contracts 1.71.0: Per-weekday branch hours and a holiday/closure calendar (CM03); OFF until the founder enables it per organisation |
 | `clinic.workflow_automation` | Launch-locked | G M O | — · gate: founder per organisation | V5.1 workflow runtime: approved internal front-desk follow-up tasks (approval by a different person, no patient data, nothing sent). OFF until enabled per organisation. Not yet in the contracts catalogue (pending key). |
 | `clinic.prearrival_checkin` | Launch-locked | G M O | — · gate: founder per organisation | CM11: pre-arrival e-check-in link on the reminder (details, consent, forms due, on my way). OFF until enabled per organisation. Not yet in the contracts catalogue (pending key). |
@@ -117,7 +117,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `clinic.data_retention_v2` | Launch-locked | G M O | — · gate: founder per organisation | contracts 1.73.0: retention per market and record type, legal holds, erasure plans; disposal disabled (CM09) |
 | `clinic.onboarding_provider_policy` | Launch-locked | G M O | — · gate: founder | contracts 1.73.0: ON-04 provider-policy strip and document reading (FIXTURE only) (OB-22); OFF = the checklist exactly as before and 403 on the route |
 | `clinic.onboarding_engine` | Launch-locked | G M O | — · gate: founder | contracts 1.74.0, wave 3: onboarding state and gates in the engines 0.14.0 workflow; a lapsed licence restricts only prescribing and listing for that clinician; invited clinicians need their licence before clinical privileges |
-| `clinic.credential_events` | Launch-locked | G M O | — · gate: founder | contracts 1.74.0, wave 3 OB-24: ProviderCredentialStatusChanged events to Kiorex |
+| `clinic.credential_events` | Launch-locked | G M O | — · gate: founder | contracts 1.74.0, wave 3 OB-24: ProviderCredentialStatusChanged events to Kiorly |
 | `clinic.org_import_receiver` | Launch-locked | G M O | — · gate: founder | contracts 1.74.0, wave 3 OB-25: platform organisation import receiver |
 | `clinic.digital_forms` | Module | G M O | every clinic (FC-WC) | contracts 1.62.0: S03 clinic-authored intake, history, questionnaire and consent forms (versioned; consent needs the legal review reference; signed against the digest; one-use home link `/form/:token`). Built: `/clinic/wc/forms/*`, `/public/forms/:token`, page /quality/forms (`nurse/wc-forms.service.ts`) |
 | `clinic.insurance_claims` | Module | G M O | every clinic (FC-WC) | contracts 1.62.0: S06 eligibility answers (MANUAL; MOCK never in production; REAL refused), patient-share estimate, pre-authorisation workflow, denial report, next to the existing payer register (`clinic.payers_tpa`, unchanged). Built: `/clinic/wc/insurance/*`, page /quality/insurance (`nurse/wc-insurance.service.ts`) |
@@ -126,7 +126,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `clinic.data_requests` | Module | G M O | every clinic (FC-WC) | contracts 1.62.0: S19 patient data access and export requests; ON for general clinics, no gate. Built: `/clinic/wc/*` and the manager pages under /quality (`nurse/wc-shared-rows.service.ts`, product CLINIC) |
 | `clinic.field_offline` | Module | G M O | orgScope NURSE edition and pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `dental.enabled` | Launch-locked | G M O | gate: GDN1 | Kiorly Dental engine (ADR-095). Registered only: no code path is gated yet (`pending`); `dentalAvailability()` in `dental/kde-bridge.ts` also needs `pack_dental`. Existing dental charts stay readable. Sterilization, consent, guardian and pregnancy-screening rules are never flags |
-| `dental.marketplace` | Launch-locked | G M | kiorex.marketplace, dental.enabled · gate: GDN2 | dental services on the clinic's single Kiorex listing (registered only) |
+| `dental.marketplace` | Launch-locked | G M | kiorex.marketplace, dental.enabled · gate: GDN2 | dental services on the clinic's single Kiorly listing (registered only) |
 | `dental.imaging` | Launch-locked | G M O | dental.enabled · gate: GDN1 | dental imaging requests via Radiology referral contracts (registered only) |
 | `dental.lab_work_orders` | Launch-locked | G M O | dental.enabled · gate: GDN1 | dental lab work orders to external vendors, never lab orders (registered only) |
 | `dental.staff_app` | Launch-locked | G M O | dental.enabled · gate: GDN1 | dental screens in the Kiorly staff app (registered only) |
@@ -159,12 +159,12 @@ dependencies live in code). Scopes: G global · M market · O organization.
 The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`, `card_payments`) are unchanged
 (`FEATURE_FLAG_KEYS`, plan entitlement mapping, DB rows).
 
-## Kiorex control plane (FF02/FF03/FF06)
+## Kiorly control plane (FF02/FF03/FF06)
 
 - **Resolution (7 rules)**, `feature-flag-resolution.ts`: global → market → org → plan → gate evidence → dependencies → effective.
   Any OFF wins; unset = inherit, root = ON; launch-locked flags are OFF until `gateSatisfied` arrives in the snapshot
   ("ON · awaiting gate" in the UI); external parents (`kiorex.marketplace`, `pharmacy.module`, …) are inherited ON unless the snapshot carries them.
-- **Snapshot client** (`kiorex-flag-snapshot.service.ts`): polls `GET {KIOREX_CONTROL_PLANE_URL}/api/v1/control/v1/flags/snapshot?product=kiorly-clinic`
+- **Snapshot client** (`kiorly-flag-snapshot.service.ts`): polls `GET {KIORLY_CONTROL_PLANE_URL}/api/v1/control/v1/flags/snapshot?product=kiorly-clinic`
   every 30 s with `If-None-Match` (304 = unchanged), request signed with the marketplace HMAC scheme
   (`X-Kiorex-Product-Key`, `X-Kiorly-Timestamp/Nonce/Signature`; secret never sent), snapshot `signature` verified
   (base64url HMAC over sorted-key JSON). The last-known snapshot is persisted in `KiorexFlagSnapshot` and reloaded at boot
@@ -173,11 +173,11 @@ The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`,
 - **Audit (FF06)**: every snapshot version change writes `KiorexFlagAuditEvent` (actor-less diff) and, for org-scope changes,
   an `AuditLog` row `FEATURE_FLAG_SNAPSHOT_CHANGED` on the tenant. **Stale alert**: no successful contact for >10 min raises
   `FLAG_SNAPSHOT_STALE` through `notifyOnCall` (runbook `Docs/runbooks/FLAG_SNAPSHOT_STALE.md`).
-- **Env**: `KIOREX_CONTROL_PLANE_URL` (unset ⇒ no polling, pre-v2 local layers apply), `KIOREX_FLAGS_PRODUCT_KEY`
-  (dev `ff_kiorly-clinic_dev`), `KIOREX_FLAGS_SECRET` (dev `ff_dev_secret_change_me`; required in production),
-  `KIOREX_FLAGS_WEBHOOK_SECRET` (falls back to the flags secret), `KIOREX_FLAGS_POLL_MS`, `KIOREX_FLAGS_STALE_ALERT_MS`.
+- **Env**: `KIORLY_CONTROL_PLANE_URL` (unset ⇒ no polling, pre-v2 local layers apply), `KIORLY_FLAGS_PRODUCT_KEY`
+  (dev `ff_kiorly-clinic_dev`), `KIORLY_FLAGS_SECRET` (dev `ff_dev_secret_change_me`; required in production),
+  `KIORLY_FLAGS_WEBHOOK_SECRET` (falls back to the flags secret), `KIORLY_FLAGS_POLL_MS`, `KIORLY_FLAGS_STALE_ALERT_MS`.
 - **Managed mode** (control plane configured or a snapshot exists): platform/market flag pages are **read-only mirrors**
-  ("Managed in Kiorex super admin" banner, AR/EN); `PATCH` on global/market returns `409 FLAG_MANAGED_BY_KIOREX`. Org admins may still
+  ("Managed in Kiorly super admin" banner, AR/EN); `PATCH` on global/market returns `409 FLAG_MANAGED_BY_KIOREX`. Org admins may still
   switch **org-scope** flags for their own org but can never re-enable a platform/market OFF. The org page shows the effective value and its source.
 - **API**: `GET /feature-flags/effective` (current org), `GET /admin/platform/feature-flags-status` (managed + snapshot age).
 
@@ -186,9 +186,9 @@ The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`,
 - **Listing status** follows `clinic.kiorex_listing` without waiting for a read: `KiorexFlagSnapshotService.onChange` fires on every new
   snapshot version (and on an org-scope switch) and `MarketplaceListingService` recomputes LIVE/PAUSED, emitting `LISTING_STATUS_CHANGED`.
 - **Hand-offs** (`clinic.eprescription_handoff`, `clinic.lab_order_handoff`) are guarded controller actions that write one outbox event
-  to Kiorex each; the patient's active record-share grant supplies an opaque `consentToken` (`rsc_…`) and there is no hand-off without it.
-  Contracts: `@kiorex/contracts` 1.1.0 (`PrescriptionIssued`, `LabOrderPlaced`).
-- **Specialty templates** (launch-locked): Kiorly never hides built-in templates on its own. They are hidden only when the Kiorex snapshot
+  to Kiorly each; the patient's active record-share grant supplies an opaque `consentToken` (`rsc_…`) and there is no hand-off without it.
+  Contracts: `@kiorly/contracts` 1.1.0 (`PrescriptionIssued`, `LabOrderPlaced`).
+- **Specialty templates** (launch-locked): Kiorly never hides built-in templates on its own. They are hidden only when the Kiorly snapshot
   carries the specialty flag with `gateSatisfied: false` or OFF. Local dev and a fresh deploy (no snapshot) show them.
 
 ## OFF contract (FF04)
@@ -208,8 +208,8 @@ lists their code paths; `ff-safety-never-flags.node.test.ts` fails if any flag g
 
 | Layer | Who edits | Web UI | API |
 |-------|-----------|--------|-----|
-| **Platform (global)** | Kiorex super admin (read-only mirror here when managed) | Platform → **Overview** → Global feature flags | `GET/PATCH /api/v1/admin/platform/feature-flags/:key` |
-| **Market (country)** | Kiorex super admin (read-only mirror here when managed) | Platform → **Market launch** → **Flags** on a live market | `GET/PATCH /api/v1/admin/platform/markets/:id/feature-flags/:key` |
+| **Platform (global)** | Kiorly super admin (read-only mirror here when managed) | Platform → **Overview** → Global feature flags | `GET/PATCH /api/v1/admin/platform/feature-flags/:key` |
+| **Market (country)** | Kiorly super admin (read-only mirror here when managed) | Platform → **Market launch** → **Flags** on a live market | `GET/PATCH /api/v1/admin/platform/markets/:id/feature-flags/:key` |
 | **Organization (tenant)** | Group admin (org) | Admin → **Organization & settings** → Organization feature flags | `PATCH /api/v1/admin/tenant-feature-flags/:key` |
 
 Org admins see **Platform · Market** status on each row; toggles set an explicit org override (`TenantFeatureFlag`).

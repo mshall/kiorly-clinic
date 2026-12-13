@@ -9,12 +9,12 @@ import {
   transliterationKeys,
   type PatientRecord,
   type SexValue,
-} from "@kiorex/patient-identity";
+} from "@kiorly/patient-identity";
 import { Gender } from "@prisma/client";
 import { normalizePhoneToE164 } from "../common/phone-e164";
 
 /**
- * Pure helpers shared by the match service, the Kiorex intake rule and the National ID guard.
+ * Pure helpers shared by the match service, the Kiorly intake rule and the National ID guard.
  * No I/O, no clock, no patient value ever leaves in an error message.
  */
 

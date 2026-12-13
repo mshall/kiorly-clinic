@@ -3,7 +3,7 @@
  *
  * The KDE lives in `kiorly-radiology/packages/dental-domain`; Clinic stays the system of record for patients, appointments and
  * invoices and keeps its CL-07 `pack_dental` entitlement and `DentalChartTooth` table untouched. This module only translates:
- * entitlement -> `dental.access`, legacy chart rows -> KDE findings (read-only), availability, and the Kiorex listing services.
+ * entitlement -> `dental.access`, legacy chart rows -> KDE findings (read-only), availability, and the Kiorly listing services.
  * The legacy mapping mirrors `fromLegacyClinicStatus` in dental-domain (copied, because Clinic must not import the sibling repo).
  */
 
@@ -83,9 +83,9 @@ export function legacyChartToKde(rows: readonly LegacyToothRow[]): LegacyChartIm
   return out;
 }
 
-// ---- Kiorex listing: one listing per dentist --------------------------------------------------------------------------------
+// ---- Kiorly listing: one listing per dentist --------------------------------------------------------------------------------
 
-/** Dental service types published on Kiorex (mirror of DENTAL_MARKETPLACE_SERVICES in dental-domain). */
+/** Dental service types published on Kiorly (mirror of DENTAL_MARKETPLACE_SERVICES in dental-domain). */
 export const DENTAL_MARKETPLACE_SERVICE_TYPES = [
   "dental_consultation",
   "dental_cleaning",
@@ -96,7 +96,7 @@ export const DENTAL_MARKETPLACE_SERVICE_TYPES = [
 ] as const;
 
 /**
- * A DENTISTRY doctor keeps ONE Kiorex listing (never a second one). Returns the dental service types to attach to it, or [] when the
+ * A DENTISTRY doctor keeps ONE Kiorly listing (never a second one). Returns the dental service types to attach to it, or [] when the
  * specialty is not DENTISTRY or `dental.enabled` and `dental.marketplace` are not both ON. Services already on the listing are not repeated.
  */
 export function dentalServicesForListing(

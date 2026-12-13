@@ -49,7 +49,7 @@ export class ErxNoticesController {
   }
 }
 
-/** Kiorex to Clinic: the patient chose or changed the pharmacy (contracts 1.23.0). Signed marketplace client like the rest of marketplace/v1. */
+/** Kiorly to Clinic: the patient chose or changed the pharmacy (contracts 1.23.0). Signed marketplace client like the rest of marketplace/v1. */
 @ApiTags("marketplace")
 @Controller("marketplace/v1/erx")
 @UseGuards(MarketplaceAuthGuard)

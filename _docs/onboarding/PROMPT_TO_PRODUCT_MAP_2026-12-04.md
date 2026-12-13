@@ -1,6 +1,6 @@
 # Provider onboarding: mega-prompt → product map (2026-12-04)
 
-World-class target: **one shared E09 composition** (`@kiorex/engines` `providerOnboarding` + ADR-040 partner intake + product ON-04 / Connect wizards). No second credentialing engine.
+World-class target: **one shared E09 composition** (`@kiorly/engines` `providerOnboarding` + ADR-040 partner intake + product ON-04 / Connect wizards). No second credentialing engine.
 
 | Prompt capability | Product home | Mode | Status |
 |---|---|---|---|
@@ -11,7 +11,7 @@ World-class target: **one shared E09 composition** (`@kiorex/engines` `providerO
 | Partner intake HMAC | platform `partners/v1/connection-requests` | B | BUILT |
 | Two-person marketplace approval | ADR-040 steps `approval` | B/C | BUILT |
 | Clinic/Nurse SaaS checklist + CR-01 | Clinic ON-04 (`OnboardingService`) | A | BUILT (+ policy DTO) |
-| Clinic/Nurse Connect to Kiorex | `KiorexConnectService` | B/C | BUILT |
+| Clinic/Nurse Connect to Kiorly | `KiorexConnectService` | B/C | BUILT |
 | Pharmacy/Lab Connect | product `kiorex-connect` | B | BUILT (prior) |
 | Radiology Connect | `kiorly-radiology` `/v1/kiorex-connect` | B | BUILT (this wave) |
 | Dental Connect | `kiorly-dental` `/v1/kiorex-connect` | B | BUILT (this wave) |
@@ -25,7 +25,7 @@ World-class target: **one shared E09 composition** (`@kiorex/engines` `providerO
 ## Modes
 
 - **A** — Kiorly standalone SaaS (ON-04 / vertical setup); CR-01 activates software use.
-- **B** — Standalone product → Kiorex marketplace (enrolment + signed intake).
+- **B** — Standalone product → Kiorly marketplace (enrolment + signed intake).
 - **C** — Combined (SaaS + marketplace).
 - **D** — Enterprise / multi-vertical (org types in policy pack; provisioning stays product-specific).
 

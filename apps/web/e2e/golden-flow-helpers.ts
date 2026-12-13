@@ -46,7 +46,7 @@ export type GoldenFlowOptions = GoldenFlowActors & {
   bookingSource?: "FRONT_DESK" | "KIOREX_MARKETPLACE";
   /** Pre-collect visit fee via InstaPay at check-in (default true). */
   checkInInstaPay?: boolean;
-  /** Book with scheduled transfer deposit (Kiorex path). */
+  /** Book with scheduled transfer deposit (Kiorly path). */
   scheduledDeposit?: boolean;
 };
 

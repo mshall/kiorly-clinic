@@ -9,14 +9,14 @@ import { PrismaService } from "../prisma/prisma.service";
 /**
  * E46 (Phase 0 engine integration): dead-letter state and org-scoped replay for the Clinic's inbound event flow.
  *
- * The inbound flow (`LabResultsService.handleInbound`, Kiorex lab events) dedupes with a claim row (`LabInboundEvent`, unique per
+ * The inbound flow (`LabResultsService.handleInbound`, Kiorly lab events) dedupes with a claim row (`LabInboundEvent`, unique per
  * tenant + event key) written BEFORE the effect. If the effect then throws unexpectedly, the claim stays and a redelivery is answered
  * `duplicate: true`: the event is silently lost. This service records such a claimed-then-failed event as FAILED (and DEAD after
  * `MAX_ATTEMPTS`), keeps its envelope, and lets an organisation administrator replay it.
  *
  * Behaviour contract:
  *  - OFF by default (`INBOUND_DLQ_ENABLED` unset): `capture` is a pass-through, the endpoints answer 404, nothing is written. Responses to
- *    Kiorex are identical in both modes (the original error is always rethrown, a redelivery is still answered as a duplicate).
+ *    Kiorly are identical in both modes (the original error is always rethrown, a redelivery is still answered as a duplicate).
  *  - Client errors (4xx HttpException) are never captured: they are deterministic rejections, not lost work.
  *  - Replay is explicit, org-scoped (tenant from the caller's token), restricted to organisation administrators and audited.
  */

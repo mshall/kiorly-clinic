@@ -1,5 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { ClinicProviderHost, providerFamilyEnabled } from "../provider-host/provider-host.service";
 import { createHash } from "node:crypto";
 import { UserRole } from "@prisma/client";

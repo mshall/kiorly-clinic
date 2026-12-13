@@ -37,7 +37,7 @@ export function bookingPageUrl(slug: string): string {
 
 /** @deprecated GRW-P1-D1: the public page now uses `widgetEmbedUrl` (never null). Kept for callers that need the raw dedicated-widget URL. */
 export function marketplaceWidgetUrl(slug: string, clinicId: string, clinicianId?: string): string | null {
-  const base = process.env.KIOREX_BOOKING_WIDGET_URL?.trim();
+  const base = process.env.KIORLY_BOOKING_WIDGET_URL?.trim();
   if (!base) return null;
   const url = new URL(base);
   url.searchParams.set("clinicId", clinicId);
@@ -97,7 +97,7 @@ export class ClinicBookingPageService {
     return clinic;
   }
 
-  /** Kiorex tab "Your booking link": assigns slugs on first view so every clinic has a page. */
+  /** Kiorly tab "Your booking link": assigns slugs on first view so every clinic has a page. */
   async getForClinic(user: JwtUser, clinicId: string) {
     const clinic = await this.loadClinic(user, clinicId);
     let clinicSlug = clinic.bookingSlug;

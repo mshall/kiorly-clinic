@@ -34,7 +34,7 @@ import {
 } from "./profession-verification";
 import { applyReverification } from "./reverify";
 import { decryptClinicianNationalId, encryptClinicianNationalId } from "./field-crypto";
-import { tenantHasVerifiedPhysician, MARKETPLACE_VERIFICATION_REQUIRED } from "./kiorex-marketplace-gate";
+import { tenantHasVerifiedPhysician, MARKETPLACE_VERIFICATION_REQUIRED } from "./kiorly-marketplace-gate";
 import { CredentialLifecycleService } from "./credential-lifecycle.service";
 import {
   parseVerificationDocuments,

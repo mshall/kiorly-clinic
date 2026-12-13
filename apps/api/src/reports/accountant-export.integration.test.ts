@@ -1,7 +1,7 @@
 /** CM10 on a real database (own organisation): flag OFF refuses; owner, managers and finance only; branch scope; CSV with the shared columns and a BOM; XLSX workbook; read only. */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { ledgerExport } from "@kiorex/engines";
+import { ledgerExport } from "@kiorly/engines";
 import { PaymentMethod, PlanKey, UserRole } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";

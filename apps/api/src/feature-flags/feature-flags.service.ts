@@ -8,14 +8,15 @@ import {
   EXTERNAL_PARENT_FLAG_KEYS,
   getFlagDefinition,
   isKnownFeatureFlagKey,
+  resolveFlagAlias,
   isLegacyFeatureFlagKey,
   type FeatureFlagKey,
   type FlagClass,
   type FlagScopeName,
 } from "./feature-flag-keys";
 import { resolveFlag, type FlagBlockedBy, type FlagResolution, type FlagValue } from "./feature-flag-resolution";
-import type { SnapshotFlag } from "./kiorex-flag-snapshot";
-import { MarketplaceFlagSnapshotService } from "./kiorex-flag-snapshot.service";
+import type { SnapshotFlag } from "./kiorly-flag-snapshot";
+import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 export type FeatureFlagLayerView = {
   key: string;
@@ -33,7 +34,7 @@ export type FeatureFlagLayerView = {
   effective: boolean;
   /** Which rule decided the effective value. */
   source: FlagResolution["source"];
-  /** True when the Kiorex control plane is the authority (platform/market layers are read-only mirrors). */
+  /** True when the Kiorly control plane is the authority (platform/market layers are read-only mirrors). */
   managed: boolean;
 };
 
@@ -72,7 +73,7 @@ export class FeatureFlagsService {
     @Optional() private readonly snapshots?: MarketplaceFlagSnapshotService,
   ) {}
 
-  /** True when Kiorex is the authority for platform/market flag values (FF05 read-only mode). */
+  /** True when Kiorly is the authority for platform/market flag values (FF05 read-only mode). */
   isManaged(): boolean {
     return this.snapshots?.isManaged() ?? false;
   }
@@ -92,6 +93,7 @@ export class FeatureFlagsService {
 
   /** Full evaluation (rules 1–7) with the deciding source/scope, used by the 403 FEATURE_DISABLED guard. */
   async evaluate(tenantId: string | null, key: string): Promise<FlagEvaluation> {
+    key = resolveFlagAlias(key);
     if (!isKnownFeatureFlagKey(key) && !(EXTERNAL_PARENT_FLAG_KEYS as readonly string[]).includes(key)) {
       return { key, effective: false, source: "global", scope: "global" };
     }
@@ -105,7 +107,7 @@ export class FeatureFlagsService {
   }
 
   /**
-   * Launch-locked specialty templates: hidden ONLY when a Kiorex snapshot exists AND (it marks the specialty flag
+   * Launch-locked specialty templates: hidden ONLY when a Kiorly snapshot exists AND (it marks the specialty flag
    * gate-unsatisfied, or the flag is switched OFF for this scope). No snapshot (local dev, fresh deploy) or a
    * snapshot that does not carry the flag at all => visible (dev defaults show them).
    */
@@ -186,7 +188,7 @@ export class FeatureFlagsService {
     });
   }
 
-  /** FF05: platform/market writes are rejected when Kiorex is the authority. */
+  /** FF05: platform/market writes are rejected when Kiorly is the authority. */
   assertNotManaged(): void {
     if (this.isManaged()) {
       throw new ConflictException({
@@ -353,7 +355,7 @@ export class FeatureFlagsService {
 }
 
 /**
- * contracts 1.56.0 orgScope (same rule as `evaluateFlag` in @kiorex/contracts): in scope when the organisation's edition is listed, or it has explicitly enabled one of
+ * contracts 1.56.0 orgScope (same rule as `evaluateFlag` in @kiorly/contracts): in scope when the organisation's edition is listed, or it has explicitly enabled one of
  * the listed packs (tenant entitlement override, see EvalContext.activePacks). No organisation, or an edition that was not loaded, is out of scope unless a pack matches.
  */
 export function orgInScope(scope: NonNullable<FlagDefinitionLike["orgScope"]>, ctx: { tenantId: string | null; edition?: string | null; activePacks?: readonly string[] }): boolean {

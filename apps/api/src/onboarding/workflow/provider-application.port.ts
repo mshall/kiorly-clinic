@@ -1,17 +1,17 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { signKiorlyRequest } from "@kiorex/contracts";
-import { providerOnboarding as po, type providerOnboardingWorkflow as wf } from "@kiorex/engines";
-import { marketplaceApiBase } from "../../marketplace/kiorex-connect.service";
+import { signKiorlyRequest } from "@kiorly/contracts";
+import { providerOnboarding as po, type providerOnboardingWorkflow as wf } from "@kiorly/engines";
+import { marketplaceApiBase } from "../../marketplace/kiorly-connect.service";
 
 /**
- * Wave 3: the Clinic mirrors its onboarding record to Kiorex's saved provider application (OB-09) and reads back the server-side activation decision
+ * Wave 3: the Clinic mirrors its onboarding record to Kiorly's saved provider application (OB-09) and reads back the server-side activation decision
  * (OB-11), per contracts 1.78.0 openapi/kiorex-provider-onboarding.v1: the product-facing base /api/v1/partners/v1, signed, the organisation from
  * X-Kiorly-Org-Ref only (never a body field). The Clinic only creates, submits and points at its own evidence; a task becomes VERIFIED
- * only by a Kiorex person, and only Kiorex decides activation. Ids, statuses and codes travel; never a name, phone, licence number or document.
+ * only by a Kiorly person, and only Kiorly decides activation. Ids, statuses and codes travel; never a name, phone, licence number or document.
  */
 export type ContractGate = { gate: string; scope: { level: string; ref: string }; open: boolean; blockedBy?: string[]; policyPackVersion?: string; evaluatedAt: string };
 export type PlatformSync = { platformApplicationId: string; platformStatus: string; gates: ContractGate[]; unmetMandatory?: string[]; restrictedCapabilities?: string[] };
-/** contracts 1.78.0: the product-facing base under the Kiorex API base. */
+/** contracts 1.78.0: the product-facing base under the Kiorly API base. */
 export const PARTNER_APPLICATIONS_PREFIX = "/partners/v1/provider-applications";
 export type SyncInput = { orgRef: string; record: wf.OnboardingRecord; platformApplicationId: string | null };
 
@@ -53,7 +53,7 @@ type LiveConfig = { base: string; clientKey: string; clientSecret: string; fetch
 
 /**
  * LIVE: the platform application API with the Kiorly partner request signature (contracts signKiorlyRequest: client key, timestamp, single-use nonce,
- * HMAC over method, full path and body hash) and `X-Kiorly-Org-Ref` = this organisation, as Kiorex verifies partner calls (verifyKiorlyRequest).
+ * HMAC over method, full path and body hash) and `X-Kiorly-Org-Ref` = this organisation, as Kiorly verifies partner calls (verifyKiorlyRequest).
  * Creation and submission carry an Idempotency-Key, so a retry never creates a second application.
  */
 export class LiveProviderApplicationPort extends ProviderApplicationPort {
@@ -116,12 +116,12 @@ export class LiveProviderApplicationPort extends ProviderApplicationPort {
   }
 }
 
-/** LIVE only when explicitly configured (KIOREX_PROVIDER_APPLICATIONS_MODE=live) with the Kiorex API base and the partner signing key; else MOCK. */
+/** LIVE only when explicitly configured (KIORLY_PROVIDER_APPLICATIONS_MODE=live) with the Kiorly API base and the partner signing key; else MOCK. */
 export function providerApplicationPortFromEnv(env: Record<string, string | undefined> = process.env): ProviderApplicationPort {
-  if ((env.KIOREX_PROVIDER_APPLICATIONS_MODE ?? "").trim().toLowerCase() !== "live") return new MockProviderApplicationPort();
+  if ((env.KIORLY_PROVIDER_APPLICATIONS_MODE ?? "").trim().toLowerCase() !== "live") return new MockProviderApplicationPort();
   const base = marketplaceApiBase(env);
-  const clientKey = env.KIOREX_EVIDENCE_CLIENT_KEY?.trim() || env.KIOREX_MARKETPLACE_CLIENT_KEY?.trim();
-  const clientSecret = env.KIOREX_OUTBOX_WEBHOOK_SECRET?.trim();
+  const clientKey = env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim();
+  const clientSecret = env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim();
   if (!base || !clientKey || !clientSecret) return new MockProviderApplicationPort();
   return new LiveProviderApplicationPort({ base, clientKey, clientSecret });
 }

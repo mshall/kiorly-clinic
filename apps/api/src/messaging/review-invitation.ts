@@ -1,6 +1,6 @@
 import { AppointmentStatus, BookingSource } from "@prisma/client";
 
-/** Patients who booked through Kiorex (marketplace, WhatsApp, clinic link) have a Kiorex account to review from. */
+/** Patients who booked through Kiorly (marketplace, WhatsApp, clinic link) have a Kiorly account to review from. */
 const REVIEWABLE_SOURCES = new Set<BookingSource>([
   BookingSource.KIOREX_MARKETPLACE,
   BookingSource.KIOREX_WHATSAPP,

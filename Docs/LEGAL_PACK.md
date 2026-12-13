@@ -2,7 +2,7 @@
 
 | Item | Status |
 |------|--------|
-| GT-02 Terms, subscription, Kiorex fees, DPA, privacy, AUP, refund + acceptance | **Done** |
+| GT-02 Terms, subscription, Kiorly fees, DPA, privacy, AUP, refund + acceptance | **Done** |
 
 Counsel must still review text before production charging or marketplace listing. Pack version: bump `LEGAL_PACK_VERSION` in `legal-catalog.ts` when counsel publishes updates (current **2026-11-18** — SC-02 Arabic PDPL privacy notice).
 
@@ -31,7 +31,7 @@ Egypt **paid launch** also requires PDPC filings in hand — see [SC02_PDPC_EGYP
 
 ## Enforcement
 
-- **Signup:** required pack by plan (`LITE` base four; paid plans include subscription, refund, Kiorex fees).
+- **Signup:** required pack by plan (`LITE` base four; paid plans include subscription, refund, Kiorly fees).
 - **Paid plan change:** `POST /billing/subscription/change-plan` with `confirm: true` blocked with `LEGAL_ACCEPTANCE_REQUIRED` until owner accepts current pack.
 
 ## Data

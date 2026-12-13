@@ -15,7 +15,7 @@ export interface AppointmentFacts {
 
 const MARKETPLACE_SOURCES = new Set<BookingSource>(["KIOREX_MARKETPLACE", "KIOREX_WHATSAPP", "INTEGRATION"]);
 
-/** Provider-led wins: a link/widget booking or a Kiorex booking whose decision says PROVIDER_LED is provider-originated, never charged. */
+/** Provider-led wins: a link/widget booking or a Kiorly booking whose decision says PROVIDER_LED is provider-originated, never charged. */
 export function classifyOrigin(a: Pick<AppointmentFacts, "bookingSource" | "acquisitionOrigin">): Origin {
   if (a.bookingSource === "CLINIC_LINK" || a.acquisitionOrigin === "PROVIDER_LED") return "PROVIDER";
   if (MARKETPLACE_SOURCES.has(a.bookingSource)) return "MARKETPLACE";

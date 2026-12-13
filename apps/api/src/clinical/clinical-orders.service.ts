@@ -162,8 +162,8 @@ export class ClinicalOrdersService {
   }
 
   /**
-   * KCV204 — hand a LAB order to Kiorly Lab via Kiorex: emits `LabOrderPlaced` on the outbox. Requires the patient's
-   * active LAB_RESULTS record-share consent (its token rides in the event). Idempotent per order. Mock-safe: Kiorex
+   * KCV204 — hand a LAB order to Kiorly Lab via Kiorly: emits `LabOrderPlaced` on the outbox. Requires the patient's
+   * active LAB_RESULTS record-share consent (its token rides in the event). Idempotent per order. Mock-safe: Kiorly
    * accepts the event until Kiorly Lab GA.
    */
   async handoffToLab(tenantId: string, orderId: string, userId: string | undefined) {
@@ -189,7 +189,7 @@ export class ClinicalOrdersService {
         errorCode: "LAB_HANDOFF_NO_CONSENT",
       });
     }
-    // contracts 1.13.0 (optional): the appointment of the visit the order was placed in (an id; Kiorex falls back to its 7-day inference when absent)
+    // contracts 1.13.0 (optional): the appointment of the visit the order was placed in (an id; Kiorly falls back to its 7-day inference when absent)
     const appointmentId = order.encounterId
       ? (await this.prisma.encounter.findFirst({ where: { id: order.encounterId, tenantId }, select: { appointmentId: true } }))?.appointmentId ?? null
       : null;

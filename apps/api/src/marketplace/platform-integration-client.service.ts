@@ -21,7 +21,7 @@ export type PlatformIntegrationPrincipal = {
 export class PlatformIntegrationClientService {
   /**
    * Successful secret verifications, keyed by sha256(storedHash + secret). bcryptjs is pure JS (~200 ms of blocked event loop per compare),
-   * so a Kiorex search fanning out dozens of slot calls used to serialise for seconds and time out. A rotated secret changes the stored
+   * so a Kiorly search fanning out dozens of slot calls used to serialise for seconds and time out. A rotated secret changes the stored
    * hash, hence the key; a deactivated client is still rejected by the row lookup. Only successes are cached, for a short time.
    */
   private readonly verified = new Map<string, number>();

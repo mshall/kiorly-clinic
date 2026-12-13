@@ -17,7 +17,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
 import { NavTabAccessService } from "../user-nav-tabs/nav-tab-access.service";
 import { REPORTS_VIEW_ROLES } from "../user-nav-tabs/nav-tab-module-roles";
-import { MarketplaceImpactService } from "./kiorex-impact.service";
+import { MarketplaceImpactService } from "./kiorly-impact.service";
 import { ReportsExportService } from "./reports-export.service";
 import { ReportsService } from "./reports.service";
 import { ReportsPutScheduleBodyDto } from "./reports.controller.dto";
@@ -181,7 +181,7 @@ export class ReportsController {
   @ApiOperation({ summary: "RP-03 Kiorly impact report for a billing period (all tiers with revenue)" })
   @ApiOkResponse()
   async kiorex(@CurrentUser() user: JwtUser, @Query("period") period?: string) {
-    // Available on Lite+ (mod_revenue); still requires reports nav for Pro+ UI, owners always see Kiorex tab.
+    // Available on Lite+ (mod_revenue); still requires reports nav for Pro+ UI, owners always see Kiorly tab.
     return this.kiorexImpact.report(requireTenantId(user), period, user);
   }
 

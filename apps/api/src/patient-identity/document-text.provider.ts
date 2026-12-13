@@ -1,5 +1,5 @@
 import { NotImplementedException } from "@nestjs/common";
-import type { OcrLine } from "@kiorex/patient-identity";
+import type { OcrLine } from "@kiorly/patient-identity";
 import { httpDocumentTextProviderFromEnv } from "./http-document-text.provider";
 
 /**

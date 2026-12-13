@@ -74,7 +74,7 @@ export async function provisionOrg(opts: { credit?: boolean; bookableVisitType?:
   }
 
   if (opts.commission) {
-    // COM-2: what Kiorex reports for this organisation (a default and, from last month, its own rate agreed with Kiorex)
+    // COM-2: what Kiorly reports for this organisation (a default and, from last month, its own rate agreed with Kiorly)
     const params = opts.com3 === "set" ? { disputeWindowDays: 9, invoiceDueDays: 11, graceDays: 6, retryDays: [2, 6], reminderDays: [-4, 0], savedMethodChargeAllowed: false } : {};
     const spec = (o: object) => ({ feeType: "PERCENT", percentBps: 1250, flatMinor: null, minMinor: 500, maxMinor: 9000, mode: null, ...o });
     await prisma.kiorexCommissionRateView.create({ data: { tenantId: tenant.id, product: "CLINIC", version: BigInt(Date.now()), view: { mode: null, history: [

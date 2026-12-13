@@ -41,7 +41,7 @@ export type SetupClinicSnap = {
   availabilityConfigured: boolean;
   /** Marketplace listing ready (bookable type + verified physician). */
   kiorexListingReady: boolean;
-  /** Owner opted this branch out of Kiorex marketplace listing (providerSettings). */
+  /** Owner opted this branch out of Kiorly marketplace listing (providerSettings). */
   kiorexExcludedFromMarketplace: boolean;
 };
 
@@ -100,7 +100,7 @@ type Def = {
   roles: SetupRole[];
   /** Plan keys that unlock the step; undefined = every plan. */
   needsEntitlement?: "whatsapp";
-  /** Hidden (not just disabled) for roles that cannot perform it, e.g. Connect to Kiorex is for the owner/admin only. */
+  /** Hidden (not just disabled) for roles that cannot perform it, e.g. Connect to Kiorly is for the owner/admin only. */
   hideIfCannot?: boolean;
   editions: SetupEdition[];
   /** Only for agencies / only for solo practitioners (Nurse edition). */
@@ -160,7 +160,7 @@ export const SETUP_DEFS: Def[] = [
       const live = ["REQUESTED", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED", "PAUSED"].includes(s?.kiorexConnectStatus ?? "");
       return withSetup(live ? "/kiorex" : "/kiorex/connect", "connect_kiorex");
     } },
-  // GRW-P1-D1: links work standalone (no Kiorex connection needed); marketing staff share the step with the admins
+  // GRW-P1-D1: links work standalone (no Kiorly connection needed); marketing staff share the step with the admins
   { key: "growth_links", scope: "org", required: false, roles: ADMINS, editions: ["CLINIC"],
     doneOrg: (s) => (s.referralLinkCount ?? 0) > 0, href: () => withSetup("/kiorex/growth", "growth_links") },
   // Nurse edition (KNED03): the signed-in nurse's own readiness

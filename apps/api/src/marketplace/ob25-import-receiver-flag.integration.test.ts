@@ -13,7 +13,7 @@ import { buildKit, snapshotFor } from "../home-visits/hv-test-kit";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { LocalUploadBlobStorage } from "../storage/local-upload-blob.storage";
-import { MARKETPLACE_IMPORT_SCOPE, MarketplaceImportService } from "./kiorex-import.service";
+import { MARKETPLACE_IMPORT_SCOPE, MarketplaceImportService } from "./kiorly-import.service";
 
 const prisma = createPrismaClient();
 const p = prisma as unknown as PrismaService;

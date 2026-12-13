@@ -10,7 +10,7 @@
 |---------|-------------|
 | `DATA_PROCESSING` | PDPL tablet/staff capture; legacy `PatientDataProtectionConsent` counts as granted |
 | `AI_PROCESSING` | `AiGateway.chatCompletion` when `patientId` is set |
-| `MARKETPLACE_SHARING` | Kiorex / integration `POST integrations/appointments` before webhook |
+| `MARKETPLACE_SHARING` | Kiorly / integration `POST integrations/appointments` before webhook |
 | `MESSAGING_MARKETING` | Marketing WhatsApp/SMS (`recall_*`, MS-03) |
 
 ## API
@@ -20,7 +20,7 @@
 | `GET` | `/api/v1/patients/:id/consents` | Unified status per purpose |
 | `POST` | `/api/v1/compliance/patients/:id/data-protection-consent` | Also upserts `DATA_PROCESSING` |
 | `POST` | `/api/v1/front-desk/appointments/:id/check-in` | Optional `consentCapture` (tablet / receptionist) |
-| Integration book | `marketplaceConsentGranted: true` | Records Kiorex consent then enforces |
+| Integration book | `marketplaceConsentGranted: true` | Records Kiorly consent then enforces |
 
 ## Code
 

@@ -76,12 +76,12 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "appointments/public-deposit-link.controller.ts": { kind: "open" },
   "assistant/assistant.controller.ts": { kind: "gated", entitlement: "ai_assistant" },
   "auth/auth.controller.ts": { kind: "open" },
-  "auth/kiorex-oidc.controller.ts": { kind: "open" },
+  "auth/kiorly-oidc.controller.ts": { kind: "open" },
   "billing/billing.controller.ts": { kind: "open" },
   "billing/patient-money.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
   "billing/cashier-shifts.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
   "billing/split-payments.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
-  "kiorex/commission-collections.controller.ts": { kind: "open" }, // COM-1: provider-side commission transparency; access is decided by the finance/owner/admin rule of CommissionCollectionsService (GET /access), not by a plan entitlement
+  "kiorly/commission-collections.controller.ts": { kind: "open" }, // COM-1: provider-side commission transparency; access is decided by the finance/owner/admin rule of CommissionCollectionsService (GET /access), not by a plan entitlement
   "billing/pay/pay-collections.controller.ts": { kind: "open" }, // LG-INT-PAY-12..16: no plan entitlement today (role checks are in PayCollectionsService); gating it by plan is a pricing decision for the founder
   "provider-host/insurance-provider.controller.ts": { kind: "gated", entitlement: "mod_invoices" }, // E34: also off by default (PROVIDER_INSURANCE_ENABLED, 404)
   "billing/claims.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
@@ -89,10 +89,10 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "dev-inbox/dev-inbox.controller.ts": { kind: "open" },
   "feature-flags/feature-flags.controller.ts": { kind: "open" },
   "scope-of-practice/scope-of-practice.controller.ts": { kind: "open" },
-  "feature-flags/kiorex-flag-webhook.controller.ts": { kind: "webhook" },
+  "feature-flags/kiorly-flag-webhook.controller.ts": { kind: "webhook" },
   "comms-hub/comms-hub.controller.ts": { kind: "webhook" }, // ADR-101: signed Kiorly hub status callbacks (fails closed without a configured secret)
   "growth/growth-referral.controller.ts": { kind: "open" },
-  /** GRW-P1-D1: links work standalone (no Kiorex entitlement); plan limits are applied in the service (growth-plan-limits.ts). */
+  /** GRW-P1-D1: links work standalone (no Kiorly entitlement); plan limits are applied in the service (growth-plan-limits.ts). */
   "growth/provider-links/provider-links.controller.ts": { kind: "open" },
   "growth/b2b/b2b-referral.controller.ts": { kind: "open" }, // GRW-P4-C: growth.provider_marketing_v2 on send; Growth role matrix in the service; company data only
   "growth/b2b/b2b-mobile.controller.ts": { kind: "open" }, // GRW-P4-C: /mobile/* is plan-gated by MobilePlanGuard (mobile_staff_app)
@@ -101,7 +101,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "billing-platform/kiorly-billing-payments.controller.ts": { kind: "open" },
   "billing-platform/kiorly-payments-webhook.controller.ts": { kind: "webhook" },
   "billing-platform/settlement.controller.ts": { kind: "open" },
-  "billing-platform/kiorex-progress.controller.ts": { kind: "open" },
+  "billing-platform/kiorly-progress.controller.ts": { kind: "open" },
   "billing-platform/monthly-statement.controller.ts": { kind: "open" },
   "clinic-ai/clinic-ai.controller.ts": { kind: "mixed", entitlement: "ai_scribe", minDecorators: 4 },
   "clinical/clinical.controller.ts": { kind: "gated", entitlement: "mod_clinical" },
@@ -178,23 +178,23 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "subscriptions/platform-subscriptions.controller.ts": { kind: "platform" },
   "billing-platform/kiorly-pay-refunds.controller.ts": { kind: "platform" },
   "plans/public-plans.controller.ts": { kind: "open" },
-  "kiorex/platform-kiorex-rates.controller.ts": { kind: "platform" },
-  "kiorex/platform-commission-disputes.controller.ts": { kind: "platform" },
-  "kiorex/public-kiorex-fees.controller.ts": { kind: "open" },
-  "kiorex/kiorex-billing-charges.controller.ts": { kind: "open" },
-  "kiorex/commission-decisions.controller.ts": { kind: "open" },
+  "kiorly/platform-kiorly-rates.controller.ts": { kind: "platform" },
+  "kiorly/platform-commission-disputes.controller.ts": { kind: "platform" },
+  "kiorly/public-kiorly-fees.controller.ts": { kind: "open" },
+  "kiorly/kiorly-billing-charges.controller.ts": { kind: "open" },
+  "kiorly/commission-decisions.controller.ts": { kind: "open" },
   "marketplace/marketplace.controller.ts": { kind: "webhook" },
   "marketplace/marketplace-lab-events.controller.ts": { kind: "webhook" }, // L-P1-1: signed Kiorly lab events (HMAC marketplace client)
   "promotions/promotions.controller.ts": { kind: "open" }, // GRW-P2-S: gated by the flag clinic.provider_credit_v2 and the owner and admin roles in the controller
   "promotions/promotions-marketplace.controller.ts": { kind: "webhook" }, // GRW-P2-S: signed Kiorly commands (HMAC marketplace client)
   "marketplace/marketplace-referral-links.controller.ts": { kind: "webhook" }, // HMAC marketplace client (link registry lookup for Kiorly), same guard as marketplace.controller.ts
   "marketplace/marketplace-staff-phone-match.controller.ts": { kind: "webhook" }, // HMAC marketplace client (RF_PROVIDER_COLLUSION: keyed phone hashes in, one boolean out)
-  "marketplace/kiorex-import.controller.ts": { kind: "webhook" },
-  "marketplace/kiorex-connection.controller.ts": { kind: "webhook" },
+  "marketplace/kiorly-import.controller.ts": { kind: "webhook" },
+  "marketplace/kiorly-connection.controller.ts": { kind: "webhook" },
   "marketplace/kiorly-admin-markets.controller.ts": { kind: "webhook" },
   "marketplace/kiorly-admin-plans.controller.ts": { kind: "webhook" }, // signed Kiorly admin route (MARKET_ADMIN scope), same as markets
-  "marketplace/kiorex-connect.controller.ts": { kind: "open" },
-  "marketplace/kiorex-front-door.controller.ts": { kind: "open" },
+  "marketplace/kiorly-connect.controller.ts": { kind: "open" },
+  "marketplace/kiorly-front-door.controller.ts": { kind: "open" },
   "home-visits/home-visits.controller.ts": { kind: "open" },
   "home-visits/home-visit-internal.controller.ts": { kind: "webhook" },
   /** ADR-039: telehealth_video + telehealth.video are checked inside the service so already-scheduled visits stay reachable (flag OFF never hides data). */
@@ -216,11 +216,11 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "patients/patient-profile.controller.ts": { kind: "open" }, // CM04: clinic.patient_profile_v2 (launch-locked OFF) checked in the service; patient read/edit rules as today
   "scheduling/branch-hours.controller.ts": { kind: "open" }, // CM03: clinic.branch_hours_v2 (launch-locked OFF) and the manager role checked in the service // FC-WC shared rows for every clinic: clinic.feedback / credential_alerts / data_requests / insurance_claims checked in the services; manager and front-desk roles there
   "scheduling/prearrival.controller.ts": { kind: "open" }, // CM11: clinic.prearrival_checkin (launch-locked OFF); staff role in the service; the public link is a hashed token
-  /** contracts 1.57.0 /vertical/v1: HMAC-signed Kiorex calls (marketplace guard); NURSE edition and pack_physio organisations only. */
+  /** contracts 1.57.0 /vertical/v1: HMAC-signed Kiorly calls (marketplace guard); NURSE edition and pack_physio organisations only. */
   "nurse/vertical-v1.controller.ts": { kind: "webhook" },
   "marketplace/marketplace-org.controller.ts": { kind: "open" },
   "marketplace/marketplace-listings-profile.controller.ts": { kind: "open" },
-  "marketplace/kiorex-settings.controller.ts": { kind: "open" },
+  "marketplace/kiorly-settings.controller.ts": { kind: "open" },
   "marketplace/public-booking-page.controller.ts": { kind: "open" },
   "marketplace/record-share-clinic.controller.ts": { kind: "open" },
   "reports/reports.controller.ts": { kind: "gated", entitlement: "mod_reports" },

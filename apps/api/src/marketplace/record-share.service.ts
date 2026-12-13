@@ -33,7 +33,7 @@ export class RecordShareService {
       select: { id: true, tenantId: true },
     });
     if (!patient) throw new NotFoundException("Patient not found");
-    // clinic.record_share_patient_app OFF: no NEW grants from the Kiorex patient app (403 FEATURE_DISABLED).
+    // clinic.record_share_patient_app OFF: no NEW grants from the Kiorly patient app (403 FEATURE_DISABLED).
     // Revocations always pass: consent withdrawal is a safety control, never a flag (ADR-025).
     if (this.flags && consents.some((c) => c.granted)) {
       await requireFeature(this.flags, patient.tenantId, "clinic.record_share_patient_app");
@@ -68,7 +68,7 @@ export class RecordShareService {
     });
   }
 
-  /** Clinic UI or Kiorex marketplace upsert. Revocation sets revokedAt and emits deletion request. */
+  /** Clinic UI or Kiorly marketplace upsert. Revocation sets revokedAt and emits deletion request. */
   async upsertConsents(
     tenantId: string,
     patientId: string,
@@ -164,7 +164,7 @@ export class RecordShareService {
       where: { patientId_scope: { patientId, scope } },
     });
     if (!row || row.tenantId !== tenantId || !isActiveShareGrant(row)) return null;
-    const mac = createHmac("sha256", process.env.KIOREX_RECORD_SHARE_HMAC_SECRET?.trim() || "dev-record-share-secret")
+    const mac = createHmac("sha256", process.env.KIORLY_RECORD_SHARE_HMAC_SECRET?.trim() || "dev-record-share-secret")
       .update(`${row.id}:${row.scope}:${row.capturedAt.getTime()}`, "utf8")
       .digest("base64url")
       .slice(0, 32);
@@ -172,7 +172,7 @@ export class RecordShareService {
   }
 
   /**
-   * After visit sign-off: push visit summary (+ Rx when consented) to Kiorex via outbox.
+   * After visit sign-off: push visit summary (+ Rx when consented) to Kiorly via outbox.
    * Returns null when nothing was shared (no consent).
    */
   async shareAfterSignOff(tenantId: string, encounterId: string): Promise<{ shared: string[] } | null> {
@@ -230,7 +230,7 @@ export class RecordShareService {
     }
 
     if (rxOk && enc.medications.length > 0) {
-      // Rx PDF: a signed, expiring public link to the same PDF the clinic prints/WhatsApps (CL-03). Kiorex fetches it
+      // Rx PDF: a signed, expiring public link to the same PDF the clinic prints/WhatsApps (CL-03). Kiorly fetches it
       // into the patient's vault; the link carries no more PHI than the printed Rx and is never logged.
       const { raw, expiresAt } = await mintRxVerificationToken(this.prisma, tenantId, enc.id, null);
       // contracts 1.15.0: structured lines, prescriber identity and validity come from the immutable snapshot that was just issued (what the PDF shows), not the live rows.
@@ -242,7 +242,7 @@ export class RecordShareService {
         encounterId: enc.id,
         clinicId: enc.clinicId,
         signedAt: enc.signedAt.toISOString(),
-        // contracts 1.13.0 (optional): the visit the prescription came from, an id only; Kiorex falls back to its 7-day inference when absent
+        // contracts 1.13.0 (optional): the visit the prescription came from, an id only; Kiorly falls back to its 7-day inference when absent
         ...(enc.appointmentId ? { appointmentId: enc.appointmentId } : {}),
         ...(snap ? sharedPrescriberAndValidity(snap.canonicalJson, enc.clinicId) : {}),
         ...(snapItems.length ? { items: snapItems } : rxItems(enc.medications).length ? { items: rxItems(enc.medications) } : {}),
@@ -256,7 +256,7 @@ export class RecordShareService {
 
   /**
    * Contracts 1.13.0 `CARE_PLAN_SUGGESTED`: the treating clinician of a SIGNED visit suggests follow-up care at home. Sent only when the patient's VISIT_SUMMARY share
-   * consent is active (the same consent that lets Kiorex know the visit exists); one event per encounter (idempotent); ids and a time only: never the reason, a diagnosis or a note.
+   * consent is active (the same consent that lets Kiorly know the visit exists); one event per encounter (idempotent); ids and a time only: never the reason, a diagnosis or a note.
    */
   async suggestCarePlan(tenantId: string, encounterId: string): Promise<{ suggested: boolean; reason?: "NOT_SIGNED" | "NO_CONSENT" | "ALREADY_SUGGESTED" | "SAMPLE_PATIENT" }> {
     const enc = await this.prisma.encounter.findFirst({
@@ -313,7 +313,7 @@ export class RecordShareService {
 }
 
 export function signPayload(payload: unknown): string {
-  const secret = process.env.KIOREX_RECORD_SHARE_HMAC_SECRET?.trim() || "dev-record-share-secret";
+  const secret = process.env.KIORLY_RECORD_SHARE_HMAC_SECRET?.trim() || "dev-record-share-secret";
   return createHmac("sha256", secret).update(JSON.stringify(payload), "utf8").digest("hex");
 }
 

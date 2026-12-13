@@ -118,7 +118,7 @@ describe("Pay unified collections (clinic)", () => {
   });
 
   it("safety floors hold: the match configuration cannot be made laxer than the contract floors, and a reversal row never auto-applies", async () => {
-    const { clampMatchConfig, MATCH_FLOORS } = await import("@kiorex/pay-contract");
+    const { clampMatchConfig, MATCH_FLOORS } = await import("@kiorly/pay-contract");
     const lax = clampMatchConfig({ autoThreshold: 0.1, autoMargin: 0, reviewThreshold: 0 }).config;
     assert.ok(lax.autoThreshold >= MATCH_FLOORS.autoThresholdMin && lax.autoMargin >= MATCH_FLOORS.autoMarginMin && lax.reviewThreshold >= MATCH_FLOORS.reviewThresholdMin);
     const inv = await invoice(`INV-R-${stamp}`, 60);

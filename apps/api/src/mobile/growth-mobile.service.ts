@@ -8,7 +8,7 @@ import { GrowthInsightsService } from "../growth/provider-links/growth-insights.
 import { marketplaceCanonicalUrl, shortUrl, trackedPageUrl } from "../growth/provider-links/link-urls";
 import { qrSvg } from "../growth/provider-links/qr-svg";
 import { ProviderLinksService, type CreateLinkBody, type UpdateLinkBody } from "../growth/provider-links/provider-links.service";
-import { CommissionDecisionsService } from "../kiorex/commission-decisions.service";
+import { CommissionDecisionsService } from "../kiorly/commission-decisions.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { modulesFor } from "./mobile-roles";
 
@@ -128,7 +128,7 @@ export class GrowthMobileService {
     };
   }
 
-  /** QR for one of my links (SVG string the app renders locally), or for the public Kiorex profile when no linkId is given. */
+  /** QR for one of my links (SVG string the app renders locally), or for the public Kiorly profile when no linkId is given. */
   async qr(u: JwtUser, q: { linkId?: string; clinicId?: string }) {
     const level = await this.level(u);
     const tenantId = requireTenantId(u);

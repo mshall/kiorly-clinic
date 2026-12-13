@@ -81,7 +81,7 @@ export class LinkFollowUpDto {
   @ApiProperty() @IsString() appointmentId!: string;
 }
 
-/** Kiorex envelope for an inbound lab event. Lenient: envelope fields we do not use (aggregateType, occurredAt, target ...) are dropped, never a 400. */
+/** Kiorly envelope for an inbound lab event. Lenient: envelope fields we do not use (aggregateType, occurredAt, target ...) are dropped, never a 400. */
 @Lenient()
 export class LabInboundEventDto {
   @ApiProperty({ enum: ["LabOrderStatusChanged", "LabResultReleased", "LabStructuredResultsShared", "LabCriticalEscalated", "LabReportRevoked", "LabReportCorrected"] }) @IsString() @MaxLength(60) type!: string;

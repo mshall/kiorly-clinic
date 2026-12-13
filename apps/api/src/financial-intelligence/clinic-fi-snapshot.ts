@@ -1,9 +1,9 @@
 /**
  * Final Product Depth Wave 1 (FD05): Clinic Financial Intelligence read-model.
- * Pure mapping over already-authoritative invoice/payment facts + @kiorex/engines businessMetrics.
+ * Pure mapping over already-authoritative invoice/payment facts + @kiorly/engines businessMetrics.
  * Not a ledger. Not statutory accounts. Not net profit. HTTP/UI stays behind a future Launch-locked flag.
  */
-import { businessMetrics } from "@kiorex/engines";
+import { businessMetrics } from "@kiorly/engines";
 
 const toMinor = (n: number | { toString(): string }): number => Math.round(Number(n.toString()) * 100);
 

@@ -17,7 +17,7 @@ import { OUTBOX_EVENT } from "../messaging/outbox-event-types";
 import type { JwtUser } from "../auth/jwt-user";
 import { MarketplaceAccessService } from "./marketplace-access.service";
 import { MarketplaceListingService } from "./marketplace-listing.service";
-import { MarketplaceReviewsService, REVIEW_REJECT } from "./kiorex-reviews.service";
+import { MarketplaceReviewsService, REVIEW_REJECT } from "./kiorly-reviews.service";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 

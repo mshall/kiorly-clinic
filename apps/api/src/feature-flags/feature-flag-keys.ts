@@ -1,13 +1,13 @@
 /**
  * FF01 — canonical feature-flag registry for Kiorly Clinic (KX-08 §09, KX-05 §08).
  *
- * Every capability that the Kiorex super admin can switch off has one entry here, with class, scopes,
+ * Every capability that the Kiorly super admin can switch off has one entry here, with class, scopes,
  * dependencies and AR/EN copy. `ff01-registry.node.test.ts` fails CI when code references a key that is not
  * registered, when the registry drifts from `kiorex-contracts/flags/catalogue.json`, or when a safety control
  * (ADR-025) is gated.
  */
 
-/** The five keys that existed before Kiorex v2 — stable, used by plan entitlements and the local admin UI. */
+/** The five keys that existed before Kiorly v2 — stable, used by plan entitlements and the local admin UI. */
 export const FEATURE_FLAG_KEYS = [
   "ai_assistant",
   "whatsapp_reminders",
@@ -775,7 +775,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   clinic({ key: "clinic.onboarding_engine", scopes: GMO, class: "Launch-locked", dependsOn: [], launchLocked: true, gate: "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)", descriptionEn: "Onboarding state and gates in the shared engine workflow; a lapsed licence restricts only prescribing and listing for that clinician; invited clinicians need their licence before clinical privileges (wave 3)", descriptionAr: "حالة الإعداد وبواباته في محرك سير العمل المشترك؛ الترخيص المنتهي يقيّد الوصف والإدراج لذلك الطبيب فقط؛ الأطباء المدعوون يحتاجون الترخيص قبل الصلاحيات السريرية", whenOffEn: "Onboarding, verification and staff invites work exactly as today", whenOffAr: "الإعداد والتوثيق ودعوات الموظفين كما هي اليوم" }),
   clinic({ key: "clinic.credential_events", scopes: GMO, class: "Launch-locked", dependsOn: [], launchLocked: true, gate: "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)", descriptionEn: "Clinician credential changes are sent to Kiorly as ProviderCredentialStatusChanged events (OB-24)", descriptionAr: "تُرسل تغييرات اعتماد الأطباء إلى كيورلي كأحداث (OB-24)", whenOffEn: "No credential events leave the Clinic", whenOffAr: "لا تخرج أحداث الاعتماد من العيادة" }),
   clinic({ key: "clinic.org_import_receiver", scopes: GMO, class: "Launch-locked", dependsOn: [], launchLocked: true, gate: "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)", descriptionEn: "Receiver for the platform organisation import (signed batches, import tags, MRN, dedupe) (OB-25)", descriptionAr: "مستقبل استيراد المنشأة من المنصة (OB-25)", whenOffEn: "The receiver answers 403; imports work as today", whenOffAr: "المستقبل يرد 403؛ الاستيراد كما هو اليوم" }),
-  // ---- contracts 1.64.0: one launch-locked switch per product for emitting the six vertical events (contracts 1.59.0) to Kiorex ----
+  // ---- contracts 1.64.0: one launch-locked switch per product for emitting the six vertical events (contracts 1.59.0) to Kiorly ----
   clinic({
     key: "clinic.vertical_events",
     scopes: GMO,
@@ -885,7 +885,16 @@ export function isLegacyFeatureFlagKey(key: string): key is FeatureFlagKey {
   return (FEATURE_FLAG_KEYS as readonly string[]).includes(key);
 }
 
+/**
+ * Naming migration: the platform-owned parent keys are stored as `kiorex.*` (per-organisation decisions and gates are
+ * keyed on them and stay). `kiorly.*` is an additive alias that resolves to the stored key before evaluation.
+ */
+export function resolveFlagAlias(key: string): string {
+  return key.startsWith("kiorly.") ? `kiorex.${key.slice("kiorly.".length)}` : key;
+}
+
 export function isKnownOrExternalFlagKey(key: string): boolean {
+  key = resolveFlagAlias(key);
   return isKnownFeatureFlagKey(key) || (EXTERNAL_PARENT_FLAG_KEYS as readonly string[]).includes(key);
 }
 

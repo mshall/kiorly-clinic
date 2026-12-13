@@ -13,7 +13,7 @@ const TONE: Record<string, string> = {
   FORFEITED: "border-muted bg-muted text-muted-foreground",
 };
 
-/** KX-07 / FS-04 — deposit status on an appointment ("Deposit 100 EGP paid · Kiorex Pay"). */
+/** KX-07 / FS-04 — deposit status on an appointment ("Deposit 100 EGP paid · Kiorly Pay"). */
 export function DepositBadge({ deposit, className }: { deposit: AppointmentDepositView | null | undefined; className?: string }) {
   const { t, i18n } = useTranslation();
   if (!deposit) return null;

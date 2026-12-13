@@ -6,7 +6,7 @@ import { CONSENT_SCOPE_ALL, messagingPurposeCode, publishConsentChange, recordSh
 /**
  * G-P0-02: revocation takes effect immediately for downstream sharing.
  *
- * Outbox events that carry a patient's records to Kiorex (and on to Lab, Radiology or Pharmacy) are governed by a record-share scope.
+ * Outbox events that carry a patient's records to Kiorly (and on to Lab, Radiology or Pharmacy) are governed by a record-share scope.
  * Two guards, both always on (consent withdrawal is a safety control, never a flag, ADR-025):
  *   1. at revocation, in the same transaction, every queued (PENDING or FAILED) governed event for that patient and scope is set CANCELLED;
  *   2. at dispatch, a governed event whose patient no longer has an active grant for the scope is set CANCELLED and not sent

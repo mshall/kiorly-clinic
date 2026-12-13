@@ -141,8 +141,8 @@ export const useAuthStore = create<AuthState>()(
         // The marker is written synchronously first: if a reload or a closed tab cuts the wipe short, the next app start finishes it.
         try { localStorage.setItem("kiorly-offline-purge-pending", "1"); } catch { /* storage unavailable */ }
         void import("@/features/patients/onboarding/offline/offline-store").then((m) => m.purgeOfflineDraftsOnSignOut()).catch(() => undefined);
-        // A session that started at Kiorex Passport also ends the Passport session (RP-initiated logout with id_token_hint),
-        // otherwise "Sign in with Kiorex Passport" would sign the user straight back in and every other Passport app stays signed in.
+        // A session that started at Kiorly Passport also ends the Passport session (RP-initiated logout with id_token_hint),
+        // otherwise "Sign in with Kiorly Passport" would sign the user straight back in and every other Passport app stays signed in.
         try {
           const url = localStorage.getItem("kiorly-passport-logout");
           if (url) { localStorage.removeItem("kiorly-passport-logout"); if (/^https?:\/\//.test(url)) window.location.assign(url); }

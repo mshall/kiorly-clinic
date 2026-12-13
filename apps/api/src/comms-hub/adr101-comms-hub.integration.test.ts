@@ -1,5 +1,5 @@
 /**
- * ADR-101 brief B (Clinic migration onto the Kiorex communication hub), real Postgres (DATABASE_URL, a private database), fake hub over the
+ * ADR-101 brief B (Clinic migration onto the Kiorly communication hub), real Postgres (DATABASE_URL, a private database), fake hub over the
  * injected http port (no network, synthetic secrets). Asserts B.5:
  *  - flag off (or no hub config) = exactly the legacy behaviour, nothing reaches the hub;
  *  - SHADOW: the legacy sender sends once, the hub receives one dryRun request (never a second real send), the comparison is kept on the row;
@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { MessageChannel } from "@prisma/client";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import { ConsentPolicyService } from "../compliance/consent-policy.service";
 import { OutboundMessageWorker } from "../messaging/outbound-message.worker";
@@ -46,8 +46,8 @@ function fakeHub() {
 
 function service(flagOn: boolean, http: commsClient.CommsHttp, env = true) {
   const saved = { ...process.env };
-  if (env) Object.assign(process.env, { KIOREX_COMMS_URL: "http://hub.invalid", KIOREX_COMMS_SECRET: "comms_dev_secret_change_me", KIOREX_COMMS_CALLBACK_SECRET: CB, KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS: CB_OLD });
-  else for (const k of ["KIOREX_COMMS_URL", "KIOREX_COMMS_SECRET", "KIOREX_COMMS_CALLBACK_SECRET", "KIOREX_COMMS_CALLBACK_SECRET_PREVIOUS"]) delete process.env[k];
+  if (env) Object.assign(process.env, { KIORLY_COMMS_URL: "http://hub.invalid", KIORLY_COMMS_SECRET: "comms_dev_secret_change_me", KIORLY_COMMS_CALLBACK_SECRET: CB, KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS: CB_OLD });
+  else for (const k of ["KIORLY_COMMS_URL", "KIORLY_COMMS_SECRET", "KIORLY_COMMS_CALLBACK_SECRET", "KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS"]) delete process.env[k];
   const s = new CommsHubService(p, { isEnabled: async () => flagOn } as never, audit, http);
   process.env = saved;
   return s;

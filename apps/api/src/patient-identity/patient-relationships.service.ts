@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { dependentTransitionDue, isMinorForCountry, type DelegationScope } from "@kiorex/patient-identity";
+import { dependentTransitionDue, isMinorForCountry, type DelegationScope } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { PatientsService } from "../patients/patients.service";
@@ -9,7 +9,7 @@ import type { CanActDto, CreateRelationshipDto } from "./dto/relationship.dto";
 import { IdentityEventsService } from "./identity-events.service";
 import { IdentityMatchService } from "./identity-match.service";
 import { actorMay, grantsOf, linkStatus, ROLE_TO_FAMILY_RELATION, validateDelegation } from "./relationship-policy";
-import type { RelationshipType } from "@kiorex/patient-identity";
+import type { RelationshipType } from "@kiorly/patient-identity";
 
 const personSelect = { id: true, mrn: true, firstNameEn: true, lastNameEn: true, firstNameAr: true, lastNameAr: true, dob: true } as const;
 const isoDay = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);

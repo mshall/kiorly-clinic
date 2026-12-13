@@ -12,10 +12,10 @@ import type { PlatformIntegrationPrincipal } from "./platform-integration-client
 import { MarketplaceQueueEstimateService } from "./marketplace-queue-estimate.service";
 import { SlotHoldService } from "./slot-hold.service";
 import { MarketplaceBookingService, type MarketplaceBookingBody } from "./marketplace-booking.service";
-import { MarketplaceReviewsService, type ReviewAggregateBody } from "./kiorex-reviews.service";
-import { MarketplaceOverviewService, type ProfileViewsBody } from "./kiorex-overview.service";
-import { CommissionCollectionsService, type CollectionBody, type CommissionRateViewBody } from "../kiorex/commission-collections.service";
-import { MarketplaceDepositsService, type DepositPaidBody, type PayoutBody } from "../billing/kiorex-deposits.service";
+import { MarketplaceReviewsService, type ReviewAggregateBody } from "./kiorly-reviews.service";
+import { MarketplaceOverviewService, type ProfileViewsBody } from "./kiorly-overview.service";
+import { CommissionCollectionsService, type CollectionBody, type CommissionRateViewBody } from "../kiorly/commission-collections.service";
+import { MarketplaceDepositsService, type DepositPaidBody, type PayoutBody } from "../billing/kiorly-deposits.service";
 import { RecordShareService } from "./record-share.service";
 import { SlotCapacityService } from "./slot-capacity.service";
 import { CarePlanRequestService, type CarePlanRequestBody } from "../nurse/care-plan-request.service";
@@ -71,7 +71,7 @@ export class MarketplaceController {
     return this.visitPlans.availability(tenantId, body, SLOT_CHANNEL.MARKETPLACE);
   }
 
-  /** KNLAB01 (contracts 1.6.0): Kiorex relays the lab's status + sanitized custody (+ secure link on release) for a Nurse-edition hand-off. Idempotent, monotonic. */
+  /** KNLAB01 (contracts 1.6.0): Kiorly relays the lab's status + sanitized custody (+ secure link on release) for a Nurse-edition hand-off. Idempotent, monotonic. */
   @Post("lab-orders/:orderId/status")
   @HttpCode(200)
   @ApiOperation({ summary: "Kiorly relays the lab status/custody of a nurse-collected hand-off (no results, no PHI)" })
@@ -326,7 +326,7 @@ export class MarketplaceController {
     return this.api.cancelAppointment(client, clinicId, id);
   }
 
-  /** KX-11 — Kiorex patient-app consent scopes for record sharing. */
+  /** KX-11 — Kiorly patient-app consent scopes for record sharing. */
   @Post("patients/:id/consents")
   @ApiOperation({ summary: "Upsert record-share consents from the Kiorly marketplace patient app" })
   async upsertRecordShareConsents(

@@ -34,7 +34,7 @@
       "exit": 0,
       "ms": 521
     },
-    "src/billing/kx07-kiorex-deposits.integration.test.ts": {
+    "src/billing/kx07-kiorly-deposits.integration.test.ts": {
       "pass": 7,
       "fail": 0,
       "skipped": 0,
@@ -272,28 +272,28 @@
       "exit": 0,
       "ms": 2020
     },
-    "src/kiorex/com1-commission-collections.integration.test.ts": {
+    "src/kiorly/com1-commission-collections.integration.test.ts": {
       "pass": 6,
       "fail": 0,
       "skipped": 0,
       "exit": 0,
       "ms": 561
     },
-    "src/kiorex/com3-commission-parity.integration.test.ts": {
+    "src/kiorly/com3-commission-parity.integration.test.ts": {
       "pass": 7,
       "fail": 0,
       "skipped": 0,
       "exit": 0,
       "ms": 556
     },
-    "src/kiorex/cr03-commission-charge.node.test.ts": {
+    "src/kiorly/cr03-commission-charge.node.test.ts": {
       "pass": 2,
       "fail": 0,
       "skipped": 0,
       "exit": 0,
       "ms": 133
     },
-    "src/kiorex/cr10-commission-intake.integration.test.ts": {
+    "src/kiorly/cr10-commission-intake.integration.test.ts": {
       "pass": 15,
       "fail": 0,
       "skipped": 0,
@@ -314,7 +314,7 @@
       "exit": 0,
       "ms": 768
     },
-    "src/marketplace/kiorex-connect.node.test.ts": {
+    "src/marketplace/kiorly-connect.node.test.ts": {
       "pass": 12,
       "fail": 0,
       "skipped": 0,
@@ -564,7 +564,7 @@
     "F2-idempotent-retry": {
       "verdict": "COVERED",
       "files": [
-        "src/kiorex/cr10-commission-intake.integration.test.ts",
+        "src/kiorly/cr10-commission-intake.integration.test.ts",
         "src/marketplace/kx04-marketplace-booking.integration.test.ts"
       ],
       "note": "same idempotency key in parallel creates one booking",
@@ -585,7 +585,7 @@
       "files": [
         "src/marketplace/kx06-booking-policy.node.test.ts",
         "src/marketplace/kx06-cancellation-policy.integration.test.ts",
-        "src/billing/kx07-kiorex-deposits.integration.test.ts"
+        "src/billing/kx07-kiorly-deposits.integration.test.ts"
       ],
       "note": "",
       "run": "PASSED"
@@ -637,7 +637,7 @@
       "verdict": "COVERED",
       "files": [
         "src/feature-flags/ff04-feature-guard.node.test.ts",
-        "src/marketplace/kiorex-connect.node.test.ts",
+        "src/marketplace/kiorly-connect.node.test.ts",
         "src/messaging/g-xp-03-identity-outbox-unconfigured.integration.test.ts"
       ],
       "note": "no Kiorex target: events wait, nothing breaks",
@@ -877,7 +877,7 @@
       "verdict": "COVERED",
       "files": [
         "src/billing/e25-payment-vs-clinical-state.integration.test.ts",
-        "src/billing/kx07-kiorex-deposits.integration.test.ts"
+        "src/billing/kx07-kiorly-deposits.integration.test.ts"
       ],
       "note": "",
       "run": "PASSED"
@@ -885,9 +885,9 @@
     "F6-chargeback": {
       "verdict": "COVERED",
       "files": [
-        "src/kiorex/com1-commission-collections.integration.test.ts",
-        "src/kiorex/com3-commission-parity.integration.test.ts",
-        "src/kiorex/cr03-commission-charge.node.test.ts",
+        "src/kiorly/com1-commission-collections.integration.test.ts",
+        "src/kiorly/com3-commission-parity.integration.test.ts",
+        "src/kiorly/cr03-commission-charge.node.test.ts",
         "src/credits/cr05b-credit-fee-drawdown.integration.test.ts"
       ],
       "note": "",

@@ -22,7 +22,7 @@ import { ensureEgyptDrugCatalog } from "./egypt-drug-catalog-seed";
 import { ensureFoundingCohort } from "./founding-cohort-seed";
 import { ensurePlanCatalog } from "./plan-catalog-seed";
 import { ensureAllTenantSubscriptions } from "../src/subscriptions/subscription-provision";
-import { ensureKiorexDevIntegration } from "./kiorex-dev.seed";
+import { ensureKiorexDevIntegration } from "./kiorly-dev.seed";
 import { ensureAllPilotTenants, pilotSeedEnabled } from "./pilot-tenants.seed";
 import { shellTenantSeedRow } from "./seed-tenant-fields";
 import { createPrismaClient } from "../src/prisma/create-prisma-client";

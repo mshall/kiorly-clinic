@@ -6,7 +6,7 @@ import { rxPrescriptionId } from "./rx-lifecycle-events";
 /**
  * eRx notices for the prescribing doctor (founder request 30 Nov 2026): the issued prescription was cancelled or replaced by someone else, or the patient chose or changed
  * the pharmacy. In-app, closed kinds, ids and a pharmacy business name only (no patient data, no drug text). Off unless ERX_DOCTOR_NOTICES is on, so the live Clinic does nothing new.
- * The patient is told by Kiorex (patient app, push, e-mail, WhatsApp through its consent gate); the Clinic does not message the patient about these, so nobody gets two.
+ * The patient is told by Kiorly (patient app, push, e-mail, WhatsApp through its consent gate); the Clinic does not message the patient about these, so nobody gets two.
  */
 export const ERX_NOTICE_KINDS = ["RX_CANCELLED", "RX_SUPERSEDED", "RX_PHARMACY_CHOSEN", "RX_PHARMACY_CHANGED", "RX_CLARIFICATION_REQUESTED"] as const;
 export type ErxNoticeKind = (typeof ERX_NOTICE_KINDS)[number];
@@ -63,7 +63,7 @@ export class ErxNoticeService {
   }
 
   /**
-   * Inbound from Kiorex (machine API, signed): `PrescriptionPharmacyChosen` (contracts 1.23.0). Resolved to the encounter and its prescriber; an unknown prescription
+   * Inbound from Kiorly (machine API, signed): `PrescriptionPharmacyChosen` (contracts 1.23.0). Resolved to the encounter and its prescriber; an unknown prescription
    * or a clinic mismatch is acknowledged and ignored (a retry cannot help). Idempotent per event id.
    */
   async handleInbound(body: { type?: string; eventId?: string; data?: Record<string, unknown> }): Promise<{ outcome: "APPLIED" | "DUPLICATE" | "IGNORED" | "DISABLED" }> {

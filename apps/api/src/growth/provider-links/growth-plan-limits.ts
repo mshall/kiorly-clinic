@@ -1,7 +1,7 @@
 import { PlanKey } from "@prisma/client";
 
 /**
- * Plan entitlements for the Growth workspace (PROPOSED_DEFAULT, NEEDS_HUMAN: plan packaging is a founder decision). Links work standalone (no Kiorex
+ * Plan entitlements for the Growth workspace (PROPOSED_DEFAULT, NEEDS_HUMAN: plan packaging is a founder decision). Links work standalone (no Kiorly
  * connection needed). A limit only caps ACTIVE + PAUSED links; revoking frees a slot. The widget configurator is Pro and above.
  */
 export interface GrowthPlanLimits {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { FLAG_CATALOGUE } from "@kiorex/contracts";
-import { patientMarketplaceAcquisition as pma } from "@kiorex/engines";
+import { FLAG_CATALOGUE } from "@kiorly/contracts";
+import { patientMarketplaceAcquisition as pma } from "@kiorly/engines";
 import {
   MARKETPLACE_ACQUISITION_FLAG,
   MarketplaceAcquisitionService,

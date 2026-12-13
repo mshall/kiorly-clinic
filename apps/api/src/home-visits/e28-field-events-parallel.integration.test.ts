@@ -1,6 +1,6 @@
 /**
  * E28 Fulfilment / home visits (Phase 0 estimate-engine test pass): a field event sent several times at once (poor network, double tap) is recorded once:
- * one state change, one geostamp, one Kiorex event. Another organisation's clinician cannot move this organisation's visit. Real Postgres, real services (HV kit).
+ * one state change, one geostamp, one Kiorly event. Another organisation's clinician cannot move this organisation's visit. Real Postgres, real services (HV kit).
  */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";

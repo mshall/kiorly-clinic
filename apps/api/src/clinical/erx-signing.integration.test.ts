@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign as nodeSign } from "node:crypto";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { NotFoundException } from "@nestjs/common";
-import { HuaweiKmsSigner, LocalDevSigner, handoffContentDigest, verifyRxSignature, type KmsLikeClient, type RxSigner } from "@kiorex/erx-core";
+import { HuaweiKmsSigner, LocalDevSigner, handoffContentDigest, verifyRxSignature, type KmsLikeClient, type RxSigner } from "@kiorly/erx-core";
 import { UserRole, VerificationStatus } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";

@@ -40,9 +40,9 @@ export class MarketplaceAccessService {
   }
 
   /**
-   * Founder decision A (27 Nov 2026): an organisation belongs to its country market for life and a Kiorex booking may only associate a patient
-   * with a provider of the SAME market. Kiorex sends the market it resolved for the provider; a different one is refused (409 CROSS_MARKET_BOOKING).
-   * Absent (older Kiorex) = no check, so existing callers keep working.
+   * Founder decision A (27 Nov 2026): an organisation belongs to its country market for life and a Kiorly booking may only associate a patient
+   * with a provider of the SAME market. Kiorly sends the market it resolved for the provider; a different one is refused (409 CROSS_MARKET_BOOKING).
+   * Absent (older Kiorly) = no check, so existing callers keep working.
    */
   async assertSameMarket(tenantId: string, requestedMarket: unknown): Promise<void> {
     if (requestedMarket === undefined || requestedMarket === null || requestedMarket === "") return;

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 /**
- * The login offers two methods (Kiorex Passport is the default, Password is behind the toggle). Open the password form when the toggle is there
+ * The login offers two methods (Kiorly Passport is the default, Password is behind the toggle). Open the password form when the toggle is there
  * (when the API does not offer Passport the form is already showing).
  */
 export async function showPasswordForm(page: Page): Promise<void> {

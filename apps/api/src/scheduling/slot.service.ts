@@ -387,7 +387,7 @@ export class SlotService {
 
   /**
    * Marketplace daily cap on the WRITE paths (holds, bookings, reschedules), not only on the slot list: the slot list is cached and a booking
-   * that carries no hold never consulted it. Counts the clinician's non-cancelled Kiorex bookings plus other active holds on the slot's clinic-local day.
+   * that carries no hold never consulted it. Counts the clinician's non-cancelled Kiorly bookings plus other active holds on the slot's clinic-local day.
    * Call inside the caller's transaction, after taking the clinician-day advisory lock (see `lockMarketplaceDay`). Rejects with 409 MARKETPLACE_DAILY_CAP_REACHED.
    */
   async assertMarketplaceDailyCapRoom(

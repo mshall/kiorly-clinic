@@ -3,8 +3,8 @@ import { after, before, describe, it } from "node:test";
 import { PrismaClient } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
-import { MarketplaceOidcService } from "./kiorex-oidc.service";
-import { readMarketplaceOidcConfig, type MarketplaceOidcPort } from "./kiorex-oidc.port";
+import { MarketplaceOidcService } from "./kiorly-oidc.service";
+import { readMarketplaceOidcConfig, type MarketplaceOidcPort } from "./kiorly-oidc.port";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 
 const prisma = createPrismaClient();
@@ -28,8 +28,8 @@ describe("KNED/ADR-031 OIDC is edition-aware without a second client", () => {
 
   before(async () => {
     await prisma.$connect();
-    process.env.KIOREX_OIDC_ISSUER = "https://account.kiorex.test";
-    delete process.env.KIOREX_OIDC_REDIRECT_URI_NURSE;
+    process.env.KIORLY_OIDC_ISSUER = "https://account.kiorex.test";
+    delete process.env.KIORLY_OIDC_REDIRECT_URI_NURSE;
     svc = new MarketplaceOidcService(prisma as unknown as PrismaService, {} as never, new AuditService(prisma as unknown as PrismaService), { isEnabledForUser: async () => true } as never);
     svc.setPortForTests(port);
   });
@@ -39,11 +39,11 @@ describe("KNED/ADR-031 OIDC is edition-aware without a second client", () => {
   });
 
   it("config: same client id / audience for both editions; Nurse has its own redirect URI on nurse.kiorly.com", () => {
-    const dev = readMarketplaceOidcConfig({ KIOREX_OIDC_ISSUER: "https://a.test", NODE_ENV: "development", APP_WEB_URL: "http://localhost:5174" } as never)!;
+    const dev = readMarketplaceOidcConfig({ KIORLY_OIDC_ISSUER: "https://a.test", NODE_ENV: "development", APP_WEB_URL: "http://localhost:5174" } as never)!;
     assert.equal(dev.clientId, "kiorly-clinic");
     assert.equal(dev.redirectUri, "http://localhost:5174/auth/kiorex/callback");
     assert.equal(dev.nurseRedirectUri, "http://nurse.localhost:5174/auth/kiorex/callback");
-    const prod = readMarketplaceOidcConfig({ KIOREX_OIDC_ISSUER: "https://a.test", NODE_ENV: "production", KIOREX_OIDC_CLIENT_SECRET: "s", APP_WEB_URL: "https://app.kiorly.com" } as never)!;
+    const prod = readMarketplaceOidcConfig({ KIORLY_OIDC_ISSUER: "https://a.test", NODE_ENV: "production", KIORLY_OIDC_CLIENT_SECRET: "s", APP_WEB_URL: "https://app.kiorly.com" } as never)!;
     assert.equal(prod.nurseRedirectUri, "https://nurse.kiorly.com/auth/kiorex/callback");
     assert.equal(prod.clientId, "kiorly-clinic", "no second client, no edition claim: the edition is a UI default, not a token claim");
   });

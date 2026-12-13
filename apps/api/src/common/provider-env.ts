@@ -71,7 +71,7 @@ export const pspConfig = (env: Env = process.env): PspConfig => ({
 });
 
 /**
- * PAYMENT_PROVIDER=vendor (PSP_PROVIDER also read) selects the NATIVE Paymob Accept + FawryPay clients (wire format copied from the Kiorex platform) for the card/link
+ * PAYMENT_PROVIDER=vendor (PSP_PROVIDER also read) selects the NATIVE Paymob Accept + FawryPay clients (wire format copied from the Kiorly platform) for the card/link
  * providers when the psp mode is real; anything else keeps the neutral JSON gateway (PSP_* env). PAYMENT_ENABLED_PSPS (default "paymob,fawry") limits which are registered.
  */
 export const pspVendor = (env: Env = process.env): "vendor" | "gateway" => ((get(env, "PAYMENT_PROVIDER") || get(env, "PSP_PROVIDER")).toLowerCase() === "vendor" ? "vendor" : "gateway");

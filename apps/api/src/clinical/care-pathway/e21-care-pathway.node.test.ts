@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { carePathwayEnabled, stepShapeErrors } from "./care-pathway.service";
-import { pathway as engine } from "@kiorex/engines";
+import { pathway as engine } from "@kiorly/engines";
 
 const { complete, next, overdue, start, validatePathway } = engine;
 type Pathway = engine.Pathway;
@@ -12,7 +12,7 @@ const P: Pathway = { id: "post-op", version: 1, steps: [
   { id: "survey", title: "Survey", owner: "PATIENT", dueAfterHours: 200, requires: [], optional: true },
 ] };
 
-describe("E21 care pathway (shared @kiorex/engines runtime)", () => {
+describe("E21 care pathway (shared @kiorly/engines runtime)", () => {
   it("is OFF unless the flag is exactly true", () => {
     assert.equal(carePathwayEnabled({}), false);
     assert.equal(carePathwayEnabled({ CARE_PATHWAY_ENABLED: "1" }), false);

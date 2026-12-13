@@ -1,6 +1,6 @@
 /**
- * Clinic's own copy of the small pieces of @kiorex/contracts 1.10.0 (growth) that the Clinic needs. Clinic does not vendor the package (its Docker build
- * context cannot reach the sibling repo), exactly like the 1.9.0 intake helpers in marketplace/kiorex-connect.service.ts. Equality with the contract is
+ * Clinic's own copy of the small pieces of @kiorly/contracts 1.10.0 (growth) that the Clinic needs. Clinic does not vendor the package (its Docker build
+ * context cannot reach the sibling repo), exactly like the 1.9.0 intake helpers in marketplace/kiorly-connect.service.ts. Equality with the contract is
  * proven by acquisition-contract.node.test.ts against fixtures copied from kiorex-contracts/fixtures/growth-v1.10 (and against the sibling build when present).
  * Pure: no I/O, no Prisma.
  */
@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 export const ACQUISITION_ORIGINS = ["PROVIDER_LED", "MARKETPLACE", "UNATTRIBUTED"] as const;
 export type AcquisitionOriginName = (typeof ACQUISITION_ORIGINS)[number];
 
-/** Reason codes Kiorex emits today; receivers tolerate codes added later (the pattern is what is validated). */
+/** Reason codes Kiorly emits today; receivers tolerate codes added later (the pattern is what is validated). */
 export const ATTRIBUTION_REASON_CODES = [
   "EXPLICIT_PROVIDER_CHANNEL", "PRIOR_PROVIDER_TOUCH", "PATIENT_REFERRAL", "MARKETPLACE_TOUCH", "NO_PROVIDER_EVIDENCE",
 ] as const;

@@ -19,7 +19,7 @@ export class NursePublicController {
     private readonly family: FamilyUpdateService,
   ) {}
 
-  /** KNED02/KNED01 — edition by Host for login / sign-up surfaces (nurse.kiorly.com => NURSE; "Sign in with Kiorex Passport" is the Nurse default). */
+  /** KNED02/KNED01 — edition by Host for login / sign-up surfaces (nurse.kiorly.com => NURSE; "Sign in with Kiorly Passport" is the Nurse default). */
   @Get("edition")
   editionByHost(@Headers("x-forwarded-host") fwd?: string, @Headers("host") host?: string) {
     return this.edition.publicEdition(fwd ?? host);
@@ -75,7 +75,7 @@ export class NurseEditionController {
     return this.edition.onboarding(requireTenantId(u), u);
   }
 
-  /** KNED04 — Kiorex super admin only (403 EDITION_CHANGE_FORBIDDEN for everyone else, including organization owners). */
+  /** KNED04 — Kiorly super admin only (403 EDITION_CHANGE_FORBIDDEN for everyone else, including organization owners). */
   @Put("platform/tenants/:tenantId/edition")
   changeEdition(@CurrentUser() u: JwtUser, @Param("tenantId") tenantId: string, @Body() body: NurseEditionChangeEditionBodyDto) {
     return this.edition.changeEdition(u, tenantId, body.edition, body.kind);

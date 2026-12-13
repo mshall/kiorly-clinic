@@ -11,8 +11,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiGet, apiPost } from "@/lib/http";
-import { AdminMarketplaceFreeProgressCard } from "./admin-kiorex-free-progress-card";
-import { AdminLiteMarketplaceFeesCard } from "./admin-lite-kiorex-fees-card";
+import { AdminMarketplaceFreeProgressCard } from "./admin-kiorly-free-progress-card";
+import { AdminLiteMarketplaceFeesCard } from "./admin-lite-kiorly-fees-card";
 import { AdminNoShowGuaranteeCard } from "./admin-no-show-guarantee-card";
 import { AdminReferralInviteCard } from "./admin-referral-invite-card";
 import { AdminSpecialtyPacksCard } from "./admin-specialty-packs-card";

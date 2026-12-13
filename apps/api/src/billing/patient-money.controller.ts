@@ -8,7 +8,7 @@ import { requireTenantId } from "../auth/require-tenant";
 import { EntitlementGuard } from "../entitlements/entitlement.guard";
 import { RequiresEntitlement } from "../entitlements/requires-entitlement.decorator";
 import { DepositSettlementService } from "./deposit-settlement.service";
-import { MarketplaceDepositsService } from "./kiorex-deposits.service";
+import { MarketplaceDepositsService } from "./kiorly-deposits.service";
 import { canHandlePatientMoney } from "./patient-money";
 import {
   PatientMoneyService,

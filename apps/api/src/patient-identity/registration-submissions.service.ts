@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, RegistrationSubmissionStatus } from "@prisma/client";
 import { createHash } from "node:crypto";
-import { stripNonDigits, toAsciiDigits } from "@kiorex/patient-identity";
+import { stripNonDigits, toAsciiDigits } from "@kiorly/patient-identity";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchClinicScopeIds } from "../common/clinic-scope";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";

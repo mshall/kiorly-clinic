@@ -3,8 +3,8 @@ import { createHmac } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 
 /**
- * Referral fraud rule RF_PROVIDER_COLLUSION (Kiorex side of the rule is GRW-P2-B1, contracts 1.13.0 `staffPhoneMatchHash`).
- * Kiorex sends keyed hashes of a patient's phone numbers; the Clinic answers ONE boolean: does any of them belong to a staff member of the clinic's organisation?
+ * Referral fraud rule RF_PROVIDER_COLLUSION (Kiorly side of the rule is GRW-P2-B1, contracts 1.13.0 `staffPhoneMatchHash`).
+ * Kiorly sends keyed hashes of a patient's phone numbers; the Clinic answers ONE boolean: does any of them belong to a staff member of the clinic's organisation?
  * Never a name, a phone, a count or which hash matched. Hash = base64url(HMAC-SHA256(key = HMAC-SHA256(clientSecret, "kx-staff-phone-match-v1"), last ten digits)).
  * The Clinic keeps its own copy of the function (its Docker build context cannot reach the contracts package) and proves it against the contracts vectors
  * (`staff-phone-match.node.test.ts`). Nothing here is stored or logged.

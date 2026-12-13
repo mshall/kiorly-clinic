@@ -1,6 +1,6 @@
 # No tax-authority reporting
 
-> **Founder decision, reaffirmed 19 Nov 2026 (ADR-011, KX-01, FD-02).** No product in the Kiorex ecosystem integrates
+> **Founder decision, reaffirmed 19 Nov 2026 (ADR-011, KX-01, FD-02).** No product in the Kiorly ecosystem integrates
 > with, submits to, or reports to any tax authority, in any market. **Clinics, doctors, pharmacies and labs are
 > independent businesses that file their own taxes with their own systems.**
 
@@ -37,7 +37,7 @@ allow-list with a reason; the list may only shrink. The older `fd02-no-eta-outbo
 > Kiorly prints your payment records and invoices with your configured VAT line and exports CSV/PDF for your accountant.
 > It never reports to a tax authority. You and your accountant file your own taxes with your own systems.
 
-This sentence is in the help centre ("How do I download operations or Kiorex reports?", EN + AR) and in the in-app Guide.
+This sentence is in the help centre ("How do I download operations or Kiorly reports?", EN + AR) and in the in-app Guide.
 
 ## Open item
 

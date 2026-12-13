@@ -1,5 +1,5 @@
 /**
- * ADR-101: staff push (MobilePushService) goes through the Kiorex communication hub as channel PUSH, behind clinic.comms_via_hub (per-org SHADOW /
+ * ADR-101: staff push (MobilePushService) goes through the Kiorly communication hub as channel PUSH, behind clinic.comms_via_hub (per-org SHADOW /
  * PRIMARY, OFF by default). Real Postgres (private database), fake hub over the injected http port, fake FCM/Expo over MobilePushService.fetchImpl.
  *  - OFF: direct device push exactly as before, nothing reaches the hub;
  *  - SHADOW: direct push once + one dryRun hub request (channel PUSH); the comparison is audited, both when the hub agrees and when it would not send;
@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { AuditService } from "../audit/audit.service";
 import { MobilePushService } from "../mobile/mobile-push.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
@@ -37,7 +37,7 @@ function fakeHub() {
 
 function hubService(flagOn: boolean, http: commsClient.CommsHttp) {
   const saved = { ...process.env };
-  Object.assign(process.env, { KIOREX_COMMS_URL: "http://hub.invalid", KIOREX_COMMS_SECRET: "comms_dev_secret_change_me", KIOREX_COMMS_CALLBACK_SECRET: "cb" });
+  Object.assign(process.env, { KIORLY_COMMS_URL: "http://hub.invalid", KIORLY_COMMS_SECRET: "comms_dev_secret_change_me", KIORLY_COMMS_CALLBACK_SECRET: "cb" });
   const s = new CommsHubService(p, { isEnabled: async () => flagOn } as never, audit, http);
   process.env = saved;
   return s;

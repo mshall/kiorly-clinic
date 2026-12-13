@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Private Playwright stack: own database (kiorly_e2e_erx on the local 5433 cluster), API :3041, web :5241 (+ :5285 for the nurse-open project),
-# Kiorex flag-snapshot fixture :4141 (every launch gate satisfied, fixture only). Never touches the shared dev DB or the 3010/5174 ports.
+# Kiorly flag-snapshot fixture :4141 (every launch gate satisfied, fixture only). Never touches the shared dev DB or the 3010/5174 ports.
 # Usage: bash scripts/e2e-private-stack.sh            (starts everything, Ctrl+C stops)
 # Then, in another shell (DATABASE_URL must point at the SAME private DB because several specs use Prisma fixtures):
 #   export DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5433/kiorly_e2e_erx?schema=public"
@@ -24,7 +24,7 @@ fi
 (cd apps/api && npx prisma migrate deploy >/dev/null && npm run build >/dev/null)
 (cd apps/web && NURSE_E2E_FLAGS_PORT=$FLAGS_PORT NURSE_E2E_LOCKED_FLAGS= npx tsx e2e/support/nurse-flag-snapshot-server.ts) &
 sleep 2
-(cd apps/api && PORT=$API_PORT API_PORT=$API_PORT APP_WEB_URL=http://localhost:$WEB_PORT KIOREX_CONTROL_PLANE_URL=http://127.0.0.1:$FLAGS_PORT KIOREX_FLAGS_SECRET=e2e_flags_secret KIOREX_FLAGS_POLL_MS=1000 node --enable-source-maps dist/src/main.js) &
+(cd apps/api && PORT=$API_PORT API_PORT=$API_PORT APP_WEB_URL=http://localhost:$WEB_PORT KIORLY_CONTROL_PLANE_URL=http://127.0.0.1:$FLAGS_PORT KIORLY_FLAGS_SECRET=e2e_flags_secret KIORLY_FLAGS_POLL_MS=1000 node --enable-source-maps dist/src/main.js) &
 (cd apps/web && API_PROXY_TARGET=http://127.0.0.1:$API_PORT VITE_DEV_API_PORT=$API_PORT npx vite --port $WEB_PORT --strictPort --host localhost) &
 (cd apps/web && API_PROXY_TARGET=http://127.0.0.1:$API_PORT VITE_DEV_API_PORT=$API_PORT npx vite --port $NURSE_PORT --strictPort --host localhost) &
 wait

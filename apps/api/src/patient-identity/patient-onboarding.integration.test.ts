@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { after, before, describe, it } from "node:test";
 import { Reflector } from "@nestjs/core";
 import { AppointmentStatus, Gender, ImportEntity, ImportJobStatus, MessageChannel, UserRole, type PrismaClient } from "@prisma/client";
-import { issueRegistrationLink } from "@kiorex/patient-identity";
+import { issueRegistrationLink } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { ConsentPolicyService } from "../compliance/consent-policy.service";

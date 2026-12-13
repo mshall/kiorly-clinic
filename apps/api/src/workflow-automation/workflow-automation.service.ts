@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { automationPolicy, workflowRuntime } from "@kiorex/engines";
+import { automationPolicy, workflowRuntime } from "@kiorly/engines";
 import { UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
@@ -57,7 +57,7 @@ export class WorkflowAutomationService implements OnModuleInit, OnModuleDestroy 
 
   async status(u: JwtUser) { const t = requireTenantId(u); return { enabled: await this.resolveFlag(t), flag: WORKFLOW_FLAG, actions: ACTIONS.map((a) => ({ id: a.id, risk: a.risk, maxAuthority: a.maxAuthority, requiresApproval: a.requiresApproval })), taxBoundary: "PROHIBITED_BY_FOUNDER_POLICY", valueResults: "NOT_MEASURED" }; }
   executions(u: JwtUser) { const t = requireTenantId(u); return this.exclusive(t, () => this.rt.all(t).map((e) => ({ id: e.id, workflowId: e.workflowId, status: e.status, dryRun: e.dryRun, startedBy: e.startedBy, startedAt: e.startedAt, failure: e.failure, approval: e.approval, effects: e.effects, wouldHave: e.wouldHave }))); }
-  center(u: JwtUser) { const t = requireTenantId(u); return this.exclusive(t, async () => { const { automationStudio } = await import("@kiorex/engines"); return automationStudio.orgCenter(t, this.rt.all(t)); }); }
+  center(u: JwtUser) { const t = requireTenantId(u); return this.exclusive(t, async () => { const { automationStudio } = await import("@kiorly/engines"); return automationStudio.orgCenter(t, this.rt.all(t)); }); }
 
   async start(u: JwtUser, b: { eventId: string; title: string; dryRun?: boolean }) {
     const t = requireTenantId(u); if (!hasAnyRole(u, STARTERS)) throw new ForbiddenException("Not allowed to start an automation");

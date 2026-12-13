@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { ClinicProviderHost } from "../provider-host/provider-host.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";

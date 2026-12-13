@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, RegistrationSubmissionStatus } from "@prisma/client";
-import { stripNonDigits, toAsciiDigits } from "@kiorex/patient-identity";
+import { stripNonDigits, toAsciiDigits } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchClinicScopeIds } from "../common/clinic-scope";
@@ -12,7 +12,7 @@ import { phoneVariants } from "../patient-identity/identity-match.service";
 import { sanitizeFields } from "../patient-identity/registration-submissions.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { CreateKioskSessionDto, KioskCheckInDto, KioskIdentifyDto, KioskNewPatientDto, KioskPassportRedeemDto } from "./kiosk.dto";
-import { MARKETPLACE_PASSPORT_CLIENT, type MarketplacePassportClient, type PassportField, type PassportReleasedFields } from "./kiorex-passport.client";
+import { MARKETPLACE_PASSPORT_CLIENT, type MarketplacePassportClient, type PassportField, type PassportReleasedFields } from "./kiorly-passport.client";
 import { assist, assistEnabled } from "../receptionist";
 import { FLAG_KIOSK, PASSPORT_REQUESTED_FIELDS, PASSPORT_SCAN_TTL_MS, dayKey, kioskSessionTtlMs, newKioskToken, sha256Hex } from "./onboarding-config";
 import { passportRefusal } from "./passport.service";

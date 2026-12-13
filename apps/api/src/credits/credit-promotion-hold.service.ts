@@ -16,7 +16,7 @@ const view = (r: CreditReservation): HoldView => ({ id: r.id, state: r.state, am
  * GRW-P2-W, the provider side of provider-sponsored patient promotions (ADR-048, KX-30 14.4): reserve at booking, debit at completion,
  * release on cancel, reverse after a refund. The patient never touches this ledger and no balance is converted: the clinic's own promotional credit
  * pays a discount the patient sees as a "sponsored by the clinic" line. References are opaque (`promotionRef`, `holdRef` = the booking hold id of the
- * Kiorex booking intent): no patient id, no patient-ledger id (W-1, W-8). The promotion engine itself (rules, budget caps, review) is GRW-P2-S.
+ * Kiorly booking intent): no patient id, no patient-ledger id (W-1, W-8). The promotion engine itself (rules, budget caps, review) is GRW-P2-S.
  */
 @Injectable()
 export class CreditPromotionHoldService {

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { Gender, PatientAcquisitionChannel, Prisma } from "@prisma/client";
-import { rankCandidates, type PatientRecord } from "@kiorex/patient-identity";
+import { rankCandidates, type PatientRecord } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchPatientListClinicScopeIds } from "../common/clinic-scope";
@@ -11,7 +11,7 @@ import { maskedIdentifiers, toIdentityRecord } from "../patient-identity/identit
 import { PatientsService } from "../patients/patients.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { PassportConfirmDto, PassportRedeemDto } from "./passport.dto";
-import { MARKETPLACE_PASSPORT_CLIENT, type MarketplacePassportClient, type PassportField, type PassportGranted, type PassportRefusalCode, type PassportReleasedFields } from "./kiorex-passport.client";
+import { MARKETPLACE_PASSPORT_CLIENT, type MarketplacePassportClient, type PassportField, type PassportGranted, type PassportRefusalCode, type PassportReleasedFields } from "./kiorly-passport.client";
 import { PASSPORT_REF_SYSTEM, PASSPORT_REQUESTED_FIELDS, PASSPORT_SCAN_TTL_MS } from "./onboarding-config";
 
 const REFUSAL_HTTP: Record<PassportRefusalCode, number> = {

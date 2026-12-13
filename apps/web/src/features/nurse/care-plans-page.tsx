@@ -41,7 +41,7 @@ type ItemDraft = { appointmentTypeId: string; everyDays: number; durationDays: n
 
 const tone = (s: CarePlanView["status"]) => (s === "ACTIVE" ? "ok" : s === "PAUSED" ? "warn" : "muted");
 
-/** KNCP01-03 — care plans: services x frequency x duration generate real home visits; create, list, open. The inbox for Kiorex requests is its own page. */
+/** KNCP01-03 — care plans: services x frequency x duration generate real home visits; create, list, open. The inbox for Kiorly requests is its own page. */
 export function CarePlansPage() {
   const { t } = useTranslation();
   const ctx = useNurseContext();

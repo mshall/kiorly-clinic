@@ -1,6 +1,6 @@
 # CM04: patient demographics (address, emergency contact, preferences, insurance cards)
 
-Status: BUILT, FIXTURE_TESTED. Flag `clinic.patient_profile_v2` is launch-locked OFF; the live pilot sees no change until Kiorex records the gate for an organisation.
+Status: BUILT, FIXTURE_TESTED. Flag `clinic.patient_profile_v2` is launch-locked OFF; the live pilot sees no change until Kiorly records the gate for an organisation.
 
 ## What it adds
 - **Address** (street and building, district, city, governorate, postal code, landmark) and **emergency contact** (name, phone, relation). Both are

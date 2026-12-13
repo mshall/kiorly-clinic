@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { Prisma, RecordShareScope } from "@prisma/client";
-import { assertNoPii } from "@kiorex/patient-identity";
+import { assertNoPii } from "@kiorly/patient-identity";
 import { OUTBOX_EVENT, OUTBOX_STATUS, OUTBOX_TARGET_MARKETPLACE } from "../messaging/outbox-event.types";
 
 /**
- * G-P0-02: every consent change in the Clinic is published to Kiorex as `PatientConsentGranted` / `PatientConsentRevoked`
+ * G-P0-02: every consent change in the Clinic is published to Kiorly as `PatientConsentGranted` / `PatientConsentRevoked`
  * (contracts 1.21.0, aggregateType PatientConsent) on the transactional outbox, in the SAME transaction that changes the consent row.
  *
  * - Published on a state change only (not granted -> granted, granted -> not granted). A repeated grant or repeated revoke is not a change.
  * - Payload: opaque ids and closed codes only (patientId, consentId = the consent row id, purposeCode, scopeCode on a grant). assertNoPii guards it.
- * - Not a flag: consent withdrawal is a safety control (ADR-025). The Kiorex route acknowledges unknown types, so publication is neutral for
+ * - Not a flag: consent withdrawal is a safety control (ADR-025). The Kiorly route acknowledges unknown types, so publication is neutral for
  *   consumers that do not act on it yet.
- * - `PatientConsentUpdated` is a Kiorex-produced event (marketing consent, x-producer kiorex); the Clinic never emits it.
+ * - `PatientConsentUpdated` is a Kiorly-produced event (marketing consent, x-producer kiorex); the Clinic never emits it.
  *
  * purposeCode values: RECORD_SHARE_<scope> for record-share scopes (so a revocation names the scope, the Revoked schema has no scopeCode),
  * the PatientConsent purpose (DATA_PROCESSING, AI_PROCESSING, MARKETPLACE_SHARING), and MESSAGING_<purpose> for messaging consents.

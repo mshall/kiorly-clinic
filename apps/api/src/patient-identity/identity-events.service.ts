@@ -1,17 +1,17 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { assertNoPii, eventBuilders, type EventPayloads, type EventType } from "@kiorex/patient-identity";
+import { assertNoPii, eventBuilders, type EventPayloads, type EventType } from "@kiorly/patient-identity";
 import { AuditService } from "../audit/audit.service";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { OUTBOX_EVENT } from "../messaging/outbox-event-types.contract";
 
-/** The Patient* event types the Clinic produces (contracts 1.21.0). HealthPassportRedeemed is produced by Kiorex, never by the Clinic. */
+/** The Patient* event types the Clinic produces (contracts 1.21.0). HealthPassportRedeemed is produced by Kiorly, never by the Clinic. */
 export type ClinicIdentityEventType = Exclude<EventType, "HealthPassportRedeemed">;
 
 /**
  * PATIENT_IDENTITY_EVENTS_OUTBOX=on|off, default ON in every environment (founder decision G-XP-03 = 4A, 3 Dec 2026). Every event is also
- * enqueued on the transactional outbox for Kiorex (aggregateType PatientIdentity, data = payload + eventVersion + tenantId + correlationId,
- * exactly the contracts 1.21.0 schema). Only an explicit "off" disables it. Where the Kiorex target is not configured the rows wait PENDING
+ * enqueued on the transactional outbox for Kiorly (aggregateType PatientIdentity, data = payload + eventVersion + tenantId + correlationId,
+ * exactly the contracts 1.21.0 schema). Only an explicit "off" disables it. Where the Kiorly target is not configured the rows wait PENDING
  * (see heldUntilKiorexConfigured). The audit-trail copy is always written.
  */
 export function identityOutboxEnabled(env: NodeJS.ProcessEnv = process.env): boolean {

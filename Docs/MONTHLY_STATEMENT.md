@@ -14,7 +14,7 @@ Owners see exactly **why they paid what they paid** for each calendar month. The
 | Block | Source |
 |-------|--------|
 | Subscription (plan, extra seats, add-ons, usage) | `SUBSCRIPTION` / `SEAT` / `ADDON` / `USAGE_OVERAGE` lines |
-| Kiorex patients — date, doctor, patient initials, fee | `KIOREX_COMMISSION` lines (`refId` = charge) → charge `attendedAt`, clinician `displayName`, patient initials; fee = billed line amount (after Lite cap scaling) |
+| Kiorly patients — date, doctor, patient initials, fee | `KIOREX_COMMISSION` lines (`refId` = charge) → charge `attendedAt`, clinician `displayName`, patient initials; fee = billed line amount (after Lite cap scaling) |
 | Commission total | Σ commission lines (carry-forward line shown separately) |
 | Offset | `KIOREX_COMMISSION_OFFSET` (higher-of, never both) |
 | Prepaid | `PREPAID` lines |

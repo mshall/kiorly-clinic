@@ -2,7 +2,7 @@
  * ADR-110 invitation permission rules (pure).
  * Permission, mint and send are separate. This module never sends a message.
  */
-import { patientMarketplaceAcquisition as pma } from "@kiorex/engines";
+import { patientMarketplaceAcquisition as pma } from "@kiorly/engines";
 
 export type InvitePermissionAction = "REQUEST" | "AUTHORIZE" | "DECLINE" | "CANCEL";
 

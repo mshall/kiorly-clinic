@@ -1,9 +1,9 @@
 /**
- * G-P1-01 / G-P1-03: the Clinic pins ONE @kiorex/contracts version (vendored tarball) and its event-schema copies are byte-identical to it.
- *  - apps/api/package.json pins vendor/kiorex-contracts-<v>.tgz, the installed package is <v>, openapi/events/CONTRACTS_VERSION is <v>;
+ * G-P1-01 / G-P1-03: the Clinic pins ONE @kiorly/contracts version (vendored tarball) and its event-schema copies are byte-identical to it.
+ *  - apps/api/package.json pins vendor/kiorly-contracts-<v>.tgz, the installed package is <v>, openapi/events/CONTRACTS_VERSION is <v>;
  *  - `node scripts/sync-contract-events.mjs --check` passes (no copy drifted);
  *  - when the contracts repo is checked out next to this one, the pin lags its version by at most one minor;
- *  - every event type the Clinic puts on its outbox for Kiorex is registered in the pinned index (no unregistered wire name);
+ *  - every event type the Clinic puts on its outbox for Kiorly is registered in the pinned index (no unregistered wire name);
  *  - the telehealth payload builders produce exactly what the 1.29.0 schemas accept.
  */
 import assert from "node:assert/strict";
@@ -19,16 +19,16 @@ import { TELEHEALTH_EVENT, telehealthCreatedData, telehealthEndedData, telehealt
 
 const api = join(__dirname, "..");
 const req = createRequire(join(api, "package.json"));
-const contractsDir = dirname(req.resolve("@kiorex/contracts/package.json"));
+const contractsDir = dirname(req.resolve("@kiorly/contracts/package.json"));
 const installed = JSON.parse(readFileSync(join(contractsDir, "package.json"), "utf8")).version as string;
 const index = JSON.parse(readFileSync(join(contractsDir, "events", "index.json"), "utf8")) as { events: { type: string; aliases?: string[] }[] };
 const minor = (v: string) => Number(v.split(".")[1]);
 
 describe("contracts pin (G-P1-01)", () => {
   it("one version: package.json pin = installed package = CONTRACTS_VERSION stamp", () => {
-    const pin = JSON.parse(readFileSync(join(api, "package.json"), "utf8")).dependencies["@kiorex/contracts"] as string;
-    assert.equal(pin, `file:../../vendor/kiorex-contracts-${installed}.tgz`);
-    assert.ok(existsSync(join(api, "../../vendor", `kiorex-contracts-${installed}.tgz`)));
+    const pin = JSON.parse(readFileSync(join(api, "package.json"), "utf8")).dependencies["@kiorly/contracts"] as string;
+    assert.equal(pin, `file:../../vendor/kiorly-contracts-${installed}.tgz`);
+    assert.ok(existsSync(join(api, "../../vendor", `kiorly-contracts-${installed}.tgz`)));
     assert.equal(readFileSync(join(api, "openapi/events/CONTRACTS_VERSION"), "utf8").trim(), installed);
   });
 
@@ -37,7 +37,7 @@ describe("contracts pin (G-P1-01)", () => {
   });
 
   it("lags the contracts repo by at most one minor when it is checked out alongside", () => {
-    const candidates = [process.env.KIOREX_CONTRACTS_DIR, join(api, "../../../kiorex-v2/kiorex-contracts"), join(api, "../../../kiorex-contracts")].filter(Boolean) as string[];
+    const candidates = [process.env.KIORLY_CONTRACTS_DIR, join(api, "../../../kiorex-v2/kiorex-contracts"), join(api, "../../../kiorex-contracts")].filter(Boolean) as string[];
     const sibling = candidates.find((c) => existsSync(join(c, "package.json")));
     if (!sibling) return; // CI: the pinned tarball is the guard
     const upstream = JSON.parse(readFileSync(join(sibling, "package.json"), "utf8")).version as string;

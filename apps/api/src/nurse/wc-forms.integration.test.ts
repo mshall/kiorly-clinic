@@ -12,7 +12,7 @@ import { AuditService } from "../audit/audit.service";
 import { buildKit, buildWorld, cleanup, snapshotFor, type World } from "../home-visits/hv-test-kit";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
-import { validateEvent } from "@kiorex/contracts";
+import { validateEvent } from "@kiorly/contracts";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { WcFormsService } from "./wc-forms.service";
 
