@@ -3,10 +3,10 @@ import { after, before, describe, it } from "node:test";
 import {
   AppointmentStatus,
   BillingInterval,
+  BookingSource,
   Gender,
   ListingStatus,
   PlanKey,
-  PrismaClient,
   SubscriptionStatus,
   UserRole,
   VerificationStatus,
@@ -24,10 +24,15 @@ import { NewPatientService } from "../patients/new-patient.service";
 import { MarketplacePatientIntakeService } from "./marketplace-patient-intake.service";
 import { SlotHoldService } from "./slot-hold.service";
 import { MarketplaceAccessService } from "./marketplace-access.service";
+import { SlotCapacityService } from "./slot-capacity.service";
 import { emptyAvailabilityWeek } from "../scheduling/availability-week-schema";
+import { SLOT_CHANNEL } from "../scheduling/slot-channel";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
+import type { JwtUser } from "../auth/jwt-user";
 import { createPrismaClient } from "../prisma/create-prisma-client";
+import { buildThKit } from "../telehealth/th-test-kit";
 
+process.env.JWT_SECRET ??= "integration-test-jwt-secret-0123456789abcdef";
 const prisma = createPrismaClient();
 
 function bookingStack() {
@@ -53,7 +58,7 @@ function bookingStack() {
     new NewPatientService(prismaSvc),
     { notifyKiorexBooking: async () => ({ queued: 0 }) } as never,
   );
-  return { bookings, holds, slots };
+  return { bookings, holds, slots, capacity: new SlotCapacityService(prismaSvc, slots) };
 }
 
 describe("KX-04 marketplace booking", () => {
@@ -62,6 +67,7 @@ describe("KX-04 marketplace booking", () => {
   let physicianId: string;
   let typeId: string;
   let client: PlatformIntegrationPrincipal;
+  let reception: JwtUser;
   let slotStart: string;
   let slotEnd: string;
   const suffix = `${Date.now()}`;
@@ -107,6 +113,16 @@ describe("KX-04 marketplace booking", () => {
         currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
       },
     });
+    const desk = await prisma.user.create({
+      data: {
+        tenantId,
+        email: `kx04.desk.${suffix}@example.com`,
+        passwordHash: bcrypt.hashSync("demo", 10),
+        displayName: "Reception Kx04",
+        role: UserRole.RECEPTIONIST,
+      },
+    });
+    reception = { userId: desk.id, tenantId, email: desk.email, role: UserRole.RECEPTIONIST, additionalRoles: [], isTenantOwner: false };
     const physician = await prisma.user.create({
       data: {
         tenantId,
@@ -238,5 +254,102 @@ describe("KX-04 marketplace booking", () => {
     const first = await bookings.createBooking(client, key, body());
     const second = await bookings.createBooking(client, key, body());
     assert.equal(first.appointmentId, second.appointmentId);
+  });
+
+  /**
+   * V4 first connected booking: synthetic marketplace hold → confirm creates a Clinic Appointment;
+   * reception list (and a second list = reload) returns the same id/status; marketplace capacity no longer offers that slot.
+   */
+  it("hold → confirm → reception list sees the same appointment id/status after reload; capacity drops the slot", async () => {
+    const { bookings, holds, slots, capacity } = bookingStack();
+    const monday = new Date(Date.now() + 21 * 86_400_000);
+    while (monday.getUTCDay() !== 1) monday.setUTCDate(monday.getUTCDate() + 1);
+    monday.setUTCHours(8, 0, 0, 0);
+    const startsAt = monday.toISOString();
+    const endsAt = new Date(monday.getTime() + 30 * 60_000).toISOString();
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(monday);
+    const openBefore = (await capacity.capacity({ from: day, to: day, clinicId, clinicianId: physicianId })).items[0]?.openSlots ?? 0;
+
+    const hold = await holds.createHold(client, {
+      clinicId,
+      clinicianId: physicianId,
+      typeId,
+      startsAt,
+      endsAt,
+      externalRef: `HOLD-${suffix}-v4`,
+    });
+    const key = `KIOREX-${suffix}-v4`;
+    const booked = await bookings.createBooking(client, key, {
+      ...body(),
+      startsAt,
+      endsAt,
+      holdId: hold.id,
+    });
+    assert.ok(booked.appointmentId);
+    assert.equal(booked.status, AppointmentStatus.CONFIRMED);
+
+    const desk = buildThKit(prisma).appointments;
+    const page1 = await desk.list(
+      tenantId,
+      "1",
+      "50",
+      day,
+      day,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      clinicId,
+      undefined,
+      undefined,
+      undefined,
+      BookingSource.KIOREX_MARKETPLACE,
+      reception,
+    );
+    const row1 = page1.items.find((a: { id: string }) => a.id === booked.appointmentId);
+    assert.ok(row1, "reception list must include the marketplace appointment");
+    assert.equal(row1.status, AppointmentStatus.CONFIRMED);
+    assert.equal(row1.bookingSource, BookingSource.KIOREX_MARKETPLACE);
+    // SoT: Clinic Appointment.externalReference == marketplace idempotency key (Kiorex booking id)
+    const sot = await prisma.appointment.findUniqueOrThrow({ where: { id: booked.appointmentId } });
+    assert.equal(sot.externalReference, key);
+    assert.equal(sot.status, AppointmentStatus.CONFIRMED);
+
+    // reload: second reception list must return the same id and status (Postgres SoT, not a transient hold)
+    const page2 = await desk.list(
+      tenantId,
+      "1",
+      "50",
+      day,
+      day,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      clinicId,
+      undefined,
+      undefined,
+      undefined,
+      BookingSource.KIOREX_MARKETPLACE,
+      reception,
+    );
+    const row2 = page2.items.find((a: { id: string }) => a.id === booked.appointmentId);
+    assert.ok(row2);
+    assert.equal(row2.id, row1.id);
+    assert.equal(row2.status, row1.status);
+
+    const offered = await slots.getSlots({
+      tenantId,
+      clinicId,
+      clinicianId: physicianId,
+      typeId,
+      from: new Date(Date.parse(startsAt) - 3600_000),
+      to: new Date(Date.parse(endsAt) + 3600_000),
+      channel: SLOT_CHANNEL.MARKETPLACE,
+    });
+    assert.ok(!offered.slots.some((s) => s.startsAt === startsAt), "booked slot must leave marketplace capacity");
+    const openAfter = (await capacity.capacity({ from: day, to: day, clinicId, clinicianId: physicianId })).items[0]?.openSlots ?? 0;
+    assert.ok(openAfter <= openBefore, `capacity should not rise after booking (before=${openBefore} after=${openAfter})`);
+    if (openBefore > 0) assert.equal(openAfter, openBefore - 1);
   });
 });
