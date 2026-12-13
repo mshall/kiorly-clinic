@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Put, Query, StreamableFile, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -21,6 +21,13 @@ export class KiorexConnectController {
   @Get("disconnect-summary")
   @ApiOperation({ summary: "What stays open if the clinic stops being connected: upcoming marketplace appointments, open commission charges, held Kiorly Pay deposits, live listings (counts only), plus the existing exports. Records are never deleted." })
   disconnectSummary(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId: string) { return this.connect.disconnectSummary(user, clinicId); }
+
+  @Get("disconnect-summary/export.csv")
+  @ApiOperation({ summary: "The open-obligations list as a CSV (counts and next actions only). Read only." })
+  async disconnectExport(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId: string) {
+    const r = await this.connect.disconnectExport(user, clinicId);
+    return new StreamableFile(Buffer.from(r.body, "utf8"), { type: "text/csv; charset=utf-8", disposition: `attachment; filename="${r.filename}"` });
+  }
 
   @Put("consent")
   @ApiOperation({ summary: "Accept the marketplace terms and the fee acknowledgement (group admin / clinic admin)" })

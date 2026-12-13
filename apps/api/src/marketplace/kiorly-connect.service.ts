@@ -14,7 +14,7 @@ import { normalizeWeekJson } from "../scheduling/availability-week-schema";
 import { CreditGrantsService } from "../credits/credit-grants.service";
 import { MARKETPLACE_TERMS_VERSION, canRequestGoLive, computeConnectSteps, connectProgressPct, type ConnectDoctorFacts, type ConnectStatus } from "./kiorly-connect.logic";
 import { MarketplaceListingService } from "./marketplace-listing.service";
-import { summariseDisconnect } from "./kiorly-disconnect.logic";
+import { disconnectSummaryCsv, summariseDisconnect } from "./kiorly-disconnect.logic";
 import { PROVIDER_PROFILE_COMPLETENESS_MIN, parseProviderProfileJson, providerProfileCompletenessPercent } from "./provider-profile-schema";
 
 interface ConnectDoc {
@@ -101,6 +101,13 @@ export class MarketplaceConnectService {
       this.prisma.marketplaceListing.count({ where: { clinicId, status: { in: ["LIVE", "PAUSED", "PENDING_VERIFICATION"] } } }),
     ]);
     return summariseDisconnect({ upcomingMarketplaceAppointments: upcoming, openCommissionCharges: charges, heldKiorlyPayDeposits: deposits, listingsToWithdraw: listings });
+  }
+
+  /** The same open-obligations list as a CSV. Read only. */
+  async disconnectExport(user: JwtUser, clinicId: string) {
+    const summary = await this.disconnectSummary(user, clinicId);
+    const at = new Date();
+    return { filename: `disconnect-obligations-${at.toISOString().slice(0, 10)}.csv`, body: disconnectSummaryCsv(summary, at), open: summary.obligations.length };
   }
 
   /** Everything the wizard shows, computed from real state on every call. */

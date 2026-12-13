@@ -37,3 +37,12 @@ export function summariseDisconnect(f: DisconnectFacts): DisconnectSummary {
   ].map((x) => ({ ...x, count: Math.max(0, Math.trunc(x.count)) } as Obligation)).filter((x) => x.count > 0);
   return { obligations: o, clean: o.length === 0, exports: DISCONNECT_EXPORTS, recordsKept: true };
 }
+
+/** The open-obligations list as a CSV the clinic can keep: counts and next actions only, no patient data. */
+export function disconnectSummaryCsv(s: DisconnectSummary, at: Date): string {
+  const cell = (v: string | number) => { const t = String(v); return /^[=+\-@\t\r]/.test(t) || /[",\n]/.test(t) ? `"${(/^[=+\-@\t\r]/.test(t) ? "'" : "") + t.replace(/"/g, '""')}"` : t; };
+  const rows: Array<Array<string | number>> = [["generated_at", "obligation", "open_count", "next_action"]];
+  if (s.obligations.length === 0) rows.push([at.toISOString(), "none", 0, "nothing_open"]);
+  for (const o of s.obligations) rows.push([at.toISOString(), o.key, o.count, o.action]);
+  return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}
