@@ -57,19 +57,20 @@ describe("Migration Center patient materialisation", () => {
 
   it("commit with flag ON creates patients; repeat commit skips existing fingerprints", async () => {
     if (!w) throw new Error("missing world");
+    const { clinicId, tenantId } = w;
     on = false;
-    await assert.rejects(async () => svc.commitPatients(admin, CSV, [], w.clinicId));
+    await assert.rejects(async () => svc.commitPatients(admin, CSV, [], clinicId));
     on = true;
-    const first = await svc.commitPatients(admin, CSV, [], w.clinicId);
+    const first = await svc.commitPatients(admin, CSV, [], clinicId);
     assert.equal(first.patientIds.length, 2);
     assert.equal(first.plan.wouldCreate, 2);
-    const countAfterFirst = await prisma.patient.count({ where: { tenantId: w.tenantId, firstNameEn: "Mig" } });
+    const countAfterFirst = await prisma.patient.count({ where: { tenantId, firstNameEn: "Mig" } });
     assert.equal(countAfterFirst, 2);
 
-    const second = await svc.commitPatients(admin, CSV, first.nextFingerprints, w.clinicId);
+    const second = await svc.commitPatients(admin, CSV, first.nextFingerprints, clinicId);
     assert.equal(second.patientIds.length, 0);
     assert.equal(second.plan.wouldCreate, 0);
     assert.equal(second.plan.skippedExisting, 2);
-    assert.equal(await prisma.patient.count({ where: { tenantId: w.tenantId, firstNameEn: "Mig" } }), 2);
+    assert.equal(await prisma.patient.count({ where: { tenantId, firstNameEn: "Mig" } }), 2);
   });
 });
