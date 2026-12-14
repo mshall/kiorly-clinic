@@ -199,6 +199,7 @@ export const FormsPage = lazyNamed(() => import("@/features/quality/forms-pages"
 export const FormFillPage = lazyNamed(() => import("@/features/quality/forms-pages"), "FormFillPage");
 export const PublicFormPage = lazyNamed(() => import("@/features/quality/forms-pages"), "PublicFormPage");
 export const OperatingSettingsPage = lazyNamed(() => import("@/features/settings/operating-settings-page"), "OperatingSettingsPage");
+export const EnterpriseOrgPage = lazyNamed(() => import("@/features/enterprise-org/enterprise-org-page"), "EnterpriseOrgPage");
 export const BranchHoursPage = lazyNamed(() => import("@/features/quality/branch-hours-page"), "BranchHoursPage");
 export const InsuranceV2Page = lazyNamed(() => import("@/features/quality/insurance-v2-page"), "InsuranceV2Page");
 export const RetentionPage = lazyNamed(() => import("@/features/quality/retention-page"), "RetentionPage");

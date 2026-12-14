@@ -19,6 +19,7 @@ import {
   BookOpen,
   Compass,
   Megaphone,
+  Network,
   Monitor,
   User,
   Users,
@@ -37,6 +38,7 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router-dom";
 import { apiGet } from "@/lib/http";
 import { showNavItem } from "@/lib/nav-policy";
+import { useEntitlement } from "@/hooks/use-entitlement";
 import { canViewRevenue } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { tourGroupForRole } from "@/features/help/help-content";
@@ -158,6 +160,10 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   // S03: managers write and approve forms; the front desk opens them for patients
   // Operating settings: owner and group administrators (the API enforces it)
   if (orgCtx.data?.edition === "CLINIC" && (isOwner || isGroupAdmin)) qualityLinks.push({ to: "/settings/operating", on: true, icon: ClipboardList, label: t("operatingSettings.nav"), testId: "nav-operating-settings" });
+  // Enterprise organization (provider-owned): shown only on plans with `enterprise_org`; the page itself explains when the flag is still OFF.
+  const enterpriseOrgEntitled = useEntitlement("enterprise_org");
+  const enterpriseOrgReader = isOwner || isGroupAdmin || isGroupSupervisor || clinicScopedAdmin || role === "finance_officer" || role === "hr_officer";
+  if (orgCtx.data?.edition === "CLINIC" && enterpriseOrgEntitled && enterpriseOrgReader) qualityLinks.push({ to: "/organization/enterprise", on: true, icon: Network, label: t("enterpriseOrg.nav"), testId: "nav-enterprise-org" });
   // CM03: branch hours for managers once clinic.branch_hours_v2 is ON for the organisation
   if (qualityManager && flagOnStrict("clinic.branch_hours_v2")) qualityLinks.push({ to: "/settings/opening-hours", on: true, icon: CalendarDays, label: t("branchHours.nav"), testId: "nav-branch-hours" });
   if (orgCtx.data?.edition === "CLINIC" && (qualityManager || role === "receptionist") && flagOnStrict("clinic.digital_forms")) qualityLinks.push({ to: "/quality/forms", on: true, icon: ClipboardList, label: t("forms.nav"), testId: "nav-quality-forms" });

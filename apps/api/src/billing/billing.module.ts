@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ClinicalModule } from "../clinical/clinical.module";
+import { EnterpriseOrgModule } from "../enterprise-org/enterprise-org.module";
 import { CreditsModule } from "../credits/credits.module";
 import { SubscriptionsModule } from "../subscriptions/subscriptions.module";
 import { BillingController } from "./billing.controller";
@@ -20,7 +21,7 @@ import { PayCollectionsService } from "./pay/pay-collections.service";
 import { PatientMoneyService } from "./patient-money.service";
 
 @Module({
-  imports: [SubscriptionsModule, CreditsModule, ClinicalModule],
+  imports: [SubscriptionsModule, CreditsModule, ClinicalModule, EnterpriseOrgModule],
   controllers: [
     BillingController,
     PatientMoneyController,

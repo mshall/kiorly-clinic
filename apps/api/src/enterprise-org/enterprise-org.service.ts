@@ -218,6 +218,17 @@ export class EnterpriseOrgService {
     return resolveApprovalThresholds(flat, chain, at);
   }
 
+  /**
+   * Business-ops enforcement hook: the published enterprise `refundAmountMinor` for a clinic (child scope over parent),
+   * or null when the tenant is not entitled, the flag is OFF, or no policy applies — so legacy behavior is unchanged.
+   */
+  async enforcedRefundThresholdMinor(tenantId: string, clinicId: string | null, at = new Date()): Promise<number | null> {
+    if (!(await this.entitled(tenantId))) return null;
+    if (!(await this.flags.isEnabled(tenantId, ENTERPRISE_ORG_FLAG))) return null;
+    const rules = await this.resolvedThresholds(tenantId, clinicId, at);
+    return rules.refundAmountMinor ?? null;
+  }
+
   async createApproval(u: JwtUser, body: CreateApprovalDto) {
     const tenantId = requireTenantId(u);
     await this.assertWrites(tenantId);

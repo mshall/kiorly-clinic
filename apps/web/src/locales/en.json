@@ -7435,5 +7435,129 @@
     "referralsHint": "Consent revoke stops destination access to results.",
     "noReferrals": "No referrals yet.",
     "consentRevoked": "consent revoked"
+  },
+  "enterpriseOrg": {
+    "nav": "Enterprise organization",
+    "title": "Enterprise organization",
+    "subtitle": "Your group structure, approval policies and approval requests across entities, branches and departments.",
+    "enabled": "Enabled",
+    "notEnabled": "Not enabled",
+    "upgrade": {
+      "title": "Enterprise plan required",
+      "help": "Enterprise organization (hierarchy, effective-dated policies and approvals) is included on the Enterprise plan. Organization owners can change plan under Admin → Plan & billing."
+    },
+    "disabled": {
+      "title": "Enterprise organization is not enabled for your organization",
+      "help": "Your plan includes it, but it has not been switched on yet. Ask your Kiorly administrator to enable it for your organization. Nothing changes in your clinics until then."
+    },
+    "tabs": {
+      "overview": "Overview",
+      "structure": "Structure",
+      "policies": "Policies",
+      "approvals": "Approvals"
+    },
+    "nodeTypes": {
+      "HOLDING": "Holding",
+      "GROUP": "Group",
+      "LEGAL_ENTITY": "Legal entity",
+      "BRANCH": "Branch",
+      "DEPARTMENT": "Department"
+    },
+    "overview": {
+      "mode": "Organization mode",
+      "modeSimple": "Clinic mode: no enterprise structure defined yet.",
+      "modeEnterprise": "Enterprise structure is active.",
+      "nodeCount_one": "{{count}} structure node",
+      "nodeCount_other": "{{count}} structure nodes",
+      "tree": "Organization tree",
+      "treeEmpty": "No enterprise structure yet. Add a holding, group or legal entity under Structure.",
+      "clinics": "Clinics",
+      "clinicsHelp": "Your existing clinics are unchanged. Link a clinic to a Branch node so enterprise policies apply to it."
+    },
+    "structure": {
+      "addTitle": "Add to the organization",
+      "type": "Type",
+      "parent": "Parent",
+      "rootHint": "Holdings are top level and have no parent.",
+      "noParent": "No parent",
+      "pickParent": "Select a parent",
+      "nameEn": "Name (English)",
+      "nameAr": "Name (Arabic)",
+      "clinic": "Linked clinic",
+      "clinicHint": "Optional. Policies for this branch apply to the linked clinic.",
+      "noClinic": "Not linked",
+      "add": "Add",
+      "created": "Added to the organization",
+      "readOnly": "Only group administrators can change the organization structure."
+    },
+    "policies": {
+      "kinds": {
+        "APPROVAL_THRESHOLDS": "Approval thresholds"
+      },
+      "orgWide": "Whole organization",
+      "empty": "No policies published yet.",
+      "activeVersion": "Active: v{{version}}",
+      "noActive": "No active version",
+      "history": "Version history",
+      "version": "Version {{version}}",
+      "status": {
+        "PUBLISHED": "Published",
+        "SUPERSEDED": "Superseded",
+        "DRAFT": "Draft"
+      },
+      "effective": "Effective {{from}} → {{to}}",
+      "open": "open-ended",
+      "rules": {
+        "discountPercentThreshold": "Discount needs approval above (%)",
+        "refundAmountMinor": "Refund needs approval above (minor units)",
+        "purchaseOrderAmountMinor": "Purchase order needs approval above (minor units)"
+      },
+      "hints": {
+        "discountPercentThreshold": "0 to 100. Leave blank to inherit.",
+        "refundAmountMinor": "100 = 1.00 in a two-decimal currency. Can only tighten the market refund limit.",
+        "purchaseOrderAmountMinor": "Minor units. Leave blank to inherit."
+      },
+      "publishTitle": "Publish a policy version",
+      "publishHelp": "A new version replaces the previous one from its effective date. A branch scope overrides its parents.",
+      "scope": "Scope",
+      "effectiveFrom": "Effective from",
+      "publish": "Publish",
+      "published": "Policy published",
+      "errors": {
+        "invalid": "Enter non-negative numbers; amounts must be whole minor units.",
+        "percentRange": "The discount percentage must be between 0 and 100."
+      },
+      "readOnly": "Only group administrators can publish policies."
+    },
+    "approvals": {
+      "filter": "Status",
+      "all": "All",
+      "empty": "No approval requests.",
+      "status": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "kinds": {
+        "DISCOUNT": "Discount",
+        "REFUND": "Refund",
+        "PURCHASE_ORDER": "Purchase order"
+      },
+      "requestTitle": "Request an approval",
+      "requestHelp": "Requests under your policy thresholds are approved automatically. Larger ones wait for a different approver.",
+      "kind": "Type",
+      "subject": "Reference",
+      "subjectHint": "An internal reference (not patient details).",
+      "percent": "Discount (%)",
+      "amountMinor": "Amount (minor units)",
+      "amountHint": "100 = 1.00 in a two-decimal currency.",
+      "request": "Request approval",
+      "requested": "Approval requested",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved": "Request approved",
+      "rejected": "Request rejected",
+      "ownRequest": "Your own request"
+    }
   }
 }
