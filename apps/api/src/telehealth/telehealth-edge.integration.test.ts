@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { AppointmentStatus, TelehealthSessionStatus } from "@prisma/client";
 import { createPrismaClient } from "../prisma/create-prisma-client";
-import { buildThKit, buildThWorld, seedVideoAppointment, type ThKit, type ThWorld } from "./th-test-kit";
+import { buildThKit, buildThWorld, clearOtherVisits, seedVideoAppointment, type ThKit, type ThWorld } from "./th-test-kit";
 import { signTelehealthToken } from "./telehealth-token";
 
 process.env.JWT_SECRET ??= "integration-test-jwt-secret-0123456789abcdef";
@@ -41,9 +41,11 @@ describe("EDGE-43 telehealth window and mid-call edges (integration)", () => {
     const s = await seedVideoAppointment(prisma, w, kit, { inMin: 2 });
     await kit.telehealth.joinAsClinician(w.doctor.jwt, s.session.id);
     await kit.telehealth.joinAsPatient(s.token);
+    await clearOtherVisits(prisma, w, w.doctor.row.id, s.apt.id);
     await kit.appointments.update(w.tenantId, s.apt.id, { startsAt: new Date(Date.now() + 26 * 3600_000).toISOString(), endsAt: new Date(Date.now() + 26.5 * 3600_000).toISOString() } as never, w.admin.jwt);
     assert.equal((await kit.telehealth.publicInfo(s.token)).state, "TOO_EARLY");
     await assert.rejects(kit.telehealth.joinAsPatient(s.token), (e) => code(e) === "TELEHEALTH_TOO_EARLY");
+    await clearOtherVisits(prisma, w, w.doctor.row.id, s.apt.id);
     await kit.appointments.update(w.tenantId, s.apt.id, { startsAt: new Date(Date.now() + 60 * SEC).toISOString(), endsAt: new Date(Date.now() + 21 * 60 * SEC).toISOString() } as never, w.admin.jwt);
     assert.equal((await kit.telehealth.joinAsPatient(s.token)).role, "PATIENT"); // moved back: the SAME token works again
   });

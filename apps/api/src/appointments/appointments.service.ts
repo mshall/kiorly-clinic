@@ -504,7 +504,7 @@ export class AppointmentsService {
 
   /** K1: true when a schedule change must be checked for overlap (guard on, time or clinician actually changed, not cancelling, not a deliberate double booking). */
   private async rescheduleGuardApplies(existing: { startsAt: Date; endsAt: Date | null; clinicianId: string; allowDoubleBook: boolean }, next: { startsAt: Date; endsAt: Date | null; clinicianId: string; cancelled: boolean }): Promise<boolean> {
-    if ((process.env.APPOINTMENT_RESCHEDULE_GUARD ?? "").trim().toLowerCase() !== "on") return false;
+    if ((process.env.APPOINTMENT_RESCHEDULE_GUARD ?? "on").trim().toLowerCase() === "off") return false;
     if (next.cancelled || existing.allowDoubleBook) return false;
     return next.startsAt.getTime() !== existing.startsAt.getTime() || next.endsAt?.getTime() !== existing.endsAt?.getTime() || next.clinicianId !== existing.clinicianId;
   }
@@ -1182,7 +1182,7 @@ export class AppointmentsService {
         : checkIn ?? (nextStatus !== undefined ? { status: nextStatus } : {});
 
       // K1 (Depth Master 12.1): a schedule change competes for capacity like a booking does. Serialise per clinician under the same lock as create and refuse an overlap.
-      // OFF unless APPOINTMENT_RESCHEDULE_GUARD=on: the desk screen has no overlap confirmation for a move yet, so turning it on is a per-environment decision.
+      // ON by default (founder, 12 Dec 2026); set APPOINTMENT_RESCHEDULE_GUARD=off to disable. The desk screen has no overlap confirmation for a move yet, so a refused move shows the SLOT_CONFLICT error.
       if (await this.rescheduleGuardApplies(existing, { startsAt: nextStarts, endsAt: nextEnds, clinicianId, cancelled: Boolean(cancelPatch) })) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${clinicianId}`}))`;
         const { blockStart, blockEnd } = this.scheduling.expandConflictWindow(nextStarts, effectiveAppointmentEnd(nextStarts, nextEnds), null);

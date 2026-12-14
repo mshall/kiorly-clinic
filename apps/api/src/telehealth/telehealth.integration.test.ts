@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { AppointmentStatus, EncounterStatus, TelehealthSessionStatus } from "@prisma/client";
 import { createPrismaClient } from "../prisma/create-prisma-client";
-import { buildThKit, buildThWorld, seedVideoAppointment, type ThKit, type ThWorld } from "./th-test-kit";
+import { buildThKit, buildThWorld, clearOtherVisits, seedVideoAppointment, type ThKit, type ThWorld } from "./th-test-kit";
 import { signTelehealthToken } from "./telehealth-token";
 import { TelehealthNotifier } from "./telehealth-notifier.service";
 
@@ -65,6 +65,7 @@ describe("ADR-039 telehealth (integration)", () => {
     const s = await seedVideoAppointment(prisma, w, kit, { inMin: 120 });
     await assert.rejects(kit.telehealth.joinAsPatient(s.token), (e) => code(e) === "TELEHEALTH_TOO_EARLY");
     assert.equal((await kit.telehealth.publicInfo(s.token)).state, "TOO_EARLY");
+    await clearOtherVisits(prisma, w, w.doctor.row.id, s.apt.id);
     await kit.appointments.update(w.tenantId, s.apt.id, { startsAt: new Date(Date.now() + 2 * 60_000).toISOString(), endsAt: new Date(Date.now() + 22 * 60_000).toISOString() } as never, w.admin.jwt);
     const j = await kit.telehealth.joinAsPatient(s.token);
     assert.equal(j.role, "PATIENT");
@@ -172,6 +173,7 @@ describe("ADR-039 telehealth (integration)", () => {
       assert.equal(encs[0]!.patientId, w.patient.id);
       // reassigned doctor updates the draft
       await prisma.appointment.update({ where: { id: s.apt.id }, data: { status: AppointmentStatus.CHECKED_IN } });
+      await clearOtherVisits(prisma, w, w.otherDoctor.row.id, s.apt.id);
       await kit.appointments.update(w.tenantId, s.apt.id, { clinicianId: w.otherDoctor.row.id } as never, w.admin.jwt);
       assert.equal((await prisma.encounter.findFirstOrThrow({ where: { appointmentId: s.apt.id } })).clinicianId, w.otherDoctor.row.id);
       const ended = await kit.telehealth.end({ actor: w.otherDoctor.jwt, sessionId: s.session.id }).catch(() => null);
@@ -238,6 +240,7 @@ describe("ADR-039 telehealth (integration)", () => {
     let rows = await sent();
     assert.deepEqual(rows.map((r) => r.channel).sort(), ["EMAIL", "SMS"], "SMS (org has no WhatsApp) + email because the patient has one");
     assert.ok(rows.every((r) => r.templateKey === "telehealth_link" && r.body.includes("/v/")));
+    await clearOtherVisits(prisma, w, w.doctor.row.id, s.apt.id);
     await kit.appointments.update(w.tenantId, s.apt.id, { startsAt: new Date(Date.now() + 4 * 24 * 3600_000).toISOString(), endsAt: new Date(Date.now() + 4 * 24 * 3600_000 + 20 * 60_000).toISOString() } as never, w.admin.jwt);
     assert.deepEqual(await notifier.sessionChanged(s.session.id), ["moved"]);
     rows = await sent();

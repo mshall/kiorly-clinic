@@ -8,6 +8,7 @@ import { AuditService } from "../audit/audit.service";
 import { buildKit, buildWorld, cleanup, snapshotFor, type World } from "../home-visits/hv-test-kit";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
+import { MpiLineageService } from "./mpi-lineage.service";
 import { Patient360Service } from "./patient-360.service";
 import { PatientProfileService } from "./patient-profile.service";
 import { PatientsService } from "./patients.service";
@@ -103,7 +104,7 @@ describe("CM04 patient profile v2", () => {
     const survivor = await prisma.patient.create({ data: { tenantId: w.tenantId, mrn: `MRN-S-${suffix}`, firstNameEn: "Sur", lastNameEn: "Vivor", gender: "F", phone: `+2011${suffix}`, homeBranchId: w.clinicId } });
     await on.addMembership(w.tenantId, w.admin.jwt, survivor.id, { payerCompanyId: payerId, memberNumber: "S-1" });
     const before = await prisma.patientInsuranceMembership.count({ where: { patientId: w.patient.id } });
-    await new Patient360Service(p, {} as never, {} as never).mergePatients(w.tenantId, w.admin.jwt, survivor.id, w.patient.id);
+    await new Patient360Service(p, {} as never, new MpiLineageService(p)).mergePatients(w.tenantId, w.admin.jwt, survivor.id, w.patient.id);
     const r = await on.get(w.tenantId, w.admin.jwt, survivor.id);
     assert.equal(r.memberships.length, before + 1);
     assert.equal(r.memberships.filter((m) => m.isPrimary && m.active).length, 1, "still one active primary");
