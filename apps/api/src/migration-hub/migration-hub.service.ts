@@ -251,7 +251,7 @@ export class MigrationHubService {
       "SECURE_STAGING",
       "DATA_PROFILING",
       "SCHEMA_MAPPING",
-      "TRANSFORM",
+      "TRANSFORMATION",
       "QUALITY_VALIDATION",
       "EXCEPTION_RESOLUTION",
       "DRY_RUN",
