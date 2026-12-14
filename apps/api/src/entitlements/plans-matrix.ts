@@ -69,7 +69,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "mobile/growth-mobile.controller.ts": { kind: "open" }, // /mobile/* is plan-gated by MobilePlanGuard (mobile_staff_app); the module key clinic.growth scopes roles
   "admin/admin.controller.ts": { kind: "open" },
   "workflow-automation/workflow-automation.controller.ts": { kind: "open" }, // v5.1 durable workflows: flag OFF, 403 while off; main was red without this entry
-  "enterprise-org/enterprise-org.controller.ts": { kind: "open" },
+  "enterprise-org/enterprise-org.controller.ts": { kind: "gated", entitlement: "enterprise_org" },
   "admin/data-explorer/admin-data-explorer.controller.ts": { kind: "gated", entitlement: "mod_data_explorer" },
   /** Token download only (no JWT); token proves access to a READY org backup artifact. */
   "admin/data-explorer/org-backup-download.controller.ts": { kind: "open" },

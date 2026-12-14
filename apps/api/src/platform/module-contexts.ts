@@ -55,6 +55,8 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   "user-clinic-privilege-grants": "organization",
   "user-money-visibility": "organization",
   "enterprise-org": "organization",
+  /** Wave 1 enterprise pure cores (FI, compensation, nursing visit bill) — org-scoped helpers, not a Nest module. */
+  enterprise: "organization",
 
   patients: "clinical",
   continuity: "clinical",
