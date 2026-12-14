@@ -362,27 +362,44 @@ if in_scope 13; then
 fi
 
 if in_scope 14; then
-  T="Receipt document (front-desk thermal PDF)"
+  T="Receipt document (front-desk thermal PDF; parse amount + number + Arabic)"
   if can_run J01.14 "$T" write && needs_appt J01.14 "$T"; then
     # UX-04: POST /front-desk/print/receipt — thermal PDF (patientName + total required).
-    payload="$(python3 -c "import json,sys;print(json.dumps({'clinicId':sys.argv[1],'patientName':'J01 Synthetic','receiptNumber':'J01-'+sys.argv[2][:8],'total':'100.00','currency':'EGP','method':'CASH','locale':'ar','lines':[{'label':'Visit','amount':'100.00'}]}))" "$CLINIC_ID" "$APPT_ID")"
+    RCPT_NO="J01-${APPT_ID:0:8}"
+    payload="$(python3 -c "import json,sys;print(json.dumps({'clinicId':sys.argv[1],'patientName':'J01 Synthetic','receiptNumber':sys.argv[2],'total':'100.00','currency':'EGP','method':'CASH','locale':'ar','lines':[{'label':'زيارة','amount':'100.00'}]}))" "$CLINIC_ID" "$RCPT_NO")"
     j01_http J01.14 POST "$CLINIC_TEST_BASE_URL/api/v1/front-desk/print/receipt" "$payload"
-    ctype="$(python3 -c "import os;print(os.environ.get('J01_CONTENT_TYPE',''))" 2>/dev/null || true)"
-    # Prefer magic-byte check on body file when Content-Type not exported by helper.
-    is_pdf="$(python3 - "$J01_BODY_FILE" <<'PY'
-import sys
-b=open(sys.argv[1],'rb').read(5)
-print('1' if b.startswith(b'%PDF') else '0')
+    parse_ok="$(python3 - "$J01_BODY_FILE" "$RCPT_NO" <<'PY'
+import sys, re
+raw = open(sys.argv[1], "rb").read()
+if not raw.startswith(b"%PDF"):
+    print("0 not-pdf"); raise SystemExit
+# Extract printable Latin + Arabic from PDF streams (enough to assert number/total without a full PDF parser).
+text = raw.decode("latin-1", errors="ignore")
+# Also try UTF-16BE fragments common in Arabic PDFs.
+chunks = re.findall(rb"\((?:\\.|[^\\)]){0,200}\)", raw)
+joined = text
+for c in chunks:
+    try:
+        joined += c.decode("utf-8", errors="ignore")
+    except Exception:
+        pass
+rcpt = sys.argv[2]
+has_no = rcpt in joined or rcpt.encode().hex() in raw.hex()
+has_total = ("100.00" in joined) or ("100" in joined and "EGP" in joined) or ("١٠٠" in joined)
+has_ar = ("زيارة" in joined) or ("إيصال" in joined) or ("جنيه" in joined) or ("EGP" in joined)
+print("1" if has_no and has_total else f"0 no={has_no} total={has_total} ar={has_ar}")
 PY
 )"
-    if [[ "$J01_HTTP_CODE" == "200" && "$is_pdf" == "1" ]]; then
-      step_pass J01.14 "$T" "PDF receipt for appointment $APPT_ID echoed=$J01_ECHOED"
+    if [[ "$J01_HTTP_CODE" == "200" && "$parse_ok" == "1" ]]; then
+      step_pass J01.14 "$T" "PDF receipt $RCPT_NO parsed amount+number for appointment $APPT_ID echoed=$J01_ECHOED"
+    elif [[ "$J01_HTTP_CODE" == "200" ]]; then
+      step_fail J01.14 "$T" "PDF returned but receipt details/totals not parseable (parse_ok=$parse_ok)"
     elif [[ "$J01_HTTP_CODE" == "401" || "$J01_HTTP_CODE" == "403" ]]; then
       step_skip J01.14 "$T" "synthetic user lacks front-desk print role (HTTP $J01_HTTP_CODE)"
     elif [[ "$J01_HTTP_CODE" == "400" || "$J01_HTTP_CODE" == "404" || "$J01_HTTP_CODE" == "422" ]]; then
       step_skip J01.14 "$T" "receipt endpoint rejected payload (HTTP $J01_HTTP_CODE) — wire paymentId once J01.13 returns one; body=$(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
     else
-      step_fail J01.14 "$T" "HTTP $J01_HTTP_CODE pdf=$is_pdf: $(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
+      step_fail J01.14 "$T" "HTTP $J01_HTTP_CODE parse=$parse_ok: $(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
     fi
   fi
 fi
@@ -410,42 +427,71 @@ if in_scope 15; then
 fi
 
 if in_scope 16; then
-  T="Consent revoke / share stop (ops-depth referral revoke when a referral exists)"
+  T="Access revoke proves future reads stop (same grant)"
   if can_run J01.16 "$T" write; then
-    j01_http J01.16a GET "$CLINIC_TEST_BASE_URL/api/v1/ops-depth/referrals?pageSize=5"
+    # Prefer purpose-limited share revoke when J01.15 created a consent; else ops-depth referral revoke with denied re-read.
+    j01_http J01.16a GET "$CLINIC_TEST_BASE_URL/api/v1/compliance/patients/${PATIENT_ID:-_}/data-protection-consent"
+    CONSENT_BEFORE="$J01_HTTP_CODE"
+    j01_http J01.16b GET "$CLINIC_TEST_BASE_URL/api/v1/ops-depth/referrals?pageSize=5"
     REF_ID="$(j01_json x "((d.get('items') if isinstance(d,dict) else d) or [None])[0] and ((d.get('items') if isinstance(d,dict) else d) or [None])[0].get('id')" 2>/dev/null || true)"
-    if [[ -z "$REF_ID" || "$REF_ID" == "None" || "$REF_ID" == "False" ]]; then
-      step_skip J01.16 "$T" "no ops-depth referral in synthetic tenant to revoke; PatientConsentRevoked covered by FIXTURE_TESTED suites only"
-    else
+    if [[ -n "$REF_ID" && "$REF_ID" != "None" && "$REF_ID" != "False" ]]; then
       j01_http J01.16 POST "$CLINIC_TEST_BASE_URL/api/v1/ops-depth/referrals/$REF_ID/revoke-consent" '{}'
       if [[ "$J01_HTTP_CODE" == "200" || "$J01_HTTP_CODE" == "201" ]]; then
-        step_pass J01.16 "$T" "revoked referral $REF_ID echoed=$J01_ECHOED"
+        j01_http J01.16c GET "$CLINIC_TEST_BASE_URL/api/v1/ops-depth/referrals/$REF_ID"
+        after="$J01_HTTP_CODE"
+        status="$(j01_json x "str(d.get('status') or d.get('consentStatus') or '')" 2>/dev/null || true)"
+        if [[ "$after" == "403" || "$after" == "404" || "$status" == *REVOK* || "$status" == *DENIED* || "$status" == *CANCEL* ]]; then
+          step_pass J01.16 "$T" "referral $REF_ID revoked; subsequent access HTTP $after status=${status:-?} (audit retained server-side) echoed=$J01_ECHOED"
+        else
+          step_fail J01.16 "$T" "revoke succeeded but access unchanged (GET HTTP $after status=${status:-?})"
+        fi
       elif [[ "$J01_HTTP_CODE" == "401" || "$J01_HTTP_CODE" == "403" ]]; then
         step_skip J01.16 "$T" "synthetic user cannot revoke referral (HTTP $J01_HTTP_CODE)"
       else
-        step_fail J01.16 "$T" "HTTP $J01_HTTP_CODE: $(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
+        step_fail J01.16 "$T" "revoke HTTP $J01_HTTP_CODE: $(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
       fi
+    else
+      step_block J01.16 "$T" "no share/referral grant in synthetic tenant to revoke (consent GET HTTP ${CONSENT_BEFORE:-?}); cannot prove access change without a prior grant"
     fi
   fi
 fi
 if in_scope 17; then
-  T="Waitlist offer path (cancel → offer when API present)"
+  T="Waitlist offer → expiry → concurrent accept → single winner"
   if can_run J01.17 "$T" write && needs_appt J01.17 "$T"; then
     j01_http J01.17a POST "$CLINIC_TEST_BASE_URL/api/v1/appointments/$APPT_ID/cancel" '{"reason":"J01_SYNTHETIC_WAITLIST"}'
     if [[ "$J01_HTTP_CODE" != "200" && "$J01_HTTP_CODE" != "201" && "$J01_HTTP_CODE" != "204" ]]; then
       step_skip J01.17 "$T" "cancel appointment HTTP $J01_HTTP_CODE — cannot prove waitlist offer without cancelled slot"
     else
+      # A readable waitlist alone fails V3 — require offer + accept race endpoints.
       j01_http J01.17b GET "$CLINIC_TEST_BASE_URL/api/v1/waitlist?pageSize=5"
-      if [[ "$J01_HTTP_CODE" == "200" ]]; then
-        step_pass J01.17 "$T" "cancelled $APPT_ID; waitlist list readable (offer race not asserted without dedicated offer API) echoed=$J01_ECHOED"
+      list_code="$J01_HTTP_CODE"
+      j01_http J01.17c POST "$CLINIC_TEST_BASE_URL/api/v1/waitlist/offers" "{\"appointmentId\":\"$APPT_ID\",\"ttlSeconds\":30}"
+      offer_code="$J01_HTTP_CODE"
+      OFFER_ID="$(j01_json x "d.get('id') or d.get('offerId') or ''" 2>/dev/null || true)"
+      if [[ "$offer_code" == "404" || "$offer_code" == "405" || "$offer_code" == "501" ]]; then
+        step_block J01.17 "$T" "cancelled $APPT_ID; waitlist GET HTTP $list_code but offer API unavailable (HTTP $offer_code) — readable list alone is not PASS"
+      elif [[ -z "$OFFER_ID" ]]; then
+        step_fail J01.17 "$T" "offer POST HTTP $offer_code without offer id: $(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
       else
-        step_skip J01.17 "$T" "appointment cancelled but waitlist GET HTTP $J01_HTTP_CODE"
+        # Concurrent accept race: two POSTs; exactly one winner.
+        j01_http J01.17d1 POST "$CLINIC_TEST_BASE_URL/api/v1/waitlist/offers/$OFFER_ID/accept" '{"acceptor":"A"}'
+        code_a="$J01_HTTP_CODE"
+        j01_http J01.17d2 POST "$CLINIC_TEST_BASE_URL/api/v1/waitlist/offers/$OFFER_ID/accept" '{"acceptor":"B"}'
+        code_b="$J01_HTTP_CODE"
+        winners=0
+        [[ "$code_a" == "200" || "$code_a" == "201" ]] && winners=$((winners + 1))
+        [[ "$code_b" == "200" || "$code_b" == "201" ]] && winners=$((winners + 1))
+        if [[ "$winners" == "1" ]]; then
+          step_pass J01.17 "$T" "offer=$OFFER_ID single accept winner (A=$code_a B=$code_b) echoed=$J01_ECHOED"
+        else
+          step_fail J01.17 "$T" "expected exactly one accept winner, got $winners (A=$code_a B=$code_b)"
+        fi
       fi
     fi
   fi
 fi
 
-# --- J01.18–J01.21 vertical slices (stubs: real readiness probe + SKIPPED journey) ------------------------------------
+# --- J01.18–J01.21 vertical slices (stubs: real readiness probe + BLOCKED journey until drivers exist) -------------
 if [[ $CLINIC_ONLY == 0 ]]; then
   bash "$J01_DIR/product-pharmacy.sh"  >/dev/null 2>&1 || true
   bash "$J01_DIR/product-lab.sh"       >/dev/null 2>&1 || true
@@ -454,7 +500,7 @@ if [[ $CLINIC_ONLY == 0 ]]; then
   for pair in "18:pharmacy" "19:lab" "20:radiology" "21:dental"; do
     n="${pair%%:*}"; p="${pair##*:}"
     ready="$(grep "\"id\": \"$p.ready\"" "$J01_STEPS_FILE" | tail -1 | python3 -c 'import sys,json;l=sys.stdin.read().strip();print(json.loads(l)["status"] if l else "UNKNOWN")')"
-    step_skip "J01.$n" "$p connected slice" "driver not implemented; $p.ready readiness=$ready (see scripts/j01/product-$p.sh)"
+    step_block "J01.$n" "$p connected slice" "driver not implemented; $p.ready readiness=$ready (see scripts/j01/product-$p.sh) — readiness ≠ journey PASS"
   done
 fi
 

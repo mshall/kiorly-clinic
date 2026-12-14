@@ -52,17 +52,26 @@ function unmanagedUnlock(key: string, className: string): boolean {
   return className === "Module" || className === "Commercial";
 }
 
+const EXTERNAL_SCOPE_KEYS = new Set([
+  "clinic.migration_hub_v1",
+  // Kiorly Switch / MH execution surfaces — owned by the parallel Migration Hub assignment (V3 §00).
+]);
+
 const rows = CLINIC_FLAG_DEFINITIONS.filter((d) => !d.keyPattern).map((d) => {
   const unlock = unmanagedUnlock(d.key, d.class);
+  const external = EXTERNAL_SCOPE_KEYS.has(d.key) || d.key.startsWith("migration.");
   return {
+    id: d.key,
     key: d.key,
     class: d.class,
     launchLocked: d.launchLocked,
     gate: d.gate,
     unmanagedDefaultOn: unlock,
     safeguardKeepLocked: UNMANAGED_KEEP_LOCKED.has(d.key) || d.class === "AI",
-    note:
-      d.launchLocked && unlock
+    scopeOwner: external ? "EXTERNAL_SCOPE_migration_hub" : "kiorly-product",
+    note: external
+      ? "EXTERNAL_SCOPE — Migration Hub session owns enablement/tests; listed for inventory only"
+      : d.launchLocked && unlock
         ? "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
         : d.launchLocked
           ? "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
@@ -70,14 +79,17 @@ const rows = CLINIC_FLAG_DEFINITIONS.filter((d) => !d.keyPattern).map((d) => {
   };
 });
 
+const inScope = rows.filter((r) => r.scopeOwner === "kiorly-product");
 const out = {
   exportedAt: new Date().toISOString(),
   environment: "code-defaults-unmanaged",
-  rule: "08B product capabilities default ON unmanaged; AI/Pay/live messaging KEEP_LOCKED; explicit admin OFF survives",
+  rule: "08B product capabilities default ON unmanaged; AI/Pay/live messaging KEEP_LOCKED; explicit admin OFF survives; MH flags EXTERNAL_SCOPE",
   counts: {
     total: rows.length,
-    unmanagedDefaultOn: rows.filter((r) => r.unmanagedDefaultOn).length,
-    safeguardKeepLocked: rows.filter((r) => r.safeguardKeepLocked).length,
+    inScope: inScope.length,
+    unmanagedDefaultOn: inScope.filter((r) => r.unmanagedDefaultOn).length,
+    safeguardKeepLocked: inScope.filter((r) => r.safeguardKeepLocked).length,
+    externalScope: rows.filter((r) => r.scopeOwner !== "kiorly-product").length,
   },
   rows,
 };
