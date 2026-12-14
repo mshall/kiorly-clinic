@@ -494,7 +494,7 @@ describe("more identity events (match, conflict, merge, profile, relationship, c
     const ev = new IdentityEventsService(audit, new OutboxEventService(p));
     const patients = new PatientsService(p, {} as never, navTabs, {} as never, audit, ev);
     const subs = new RegistrationSubmissionsService(p, links, flags, ev, patients, match, inviteStub, onboardingEvents);
-    return { ev, patients, subs, p360: new Patient360Service(p, {} as never, ev), rel: new PatientRelationshipsService(p, patients, match, audit, ev) };
+    return { ev, patients, subs, p360: new Patient360Service(p, {} as never, {} as never, ev), rel: new PatientRelationshipsService(p, patients, match, audit, ev) };
   };
   const pend = async (w: World, fields: Record<string, string>, key: string) => {
     const l = await links.create(w.tenantId, w.user, { clinicId: w.clinicId, kind: "BRANCH_PERMANENT" });

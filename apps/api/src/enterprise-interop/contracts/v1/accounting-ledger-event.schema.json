@@ -1,0 +1,1 @@
+{"$id":"kiorly.clinic.integration.accounting-ledger-event.v1","type":"object","required":["contractVersion","partnerCertified"],"properties":{"contractVersion":{"const":"1.0.0"},"partnerCertified":{"const":false}}}
