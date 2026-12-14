@@ -76,8 +76,17 @@ if maybe J04 || [[ -z "$ONLY" ]]; then
   fi
 fi
 if maybe J07; then
-  run_one J07.01 "Device picker → sale → ambiguity recovery" "driver not implemented (POS peripherals §08F)"
-  run_one J07.02 "Terminal reconciliation" "simulator ≠ hardware proof"
+  if (cd "$(dirname "$0")/../../apps/api" && node --import tsx --test src/ops-depth/pos-device-picker.node.test.ts >/dev/null 2>&1); then
+    step_pass J07.01 "Device picker states (L2)" "CONNECTED/SIMULATED/OFFLINE/BUSY; no silent nearby pick"
+  else
+    step_fail J07.01 "Device picker states (L2)" "pos-device-picker.node.test.ts failed"
+  fi
+  if (cd "$(dirname "$0")/../../apps/api" && node --import tsx --test src/ops-depth/pharmacy-dispense.node.test.ts >/dev/null 2>&1); then
+    step_pass J07.02 "Pharmacy partial dispense FEFO (L2)" "recalled excluded; one movement per line"
+  else
+    step_fail J07.02 "Pharmacy partial dispense FEFO (L2)" "pharmacy-dispense.node.test.ts failed"
+  fi
+  run_one J07.03 "Physical terminal reconciliation" "simulator ≠ hardware proof (BLOCKED until device lab)"
 fi
 if maybe J08; then
   # Executable local assertion via unit suite; remote effective-state export separate.

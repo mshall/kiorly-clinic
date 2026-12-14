@@ -41,6 +41,9 @@ L1 domain → L2 unit → L3 service/DB → L4 UI reload → L5 E2E → L6 AWS T
 | §04 Nursing 1000−200−600 | PASS | L2 | `nursing-agency-quote` six periods |
 | §04 Lab report v1→v2 | PASS | L2 | `lab-report-versions` |
 | §04 Radiology room race | PASS | L2 | `radiology-resource-lock` arrival wins |
+| §04 Pharmacy FEFO/partial | PASS | L2 | `pharmacy-dispense` recalled excluded |
+| §08F Device picker | PASS | L2 | `pos-device-picker`; hardware still BLOCKED |
+| P0.09 Concurrent edits | PASS | L2 | `optimistic-concurrency` version conflict |
 | MIG-03 | BLOCKED | — | Code signing |
 | OPS-02 | BLOCKED | — | Contracts catalogue |
 | Dr Ahmed study §08E | BLOCKED | — | No approved read-only aggregate path |
