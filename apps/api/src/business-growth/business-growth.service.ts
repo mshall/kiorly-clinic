@@ -699,19 +699,25 @@ export class BusinessGrowthService {
     contactName?: string;
     contactPhone?: string;
     existingSystem?: string;
+    branchCount?: number;
+    approxRecordCount?: number;
+    exportAvailable?: string;
+    proposedWindow?: string;
+    callbackPreference?: string;
   }) {
-    // Public form: minimal business fields only — never accept patient DB uploads here.
+    // Public migration assessment: business fields only — never accept patient DB uploads here.
     const organizationKey = normalizeOrgKey(body.organizationName) || `public-${createHash("sha256").update(body.organizationName).digest("hex").slice(0, 12)}`;
     const existing = await this.prisma.bgLead.findUnique({ where: { organizationKey } });
     if (existing) return { leadId: existing.id, duplicate: true };
 
+    const branchCount = Math.max(1, Math.min(500, body.branchCount ?? 1));
     const scored = scoreLead({
       vertical: body.vertical,
       organizationSizeBand: "UNKNOWN",
       digitalReadiness: "UNKNOWN",
       migrationComplexity: "UNKNOWN",
       estimatedMonthlyRevenuePotential: 0,
-      branchCount: 1,
+      branchCount,
       decisionMakerReached: false,
       marketplaceInterest: "UNKNOWN",
     });
@@ -727,6 +733,15 @@ export class BusinessGrowthService {
         scoreJson: scored,
         city: body.city ?? "",
         existingSystem: body.existingSystem ?? "",
+        branchCount,
+        estimatedPatientVolume: body.approxRecordCount ?? undefined,
+        attributionJson: {
+          assessmentKind: "MIGRATION_ASSESSMENT",
+          exportAvailable: body.exportAvailable ?? "UNKNOWN",
+          proposedWindow: body.proposedWindow ?? "",
+          callbackPreference: body.callbackPreference ?? "",
+          sourceSoftware: body.existingSystem ?? "",
+        },
         source: "PUBLIC_SWITCH_FORM",
         createdBy: "public",
         contacts: body.contactName
