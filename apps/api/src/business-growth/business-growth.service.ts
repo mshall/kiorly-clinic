@@ -25,6 +25,7 @@ import { BUSINESS_GROWTH_FLAG } from "./business-growth.constants";
 import { buildCommissionLedger } from "./channels/commission-milestones.core";
 import { isSelfReferral, normalizeOrgKey, resolveReferralRewardMonths } from "./channels/referral-rewards.core";
 import { DEFAULT_COMMERCIAL_PROGRAMS } from "./config/commercial-program-defaults.core";
+import { assertLeadAccess, leadListScope } from "./crm/lead-access.core";
 import { scoreLead } from "./crm/lead-scoring.core";
 import { scoreCustomerHealth, type CustomerHealthInput } from "./success/customer-health.core";
 import { listConnectors, getConnector } from "./switch/connector-registry.core";
@@ -168,8 +169,34 @@ export class BusinessGrowthService {
     return lead;
   }
 
-  async listLeads(user: JwtUser, query: { status?: BgLeadStatus; priority?: BgAcquisitionPriority; mine?: boolean }) {
+  private async commercialSubject(user: JwtUser) {
+    const rep = await this.prisma.salesRep.findUnique({ where: { userId: user.userId } });
+    return {
+      userId: user.userId,
+      salesRepId: rep?.id ?? null,
+      isPlatformSuperAdmin: isPlatformSuperAdmin(user),
+    };
+  }
+
+  private async requireLeadAccess(user: JwtUser, leadId: string) {
+    const lead = await this.prisma.bgLead.findUnique({ where: { id: leadId } });
+    if (!lead) throw new NotFoundException("lead_not_found");
+    const subject = await this.commercialSubject(user);
+    const access = assertLeadAccess(subject, lead);
+    if (!access.ok) throw new NotFoundException("lead_not_found");
+    return lead;
+  }
+
+  async listLeads(
+    user: JwtUser,
+    query: { status?: BgLeadStatus; priority?: BgAcquisitionPriority; mine?: boolean; allPortfolios?: boolean },
+  ) {
     this.requireCommercialOperator(user);
+    const subject = await this.commercialSubject(user);
+    // SEC-01: default to assigned portfolio. Platform may pass allPortfolios=true.
+    const scope = leadListScope(subject, {
+      allPortfolios: !!query.allPortfolios && subject.isPlatformSuperAdmin,
+    });
     const where: {
       status?: BgLeadStatus;
       priority?: BgAcquisitionPriority;
@@ -177,9 +204,11 @@ export class BusinessGrowthService {
     } = {};
     if (query.status) where.status = query.status;
     if (query.priority) where.priority = query.priority;
-    if (query.mine) {
-      const rep = await this.prisma.salesRep.findUnique({ where: { userId: user.userId } });
-      where.OR = [{ ownerUserId: user.userId }, ...(rep ? [{ ownerSalesRepId: rep.id }] : [])];
+    if (!scope.unrestricted) {
+      where.OR = [
+        { ownerUserId: subject.userId },
+        ...(subject.salesRepId ? [{ ownerSalesRepId: subject.salesRepId }] : []),
+      ];
     }
     return this.prisma.bgLead.findMany({
       where,
@@ -191,8 +220,7 @@ export class BusinessGrowthService {
 
   async updateLeadStatus(user: JwtUser, leadId: string, status: BgLeadStatus, lostReason?: string) {
     this.requireCommercialOperator(user);
-    const lead = await this.prisma.bgLead.findUnique({ where: { id: leadId } });
-    if (!lead) throw new NotFoundException("lead_not_found");
+    const lead = await this.requireLeadAccess(user, leadId);
     const updated = await this.prisma.bgLead.update({
       where: { id: leadId },
       data: { status, lostReason: status === "LOST" ? lostReason ?? lead.lostReason : lead.lostReason },
@@ -207,8 +235,7 @@ export class BusinessGrowthService {
     body: { kind: string; subject?: string; body?: string; outcome?: string; scheduledAt?: string },
   ) {
     this.requireCommercialOperator(user);
-    const lead = await this.prisma.bgLead.findUnique({ where: { id: leadId } });
-    if (!lead) throw new NotFoundException("lead_not_found");
+    await this.requireLeadAccess(user, leadId);
     return this.prisma.bgLeadActivity.create({
       data: {
         leadId,
@@ -255,8 +282,10 @@ export class BusinessGrowthService {
 
   async createSwitchAssessment(user: JwtUser, body: SwitchAssessmentInput & { organizationName: string; vertical: BgHealthcareVertical; leadId?: string; connectorId?: string }) {
     this.requireCommercialOperator(user);
+    if (body.leadId) await this.requireLeadAccess(user, body.leadId);
     const assessment = assessMigration(body);
     const connector = body.connectorId ? getConnector(body.connectorId) : listConnectors({ vertical: body.vertical })[0];
+    // SEC-02: never stamp authorizedAccessAt from a client boolean — require durable attestation later.
     const project = await this.prisma.bgSwitchProject.create({
       data: {
         leadId: body.leadId,
@@ -265,9 +294,13 @@ export class BusinessGrowthService {
         stage: assessment.recommendedStage as BgSwitchStage,
         complexity: assessment.complexity as BgMigrationComplexity,
         connectorId: connector?.id ?? "",
-        assessmentJson: { input: body, result: assessment },
+        assessmentJson: {
+          input: { ...body, authorizedAccessConfirmed: false },
+          result: assessment,
+          clientClaimedAuthorization: !!body.authorizedAccessConfirmed,
+        },
         blockersJson: assessment.blockers,
-        authorizedAccessAt: body.authorizedAccessConfirmed ? new Date() : null,
+        authorizedAccessAt: null,
         createdBy: user.userId,
       },
     });
@@ -280,17 +313,61 @@ export class BusinessGrowthService {
 
   async listSwitchProjects(user: JwtUser) {
     this.requireCommercialOperator(user);
-    return this.prisma.bgSwitchProject.findMany({ orderBy: { updatedAt: "desc" }, take: 100 });
+    if (isPlatformSuperAdmin(user)) {
+      return this.prisma.bgSwitchProject.findMany({ orderBy: { updatedAt: "desc" }, take: 100 });
+    }
+    return this.prisma.bgSwitchProject.findMany({
+      where: { createdBy: user.userId },
+      orderBy: { updatedAt: "desc" },
+      take: 100,
+    });
+  }
+
+  async attestSwitchAuthorization(user: JwtUser, projectId: string) {
+    this.requireCommercialOperator(user);
+    const project = await this.requireSwitchProjectAccess(user, projectId);
+    return this.prisma.bgSwitchProject.update({
+      where: { id: project.id },
+      data: { authorizedAccessAt: new Date() },
+    });
+  }
+
+  async recordSwitchValidationEvidence(
+    user: JwtUser,
+    projectId: string,
+    body: { criticalValidationFailures?: number },
+  ) {
+    this.requireCommercialOperator(user);
+    if (!isPlatformSuperAdmin(user)) throw new ForbiddenException("validation_evidence_requires_platform_admin");
+    await this.requireSwitchProjectAccess(user, projectId);
+    return this.prisma.bgSwitchProject.update({
+      where: { id: projectId },
+      data: {
+        validationEvidenceAt: new Date(),
+        criticalValidationFailures: Math.max(0, Math.trunc(body.criticalValidationFailures ?? 0)),
+      },
+    });
+  }
+
+  private async requireSwitchProjectAccess(user: JwtUser, projectId: string) {
+    const project = await this.prisma.bgSwitchProject.findUnique({ where: { id: projectId } });
+    if (!project) throw new NotFoundException("switch_project_not_found");
+    if (isPlatformSuperAdmin(user)) return project;
+    if (project.createdBy === user.userId) return project;
+    throw new NotFoundException("switch_project_not_found");
   }
 
   async markSwitchSuccess(user: JwtUser, projectId: string, providerAccepted: boolean) {
     this.requireCommercialOperator(user);
-    const project = await this.prisma.bgSwitchProject.findUnique({ where: { id: projectId } });
-    if (!project) throw new NotFoundException("switch_project_not_found");
+    const project = await this.requireSwitchProjectAccess(user, projectId);
+    // Body boolean alone is insufficient: require stored authorization + validation evidence.
+    if (!providerAccepted) throw new BadRequestException("provider_acceptance_required");
     const gate = canMarkMigrationSuccessful({
       stage: project.stage,
       criticalValidationFailures: project.criticalValidationFailures,
-      providerAccepted,
+      providerAccepted: true,
+      validationEvidencePresent: !!project.validationEvidenceAt,
+      authorizedAccessRecordPresent: !!project.authorizedAccessAt,
     });
     if (!gate.ok) throw new BadRequestException(gate.reason);
     return this.prisma.bgSwitchProject.update({
@@ -298,7 +375,7 @@ export class BusinessGrowthService {
       data: {
         stage: BgSwitchStage.COMPLETE,
         percentComplete: 100,
-        providerAcceptedAt: providerAccepted ? new Date() : project.providerAcceptedAt,
+        providerAcceptedAt: new Date(),
         completedAt: new Date(),
       },
     });
@@ -399,9 +476,19 @@ export class BusinessGrowthService {
     }
   }
 
-  async activateAcquisitionReferral(user: JwtUser, referralId: string, activatedCountForReferrer: number) {
+  async activateAcquisitionReferral(user: JwtUser, referralId: string, _ignoredClientCount?: number) {
     this.requireCommercialOperator(user);
-    const reward = resolveReferralRewardMonths({ qualifiedActivatedReferrals: activatedCountForReferrer });
+    const referral = await this.prisma.bgAcquisitionReferral.findUnique({ where: { id: referralId } });
+    if (!referral) throw new NotFoundException("referral_not_found");
+    // SEC-04: derive activated count from authoritative DB rows — ignore client-supplied counts.
+    const activatedCount = await this.prisma.bgAcquisitionReferral.count({
+      where: {
+        referrerCode: referral.referrerCode,
+        status: { in: ["ACTIVATED", "REWARDED"] },
+      },
+    });
+    // This activation will increment the count by 1 once updated.
+    const reward = resolveReferralRewardMonths({ qualifiedActivatedReferrals: activatedCount + 1 });
     return this.prisma.bgAcquisitionReferral.update({
       where: { id: referralId },
       data: {
@@ -424,9 +511,12 @@ export class BusinessGrowthService {
     },
   ) {
     this.requireCommercialOperator(user);
+    // SEC-04: client milestone events never mark lines EARNED — plan PENDING only.
+    // Authoritative billing/activation workers earn milestones later.
+    void body.events;
     const lines = buildCommissionLedger({
       totalCommissionMinor: body.totalCommissionMinor,
-      events: (body.events ?? []).map((e) => ({ key: e.key, occurredAt: new Date(e.occurredAt) })),
+      events: [],
     });
     const created = [];
     for (const line of lines) {
@@ -439,8 +529,8 @@ export class BusinessGrowthService {
             milestoneKey: line.key,
             portionPercent: line.portionPercent,
             amountMinor: line.amountMinor,
-            status: line.status === "EARNED" ? "EARNED" : "PENDING",
-            earnedAt: line.earnedAt,
+            status: "PENDING",
+            earnedAt: null,
           },
         }),
       );
@@ -474,12 +564,27 @@ export class BusinessGrowthService {
 
   async analyticsSummary(user: JwtUser) {
     this.requireCommercialOperator(user);
+    const subject = await this.commercialSubject(user);
+    const leadWhere = subject.isPlatformSuperAdmin
+      ? {}
+      : {
+          OR: [
+            { ownerUserId: subject.userId },
+            ...(subject.salesRepId ? [{ ownerSalesRepId: subject.salesRepId }] : []),
+          ],
+        };
+    const switchWhere = subject.isPlatformSuperAdmin ? {} : { createdBy: user.userId };
     const [byStatus, byVertical, switchByStage, commissionsPending] = await Promise.all([
-      this.prisma.bgLead.groupBy({ by: ["status"], _count: true }),
-      this.prisma.bgLead.groupBy({ by: ["vertical"], _count: true }),
-      this.prisma.bgSwitchProject.groupBy({ by: ["stage"], _count: true }),
+      this.prisma.bgLead.groupBy({ by: ["status"], where: leadWhere, _count: true }),
+      this.prisma.bgLead.groupBy({ by: ["vertical"], where: leadWhere, _count: true }),
+      this.prisma.bgSwitchProject.groupBy({ by: ["stage"], where: switchWhere, _count: true }),
       this.prisma.bgCommissionEntry.aggregate({
-        where: { status: { in: ["PENDING", "EARNED", "APPROVED"] } },
+        where: {
+          status: { in: ["PENDING", "EARNED", "APPROVED"] },
+          ...(subject.isPlatformSuperAdmin || !subject.salesRepId
+            ? {}
+            : { beneficiarySalesRepId: subject.salesRepId }),
+        },
         _sum: { amountMinor: true },
       }),
     ]);
@@ -488,6 +593,7 @@ export class BusinessGrowthService {
       leadsByVertical: byVertical,
       switchByStage,
       commissionLiabilityMinor: commissionsPending._sum.amountMinor ?? 0,
+      scope: subject.isPlatformSuperAdmin ? "platform" : "portfolio",
       definitions: {
         registeredProvider: "BgLead or Tenant signup",
         activatedProvider: "OnboardingProgress.activatedAt set",

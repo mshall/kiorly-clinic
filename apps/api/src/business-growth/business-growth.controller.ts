@@ -21,6 +21,7 @@ import {
   PublishProgramsBodyDto,
   SwitchAssessmentBodyDto,
   SwitchCompleteBodyDto,
+  SwitchValidationEvidenceBodyDto,
   UpdateLeadStatusBodyDto,
   UpsertCustomerSuccessBodyDto,
 } from "./business-growth.controller.dto";
@@ -119,6 +120,24 @@ export class BusinessGrowthController {
   @RequiresFeature(BUSINESS_GROWTH_FLAG)
   switchAssess(@CurrentUser() user: JwtUser, @Body() body: SwitchAssessmentBodyDto) {
     return this.svc.createSwitchAssessment(user, body);
+  }
+
+  @Post("switch/projects/:id/authorize")
+  @HttpCode(200)
+  @RequiresFeature(BUSINESS_GROWTH_FLAG)
+  switchAuthorize(@CurrentUser() user: JwtUser, @Param("id") id: string) {
+    return this.svc.attestSwitchAuthorization(user, id);
+  }
+
+  @Post("switch/projects/:id/validation-evidence")
+  @HttpCode(200)
+  @RequiresFeature(BUSINESS_GROWTH_FLAG)
+  switchValidationEvidence(
+    @CurrentUser() user: JwtUser,
+    @Param("id") id: string,
+    @Body() body: SwitchValidationEvidenceBodyDto,
+  ) {
+    return this.svc.recordSwitchValidationEvidence(user, id, body);
   }
 
   @Post("switch/projects/:id/complete")

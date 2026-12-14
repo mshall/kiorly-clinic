@@ -9350,6 +9350,8 @@ model BgSwitchProject {
   duplicateRecords           Int                    @default(0)
   missingRecords             Int                    @default(0)
   dataQualityScore           Int?
+  /** Server worker stamp — zero criticalValidationFailures alone is not PASS. */
+  validationEvidenceAt       DateTime?
   providerAcceptedAt         DateTime?
   importJobId                String?
   opsMigrationJobId          String?
@@ -9549,6 +9551,11 @@ model MhMigrationJob {
   criticalClinicalFailures Int       @default(0)
   criticalFinancialFailures Int      @default(0)
   criticalInventoryFailures Int      @default(0)
+  /** Server worker stamp — never infer PASS from default-zero failure counters alone. */
+  validationEvidenceAt     DateTime?
+  /** NONE | DRAFT | VERIFIED — caller JSON alone stays DRAFT. */
+  reconciliationStatus     String    @default("NONE")
+  providerAcceptedAt       DateTime?
   createdBy                String
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt

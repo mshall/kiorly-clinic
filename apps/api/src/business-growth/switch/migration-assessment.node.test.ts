@@ -45,9 +45,21 @@ test("cannot mark successful with critical failures", () => {
     stage: "CUTOVER",
     criticalValidationFailures: 2,
     providerAccepted: true,
+    validationEvidencePresent: true,
+    authorizedAccessRecordPresent: true,
   });
   assert.equal(r.ok, false);
   assert.equal(r.reason, "critical_data_integrity_failures");
+});
+
+test("zero counters without validation evidence are not success", () => {
+  const r = canMarkMigrationSuccessful({
+    stage: "CUTOVER",
+    criticalValidationFailures: 0,
+    providerAccepted: true,
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "validation_evidence_missing");
 });
 
 test("connector registry lists CSV and refuses claiming proprietary as available", () => {
