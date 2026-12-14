@@ -167,6 +167,7 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   "clinic.credential_alerts": { kind: "service", files: ["nurse/wc-shared-rows.service.ts"] },
   "clinic.data_requests": { kind: "service", files: ["nurse/wc-shared-rows.service.ts"] },
   "clinic.workflow_automation": { kind: "controller", files: ["workflow-automation/workflow-automation.controller.ts"] },
+  "clinic.enterprise_org": { kind: "controller", files: ["enterprise-org/enterprise-org.controller.ts"] },
   "clinic.prearrival_checkin": { kind: "service", files: ["scheduling/prearrival.service.ts", "messaging/appointment-reminder.scheduler.ts"] },
   "clinic.continuity_events": { kind: "service", files: ["clinical/lab-results.service.ts", "encounters/encounters.service.ts"] },
   "clinic.rx_clarification": { kind: "service", files: ["clinical/rx-clarification.service.ts"] },
