@@ -4,7 +4,7 @@
  * Writes stay behind clinic.ops_depth_v4 (launch-locked OFF).
  */
 
-import { parseAmountMinor, parseCsvRecords } from "../import/csv-import.core";
+import { parseAmountMinor, parseCsvRecordsDetailed } from "../import/csv-import.core";
 
 export const V5_MIGRATION_RECOVERY_FLAG = "clinic.ops_depth_v4";
 
@@ -16,6 +16,8 @@ export interface CsvParsedRow {
   cells: Record<string, string>;
   fingerprint: string;
   openingBalanceMinor?: number;
+  /** Structural CSV defect (column count / quotation syntax); row is always rejected. */
+  structuralError?: "COLUMN_COUNT_MISMATCH" | "MALFORMED_QUOTE";
 }
 
 export interface TenantImportState {
@@ -61,21 +63,31 @@ function normalizeHeader(h: string): string {
 }
 
 export function parseSyntheticCsv(text: string): { headers: string[]; rows: CsvParsedRow[]; hasMoneyColumn: boolean } {
-  const records = parseCsvRecords(text);
+  const records = parseCsvRecordsDetailed(text);
   if (records.length === 0) return { headers: [], rows: [], hasMoneyColumn: false };
-  const rawHeaders = records[0]!.map((h) => h.trim());
+  const rawHeaders = records[0]!.cells.map((h) => h.trim());
   const headers = rawHeaders.map((h) => normalizeHeader(h));
   const hasMoneyColumn = headers.some((h) => h === "openingBalanceMinor");
   const rows: CsvParsedRow[] = [];
   for (let i = 1; i < records.length; i++) {
-    const cols = records[i]!;
-    if (cols.every((c) => c.trim() === "")) continue;
+    const rec = records[i]!;
+    const cols = rec.cells;
+    if (!rec.quoteError && cols.every((c) => c.trim() === "")) continue;
     const cells: Record<string, string> = {};
     headers.forEach((h, idx) => {
       if (h) cells[h] = (cols[idx] ?? "").trim();
     });
-    const line = i + 1;
+    const line = rec.line;
     const fp = fingerprint(cells);
+    const structuralError = rec.quoteError
+      ? "MALFORMED_QUOTE"
+      : cols.length !== headers.length
+        ? "COLUMN_COUNT_MISMATCH"
+        : undefined;
+    if (structuralError) {
+      rows.push({ line, cells, fingerprint: fp, structuralError });
+      continue;
+    }
     if (hasMoneyColumn) {
       const parsed = parseAmountMinor(cells.openingBalanceMinor ?? "");
       if (parsed.kind === "ok") rows.push({ line, cells, fingerprint: fp, openingBalanceMinor: parsed.minor });
@@ -118,6 +130,10 @@ function planImport(tenantId: string, csv: string, state: TenantImportState, mod
   const seen = new Set<string>();
   const planned: ImportPlanRow[] = [];
   for (const row of rows) {
+    if (row.structuralError) {
+      planned.push({ line: row.line, fingerprint: row.fingerprint, action: "REJECT", reason: row.structuralError });
+      continue;
+    }
     if (hasMoneyColumn && row.openingBalanceMinor === undefined) {
       const parsed = parseAmountMinor(row.cells.openingBalanceMinor ?? "");
       const reason = parsed.kind === "missing" ? "OPENING_BALANCE_REQUIRED" : "INVALID_OPENING_BALANCE";

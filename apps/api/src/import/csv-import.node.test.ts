@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   dryRunEqualsCommit,
+  parseCsvRecordsDetailed,
   parseAmountMinor,
   parseCsv,
   preview,
@@ -93,5 +94,98 @@ describe("csv import", () => {
   it("rejects invalid decimals in minor-unit column", () => {
     assert.equal(parseAmountMinor("50.00").kind, "invalid");
     assert.equal(parseAmountMinor("50,000").kind, "invalid");
+  });
+
+  describe("R05–R07 structural validation (column count, quotes, required fields)", () => {
+    const H = "sourceId,name,amountMinor\n";
+
+    it("R05 / Regression A: `1,A,500,000` (4 columns in a 3-column schema) is REJECTED, never accepted as 500", () => {
+      const rows = parseCsv(`${H}1,A,500,000\n`);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0]!.structuralError?.kind, "COLUMN_COUNT");
+      assert.equal(rows[0]!.amountMinor, undefined);
+      const report = preview(rows, new Set());
+      assert.equal(report.accepted.length, 0);
+      assert.equal(report.totalMinor, 0);
+      assert.deepEqual(report.invalid, ["1"]);
+      assert.equal(report.errors[0]!.category, "COLUMN_COUNT");
+      assert.match(report.errors[0]!.message, /Expected 3 columns but found 4/);
+    });
+
+    it("R05: too few columns are rejected too (not treated as missing/zero)", () => {
+      const report = preview(parseCsv(`${H}1,A\n`), new Set());
+      assert.equal(report.accepted.length, 0);
+      assert.equal(report.errors[0]!.category, "COLUMN_COUNT");
+    });
+
+    it("R05: a properly quoted thousands separator is still accepted as a field then rejected as invalid minor amount", () => {
+      const report = preview(parseCsv(`${H}1,A,"500,000"\n`), new Set());
+      assert.equal(report.accepted.length, 0);
+      assert.equal(report.errors[0]!.category, "INVALID_AMOUNT");
+    });
+
+    it("R06 / Regression B: `2,,500` (empty name) is REJECTED as a required-field error", () => {
+      const report = preview(parseCsv(`${H}2,,500\n`), new Set());
+      assert.equal(report.accepted.length, 0);
+      assert.equal(report.totalMinor, 0);
+      assert.deepEqual(report.invalid, ["2"]);
+      assert.equal(report.errors[0]!.category, "REQUIRED");
+      assert.equal(report.errors[0]!.column, "name");
+    });
+
+    it("R06: whitespace-only name is also REQUIRED", () => {
+      const report = preview(parseCsv(`${H}2,   ,500\n`), new Set());
+      assert.equal(report.accepted.length, 0);
+      assert.equal(report.errors[0]!.category, "REQUIRED");
+    });
+
+    it('R07 / Regression C: `3,B,500"` (malformed quotation) is REJECTED, never accepted as 500', () => {
+      const rows = parseCsv(`${H}3,B,500"\n`);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0]!.structuralError?.kind, "MALFORMED_QUOTE");
+      assert.equal(rows[0]!.amountMinor, undefined);
+      const report = preview(rows, new Set());
+      assert.equal(report.accepted.length, 0);
+      assert.equal(report.totalMinor, 0);
+      assert.equal(report.errors[0]!.category, "MALFORMED_QUOTE");
+    });
+
+    it("R07: stray quote mid-field, text after closing quote, and unterminated quote are all rejected", () => {
+      for (const bad of ['4,B"x,500', '5,"B"x,500', '6,"B,500']) {
+        const report = preview(parseCsv(`${H}${bad}\n`), new Set());
+        assert.equal(report.accepted.length, 0, bad);
+        assert.equal(report.errors[0]!.category, "MALFORMED_QUOTE", bad);
+      }
+    });
+
+    it("R07: a malformed row does not poison neighbouring good rows", () => {
+      const report = preview(parseCsv(`${H}1,Ok,100\n3,B,500"\n2,Fine,200\n`), new Set());
+      assert.deepEqual(report.accepted.map((r) => r.sourceId), ["1", "2"]);
+      assert.equal(report.totalMinor, 300);
+      assert.deepEqual(report.invalid, ["3"]);
+    });
+
+    it("valid RFC4180 quoting still works: escaped quotes, embedded newline, empty quoted field", () => {
+      const rows = parseCsv(`${H}1,"He said ""hi""",100\n2,"two\nlines",200\n`);
+      assert.equal(rows.length, 2);
+      assert.equal(rows[0]!.name, 'He said "hi"');
+      assert.equal(rows[1]!.name, "two\nlines");
+      assert.equal(rows[1]!.line, 3);
+      assert.equal(preview(rows, new Set()).accepted.length, 2);
+      assert.equal(parseCsvRecordsDetailed('a,"",c\n')[0]!.cells.length, 3);
+    });
+
+    it("reports physical line numbers (blank lines and multi-line records counted)", () => {
+      const rows = parseCsv(`${H}\n1,A,abc\n2,"x\ny",5,9\n`);
+      assert.equal(rows[0]!.line, 3);
+      assert.equal(rows[1]!.line, 4);
+      assert.equal(rows[1]!.structuralError?.kind, "COLUMN_COUNT");
+    });
+
+    it("CRLF and BOM files parse without structural errors", () => {
+      const rows = parseCsv("\uFEFFsourceId,name,amountMinor\r\n1,A,10\r\n2,B,20\r\n");
+      assert.equal(rows.length, 2);
+      assert.equal(preview(rows, new Set()).accepted.length, 2);
+    });
   });
 });

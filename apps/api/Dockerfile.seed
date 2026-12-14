@@ -32,6 +32,7 @@ COPY apps/api/src/common/seed-demo-guard.ts ${LAMBDA_TASK_ROOT}/src/common/seed-
 COPY apps/api/src/prisma/create-prisma-client.ts ${LAMBDA_TASK_ROOT}/src/prisma/create-prisma-client.ts
 COPY apps/api/src/entitlements ${LAMBDA_TASK_ROOT}/src/entitlements
 COPY apps/api/src/feature-flags/feature-flag-keys.ts ${LAMBDA_TASK_ROOT}/src/feature-flags/feature-flag-keys.ts
+COPY apps/api/src/feature-flags/synthetic-test-tenant.ts ${LAMBDA_TASK_ROOT}/src/feature-flags/synthetic-test-tenant.ts
 COPY apps/api/src/subscriptions ${LAMBDA_TASK_ROOT}/src/subscriptions
 COPY apps/api/src/staging ${LAMBDA_TASK_ROOT}/src/staging
 COPY apps/api/src/nurse/nurse-services.ts ${LAMBDA_TASK_ROOT}/src/nurse/nurse-services.ts

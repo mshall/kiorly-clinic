@@ -71,4 +71,18 @@ describe("migration center CSV preview / dry-run / idempotent reimport", () => {
       ["1"],
     );
   });
+
+  it("R05/R07: patient CSV rows with extra columns or malformed quotes are rejected, never silently truncated", () => {
+    const csv = `phone,firstNameEn,openingBalanceMinor
+01001112233,Sara,500,000
+01002223344,Ali,500"
+01003334455,Nada,100
+`;
+    const p = previewImport("t-a", csv);
+    assert.equal(p.rejected, 2);
+    assert.equal(p.wouldCreate, 1);
+    assert.equal(p.rows[0]!.reason, "COLUMN_COUNT_MISMATCH");
+    assert.equal(p.rows[1]!.reason, "MALFORMED_QUOTE");
+    assert.equal(p.totalOpeningBalanceMinor, 100);
+  });
 });
