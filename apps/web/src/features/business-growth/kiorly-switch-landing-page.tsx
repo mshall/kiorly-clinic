@@ -177,6 +177,24 @@ export function KiorlySwitchLandingPage() {
           </Button>
         </section>
 
+        <section className="mt-14 max-w-3xl space-y-4 border-t border-slate-200 pt-10" data-testid="switch-trust-faq">
+          <h2 className="text-2xl font-semibold">{t("switch.trustTitle")}</h2>
+          <div className="space-y-4 text-sm text-slate-700">
+            <div>
+              <h3 className="font-medium text-slate-900">{t("switch.trustAvailableTitle")}</h3>
+              <p className="mt-1">{t("switch.trustAvailableBody")}</p>
+            </div>
+            <div>
+              <h3 className="font-medium text-slate-900">{t("switch.trustNotTitle")}</h3>
+              <p className="mt-1">{t("switch.trustNotBody")}</p>
+            </div>
+            <div>
+              <h3 className="font-medium text-slate-900">{t("switch.trustSecurityTitle")}</h3>
+              <p className="mt-1">{t("switch.trustSecurityBody")}</p>
+            </div>
+          </div>
+        </section>
+
         <ul className="mt-10 space-y-2 text-sm text-slate-600">
           {(copy?.disclaimers ?? []).map((d) => (
             <li key={d}>• {d}</li>
