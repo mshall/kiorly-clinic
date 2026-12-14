@@ -131,3 +131,6 @@ Marketplace remains **optional** — Switch must work for standalone Kiorly for 
 - Switch landing page (EN + AR) on business marketing site
 - Sales scripts: [runbooks/BUSINESS_GROWTH_SALES_PLAYBOOK.md](./runbooks/BUSINESS_GROWTH_SALES_PLAYBOOK.md)
 - Sales kit pointer: [SALES_KIT.md](./SALES_KIT.md)
+
+## Related: Migration Hub
+See `Docs/MIGRATION_HUB.md`, wizard `/migration`, flag `clinic.migration_hub_v1`.

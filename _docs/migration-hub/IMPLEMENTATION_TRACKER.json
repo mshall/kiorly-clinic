@@ -1,0 +1,21 @@
+{
+  "title": "Kiorly Migration Hub tracker",
+  "updatedAt": "2026-12-14",
+  "flag": "clinic.migration_hub_v1",
+  "flagDefault": "OFF",
+  "waves": {
+    "0": { "status": "BUILT", "summary": "ADR, orchestration contracts, security model, connector catalog" },
+    "1": { "status": "BUILT_FIXTURE_TESTED", "summary": "Schema Mh*, lifecycle, validation, mapping, Nest module, wizard UI; reuses ImportJob/OpsMigrationJob" },
+    "2": { "status": "PARTIAL", "summary": "Agent capability contract only; desktop/browser RPA not shipped" },
+    "3": { "status": "PARTIAL", "summary": "Switch landing + wizard; commercial quotation depth pending" },
+    "4": { "status": "PLANNED", "summary": "Multi-branch cutover, DICOM volume, advanced rollback" },
+    "5": { "status": "IN_PROGRESS", "summary": "Merge/CI/deploy verification" }
+  },
+  "reuse": ["ImportJob", "OpsMigrationJob", "BgSwitchProject", "business-growth/switch connectors"],
+  "blockers": [
+    "Windows signed agent binary + notarization",
+    "Contracts catalogue key clinic.migration_hub_v1",
+    "Legal PDPL validation before live PHI extraction",
+    "Egyptian competitor connector certification (authorized environments)"
+  ]
+}
