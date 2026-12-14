@@ -47,6 +47,13 @@ export class BusinessGrowthController {
     return this.svc.programDefaults();
   }
 
+  @Get("egypt/undercut-matrix")
+  @ApiOperation({ summary: "§08A TEST_EG_UNDERCUT_20 matrix (read-only; does not publish PlanPrice)" })
+  egyptUndercut(@CurrentUser() user: JwtUser) {
+    this.svc.requireCommercialOperator(user);
+    return this.svc.egyptUndercutMatrix();
+  }
+
   @Post("programs/publish")
   @HttpCode(200)
   @RequiresFeature(BUSINESS_GROWTH_FLAG)
