@@ -11,6 +11,7 @@ Parent: [MIGRATION_HUB.md](./MIGRATION_HUB.md) · ADR: [ADR-210](./adr/ADR-210-m
 | Label | Meaning |
 |-------|---------|
 | **BUILT** | Adapter or path exists in product code with automated tests (or documented ON-05/ops path). |
+| **EXTRACTION_READY** | SDK adapter extracts to normalized rows + manifest checksums on fixtures; **not** end-to-end materialization/reconciliation. |
 | **ASSESSMENT** | Process exists to evaluate a customer source; no production connector claim. |
 | **UNTESTED** | Named as a backlog candidate; **no** fixture, **no** certification, **no** sales “supported” badge. |
 | **UNSUPPORTED** | Explicitly out of scope or refused (e.g. unauthorized reverse engineering). |
@@ -21,8 +22,8 @@ Parent: [MIGRATION_HUB.md](./MIGRATION_HUB.md) · ADR: [ADR-210](./adr/ADR-210-m
 
 | Source type | Examples | Status | Notes |
 |-------------|----------|--------|-------|
-| **File — tabular** | CSV, XLSX | **BUILT** | ON-05 `ImportJob` (patients, appointments, price list, staff); AR/EN templates |
-| **File — structured docs** | JSON, XML exports | **ASSESSMENT** | Map via connector registry after schema discovery; no universal parser claim |
+| **File — tabular** | CSV, XLSX | **BUILT** + **EXTRACTION_READY** | ON-05 `ImportJob` (patients, appointments, price list, staff); MH SDK adapters `mh-csv-utf8` / `mh-xlsx-basic` (fflate OOXML) fixture extract — not end-to-end |
+| **File — structured docs** | JSON, XML exports | **EXTRACTION_READY** (JSON) / **ASSESSMENT** (XML) | MH SDK `mh-json-records` fixture extract + checksums; XML still assessment-only |
 | **API — documented vendor** | Customer-authorized REST/SOAP | **ASSESSMENT** | Lawful credentials only; rate-limited extract |
 | **API — undocumented / scraped** | — | **UNSUPPORTED** | No reverse engineering or auth bypass |
 | **DB — customer dump** | PostgreSQL / SQL Server / MySQL dumps provided by customer | **ASSESSMENT** | Isolated migration storage; malware scan; encoding/normalization |

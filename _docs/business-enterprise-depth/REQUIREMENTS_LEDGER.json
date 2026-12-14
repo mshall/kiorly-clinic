@@ -91,11 +91,16 @@
       "id": "MIG-04",
       "title": "Universal Connector SDK runtime",
       "priority": "P0",
-      "status": "SCAFFOLD",
-      "evidence": [
-        "apps/api/src/migration-hub/connectors/connector-catalog.core.ts"
+      "status": "FIXTURE_TESTED",
+      "flagKeys": [
+        "clinic.migration_hub_v1"
       ],
-      "notes": "Catalog/assessment metadata; real adapters not end-to-end"
+      "evidence": [
+        "apps/api/src/migration-hub/connectors/sdk/connector-sdk.core.ts",
+        "apps/api/src/migration-hub/connectors/adapters/",
+        "apps/api/src/migration-hub/connectors/sdk/conformance.node.test.ts"
+      ],
+      "notes": "CSV/XLSX/JSON EXTRACTION_READY adapters + conformance; proprietary E2E still incomplete; flag OFF"
     },
     {
       "id": "MIG-05",
