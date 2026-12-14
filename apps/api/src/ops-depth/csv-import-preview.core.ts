@@ -4,6 +4,8 @@
  * Writes stay behind clinic.ops_depth_v4 (launch-locked OFF).
  */
 
+import { parseAmountMinor, parseCsvRecords } from "../import/csv-import.core";
+
 export const V5_MIGRATION_RECOVERY_FLAG = "clinic.ops_depth_v4";
 
 export type ImportMode = "PREVIEW" | "DRY_RUN" | "COMMIT";
@@ -13,6 +15,7 @@ export interface CsvParsedRow {
   line: number;
   cells: Record<string, string>;
   fingerprint: string;
+  openingBalanceMinor?: number;
 }
 
 export interface TenantImportState {
@@ -26,6 +29,7 @@ export interface ImportPlanRow {
   fingerprint: string;
   action: ImportRowAction;
   reason?: string;
+  openingBalanceMinor?: number;
 }
 
 export interface ImportPlan {
@@ -38,46 +42,49 @@ export interface ImportPlan {
   skippedExisting: number;
   skippedInFile: number;
   rejected: number;
+  totalOpeningBalanceMinor: number;
 }
 
 const REQUIRED = ["phone", "firstNameEn"] as const;
 
-export function parseSyntheticCsv(text: string): { headers: string[]; rows: CsvParsedRow[] } {
-  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim() !== "");
-  if (lines.length === 0) return { headers: [], rows: [] };
-  const headers = splitCsvLine(lines[0]!);
-  const rows: CsvParsedRow[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    const cols = splitCsvLine(lines[i]!);
-    const cells: Record<string, string> = {};
-    headers.forEach((h, idx) => {
-      cells[h] = (cols[idx] ?? "").trim();
-    });
-    rows.push({ line: i + 1, cells, fingerprint: fingerprint(cells) });
-  }
-  return { headers, rows };
+const HEADER_ALIASES: Record<string, string> = {
+  mobile: "phone",
+  name: "firstNameEn",
+  openingbalance: "openingBalanceMinor",
+  openingbalanceminor: "openingBalanceMinor",
+  amountminor: "openingBalanceMinor",
+};
+
+function normalizeHeader(h: string): string {
+  const key = h.trim().toLowerCase().replace(/\s+/g, "");
+  return HEADER_ALIASES[key] ?? h.trim();
 }
 
-function splitCsvLine(line: string): string[] {
-  const out: string[] = [];
-  let cur = "";
-  let q = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!;
-    if (q) {
-      if (ch === '"' && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (ch === '"') q = false;
-      else cur += ch;
-    } else if (ch === '"') q = true;
-    else if (ch === ",") {
-      out.push(cur);
-      cur = "";
-    } else cur += ch;
+export function parseSyntheticCsv(text: string): { headers: string[]; rows: CsvParsedRow[]; hasMoneyColumn: boolean } {
+  const records = parseCsvRecords(text);
+  if (records.length === 0) return { headers: [], rows: [], hasMoneyColumn: false };
+  const rawHeaders = records[0]!.map((h) => h.trim());
+  const headers = rawHeaders.map((h) => normalizeHeader(h));
+  const hasMoneyColumn = headers.some((h) => h === "openingBalanceMinor");
+  const rows: CsvParsedRow[] = [];
+  for (let i = 1; i < records.length; i++) {
+    const cols = records[i]!;
+    if (cols.every((c) => c.trim() === "")) continue;
+    const cells: Record<string, string> = {};
+    headers.forEach((h, idx) => {
+      if (h) cells[h] = (cols[idx] ?? "").trim();
+    });
+    const line = i + 1;
+    const fp = fingerprint(cells);
+    if (hasMoneyColumn) {
+      const parsed = parseAmountMinor(cells.openingBalanceMinor ?? "");
+      if (parsed.kind === "ok") rows.push({ line, cells, fingerprint: fp, openingBalanceMinor: parsed.minor });
+      else rows.push({ line, cells, fingerprint: fp });
+    } else {
+      rows.push({ line, cells, fingerprint: fp });
+    }
   }
-  out.push(cur);
-  return out;
+  return { headers: rawHeaders, rows, hasMoneyColumn };
 }
 
 /** Same person on reimport: phone + nationalId + given name, tenant-agnostic until scoped. */
@@ -107,10 +114,16 @@ export function commitImport(tenantId: string, csv: string, state: TenantImportS
 }
 
 function planImport(tenantId: string, csv: string, state: TenantImportState, mode: ImportMode): ImportPlan {
-  const { headers, rows } = parseSyntheticCsv(csv);
+  const { headers, rows, hasMoneyColumn } = parseSyntheticCsv(csv);
   const seen = new Set<string>();
   const planned: ImportPlanRow[] = [];
   for (const row of rows) {
+    if (hasMoneyColumn && row.openingBalanceMinor === undefined) {
+      const parsed = parseAmountMinor(row.cells.openingBalanceMinor ?? "");
+      const reason = parsed.kind === "missing" ? "OPENING_BALANCE_REQUIRED" : "INVALID_OPENING_BALANCE";
+      planned.push({ line: row.line, fingerprint: row.fingerprint, action: "REJECT", reason });
+      continue;
+    }
     if (!row.cells.phone && !row.cells.mobile) {
       planned.push({ line: row.line, fingerprint: row.fingerprint, action: "REJECT", reason: "PHONE_REQUIRED" });
       continue;
@@ -125,12 +138,26 @@ function planImport(tenantId: string, csv: string, state: TenantImportState, mod
     }
     seen.add(row.fingerprint);
     if (state.committed.has(row.fingerprint)) {
-      planned.push({ line: row.line, fingerprint: row.fingerprint, action: "SKIP_EXISTING", reason: "IDEMPOTENT_REIMPORT" });
+      planned.push({
+        line: row.line,
+        fingerprint: row.fingerprint,
+        action: "SKIP_EXISTING",
+        reason: "IDEMPOTENT_REIMPORT",
+        ...(row.openingBalanceMinor !== undefined ? { openingBalanceMinor: row.openingBalanceMinor } : {}),
+      });
       continue;
     }
-    planned.push({ line: row.line, fingerprint: row.fingerprint, action: "WOULD_CREATE" });
+    planned.push({
+      line: row.line,
+      fingerprint: row.fingerprint,
+      action: "WOULD_CREATE",
+      ...(row.openingBalanceMinor !== undefined ? { openingBalanceMinor: row.openingBalanceMinor } : {}),
+    });
   }
   const count = (a: ImportRowAction) => planned.filter((r) => r.action === a).length;
+  const totalOpeningBalanceMinor = planned
+    .filter((r) => r.action === "WOULD_CREATE" && r.openingBalanceMinor !== undefined)
+    .reduce((s, r) => s + (r.openingBalanceMinor ?? 0), 0);
   return {
     tenantId,
     mode,
@@ -141,6 +168,7 @@ function planImport(tenantId: string, csv: string, state: TenantImportState, mod
     skippedExisting: count("SKIP_EXISTING"),
     skippedInFile: count("SKIP_IN_FILE"),
     rejected: count("REJECT"),
+    totalOpeningBalanceMinor,
   };
 }
 
