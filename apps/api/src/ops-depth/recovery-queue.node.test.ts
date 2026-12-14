@@ -107,6 +107,7 @@ describe("recovery queue", () => {
       eventVersion: 1,
       potentialMinor: 50000,
       bookedMinor: 50000,
+      obligationMinor: 50000,
       collectedMinor: 30000,
     });
     const settled = e("inv-s", {
@@ -115,6 +116,7 @@ describe("recovery queue", () => {
       eventVersion: 2,
       potentialMinor: 50000,
       bookedMinor: 50000,
+      obligationMinor: 50000,
       collectedMinor: 50000,
     });
     assert.equal(balanceDueMinor(partial), 20000);
