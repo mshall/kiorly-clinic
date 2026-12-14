@@ -60,6 +60,8 @@ import { MarketplaceFrontDoorService } from "./kiorly-front-door.service";
 import { KiorexConnectionController } from "./kiorly-connection.controller";
 import { KiorlyAdminMarketsController } from "./kiorly-admin-markets.controller";
 import { KiorlyAdminPlansController } from "./kiorly-admin-plans.controller";
+import { BillingProjectionController } from "./billing-projection.controller";
+import { BillingProjectionService } from "./billing-projection.service";
 import { MarketsModule } from "../markets/markets.module";
 import { PlansModule } from "../plans/plans.module";
 import { PromotionsModule } from "../promotions/promotions.module";
@@ -110,9 +112,11 @@ import { PromotionsMarketplaceController } from "../promotions/promotions-market
     KiorexConnectionController,
     KiorlyAdminMarketsController,
     KiorlyAdminPlansController,
+    BillingProjectionController,
     PromotionsMarketplaceController,
   ],
   providers: [
+    BillingProjectionService,
     VerticalV1Service,
     MarketplaceQueueEstimateService,
     WcSharedRowsService,
