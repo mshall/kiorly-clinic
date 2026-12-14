@@ -91,3 +91,6 @@ See [KIORLY_SWITCH.md](./KIORLY_SWITCH.md). Do **not** invent a third parallel i
 | 3+ | Channels, PLG, CS, public pages, hardening |
 
 Tracker: [`_docs/business-growth/IMPLEMENTATION_TRACKER.json`](../_docs/business-growth/IMPLEMENTATION_TRACKER.json).
+
+## Migration Hub
+Durable orchestration lives in Nest module `migration-hub` (links ImportJob / OpsMigrationJob / BgSwitchProject). ADR-210.

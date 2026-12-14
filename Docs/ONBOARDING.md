@@ -105,3 +105,6 @@ Tests: `onboarding/on08-sample-data.integration.test.ts` (no revenue, no commiss
 - ON-06: INTERNAL outbox sender for `staff.invitation` (WhatsApp template + transactional email) — NH-005.
 - ON-07: INTERNAL sender for `rep.owner_welcome`; platform UI to manage reps (API only); payout workflow for rep commission (report only); platform-level audit for rep account creation (no tenant to attach it to).
 - ON-08: record and host the five Arabic 60-second videos (NH-007); tour completion is per browser (no server-side flag); sample encounter/prescription content is not pre-filled.
+
+## Migration Hub
+Provider switching / legacy migration planning: `/migration` and `Docs/MIGRATION_HUB.md` (extends ON-05 imports; does not replace them).
