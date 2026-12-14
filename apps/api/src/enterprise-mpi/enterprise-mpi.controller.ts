@@ -21,6 +21,7 @@ function assertMpiWriter(user: JwtUser, tenantId: string) {
   if (!hasRole(user, UserRole.GROUP_ADMIN)) throw new ForbiddenException("Controlled unmerge requires group administrator");
 }
 
+/** Enterprise MPI: reads are open to group admin/supervisor; controlled unmerge needs clinic.enterprise_mpi (OFF => 403 FEATURE_DISABLED). */
 @ApiTags("enterprise-mpi")
 @ApiBearerAuth("bearer")
 @Controller("enterprise/mpi")
