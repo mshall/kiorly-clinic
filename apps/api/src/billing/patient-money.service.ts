@@ -1,9 +1,11 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { PaymentMethod, Prisma, RevenueStatus } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { resolveClinicCurrency } from "../common/clinic-currency";
 import { postRevenue } from "../compliance/post-revenue";
 import { resolveMarketForTenant } from "../markets/market-resolver";
+import { effectiveRefundThreshold } from "../enterprise-org/refund-policy.core";
+import { EnterpriseOrgService } from "../enterprise-org/enterprise-org.service";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   DEPOSIT_APPLIED_REVENUE_CATEGORY,
@@ -74,7 +76,11 @@ function assertMethod(m: unknown): PaymentMethod {
 
 @Injectable()
 export class PatientMoneyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    /** Enterprise policy enforcement (clinic.enterprise_org). Absent in unit/integration harnesses that build the service by hand. */
+    @Optional() private readonly enterpriseOrg?: EnterpriseOrgService,
+  ) {}
 
   private assertDesk(user: JwtUser) {
     if (!canHandlePatientMoney(user)) throw new ForbiddenException("Your role cannot record patient money");
@@ -100,12 +106,16 @@ export class PatientMoneyService {
       throw new BadRequestException("Refund exactly one of paymentId or revenueEntryId");
     }
     const market = await resolveMarketForTenant(this.prisma, tenantId);
-    const threshold = refundApprovalThreshold(market.providerConfig);
+    const marketThreshold = refundApprovalThreshold(market.providerConfig);
     const approver = canApproveRefunds(user);
 
     return this.prisma.$transaction(async (tx) => {
       const source = await this.loadRefundSource(tx, tenantId, body);
       await lockKey(tx, `refund:${source.key}`);
+      // Enterprise policy hook: a published refundAmountMinor for this clinic can only tighten the market threshold.
+      const policyMinor = (await this.enterpriseOrg?.enforcedRefundThresholdMinor(tenantId, source.clinicId)) ?? null;
+      const effective = effectiveRefundThreshold(marketThreshold, policyMinor, source.currency);
+      const threshold = effective.threshold;
       const prior = await tx.billingRefund.findMany({
         where: { tenantId, ...(source.paymentId ? { paymentId: source.paymentId } : { revenueEntryId: source.revenue!.id }) },
         select: { amount: true, status: true },
@@ -147,7 +157,15 @@ export class PatientMoneyService {
           action: needsApproval ? "REFUND_REQUESTED" : "REFUND_COMPLETED",
           resource: "BillingRefund",
           resourceId: refund.id,
-          metadata: { amount, threshold, method, reason, paymentId: body.paymentId ?? null, revenueEntryId: body.revenueEntryId ?? null },
+          metadata: {
+            amount,
+            threshold,
+            thresholdSource: effective.source,
+            method,
+            reason,
+            paymentId: body.paymentId ?? null,
+            revenueEntryId: body.revenueEntryId ?? null,
+          },
         },
       });
       if (needsApproval) return { ...refund, approvalThreshold: threshold };
