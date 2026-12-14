@@ -133,6 +133,12 @@ const KiorlySwitchLandingPage = lazy(() =>
 const SalesCrmPage = lazy(() =>
   import("@/features/business-growth/sales-crm-page").then((m) => ({ default: m.SalesCrmPage })),
 );
+const MigrationWizardPage = lazy(() =>
+  import("@/features/migration-hub/migration-wizard-page").then((m) => ({ default: m.MigrationWizardPage })),
+);
+const MigrationOpsConsolePage = lazy(() =>
+  import("@/features/migration-hub/migration-ops-console-page").then((m) => ({ default: m.MigrationOpsConsolePage })),
+);
 const OnboardingPage = lazy(() => import("@/features/onboarding/onboarding-page").then((m) => ({ default: m.OnboardingPage })));
 const AvailabilitySetupPage = lazy(() => import("@/features/onboarding/availability-setup-page").then((m) => ({ default: m.AvailabilitySetupPage })));
 const OfflineTodayPage = lazy(() => import("@/features/pwa/offline-today-page").then((m) => ({ default: m.OfflineTodayPage })));
@@ -169,6 +175,8 @@ export const router = createBrowserRouter([
   { path: "/marketing", element: <Suspense fallback={<RouteLoadingFallback />}><MarketingHomePage /></Suspense> },
   { path: "/pricing", element: <Suspense fallback={<RouteLoadingFallback />}><MarketingHomePage /></Suspense> },
   { path: "/switch", element: <Suspense fallback={<RouteLoadingFallback />}><KiorlySwitchLandingPage /></Suspense> },
+  { path: "/migration", element: <Suspense fallback={<RouteLoadingFallback />}><MigrationWizardPage /></Suspense> },
+  { path: "/switch/migrate", element: <Suspense fallback={<RouteLoadingFallback />}><MigrationWizardPage /></Suspense> },
   { path: "/legal/:docId", element: <Suspense fallback={<RouteLoadingFallback />}><LegalDocumentPage /></Suspense> },
   { path: "/r/:token", element: <Suspense fallback={<RouteLoadingFallback />}><AppointmentReschedulePage /></Suspense> },
   // ADR-039 — public patient video-visit page (token link, works in a mobile WebView).
@@ -219,6 +227,14 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <Suspense fallback={<RouteLoadingFallback />}><SalesCrmPage /></Suspense>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/rep/migration-ops",
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<RouteLoadingFallback />}><MigrationOpsConsolePage /></Suspense>
       </ProtectedRoute>
     ),
   },

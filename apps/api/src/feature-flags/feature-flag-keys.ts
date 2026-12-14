@@ -341,6 +341,18 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "عمليات الكتابة لإدارة العلاقات والنقل والشركاء ترد 403؛ تبقى صفحة كيورلي سويتش العامة وحاسبة العائد قابلة للقراءة",
   }),
   clinic({
+    key: "clinic.migration_hub_v1",
+    scopes: GM,
+    class: "Commercial",
+    dependsOn: [],
+    descriptionEn:
+      "Kiorly Migration Hub: durable migration orchestration, connector catalog, mapping/readiness helpers, and portability manifests (no patient DB uploads; links ImportJob / OpsMigrationJob / BgSwitchProject)",
+    descriptionAr:
+      "مركز ترحيل كيورلي: تنسيق ترحيل دائم وكتالوج الموصلات ومساعدات التعيين والجاهزية وبيانات قابلية النقل (دون رفع قواعد بيانات المرضى؛ يربط ImportJob وOpsMigrationJob وBgSwitchProject)",
+    whenOffEn: "Migration Hub writes and gated reads answer 403 FEATURE_DISABLED; connector catalog status may stay readable for operators",
+    whenOffAr: "عمليات الكتابة والقراءات المقيّدة لمركز الترحيل ترد 403؛ قد تبقى حالة كتالوج الموصلات قابلة للقراءة للمشغّلين",
+  }),
+  clinic({
     key: "growth.provider_links",
     scopes: GMO,
     class: "Module",

@@ -9528,3 +9528,171 @@ model BgAuditEvent {
   @@index([entityType, entityId, createdAt])
   @@index([actorUserId, createdAt])
 }
+
+// ─── Migration Hub (clinic.migration_hub_v1) — orchestration over ImportJob / OpsMigrationJob / BgSwitchProject ───
+
+/// Durable Migration Hub orchestration job (marketplace-independent). Stage is a string state machine; see MH_STAGES.
+model MhMigrationJob {
+  id                       String    @id @default(cuid())
+  tenantId                 String?
+  organizationName         String
+  vertical                 String
+  sourceKind               String
+  stage                    String    @default("REQUESTED")
+  readinessScore           Int       @default(0)
+  switchProjectId          String?
+  authorizedAt             DateTime?
+  marketplaceIndependent   Boolean   @default(true)
+  scopeJson                Json      @default("{}")
+  assessmentJson           Json      @default("{}")
+  reconciliationJson       Json      @default("{}")
+  criticalClinicalFailures Int       @default(0)
+  criticalFinancialFailures Int      @default(0)
+  criticalInventoryFailures Int      @default(0)
+  createdBy                String
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  completedAt              DateTime?
+
+  links                 MhJobLink[]
+  stageEvents           MhStageEvent[]
+  authorizations        MhAuthorization[]
+  reconciliationReports MhReconciliationReport[]
+  archiveItems          MhHistoricalArchiveItem[]
+
+  @@index([tenantId, stage])
+  @@index([stage, createdAt])
+  @@index([switchProjectId])
+  @@index([createdBy, createdAt])
+}
+
+/// Links an MhMigrationJob to ImportJob, OpsMigrationJob, or BgSwitchProject by external id (no FK across modules).
+model MhJobLink {
+  id             String         @id @default(cuid())
+  migrationJobId String
+  migrationJob   MhMigrationJob @relation(fields: [migrationJobId], references: [id], onDelete: Cascade)
+  kind           String
+  externalId     String
+  role           String         @default("PRIMARY")
+  createdAt      DateTime       @default(now())
+
+  @@unique([migrationJobId, kind, externalId])
+  @@index([kind, externalId])
+}
+
+model MhStageEvent {
+  id             String         @id @default(cuid())
+  migrationJobId String
+  migrationJob   MhMigrationJob @relation(fields: [migrationJobId], references: [id], onDelete: Cascade)
+  fromStage      String
+  toStage        String
+  actorUserId    String
+  note           String         @default("")
+  blockersJson   Json           @default("[]")
+  createdAt      DateTime       @default(now())
+
+  @@index([migrationJobId, createdAt])
+}
+
+model MhAuthorization {
+  id               String         @id @default(cuid())
+  migrationJobId   String
+  migrationJob     MhMigrationJob @relation(fields: [migrationJobId], references: [id], onDelete: Cascade)
+  attestationsJson Json           @default("{}")
+  lawfulBasis      String
+  signedBy         String
+  signedAt         DateTime       @default(now())
+  artifactRef      String?
+
+  @@index([migrationJobId, signedAt])
+}
+
+model MhMappingTemplate {
+  id          String   @id @default(cuid())
+  connectorId String
+  vertical    String
+  nameEn      String
+  nameAr      String   @default("")
+  version     Int      @default(1)
+  mappingJson Json     @default("{}")
+  status      String   @default("DRAFT")
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  @@unique([connectorId, vertical, version])
+  @@index([connectorId, status])
+}
+
+/// Extended connector package metadata (beyond Switch registry). Status: DRAFT|TESTING|CERTIFIED|PILOT|PRODUCTION|DEPRECATED|DISABLED.
+model MhConnectorPackage {
+  id               String    @id @default(cuid())
+  connectorId      String    @unique
+  vendor           String    @default("")
+  productName      String
+  productVersion   String    @default("")
+  connectorVersion String    @default("0.1.0")
+  verticals        String[]  @default([])
+  extractionMethod String
+  status           String    @default("DRAFT")
+  capabilitiesJson Json      @default("[]")
+  limitationsJson  Json      @default("[]")
+  lastTestedAt     DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([status, extractionMethod])
+}
+
+model MhReconciliationReport {
+  id             String         @id @default(cuid())
+  migrationJobId String
+  migrationJob   MhMigrationJob @relation(fields: [migrationJobId], references: [id], onDelete: Cascade)
+  reportJson     Json
+  status         String         @default("DRAFT")
+  createdAt      DateTime       @default(now())
+
+  @@index([migrationJobId, createdAt])
+}
+
+model MhHistoricalArchiveItem {
+  id             String          @id @default(cuid())
+  tenantId       String
+  migrationJobId String?
+  migrationJob   MhMigrationJob? @relation(fields: [migrationJobId], references: [id], onDelete: SetNull)
+  kind           String
+  title          String
+  storageKey     String?
+  metadataJson   Json            @default("{}")
+  createdAt      DateTime        @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([migrationJobId])
+}
+
+model MhPortabilityExportJob {
+  id          String    @id @default(cuid())
+  tenantId    String
+  scopeJson   Json      @default("{}")
+  format      String
+  status      String    @default("REQUESTED")
+  storageKey  String?
+  checksum    String?
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([tenantId, status, createdAt])
+}
+
+model MhAuditEvent {
+  id          String   @id @default(cuid())
+  actorUserId String
+  action      String
+  entityType  String
+  entityId    String
+  beforeJson  Json?
+  afterJson   Json?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+}

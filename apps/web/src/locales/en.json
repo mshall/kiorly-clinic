@@ -7573,7 +7573,8 @@
     "contact": "Contact name",
     "phone": "Phone",
     "queued": "Assessment request received.",
-    "alreadyQueued": "Request already on file."
+    "alreadyQueued": "Request already on file.",
+    "startWizard": "Start migration wizard"
   },
   "bgCrm": {
     "title": "Provider acquisition CRM",
@@ -7588,5 +7589,141 @@
     "pipeline": "Pipeline",
     "switch": "Kiorly Switch",
     "openCrm": "Acquisition CRM"
+  },
+  "migrationHub": {
+    "brand": "Kiorly for Business",
+    "product": "Kiorly Switch",
+    "title": "Migration wizard",
+    "subtitle": "Move your practice to Kiorly with a guided assessment — without uploading patient databases on this public form.",
+    "flagOff": "Migration Hub is not enabled yet (clinic.migration_hub_v1). You can still complete this planning wizard; live extraction stays off.",
+    "next": "Next",
+    "back": "Back",
+    "backToSwitch": "Back to Kiorly Switch",
+    "safety": {
+      "marketplaceNotAuto": "Marketplace is NOT auto-enabled by migration — listing stays optional.",
+      "extractionReadOnly": "Extraction is read-only against your authorized source; we do not write back to legacy systems.",
+      "noPatientDbUpload": "Do not upload patient databases on public forms. Specialists handle secure extraction after authorization."
+    },
+    "fields": {
+      "businessType": "Business type",
+      "software": "Current software",
+      "softwarePlaceholder": "Vendor or product name",
+      "version": "Version (if known)",
+      "environment": "Environment",
+      "method": "Migration method",
+      "scope": "Migration scope",
+      "contact": "Contact name",
+      "phone": "Phone",
+      "schedule": "Preferred cutover window (date)"
+    },
+    "methodHint": "Only lawful exports, vendor APIs, or approved read-only agents. No reverse engineering.",
+    "authorizationAck": "I confirm the organization authorizes a planning assessment and understands that real data access requires a signed processing arrangement before extraction.",
+    "assessmentSummary": "Draft: {{type}} on {{software}} via {{method}}. A specialist will classify Standard / Advanced / Complex before any extract.",
+    "agentPlaceholder": "Secure migration agent download will appear here when your project is authorized. Placeholder only — nothing is installed from this screen.",
+    "agentDownloadCta": "Download agent (coming soon)",
+    "previewHint": "Review your planning answers before mapping and dry-run steps.",
+    "mappingHint": "Field mapping for file imports lives in the structured import wizard. Critical clinical and financial fields require validation before approval.",
+    "dryRunHint": "Dry runs classify rows without writing patients. Use ops depth for rehearsal jobs when your plan includes them.",
+    "completeBody": "Planning request captured. A Migration Hub specialist will follow up. Marketplace remains optional; no patient DB was uploaded here.",
+    "links": {
+      "importWizard": "Open import wizard",
+      "opsDepth": "Open ops depth"
+    },
+    "businessTypes": {
+      "CLINIC": "Clinic / practice",
+      "PHARMACY": "Pharmacy",
+      "DENTAL": "Dental",
+      "LAB": "Laboratory",
+      "RADIOLOGY": "Radiology",
+      "NURSING": "Nursing / home care",
+      "MULTI_BRANCH": "Multi-branch organization"
+    },
+    "environments": {
+      "ON_PREMISE": "On-premise server",
+      "CLOUD_VENDOR": "Vendor cloud",
+      "DESKTOP": "Desktop / single PC",
+      "HYBRID": "Hybrid",
+      "UNKNOWN": "Not sure yet"
+    },
+    "methods": {
+      "OFFICIAL_EXPORT": "Official export files",
+      "VENDOR_API": "Vendor-documented API",
+      "READ_ONLY_AGENT": "Approved read-only agent",
+      "ASSISTED_CSV": "Assisted CSV / spreadsheet",
+      "SPECIALIST_LED": "Specialist-led migration"
+    },
+    "scopeOptions": {
+      "DEMOGRAPHICS": "Patient demographics",
+      "APPOINTMENTS": "Appointments",
+      "BILLING": "Billing / balances",
+      "CLINICAL_SUMMARY": "Clinical summaries (authorized)",
+      "INVENTORY": "Inventory / catalogues",
+      "STAFF_ROLES": "Staff and roles (remapped)"
+    },
+    "steps": {
+      "businessType": {
+        "title": "Business type",
+        "body": "Tell us what kind of healthcare business you are migrating."
+      },
+      "software": {
+        "title": "Current software",
+        "body": "Name the system you use today. Honest coverage only — unsupported formats go to assessment, not fake badges."
+      },
+      "environment": {
+        "title": "Environment",
+        "body": "Where does that system run today?"
+      },
+      "method": {
+        "title": "Migration method",
+        "body": "Choose how we should lawfully obtain a planning extract later."
+      },
+      "scope": {
+        "title": "Scope",
+        "body": "Select the domains you want in the first migration wave."
+      },
+      "authorization": {
+        "title": "Authorization notice",
+        "body": "Provider authorization and a data-processing arrangement are required before any real patient data access."
+      },
+      "assessment": {
+        "title": "Assessment",
+        "body": "Leave a contact so specialists can classify complexity and quote effort."
+      },
+      "agentDownload": {
+        "title": "Agent download",
+        "body": "Placeholder for a future secure agent. Nothing downloads until a project is authorized."
+      },
+      "preview": {
+        "title": "Preview",
+        "body": "Confirm the planning profile before mapping."
+      },
+      "mapping": {
+        "title": "Mapping",
+        "body": "Map source fields to Kiorly. Unverified auto-map is forbidden for clinical, financial, and identity fields."
+      },
+      "dryRun": {
+        "title": "Dry run",
+        "body": "Rehearse classification without writing production charts."
+      },
+      "schedule": {
+        "title": "Schedule",
+        "body": "Pick a preferred window for specialist follow-up or cutover planning."
+      },
+      "complete": {
+        "title": "Complete",
+        "body": "You are done with the provider-facing planning wizard."
+      }
+    },
+    "ops": {
+      "title": "Migration ops console",
+      "subtitle": "Specialist view of Migration Hub jobs. Sales must not see clinical PHI.",
+      "backRep": "Rep console",
+      "openCrm": "Acquisition CRM",
+      "maskedPhi": "Masked data only: sales and acquisition roles must not access clinical PHI from this console.",
+      "loading": "Loading jobs…",
+      "emptyTitle": "No migration jobs yet",
+      "emptyBody": "When Migration Hub is enabled, authorized jobs appear here. Until then this empty state is expected.",
+      "openWizard": "Open migration wizard"
+    }
   }
 }
