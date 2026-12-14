@@ -48,6 +48,14 @@ export function netRecovered(e: Pick<RecoveryEvent, "collectedMinor" | "refunded
   return Math.max(0, e.collectedMinor - e.refundedMinor);
 }
 
+/** Billed amount still owed after collections net of refunds (COMPLETE_SNAPSHOT fields). */
+export function balanceDueMinor(
+  e: Pick<RecoveryEvent, "potentialMinor" | "bookedMinor" | "collectedMinor" | "refundedMinor">,
+): number {
+  const billed = Math.max(e.potentialMinor, e.bookedMinor);
+  return Math.max(0, billed - netRecovered(e));
+}
+
 /**
  * Fold COMPLETE_SNAPSHOT events by transactionId.
  * - Same eventId + identical payload: idempotent (keep one).

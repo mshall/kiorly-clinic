@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   attributeOnce,
+  balanceDueMinor,
   foldSnapshots,
   monthlyImpactMinor,
   netRecovered,
@@ -97,6 +98,29 @@ describe("recovery queue", () => {
     assert.equal(folded.conflicts.length, 1);
     assert.equal(folded.byTransaction.size, 0);
     assert.equal(monthlyImpactMinor([a, b]), 0);
+  });
+
+  it("V6-011: invoice 500 collect 300 then 200 leaves balance due 0 via snapshots", () => {
+    const partial = e("inv-p", {
+      transactionId: "INV-500",
+      kind: "outstanding_balance",
+      eventVersion: 1,
+      potentialMinor: 50000,
+      bookedMinor: 50000,
+      collectedMinor: 30000,
+    });
+    const settled = e("inv-s", {
+      transactionId: "INV-500",
+      kind: "outstanding_balance",
+      eventVersion: 2,
+      potentialMinor: 50000,
+      bookedMinor: 50000,
+      collectedMinor: 50000,
+    });
+    assert.equal(balanceDueMinor(partial), 20000);
+    assert.equal(balanceDueMinor(settled), 0);
+    assert.equal(monthlyImpactMinor([settled, partial]), 50000);
+    assert.equal(monthlyImpactMinor([partial, settled]), 50000);
   });
 
   it("partial then full refund snapshots", () => {
