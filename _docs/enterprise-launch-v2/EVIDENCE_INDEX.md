@@ -47,6 +47,9 @@ L1 domain → L2 unit → L3 service/DB → L4 UI reload → L5 E2E → L6 AWS T
 | P0.14 Dependency outage | PASS | L2 | `standalone-resilience` |
 | P1.18 Maker-checker | PASS | L2 | `maker-checker` no self-approval |
 | P2.38 Family delegation | PASS | L2 | purpose/expiry/revoke; private notes denied |
+| P1.28 CRM opt-out | PASS | L2 | marketing cancelled; ledger retained |
+| P2.40 Waiting estimates | PASS | L2 | omit under min sample |
+| P2.41 Search filters | PASS | L2 | `/ar/search?area=Maadi&specialty=paediatrics` |
 | MIG-03 | BLOCKED | — | Code signing |
 | OPS-02 | BLOCKED | — | Contracts catalogue |
 | Dr Ahmed study §08E | BLOCKED | — | No approved read-only aggregate path |
