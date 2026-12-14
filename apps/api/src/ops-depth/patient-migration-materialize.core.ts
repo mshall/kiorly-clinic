@@ -1,4 +1,4 @@
-import type { Gender } from "@prisma/client";
+import { Gender } from "@prisma/client";
 import type { CsvParsedRow } from "./csv-import-preview.core";
 
 export interface MigrationPatientDraft {
@@ -36,7 +36,7 @@ export function rowToMigrationPatientDraft(row: CsvParsedRow, normalizedPhone: s
 
 function parseGender(raw: string | undefined): Gender {
   const g = (raw ?? "").trim().toUpperCase();
-  if (g === "M" || g === "MALE") return "MALE";
-  if (g === "F" || g === "FEMALE") return "FEMALE";
-  return "UNKNOWN";
+  if (g === "M" || g === "MALE") return Gender.M;
+  if (g === "F" || g === "FEMALE") return Gender.F;
+  return Gender.UNKNOWN;
 }
