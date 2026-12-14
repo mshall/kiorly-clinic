@@ -5,9 +5,18 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";
 import { FeatureGuard } from "../feature-flags/feature.guard";
 import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
-import type { MhJobLinkKind } from "./migration-hub.constants";
 import { MIGRATION_HUB_FLAG } from "./migration-hub.constants";
-import { MigrationHubService, type CreateMhJobInput } from "./migration-hub.service";
+import {
+  AttestAuthorizationBodyDto,
+  CreateMhJobBodyDto,
+  LinkImportJobBodyDto,
+  MappingSuggestBodyDto,
+  MigrationReadinessBodyDto,
+  PortabilityManifestBodyDto,
+  ReconciliationReportBodyDto,
+  TransitionStageBodyDto,
+} from "./migration-hub.controller.dto";
+import { MigrationHubService } from "./migration-hub.service";
 import type { MigrationReadinessInput } from "./readiness/migration-readiness.core";
 
 @ApiTags("migration-hub")
@@ -25,7 +34,7 @@ export class MigrationHubController {
 
   @Post("jobs")
   @RequiresFeature(MIGRATION_HUB_FLAG)
-  createJob(@CurrentUser() user: JwtUser, @Body() body: CreateMhJobInput) {
+  createJob(@CurrentUser() user: JwtUser, @Body() body: CreateMhJobBodyDto) {
     return this.svc.createJob(user, body);
   }
 
@@ -45,7 +54,7 @@ export class MigrationHubController {
   transitionStage(
     @CurrentUser() user: JwtUser,
     @Param("id") id: string,
-    @Body() body: { toStage: string; note?: string; blockersJson?: unknown },
+    @Body() body: TransitionStageBodyDto,
   ) {
     return this.svc.transitionStage(user, id, body.toStage, body);
   }
@@ -55,7 +64,7 @@ export class MigrationHubController {
   attestAuthorization(
     @CurrentUser() user: JwtUser,
     @Param("id") id: string,
-    @Body() body: { lawfulBasis: string; attestationsJson?: unknown; artifactRef?: string },
+    @Body() body: AttestAuthorizationBodyDto,
   ) {
     return this.svc.attestAuthorization(user, id, body);
   }
@@ -65,7 +74,7 @@ export class MigrationHubController {
   linkImportJob(
     @CurrentUser() user: JwtUser,
     @Param("id") id: string,
-    @Body() body: { kind: MhJobLinkKind; externalId: string; role?: string },
+    @Body() body: LinkImportJobBodyDto,
   ) {
     return this.svc.linkImportJob(user, id, body);
   }
@@ -87,7 +96,7 @@ export class MigrationHubController {
   postReconciliation(
     @CurrentUser() user: JwtUser,
     @Param("id") id: string,
-    @Body() body: { reportJson: unknown },
+    @Body() body: ReconciliationReportBodyDto,
   ) {
     return this.svc.reconciliationReport(user, id, body.reportJson);
   }
@@ -106,10 +115,7 @@ export class MigrationHubController {
   @Post("mapping/suggest")
   @HttpCode(200)
   @RequiresFeature(MIGRATION_HUB_FLAG)
-  mappingSuggest(
-    @CurrentUser() user: JwtUser,
-    @Body() body: { sourceFields: string[]; targetFields: string[]; useAiStub?: boolean },
-  ) {
+  mappingSuggest(@CurrentUser() user: JwtUser, @Body() body: MappingSuggestBodyDto) {
     this.svc.requireOperator(user);
     return this.svc.mappingSuggest(body);
   }
@@ -117,23 +123,15 @@ export class MigrationHubController {
   @Post("readiness")
   @HttpCode(200)
   @RequiresFeature(MIGRATION_HUB_FLAG)
-  readinessScore(@CurrentUser() user: JwtUser, @Body() body: MigrationReadinessInput) {
+  readinessScore(@CurrentUser() user: JwtUser, @Body() body: MigrationReadinessBodyDto) {
     this.svc.requireOperator(user);
-    return this.svc.readinessScore(body);
+    return this.svc.readinessScore(body as MigrationReadinessInput);
   }
 
   @Post("portability/manifest")
   @HttpCode(200)
   @RequiresFeature(MIGRATION_HUB_FLAG)
-  portabilityManifest(
-    @CurrentUser() user: JwtUser,
-    @Body()
-    body: {
-      format: "JSON" | "CSV_ZIP" | "FHIR_BUNDLE";
-      entities: Array<{ entity: string; recordCount: number; checksum?: string }>;
-      includeAttachments?: boolean;
-    },
-  ) {
+  portabilityManifest(@CurrentUser() user: JwtUser, @Body() body: PortabilityManifestBodyDto) {
     return this.svc.portabilityManifest(user, body);
   }
 }
