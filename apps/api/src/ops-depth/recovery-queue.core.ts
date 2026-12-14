@@ -50,7 +50,10 @@ export type RecoveryEvent = {
 export type FoldConflict = {
   transactionId: string;
   eventId: string;
-  reason: "CONFLICTING_IMMUTABLE_PAYLOAD" | "EQUAL_VERSION_DIVERGENT_PAYLOAD";
+  reason:
+    | "CONFLICTING_IMMUTABLE_PAYLOAD"
+    | "EQUAL_VERSION_DIVERGENT_PAYLOAD"
+    | "CURRENCY_IDENTITY_VIOLATION";
 };
 
 /** Currencies allowed to post into recovery / integrity folds (Egypt + UAE packs). */
@@ -82,6 +85,44 @@ export function isPostableCurrency(currency: string | undefined | null): boolean
   } catch {
     return false;
   }
+}
+
+const MONEY_FIELDS = [
+  "potentialMinor",
+  "bookedMinor",
+  "collectedMinor",
+  "cancelledMinor",
+  "refundedMinor",
+] as const;
+
+/**
+ * Integer minor units only — reject fractional values (e.g. 30000.25) before fold or persistence.
+ * Safe integers only; NaN / Infinity / non-finite refused.
+ */
+export function assertIntegerMinor(value: number, field = "minor"): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value)) {
+    throw Object.assign(new Error(`FRACTIONAL_MINOR:${field}`), {
+      code: "FRACTIONAL_MINOR",
+      field,
+      value,
+    });
+  }
+  if (!Number.isSafeInteger(value)) {
+    throw Object.assign(new Error(`UNSAFE_INTEGER_MINOR:${field}`), {
+      code: "UNSAFE_INTEGER_MINOR",
+      field,
+      value,
+    });
+  }
+  return value;
+}
+
+/** Validate every money field on a recovery event before it enters a fold. */
+export function assertRecoveryMoneyIntegers(e: RecoveryEvent): void {
+  for (const field of MONEY_FIELDS) {
+    assertIntegerMinor(e[field], field);
+  }
+  if (e.obligationMinor != null) assertIntegerMinor(e.obligationMinor, "obligationMinor");
 }
 
 export type FoldResult = {
@@ -156,6 +197,8 @@ function sortCurrencyKeys(map: MoneyByCurrency): MoneyByCurrency {
  * Arrival order must not change the result.
  */
 export function foldSnapshots(events: readonly RecoveryEvent[]): FoldResult {
+  for (const e of events) assertRecoveryMoneyIntegers(e);
+
   const byEventId = new Map<string, RecoveryEvent>();
   const conflicts: FoldConflict[] = [];
   const conflictedEvents = new Set<string>();
@@ -200,6 +243,7 @@ export function foldSnapshots(events: readonly RecoveryEvent[]): FoldResult {
   const quarantinedTx = new Set<string>();
   for (const [transactionId, byVersion] of byTxVersion) {
     let best: RecoveryEvent | undefined;
+    let lockedCurrency: string | null = null;
     const versions = [...byVersion.keys()].sort((a, b) => a - b);
     for (const version of versions) {
       const group = byVersion.get(version)!;
@@ -221,7 +265,31 @@ export function foldSnapshots(events: readonly RecoveryEvent[]): FoldResult {
         continue;
       }
       if (quarantinedTx.has(transactionId)) continue;
-      best = uniquePayloads[0]!;
+      const snap = uniquePayloads[0]!;
+      const snapCcy = (snap.currency ?? "").trim().toUpperCase();
+      if (lockedCurrency === null) {
+        if (snapCcy) lockedCurrency = snapCcy;
+      } else if (snapCcy && snapCcy !== lockedCurrency) {
+        // Same transaction cannot mutate currency across versions (e.g. EGP → AED).
+        for (const e of group) {
+          conflicts.push({
+            transactionId,
+            eventId: e.id,
+            reason: "CURRENCY_IDENTITY_VIOLATION",
+          });
+        }
+        if (best) {
+          conflicts.push({
+            transactionId,
+            eventId: best.id,
+            reason: "CURRENCY_IDENTITY_VIOLATION",
+          });
+        }
+        quarantinedTx.add(transactionId);
+        best = undefined;
+        continue;
+      }
+      best = snap;
     }
     if (best && !quarantinedTx.has(transactionId)) byTransaction.set(transactionId, best);
   }
