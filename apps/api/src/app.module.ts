@@ -83,6 +83,7 @@ import { ProviderMarketingModule } from "./growth/provider-marketing/provider-ma
 import { PushModule } from "./push/push.module";
 import { OperatingSettingsModule } from "./org-settings/operating-settings.module";
 import { EnterpriseOrgModule } from "./enterprise-org/enterprise-org.module";
+import { PatientCrmModule } from "./patient-crm/patient-crm.module";
 
 @Module({
   imports: [
@@ -145,6 +146,7 @@ import { EnterpriseOrgModule } from "./enterprise-org/enterprise-org.module";
     TelehealthModule,
     OperatingSettingsModule,
     EnterpriseOrgModule,
+    PatientCrmModule,
     NurseModule,
     ProvidersModule,
     PlansModule,
