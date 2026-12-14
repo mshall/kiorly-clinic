@@ -1,12 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { BgHealthcareVertical, BgLeadStatus, BgMigrationComplexity } from "@prisma/client";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   IsArray,
   IsBoolean,
   IsDefined,
   IsEnum,
   IsInt,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -487,13 +488,16 @@ export class CreateAmbassadorBodyDto {
 
 @Lenient()
 export class AttributeReferralBodyDto {
-  @ApiProperty()
+  @ApiProperty({ description: "Partner/ambassador referral code (required; empty rejected; normalized server-side)" })
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()
+  @IsNotEmpty({ message: "referrer_code_required" })
   @MaxLength(80)
   referrerCode!: string;
 
   @ApiProperty()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(300)
   referredOrgName!: string;
 

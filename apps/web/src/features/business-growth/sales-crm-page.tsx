@@ -88,9 +88,17 @@ export function SalesCrmPage() {
             })}
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link to="/rep">{t("bgCrm.backRep", { defaultValue: ar ? "بوابة المندوب" : "Rep console" })}</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/rep/partners">{t("bgCrm.openPartners", { defaultValue: ar ? "الشركاء" : "Partners" })}</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/rep/cs">{t("bgCrm.openCs", { defaultValue: ar ? "نجاح العملاء" : "Customer Success" })}</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/rep">{t("bgCrm.backRep", { defaultValue: ar ? "بوابة المندوب" : "Rep console" })}</Link>
+          </Button>
+        </div>
       </div>
 
       {statusQ.data ? (

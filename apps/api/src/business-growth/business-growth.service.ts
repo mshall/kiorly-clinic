@@ -23,7 +23,12 @@ import { PrismaService } from "../prisma/prisma.service";
 import { computeClinicBusinessRoi, computePharmacyBusinessRoi, type ClinicBusinessRoiInput, type PharmacyBusinessRoiInput } from "./analytics/business-roi.core";
 import { BUSINESS_GROWTH_FLAG } from "./business-growth.constants";
 import { buildCommissionLedger } from "./channels/commission-milestones.core";
-import { isSelfReferral, normalizeOrgKey, resolveReferralRewardMonths } from "./channels/referral-rewards.core";
+import {
+  isSelfReferral,
+  normalizeOrgKey,
+  normalizeReferrerCode,
+  resolveReferralRewardMonths,
+} from "./channels/referral-rewards.core";
 import { DEFAULT_COMMERCIAL_PROGRAMS } from "./config/commercial-program-defaults.core";
 import { assertLeadAccess, leadListScope } from "./crm/lead-access.core";
 import { scoreLead } from "./crm/lead-scoring.core";
@@ -417,6 +422,26 @@ export class BusinessGrowthService {
     return computePharmacyBusinessRoi(input);
   }
 
+  async listPartners(user: JwtUser) {
+    this.requireCommercialOperator(user);
+    // Platform + sales-scoped read: commercial operators may list partner orgs (no PHI).
+    return this.prisma.bgPartner.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: {
+        id: true,
+        legalName: true,
+        displayName: true,
+        category: true,
+        tier: true,
+        status: true,
+        contactEmail: true,
+        territoryId: true,
+        createdAt: true,
+      },
+    });
+  }
+
   async createPartner(user: JwtUser, body: { legalName: string; displayName: string; category: string; contactEmail?: string; territoryId?: string }) {
     this.requireCommercialOperator(user);
     if (!isPlatformSuperAdmin(user)) throw new ForbiddenException("Platform admin required");
@@ -430,6 +455,24 @@ export class BusinessGrowthService {
         contactEmail: body.contactEmail,
         territoryId: body.territoryId,
         createdBy: user.userId,
+      },
+    });
+  }
+
+  async listAmbassadors(user: JwtUser) {
+    this.requireCommercialOperator(user);
+    return this.prisma.bgAmbassador.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: {
+        id: true,
+        fullName: true,
+        profession: true,
+        status: true,
+        referralCode: true,
+        territoryId: true,
+        tenantId: true,
+        createdAt: true,
       },
     });
   }
@@ -450,20 +493,42 @@ export class BusinessGrowthService {
     });
   }
 
+  async listCustomerSuccessAccounts(user: JwtUser) {
+    this.requireCommercialOperator(user);
+    if (!isPlatformSuperAdmin(user)) throw new ForbiddenException("Platform admin required");
+    return this.prisma.bgCustomerSuccessAccount.findMany({
+      orderBy: [{ healthBand: "asc" }, { healthScore: "asc" }],
+      take: 200,
+      select: {
+        id: true,
+        tenantId: true,
+        csmUserId: true,
+        healthScore: true,
+        healthBand: true,
+        atRiskSince: true,
+        renewalAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
   async attributeAcquisitionReferral(
     user: JwtUser,
     body: { referrerCode: string; referredOrgName: string; referrerTenantId?: string; referredLeadId?: string },
   ) {
     this.requireCommercialOperator(user);
+    const referrerCode = normalizeReferrerCode(body.referrerCode);
+    if (!referrerCode) throw new BadRequestException("referrer_code_required");
     const referredOrgKey = normalizeOrgKey(body.referredOrgName);
     if (!referredOrgKey) throw new BadRequestException("referred_org_required");
+    // Anti-self-referral already present: same org cannot refer itself when referrerTenantId is set.
     if (body.referrerTenantId && isSelfReferral(body.referrerTenantId, referredOrgKey)) {
       throw new BadRequestException("self_referral_forbidden");
     }
     try {
       return await this.prisma.bgAcquisitionReferral.create({
         data: {
-          referrerCode: body.referrerCode,
+          referrerCode,
           referrerTenantId: body.referrerTenantId,
           referredOrgName: body.referredOrgName,
           referredOrgKey,

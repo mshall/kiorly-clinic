@@ -161,10 +161,24 @@ export class BusinessGrowthController {
     return this.svc.pharmacyRoi(body);
   }
 
+  @Get("partners")
+  @RequiresFeature(BUSINESS_GROWTH_FLAG)
+  @ApiOperation({ summary: "List partner orgs (platform/sales commercial operators; no PHI)" })
+  listPartners(@CurrentUser() user: JwtUser) {
+    return this.svc.listPartners(user);
+  }
+
   @Post("partners")
   @RequiresFeature(BUSINESS_GROWTH_FLAG)
   createPartner(@CurrentUser() user: JwtUser, @Body() body: CreatePartnerBodyDto) {
     return this.svc.createPartner(user, body);
+  }
+
+  @Get("ambassadors")
+  @RequiresFeature(BUSINESS_GROWTH_FLAG)
+  @ApiOperation({ summary: "List ambassadors (platform/sales commercial operators; no PHI)" })
+  listAmbassadors(@CurrentUser() user: JwtUser) {
+    return this.svc.listAmbassadors(user);
   }
 
   @Post("ambassadors")
@@ -175,6 +189,9 @@ export class BusinessGrowthController {
 
   @Post("referrals/attribute")
   @RequiresFeature(BUSINESS_GROWTH_FLAG)
+  @ApiOperation({
+    summary: "Attribute B2B acquisition referral (empty referrerCode rejected; code normalized; anti-self-referral enforced)",
+  })
   attributeReferral(@CurrentUser() user: JwtUser, @Body() body: AttributeReferralBodyDto) {
     return this.svc.attributeAcquisitionReferral(user, body);
   }
@@ -194,6 +211,13 @@ export class BusinessGrowthController {
   @RequiresFeature(BUSINESS_GROWTH_FLAG)
   planCommission(@CurrentUser() user: JwtUser, @Body() body: PlanCommissionBodyDto) {
     return this.svc.planCommission(user, body);
+  }
+
+  @Get("customer-success")
+  @RequiresFeature(BUSINESS_GROWTH_FLAG)
+  @ApiOperation({ summary: "List CS health accounts by band (platform admin)" })
+  listCs(@CurrentUser() user: JwtUser) {
+    return this.svc.listCustomerSuccessAccounts(user);
   }
 
   @Post("customer-success/:tenantId")

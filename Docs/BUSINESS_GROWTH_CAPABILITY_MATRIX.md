@@ -146,12 +146,12 @@ Production readiness notes use honest gates (feature flag OFF, needs legal, NH-*
 
 | Field | Content |
 |-------|---------|
-| **Existing implementation** | `ProviderB2BReferral` tracking only (`Docs/GROWTH.md`). No partner portal. |
+| **Existing implementation** | `ProviderB2BReferral` tracking (`Docs/GROWTH.md`). **BG** `BgPartner` + `POST/GET /business-growth/partners` + SPA `/rep/partners` (platform create; sales/platform list). Flag `clinic.business_growth_v1` OFF. Depth label: **BUILT** (portal scaffold complete; fee-share still gated). |
 | **Maturity** | Existing but incomplete |
-| **Gaps** | Partner accounts, contracts, inventory of leads, fee-share (counsel-gated) |
+| **Gaps** | Partner user login, contracts UI, deal inventory depth, fee-share (counsel-gated) |
 | **Ownership** | **BG**; GR for inbound referral bridge |
 | **Acceptance criteria** | • Partner org + users without PHI<br>• Lead attribution to partner code<br>• Fee-share disabled until legal sign-off |
-| **Production readiness** | Tracking can stay; rewards **needs legal** |
+| **Production readiness** | Flag OFF; rewards **needs legal** |
 
 ### 11. Provider Referral Engine
 
@@ -311,9 +311,9 @@ Production readiness notes use honest gates (feature flag OFF, needs legal, NH-*
 
 | Field | Content |
 |-------|---------|
-| **Existing implementation** | Activation + PA-05 metrics; no CSM workspace. |
-| **Maturity** | Missing |
-| **Gaps** | Account plans, playbooks, CSM assignment, QBR notes (non-PHI) |
+| **Existing implementation** | Activation + PA-05 metrics. **BG** `BgCustomerSuccessAccount` + `GET/POST /business-growth/customer-success` + SPA `/rep/cs` (platform health upsert + band list; status counts for sales). Flag OFF. Depth label: **BUILT** (console scaffold; playbooks/QBR still Missing). |
+| **Maturity** | Existing but incomplete |
+| **Gaps** | Account plans, playbooks, CSM assignment UI, QBR notes (non-PHI) |
 | **Ownership** | **BG** |
 | **Acceptance criteria** | • CSM views org health + commercial signals only<br>• Tasks/playbooks versioned<br>• PHI excluded |
 | **Production readiness** | Flag OFF |
@@ -322,9 +322,9 @@ Production readiness notes use honest gates (feature flag OFF, needs legal, NH-*
 
 | Field | Content |
 |-------|---------|
-| **Existing implementation** | None as product. Inputs exist: activation, subscription state, dunning, usage proxies via PA-05. |
-| **Maturity** | Missing |
-| **Gaps** | Score formula, risk bands, alerting |
+| **Existing implementation** | `scoreCustomerHealth` core + upsert API + `/rep/cs` form/list. Inputs also from activation/subscription/PA-05. Depth label: **SCAFFOLD**→**BUILT** for score+bands UI; alerting still Missing. |
+| **Maturity** | Existing but incomplete |
+| **Gaps** | Automated alerting, market-configurable thresholds UI, richer explainability |
 | **Ownership** | **BG**; inputs from **MKT**/PA-05 |
 | **Acceptance criteria** | • Score from documented factors<br>• Explainability in UI<br>• Alert thresholds market-configurable |
 | **Production readiness** | Flag OFF |
@@ -427,6 +427,20 @@ Production readiness notes use honest gates (feature flag OFF, needs legal, NH-*
 | **Ownership** | **GR** (product); **BG** for sales/CS overlays only |
 | **Acceptance criteria** | • Clear IA: “Growth & Marketing” (provider) vs “Business Growth / Sales” (Kiorly GTM)<br>• Existing fee/attribution promises preserved<br>• No regression on provider-led fee removal rules |
 | **Production readiness** | Provider growth largely shipped under its flags; BG overlays OFF |
+
+---
+
+## Depth delivery status (evidence labels)
+
+Rows below use programme evidence labels (**BUILT** / **SCAFFOLD** / …), not the discovery maturity set above. Flag `clinic.business_growth_v1` remains **OFF**.
+
+| Surface | Evidence label | Notes |
+|---------|----------------|-------|
+| Partner portal SPA `/rep/partners` | **BUILT** | List + platform `createPartner`; `GET /business-growth/partners` |
+| Ambassadors list API | **BUILT** | `GET /business-growth/ambassadors` (create already existed) |
+| Customer Success console `/rep/cs` | **BUILT** | Health band list + platform score form; uses status + CS APIs |
+| Trust Center / Switch FAQ on `/switch` | **BUILT** | Honest scope: CSV/official export first; agent not available; marketplace optional |
+| Referral attribute hardening | **BUILT** | Empty `referrerCode` rejected; code normalized; anti-self-referral documented (already present) |
 
 ---
 

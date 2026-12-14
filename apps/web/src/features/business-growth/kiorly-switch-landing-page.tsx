@@ -177,6 +177,29 @@ export function KiorlySwitchLandingPage() {
           </Button>
         </section>
 
+        <section id="trust-faq" className="mt-14 max-w-2xl space-y-4 border-t border-slate-200 pt-10" data-testid="switch-trust-faq">
+          <h2 className="text-2xl font-semibold">{t("switch.trustFaq.title")}</h2>
+          <p className="text-sm text-slate-600">{t("switch.trustFaq.intro")}</p>
+          <dl className="space-y-4 text-sm text-slate-800">
+            <div>
+              <dt className="font-medium">{t("switch.trustFaq.qCsv")}</dt>
+              <dd className="mt-1 text-slate-600">{t("switch.trustFaq.aCsv")}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">{t("switch.trustFaq.qAgent")}</dt>
+              <dd className="mt-1 text-slate-600">{t("switch.trustFaq.aAgent")}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">{t("switch.trustFaq.qMarketplace")}</dt>
+              <dd className="mt-1 text-slate-600">{t("switch.trustFaq.aMarketplace")}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">{t("switch.trustFaq.qCerts")}</dt>
+              <dd className="mt-1 text-slate-600">{t("switch.trustFaq.aCerts")}</dd>
+            </div>
+          </dl>
+        </section>
+
         <ul className="mt-10 space-y-2 text-sm text-slate-600">
           {(copy?.disclaimers ?? []).map((d) => (
             <li key={d}>• {d}</li>
