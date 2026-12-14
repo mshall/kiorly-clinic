@@ -164,9 +164,18 @@ export function parseCsv(text: string): ImportRow[] {
   const records = parseCsvRecordsDetailed(text);
   if (records.length === 0) return [];
   const header = records[0]!.cells.map((h) => h.trim().toLowerCase());
-  const iSource = header.indexOf("sourceid") >= 0 ? header.indexOf("sourceid") : 0;
-  const iName = header.indexOf("name") >= 0 ? header.indexOf("name") : 1;
-  const iAmount = header.indexOf("amountminor") >= 0 ? header.indexOf("amountminor") : 2;
+  const iSource = header.indexOf("sourceid");
+  const iName = header.indexOf("name");
+  const iAmount = header.indexOf("amountminor");
+  // No positional fallback: person,city,fee must never be treated as sourceId/name/amountMinor.
+  if (iSource < 0 || iName < 0 || iAmount < 0) {
+    throw Object.assign(
+      new Error(
+        `CSV_HEADER_REQUIRED: expected columns sourceId,name,amountMinor (found: ${header.join(",") || "(empty)"})`,
+      ),
+      { code: "CSV_HEADER_REQUIRED", header },
+    );
+  }
   const expectedColumns = header.length;
 
   const out: ImportRow[] = [];

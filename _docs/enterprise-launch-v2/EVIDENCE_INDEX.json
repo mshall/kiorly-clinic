@@ -1,0 +1,112 @@
+{
+  "title": "Kiorly Enterprise Launch V2 evidence index",
+  "baselineDate": "2026-12-14",
+  "mandate": "ENTERPRISE_LAUNCH_CURSOR_MASTER_V2",
+  "updatedAt": "2026-12-14T20:00:00Z",
+  "statusTaxonomy": ["PASS", "FAIL", "SKIPPED", "BLOCKED", "NOT_RUN", "N_A"],
+  "levelTaxonomy": ["L1", "L2", "L3", "L4", "L5", "L6", "L7"],
+  "rows": [
+    {
+      "id": "P0.03",
+      "outcome": "PASS",
+      "product": "Clinic",
+      "role": "finance",
+      "surface": "recovery-queue.core / financial-integrity",
+      "repository": "mshall/kiorly-clinic",
+      "owner": "platform-finance",
+      "priority": "P0",
+      "market": "EG",
+      "mode": "standalone",
+      "sourceOfTruth": "apps/api/src/ops-depth/recovery-queue.core.ts",
+      "flag": null,
+      "entitlement": null,
+      "baseline": "v1 collected 300 survived after divergent v2; monthlyImpact reported 300",
+      "missingWork": "None for L2; L3+ consumer wire-up still to prove",
+      "testId": "R04-V1-THEN-DIVERGENT-V2",
+      "exactCommand": "node --import tsx --test apps/api/src/enterprise/financial-integrity-r01-r04.node.test.ts",
+      "expected": "INV quarantined; confirmed+monthlyImpact exclude INV (clean-only 10000)",
+      "actual": "PASS L2",
+      "sha": null,
+      "pr": null,
+      "deployedArtifact": null,
+      "environment": "local-fixture",
+      "timestamp": "2026-12-14T20:00:00Z",
+      "evidenceLink": "_docs/enterprise-launch-v2/EVIDENCE_INDEX.md",
+      "rollback": "revert foldSnapshots quarantine + attributeOnce filter",
+      "status": "PASS",
+      "highestLevel": "L2"
+    },
+    {
+      "id": "P0.04-CSV-HEADERS",
+      "outcome": "PASS",
+      "product": "Clinic",
+      "role": "ops-migration",
+      "surface": "csv-import.core parseCsv",
+      "repository": "mshall/kiorly-clinic",
+      "owner": "platform-import",
+      "priority": "P0",
+      "market": "EG",
+      "mode": "standalone",
+      "sourceOfTruth": "apps/api/src/import/csv-import.core.ts",
+      "flag": null,
+      "baseline": "positional fallback mapped person,city,fee → money",
+      "missingWork": "Bind preview approval to file hash at L3 commit path",
+      "testId": "08C / P0.04 person,city,fee",
+      "exactCommand": "node --import tsx --test apps/api/src/import/csv-import.node.test.ts",
+      "expected": "CSV_HEADER_REQUIRED for wrong headers",
+      "actual": "PASS L2",
+      "environment": "local-fixture",
+      "timestamp": "2026-12-14T20:00:00Z",
+      "status": "PASS",
+      "highestLevel": "L2"
+    },
+    {
+      "id": "P0.04-CURRENCY",
+      "outcome": "PASS",
+      "product": "Clinic",
+      "priority": "P0",
+      "testId": "R02b-*",
+      "exactCommand": "node --import tsx --test apps/api/src/enterprise/financial-integrity-r01-r04.node.test.ts",
+      "expected": "CURRENCY_REQUIRED / CURRENCY_UNSUPPORTED; EGP+AED separate",
+      "actual": "PASS L2 (pre-existing gate retained)",
+      "status": "PASS",
+      "highestLevel": "L2"
+    },
+    {
+      "id": "J01.01-21",
+      "outcome": "NOT_RUN",
+      "priority": "P0",
+      "surface": "scripts/j01/journey.sh",
+      "baseline": "Most steps SKIPPED stubs; staff login + write steps real when J01_ALLOW_SYNTHETIC_WRITES=1",
+      "missingWork": "Passport token, marketplace HMAC, browser suite on clinics.test.kiorly.com",
+      "status": "NOT_RUN",
+      "highestLevel": null
+    },
+    {
+      "id": "08B-DEFAULT-ON",
+      "outcome": "NOT_RUN",
+      "priority": "P0",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "08A-EGYPT-PRICING",
+      "outcome": "NOT_RUN",
+      "priority": "P1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "MIG-03",
+      "outcome": "BLOCKED",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "missingWork": "Code signing / notarization certificate"
+    },
+    {
+      "id": "OPS-02",
+      "outcome": "BLOCKED",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "missingWork": "Contracts catalogue sync for commercial flags"
+    }
+  ]
+}

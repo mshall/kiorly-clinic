@@ -99,6 +99,17 @@ describe("csv import", () => {
   describe("R05–R07 structural validation (column count, quotes, required fields)", () => {
     const H = "sourceId,name,amountMinor\n";
 
+    it("08C / P0.04: person,city,fee (wrong headers) never positional-falls-back to money rows", () => {
+      assert.throws(
+        () => parseCsv("person,city,fee\n1,Cairo,500\n"),
+        (e: Error & { code?: string }) => e.code === "CSV_HEADER_REQUIRED",
+      );
+      assert.throws(
+        () => parseCsv("foo,bar,baz\n1,A,500\n"),
+        (e: Error & { code?: string }) => e.code === "CSV_HEADER_REQUIRED",
+      );
+    });
+
     it("R05 / Regression A: `1,A,500,000` (4 columns in a 3-column schema) is REJECTED, never accepted as 500", () => {
       const rows = parseCsv(`${H}1,A,500,000\n`);
       assert.equal(rows.length, 1);
