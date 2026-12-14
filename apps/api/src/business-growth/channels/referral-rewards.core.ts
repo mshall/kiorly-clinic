@@ -43,6 +43,10 @@ export function resolveReferralRewardMonths(args: {
   };
 }
 
+/**
+ * Anti-self-referral (already enforced in BusinessGrowthService.attributeAcquisitionReferral):
+ * when a referrerTenantId is supplied, its org key must not equal the referred org key.
+ */
 export function isSelfReferral(referrerOrgKey: string, referredOrgKey: string): boolean {
   return normalizeOrgKey(referrerOrgKey) === normalizeOrgKey(referredOrgKey) && normalizeOrgKey(referrerOrgKey).length > 0;
 }
@@ -53,4 +57,13 @@ export function normalizeOrgKey(name: string): string {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "")
     .trim();
+}
+
+/** Trim + uppercase partner/ambassador referral codes; empty after trim is invalid. */
+export function normalizeReferrerCode(code: string): string {
+  return String(code ?? "")
+    .normalize("NFKC")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
 }

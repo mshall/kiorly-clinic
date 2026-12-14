@@ -133,6 +133,14 @@ const KiorlySwitchLandingPage = lazy(() =>
 const SalesCrmPage = lazy(() =>
   import("@/features/business-growth/sales-crm-page").then((m) => ({ default: m.SalesCrmPage })),
 );
+const PartnerPortalPage = lazy(() =>
+  import("@/features/business-growth/partner-portal-page").then((m) => ({ default: m.PartnerPortalPage })),
+);
+const CustomerSuccessConsolePage = lazy(() =>
+  import("@/features/business-growth/customer-success-console-page").then((m) => ({
+    default: m.CustomerSuccessConsolePage,
+  })),
+);
 const MigrationWizardPage = lazy(() =>
   import("@/features/migration-hub/migration-wizard-page").then((m) => ({ default: m.MigrationWizardPage })),
 );
@@ -227,6 +235,22 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <Suspense fallback={<RouteLoadingFallback />}><SalesCrmPage /></Suspense>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/rep/partners",
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<RouteLoadingFallback />}><PartnerPortalPage /></Suspense>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/rep/cs",
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<RouteLoadingFallback />}><CustomerSuccessConsolePage /></Suspense>
       </ProtectedRoute>
     ),
   },
