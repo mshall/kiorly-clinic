@@ -7,7 +7,7 @@ import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   foldSnapshots,
-  monthlyImpactMinor,
+  monthlyImpactByCurrency,
   netRecovered,
   type RecoveryEvent,
 } from "./recovery-queue.core";
@@ -77,10 +77,13 @@ export class OpsDepthRecoveryService {
       refundedMinor: r.refundedMinor,
       currency: r.currency,
     }));
-    const net = monthlyImpactMinor(events);
+    const byCurrency = monthlyImpactByCurrency(events);
+    const currencyKeys = Object.keys(byCurrency);
+    const net = currencyKeys.length <= 1 ? (byCurrency[currencyKeys[0] ?? ""] ?? 0) : null;
     return {
       openCount: rows.length,
       netRecoveredMinor: net,
+      netRecoveredByCurrency: byCurrency,
       opportunities: rows.map((r) => ({
         id: r.id,
         transactionId: r.transactionId,
@@ -184,6 +187,9 @@ export class OpsDepthRecoveryService {
       metadata: { upserted, conflicts: conflicts.length },
     });
 
-    return { upserted, conflicts, netRecoveredMinor: monthlyImpactMinor([...byTransaction.values()]) };
+    const byCurrency = monthlyImpactByCurrency([...byTransaction.values()]);
+    const currencyKeys = Object.keys(byCurrency);
+    const netRecoveredMinor = currencyKeys.length <= 1 ? (byCurrency[currencyKeys[0] ?? ""] ?? 0) : null;
+    return { upserted, conflicts, netRecoveredMinor, netRecoveredByCurrency: byCurrency };
   }
 }

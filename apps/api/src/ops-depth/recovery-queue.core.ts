@@ -1,7 +1,7 @@
 /**
- * Deterministic revenue-recovery queue (V6 P0).
+ * Deterministic revenue-recovery queue (V6 P0 + R01–R04 integrity).
  * Versioned transaction snapshots: same business facts → same net regardless of arrival order.
- * Potential ≠ collected. Booking is never cash.
+ * Potential ≠ collected. Booking is never cash. Obligation-only receivables.
  */
 
 export type RecoveryKind =
@@ -10,6 +10,13 @@ export type RecoveryKind =
   | "unbooked_followup"
   | "outstanding_balance"
   | "incomplete_plan";
+
+export type ReconciliationStatus =
+  | "CONSISTENT"
+  | "PENDING_RECONCILIATION"
+  | "CONFLICT_DETECTED"
+  | "RECONCILIATION_REQUIRED"
+  | "RESOLVED";
 
 /**
  * Upstream semantics: COMPLETE_SNAPSHOT — fields are the full current state for transactionId.
@@ -27,6 +34,13 @@ export type RecoveryEvent = {
   consent: boolean;
   potentialMinor: number;
   bookedMinor: number;
+  /**
+   * Authorized financial obligation (invoice / contractual receivable) in minor units.
+   * Absent/undefined/0 with no void → not a receivable (potential/booking alone never creates due).
+   */
+  obligationMinor?: number;
+  /** When true, obligation is voided / written off for due purposes. */
+  obligationVoided?: boolean;
   collectedMinor: number;
   cancelledMinor: number;
   refundedMinor: number;
@@ -44,16 +58,60 @@ export type FoldResult = {
   conflicts: FoldConflict[];
 };
 
+export type MoneyByCurrency = Record<string, number>;
+
+export type RecoveryTotals = {
+  netRecoveredByCurrency: MoneyByCurrency;
+  openDueByCurrency: MoneyByCurrency;
+};
+
+export type RecoverySummary = {
+  reconciliationStatus: ReconciliationStatus;
+  finalized: boolean;
+  conflicts: FoldConflict[];
+  conflictedTransactionIds: string[];
+  /** Totals excluding conflicted transactions (safe to report as confirmed). */
+  confirmed: RecoveryTotals;
+  /**
+   * Best-effort fold including surviving non-conflicted snapshots for conflicted txs.
+   * Never treat as final when finalized=false.
+   */
+  provisional: RecoveryTotals;
+};
+
 export function netRecovered(e: Pick<RecoveryEvent, "collectedMinor" | "refundedMinor">): number {
   return Math.max(0, e.collectedMinor - e.refundedMinor);
 }
 
-/** Billed amount still owed after collections net of refunds (COMPLETE_SNAPSHOT fields). */
+/**
+ * Outstanding due only from an authorized obligation (invoice / contractual receivable).
+ * Potential and booked amounts never create a receivable by themselves.
+ */
 export function balanceDueMinor(
-  e: Pick<RecoveryEvent, "potentialMinor" | "bookedMinor" | "collectedMinor" | "refundedMinor">,
+  e: Pick<
+    RecoveryEvent,
+    "potentialMinor" | "bookedMinor" | "collectedMinor" | "refundedMinor" | "obligationMinor" | "obligationVoided"
+  >,
 ): number {
-  const billed = Math.max(e.potentialMinor, e.bookedMinor);
-  return Math.max(0, billed - netRecovered(e));
+  if (e.obligationVoided) return 0;
+  const obligation = e.obligationMinor;
+  if (obligation == null || obligation <= 0) return 0;
+  return Math.max(0, obligation - netRecovered(e));
+}
+
+function currencyKey(e: Pick<RecoveryEvent, "currency">): string {
+  return (e.currency ?? "").trim() || "";
+}
+
+function addMinor(map: MoneyByCurrency, currency: string, minor: number): void {
+  if (minor === 0 && !(currency in map)) {
+    // keep empty maps empty unless there is a non-zero; still allow explicit zeros via callers
+  }
+  map[currency] = (map[currency] ?? 0) + minor;
+}
+
+function sortCurrencyKeys(map: MoneyByCurrency): MoneyByCurrency {
+  return Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)));
 }
 
 /**
@@ -112,6 +170,8 @@ function samePayload(a: RecoveryEvent, b: RecoveryEvent): boolean {
     a.consent === b.consent &&
     a.potentialMinor === b.potentialMinor &&
     a.bookedMinor === b.bookedMinor &&
+    (a.obligationMinor ?? null) === (b.obligationMinor ?? null) &&
+    Boolean(a.obligationVoided) === Boolean(b.obligationVoided) &&
     a.collectedMinor === b.collectedMinor &&
     a.cancelledMinor === b.cancelledMinor &&
     a.refundedMinor === b.refundedMinor &&
@@ -127,6 +187,78 @@ export function attributeOnce(events: readonly RecoveryEvent[]): RecoveryEvent[]
     .sort((a, b) => a.transactionId.localeCompare(b.transactionId));
 }
 
+function totalsFromSnapshots(snaps: readonly RecoveryEvent[]): RecoveryTotals {
+  const netRecoveredByCurrency: MoneyByCurrency = {};
+  const openDueByCurrency: MoneyByCurrency = {};
+  for (const e of snaps) {
+    if (!e.eligible || !e.consent) continue;
+    const ccy = currencyKey(e);
+    addMinor(netRecoveredByCurrency, ccy, netRecovered(e));
+    addMinor(openDueByCurrency, ccy, balanceDueMinor(e));
+  }
+  return {
+    netRecoveredByCurrency: sortCurrencyKeys(netRecoveredByCurrency),
+    openDueByCurrency: sortCurrencyKeys(openDueByCurrency),
+  };
+}
+
+/** Per-currency net recovered (never mixes currencies into one number). */
+export function monthlyImpactByCurrency(events: readonly RecoveryEvent[]): MoneyByCurrency {
+  return totalsFromSnapshots(attributeOnce(events)).netRecoveredByCurrency;
+}
+
+/**
+ * Single-currency net recovered. Throws if attributed snapshots span more than one currency.
+ * Events with empty/undefined currency share one bucket.
+ */
 export function monthlyImpactMinor(events: readonly RecoveryEvent[]): number {
-  return attributeOnce(events).reduce((s, e) => s + netRecovered(e), 0);
+  const by = monthlyImpactByCurrency(events);
+  const keys = Object.keys(by);
+  if (keys.length > 1) {
+    throw new Error(`mixed currencies cannot be aggregated: ${keys.join(",")}`);
+  }
+  if (keys.length === 0) return 0;
+  return by[keys[0]!]!;
+}
+
+function scalarOrNull(by: MoneyByCurrency): number | null {
+  const keys = Object.keys(by);
+  if (keys.length > 1) return null;
+  if (keys.length === 0) return 0;
+  return by[keys[0]!]!;
+}
+
+/**
+ * Authoritative recovery summary with reconciliation state.
+ * Confirmed totals exclude conflicted transactions entirely.
+ */
+export function summarizeRecovery(events: readonly RecoveryEvent[]): RecoverySummary {
+  const { byTransaction, conflicts } = foldSnapshots(events);
+  const conflictedTransactionIds = [...new Set(conflicts.map((c) => c.transactionId))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const conflictedSet = new Set(conflictedTransactionIds);
+
+  const confirmedSnaps = [...byTransaction.values()].filter((e) => !conflictedSet.has(e.transactionId));
+  const provisionalSnaps = [...byTransaction.values()];
+
+  const confirmed = totalsFromSnapshots(confirmedSnaps);
+  const provisional = totalsFromSnapshots(provisionalSnaps);
+
+  let reconciliationStatus: ReconciliationStatus = "CONSISTENT";
+  if (conflicts.length > 0) {
+    const survivingConflicted = conflictedTransactionIds.some((tid) => byTransaction.has(tid));
+    reconciliationStatus = survivingConflicted ? "CONFLICT_DETECTED" : "PENDING_RECONCILIATION";
+  }
+
+  const finalized = reconciliationStatus === "CONSISTENT";
+
+  return {
+    reconciliationStatus,
+    finalized,
+    conflicts: [...conflicts].sort((a, b) => a.eventId.localeCompare(b.eventId) || a.transactionId.localeCompare(b.transactionId)),
+    conflictedTransactionIds,
+    confirmed,
+    provisional,
+  };
 }
