@@ -105,6 +105,11 @@ export function KiorlySwitchLandingPage() {
           <Button asChild variant="outline">
             <Link to="/marketing">{t("switch.roiLink", { defaultValue: ar ? "احسب العائد" : "Calculate ROI" })}</Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link to="/migration" data-testid="switch-start-wizard">
+              {t("switch.startWizard", { defaultValue: ar ? "ابدأ معالج النقل" : "Start migration wizard" })}
+            </Link>
+          </Button>
         </div>
 
         <section id="switch-qualify" className="mt-14 max-w-xl space-y-4 border-t border-slate-200 pt-10">
