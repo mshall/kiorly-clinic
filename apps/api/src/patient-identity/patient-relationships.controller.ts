@@ -6,6 +6,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
 import { NavTabAccessService } from "../user-nav-tabs/nav-tab-access.service";
 import { PATIENT_MUTATE_ROLES } from "../user-nav-tabs/nav-tab-module-roles.contract";
+import { canAccess, type DataType, type Delegation } from "./family-delegation.core";
 import { CanActDto, CreateRelationshipDto } from "./dto/relationship.dto";
 import { PatientRelationshipsService } from "./patient-relationships.service";
 
@@ -19,6 +20,22 @@ export class PatientRelationshipsController {
 
   private assertRegistrar(user: JwtUser) {
     return this.nav.assertMutateTab(user, "patients", PATIENT_MUTATE_ROLES, "You are not allowed to manage patient relationships");
+  }
+
+  @Post("family-delegation/preview")
+  @HttpCode(200)
+  @ApiOperation({ summary: "P2.38 synthetic family-delegation purpose check (no DB write)" })
+  previewFamilyDelegation(
+    @CurrentUser() user: JwtUser,
+    @Body()
+    body: {
+      delegation: Delegation | null;
+      dataType: DataType;
+      nowMs?: number;
+    },
+  ) {
+    requireTenantId(user);
+    return canAccess(body.delegation, body.dataType, body.nowMs ?? Date.now());
   }
 
   @Get(":id/relationships")

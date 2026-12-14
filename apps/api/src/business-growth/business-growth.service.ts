@@ -30,6 +30,7 @@ import {
   resolveReferralRewardMonths,
 } from "./channels/referral-rewards.core";
 import { DEFAULT_COMMERCIAL_PROGRAMS } from "./config/commercial-program-defaults.core";
+import { buildSectorUndercutMatrix, EG_MARKET_SCAN_SEED_2026_12_14 } from "./config/egypt-undercut.core";
 import { assertLeadAccess, leadListScope } from "./crm/lead-access.core";
 import { scoreLead } from "./crm/lead-scoring.core";
 import { scoreCustomerHealth, type CustomerHealthInput } from "./success/customer-health.core";
@@ -392,6 +393,17 @@ export class BusinessGrowthService {
 
   programDefaults() {
     return DEFAULT_COMMERCIAL_PROGRAMS;
+  }
+
+  /** §08A — read-only undercut matrix. Does NOT publish PlanPrice. */
+  egyptUndercutMatrix() {
+    return {
+      cohortKey: "TEST_EG_UNDERCUT_20",
+      published: false as const,
+      rule: "floor(reference_minor * 80 / 100); free/trial excluded; grandfathered planPriceId frozen",
+      matrix: buildSectorUndercutMatrix(EG_MARKET_SCAN_SEED_2026_12_14),
+      candidates: EG_MARKET_SCAN_SEED_2026_12_14,
+    };
   }
 
   async publishProgramConfig(user: JwtUser, marketId: string | null, payload: unknown) {

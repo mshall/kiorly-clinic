@@ -5,6 +5,7 @@ import { effectiveRoles } from "../common/effective-roles";
 import { AuditService } from "../audit/audit.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
+import { recoveryNetAndDue } from "../enterprise/financial-integrity.core";
 import {
   foldSnapshots,
   monthlyImpactByCurrency,
@@ -78,12 +79,16 @@ export class OpsDepthRecoveryService {
       currency: r.currency,
     }));
     const byCurrency = monthlyImpactByCurrency(events);
-    const currencyKeys = Object.keys(byCurrency);
-    const net = currencyKeys.length <= 1 ? (byCurrency[currencyKeys[0] ?? ""] ?? 0) : null;
+    const integrity = recoveryNetAndDue(events);
     return {
       openCount: rows.length,
-      netRecoveredMinor: net,
-      netRecoveredByCurrency: byCurrency,
+      netRecoveredMinor: integrity.netRecoveredMinor,
+      netRecoveredByCurrency: integrity.netRecoveredByCurrency ?? byCurrency,
+      openDueMinor: integrity.openDueMinor,
+      openDueByCurrency: integrity.openDueByCurrency,
+      reconciliationStatus: integrity.reconciliationStatus,
+      finalized: integrity.finalized,
+      conflictedTransactionIds: integrity.conflictedTransactionIds,
       opportunities: rows.map((r) => ({
         id: r.id,
         transactionId: r.transactionId,

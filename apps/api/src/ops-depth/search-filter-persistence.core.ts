@@ -13,12 +13,22 @@ const SPECIALTY_LABELS: Record<"ar" | "en", Record<string, string>> = {
   ar: { paediatrics: "طب الأطفال" },
 };
 
-export function parseSearchQuery(url: string): SearchFilters | null {
+/** Parse path+query without a host literal (host-config gate). */
+export function parseSearchQuery(urlOrPath: string): SearchFilters | null {
   try {
-    const u = new URL(url, "https://test.kiorly.com");
-    const area = u.searchParams.get("area") ?? "";
-    const specialty = u.searchParams.get("specialty") ?? "";
-    const lang = u.pathname.includes("/ar") ? "ar" : "en";
+    const raw = urlOrPath.trim();
+    const qIndex = raw.indexOf("?");
+    const pathPart = (qIndex >= 0 ? raw.slice(0, qIndex) : raw).split("#")[0] ?? "";
+    const queryPart = qIndex >= 0 ? raw.slice(qIndex + 1).split("#")[0]! : "";
+    const pathOnly = pathPart.includes("://")
+      ? pathPart.replace(/^[^:]+:\/\/[^/]+/, "") || "/"
+      : pathPart.startsWith("/")
+        ? pathPart
+        : `/${pathPart}`;
+    const params = new URLSearchParams(queryPart);
+    const area = params.get("area") ?? "";
+    const specialty = params.get("specialty") ?? "";
+    const lang = pathOnly.includes("/ar") ? "ar" : "en";
     if (!area || !specialty) return null;
     return { area, specialty, lang };
   } catch {

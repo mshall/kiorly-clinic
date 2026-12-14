@@ -8,6 +8,7 @@ import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
 import type { ReferralState } from "../continuity/referral-loop.core";
 import type { ExportRow } from "./daily-close.core";
 import { OPS_DEPTH_FLAG, OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
+import { OpsDepthLaunchFixturesService } from "./ops-depth-launch-fixtures.service";
 import { OpsDepthMigrationService } from "./ops-depth-migration.service";
 import { OpsDepthRecoveryService } from "./ops-depth-recovery.service";
 import { OpsDepthReferralService } from "./ops-depth-referral.service";
@@ -72,6 +73,7 @@ export class OpsDepthController {
     private readonly migration: OpsDepthMigrationService,
     private readonly recovery: OpsDepthRecoveryService,
     private readonly referrals: OpsDepthReferralService,
+    private readonly launchFixtures: OpsDepthLaunchFixturesService,
   ) {}
 
   @Get("status")
@@ -194,5 +196,62 @@ export class OpsDepthController {
   @ApiOperation({ summary: "Revoke referral consent (always allowed; stops destination access)" })
   revokeReferral(@CurrentUser() user: JwtUser, @Param("id") id: string) {
     return this.referrals.revoke(user, id);
+  }
+
+  /** Enterprise Launch V2 — synthetic evaluate endpoints (no DB writes). */
+  @Post("fixtures/pharmacy-dispense")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Evaluate FEFO/partial dispense on a synthetic body (no stock mutation)" })
+  fixturePharmacy(@CurrentUser() user: JwtUser, @Body() body: Parameters<OpsDepthLaunchFixturesService["evaluatePharmacyDispense"]>[1]) {
+    return this.launchFixtures.evaluatePharmacyDispense(user, body);
+  }
+
+  @Post("fixtures/pos-devices")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Evaluate POS device picker states (simulator ≠ hardware proof)" })
+  fixturePos(@CurrentUser() user: JwtUser, @Body() body: Parameters<OpsDepthLaunchFixturesService["evaluatePosDevices"]>[1]) {
+    return this.launchFixtures.evaluatePosDevices(user, body);
+  }
+
+  @Post("fixtures/resilience")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Evaluate dependency-outage op outcomes (synthetic)" })
+  fixtureResilience(@CurrentUser() user: JwtUser, @Body() body: Parameters<OpsDepthLaunchFixturesService["evaluateResilience"]>[1]) {
+    return this.launchFixtures.evaluateResilience(user, body);
+  }
+
+  @Post("fixtures/crm-opt-out")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Evaluate marketing opt-out on synthetic consent/queue/ledger" })
+  fixtureCrm(@CurrentUser() user: JwtUser, @Body() body: Parameters<OpsDepthLaunchFixturesService["evaluateCrmOptOut"]>[1]) {
+    return this.launchFixtures.evaluateCrmOptOut(user, body);
+  }
+
+  @Post("fixtures/waiting-estimate")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Evaluate waiting estimate on synthetic samples" })
+  fixtureWait(@CurrentUser() user: JwtUser, @Body() body: Parameters<OpsDepthLaunchFixturesService["evaluateWaiting"]>[1]) {
+    return this.launchFixtures.evaluateWaiting(user, body);
+  }
+
+  @Post("fixtures/integrity")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Evaluate recoveryNetAndDue on synthetic recovery events" })
+  fixtureIntegrity(@CurrentUser() user: JwtUser, @Body() body: Parameters<OpsDepthLaunchFixturesService["evaluateIntegrity"]>[1]) {
+    return this.launchFixtures.evaluateIntegrity(user, body);
+  }
+
+  @Post("fixtures/maker-checker")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Evaluate maker-checker thresholds / approve / invalidate (synthetic)" })
+  fixtureMakerChecker(@CurrentUser() user: JwtUser, @Body() body: Parameters<OpsDepthLaunchFixturesService["evaluateMakerChecker"]>[1]) {
+    return this.launchFixtures.evaluateMakerChecker(user, body);
   }
 }
