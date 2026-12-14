@@ -7574,15 +7574,7 @@
     "phone": "Phone",
     "queued": "Assessment request received.",
     "alreadyQueued": "Request already on file.",
-    "startWizard": "Start migration wizard",
-    "trustTitle": "What Switch does — and does not — claim",
-    "trustAvailableTitle": "Available today",
-    "trustAvailableBody": "Free assessment, lawful CSV/Excel/official-export import planning, and specialist-led orchestration. Live extraction stays off until your flag and authorization are in place.",
-    "trustNotTitle": "Not claimed",
-    "trustNotBody": "We do not promise universal access to closed proprietary systems, a signed Windows agent download for customers, guaranteed zero-downtime for every source, or automatic marketplace enablement.",
-    "trustSecurityTitle": "Security",
-    "trustSecurityBody": "No patient clinical data on this public form. Completion requires authorization records, validation evidence, and verified reconciliation — not client-only checkboxes.",
-    "trustDocLink": "Read the Trust Center notes"
+    "startWizard": "Start migration wizard"
   },
   "bgCrm": {
     "title": "Provider acquisition CRM",
