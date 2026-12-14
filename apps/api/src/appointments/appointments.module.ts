@@ -13,6 +13,7 @@ import { AppointmentsService } from "./appointments.service";
 import { DepositLinkService } from "./deposit-link.service";
 import { DepositLinksController } from "./deposit-links.controller";
 import { PublicDepositLinkController } from "./public-deposit-link.controller";
+import { RecallQueueController } from "./recall-queue.controller";
 import { ProfessionalCalendarModule } from "../professional-calendar/professional-calendar.module";
 
 @Module({
@@ -27,7 +28,7 @@ import { ProfessionalCalendarModule } from "../professional-calendar/professiona
     MessagingModule,
     BillingModule,
   ],
-  controllers: [AppointmentsController, DepositLinksController, PublicDepositLinkController],
+  controllers: [AppointmentsController, DepositLinksController, PublicDepositLinkController, RecallQueueController],
   providers: [AppointmentsService, DepositLinkService],
   exports: [AppointmentsService, DepositLinkService],
 })
