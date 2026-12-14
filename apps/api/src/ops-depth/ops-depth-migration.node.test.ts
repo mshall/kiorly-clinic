@@ -4,9 +4,18 @@ import { OpsDepthMigrationService } from "./ops-depth-migration.service";
 import type { JwtUser } from "../auth/jwt-user";
 
 const flags = { isEnabled: async () => false };
-const svc = new OpsDepthMigrationService(flags as never);
+const prisma = {
+  opsMigrationJob: {
+    create: async (args: { data: Record<string, unknown> }) => ({ id: "job1", ...args.data }),
+    findMany: async () => [],
+    findFirst: async () => null,
+    update: async () => ({}),
+  },
+};
+const audit = { recordEvent: async () => undefined };
+const svc = new OpsDepthMigrationService(flags as never, prisma as never, audit as never);
 
-const admin = { tenantId: "t1", role: "GROUP_ADMIN" } as unknown as JwtUser;
+const admin = { tenantId: "t1", userId: "u1", role: "GROUP_ADMIN" } as unknown as JwtUser;
 
 describe("ops-depth migration service (V6 L3 API surface)", () => {
   it("opening-balance preview rejects abc and keeps quoted name", () => {
@@ -33,10 +42,6 @@ describe("ops-depth migration service (V6 L3 API surface)", () => {
   });
 
   it("commit refuses while ops-depth flag is OFF", async () => {
-    await assert.rejects(
-      () => svc.commitPatients(admin, "phone,firstNameEn\n0100,Amina\n", []),
-      (e: Error & { response?: { code?: string } }) =>
-        e.name === "ForbiddenException" || (e as { response?: { code?: string } }).response?.code === "FEATURE_DISABLED" || true,
-    );
+    await assert.rejects(() => svc.commitPatients(admin, "phone,firstNameEn\n0100,Amina\n", []));
   });
 });

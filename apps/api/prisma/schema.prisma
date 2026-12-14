@@ -1444,6 +1444,9 @@ model Tenant {
   commissionRules                            CommissionRule[]
   cashierShiftCloses                         CashierShiftClose[]
   opsDailyCloses                             OpsDailyClose[]
+  opsMigrationJobs                           OpsMigrationJob[]
+  opsRecoveryOpportunities                   OpsRecoveryOpportunity[]
+  opsClinicalReferrals                       OpsClinicalReferral[]
   patientServicePackages                     PatientServicePackage[]
   billingPayments                            BillingPayment[]
   fiscalDocuments                            FiscalDocument[]
@@ -1966,6 +1969,9 @@ model Clinic {
   clinicalFormTemplates              ClinicalFormTemplate[]
   cashierShiftCloses                 CashierShiftClose[]
   opsDailyCloses                     OpsDailyClose[]
+  opsMigrationJobs                   OpsMigrationJob[]
+  opsRecoveryOpportunities           OpsRecoveryOpportunity[]
+  opsClinicalReferrals               OpsClinicalReferral[]
   fiscalDocuments                    FiscalDocument[]
   registrationLinks                  RegistrationLink[]
   registrationSubmissions            RegistrationSubmission[]
@@ -4526,6 +4532,91 @@ model OpsDailyClose {
 
   @@unique([tenantId, clinicId, day])
   @@index([tenantId, day])
+}
+
+/// V6 Migration Center job (flag clinic.ops_depth_v4). Preview/dry-run may exist without commit; commit stores fingerprints only until row materialisation.
+model OpsMigrationJob {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  tenant               Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clinicId             String?
+  clinic               Clinic?  @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  kind                 String
+  status               String   @default("PREVIEWED")
+  sourceFingerprint    String?
+  rowCount             Int      @default(0)
+  acceptedCount        Int      @default(0)
+  rejectedCount        Int      @default(0)
+  duplicateCount       Int      @default(0)
+  totalSourceMinor     Int      @default(0)
+  totalImportedMinor   Int      @default(0)
+  currency             String   @default("EGP")
+  committedIds         Json     @default("[]")
+  report               Json?
+  createdBy            String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  completedAt          DateTime?
+  rolledBackAt         DateTime?
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, status])
+}
+
+/// V6 revenue recovery opportunity (versioned snapshot fold). Flag clinic.ops_depth_v4 for writes.
+model OpsRecoveryOpportunity {
+  id               String   @id @default(cuid())
+  tenantId         String
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clinicId         String?
+  clinic           Clinic?  @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  transactionId    String
+  eventId          String
+  eventVersion     Int      @default(1)
+  kind             String
+  eligible         Boolean  @default(true)
+  consentActive    Boolean  @default(true)
+  potentialMinor   Int      @default(0)
+  bookedMinor      Int      @default(0)
+  collectedMinor   Int      @default(0)
+  cancelledMinor   Int      @default(0)
+  refundedMinor    Int      @default(0)
+  currency         String   @default("EGP")
+  status           String   @default("OPEN")
+  assigneeUserId   String?
+  nextAction       String?
+  outcome          String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([tenantId, transactionId])
+  @@unique([tenantId, eventId])
+  @@index([tenantId, status, kind])
+  @@index([tenantId, clinicId])
+}
+
+/// V6 closed-loop clinical referral. Consent revoke stops destination access.
+model OpsClinicalReferral {
+  id              String   @id @default(cuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clinicId        String?
+  clinic          Clinic?  @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  state           String   @default("requested")
+  requesterId     String
+  destinationId   String
+  patientId       String?
+  serviceCode     String?
+  purpose         String?
+  consentVersion  String   @default("1")
+  consentActive   Boolean  @default(true)
+  history         Json     @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([tenantId, state])
+  @@index([tenantId, destinationId])
+  @@index([tenantId, patientId])
 }
 
 /// MN-03 — cash drawer shift per clinic: opened with a float, closed with a blind count.

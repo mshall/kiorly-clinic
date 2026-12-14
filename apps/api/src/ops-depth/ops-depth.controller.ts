@@ -1,13 +1,16 @@
-import { Body, Controller, Get, HttpCode, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";
 import { FeatureGuard } from "../feature-flags/feature.guard";
 import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
+import type { ReferralState } from "../continuity/referral-loop.core";
 import type { ExportRow } from "./daily-close.core";
 import { OPS_DEPTH_FLAG, OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
 import { OpsDepthMigrationService } from "./ops-depth-migration.service";
+import { OpsDepthRecoveryService } from "./ops-depth-recovery.service";
+import { OpsDepthReferralService } from "./ops-depth-referral.service";
 
 class CloseBody {
   clinicId!: string;
@@ -21,11 +24,44 @@ class ReopenBody extends CloseBody {
 
 class CsvPreviewBody {
   csvText!: string;
+  clinicId?: string;
   existingSourceIds?: string[];
   committedFingerprints?: string[];
+  persist?: boolean;
 }
 
-/** V4/V6 ops depth: daily close + Migration Center preview. Writes require clinic.ops_depth_v4 (launch-locked OFF). */
+class RecoveryIngestBody {
+  clinicId?: string;
+  events!: Array<{
+    id: string;
+    transactionId: string;
+    eventVersion: number;
+    kind: "unused_slot" | "missed_visit" | "unbooked_followup" | "outstanding_balance" | "incomplete_plan";
+    eligible?: boolean;
+    consent?: boolean;
+    potentialMinor?: number;
+    bookedMinor?: number;
+    collectedMinor?: number;
+    cancelledMinor?: number;
+    refundedMinor?: number;
+    currency?: string;
+  }>;
+}
+
+class ReferralCreateBody {
+  clinicId?: string;
+  destinationId!: string;
+  patientId?: string;
+  serviceCode?: string;
+  purpose?: string;
+  state?: ReferralState;
+}
+
+class ReferralTransitionBody {
+  to!: ReferralState;
+}
+
+/** V4/V6 ops depth: daily close, migration, recovery, referrals. Writes require clinic.ops_depth_v4. */
 @ApiTags("ops-depth")
 @ApiBearerAuth("bearer")
 @Controller("ops-depth")
@@ -34,6 +70,8 @@ export class OpsDepthController {
   constructor(
     private readonly dailyClose: OpsDepthDailyCloseService,
     private readonly migration: OpsDepthMigrationService,
+    private readonly recovery: OpsDepthRecoveryService,
+    private readonly referrals: OpsDepthReferralService,
   ) {}
 
   @Get("status")
@@ -68,6 +106,14 @@ export class OpsDepthController {
   @HttpCode(200)
   @ApiOperation({ summary: "Preview opening-balance CSV (quoted fields, strict amounts; never mutates)" })
   previewOpeningBalances(@CurrentUser() user: JwtUser, @Body() body: CsvPreviewBody) {
+    if (body.persist) {
+      return this.migration.previewOpeningBalancesPersisted(
+        user,
+        body.csvText ?? "",
+        body.existingSourceIds ?? [],
+        body.clinicId,
+      );
+    }
     return this.migration.previewOpeningBalances(user, body.csvText ?? "", body.existingSourceIds ?? []);
   }
 
@@ -90,6 +136,63 @@ export class OpsDepthController {
   @RequiresFeature(OPS_DEPTH_FLAG)
   @ApiOperation({ summary: "Commit patient migration fingerprints (requires clinic.ops_depth_v4)" })
   commitPatients(@CurrentUser() user: JwtUser, @Body() body: CsvPreviewBody) {
-    return this.migration.commitPatients(user, body.csvText ?? "", body.committedFingerprints ?? []);
+    return this.migration.commitPatients(user, body.csvText ?? "", body.committedFingerprints ?? [], body.clinicId);
+  }
+
+  @Get("migration/jobs")
+  @ApiOperation({ summary: "List recent migration jobs for this tenant" })
+  listMigrationJobs(@CurrentUser() user: JwtUser) {
+    return this.migration.listJobs(user);
+  }
+
+  @Post("migration/jobs/:id/rollback")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Rollback a migration job without deleting later business activity" })
+  rollbackMigration(@CurrentUser() user: JwtUser, @Param("id") id: string) {
+    return this.migration.rollbackJob(user, id);
+  }
+
+  @Get("recovery/dashboard")
+  @ApiOperation({ summary: "Provider revenue recovery dashboard (net of refunds)" })
+  recoveryDashboard(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId?: string) {
+    return this.recovery.dashboard(user, clinicId);
+  }
+
+  @Post("recovery/ingest")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Ingest versioned recovery snapshots (order-independent)" })
+  recoveryIngest(@CurrentUser() user: JwtUser, @Body() body: RecoveryIngestBody) {
+    return this.recovery.ingest(user, body);
+  }
+
+  @Get("referrals")
+  @ApiOperation({ summary: "List closed-loop referrals" })
+  listReferrals(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId?: string) {
+    return this.referrals.list(user, clinicId);
+  }
+
+  @Post("referrals")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Create a clinical referral" })
+  createReferral(@CurrentUser() user: JwtUser, @Body() body: ReferralCreateBody) {
+    return this.referrals.create(user, body);
+  }
+
+  @Post("referrals/:id/transition")
+  @HttpCode(200)
+  @RequiresFeature(OPS_DEPTH_FLAG)
+  @ApiOperation({ summary: "Advance referral state" })
+  transitionReferral(@CurrentUser() user: JwtUser, @Param("id") id: string, @Body() body: ReferralTransitionBody) {
+    return this.referrals.transition(user, id, body.to);
+  }
+
+  @Post("referrals/:id/revoke-consent")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Revoke referral consent (always allowed; stops destination access)" })
+  revokeReferral(@CurrentUser() user: JwtUser, @Param("id") id: string) {
+    return this.referrals.revoke(user, id);
   }
 }

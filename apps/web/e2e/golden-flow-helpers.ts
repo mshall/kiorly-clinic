@@ -275,3 +275,44 @@ export async function assertDoctorRevenueUi(
   await page.goto("/revenue");
   await expect(page.locator("h1")).toContainText(/revenue|الإيرادات/i, { timeout: 60_000 });
 }
+
+type AppointmentListDto = {
+  id: string;
+  patientMrn?: string | null;
+  patientName?: string | null;
+  bookingSource?: string | null;
+  status?: string;
+};
+
+/** Loads appointment row fields the reception list shows (MRN label anchor for Playwright). */
+export async function fetchAppointmentMeta(
+  request: APIRequestContext,
+  receptionistEmail: string,
+  appointmentId: string,
+): Promise<AppointmentListDto> {
+  const rh = authHeaders((await apiLogin(request, receptionistEmail)).accessToken);
+  return jsonOk<AppointmentListDto>(
+    await request.get(`${API_BASE}/appointments/${appointmentId}`, { headers: rh }),
+  );
+}
+
+/**
+ * J01 / V6-013 L4: reception `/appointments` list includes a booked row (table uses role=link rows, not data-testid).
+ * Pass `patientMrn` from the API so we do not depend on full hold→confirm marketplace HTTP (kx04 stack).
+ */
+export async function expectAppointmentOnReceptionList(
+  page: Page,
+  opts: { appointmentId: string; patientMrn: string },
+): Promise<void> {
+  const listReady = page.waitForResponse(
+    (r) => r.url().includes("/api/v1/appointments?") && r.request().method() === "GET" && r.ok(),
+    { timeout: 60_000 },
+  );
+  await page.goto("/appointments");
+  await listReady;
+  await expect(page.locator("h1")).toContainText(/appointments|المواعيد/i, { timeout: 30_000 });
+  const row = page.locator('tbody tr[role="link"]').filter({ hasText: opts.patientMrn });
+  await expect(row.first(), `reception list should include MRN ${opts.patientMrn} for ${opts.appointmentId}`).toBeVisible({
+    timeout: 30_000,
+  });
+}

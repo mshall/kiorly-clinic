@@ -27,6 +27,11 @@ export function CommandCenterPage() {
   return (
     <div className="space-y-6" data-testid="command-center" data-kc-brand="clinic">
       <PageHeader title={t("commandCenter.title")} description={t("commandCenter.subtitle", { from: date(view.scope.from), to: date(view.scope.to) })} />
+      <p className="text-sm">
+        <Button asChild size="sm" variant="outline">
+          <Link to="/ops-depth" data-testid="cc-ops-depth-link">{t("opsDepth.title")}</Link>
+        </Button>
+      </p>
 
       <CardBoard>
         <Card wide critical={workQueue.some((w) => w.severity === "P0")}>

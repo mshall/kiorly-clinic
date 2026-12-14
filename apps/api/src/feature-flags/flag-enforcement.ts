@@ -172,6 +172,6 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   "clinic.rx_clarification": { kind: "service", files: ["clinical/rx-clarification.service.ts"] },
   "clinic.agency_requests": { kind: "controller", files: ["agency-requests/agency-requests.controller.ts"] },
   "clinic.queue_display_v2": { kind: "service", files: ["front-desk/front-desk.service.ts", "front-desk/queue-display.ts"] },
-  "clinic.ops_depth_v4": { kind: "service", files: ["ops-depth/ops-depth-daily-close.service.ts", "ops-depth/ops-depth.controller.ts", "ops-depth/ops-depth-migration.service.ts"] },
+  "clinic.ops_depth_v4": { kind: "service", files: ["ops-depth/ops-depth-daily-close.service.ts", "ops-depth/ops-depth.controller.ts", "ops-depth/ops-depth-migration.service.ts", "ops-depth/ops-depth-recovery.service.ts", "ops-depth/ops-depth-referral.service.ts"] },
   "clinic.field_offline": { kind: "pending", note: "contracts 1.56.0 world-class row, org-scoped (never effective for general clinics); capability not built yet" },
 };

@@ -7452,5 +7452,29 @@
     "onePatient": "مريض واحد",
     "wholeOrg": "كل المنشأة",
     "release": "رفع الحجز"
+  },
+  "opsDepth": {
+    "title": "عمق العمليات",
+    "subtitle": "معاينة الترحيل واسترداد الإيراد والإحالات المغلقة (clinic.ops_depth_v4).",
+    "flagStatus": "حالة الميزة",
+    "flagOn": "كتابات عمق العمليات مفعّلة لهذه المنشأة.",
+    "flagOff": "الكتابات متوقفة ({{flag}}). تبقى المعاينة وسحب الموافقة متاحتين.",
+    "migrationTitle": "مركز الترحيل",
+    "migrationHint": "معاينة أرصدة افتتاحية CSV. تُرفض المبالغ غير الصالحة وتُحفظ الأسماء بين علامتي اقتباس.",
+    "preview": "معاينة CSV",
+    "accepted": "مقبول {{count}} · الإجمالي {{total}}",
+    "rejected": "مرفوض {{count}}",
+    "duplicates": "مكرر {{count}}",
+    "recoveryTitle": "استرداد الإيراد",
+    "recoveryHint": "صافي المحصّل بعد الاسترداد. ترتيب الأحداث لا يغيّر الرصيد.",
+    "recoveryUnavailable": "لوحة الاسترداد غير متاحة.",
+    "openOpportunities": "فرص مفتوحة: {{count}}",
+    "netRecovered": "صافي المسترد: {{amount}}",
+    "loading": "جارٍ التحميل…",
+    "refresh": "تحديث",
+    "referralsTitle": "إحالات مغلقة الحلقة",
+    "referralsHint": "سحب الموافقة يمنع وصول الوجهة إلى النتائج.",
+    "noReferrals": "لا إحالات بعد.",
+    "consentRevoked": "سُحبت الموافقة"
   }
 }

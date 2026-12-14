@@ -7411,5 +7411,29 @@
     "onePatient": "One patient",
     "wholeOrg": "Whole organisation",
     "release": "Release"
+  },
+  "opsDepth": {
+    "title": "Operations depth",
+    "subtitle": "Migration preview, revenue recovery and closed-loop referrals (clinic.ops_depth_v4).",
+    "flagStatus": "Feature status",
+    "flagOn": "Ops depth writes are enabled for this organisation.",
+    "flagOff": "Writes stay OFF ({{flag}}). Preview and consent revoke remain available.",
+    "migrationTitle": "Migration Center",
+    "migrationHint": "Opening-balance CSV preview. Invalid amounts are rejected; quoted names are preserved.",
+    "preview": "Preview CSV",
+    "accepted": "Accepted {{count}} · total {{total}}",
+    "rejected": "Rejected {{count}}",
+    "duplicates": "Duplicates {{count}}",
+    "recoveryTitle": "Revenue recovery",
+    "recoveryHint": "Net collected after refunds. Order of events must not change the balance.",
+    "recoveryUnavailable": "Recovery dashboard unavailable.",
+    "openOpportunities": "Open opportunities: {{count}}",
+    "netRecovered": "Net recovered: {{amount}}",
+    "loading": "Loading…",
+    "refresh": "Refresh",
+    "referralsTitle": "Closed-loop referrals",
+    "referralsHint": "Consent revoke stops destination access to results.",
+    "noReferrals": "No referrals yet.",
+    "consentRevoked": "consent revoked"
   }
 }
