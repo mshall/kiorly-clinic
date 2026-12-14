@@ -78,7 +78,8 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "auth/auth.controller.ts": { kind: "open" },
   "auth/kiorly-oidc.controller.ts": { kind: "open" },
   "billing/billing.controller.ts": { kind: "open" },
-  "ops-depth/ops-depth.controller.ts": { kind: "open" }, // clinic.ops_depth_v4 launch-locked OFF; writes 403 FEATURE_DISABLED in the service
+  "ops-depth/ops-depth.controller.ts": { kind: "open" }, // clinic.ops_depth_v4 Module ON (14 Dec 2026); writes still feature-gated in services when OFF
+  "appointments/recall-queue.controller.ts": { kind: "open" }, // clinic.ops_depth_v4; preview-only ordering
   "billing/patient-money.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
   "billing/cashier-shifts.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
   "billing/split-payments.controller.ts": { kind: "gated", entitlement: "mod_invoices" },

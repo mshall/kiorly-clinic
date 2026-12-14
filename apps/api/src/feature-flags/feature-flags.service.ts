@@ -322,15 +322,30 @@ export class FeatureFlagsService {
     });
   }
 
-  /** Product depth / CM / onboarding flags that may default ON when no Kiorly snapshot manages gates. */
-  private unmanagedProductUnlock(key: string, def: { class: string; gate: string | null }): boolean {
-    if (def.class === "AI") return false;
-    const gate = def.gate ?? "";
-    if (gate.includes("AI-CLINICAL") || gate.includes("NEEDS_HUMAN")) return false;
-    if (key.includes("marketplace_acquisition") || key.includes("kiorly_pay") || key.includes("vertical_events")) return false;
-    if (key === "clinic.agency_requests" || key === "clinic.continuity_events" || key === "clinic.rx_clarification") return false;
-    if (key.includes("dictation") || key.includes(".ai") || key.includes("whatsapp_ai")) return false;
-    return true;
+  /**
+   * Whitelist of product flags that default ON on unmanaged AWS/local (no control-plane snapshot).
+   * Everything else (AI, Pay, acquisition, session_plans, counsel) stays launch-locked OFF.
+   */
+  private static readonly UNMANAGED_DEFAULT_ON = new Set([
+    "clinic.ops_depth_v4",
+    "clinic.branch_hours_v2",
+    "clinic.patient_profile_v2",
+    "clinic.insurance_v2",
+    "clinic.invoice_lifecycle",
+    "clinic.accountant_export",
+    "clinic.credential_expiry_v2",
+    "clinic.data_retention_v2",
+    "clinic.workflow_automation",
+    "clinic.prearrival_checkin",
+    "clinic.queue_display_v2",
+    "clinic.onboarding_provider_policy",
+    "clinic.onboarding_engine",
+    "clinic.credential_events",
+    "clinic.org_import_receiver",
+  ]);
+
+  private unmanagedProductUnlock(key: string, _def: { class: string; gate: string | null }): boolean {
+    return FeatureFlagsService.UNMANAGED_DEFAULT_ON.has(key);
   }
 
   private toView(ctx: EvalContext, key: string, forTenant: boolean): FeatureFlagLayerView {
