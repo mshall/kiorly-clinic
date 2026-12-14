@@ -1,0 +1,14 @@
+{
+  "records": [
+    {
+      "external_id": "DEMO-JSON-001",
+      "display_name": "Fixture Patient Alpha",
+      "phone": "01000000011"
+    },
+    {
+      "external_id": "DEMO-JSON-002",
+      "display_name": "Fixture Patient Beta",
+      "phone": "01000000012"
+    }
+  ]
+}

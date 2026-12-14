@@ -18,6 +18,7 @@ export type ExtractionMethod =
 
 export type CatalogStatus =
   | "AVAILABLE"
+  | "EXTRACTION_READY"
   | "ASSESSMENT_REQUIRED"
   | "IN_DEVELOPMENT"
   | "UNTESTED"
@@ -44,30 +45,69 @@ export const MH_CONNECTOR_CATALOG: readonly MhConnectorCatalogEntry[] = [
   {
     id: "mh-csv-utf8",
     vendor: "Kiorly",
-    productName: "CSV / Excel UTF-8",
+    productName: "CSV UTF-8",
     productVersion: "*",
     connectorVersion: "1.0.0",
     verticals: ["CLINIC", "PHARMACY", "DENTAL", "LAB", "RADIOLOGY", "NURSING"],
     extractionMethod: "FILE",
-    status: "AVAILABLE",
-    capabilities: ["READ_ONLY_EXTRACT", "MAPPING_TEMPLATE"],
-    limitations: ["Requires customer-provided export"],
+    status: "EXTRACTION_READY",
+    capabilities: ["SCHEMA_DISCOVERY", "READ_ONLY_EXTRACT", "MAPPING_TEMPLATE", "ESTIMATE"],
+    limitations: [
+      "Requires customer-provided export",
+      "EXTRACTION_READY only — not end-to-end materialization/reconciliation",
+    ],
     market: "GLOBAL",
-    notesEn: "Extends ON-05 ImportJob. No claim of third-party product support.",
+    notesEn:
+      "SDK adapter mh-csv-utf8 with fixture extractSnapshot + checksums. Extends ON-05 ImportJob. No claim of third-party product support.",
   },
   {
-    id: "mh-json-export",
+    id: "mh-xlsx-basic",
     vendor: "Kiorly",
-    productName: "JSON vendor export",
+    productName: "XLSX basic (OOXML via fflate)",
+    productVersion: "*",
+    connectorVersion: "1.0.0",
+    verticals: ["CLINIC", "PHARMACY", "DENTAL", "LAB", "RADIOLOGY", "NURSING"],
+    extractionMethod: "FILE",
+    status: "EXTRACTION_READY",
+    capabilities: ["SCHEMA_DISCOVERY", "READ_ONLY_EXTRACT", "MAPPING_TEMPLATE", "ESTIMATE"],
+    limitations: [
+      "First sheet only; formulas not evaluated",
+      "EXTRACTION_READY only — not end-to-end materialization/reconciliation",
+    ],
+    market: "GLOBAL",
+    notesEn:
+      "SDK adapter mh-xlsx-basic parses OOXML with existing fflate dep (no SheetJS). Fixture-proven extract only.",
+  },
+  {
+    id: "mh-json-records",
+    vendor: "Kiorly",
+    productName: "JSON records export",
     productVersion: "*",
     connectorVersion: "1.0.0",
     verticals: ["CLINIC", "PHARMACY", "LAB"],
     extractionMethod: "FILE",
-    status: "AVAILABLE",
-    capabilities: ["SCHEMA_DISCOVERY", "READ_ONLY_EXTRACT"],
-    limitations: ["Customer-provided dumps only"],
+    status: "EXTRACTION_READY",
+    capabilities: ["SCHEMA_DISCOVERY", "READ_ONLY_EXTRACT", "MAPPING_TEMPLATE", "ESTIMATE"],
+    limitations: [
+      "Customer-provided dumps only",
+      "EXTRACTION_READY only — not end-to-end materialization/reconciliation",
+    ],
     market: "GLOBAL",
-    notesEn: "Customer-authorized JSON dumps only.",
+    notesEn: "SDK adapter mh-json-records with fixture extractSnapshot + checksums. Customer-authorized JSON dumps only.",
+  },
+  {
+    id: "mh-json-export",
+    vendor: "Kiorly",
+    productName: "JSON vendor export (legacy catalog id)",
+    productVersion: "*",
+    connectorVersion: "1.0.0",
+    verticals: ["CLINIC", "PHARMACY", "LAB"],
+    extractionMethod: "FILE",
+    status: "EXTRACTION_READY",
+    capabilities: ["SCHEMA_DISCOVERY", "READ_ONLY_EXTRACT"],
+    limitations: ["Prefer mh-json-records SDK adapter id", "Customer-provided dumps only"],
+    market: "GLOBAL",
+    notesEn: "Alias retained for Switch-era catalog id; use mh-json-records for SDK conformance.",
   },
   {
     id: "mh-postgres-readonly",
