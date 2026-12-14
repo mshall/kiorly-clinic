@@ -10,6 +10,7 @@ import { after, before, describe, it } from "node:test";
 import { Gender, MessageChannel, RecordShareScope, UserRole } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
+import { MpiLineageService } from "../patients/mpi-lineage.service";
 import { Patient360Service } from "../patients/patient-360.service";
 import { PatientsService } from "../patients/patients.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
@@ -20,7 +21,7 @@ const p = prisma as unknown as PrismaService;
 const audit = new AuditService(p);
 const navTabs = { assertMutateTab: async () => undefined, assertDeleteTab: async () => undefined, assertViewTab: async () => undefined, canViewTab: async () => true } as never;
 const patients = new PatientsService(p, {} as never, navTabs, {} as never, audit);
-const p360 = new Patient360Service(p, {} as never, {} as never);
+const p360 = new Patient360Service(p, {} as never, new MpiLineageService(p));
 
 describe("G-P0-02 consent is withdrawn and published when a patient leaves the record", () => {
   const stamp = Date.now();

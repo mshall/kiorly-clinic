@@ -9,6 +9,7 @@ import { FeatureDisabledException } from "../feature-flags/feature-disabled.exce
 import { FeatureGuard } from "../feature-flags/feature.guard";
 import { IdentityMatchService } from "../patient-identity/identity-match.service";
 import { IdentityRateLimiter } from "../patient-identity/identity-rate-limiter.service";
+import { MpiLineageService } from "../patients/mpi-lineage.service";
 import { Patient360Service } from "../patients/patient-360.service";
 import { PatientCreateIdempotencyService } from "../patients/patient-create-idempotency.service";
 import { assertPatientProfileComplete } from "../patients/patient-profile.guard";
@@ -41,7 +42,7 @@ const passport = new PassportService(p, match, patientsSvc, limiter, audit, pass
 const kiosk = new KioskService(p, flags, audit, passportClient);
 const kioskPublic = new KioskPublicController(kiosk, limiter);
 const offline = new OfflineDraftsService(patientsSvc, idem, match, audit);
-const emergency = new EmergencyService(p, audit, new Patient360Service(p, {} as never, {} as never));
+const emergency = new EmergencyService(p, audit, new Patient360Service(p, {} as never, new MpiLineageService(p)));
 
 const req = (ip = "10.1.0.1") => ({ headers: {}, socket: { remoteAddress: ip } });
 const res = () => ({ setHeader: () => undefined });
