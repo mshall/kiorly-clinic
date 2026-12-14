@@ -42,13 +42,8 @@ probe() {
 
 # Undercut matrix from typed seed (reproducible; refresh amounts in egypt-undercut.core.ts after manual verify).
 cd "$ROOT/apps/api"
-MATRIX_JSON="$(node --import tsx -e '
-import { buildSectorUndercutMatrix, EG_MARKET_SCAN_SEED_2026_12_14 } from "./src/commercial/egypt-undercut.core.ts";
-const matrix = buildSectorUndercutMatrix();
-console.log(JSON.stringify({ scannedAt: process.env.STAMP, seed: EG_MARKET_SCAN_SEED_2026_12_14, matrix, cohortKey: "TEST_EG_UNDERCUT_20" }, null, 2));
-' )"
 STAMP="$STAMP" node --import tsx -e '
-import { buildSectorUndercutMatrix, EG_MARKET_SCAN_SEED_2026_12_14 } from "./src/commercial/egypt-undercut.core.ts";
+import { buildSectorUndercutMatrix, EG_MARKET_SCAN_SEED_2026_12_14 } from "./src/business-growth/config/egypt-undercut.core.ts";
 import fs from "node:fs";
 const stamp = process.env.STAMP || new Date().toISOString();
 const matrix = buildSectorUndercutMatrix();

@@ -51,7 +51,7 @@
       "outcome": "PASS",
       "priority": "P1",
       "testId": "egypt-undercut + egypt-market-scan.sh",
-      "exactCommand": "bash scripts/egypt-market-scan.sh",
+      "exactCommand": "node --import tsx --test apps/api/src/business-growth/config/egypt-undercut.node.test.ts && bash scripts/egypt-market-scan.sh",
       "evidenceLink": "_docs/enterprise-launch-v2/08A_EGYPT_PRICING.md",
       "highestLevel": "L2",
       "status": "PASS",

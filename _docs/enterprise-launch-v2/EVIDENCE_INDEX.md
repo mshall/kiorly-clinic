@@ -57,7 +57,7 @@ Public EG plans (null cohort): Solo 699 / Team 1599 / Center 2999 monthly.
 cd apps/api
 node --import tsx --test src/enterprise/financial-integrity-r01-r04.node.test.ts
 node --import tsx --test src/import/csv-import.node.test.ts
-node --import tsx --test src/commercial/egypt-undercut.node.test.ts
+node --import tsx --test src/business-growth/config/egypt-undercut.node.test.ts
 node --import tsx --test src/feature-flags/unmanaged-default-on.node.test.ts
 bash scripts/egypt-market-scan.sh
 # Journey (needs SMOKE_LOGIN_* + J01_ALLOW_SYNTHETIC_WRITES=1):
