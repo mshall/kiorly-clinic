@@ -50,9 +50,12 @@ L1 domain → L2 unit → L3 service/DB → L4 UI reload → L5 E2E → L6 AWS T
 | P1.28 CRM opt-out | PASS | L2 | marketing cancelled; ledger retained |
 | P2.40 Waiting estimates | PASS | L2 | omit under min sample |
 | P2.41 Search filters | PASS | L2 | `/ar/search?area=Maadi&specialty=paediatrics` |
-| MIG-03 | BLOCKED | — | Code signing |
-| OPS-02 | BLOCKED | — | Contracts catalogue |
-| Dr Ahmed study §08E | BLOCKED | — | No approved read-only aggregate path |
+| MIG-03 | BLOCKED | — | See `MIG03_OPS02_STATUS.md` — no signing cert |
+| OPS-02 | PARTIAL | L3 | Catalogue expanded v1.1; partnerCertified=false |
+| Dr Ahmed study §08E | BLOCKED | L1 | Public ready only — `08E_DR_AHMED_READONLY.md` |
+| §08A PlanPrice publish | DRY_RUN | L2 | `scripts/publish-test-eg-undercut-dry-run.ts` (APPLY refused) |
+| Nest launch fixtures | BUILT | L3 | `/ops-depth/fixtures/*` + pay matrix + undercut GET |
+| nurse.test DNS | BLOCKED | — | NXDOMAIN from agent |
 
 ## AWS TEST host probe (2026-12-14 UTC)
 

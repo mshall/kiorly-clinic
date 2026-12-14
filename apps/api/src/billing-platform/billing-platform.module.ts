@@ -18,6 +18,7 @@ import { MarketplaceProgressService } from "./kiorly-progress.service";
 import { LiteFeesService } from "./lite-fees.service";
 import { MonthlyStatementController } from "./monthly-statement.controller";
 import { MonthlyStatementService } from "./monthly-statement.service";
+import { PayBookingMatrixController } from "./pay-booking-matrix.controller";
 import { SettlementController } from "./settlement.controller";
 import { SettlementScheduler } from "./settlement.scheduler";
 import { SettlementService } from "./settlement.service";
@@ -32,6 +33,7 @@ import { SettlementService } from "./settlement.service";
     SettlementController,
     KiorexProgressController,
     MonthlyStatementController,
+    PayBookingMatrixController,
   ],
   providers: [
     PaymentGatewayRegistry,

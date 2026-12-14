@@ -1,0 +1,49 @@
+{
+  "cohortKey": "TEST_EG_UNDERCUT_20",
+  "published": false,
+  "apply": false,
+  "rows": [
+    {
+      "sector": "clinic",
+      "targetMinor": 16000,
+      "priorListMinor": 69900,
+      "action": "CREATE_COHORT_PLAN_PRICE_ONLY",
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "dental",
+      "targetMinor": 16000,
+      "priorListMinor": 69900,
+      "action": "CREATE_COHORT_PLAN_PRICE_ONLY",
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "pharmacy",
+      "targetMinor": 20000,
+      "priorListMinor": 59900,
+      "action": "CREATE_COHORT_PLAN_PRICE_ONLY",
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "lab",
+      "targetMinor": 19920,
+      "priorListMinor": 49900,
+      "action": "CREATE_COHORT_PLAN_PRICE_ONLY",
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "radiology",
+      "targetMinor": 23920,
+      "priorListMinor": 149900,
+      "action": "CREATE_COHORT_PLAN_PRICE_ONLY",
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "nursing",
+      "targetMinor": 19920,
+      "priorListMinor": 99900,
+      "action": "CREATE_COHORT_PLAN_PRICE_ONLY",
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    }
+  ]
+}

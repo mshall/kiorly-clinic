@@ -1,16 +1,17 @@
 {
-  "updatedAt": "2026-12-14T20:40:00Z",
-  "pr": "https://github.com/mshall/kiorly-clinic/pull/220",
-  "tipBranch": "cursor/enterprise-launch-v2-p0-fin-3a4f",
+  "updatedAt": "2026-12-14T22:10:00Z",
+  "prMerged": "https://github.com/mshall/kiorly-clinic/pull/220",
+  "prFollowUp": "https://github.com/mshall/kiorly-clinic/pull/221",
+  "tipBranch": "cursor/elv2-nest-fixtures-ci-fix-3a4f",
   "scopes": [
     {
       "scope": "clinic_aws_test_partial",
       "verdict": "CONDITIONAL",
-      "codeComplete": false,
-      "merged": false,
+      "codeComplete": true,
+      "merged": "partial (#220; #221 pending for Nest+CI fix)",
       "deployed": false,
       "testVerified": false,
-      "notes": "P0 finance/CSV/flags/pricing harness FIXTURE_TESTED; J01 full L6 incomplete without SMOKE_LOGIN+Passport"
+      "notes": "P0 finance/CSV/flags/pricing FIXTURE_TESTED; Nest fixtures in #221; J01 L6 needs SMOKE_LOGIN+Passport"
     },
     {
       "scope": "marketplace_connected_j01",
@@ -20,7 +21,7 @@
     {
       "scope": "kiorly_pay_live",
       "verdict": "NO_GO",
-      "notes": "Sandbox matrix L2 only; Gate D open"
+      "notes": "Sandbox matrix L2+API only; Gate D open"
     },
     {
       "scope": "egypt_production_huawei",
@@ -30,12 +31,12 @@
     {
       "scope": "pharmacy_lab_radiology_dental_test_hosts",
       "verdict": "CONDITIONAL",
-      "notes": "Ready probes 200; connected journey drivers SKIPPED; nurse.test unreachable"
+      "notes": "Ready probes 200; nurse.test NXDOMAIN; L2 fixtures PASS"
     },
     {
       "scope": "enterprise_internal_demo",
       "verdict": "CONDITIONAL",
-      "notes": "BG/MH surfaces BUILT; unmanaged flags ON after merge; contracts OPS-02 still BLOCKED"
+      "notes": "BG/MH ON after merge; OPS-02 catalogue v1.1 partnerCertified=false"
     }
   ]
 }

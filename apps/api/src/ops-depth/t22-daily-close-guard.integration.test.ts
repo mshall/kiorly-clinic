@@ -13,7 +13,6 @@ import { postRevenue } from "../compliance/post-revenue";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { buildThWorld, type ThWorld } from "../telehealth/th-test-kit";
-import { ledgerToExportRows } from "./daily-close-session.core";
 import { OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
 
 process.env.JWT_SECRET ??= "integration-test-jwt-secret-0123456789abcdef";
@@ -38,7 +37,9 @@ describe("T22 daily close export guard (V4 ops depth wire)", () => {
     const flags = { isEnabled: async () => on } as unknown as FeatureFlagsService;
     svc = new OpsDepthDailyCloseService(prisma as unknown as PrismaService, flags, new AuditService(prisma as unknown as PrismaService));
     const tz = (await prisma.clinic.findUniqueOrThrow({ where: { id: w.clinicId }, select: { timezone: true } })).timezone || "Africa/Cairo";
-    day = DateTime.now().setZone(tz).toISODate()!;
+    // Anchor to local noon so "1 hour ago" near Cairo midnight cannot land on yesterday.
+    const dayNoon = DateTime.now().setZone(tz).startOf("day").plus({ hours: 12 });
+    day = dayNoon.toISODate()!;
     const patientId = (
       await prisma.patient.create({
         data: { tenantId: w.tenantId, mrn: `T22-${suffix}`.slice(0, 20), firstNameEn: "Close", lastNameEn: "Test", gender: "UNKNOWN", phone: `+2015${suffix.slice(-8)}` },
@@ -50,8 +51,8 @@ describe("T22 daily close export guard (V4 ops depth wire)", () => {
         clinicId: w.clinicId,
         patientId,
         clinicianId: w.doctor.row.id,
-        startsAt: DateTime.now().setZone(tz).minus({ hours: 2 }).toJSDate(),
-        endsAt: DateTime.now().setZone(tz).minus({ hours: 1 }).toJSDate(),
+        startsAt: dayNoon.minus({ hours: 2 }).toJSDate(),
+        endsAt: dayNoon.minus({ hours: 1 }).toJSDate(),
         feeAmount: 250,
         status: AppointmentStatus.COMPLETED,
       },
@@ -73,7 +74,7 @@ describe("T22 daily close export guard (V4 ops depth wire)", () => {
         plan: "p",
       } as never,
     });
-    const postedAt = DateTime.now().setZone(tz).minus({ hours: 1 }).toJSDate();
+    const postedAt = dayNoon.minus({ hours: 1 }).toJSDate();
     await prisma.$transaction(async (tx) => {
       await postRevenue(tx, {
         tenantId: w.tenantId,
@@ -128,20 +129,10 @@ describe("T22 daily close export guard (V4 ops depth wire)", () => {
     const badExport = [{ entryId: "missing-row", type: "CHARGE" as const, amountMinor: 1, branchId: w.clinicId }];
     await assert.rejects(() => svc.close(finance, w.clinicId, day, badExport), (e) => errCode(e) === "EXPORT_MISMATCH");
 
-    const good = ledgerToExportRows(
-      (await prisma.revenueEntry.findMany({ where: { tenantId: w.tenantId, clinicId: w.clinicId } })).map((r) => ({
-        id: r.id,
-        at: r.postedAt,
-        branchId: r.clinicId,
-        type: r.status === RevenueStatus.RECEIVABLE ? ("CHARGE" as const) : ("PAYMENT" as const),
-        amountMinor: Math.round(Number(r.netAmount) * 100),
-        currency: r.currency,
-        visitId: r.encounterId ?? undefined,
-      })),
-    );
-    const first = await svc.close(finance, w.clinicId, day, good);
+    // Auto-build export from the service's day-scoped ledger (undefined) so wall-clock TZ cannot desync findMany.
+    const first = await svc.close(finance, w.clinicId, day, undefined);
     assert.equal(first.idempotent, false);
-    const second = await svc.close(finance, w.clinicId, day, good);
+    const second = await svc.close(finance, w.clinicId, day, undefined);
     assert.equal(second.idempotent, true);
     assert.equal(second.record.version, first.record.version);
     assert.equal(await prisma.auditLog.count({ where: { tenantId: w.tenantId, resource: "OpsDailyClose", action: "OPS_DAILY_CLOSE" } }), 1);
@@ -164,7 +155,7 @@ describe("T22 daily close export guard (V4 ops depth wire)", () => {
         netAmount: 50,
         currency: "EGP",
         status: RevenueStatus.POSTED,
-        postedAt: new Date(),
+        postedAt: DateTime.fromISO(day, { zone: "Africa/Cairo" }).set({ hour: 16 }).toJSDate(),
       },
     });
     await assert.rejects(() => svc.close(finance, w.clinicId, day, undefined), (e) => errCode(e) === "REOPEN_REQUIRED");

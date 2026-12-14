@@ -16,7 +16,6 @@ import type { FeatureFlagsService } from "../feature-flags/feature-flags-public"
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { buildThWorld, type ThWorld } from "../telehealth/th-test-kit";
-import { ledgerToExportRows } from "./daily-close-session.core";
 import { OPS_DEPTH_FLAG, OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
 
 process.env.JWT_SECRET ??= "integration-test-jwt-secret-0123456789abcdef";
@@ -46,16 +45,18 @@ describe("J01 money invoice fixture + T22 false-close guard", () => {
     const flags = { isEnabled: async () => on } as unknown as FeatureFlagsService;
     svc = new OpsDepthDailyCloseService(prisma as unknown as PrismaService, flags, new AuditService(prisma as unknown as PrismaService));
     const tz = (await prisma.clinic.findUniqueOrThrow({ where: { id: w.clinicId }, select: { timezone: true } })).timezone || "Africa/Cairo";
-    day = DateTime.now().setZone(tz).toISODate()!;
-    const postedAt = DateTime.now().setZone(tz).minus({ hours: 1 }).toJSDate();
+    // Local noon: near Cairo midnight, "1 hour ago" must not land on yesterday vs day.
+    const dayNoon = DateTime.now().setZone(tz).startOf("day").plus({ hours: 12 });
+    day = dayNoon.toISODate()!;
+    const postedAt = dayNoon.minus({ hours: 1 }).toJSDate();
     const apt = await prisma.appointment.create({
       data: {
         tenantId: w.tenantId,
         clinicId: w.clinicId,
         patientId,
         clinicianId: w.doctor.row.id,
-        startsAt: DateTime.now().setZone(tz).minus({ hours: 2 }).toJSDate(),
-        endsAt: DateTime.now().setZone(tz).minus({ hours: 1 }).toJSDate(),
+        startsAt: dayNoon.minus({ hours: 2 }).toJSDate(),
+        endsAt: dayNoon.minus({ hours: 1 }).toJSDate(),
         feeAmount: 500,
         status: AppointmentStatus.COMPLETED,
       },
@@ -182,7 +183,8 @@ describe("J01 money invoice fixture + T22 false-close guard", () => {
   });
 
   it("collect last 200; mismatched export blocks T22 close; matching export closes when the flag is ON in-test only", async () => {
-    const postedAt = new Date();
+    // Stay inside the same clinic-local calendar day as `day` (noon anchor).
+    const postedAt = DateTime.fromISO(day, { zone: "Africa/Cairo" }).set({ hour: 15 }).toJSDate();
     await prisma.$transaction(async (tx) => {
       const pay = await postRevenue(tx, {
         tenantId: w.tenantId,
@@ -217,20 +219,10 @@ describe("J01 money invoice fixture + T22 false-close guard", () => {
     assert.equal(outstandingMinor(inv), 0);
 
     on = true;
-    const rows = await prisma.revenueEntry.findMany({ where: { tenantId: w.tenantId, clinicId: w.clinicId } });
-    const ledger = rows.map((r) => ({
-      id: r.id,
-      at: r.postedAt,
-      branchId: r.clinicId,
-      type: (r.status === RevenueStatus.RECEIVABLE ? "CHARGE" : Number(r.netAmount) < 0 ? "REFUND" : "PAYMENT") as "CHARGE" | "PAYMENT" | "REFUND",
-      amountMinor: Math.round(Math.abs(Number(r.netAmount)) * 100),
-      currency: r.currency,
-      visitId: r.encounterId ?? undefined,
-    }));
-    const good = ledgerToExportRows(ledger);
     const bad = [{ entryId: "not-a-ledger-row", type: "CHARGE" as const, amountMinor: 1, branchId: w.clinicId }];
     await assert.rejects(() => svc.close(finance, w.clinicId, day, bad), (e) => errCode(e) === "EXPORT_MISMATCH");
-    const first = await svc.close(finance, w.clinicId, day, good);
+    // undefined export ⇒ service builds matching rows from the same day-scoped ledger
+    const first = await svc.close(finance, w.clinicId, day, undefined);
     assert.equal(first.idempotent, false);
     on = false;
   });

@@ -112,6 +112,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "billing-platform/settlement.controller.ts": { kind: "open" },
   "billing-platform/kiorly-progress.controller.ts": { kind: "open" },
   "billing-platform/monthly-statement.controller.ts": { kind: "open" },
+  "billing-platform/pay-booking-matrix.controller.ts": { kind: "open" }, // sandbox simulate only; finance roles in controller; no live PSP
   "clinic-ai/clinic-ai.controller.ts": { kind: "mixed", entitlement: "ai_scribe", minDecorators: 4 },
   "clinical/clinical.controller.ts": { kind: "gated", entitlement: "mod_clinical" },
   "health-twin/health-twin.controller.ts": { kind: "gated", entitlement: "mod_clinical" }, // E51: also off by default (clinic.health_twin_marks); role, clinic scope and consent checked in the service, audited
