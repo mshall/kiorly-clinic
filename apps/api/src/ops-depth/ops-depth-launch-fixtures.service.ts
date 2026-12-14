@@ -3,8 +3,14 @@ import { UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { effectiveRoles, hasRole } from "../common/effective-roles";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
-import { approve, invalidateOnMaterialEdit, requiresChecker, type ApprovalRequest, type ThresholdPolicy } from "../enterprise/maker-checker.core";
-import { recoveryNetAndDue } from "../enterprise/financial-integrity.core";
+import {
+  approve,
+  invalidateOnMaterialEdit,
+  recoveryNetAndDue,
+  requiresChecker,
+  type ApprovalRequest,
+  type ThresholdPolicy,
+} from "../enterprise";
 import { applyMarketingOptOut } from "./crm-opt-out.core";
 import { partialDispense, pickFefoLot } from "./pharmacy-dispense.core";
 import { listSelectable, resolveCheckoutDevice, type DevicePickerView } from "./pos-device-picker.core";

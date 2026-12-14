@@ -5,7 +5,7 @@ import { effectiveRoles } from "../common/effective-roles";
 import { AuditService } from "../audit/audit.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
-import { recoveryNetAndDue } from "../enterprise/financial-integrity.core";
+import { recoveryNetAndDue } from "../enterprise";
 import {
   foldSnapshots,
   monthlyImpactByCurrency,
