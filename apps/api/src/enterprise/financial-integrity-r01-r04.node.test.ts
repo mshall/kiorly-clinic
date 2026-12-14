@@ -163,4 +163,81 @@ describe("R04 — conflicts are surfaced, never silently finalized", () => {
     assert.equal(r.finalized, false);
     assert.equal(foldSnapshots([c1, c2, c2Tampered]).conflicts.length, 1);
   });
+
+  it("R04-EQUAL-VERSION: T @ v1 with delivery A=30000 and B=50000 never picks by lexicographic id", () => {
+    const obligation = {
+      transactionId: "T",
+      eventVersion: 1,
+      obligationMinor: 50000,
+      potentialMinor: 50000,
+      bookedMinor: 50000,
+      currency: "EGP" as const,
+    };
+    const deliveryA = ev("delivery-A", { ...obligation, collectedMinor: 30000 });
+    const deliveryB = ev("delivery-Z", { ...obligation, collectedMinor: 50000 });
+    // Reverse id order so lexicographic-max would prefer Z=50000 — that must NOT finalize.
+    for (const order of [
+      [deliveryA, deliveryB],
+      [deliveryB, deliveryA],
+    ]) {
+      const s = summarizeRecovery([clean, ...order]);
+      // No surviving snapshot for T → PENDING_RECONCILIATION (not a silent lexicographic pick).
+      assert.equal(s.reconciliationStatus, "PENDING_RECONCILIATION", `order ${order.map((x) => x.id).join(">")}`);
+      assert.equal(s.finalized, false);
+      assert.deepEqual(s.conflictedTransactionIds, ["T"]);
+      assert.ok(s.conflicts.every((c) => c.reason === "EQUAL_VERSION_DIVERGENT_PAYLOAD"));
+      assert.equal(foldSnapshots(order).byTransaction.has("T"), false);
+      // Confirmed excludes T (clean alone remains).
+      assert.deepEqual(s.confirmed.netRecoveredByCurrency, { EGP: 10000 });
+      assert.equal(s.confirmed.openDueByCurrency.EGP ?? 0, 0);
+    }
+  });
+
+  it("R04-EQUAL-VERSION-IDEMPOTENT: same version + identical payload across delivery ids stays consistent", () => {
+    const a = ev("d1", {
+      transactionId: "T-same",
+      eventVersion: 1,
+      obligationMinor: 50000,
+      collectedMinor: 30000,
+      currency: "EGP",
+    });
+    const b = ev("d2", {
+      transactionId: "T-same",
+      eventVersion: 1,
+      obligationMinor: 50000,
+      collectedMinor: 30000,
+      currency: "EGP",
+    });
+    const s = summarizeRecovery([a, b]);
+    assert.equal(s.reconciliationStatus, "CONSISTENT");
+    assert.equal(s.finalized, true);
+    assert.deepEqual(s.confirmed.netRecoveredByCurrency, { EGP: 30000 });
+    assert.deepEqual(s.confirmed.openDueByCurrency, { EGP: 20000 });
+  });
+});
+
+describe("R02b — reject empty / whitespace / unsupported currencies before posting", () => {
+  it("R02b-EMPTY: empty or whitespace currency throws CURRENCY_REQUIRED", () => {
+    for (const currency of ["", "   ", undefined]) {
+      assert.throws(
+        () => summarizeRecovery([ev("bad", { obligationMinor: 50000, collectedMinor: 30000, currency: currency as never })]),
+        (e: Error & { code?: string }) => e.code === "CURRENCY_REQUIRED",
+      );
+    }
+  });
+
+  it("R02b-UNSUPPORTED: unknown currency throws CURRENCY_UNSUPPORTED", () => {
+    assert.throws(
+      () => summarizeRecovery([ev("bad", { obligationMinor: 100, collectedMinor: 100, currency: "XYZ" })]),
+      (e: Error & { code?: string }) => e.code === "CURRENCY_UNSUPPORTED",
+    );
+  });
+
+  it("R02b-MIXED: EGP and AED stay separate; no single-number total", () => {
+    const egp = ev("e", { transactionId: "E", obligationMinor: 50000, collectedMinor: 30000, currency: "EGP" });
+    const aed = ev("a", { transactionId: "A", obligationMinor: 10000, collectedMinor: 10000, currency: "AED" });
+    const r = recoveryNetAndDue([egp, aed]);
+    assert.deepEqual(r.netRecoveredByCurrency, { AED: 10000, EGP: 30000 });
+    assert.equal(r.netRecoveredMinor, null);
+  });
 });

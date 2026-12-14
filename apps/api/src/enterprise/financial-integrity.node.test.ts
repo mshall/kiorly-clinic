@@ -19,6 +19,7 @@ const snap = (partial: Partial<RecoveryEvent> & Pick<RecoveryEvent, "id" | "tran
   collectedMinor: 0,
   cancelledMinor: 0,
   refundedMinor: 0,
+  currency: "EGP",
   ...partial,
 });
 

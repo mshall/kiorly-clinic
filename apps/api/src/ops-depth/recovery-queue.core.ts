@@ -50,8 +50,39 @@ export type RecoveryEvent = {
 export type FoldConflict = {
   transactionId: string;
   eventId: string;
-  reason: "CONFLICTING_IMMUTABLE_PAYLOAD";
+  reason: "CONFLICTING_IMMUTABLE_PAYLOAD" | "EQUAL_VERSION_DIVERGENT_PAYLOAD";
 };
+
+/** Currencies allowed to post into recovery / integrity folds (Egypt + UAE packs). */
+export const POSTABLE_CURRENCIES = Object.freeze(["EGP", "AED"] as const);
+export type PostableCurrency = (typeof POSTABLE_CURRENCIES)[number];
+
+/**
+ * Reject empty, whitespace, unsupported or mismatched currencies before money is posted into folds.
+ * Returns the normalized ISO code. Does not invent exchange rates.
+ */
+export function assertPostableCurrency(currency: string | undefined | null): PostableCurrency {
+  const normalized = (currency ?? "").trim().toUpperCase();
+  if (!normalized) {
+    throw Object.assign(new Error("CURRENCY_REQUIRED"), { code: "CURRENCY_REQUIRED" });
+  }
+  if (!(POSTABLE_CURRENCIES as readonly string[]).includes(normalized)) {
+    throw Object.assign(new Error(`CURRENCY_UNSUPPORTED:${normalized}`), {
+      code: "CURRENCY_UNSUPPORTED",
+      currency: normalized,
+    });
+  }
+  return normalized as PostableCurrency;
+}
+
+export function isPostableCurrency(currency: string | undefined | null): boolean {
+  try {
+    assertPostableCurrency(currency);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export type FoldResult = {
   byTransaction: Map<string, RecoveryEvent>;
@@ -118,7 +149,10 @@ function sortCurrencyKeys(map: MoneyByCurrency): MoneyByCurrency {
  * Fold COMPLETE_SNAPSHOT events by transactionId.
  * - Same eventId + identical payload: idempotent (keep one).
  * - Same eventId + different payload: conflict (excluded from fold).
- * - Different eventIds: highest eventVersion wins; ties broken by id for stability.
+ * - Different eventIds, same transaction + version, identical material payload: idempotent (keep one).
+ * - Different eventIds, same transaction + version, divergent material payload: EQUAL_VERSION_DIVERGENT_PAYLOAD
+ *   (never pick money by lexicographic delivery id).
+ * - Across versions: highest non-conflicted eventVersion wins.
  * Arrival order must not change the result.
  */
 export function foldSnapshots(events: readonly RecoveryEvent[]): FoldResult {
@@ -149,13 +183,42 @@ export function foldSnapshots(events: readonly RecoveryEvent[]): FoldResult {
     }
   }
 
-  const byTransaction = new Map<string, RecoveryEvent>();
+  const byTxVersion = new Map<string, Map<number, RecoveryEvent[]>>();
   for (const e of byEventId.values()) {
     if (conflictedEvents.has(e.id)) continue;
-    const cur = byTransaction.get(e.transactionId);
-    if (!cur || e.eventVersion > cur.eventVersion || (e.eventVersion === cur.eventVersion && e.id.localeCompare(cur.id) > 0)) {
-      byTransaction.set(e.transactionId, e);
+    let byVersion = byTxVersion.get(e.transactionId);
+    if (!byVersion) {
+      byVersion = new Map();
+      byTxVersion.set(e.transactionId, byVersion);
     }
+    const group = byVersion.get(e.eventVersion) ?? [];
+    group.push(e);
+    byVersion.set(e.eventVersion, group);
+  }
+
+  const byTransaction = new Map<string, RecoveryEvent>();
+  for (const [transactionId, byVersion] of byTxVersion) {
+    let best: RecoveryEvent | undefined;
+    const versions = [...byVersion.keys()].sort((a, b) => a - b);
+    for (const version of versions) {
+      const group = byVersion.get(version)!;
+      const uniquePayloads: RecoveryEvent[] = [];
+      for (const e of group) {
+        if (!uniquePayloads.some((u) => samePayload(u, e))) uniquePayloads.push(e);
+      }
+      if (uniquePayloads.length > 1) {
+        for (const e of group) {
+          conflicts.push({
+            transactionId,
+            eventId: e.id,
+            reason: "EQUAL_VERSION_DIVERGENT_PAYLOAD",
+          });
+        }
+        continue;
+      }
+      best = uniquePayloads[0]!;
+    }
+    if (best) byTransaction.set(transactionId, best);
   }
 
   return { byTransaction, conflicts };
@@ -192,9 +255,20 @@ function totalsFromSnapshots(snaps: readonly RecoveryEvent[]): RecoveryTotals {
   const openDueByCurrency: MoneyByCurrency = {};
   for (const e of snaps) {
     if (!e.eligible || !e.consent) continue;
-    const ccy = currencyKey(e);
-    addMinor(netRecoveredByCurrency, ccy, netRecovered(e));
-    addMinor(openDueByCurrency, ccy, balanceDueMinor(e));
+    const net = netRecovered(e);
+    const due = balanceDueMinor(e);
+    // Zero-money rows may omit currency; any posted money requires a postable currency.
+    if (net !== 0 || due !== 0 || (e.obligationMinor ?? 0) > 0 || e.collectedMinor !== 0 || e.refundedMinor !== 0) {
+      const ccy = assertPostableCurrency(e.currency);
+      addMinor(netRecoveredByCurrency, ccy, net);
+      addMinor(openDueByCurrency, ccy, due);
+    } else {
+      const ccy = currencyKey(e);
+      if (ccy) {
+        addMinor(netRecoveredByCurrency, ccy, net);
+        addMinor(openDueByCurrency, ccy, due);
+      }
+    }
   }
   return {
     netRecoveredByCurrency: sortCurrencyKeys(netRecoveredByCurrency),

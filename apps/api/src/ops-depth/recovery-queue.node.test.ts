@@ -21,6 +21,7 @@ const e = (id: string, o: Partial<RecoveryEvent> = {}): RecoveryEvent => ({
   collectedMinor: 30000,
   cancelledMinor: 0,
   refundedMinor: 0,
+  currency: "EGP",
   ...o,
 });
 
