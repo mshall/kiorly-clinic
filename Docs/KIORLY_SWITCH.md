@@ -1,8 +1,8 @@
 # Kiorly Switch
 
-Status: **Product definition** (documentation). Implementation not started as a named product. Builds on ON-05 `ImportJob` and ops-depth `OpsMigrationJob`.
+Status: **Scaffold + orchestration shipped** behind `clinic.business_growth_v1` / `clinic.migration_hub_v1` (default OFF). Builds on ON-05 `ImportJob` and ops-depth `OpsMigrationJob`.
 
-Architecture: [BUSINESS_GROWTH_ARCHITECTURE.md](./BUSINESS_GROWTH_ARCHITECTURE.md) · Matrix: [BUSINESS_GROWTH_CAPABILITY_MATRIX.md](./BUSINESS_GROWTH_CAPABILITY_MATRIX.md) (#21–23).
+Architecture: [BUSINESS_GROWTH_ARCHITECTURE.md](./BUSINESS_GROWTH_ARCHITECTURE.md) · Matrix: [BUSINESS_GROWTH_CAPABILITY_MATRIX.md](./BUSINESS_GROWTH_CAPABILITY_MATRIX.md) (#21–23) · Trust: [TRUST_CENTER_SWITCH.md](./TRUST_CENTER_SWITCH.md) · Agent packaging: [../scripts/migration-agent/README.md](../scripts/migration-agent/README.md).
 
 ---
 

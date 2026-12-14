@@ -18,7 +18,9 @@
     {"id": "GROWTH-10", "title": "Kiorly Academy LMS", "priority": "P2", "status": "NOT_STARTED"},
     {"id": "UX-01", "title": "Unified design system audit", "priority": "P1", "status": "NOT_STARTED"},
     {"id": "VERT-00", "title": "Six-vertical workflow completeness", "priority": "P1", "status": "SCAFFOLD", "notes": "Clinic deep; other verticals in sibling repos"},
-    {"id": "REL-03", "title": "Adversarial auth integration suite", "priority": "P0", "status": "FIXTURE_TESTED", "notes": "Pure cores + access helpers; Nest HTTP IDOR suite next"},
+    {"id": "REL-03", "title": "Adversarial auth integration suite", "priority": "P0", "status": "FIXTURE_TESTED", "evidence": ["apps/api/src/migration-hub/security/mh-authz-adversarial.node.test.ts", "apps/api/src/business-growth/crm/bg-authz-adversarial.node.test.ts"], "notes": "Adversarial pure-logic IDOR/evidence regressions; Nest HTTP IDOR suite next"},
+    {"id": "UX-05", "title": "Trust Center Switch honesty", "priority": "P1", "status": "BUILT", "evidence": ["Docs/TRUST_CENTER_SWITCH.md"], "notes": "Public claims bounded; agent download not offered"},
+    {"id": "MIG-03b", "title": "Migration agent packaging scaffold", "priority": "P1", "status": "SCAFFOLD", "evidence": ["scripts/migration-agent/README.md"], "notes": "Customer binary BLOCKED_EXTERNAL pending signing"},
     {"id": "OPS-02", "title": "Contracts catalogue flag sync", "priority": "P0", "status": "BLOCKED_EXTERNAL", "notes": "PENDING_CONTRACT_FLAG_KEYS for business_growth_v1 and migration_hub_v1"}
   ]
 }
