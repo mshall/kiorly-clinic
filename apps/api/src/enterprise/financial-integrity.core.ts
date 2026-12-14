@@ -2,6 +2,7 @@
  * Enterprise Wave 1 — financial integrity helpers (pure, no I/O).
  * Invoice settlement uses the same outstanding rule as Kiorly Pay collections.
  * R01–R04: one authoritative fold for collected + due; currency-aware; obligation-only receivables.
+ * P0.03/P0.04: equal-version divergent deliveries quarantine; postable currency gate (EGP/AED).
  */
 import { outstandingMinor, type InvoiceForMatch } from "../billing/pay/pay-collections";
 import {
