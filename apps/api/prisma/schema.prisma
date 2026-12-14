@@ -1385,6 +1385,7 @@ model Tenant {
   marketplaceAcquisitionInvites              MarketplaceAcquisitionInvite[]
   onboardingEvents                           OnboardingEvent[]
   importRowOutcomes                          ImportRowOutcome[]
+  patientMergeLineages                       PatientMergeLineage[]
   labResultImports                           LabResultImport[]
   labCriticalAlerts                          LabCriticalAlert[]
   prescriptionSnapshots                      PrescriptionSnapshot[]
@@ -2126,6 +2127,8 @@ model Patient {
   /// Patient identity match: name-prefix candidate retrieval (tenant scoped, bounded).
   @@index([tenantId, firstNameEn])
   @@index([tenantId, firstNameAr])
+  mergeLineagesSurvivor PatientMergeLineage[] @relation("MergeSurvivor")
+  mergeLineagesMerged   PatientMergeLineage[] @relation("MergeMerged")
 }
 
 model ClinicalFormTemplate {
@@ -8883,4 +8886,27 @@ model FrontDeskFollowUpTask {
   createdAt      DateTime  @default(now())
 
   @@index([tenantId, createdAt])
+}
+
+// ───────────────────────── Enterprise MPI lineage (additive; flag clinic.enterprise_mpi OFF) ─────────────────────────
+
+/// Historical patient identifier after a controlled merge. Resolves retired chart IDs to the survivor; unmerge is allowed only when no clinical rows moved.
+model PatientMergeLineage {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  tenant             Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  survivorPatientId  String
+  survivor           Patient   @relation("MergeSurvivor", fields: [survivorPatientId], references: [id], onDelete: Cascade)
+  mergedPatientId    String
+  merged             Patient   @relation("MergeMerged", fields: [mergedPatientId], references: [id], onDelete: Cascade)
+  mergedMrn          String
+  mergeAuditId       String
+  clinicalMoveCounts Json
+  mergedAt           DateTime  @default(now())
+  unmergedAt         DateTime?
+  unmergeAuditId     String?
+
+  @@unique([tenantId, mergedPatientId])
+  @@index([tenantId, survivorPatientId])
+  @@index([tenantId, mergeAuditId])
 }

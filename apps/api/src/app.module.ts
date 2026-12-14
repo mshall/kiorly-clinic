@@ -48,6 +48,8 @@ import { FrontDeskModule } from "./front-desk/front-desk.module";
 import { ReceptionistModule } from "./receptionist/receptionist.module";
 import { WorkflowAutomationModule } from "./workflow-automation/workflow-automation.module";
 import { OpsDepthModule } from "./ops-depth/ops-depth.module";
+import { EnterpriseMpiModule } from "./enterprise-mpi/enterprise-mpi.module";
+import { EnterpriseInteropModule } from "./enterprise-interop/enterprise-interop.module";
 import { BillingModule } from "./billing/billing.module";
 import { ComplianceModule } from "./compliance/compliance.module";
 import { ExportsModule } from "./exports/exports.module";
@@ -131,6 +133,8 @@ import { OperatingSettingsModule } from "./org-settings/operating-settings.modul
     ReceptionistModule,
     WorkflowAutomationModule,
     OpsDepthModule,
+    EnterpriseMpiModule,
+    EnterpriseInteropModule,
     BillingModule,
     ComplianceModule,
     ExportsModule,

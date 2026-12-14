@@ -103,7 +103,7 @@ describe("CM04 patient profile v2", () => {
     const survivor = await prisma.patient.create({ data: { tenantId: w.tenantId, mrn: `MRN-S-${suffix}`, firstNameEn: "Sur", lastNameEn: "Vivor", gender: "F", phone: `+2011${suffix}`, homeBranchId: w.clinicId } });
     await on.addMembership(w.tenantId, w.admin.jwt, survivor.id, { payerCompanyId: payerId, memberNumber: "S-1" });
     const before = await prisma.patientInsuranceMembership.count({ where: { patientId: w.patient.id } });
-    await new Patient360Service(p, {} as never).mergePatients(w.tenantId, w.admin.jwt, survivor.id, w.patient.id);
+    await new Patient360Service(p, {} as never, {} as never).mergePatients(w.tenantId, w.admin.jwt, survivor.id, w.patient.id);
     const r = await on.get(w.tenantId, w.admin.jwt, survivor.id);
     assert.equal(r.memberships.length, before + 1);
     assert.equal(r.memberships.filter((m) => m.isPrimary && m.active).length, 1, "still one active primary");
