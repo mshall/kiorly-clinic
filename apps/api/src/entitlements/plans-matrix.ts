@@ -197,6 +197,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "marketplace/kiorly-connection.controller.ts": { kind: "webhook" },
   "marketplace/kiorly-admin-markets.controller.ts": { kind: "webhook" },
   "marketplace/kiorly-admin-plans.controller.ts": { kind: "webhook" }, // signed Kiorly admin route (MARKET_ADMIN scope), same as markets
+  "marketplace/billing-projection.controller.ts": { kind: "webhook" }, // FINAL-017 FIN-01 signed billing-projection read (MARKET_ADMIN)
   "marketplace/kiorly-connect.controller.ts": { kind: "open" },
   "marketplace/kiorly-front-door.controller.ts": { kind: "open" },
   "home-visits/home-visits.controller.ts": { kind: "open" },

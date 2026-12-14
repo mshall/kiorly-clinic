@@ -101,6 +101,15 @@ Lite **Settings** (`/admin`) is a simplified page (profile, hours, appointment t
 
 Blocked deep links render the upgrade card (`NavGate` + `UpgradeHint`), not a crash.
 
+## FINAL-017 — Marketplace billing projection (FIN-01 consumer)
+
+Signed partner read for Control Center (MARKET_ADMIN HMAC):
+
+- `GET /marketplace/v1/billing-subscriptions?market=EG`
+- Projects Clinic (+ Nurse edition) `Subscription` × `PlanPrice` as `kiorly.billing-subscription-projection.v1`
+- **Revenue kinds:** `contracted_authoritative` / recognized aggregates for paid statuses; never org×catalogue as contracted MRR; null + reasonCode when PlanPrice unbound
+- Pure core: `apps/api/src/marketplace/billing-projection.core.ts` — **FIXTURE_TESTED**
+
 ## Status
 
 | Task | Status |
@@ -108,3 +117,4 @@ Blocked deep links render the upgrade card (`NavGate` + `UpgradeHint`), not a cr
 | PL-04 Module entitlement map | Shipped |
 | PL-03 Entitlement resolve + 402 | Shipped |
 | PL-06 Lite simplified nav & settings | **Done** |
+| FINAL-017 Clinic/Nurse billing-projection partner read | **BUILT** / **FIXTURE_TESTED** |
