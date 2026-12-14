@@ -323,8 +323,12 @@ export class FeatureFlagsService {
   }
 
   /**
-   * Whitelist of product flags that default ON on unmanaged AWS/local (no control-plane snapshot).
-   * Everything else (AI, Pay, acquisition, session_plans, counsel) stays launch-locked OFF.
+   * Enterprise Launch V2 §08B — product capabilities default ON on unmanaged AWS TEST / local
+   * (no control-plane snapshot). Explicit admin OFF in DB layers still wins via resolveFlag.
+   *
+   * Safeguards stay locked: AI, live Pay routes, live messaging send, counsel-gated clinical
+   * outbound events, and production-activation style gates. Feature ON never asserts a
+   * payment credential or sends live money/messages.
    */
   private static readonly UNMANAGED_DEFAULT_ON = new Set([
     "clinic.ops_depth_v4",
@@ -342,10 +346,40 @@ export class FeatureFlagsService {
     "clinic.onboarding_engine",
     "clinic.credential_events",
     "clinic.org_import_receiver",
+    // §08B named enterprise / growth product surfaces (TEST unmanaged)
+    "clinic.enterprise_org",
+    "clinic.patient_crm_v1",
+    "clinic.enterprise_mpi",
+    "clinic.enterprise_interop",
+    "clinic.business_growth_v1",
+    "clinic.migration_hub_v1",
   ]);
 
-  private unmanagedProductUnlock(key: string, _def: { class: string; gate: string | null }): boolean {
-    return FeatureFlagsService.UNMANAGED_DEFAULT_ON.has(key);
+  /** Keys that must remain launch-locked OFF even when unmanaged (independent safeguards). */
+  private static readonly UNMANAGED_KEEP_LOCKED = new Set([
+    "clinic.ai_scribe",
+    "clinic.whatsapp_ai_receptionist",
+    "clinic.health_twin_marks",
+    "clinic.kiorly_pay_gateway",
+    "clinic.kiorly_pay_deposits",
+    "clinic.pay_collections",
+    "clinic.session_plans",
+    "dental.kiorly_pay",
+    "dental.messaging",
+    "dental.comms_via_hub",
+    "clinic.comms_via_hub",
+    "clinic.continuity_events",
+    "clinic.rx_clarification",
+    "clinic.agency_requests",
+  ]);
+
+  private unmanagedProductUnlock(key: string, def: { class: string; gate: string | null }): boolean {
+    if (FeatureFlagsService.UNMANAGED_KEEP_LOCKED.has(key)) return false;
+    if (def.class === "AI") return false;
+    if (FeatureFlagsService.UNMANAGED_DEFAULT_ON.has(key)) return true;
+    // Module-class product capabilities default ON unmanaged (08B); Launch-locked stay
+    // gated unless explicitly listed above.
+    return def.class === "Module" || def.class === "Commercial";
   }
 
   private toView(ctx: EvalContext, key: string, forTenant: boolean): FeatureFlagLayerView {

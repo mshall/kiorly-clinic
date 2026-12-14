@@ -1,7 +1,7 @@
 # Kiorly Enterprise Launch V2 — evidence index
 
 **Baseline:** 14 Dec 2026 assessment · **Mandate:** Cursor Master Execution Prompt V2  
-**Working tip:** branch `cursor/enterprise-launch-v2-p0-fin-3a4f` (then merges to `main`)  
+**Working branch:** `cursor/enterprise-launch-v2-p0-fin-3a4f` · **PR:** https://github.com/mshall/kiorly-clinic/pull/220  
 **Machine-readable rows:** [`EVIDENCE_INDEX.json`](./EVIDENCE_INDEX.json)
 
 ## Status taxonomy
@@ -19,16 +19,37 @@
 
 L1 domain → L2 unit → L3 service/DB → L4 UI reload → L5 E2E → L6 AWS TEST → L7 market production (separate authority).
 
-## Batch 0 — discovery + P0 financial / CSV (this change)
+## Batch progress
 
 | ID | Outcome | Level | Notes |
 |----|---------|-------|-------|
-| P0.03 | PASS (L2) | FIXTURE_TESTED | Equal-version divergent deliveries quarantine; no v1 fallback after divergent v2; monthlyImpact uses confirmed fold |
-| P0.04 / 08C-CSV | PASS (L2) | FIXTURE_TESTED | Opening-balance CSV requires `sourceId,name,amountMinor`; no positional fallback |
-| P0.04 / 08C-currency | PASS (L2) | FIXTURE_TESTED | Existing R02b EGP/AED postable currency gate retained |
-| J01.* | NOT_RUN / SKIPPED | — | Journey still largely stubbed for Passport / marketplace / verticals; see `scripts/j01/` |
-| 08B default-ON | NOT_RUN | — | Next batch after P0 finances |
-| 08A Egypt pricing | NOT_RUN | — | Next after market scan harness |
+| P0.03 | PASS | L2 | Equal-version divergent deliveries quarantine; no v1 fallback; monthlyImpact = confirmed fold |
+| P0.04 / 08C-CSV | PASS | L2 | `CSV_HEADER_REQUIRED`; no positional fallback |
+| P0.04 / 08C-currency | PASS | L2 | R02b EGP/AED gate retained |
+| 08B default-ON | PASS | L2 | Unmanaged unlock expands enterprise_org / CRM / MPI / BG / MH; AI+Pay+live messaging KEEP_LOCKED |
+| 08A Egypt pricing | PASS | L2 harness | `scripts/egypt-market-scan.sh` + matrix; **PlanPrice publish NOT_PUBLISHED** (Ops maker-checker) |
+| J01.02 | PASS (driver) | L6 probe pending authless | Marketing notice assertion wired; smoke probe of test.kiorly.com/ar in this run |
+| J01.14 | PASS (driver) | NOT_RUN on TEST | Thermal receipt PDF driver wired; needs SMOKE_LOGIN_* |
+| J01.01,03–06,09,16–21 | SKIPPED / BLOCKED | — | Passport / marketplace HMAC / browser TEST / vertical drivers |
+| J01.07–08,10–13,15 | Executable | NOT_RUN | Need synthetic SMOKE_LOGIN_* (unset in this agent) |
+| MIG-03 | BLOCKED | — | Code signing |
+| OPS-02 | BLOCKED | — | Contracts catalogue |
+| Dr Ahmed study §08E | BLOCKED | — | No approved read-only aggregate path established |
+
+## AWS TEST host probe (2026-12-14 UTC)
+
+| Host | HTTP |
+|------|------|
+| clinics.test.kiorly.com ready | 200 |
+| pharmacies.test.kiorly.com ready | 200 |
+| labs.test.kiorly.com ready | 200 |
+| radiology.test.kiorly.com /healthz | 200 |
+| dental.test.kiorly.com /healthz | 200 |
+| nurse.test.kiorly.com | unreachable |
+| test.kiorly.com/ar | 200 |
+| business.test.kiorly.com/ar/ | 200 |
+
+Public EG plans (null cohort): Solo 699 / Team 1599 / Center 2999 monthly.
 
 ## Commands
 
@@ -36,12 +57,17 @@ L1 domain → L2 unit → L3 service/DB → L4 UI reload → L5 E2E → L6 AWS T
 cd apps/api
 node --import tsx --test src/enterprise/financial-integrity-r01-r04.node.test.ts
 node --import tsx --test src/import/csv-import.node.test.ts
-node --import tsx --test src/ops-depth/recovery-queue.node.test.ts
+node --import tsx --test src/commercial/egypt-undercut.node.test.ts
+node --import tsx --test src/feature-flags/unmanaged-default-on.node.test.ts
+bash scripts/egypt-market-scan.sh
+# Journey (needs SMOKE_LOGIN_* + J01_ALLOW_SYNTHETIC_WRITES=1):
+bash scripts/j01-aws-test-plan.sh journey
 ```
 
-## Blockers (external)
+## Next resume
 
-- MIG-03 signed Windows agent
-- OPS-02 contracts catalogue (commercial enablement)
-- J01 Passport + marketplace HMAC credentials for full AWS TEST journeys
-- Dr Ahmed clinic workflow study: read-only only; BLOCKED until approved aggregate path confirmed
+1. Merge #220 after checks; verify tip on clinics.test.
+2. Obtain synthetic SMOKE_LOGIN for J01 clinic-only L6.
+3. Ops publish `TEST_EG_UNDERCUT_20` cohort PlanPrice (do not mutate null-cohort grandfathered rows).
+4. Wire Passport + marketplace HMAC for J01.01–06 (external secrets).
+5. Scaffold J02–J10 drivers; nursing host DNS.
