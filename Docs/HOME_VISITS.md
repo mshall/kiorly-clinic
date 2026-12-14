@@ -71,3 +71,5 @@ Kiorly ops are told through the outbox (`SAFETY_ALERT_RAISED`, Kiorly bookings o
 - Kiorly-side consumption of the events is kiorex-platform's job (`fake-kiorly.ts` there mirrors the shapes).
 
 **V5 P1 fixture (13 Dec 2026):** late-visit reassignment + stale device sync + scoped family update — `apps/api/src/home-visits/v5-reassignment.node.test.ts` (FIXTURE_TESTED, flags OFF, synthetic). Integration coverage remains `nurse/k1-nursing-day.integration.test.ts`.
+
+**Enterprise §30.1 (14 Dec 2026):** recurring visit plan → assign → staff unavailable → reassign → complete → family update → one bill (service + travel) → travel reconcile — `apps/api/src/enterprise/enterprise-nursing-mandatory-scenario.integration.test.ts` (FIXTURE_TESTED, synthetic).
