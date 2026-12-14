@@ -164,6 +164,8 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
 
+- **14 Dec 2026 — Business+Migration Hub enterprise depth wave DEPLOYED (flags OFF).** Merged #213–#218 to `main` tip `a2679c01`; AWS Deploy success run `49342571994`. P0 SEC/MIG/REL FIXTURE_TESTED; partner/CS/Trust BUILT; connector SDK + mapping/cutover FIXTURE_TESTED. **BLOCKED_EXTERNAL:** MIG-03 signed Windows agent, OPS-02 contracts catalogue. Enablement **NO-GO**.
+
 - **14 Dec 2026 — MIG-08 Migration Hub cutover/rollback/hypercare cores (FIXTURE_TESTED, flag OFF).** Branch `cursor/mh-cutover-rollback-3a4f`: `cutover-checklist.core.ts` (GO_LIVE fail-closed gates), `rollback-plan.core.ts` (stage eligibility, soft-delete inventory, data steps never shell/PHI hard-delete), `hypercare-window.core.ts` (open/close, SEV1–4 triage, exit criteria). Local **17/17** node tests. Runbooks + ledger MIG-08 → FIXTURE_TESTED; live Nest worker path still **SCAFFOLD**. Enablement **NO-GO**.
 - **14 Dec 2026 — Business enterprise depth P0 auth remediation (FIXTURE_TESTED, flags OFF).** SEC-01/02/04: object-level MH/BG access, evidence-bound completion, no client-trusted commission/referral earn. Additive migration `20271215160000_mh_bg_evidence_gates`. Ledger `_docs/business-enterprise-depth/`. Enablement still **NO-GO**.
 - **14 Dec 2026 — Migration Hub Wave 0–1 (BUILT / FIXTURE_TESTED, flag OFF).** Orchestration, validation, connector catalog, wizard/ops UI, ADR-210. Additive migration only; marketplace never auto-on. Enablement **NO-GO**.
