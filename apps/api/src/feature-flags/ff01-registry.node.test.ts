@@ -22,7 +22,7 @@ const SRC = join(process.cwd(), "src");
  * Docs/contracts/telehealth-contract-change.md (a PR against the sibling repo, which this repo must not edit). Remove the key
  * from this list as soon as flags/catalogue.json carries it; the drift test then checks it like every other flag.
  */
-export const PENDING_CONTRACT_FLAG_KEYS: readonly string[] = ["telehealth.video", "clinic.session_plans", "clinic.pay_collections", "clinic.radiology_referral_handoff", "clinic.kiorly_pay_gateway", "clinic.workflow_automation", "clinic.enterprise_org", "clinic.prearrival_checkin", "clinic.queue_display_v2", "clinic.agency_requests", "clinic.health_twin_marks", "clinic.ops_depth_v4"]; // identity patients.* and dental.* flags are in contracts 1.20.0 and 1.21.0; radiology_referral_handoff awaits a contracts release (other stream) // dental.* are in contracts 1.20.0 (sibling repo); pending only while the vendored tarball is older
+export const PENDING_CONTRACT_FLAG_KEYS: readonly string[] = ["telehealth.video", "clinic.session_plans", "clinic.pay_collections", "clinic.radiology_referral_handoff", "clinic.kiorly_pay_gateway", "clinic.workflow_automation", "clinic.enterprise_org", "clinic.prearrival_checkin", "clinic.queue_display_v2", "clinic.agency_requests", "clinic.health_twin_marks", "clinic.ops_depth_v4", "clinic.patient_crm_v1"]; // identity patients.* and dental.* flags are in contracts 1.20.0 and 1.21.0; radiology_referral_handoff awaits a contracts release (other stream) // dental.* are in contracts 1.20.0 (sibling repo); pending only while the vendored tarball is older
 
 function listTs(dir: string, out: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
