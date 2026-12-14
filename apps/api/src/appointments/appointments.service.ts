@@ -1182,7 +1182,8 @@ export class AppointmentsService {
         : checkIn ?? (nextStatus !== undefined ? { status: nextStatus } : {});
 
       // K1 (Depth Master 12.1): a schedule change competes for capacity like a booking does. Serialise per clinician under the same lock as create and refuse an overlap.
-      // ON by default (founder, 12 Dec 2026); set APPOINTMENT_RESCHEDULE_GUARD=off to disable. The desk screen has no overlap confirmation for a move yet, so a refused move shows the SLOT_CONFLICT error.
+      // ON by default (founder, 12 Dec 2026); set APPOINTMENT_RESCHEDULE_GUARD=off to disable.
+      // Desk UI has no overlap-confirm for moves yet — a refused move surfaces SLOT_CONFLICT (AWS TEST must ship this default-on guard).
       if (await this.rescheduleGuardApplies(existing, { startsAt: nextStarts, endsAt: nextEnds, clinicianId, cancelled: Boolean(cancelPatch) })) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${clinicianId}`}))`;
         const { blockStart, blockEnd } = this.scheduling.expandConflictWindow(nextStarts, effectiveAppointmentEnd(nextStarts, nextEnds), null);
