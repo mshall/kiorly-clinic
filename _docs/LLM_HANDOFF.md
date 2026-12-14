@@ -160,6 +160,7 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
 
+- **14 Dec 2026 — Enterprise Wave 1 financial integrity (Agent 2, FIXTURE_TESTED L2).** Branch `feat/enterprise-financial-ledger`: `enterprise/financial-integrity.core.ts`, `practitioner-compensation.core.ts`, `recovery-queue.balanceDueMinor` + ENT-FIN / V6-011 tests. Reports `kiorex-v2/_docs/enterprise-product-completion/09|10|12`. No migration; flags OFF; enablement **NO-GO**.
 - **14 Dec 2026 — V6 continuous Clinic L2→L4 page (flags OFF).** Prisma ops-depth v6 tables; Nest migration/recovery/referral APIs; `/ops-depth` UI. `[skip ci]`. Enablement **NO-GO**. Parallel website/vertical/J01 agents in flight.
 - **14 Dec 2026 — V6 Wave 1 P0 cores (FIXTURE_TESTED L2, flags OFF).** CSV import integrity (no coerce-to-zero; quoted fields; immutable preview); recovery-queue versioned snapshots (300−100→200 any order); referral-loop expanded states + consent_withdrawn. Evidence `_docs/v6-product-completion/`. Local **17/17**. CC/AI/IdP untouched. No AWS Deploy. Enablement **NO-GO**.
 - **13 Dec 2026 — V5 P1 migration + recovery + closed-loop referral (FIXTURE_TESTED, flags OFF).** Branch `depth/v5-migration-recovery`: `csv-import-preview.core.ts`, `revenue-recovery.core.ts`, `closed-loop-referral.core.ts` (no `ops-depth-daily-close.service.ts`). Writes refuse unless `clinic.ops_depth_v4` is ON; preview/consent-revoke stay readable. Synthetic unit tests only. Enablement **NO-GO**.
