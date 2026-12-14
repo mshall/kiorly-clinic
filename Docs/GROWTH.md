@@ -153,3 +153,9 @@ Engineering gaps that were not decisions; the human items are `LG-GAP-1` to `LG-
 
 ### Growth parity (28 Nov 2026)
 Shared wording of the Clinic Growth screen is pinned by `growth-parity.json` (canonical copy: workspace `scripts/growth-parity`, sync with `scripts/sync-growth-parity.sh`); `growth-parity.node.test.ts` fails when a shared string drifts.
+
+## Provider acquisition CRM vs provider marketing (pointer)
+
+This document describes **provider Growth & Marketing**: links, QR, social templates, recommendations, credit/promotions, and B2B “refer a company” — tools for the **clinic** to grow patient demand (and related commercial rules).
+
+That is **not** the same as **Kiorly for Business provider-acquisition CRM** (leads, territories, pipeline, ambassadors, CS health scores). Acquisition CRM is scoped under `business-growth` (flag `clinic.business_growth_v1`, default OFF) — see [BUSINESS_GROWTH_CAPABILITY_MATRIX.md](./BUSINESS_GROWTH_CAPABILITY_MATRIX.md) and [BUSINESS_GROWTH_ARCHITECTURE.md](./BUSINESS_GROWTH_ARCHITECTURE.md). Do not conflate `clinic.patient_crm_v1` (patient segments) with either surface.

@@ -9042,3 +9042,489 @@ model PatientMergeLineage {
   @@index([tenantId, survivorPatientId])
   @@index([tenantId, mergeAuditId])
 }
+
+// ───────────────────────── Kiorly for Business — commercial growth (flag clinic.business_growth_v1 OFF) ─────────────────────────
+// Platform-scoped CRM / Switch / partner / CS models. No patient PHI. CRM access must not imply clinical access.
+
+enum BgLeadStatus {
+  IDENTIFIED
+  CONTACTED
+  QUALIFIED
+  DISCOVERY
+  DEMO_SCHEDULED
+  DEMO_COMPLETED
+  TRIAL
+  PROPOSAL
+  NEGOTIATION
+  CONTRACT_SIGNED
+  VERIFICATION
+  MIGRATION
+  TRAINING
+  ACTIVATION
+  PAID_CUSTOMER
+  RETENTION
+  EXPANSION
+  UNQUALIFIED
+  DUPLICATE
+  CONTACT_RESTRICTED
+  LOST
+  DEFERRED
+  MIGRATION_BLOCKED
+  VERIFICATION_PENDING
+  AWAITING_DECISION
+  CHURN_RISK
+  REACTIVATION_CANDIDATE
+}
+
+enum BgHealthcareVertical {
+  CLINIC
+  DOCTOR
+  PHARMACY
+  LAB
+  RADIOLOGY
+  DENTAL
+  NURSING
+  MEDICAL_CENTER
+  MULTI_BRANCH
+}
+
+enum BgAcquisitionPriority {
+  P1
+  P2
+  P3
+}
+
+enum BgSwitchStage {
+  ASSESSMENT
+  PLANNING
+  EXTRACTION
+  TEST_MIGRATION
+  RECONCILIATION
+  UAT_TRAINING
+  PARALLEL
+  CUTOVER
+  ROLLBACK_READY
+  HYPERCARE
+  COMPLETE
+  BLOCKED
+}
+
+enum BgMigrationComplexity {
+  STANDARD
+  ADVANCED
+  COMPLEX
+  ENTERPRISE
+  BLOCKED
+}
+
+enum BgCsHealthBand {
+  HEALTHY
+  GROWING
+  NEEDS_ATTENTION
+  AT_RISK
+  CRITICAL
+}
+
+enum BgPartnerTier {
+  REGISTERED
+  CERTIFIED
+  SILVER
+  GOLD
+  PLATINUM
+  STRATEGIC
+}
+
+enum BgPartnerStatus {
+  APPLIED
+  VERIFIED
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+}
+
+enum BgAmbassadorStatus {
+  APPLIED
+  ELIGIBLE
+  VERIFIED
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+}
+
+enum BgCommissionStatus {
+  PENDING
+  EARNED
+  APPROVED
+  PAID
+  REVERSED
+}
+
+/// Hierarchical sales territory (Country → Region → City → District → Territory).
+model BgTerritory {
+  id              String   @id @default(cuid())
+  marketId        String?
+  countryCode     String   @default("EG")
+  region          String   @default("")
+  city            String   @default("")
+  district        String   @default("")
+  nameEn          String
+  nameAr          String   @default("")
+  parentId        String?
+  parent          BgTerritory?  @relation("BgTerritoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children        BgTerritory[] @relation("BgTerritoryTree")
+  ownerUserId     String?
+  active          Boolean  @default(true)
+  /// Planning template only (e.g. Nasr City) — not a hardcoded launch decision.
+  isTemplate      Boolean  @default(false)
+  networkTargets  Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  leads           BgLead[]
+  partners        BgPartner[]
+  ambassadors     BgAmbassador[]
+
+  @@index([countryCode, city])
+  @@index([ownerUserId])
+  @@index([parentId])
+}
+
+/// Provider acquisition lead (B2B). Never stores patient clinical data.
+model BgLead {
+  id                    String                @id @default(cuid())
+  organizationName      String
+  organizationNameAr    String                @default("")
+  /// Normalised dedupe key (letters/digits lowercased).
+  organizationKey       String
+  vertical              BgHealthcareVertical
+  specialty             String                @default("")
+  status                BgLeadStatus          @default(IDENTIFIED)
+  priority              BgAcquisitionPriority @default(P2)
+  score                 Int                   @default(0)
+  scoreJson             Json                  @default("{}")
+  territoryId           String?
+  territory             BgTerritory?          @relation(fields: [territoryId], references: [id], onDelete: SetNull)
+  ownerUserId           String?
+  ownerSalesRepId       String?
+  source                String                @default("MANUAL")
+  sourceCampaign        String?
+  city                  String                @default("")
+  district              String                @default("")
+  branchCount           Int                   @default(1)
+  employeeCount         Int?
+  doctorCount           Int?
+  estimatedPatientVolume Int?
+  businessMaturity      String                @default("UNKNOWN")
+  existingSystem        String                @default("")
+  currentSoftwareCost   Decimal?              @db.Decimal(14, 2)
+  digitalReadiness      String                @default("UNKNOWN")
+  migrationComplexity   BgMigrationComplexity?
+  decisionAuthority     String                @default("UNKNOWN")
+  estimatedRevenuePotential Decimal?          @db.Decimal(14, 2)
+  marketplaceReadiness  String                @default("UNKNOWN")
+  commercialPriority    String                @default("")
+  lostReason            String?
+  competitorName        String?
+  /// Optional link after conversion — soft reference, no PHI join required for CRM work.
+  convertedTenantId     String?
+  duplicateOfLeadId     String?
+  attributionJson       Json                  @default("{}")
+  segmentationJson      Json                  @default("{}")
+  createdBy             String
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  contacts              BgLeadContact[]
+  activities            BgLeadActivity[]
+  opportunities         BgOpportunity[]
+  switchProjects        BgSwitchProject[]
+  proposals             BgProposal[]
+
+  @@unique([organizationKey])
+  @@index([status, priority])
+  @@index([ownerUserId, status])
+  @@index([ownerSalesRepId])
+  @@index([territoryId])
+  @@index([vertical, city])
+  @@index([convertedTenantId])
+  @@index([createdAt])
+}
+
+model BgLeadContact {
+  id                 String   @id @default(cuid())
+  leadId             String
+  lead               BgLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  fullName           String
+  title              String   @default("")
+  email              String?
+  phone              String?
+  isDecisionMaker    Boolean  @default(false)
+  /// Contact preferences / permission notes (business contact only).
+  contactPermission  String   @default("UNKNOWN")
+  preferredChannel   String   @default("UNKNOWN")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([leadId])
+  @@index([email])
+  @@index([phone])
+}
+
+model BgLeadActivity {
+  id          String   @id @default(cuid())
+  leadId      String
+  lead        BgLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  kind        String
+  subject     String   @default("")
+  body        String   @default("")
+  outcome     String   @default("")
+  scheduledAt DateTime?
+  completedAt DateTime?
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  @@index([leadId, createdAt])
+  @@index([scheduledAt])
+}
+
+model BgOpportunity {
+  id                 String   @id @default(cuid())
+  leadId             String
+  lead               BgLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  name               String
+  stage              BgLeadStatus @default(QUALIFIED)
+  amountMinor        Int      @default(0)
+  currency           String   @default("EGP")
+  probabilityPercent Int      @default(10)
+  expectedCloseAt    DateTime?
+  competitorName     String?
+  lostReason         String?
+  ownerUserId        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  proposals          BgProposal[]
+  commissions        BgCommissionEntry[]
+
+  @@index([leadId, stage])
+  @@index([ownerUserId])
+  @@index([expectedCloseAt])
+}
+
+model BgProposal {
+  id              String   @id @default(cuid())
+  leadId          String
+  lead            BgLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  opportunityId   String?
+  opportunity     BgOpportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  title           String
+  planKey         String   @default("")
+  amountMinor     Int      @default(0)
+  currency        String   @default("EGP")
+  programKeys     String[] @default([])
+  termsJson       Json     @default("{}")
+  status          String   @default("DRAFT")
+  createdBy       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([leadId])
+  @@index([opportunityId])
+}
+
+/// Kiorly Switch migration project — wraps assessment + lifecycle; links optional ImportJob / OpsMigrationJob ids.
+model BgSwitchProject {
+  id                         String                 @id @default(cuid())
+  leadId                     String?
+  lead                       BgLead?                @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  tenantId                   String?
+  organizationName           String
+  vertical                   BgHealthcareVertical
+  stage                      BgSwitchStage          @default(ASSESSMENT)
+  complexity                 BgMigrationComplexity  @default(STANDARD)
+  percentComplete            Int                    @default(0)
+  connectorId                String                 @default("")
+  assessmentJson             Json                   @default("{}")
+  reconciliationJson         Json                   @default("{}")
+  criticalValidationFailures Int                    @default(0)
+  totalSourceRecords         Int                    @default(0)
+  successfulRecords          Int                    @default(0)
+  failedRecords              Int                    @default(0)
+  duplicateRecords           Int                    @default(0)
+  missingRecords             Int                    @default(0)
+  dataQualityScore           Int?
+  providerAcceptedAt         DateTime?
+  importJobId                String?
+  opsMigrationJobId          String?
+  specialistUserId           String?
+  hypercareUntil             DateTime?
+  blockersJson               Json                   @default("[]")
+  authorizedAccessAt         DateTime?
+  createdBy                  String
+  createdAt                  DateTime               @default(now())
+  updatedAt                  DateTime               @updatedAt
+  completedAt                DateTime?
+
+  @@index([stage, complexity])
+  @@index([leadId])
+  @@index([tenantId])
+  @@index([specialistUserId])
+  @@index([createdAt])
+}
+
+model BgPartner {
+  id              String         @id @default(cuid())
+  legalName       String
+  displayName     String
+  category        String
+  tier            BgPartnerTier  @default(REGISTERED)
+  status          BgPartnerStatus @default(APPLIED)
+  territoryId     String?
+  territory       BgTerritory?   @relation(fields: [territoryId], references: [id], onDelete: SetNull)
+  contactEmail    String?
+  contactPhone    String?
+  agreementJson   Json           @default("{}")
+  commissionJson  Json           @default("{}")
+  createdBy       String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  dealRegs        BgPartnerDeal[]
+
+  @@index([status, tier])
+  @@index([category])
+  @@index([territoryId])
+}
+
+model BgPartnerDeal {
+  id              String   @id @default(cuid())
+  partnerId       String
+  partner         BgPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  organizationName String
+  organizationKey String
+  status          String   @default("REGISTERED")
+  leadId          String?
+  notes           String   @default("")
+  createdBy       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([partnerId, status])
+  @@index([organizationKey])
+  @@unique([partnerId, organizationKey])
+}
+
+model BgAmbassador {
+  id              String              @id @default(cuid())
+  fullName        String
+  profession      String
+  status          BgAmbassadorStatus  @default(APPLIED)
+  territoryId     String?
+  territory       BgTerritory?        @relation(fields: [territoryId], references: [id], onDelete: SetNull)
+  tenantId        String?
+  referralCode    String              @unique
+  disclosureOk    Boolean             @default(false)
+  agreementJson   Json                @default("{}")
+  createdBy       String
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([status])
+  @@index([territoryId])
+  @@index([tenantId])
+}
+
+/// B2B software provider-acquisition referral (not clinic→clinic patient referral CR-09, not ProviderB2BReferral).
+model BgAcquisitionReferral {
+  id                   String   @id @default(cuid())
+  referrerTenantId     String?
+  referrerCode         String
+  referredOrgName      String
+  referredOrgKey       String
+  referredLeadId       String?
+  referredTenantId     String?
+  status               String   @default("ATTRIBUTED")
+  activatedAt          DateTime?
+  rewardMonths         Int      @default(0)
+  rewardStatus         String   @default("PENDING")
+  attributionExpiresAt DateTime?
+  fraudFlagsJson       Json     @default("[]")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([referrerCode, status])
+  @@index([referredOrgKey])
+  @@index([referrerTenantId])
+  @@unique([referrerCode, referredOrgKey])
+}
+
+model BgCommissionEntry {
+  id                  String             @id @default(cuid())
+  beneficiaryUserId   String?
+  beneficiarySalesRepId String?
+  beneficiaryPartnerId String?
+  opportunityId       String?
+  opportunity         BgOpportunity?     @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  tenantId            String?
+  milestoneKey        String
+  portionPercent      Int
+  amountMinor         Int
+  currency            String             @default("EGP")
+  status              BgCommissionStatus @default(PENDING)
+  earnedAt            DateTime?
+  approvedAt          DateTime?
+  paidAt              DateTime?
+  reversedAt          DateTime?
+  ruleVersion         Int                @default(1)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  @@index([beneficiaryUserId, status])
+  @@index([beneficiarySalesRepId, status])
+  @@index([opportunityId])
+  @@index([tenantId])
+}
+
+model BgCustomerSuccessAccount {
+  id                         String         @id @default(cuid())
+  tenantId                   String         @unique
+  csmUserId                  String?
+  healthScore                Int            @default(50)
+  healthBand                 BgCsHealthBand @default(NEEDS_ATTENTION)
+  healthSignalsJson          Json           @default("[]")
+  adoptionJson               Json           @default("{}")
+  renewalAt                  DateTime?
+  expansionOpportunity       String         @default("")
+  lastReviewAt               DateTime?
+  atRiskSince                DateTime?
+  createdAt                  DateTime       @default(now())
+  updatedAt                  DateTime       @updatedAt
+
+  @@index([healthBand, csmUserId])
+  @@index([renewalAt])
+}
+
+/// Versioned commercial program / KPI / territory planning configuration (market-scoped).
+model BgCommercialConfig {
+  id            String   @id @default(cuid())
+  marketId      String?
+  version       Int
+  status        String   @default("DRAFT")
+  payloadJson   Json
+  effectiveFrom DateTime?
+  createdBy     String
+  createdAt     DateTime @default(now())
+
+  @@unique([marketId, version])
+  @@index([status, effectiveFrom])
+}
+
+model BgAuditEvent {
+  id         String   @id @default(cuid())
+  actorUserId String
+  action     String
+  entityType String
+  entityId   String
+  beforeJson Json?
+  afterJson  Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+}

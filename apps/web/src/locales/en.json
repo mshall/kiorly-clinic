@@ -4373,7 +4373,8 @@
     "commission": "My commission",
     "period": "Month",
     "noCommission": "No paid invoices from your clinics this month.",
-    "commissionLine": "{{commission}} {{currency}} ({{percent}}%) on {{eligible}} of {{total}} paid invoices from clinics retained {{days}}+ days"
+    "commissionLine": "{{commission}} {{currency}} ({{percent}}%) on {{eligible}} of {{total}} paid invoices from clinics retained {{days}}+ days",
+    "openCrm": "Acquisition CRM"
   },
   "help": {
     "button": "Help",
@@ -5120,7 +5121,8 @@
     "calcPatients": "Kiorly marketplace patients / month",
     "calcFee": "Fee / patient",
     "calcBreakeven": "Break-even",
-    "calcNet": "Net SaaS after offset"
+    "calcNet": "Net SaaS after offset",
+    "switchCta": "Kiorly Switch — migrate your system"
   },
   "claims": {
     "title": "Claims",
@@ -7559,5 +7561,32 @@
       "rejected": "Request rejected",
       "ownRequest": "Your own request"
     }
+  },
+  "switch": {
+    "roiLink": "Calculate ROI",
+    "qualifyTitle": "Free system assessment",
+    "qualifyHint": "Business details only. Do not upload patient databases through this form.",
+    "org": "Organization name",
+    "vertical": "Vertical",
+    "city": "City",
+    "system": "Current system",
+    "contact": "Contact name",
+    "phone": "Phone",
+    "queued": "Assessment request received.",
+    "alreadyQueued": "Request already on file."
+  },
+  "bgCrm": {
+    "title": "Provider acquisition CRM",
+    "subtitle": "No patient-record access. Marketplace remains optional.",
+    "backRep": "Rep console",
+    "newLead": "New lead",
+    "org": "Organization",
+    "vertical": "Vertical",
+    "digital": "Digital readiness",
+    "create": "Create lead",
+    "flagOff": "Flag clinic.business_growth_v1 is off — writes disabled until enabled.",
+    "pipeline": "Pipeline",
+    "switch": "Kiorly Switch",
+    "openCrm": "Acquisition CRM"
   }
 }

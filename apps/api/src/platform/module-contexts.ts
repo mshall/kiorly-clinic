@@ -32,6 +32,8 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   signup: "kernel",
   onboarding: "kernel",
   "sales-reps": "kernel",
+  /** Kiorly for Business: provider acquisition CRM, Switch, partners, CS (flag clinic.business_growth_v1). */
+  "business-growth": "organization",
   legal: "kernel",
 
   clinics: "organization",
