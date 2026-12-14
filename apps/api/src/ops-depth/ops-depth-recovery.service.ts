@@ -7,8 +7,8 @@ import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   foldSnapshots,
-  monthlyImpactMinor,
   netRecovered,
+  summarizeRecovery,
   type RecoveryEvent,
 } from "./recovery-queue.core";
 import { OPS_DEPTH_FLAG } from "./ops-depth-daily-close.service";
@@ -77,10 +77,17 @@ export class OpsDepthRecoveryService {
       refundedMinor: r.refundedMinor,
       currency: r.currency,
     }));
-    const net = monthlyImpactMinor(events);
+    const summary = summarizeRecovery(events);
+    const currencies = Object.keys(summary.confirmed.netRecoveredByCurrency);
     return {
       openCount: rows.length,
-      netRecoveredMinor: net,
+      /** Single-currency convenience; null when multiple currencies are present (never summed). */
+      netRecoveredMinor:
+        currencies.length > 1 ? null : (summary.confirmed.netRecoveredByCurrency[currencies[0] ?? ""] ?? 0),
+      netRecoveredByCurrency: summary.confirmed.netRecoveredByCurrency,
+      reconciliationStatus: summary.reconciliationStatus,
+      finalized: summary.finalized,
+      conflicts: summary.conflicts,
       opportunities: rows.map((r) => ({
         id: r.id,
         transactionId: r.transactionId,
@@ -184,6 +191,18 @@ export class OpsDepthRecoveryService {
       metadata: { upserted, conflicts: conflicts.length },
     });
 
-    return { upserted, conflicts, netRecoveredMinor: monthlyImpactMinor([...byTransaction.values()]) };
+    const summary = summarizeRecovery([...prior, ...incoming]);
+    const currencies = Object.keys(summary.confirmed.netRecoveredByCurrency);
+    return {
+      upserted,
+      conflicts,
+      /** Single-currency convenience; null when multiple currencies are present (never summed). */
+      netRecoveredMinor:
+        currencies.length > 1 ? null : (summary.confirmed.netRecoveredByCurrency[currencies[0] ?? ""] ?? 0),
+      netRecoveredByCurrency: summary.confirmed.netRecoveredByCurrency,
+      reconciliationStatus: summary.reconciliationStatus,
+      finalized: summary.finalized,
+      conflictedTransactionIds: summary.conflictedTransactionIds,
+    };
   }
 }
