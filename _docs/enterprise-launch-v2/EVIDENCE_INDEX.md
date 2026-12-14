@@ -44,6 +44,9 @@ L1 domain → L2 unit → L3 service/DB → L4 UI reload → L5 E2E → L6 AWS T
 | §04 Pharmacy FEFO/partial | PASS | L2 | `pharmacy-dispense` recalled excluded |
 | §08F Device picker | PASS | L2 | `pos-device-picker`; hardware still BLOCKED |
 | P0.09 Concurrent edits | PASS | L2 | `optimistic-concurrency` version conflict |
+| P0.14 Dependency outage | PASS | L2 | `standalone-resilience` |
+| P1.18 Maker-checker | PASS | L2 | `maker-checker` no self-approval |
+| P2.38 Family delegation | PASS | L2 | purpose/expiry/revoke; private notes denied |
 | MIG-03 | BLOCKED | — | Code signing |
 | OPS-02 | BLOCKED | — | Contracts catalogue |
 | Dr Ahmed study §08E | BLOCKED | — | No approved read-only aggregate path |
