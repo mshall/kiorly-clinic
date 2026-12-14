@@ -21,6 +21,17 @@ export type CommercialProgramDefaults = {
   businessLaunch: {
     freeMonths: number;
   };
+  /** §08A acquisition campaigns — configurable; no implicit stacking with undercut cohort. */
+  acquisitionCampaigns: {
+    engineEnabledByDefault: true;
+    /** Three free months then discounted paid term (requires configured campaign to activate). */
+    freeMonthsThenDiscount: {
+      freeMonths: number;
+      monthlyDiscountPercent: number;
+      annualDiscountPercent: number;
+    };
+    stackingWithUndercutCohort: false;
+  };
   priceLockMonths: number;
   referral: {
     mode: "CUMULATIVE_HIGHEST";
@@ -63,6 +74,15 @@ export const DEFAULT_COMMERCIAL_PROGRAMS: CommercialProgramDefaults = {
   },
   businessLaunch: {
     freeMonths: 3,
+  },
+  acquisitionCampaigns: {
+    engineEnabledByDefault: true,
+    freeMonthsThenDiscount: {
+      freeMonths: 3,
+      monthlyDiscountPercent: 25,
+      annualDiscountPercent: 40,
+    },
+    stackingWithUndercutCohort: false,
   },
   priceLockMonths: 24,
   referral: {
