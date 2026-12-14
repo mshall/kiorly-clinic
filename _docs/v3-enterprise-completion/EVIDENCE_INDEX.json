@@ -1,0 +1,39 @@
+{
+  "schema": "kiorly.v3.evidence_index/1",
+  "generatedAt": "2026-12-14T23:30:00Z",
+  "generatedAtAsiaDubai": "2026-12-15T03:30:00+04:00",
+  "exclusions": {
+    "EXTERNAL_SCOPE": ["migration-hub", "kiorly-switch", "J06", "R10", "R11", "R12", "R23", "R48", "R53"]
+  },
+  "clinic": {
+    "branch": "cursor/v3-enterprise-completion-3a4f",
+    "baseSha": "8e1654a01bbbd6f136db8114fcfe8dd02a773595",
+    "mergedPr221": "8e1654a01bbbd6f136db8114fcfe8dd02a773595",
+    "deployRun221": "49414596193",
+    "deployStatusAtCapture": "in_progress"
+  },
+  "account": {
+    "branch": "cursor/v3-roi-hours-fix-3a4f",
+    "roiFix": "radiology continuous 8.1h → EGP 12150; hours unit not money"
+  },
+  "denominators": {
+    "implemented": 0,
+    "locally_proven": 0,
+    "aws_tested": 0,
+    "externally_certified": 0,
+    "note": "Counts filled from unique row statuses below by CI; do not hand-edit totals."
+  },
+  "rows": [
+    {"id": "R01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic", "test": "financial-integrity-r01-r04.node.test.ts", "command": "node --import tsx --test src/enterprise/financial-integrity-r01-r04.node.test.ts"},
+    {"id": "R02", "outcome": "PASS", "lane": "locally_proven", "product": "clinic", "test": "R02b-SAME-TX-CURRENCY-SWITCH"},
+    {"id": "R03", "outcome": "PASS", "lane": "locally_proven", "product": "clinic", "test": "R02b-FRACTIONAL-MINOR"},
+    {"id": "ROI-RAD", "outcome": "PASS", "lane": "locally_proven", "product": "account-site", "test": "sector-roi.test.ts radiology continuous"},
+    {"id": "J01.02", "outcome": "PASS", "lane": "aws_tested", "product": "marketplace", "command": "bash scripts/j01/journey.sh"},
+    {"id": "J01.03", "outcome": "PASS", "lane": "aws_tested", "product": "marketplace", "command": "bash scripts/j01/journey.sh"},
+    {"id": "J01.01", "outcome": "BLOCKED", "lane": "aws_tested", "product": "account", "detail": "J01_PASSPORT_TOKEN unset"},
+    {"id": "J01.04", "outcome": "BLOCKED", "lane": "aws_tested", "product": "marketplace", "detail": "needs J01_SYNTHETIC_MARKET_LIVE"},
+    {"id": "J01.05", "outcome": "BLOCKED", "lane": "aws_tested", "product": "marketplace", "detail": "needs synthetic live market + passport"},
+    {"id": "J01.06", "outcome": "BLOCKED", "lane": "aws_tested", "product": "marketplace", "detail": "needs synthetic live market + passport"},
+    {"id": "MH", "outcome": "EXTERNAL_SCOPE", "lane": "excluded", "product": "migration-hub"}
+  ]
+}

@@ -1,0 +1,25 @@
+BLOCKED  J01.01   Passport identity present — J01_PASSPORT_TOKEN unset; staff clinic login is not Passport patient identity
+PASS     J01.02   Localized market notice + disabled public booking (EG PRELAUNCH) — availability.decision market=EG state=PRELAUNCH bookingOpen=false publicNotice=prelaunch; markets.EG.live=false; exact AR/EN notice strings in SPA i18n assets; booking not opened
+PASS     J01.03   Paediatrics Maadi search AR+EN (filters + prelaunch contract) — both langs HTTP 200; availability PRELAUNCH bookingOpen=false; specialty=paediatrics area=Maadi city=cairo district=maadi persisted on request; no booking opened
+BLOCKED  J01.04   Slot query — public EG bookingOpen=false; set J01_SYNTHETIC_MARKET_LIVE=1 and J01_SYNTHETIC_PROVIDER_ID for scoped live-market slot proof (never open public booking)
+BLOCKED  J01.05   Clinic slot hold — requires J01_SYNTHETIC_MARKET_LIVE=1 + J01_SYNTHETIC_PROVIDER_ID + J01_PASSPORT_TOKEN; public EG must stay closed
+BLOCKED  J01.06   Marketplace booking POST — requires scoped synthetic live market + Passport token; refusing to open public EG booking
+SKIPPED  auth.staff Clinic staff login (precondition) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.07   Clinic Appointment SoT (staff API, bookingSource=KIOREX_MARKETPLACE; analogue of marketplace booking) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.08   Reception list after reload (API; fresh list request) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.09   Reception UI after reload (L4 browser) — apps/web Playwright specs refuse non-localhost hosts and use demo-seed logins; no TEST browser driver. Local-only evidence: 'j01-aws-test-plan.sh playwright-local' (labelled LOCAL, not AWS TEST)
+SKIPPED  J01.10   Confirm (Clinic-side status only; marketplace pending-clinic not exercised) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.11   Check-in (CASH_ON_VISIT; no PSP) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.12   Encounter / visit record opened by check-in — depends on J01.11 check-in succeeding in this run
+SKIPPED  J01.13   Payment (CASH allocation only; Gate D: no PSP) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.14   Receipt document (front-desk thermal PDF) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.15   Consent grant (data-protection consent, staff-recorded) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.16   Consent revoke / share stop (ops-depth referral revoke when a referral exists) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.17   Waitlist offer path (cancel → offer when API present) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.18   pharmacy connected slice — driver not implemented; pharmacy.ready readiness=PASS (see scripts/j01/product-pharmacy.sh)
+SKIPPED  J01.19   lab connected slice — driver not implemented; lab.ready readiness=PASS (see scripts/j01/product-lab.sh)
+SKIPPED  J01.20   radiology connected slice — driver not implemented; radiology.ready readiness=PASS (see scripts/j01/product-radiology.sh)
+SKIPPED  J01.21   dental connected slice — driver not implemented; dental.ready readiness=PASS (see scripts/j01/product-dental.sh)
+J01 journey summary: PASS=6 FAIL=0 SKIPPED=16 BLOCKED=4  correlation=j01-smoke-test
+VERDICT: INCOMPLETE (SKIPPED/BLOCKED steps are not evidence of PASS)
+NOTE: J01.01–J01.21 are only 'proven' for steps with PASS above; SKIPPED steps are not run, not passed.

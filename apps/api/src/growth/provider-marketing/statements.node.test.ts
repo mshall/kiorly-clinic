@@ -37,6 +37,21 @@ describe("GRW-P2-C statements v2", () => {
     assert.equal(localDay(new Date("2026-11-30T22:30:00Z"), "Africa/Cairo"), "2026-12-01");
     assert.equal(localDay(new Date("2026-11-30T21:30:00Z"), "Africa/Cairo"), "2026-11-30");
   });
+
+  it("V3: 23:59→00:01 Cairo accounting day is independent of process timezone", () => {
+    // Egypt observes Africa/Cairo (UTC+2 in Dec 2026). Instants are fixed; runner TZ must not matter.
+    const prev = process.env.TZ;
+    try {
+      for (const tz of ["UTC", "America/Los_Angeles", "Asia/Tokyo", "Africa/Cairo"]) {
+        process.env.TZ = tz;
+        assert.equal(localDay(new Date("2026-12-14T21:59:00.000Z"), "Africa/Cairo"), "2026-12-14", `23:59 Cairo under TZ=${tz}`);
+        assert.equal(localDay(new Date("2026-12-14T22:01:00.000Z"), "Africa/Cairo"), "2026-12-15", `00:01 Cairo under TZ=${tz}`);
+      }
+    } finally {
+      if (prev === undefined) delete process.env.TZ;
+      else process.env.TZ = prev;
+    }
+  });
   it("summer time: Cairo is UTC+3 from the last Friday of April 2027", () => {
     assert.equal(zonedMidnight(2027, 7, 1, "Africa/Cairo").toISOString(), "2027-06-30T21:00:00.000Z");
     assert.equal(monthRange("2027-04", "Africa/Cairo")!.end.toISOString(), "2027-04-30T21:00:00.000Z");

@@ -7,6 +7,8 @@
 #   FAIL    a real check ran and its assertion did not hold.
 #   SKIPPED the step was not executed (missing secret, no safe API contract, owned by another product repo).
 #           A SKIPPED step is NEVER counted as PASS; the journey verdict is INCOMPLETE while any step is SKIPPED.
+#   BLOCKED a real check ran but an external dependency (hardware, live market gate, credentials) prevents completion.
+#           BLOCKED is never PASS; with J01_STRICT=1 it fails the release gate like SKIPPED.
 # Synthetic TEST tenants only: refuses production/pilot hosts and Dr Ahmed accounts.
 
 if [[ -n "${J01_LIB_LOADED:-}" ]]; then return 0; fi
@@ -52,17 +54,18 @@ PY
 step_pass() { printf 'PASS     %-8s %s — %s\n' "$1" "$2" "$3"; _j01_record "$1" PASS "$2" "$3"; }
 step_fail() { printf 'FAIL     %-8s %s — %s\n' "$1" "$2" "$3"; _j01_record "$1" FAIL "$2" "$3"; }
 step_skip() { printf 'SKIPPED  %-8s %s — %s\n' "$1" "$2" "$3"; _j01_record "$1" SKIPPED "$2" "$3"; }
+step_block() { printf 'BLOCKED  %-8s %s — %s\n' "$1" "$2" "$3"; _j01_record "$1" BLOCKED "$2" "$3"; }
 
 j01_summary() { # label
-  local p f s
-  p="$(j01_count PASS)"; f="$(j01_count FAIL)"; s="$(j01_count SKIPPED)"
+  local p f s b
+  p="$(j01_count PASS)"; f="$(j01_count FAIL)"; s="$(j01_count SKIPPED)"; b="$(j01_count BLOCKED)"
   echo "------------------------------------------------------------------------"
-  echo "$1 summary: PASS=$p FAIL=$f SKIPPED=$s  correlation=$J01_CORRELATION_ID"
+  echo "$1 summary: PASS=$p FAIL=$f SKIPPED=$s BLOCKED=$b  correlation=$J01_CORRELATION_ID"
   echo "report: $J01_STEPS_FILE"
   if [[ "$f" -gt 0 ]]; then
     echo "VERDICT: FAILED"
-  elif [[ "$s" -gt 0 ]]; then
-    echo "VERDICT: INCOMPLETE (SKIPPED steps are not evidence of PASS)"
+  elif [[ "$s" -gt 0 || "$b" -gt 0 ]]; then
+    echo "VERDICT: INCOMPLETE (SKIPPED/BLOCKED steps are not evidence of PASS)"
   elif [[ "$p" -gt 0 ]]; then
     echo "VERDICT: PASSED"
   else
@@ -70,11 +73,11 @@ j01_summary() { # label
   fi
 }
 
-j01_exit_code() { # 1 on any FAIL; with J01_STRICT=1 also 1 on any SKIPPED
-  local f s
-  f="$(j01_count FAIL)"; s="$(j01_count SKIPPED)"
+j01_exit_code() { # 1 on any FAIL; with J01_STRICT=1 also 1 on any SKIPPED/BLOCKED
+  local f s b
+  f="$(j01_count FAIL)"; s="$(j01_count SKIPPED)"; b="$(j01_count BLOCKED)"
   if [[ "$f" -gt 0 ]]; then return 1; fi
-  if [[ "${J01_STRICT:-0}" == "1" && "$s" -gt 0 ]]; then return 1; fi
+  if [[ "${J01_STRICT:-0}" == "1" && ( "$s" -gt 0 || "$b" -gt 0 ) ]]; then return 1; fi
   return 0
 }
 
