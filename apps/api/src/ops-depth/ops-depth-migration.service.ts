@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PatientAcquisitionChannel, UserRole, type Prisma } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { effectiveRoles } from "../common/effective-roles";
@@ -77,23 +77,24 @@ export class OpsDepthMigrationService {
     return previewImport(this.tenantId(user), csvText);
   }
 
-  async dryRunPatients(user: JwtUser, csvText: string, committedFingerprints: string[]): Promise<ImportPlan> {
+  /** `_clientHints` (legacy `committedFingerprints`) are ignored: the DB link table is the only idempotency authority. */
+  async dryRunPatients(user: JwtUser, csvText: string, _clientHints: string[] = []): Promise<ImportPlan> {
     this.assertImportRole(user);
     const tenantId = this.tenantId(user);
-    const state: TenantImportState = { tenantId, committed: await this.mergedCommittedFingerprints(tenantId, committedFingerprints) };
+    const state: TenantImportState = { tenantId, committed: await this.persistedCommittedFingerprints(tenantId) };
     return dryRunImport(tenantId, csvText, state);
   }
 
   async commitPatients(
     user: JwtUser,
     csvText: string,
-    committedFingerprints: string[],
+    _clientHints: string[] = [],
     clinicId?: string,
   ): Promise<{ plan: ImportPlan; nextFingerprints: string[]; jobId: string; patientIds: string[] }> {
     this.assertImportRole(user);
     const tenantId = this.tenantId(user);
     const enabled = await this.flags.isEnabled(tenantId, OPS_DEPTH_FLAG);
-    const state: TenantImportState = { tenantId, committed: await this.mergedCommittedFingerprints(tenantId, committedFingerprints) };
+    const state: TenantImportState = { tenantId, committed: await this.persistedCommittedFingerprints(tenantId) };
     try {
       const { plan, next } = commitImport(tenantId, csvText, state, enabled);
       const nextFingerprints = [...next.committed];
@@ -104,7 +105,8 @@ export class OpsDepthMigrationService {
         select: { baseCurrency: true, market: { select: { code: true } } },
       });
       const country = (tenantCtx.market?.code ?? "EG") as "EG";
-      const { job, patientIds } = await this.prisma.$transaction(async (tx) => {
+      const { job, patientIds } = await this.prisma
+        .$transaction(async (tx) => {
         let mrnSeq = await this.nextMrnNumber(tx, tenantId);
         const patientIds: string[] = [];
         for (const planned of plan.rows.filter((r) => r.action === "WOULD_CREATE")) {
@@ -164,7 +166,14 @@ export class OpsDepthMigrationService {
           });
         }
         return { job, patientIds };
-      });
+        })
+        .catch((e: unknown) => {
+          // Unique (tenantId, fingerprint) / MRN race with a concurrent commit: nothing was persisted.
+          if ((e as { code?: string }).code === "P2002") {
+            throw new ConflictException({ code: "MIGRATION_CONCURRENT_COMMIT", message: "A concurrent import touched the same rows; re-run dry-run and retry." });
+          }
+          throw e;
+        });
       await this.audit.recordEvent({
         tenantId,
         actorId: user.userId,
@@ -218,9 +227,72 @@ export class OpsDepthMigrationService {
     const job = await this.prisma.opsMigrationJob.findFirst({ where: { id: jobId, tenantId } });
     if (!job) throw new NotFoundException("Import job not found");
     if (job.rolledBackAt) return job;
-    const updated = await this.prisma.opsMigrationJob.update({
-      where: { id: jobId },
-      data: { status: "ROLLED_BACK", rolledBackAt: new Date(), committedIds: [] },
+
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      const links = await tx.opsMigrationPatient.findMany({
+        where: { tenantId, jobId },
+        select: {
+          id: true,
+          fingerprint: true,
+          patientId: true,
+          patient: {
+            select: {
+              deletedAt: true,
+              _count: {
+                select: {
+                  encounters: true,
+                  appointments: true,
+                  operations: true,
+                  documents: true,
+                  invoices: true,
+                  billingPayments: true,
+                  clinicalOrders: true,
+                  servicePackages: true,
+                  waitlistEntries: true,
+                  allergies: true,
+                  activeProblems: true,
+                  clinicalLetters: true,
+                },
+              },
+            },
+          },
+        },
+      });
+      const reversedPatientIds: string[] = [];
+      const retained: { patientId: string; fingerprint: string; reason: string }[] = [];
+      for (const link of links) {
+        const activity = Object.entries(link.patient._count)
+          .filter(([, n]) => n > 0)
+          .map(([k]) => k);
+        if (activity.length > 0) {
+          retained.push({ patientId: link.patientId, fingerprint: link.fingerprint, reason: `SUBSEQUENT_ACTIVITY:${activity.join(",")}` });
+          continue;
+        }
+        // Soft-delete only (never hard-delete PHI rows); free the fingerprint so the file can be re-imported.
+        if (!link.patient.deletedAt) {
+          await tx.patient.update({ where: { id: link.patientId }, data: { deletedAt: new Date() } });
+        }
+        await tx.opsMigrationPatient.delete({ where: { id: link.id } });
+        reversedPatientIds.push(link.patientId);
+      }
+      const status = retained.length > 0 ? "ROLLED_BACK_PARTIAL" : "ROLLED_BACK";
+      const updated = await tx.opsMigrationJob.update({
+        where: { id: jobId },
+        data: {
+          status,
+          rolledBackAt: new Date(),
+          committedIds: retained.map((r) => r.fingerprint),
+          report: {
+            ...((job.report as object | null) ?? {}),
+            rollback: {
+              reversedPatientIds,
+              retained,
+              openingBalances: "NOT_MATERIALISED_NO_LEDGER_EFFECT_TO_REVERSE",
+            },
+          },
+        },
+      });
+      return { updated, reversedPatientIds, retained };
     });
     await this.audit.recordEvent({
       tenantId,
@@ -229,16 +301,17 @@ export class OpsDepthMigrationService {
       action: "OPS_MIGRATION_ROLLBACK",
       resource: "OpsMigrationJob",
       resourceId: jobId,
+      metadata: { reversed: outcome.reversedPatientIds.length, retained: outcome.retained.length },
     });
-    return updated;
+    return outcome.updated;
   }
 
-  private async mergedCommittedFingerprints(tenantId: string, fromClient: readonly string[]): Promise<Set<string>> {
+  private async persistedCommittedFingerprints(tenantId: string): Promise<Set<string>> {
     const persisted = await this.prisma.opsMigrationPatient.findMany({
       where: { tenantId },
       select: { fingerprint: true },
     });
-    return new Set([...fromClient, ...persisted.map((p) => p.fingerprint)]);
+    return new Set(persisted.map((p) => p.fingerprint));
   }
 
   private async nextMrnNumber(db: Pick<PrismaService, "patient">, tenantId: string): Promise<number> {

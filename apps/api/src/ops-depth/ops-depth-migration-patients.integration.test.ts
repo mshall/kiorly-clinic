@@ -67,10 +67,38 @@ describe("Migration Center patient materialisation", () => {
     const countAfterFirst = await prisma.patient.count({ where: { tenantId, firstNameEn: "Mig" } });
     assert.equal(countAfterFirst, 2);
 
-    const second = await svc.commitPatients(admin, CSV, first.nextFingerprints, clinicId);
+    const second = await svc.commitPatients(admin, CSV, ["client-forged-fingerprint"], clinicId);
     assert.equal(second.patientIds.length, 0);
     assert.equal(second.plan.wouldCreate, 0);
     assert.equal(second.plan.skippedExisting, 2);
     assert.equal(await prisma.patient.count({ where: { tenantId, firstNameEn: "Mig" } }), 2);
+  });
+
+  it("DB is the idempotency authority: client hints can neither suppress nor forge commits; rollback reverses untouched patients and retains ones with activity", async () => {
+    if (!w) throw new Error("missing world");
+    const { tenantId, clinicId } = w;
+    on = true;
+    const csv = `phone,firstNameEn,lastNameEn\n0100777${suffix},Mig,Three\n0100888${suffix},Mig,Four\n`;
+    // Client claims everything is already committed -> must be ignored, rows still created.
+    const dry = await svc.dryRunPatients(admin, csv, ["0100777" + suffix + "||mig"]);
+    assert.equal(dry.wouldCreate, 2);
+    const c = await svc.commitPatients(admin, csv, ["0100777" + suffix + "||mig"], clinicId);
+    assert.equal(c.patientIds.length, 2);
+
+    // Subsequent activity on one patient (an appointment would need heavy fixtures; an allergy suffices).
+    await prisma.patientAllergy.create({
+      data: { tenantId, patientId: c.patientIds[0]!, code: "PENICILLIN" },
+    });
+
+    const rolled = await svc.rollbackJob(admin, c.jobId);
+    assert.equal(rolled.status, "ROLLED_BACK_PARTIAL");
+    const reversed = await prisma.patient.findUnique({ where: { id: c.patientIds[1]! }, select: { deletedAt: true } });
+    assert.ok(reversed?.deletedAt, "untouched patient is soft-deleted");
+    const kept = await prisma.patient.findUnique({ where: { id: c.patientIds[0]! }, select: { deletedAt: true } });
+    assert.equal(kept?.deletedAt, null, "patient with later activity is retained");
+    // Fingerprint of the reversed patient is freed; retained one stays committed.
+    const links = await prisma.opsMigrationPatient.findMany({ where: { tenantId, jobId: c.jobId } });
+    assert.equal(links.length, 1);
+    assert.equal(links[0]!.patientId, c.patientIds[0]);
   });
 });

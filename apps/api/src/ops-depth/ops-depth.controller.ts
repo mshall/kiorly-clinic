@@ -126,7 +126,7 @@ export class OpsDepthController {
 
   @Post("migration/patients/dry-run")
   @HttpCode(200)
-  @ApiOperation({ summary: "Dry-run patient migration against committed fingerprints" })
+  @ApiOperation({ summary: "Dry-run patient migration against DB-committed fingerprints (client hints ignored)" })
   dryRunPatients(@CurrentUser() user: JwtUser, @Body() body: CsvPreviewBody) {
     return this.migration.dryRunPatients(user, body.csvText ?? "", body.committedFingerprints ?? []);
   }
