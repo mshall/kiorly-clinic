@@ -1,6 +1,6 @@
 # 08A Egypt pricing — market scan & undercut matrix
 
-**Scanned at (UTC):** 2026-12-14T19:56:53Z
+**Scanned at (UTC):** 2026-12-14T20:33:10Z
 **Cohort key (TEST new business only):** `TEST_EG_UNDERCUT_20`
 **Rule:** floor(reference_minor * 80 / 100); free/trial excluded; TEST cohort TEST_EG_UNDERCUT_20 for new business only
 **Publish:** NOT_PUBLISHED — requires Kiorly Ops propose/approve; grandfathered Subscription.planPriceId untouched
@@ -31,7 +31,7 @@ url_status_bytes
 200	19960	https://zahw.app/pricing
 200	8973	https://kashfwroshetta.com/pricing
 200	103146	https://doseshq.com/pricing
-502	16	https://dopa.care/clinic-laboratory
+200	50234	https://dopa.care/clinic-laboratory
 200	49363	https://dopa.care/clinic-homecare
 200	30185	https://store.starsoftapp.com/systems/radiology-center
 200	40029	https://zad-book.com/clinic/booking/

@@ -1,0 +1,1362 @@
+{
+  "exportedAt": "2026-12-14T20:32:41.552Z",
+  "environment": "code-defaults-unmanaged",
+  "rule": "08B product capabilities default ON unmanaged; AI/Pay/live messaging KEEP_LOCKED; explicit admin OFF survives",
+  "counts": {
+    "total": 150,
+    "unmanagedDefaultOn": 107,
+    "safeguardKeepLocked": 18
+  },
+  "rows": [
+    {
+      "key": "clinic.kiorex_listing",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.commission_settlement",
+      "class": "Commercial",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.kiorly_pay_deposits",
+      "class": "Commercial",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "whatsapp_reminders",
+      "class": "Integration",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.whatsapp_inbound",
+      "class": "Integration",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "instapay",
+      "class": "Integration",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "fawry",
+      "class": "Integration",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "card_payments",
+      "class": "Integration",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "ai_assistant",
+      "class": "AI",
+      "launchLocked": true,
+      "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.ai_scribe",
+      "class": "AI",
+      "launchLocked": true,
+      "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.whatsapp_ai_receptionist",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Meta approval + consent copy",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.kiorly_pay_gateway",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Kiorly Pay WS5 cut-over: product key and callback secret provisioned, the Clinic's callback registered in the Pay control plane, sandbox evidence, founder approval (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.comms_via_hub",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "ADR-101 cut-over: shadow-mode parity report, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.no_show_risk",
+      "class": "AI",
+      "launchLocked": true,
+      "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.waitlist_autofill",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.record_share_patient_app",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.eprescription_handoff",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.lab_order_handoff",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.radiology_referral_handoff",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.payers_tpa",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.referral_rewards",
+      "class": "Commercial",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.field_rep_onboarding",
+      "class": "Commercial",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.business_growth_v1",
+      "class": "Commercial",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.migration_hub_v1",
+      "class": "Commercial",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "growth.provider_links",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "growth.provider_marketing_v2",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.provider_credit_v2",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.sponsored_promotions",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.pay_collections",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Finance and counsel review of the Kiorly Pay screens (mock providers only until LG-COM-18 funds-flow sign-off)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "patients.identity_match",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "patients.self_registration",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "patients.voice_draft",
+      "class": "AI",
+      "launchLocked": true,
+      "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "patients.id_ocr_draft",
+      "class": "AI",
+      "launchLocked": true,
+      "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "patients.kiosk",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "patients.offline_drafts",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "patients.whatsapp_onboarding",
+      "class": "Integration",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "patients.marketplace_acquisition",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "ADR-110: Egypt counsel (PDPL/e-comms) + 18-provider pilot approval + MessagingHub templates approved (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "patients.onboarding_analytics",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.usage_bundles",
+      "class": "Commercial",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.profession.physiotherapy",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.home_visits",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GHV1 + GHV2",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.session_plans",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GKN1",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.home_route_view",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.home_dispatch",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.health_twin_marks",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder enables after clinical review of how records are shown on reference anatomy",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "telehealth.video",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.edition",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.individual_tenants",
+      "class": "Commercial",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.care_plans",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GKN1",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "nurse.mar",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GKN1",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "nurse.replacement_suggestions",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "V5.1 workforce: clinical safety review of eligibility rules + nursing coordinator pilot (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "nurse.payroll_draft",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "V5.1 workforce: employer/accountant review; draft only, never pays or files payroll tax (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "nurse.private_duty_shifts",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.family_updates",
+      "class": "Integration",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.individual_kiorex_listing",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GKN2",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.enabled",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GDN1",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.marketplace",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GDN2",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.imaging",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GDN1",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.lab_work_orders",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.staff_app",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.ai",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GDN1",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.messaging",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Messaging provider go-live: provider account, approved templates and sender registration (NEEDS_HUMAN, KX-24)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.erx_handoff",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "GDN1 plus the Clinic eRx hand-off endpoint and the prescriber's legal framework confirmed by counsel (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.patient_app",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Counsel sign-off on sharing dental records with the patient app (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.comms_via_hub",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "ADR-101 cut-over: shadow-mode parity report for the product, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.kiorly_pay",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder enables per organisation once kiorex-platform serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE STANDALONE merchant for the practice, the Dental product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.online_booking",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.waitlist",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.digital_forms",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.instalments",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.insurance_claims",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.followup_reminders",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.feedback",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.analytics",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.inventory",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.equipment",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.credential_alerts",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.telehealth",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.vertical_events",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "VE-WC: the wc-e2e suite proves the Kiorly marketplace consumers of the six vertical events (contracts 1.59.0) end to end, plus founder approval",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.data_requests",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.referrer_portal",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.dictation",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Clinical-use and provider decision for dictation (always OFF: clinical AI) (AI-CLINICAL)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "dental.self_checkin",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.provider_splits",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "dental.rx_templates",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.branch_hours_v2",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.patient_profile_v2",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.insurance_v2",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.invoice_lifecycle",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.accountant_export",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.ops_depth_v4",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.enterprise_mpi",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Enterprise MPI lineage and controlled unmerge; OFF until enabled per org",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.enterprise_interop",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Enterprise interop synthetic adapters; not partner-certified",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.credential_expiry_v2",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved Clinic modification: OFF until the founder enables it per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.data_retention_v2",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved Clinic modification: OFF until the founder enables it per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.workflow_automation",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved V5.1 workflow runtime: OFF until enabled per organisation through a Kiorly snapshot with the gate recorded; creates internal front-desk tasks only after approval by a different person",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.enterprise_org",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Enterprise organisation hierarchy, versioned policies, and deterministic approval hooks; OFF until enabled per organisation (Enterprise plan entitlement required)",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.patient_crm_v1",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Patient CRM lifecycle segments (counts only); OFF until enabled per organisation (Enterprise plan entitlement required)",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.prearrival_checkin",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved CM11 (7 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.continuity_events",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Clinical operations confirm the result review protocol and recall wording; counsel (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.rx_clarification",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Clinical governance approves the pharmacy clarification flow (NEEDS_HUMAN)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.queue_display_v2",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder-approved CM12 (7 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.agency_requests",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Counsel sign-off on provider requests from medical travel agencies, plus founder approval, recorded per organisation through a Kiorly snapshot",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": true,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.onboarding_provider_policy",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder: the provider-policy strip and document reading change an existing Clinic screen (rule 16); OFF until approved, and the document reading stays a FIXTURE that never verifies",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.onboarding_engine",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.credential_events",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.org_import_receiver",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Launch-locked but unmanaged TEST unlock (08B); explicit admin OFF still wins"
+    },
+    {
+      "key": "clinic.vertical_events",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "VE-WC: the wc-e2e suite proves the Kiorly consumers of the six vertical events (contracts 1.59.0) end to end, plus founder approval",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "nurse.online_booking",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_online_booking",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_waitlist",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.digital_forms",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_digital_forms",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.instalments",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_instalments",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_insurance",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_followup_reminders",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.feedback",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_feedback",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.analytics",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_analytics",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.inventory",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_inventory",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_equipment",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.credential_alerts",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_credential_alerts",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.field_offline",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.telehealth",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_telehealth",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.data_requests",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_data_requests",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_referrer_portal",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.dictation",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Clinical AI decision (dictation, S22; AI-CLINICAL)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.physio_dictation",
+      "class": "Launch-locked",
+      "launchLocked": true,
+      "gate": "Clinical AI decision (dictation, S22; AI-CLINICAL)",
+      "unmanagedDefaultOn": false,
+      "safeguardKeepLocked": false,
+      "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"
+    },
+    {
+      "key": "clinic.physio_self_checkin",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.route_planning",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.assessments",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.wound_care",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.visit_verification",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.family_portal",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.shift_offers",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "nurse.procedure_checklists",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_outcomes",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.physio_hep_app",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.group_sessions",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.digital_forms",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.insurance_claims",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.feedback",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.credential_alerts",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    },
+    {
+      "key": "clinic.data_requests",
+      "class": "Module",
+      "launchLocked": false,
+      "gate": null,
+      "unmanagedDefaultOn": true,
+      "safeguardKeepLocked": false,
+      "note": "Commercial/Module inherit resolveFlag defaults"
+    }
+  ]
+}

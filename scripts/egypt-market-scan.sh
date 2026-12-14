@@ -104,4 +104,7 @@ print(f"wrote {js}")
 PY
 
 echo "Done. Review $REPORT_MD before Ops publish."
-[[ "${1:-}" == "--json" ]] && cat "$REPORT_JSON"
+if [[ "${1:-}" == "--json" ]]; then
+  cat "$REPORT_JSON"
+fi
+exit 0

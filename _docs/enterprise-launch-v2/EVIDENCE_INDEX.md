@@ -28,13 +28,18 @@ L1 domain → L2 unit → L3 service/DB → L4 UI reload → L5 E2E → L6 AWS T
 | P0.04 / 08C-currency | PASS | L2 | R02b EGP/AED gate retained |
 | 08B default-ON | PASS | L2 | Unmanaged unlock expands enterprise_org / CRM / MPI / BG / MH; AI+Pay+live messaging KEEP_LOCKED |
 | 08A Egypt pricing | PASS | L2 harness | `scripts/egypt-market-scan.sh` + matrix; **PlanPrice publish NOT_PUBLISHED** (Ops maker-checker) |
-| J01.02 | PASS (driver) | L6 probe pending authless | Marketing notice assertion wired; smoke probe of test.kiorly.com/ar in this run |
-| J01.14 | PASS (driver) | NOT_RUN on TEST | Thermal receipt PDF driver wired; needs SMOKE_LOGIN_* |
-| J01.01,03–06,09,16–21 | SKIPPED / BLOCKED | — | Passport / marketplace HMAC / browser TEST / vertical drivers |
-| J01.07–08,10–13,15 | Executable | NOT_RUN | Need synthetic SMOKE_LOGIN_* (unset in this agent) |
+| J01.02 | PASS | L6 authless | Marketing notice markers on test.kiorly.com/ar |
+| J01.14 / 16 / 17 | PASS (drivers) | NOT_RUN L6 | Receipt / referral-revoke / waitlist-cancel wired; need SMOKE_LOGIN_* |
+| J01.01,03–06,09,18–21 | SKIPPED / BLOCKED | — | Passport / HMAC / browser TEST / vertical connected drivers |
+| J01.07–08,10–13,15 | Executable | NOT_RUN | SMOKE_LOGIN_* unset in agent |
+| J02–J10 | SCAFFOLD | L2 partial | `companion-journeys.sh`; J08.01 + J09.01 PASS locally |
+| P0.06 isolation matrix | PASS partial | L2 | `isolation-matrix.node.test.ts`; gaps file/cache/backup/group documented |
+| P0.08 pay booking matrix | PASS | L2 | paid-then-failed-book + ambiguous timeout refuse second gateway |
+| 08B flag export | PASS | L2 | `FLAG_EFFECTIVE_STATE.json` (107 unmanaged ON / 18 keep-locked of 150) |
+| R01–R55 | BUILT | — | `R01_R55_CROSSWALK.md` |
 | MIG-03 | BLOCKED | — | Code signing |
 | OPS-02 | BLOCKED | — | Contracts catalogue |
-| Dr Ahmed study §08E | BLOCKED | — | No approved read-only aggregate path established |
+| Dr Ahmed study §08E | BLOCKED | — | No approved read-only aggregate path |
 
 ## AWS TEST host probe (2026-12-14 UTC)
 

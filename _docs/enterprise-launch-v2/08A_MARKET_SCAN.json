@@ -1,5 +1,5 @@
 {
-  "scannedAt": "2026-12-14T19:56:53Z",
+  "scannedAt": "2026-12-14T20:33:10Z",
   "rule": "floor(reference_minor * 80 / 100); free/trial excluded; TEST cohort TEST_EG_UNDERCUT_20 for new business only",
   "cohortKey": "TEST_EG_UNDERCUT_20",
   "seed": [

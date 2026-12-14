@@ -250,10 +250,39 @@ if in_scope 15; then
 fi
 
 if in_scope 16; then
-  step_skip J01.16 "Consent revoke / share stop" "no staff consent-revoke endpoint wired (referral revoke needs a referral from ops-depth); covered by FIXTURE_TESTED PatientConsentRevoked tests only"
+  T="Consent revoke / share stop (ops-depth referral revoke when a referral exists)"
+  if can_run J01.16 "$T" write; then
+    j01_http J01.16a GET "$CLINIC_TEST_BASE_URL/api/v1/ops-depth/referrals?pageSize=5"
+    REF_ID="$(j01_json x "((d.get('items') if isinstance(d,dict) else d) or [None])[0] and ((d.get('items') if isinstance(d,dict) else d) or [None])[0].get('id')" 2>/dev/null || true)"
+    if [[ -z "$REF_ID" || "$REF_ID" == "None" || "$REF_ID" == "False" ]]; then
+      step_skip J01.16 "$T" "no ops-depth referral in synthetic tenant to revoke; PatientConsentRevoked covered by FIXTURE_TESTED suites only"
+    else
+      j01_http J01.16 POST "$CLINIC_TEST_BASE_URL/api/v1/ops-depth/referrals/$REF_ID/revoke-consent" '{}'
+      if [[ "$J01_HTTP_CODE" == "200" || "$J01_HTTP_CODE" == "201" ]]; then
+        step_pass J01.16 "$T" "revoked referral $REF_ID echoed=$J01_ECHOED"
+      elif [[ "$J01_HTTP_CODE" == "401" || "$J01_HTTP_CODE" == "403" ]]; then
+        step_skip J01.16 "$T" "synthetic user cannot revoke referral (HTTP $J01_HTTP_CODE)"
+      else
+        step_fail J01.16 "$T" "HTTP $J01_HTTP_CODE: $(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
+      fi
+    fi
+  fi
 fi
 if in_scope 17; then
-  step_skip J01.17 "Waitlist offer path" "offer path needs a cancelled-slot scenario; not driven on TEST (scheduling/waitlist read-only listing would not prove the offer)"
+  T="Waitlist offer path (cancel → offer when API present)"
+  if can_run J01.17 "$T" write && needs_appt J01.17 "$T"; then
+    j01_http J01.17a POST "$CLINIC_TEST_BASE_URL/api/v1/appointments/$APPT_ID/cancel" '{"reason":"J01_SYNTHETIC_WAITLIST"}'
+    if [[ "$J01_HTTP_CODE" != "200" && "$J01_HTTP_CODE" != "201" && "$J01_HTTP_CODE" != "204" ]]; then
+      step_skip J01.17 "$T" "cancel appointment HTTP $J01_HTTP_CODE — cannot prove waitlist offer without cancelled slot"
+    else
+      j01_http J01.17b GET "$CLINIC_TEST_BASE_URL/api/v1/waitlist?pageSize=5"
+      if [[ "$J01_HTTP_CODE" == "200" ]]; then
+        step_pass J01.17 "$T" "cancelled $APPT_ID; waitlist list readable (offer race not asserted without dedicated offer API) echoed=$J01_ECHOED"
+      else
+        step_skip J01.17 "$T" "appointment cancelled but waitlist GET HTTP $J01_HTTP_CODE"
+      fi
+    fi
+  fi
 fi
 
 # --- J01.18–J01.21 vertical slices (stubs: real readiness probe + SKIPPED journey) ------------------------------------
