@@ -51,9 +51,9 @@ const F: [string, string][] = [["Amal", "أمل"], ["Asmaa", "أسماء"], ["Ba
 const L: [string, string][] = [["Abbas", "عباس"], ["Abdelhamid", "عبد الحميد"], ["Amin", "أمين"], ["Aziz", "عزيز"], ["Badawy", "بدوي"], ["Barakat", "بركات"], ["Darwish", "درويش"], ["Diab", "دياب"], ["El-Banna", "البنا"], ["Eissa", "عيسى"], ["Fahmy", "فهمي"], ["Ghoneim", "غنيم"], ["Habib", "حبيب"], ["Helmy", "حلمي"], ["Kamel", "كامل"], ["Labib", "لبيب"], ["Maher", "ماهر"], ["Metwally", "متولي"], ["Morsy", "مرسي"], ["Mounir", "منير"], ["Nagy", "ناجي"], ["Okasha", "عكاشة"], ["Qandil", "قنديل"], ["Rashad", "رشاد"], ["Refaat", "رفعت"], ["Saad", "سعد"], ["Selim", "سليم"], ["Sharaf", "شرف"], ["Soliman", "سليمان"], ["Tantawy", "طنطاوي"], ["Wahba", "وهبة"], ["Yassin", "ياسين"], ["Zahran", "زهران"], ["Shalaby", "شلبي"], ["Awad", "عوض"], ["Gad", "جاد"], ["Hosny", "حسني"], ["Radi", "راضي"], ["Taha", "طه"], ["Younis", "يونس"]];
 
 export const SP_CLINICS: ClinicSpec[] = [
-  { key: "cairo", nameEn: "Kiorex Specialties — New Cairo", nameAr: "كيوركس التخصصية — القاهرة الجديدة", city: "Cairo", addrEn: "90th Street, Fifth Settlement, New Cairo", addrAr: "الشارع التسعين، التجمع الخامس، القاهرة الجديدة", lat: 30.0074, lng: 31.4913, phone: "+201000003401", governorate: "Cairo", area: "New Cairo" },
-  { key: "giza", nameEn: "Kiorex Specialties — Dokki", nameAr: "كيوركس التخصصية — الدقي", city: "Giza", addrEn: "30 Tahrir Street, Dokki, Giza", addrAr: "٣٠ شارع التحرير، الدقي، الجيزة", lat: 30.0384, lng: 31.2117, phone: "+201000003402", governorate: "Giza", area: "Dokki" },
-  { key: "alex", nameEn: "Kiorex Specialties — Smouha", nameAr: "كيوركس التخصصية — سموحة", city: "Alexandria", addrEn: "14 Victor Emmanuel Street, Smouha, Alexandria", addrAr: "١٤ شارع فيكتور عمانويل، سموحة، الإسكندرية", lat: 31.2156, lng: 29.9406, phone: "+201000003403", governorate: "Alexandria", area: "Smouha" },
+  { key: "cairo", nameEn: "Kiorly Specialties — New Cairo", nameAr: "كيورلي التخصصية — القاهرة الجديدة", city: "Cairo", addrEn: "90th Street, Fifth Settlement, New Cairo", addrAr: "الشارع التسعين، التجمع الخامس، القاهرة الجديدة", lat: 30.0074, lng: 31.4913, phone: "+201000003401", governorate: "Cairo", area: "New Cairo" },
+  { key: "giza", nameEn: "Kiorly Specialties — Dokki", nameAr: "كيورلي التخصصية — الدقي", city: "Giza", addrEn: "30 Tahrir Street, Dokki, Giza", addrAr: "٣٠ شارع التحرير، الدقي، الجيزة", lat: 30.0384, lng: 31.2117, phone: "+201000003402", governorate: "Giza", area: "Dokki" },
+  { key: "alex", nameEn: "Kiorly Specialties — Smouha", nameAr: "كيورلي التخصصية — سموحة", city: "Alexandria", addrEn: "14 Victor Emmanuel Street, Smouha, Alexandria", addrAr: "١٤ شارع فيكتور عمانويل، سموحة، الإسكندرية", lat: 31.2156, lng: 29.9406, phone: "+201000003403", governorate: "Alexandria", area: "Smouha" },
 ];
 /** Home-visit coverage per clinic (district codes) */
 export const SP_COVERAGE: Record<string, string[]> = { cairo: ["new-cairo", "nasr-city", "heliopolis", "maadi"], giza: ["dokki", "mohandessin", "agouza"], alex: ["smouha", "sidi-gaber"] };
@@ -81,6 +81,6 @@ SPECIALTIES.forEach(([code, en, ar, titleEn, titleAr, fee], k) => {
 });
 
 export const SP_TENANT: TenantSpec = {
-  key: "sp", name: "Kiorex Specialties Network (DEMO)", nameAr: "شبكة كيوركس التخصصية (تجريبي)", short: "Specialties", ownerEn: "Samia Lotfy", plan: "PRO", patients: 40,
+  key: "sp", name: "Kiorly Specialties Network (DEMO)", nameAr: "شبكة كيورلي التخصصية (تجريبي)", short: "Specialties", ownerEn: "Samia Lotfy", plan: "PRO", patients: 40,
   clinics: SP_CLINICS, docs, lean: true, perDocFees: true,
 };

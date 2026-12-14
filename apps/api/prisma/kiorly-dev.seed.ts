@@ -17,7 +17,7 @@ export const KX_DEV_CLIENT_KEY = "kx_dev_client";
 export const KX_DEV_CLIENT_SECRET = "kx_dev_secret_change_me";
 export const KX_DEV_WEBHOOK_URL = "http://localhost:4000/api/v1/webhooks/kiorly";
 export const KX_DEV_WEBHOOK_SECRET = "kx_dev_webhook_secret";
-export const KX_DEV_TENANT_NAME = "Kiorex Dev Marketplace Group";
+export const KX_DEV_TENANT_NAME = "Kiorly Dev Marketplace Group";
 
 type DevClinic = {
   key: string;
@@ -190,7 +190,7 @@ export async function ensureKiorexDevIntegration(prisma: PrismaClient): Promise<
     tenant = await prisma.tenant.create({
       data: {
         name: KX_DEV_TENANT_NAME,
-        nameAr: "مجموعة كيوريكس التجريبية للسوق",
+        nameAr: "مجموعة كيورلي التجريبية للسوق",
         marketId: market.id,
         baseCurrency: "EGP",
         defaultLocale: "ar",

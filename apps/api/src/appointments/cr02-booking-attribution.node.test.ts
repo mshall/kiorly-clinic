@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AcquisitionOrigin, BookingSource } from "@prisma/client";
-import { isCommissionChargeableBooking, defaultBookingSourceForIntegration } from "./booking-attribution";
+import {
+  isCommissionChargeableBooking,
+  defaultBookingSourceForIntegration,
+  parseBookingSourceInput,
+  bookingSourcePublicLabel,
+} from "./booking-attribution";
 
 describe("CR-02 booking attribution", () => {
   it("CLINIC_LINK bookings are never chargeable regardless of new status", () => {
@@ -13,6 +18,14 @@ describe("CR-02 booking attribution", () => {
   it("Kiorly marketplace is chargeable only when new at booking", () => {
     assert.equal(isCommissionChargeableBooking(BookingSource.KIOREX_MARKETPLACE, true), true);
     assert.equal(isCommissionChargeableBooking(BookingSource.KIOREX_MARKETPLACE, false), false);
+  });
+
+  it("P0.15: KIORLY_* aliases expand to stored KIOREX_* enums", () => {
+    assert.equal(parseBookingSourceInput("KIORLY_MARKETPLACE"), BookingSource.KIOREX_MARKETPLACE);
+    assert.equal(parseBookingSourceInput("kiorex_marketplace"), BookingSource.KIOREX_MARKETPLACE);
+    assert.equal(parseBookingSourceInput("KIORLY_WHATSAPP"), BookingSource.KIOREX_WHATSAPP);
+    assert.equal(parseBookingSourceInput("bogus"), null);
+    assert.equal(bookingSourcePublicLabel(BookingSource.KIOREX_MARKETPLACE), "KIORLY_MARKETPLACE");
   });
 
   it("integration default source mapping", () => {

@@ -52,7 +52,7 @@ import { hasAnyRole, hasAnyRoleInSet, hasRole } from "../common/effective-roles"
 import { NewPatientService } from "../patients/new-patient.service";
 import { ProvisionalPatientService } from "../patients/provisional-patient.service";
 import { assertPatientProfileComplete } from "../patients/patient-profile.guard";
-import { isCommissionChargeableBooking } from "./booking-attribution";
+import { isCommissionChargeableBooking, parseBookingSourceInput } from "./booking-attribution";
 import { CommissionChargeService, type BilledReversalCreditIntent } from "../kiorly/commission-charge.service";
 import { AppointmentOutboxService } from "../messaging/appointment-outbox.service";
 import { DepositSettlementService } from "../billing/deposit-settlement.service";
@@ -437,9 +437,9 @@ export class AppointmentsService {
       and.push({ status: st as AppointmentStatus });
     }
 
-    const bs = bookingSourceStr?.trim().toUpperCase();
-    if (bs && (Object.values(BookingSource) as string[]).includes(bs)) {
-      and.push({ bookingSource: bs as BookingSource });
+    const bs = parseBookingSourceInput(bookingSourceStr);
+    if (bs) {
+      and.push({ bookingSource: bs });
     }
 
     const clinicId = clinicIdStr?.trim();
