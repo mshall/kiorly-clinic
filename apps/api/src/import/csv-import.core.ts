@@ -19,12 +19,37 @@ export type ImportRow = {
   amountError?: Exclude<AmountParseKind, "ok">;
   amountRaw?: string;
   line: number;
+  /** Set when the record is structurally unsafe (column count / quotation syntax). Never accepted. */
+  structuralError?: CsvStructuralError;
+};
+
+export type CsvStructuralError = {
+  kind: "COLUMN_COUNT" | "MALFORMED_QUOTE";
+  message: string;
+  /** Raw record text (best effort) for operator feedback. */
+  raw: string;
+};
+
+export type CsvRecord = {
+  cells: string[];
+  /** 1-based physical line where the record starts. */
+  line: number;
+  /** Raw source text of the record. */
+  raw: string;
+  quoteError?: string;
 };
 
 export type ImportRowError = {
   row: number;
   column: string;
-  category: "REQUIRED" | "INVALID_AMOUNT" | "MISSING_AMOUNT" | "FORMULA" | "NEGATIVE_AMOUNT";
+  category:
+    | "REQUIRED"
+    | "INVALID_AMOUNT"
+    | "MISSING_AMOUNT"
+    | "FORMULA"
+    | "NEGATIVE_AMOUNT"
+    | "COLUMN_COUNT"
+    | "MALFORMED_QUOTE";
   message: string;
   suggestion: string;
   rawValue: string;
@@ -129,24 +154,54 @@ export function splitCsvLine(line: string): string[] {
 /**
  * Parse opening-balance style CSV: sourceId,name,amountMinor
  * Supports UTF-8 BOM, quoted fields, Arabic names, newlines inside quotes.
+ *
+ * Structural safety (R05–R07): every data record must have exactly as many columns as the
+ * header (extra columns are never silently dropped — e.g. `1,A,500,000` is a 4-column row
+ * in a 3-column schema, not amount 500), and quotation syntax is validated strictly
+ * (`3,B,500"` is rejected, not accepted as 500).
  */
 export function parseCsv(text: string): ImportRow[] {
-  const rows = parseCsvRecords(text);
-  if (rows.length === 0) return [];
-  const header = rows[0]!.map((h) => h.trim().toLowerCase());
+  const records = parseCsvRecordsDetailed(text);
+  if (records.length === 0) return [];
+  const header = records[0]!.cells.map((h) => h.trim().toLowerCase());
   const iSource = header.indexOf("sourceid") >= 0 ? header.indexOf("sourceid") : 0;
   const iName = header.indexOf("name") >= 0 ? header.indexOf("name") : 1;
   const iAmount = header.indexOf("amountminor") >= 0 ? header.indexOf("amountminor") : 2;
+  const expectedColumns = header.length;
 
   const out: ImportRow[] = [];
-  for (let r = 1; r < rows.length; r++) {
-    const cols = rows[r]!;
-    if (cols.every((c) => c.trim() === "")) continue;
+  for (let r = 1; r < records.length; r++) {
+    const rec = records[r]!;
+    const cols = rec.cells;
+    const line = rec.line;
     const sourceId = (cols[iSource] ?? "").trim();
     const name = (cols[iName] ?? "").trim();
+
+    if (rec.quoteError) {
+      out.push({
+        sourceId,
+        name,
+        line,
+        structuralError: { kind: "MALFORMED_QUOTE", message: rec.quoteError, raw: rec.raw },
+      });
+      continue;
+    }
+    if (cols.every((c) => c.trim() === "")) continue;
+    if (cols.length !== expectedColumns) {
+      out.push({
+        sourceId,
+        name,
+        line,
+        structuralError: {
+          kind: "COLUMN_COUNT",
+          message: `Expected ${expectedColumns} columns but found ${cols.length}.`,
+          raw: rec.raw,
+        },
+      });
+      continue;
+    }
     const amountRaw = cols[iAmount];
     const parsed = parseAmountMinor(amountRaw);
-    const line = r + 1;
     if (parsed.kind === "ok") {
       out.push({ sourceId, name, amountMinor: parsed.minor, line });
     } else {
@@ -162,46 +217,95 @@ export function parseCsv(text: string): ImportRow[] {
   return out;
 }
 
-/** Full-document CSV parse with quoted newlines. */
-export function parseCsvRecords(text: string): string[][] {
+/**
+ * Strict RFC4180-style record parser with quote validation and physical line tracking.
+ * A quote may only open a field (first char) and must be closed before the next delimiter
+ * or record end; a bare quote inside an unquoted field, text after a closing quote, or an
+ * unterminated quoted field marks the record with `quoteError`.
+ */
+export function parseCsvRecordsDetailed(text: string): CsvRecord[] {
   const src = text.replace(/^\uFEFF/, "");
-  const records: string[][] = [];
-  let row: string[] = [];
+  const records: CsvRecord[] = [];
+  let cells: string[] = [];
   let cur = "";
-  let q = false;
+  /** none: unquoted field; quoted: inside quotes; closed: after closing quote awaiting delimiter. */
+  let state: "plain" | "quoted" | "closed" = "plain";
+  let fieldStart = true;
+  let quoteError: string | undefined;
+  let physicalLine = 1;
+  let recLine = 1;
+  let recStart = 0;
+
+  const endRecord = (endIdx: number) => {
+    cells.push(cur);
+    const raw = src.slice(recStart, endIdx);
+    if (state === "quoted" && !quoteError) quoteError = "Unterminated quoted field.";
+    records.push({ cells, line: recLine, raw, ...(quoteError ? { quoteError } : {}) });
+    cells = [];
+    cur = "";
+    state = "plain";
+    fieldStart = true;
+    quoteError = undefined;
+  };
+
   for (let i = 0; i < src.length; i++) {
     const ch = src[i]!;
-    if (q) {
+    if (state === "quoted") {
       if (ch === '"' && src[i + 1] === '"') {
         cur += '"';
         i++;
-      } else if (ch === '"') q = false;
-      else cur += ch;
-    } else if (ch === '"') {
-      q = true;
-    } else if (ch === ",") {
-      row.push(cur);
-      cur = "";
-    } else if (ch === "\n" || (ch === "\r" && src[i + 1] === "\n")) {
-      if (ch === "\r") i++;
-      row.push(cur);
-      records.push(row);
-      row = [];
-      cur = "";
-    } else if (ch === "\r") {
-      row.push(cur);
-      records.push(row);
-      row = [];
-      cur = "";
-    } else {
-      cur += ch;
+      } else if (ch === '"') {
+        state = "closed";
+      } else {
+        if (ch === "\n") physicalLine++;
+        cur += ch;
+      }
+      continue;
     }
+    if (ch === "," ) {
+      cells.push(cur);
+      cur = "";
+      state = "plain";
+      fieldStart = true;
+      continue;
+    }
+    if (ch === "\n" || ch === "\r") {
+      const endIdx = i;
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      endRecord(endIdx);
+      physicalLine++;
+      recLine = physicalLine;
+      recStart = i + 1;
+      continue;
+    }
+    if (ch === '"') {
+      if (state === "plain" && fieldStart && cur === "") {
+        state = "quoted";
+        fieldStart = false;
+      } else if (state === "closed") {
+        quoteError ??= "Unexpected quote after closing quote.";
+        cur += ch;
+      } else {
+        quoteError ??= "Unexpected quote inside unquoted field.";
+        cur += ch;
+      }
+      continue;
+    }
+    if (state === "closed") {
+      quoteError ??= "Unexpected characters after closing quote.";
+    }
+    fieldStart = false;
+    cur += ch;
   }
-  if (cur.length > 0 || row.length > 0) {
-    row.push(cur);
-    records.push(row);
+  if (recStart < src.length || cur.length > 0 || cells.length > 0 || state === "quoted") {
+    endRecord(src.length);
   }
-  return records.filter((r) => !(r.length === 1 && r[0] === ""));
+  return records.filter((r) => !(r.cells.length === 1 && r.cells[0] === "" && !r.quoteError));
+}
+
+/** Full-document CSV parse with quoted newlines (lenient cell view; use parseCsvRecordsDetailed for validation). */
+export function parseCsvRecords(text: string): string[][] {
+  return parseCsvRecordsDetailed(text).map((r) => r.cells);
 }
 
 /**
@@ -215,6 +319,21 @@ export function preview(rows: ImportRow[], existingSourceIds: ReadonlySet<string
   const errors: ImportRowError[] = [];
 
   for (const r of rows) {
+    if (r.structuralError) {
+      invalid.push(r.sourceId || `(line ${r.line})`);
+      const isQuote = r.structuralError.kind === "MALFORMED_QUOTE";
+      errors.push({
+        row: r.line,
+        column: isQuote ? "(row)" : "(columns)",
+        category: isQuote ? "MALFORMED_QUOTE" : "COLUMN_COUNT",
+        message: r.structuralError.message,
+        suggestion: isQuote
+          ? 'Fix quotation: wrap fields containing commas/quotes in double quotes and escape inner quotes as "".'
+          : "Quote any field containing a comma and ensure every row has the same columns as the header.",
+        rawValue: r.structuralError.raw,
+      });
+      continue;
+    }
     if (!r.sourceId) {
       invalid.push("(blank)");
       errors.push({
@@ -223,6 +342,18 @@ export function preview(rows: ImportRow[], existingSourceIds: ReadonlySet<string
         category: "REQUIRED",
         message: "Source identifier is required.",
         suggestion: "Provide a stable sourceId from the exporting system.",
+        rawValue: "",
+      });
+      continue;
+    }
+    if (!r.name) {
+      invalid.push(r.sourceId);
+      errors.push({
+        row: r.line,
+        column: "name",
+        category: "REQUIRED",
+        message: "Name is required.",
+        suggestion: "Provide the account / patient name.",
         rawValue: "",
       });
       continue;

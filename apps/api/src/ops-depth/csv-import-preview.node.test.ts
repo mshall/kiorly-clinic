@@ -35,6 +35,18 @@ describe("migration center CSV preview / dry-run / idempotent reimport", () => {
     assert.equal(dry.skippedInFile, 1);
   });
 
+  it("quoted last name with comma parses; opening balance zero is accepted, invalid money is rejected", () => {
+    const csv = `phone,firstNameEn,lastNameEn,openingBalanceMinor
+01001112233,Sara,"Hassan, Jr",0
+01002223344,Ali,Badr,abc
+01003334455,Nada,Nour,
+`;
+    const p = previewImport("t-a", csv);
+    assert.equal(p.wouldCreate, 1);
+    assert.equal(p.rejected, 2);
+    assert.equal(p.totalOpeningBalanceMinor, 0);
+  });
+
   it("commit is blocked while the ops-depth flag is OFF; ON commit is idempotent on reimport", () => {
     assert.throws(() => commitImport("t-a", CSV, { tenantId: "t-a", committed: new Set() }, false), (e: Error & { code?: string; key?: string }) => {
       assert.equal(e.code, "FEATURE_DISABLED");
@@ -58,5 +70,19 @@ describe("migration center CSV preview / dry-run / idempotent reimport", () => {
       ]).map((r) => r.id),
       ["1"],
     );
+  });
+
+  it("R05/R07: patient CSV rows with extra columns or malformed quotes are rejected, never silently truncated", () => {
+    const csv = `phone,firstNameEn,openingBalanceMinor
+01001112233,Sara,500,000
+01002223344,Ali,500"
+01003334455,Nada,100
+`;
+    const p = previewImport("t-a", csv);
+    assert.equal(p.rejected, 2);
+    assert.equal(p.wouldCreate, 1);
+    assert.equal(p.rows[0]!.reason, "COLUMN_COUNT_MISMATCH");
+    assert.equal(p.rows[1]!.reason, "MALFORMED_QUOTE");
+    assert.equal(p.totalOpeningBalanceMinor, 100);
   });
 });

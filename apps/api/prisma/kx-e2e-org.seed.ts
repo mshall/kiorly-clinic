@@ -9,6 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { ClinicalSpecialty, ListingStatus, PrismaClient, UserRole, VerificationStatus } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
+import { SYNTHETIC_OPS_DEPTH_FLAG } from "../src/feature-flags/synthetic-test-tenant";
 
 export const KX_E2E_TENANT_NAME = "[TEST] KX E2E Clinic (removable)";
 export const KX_E2E_EMAIL_DOMAIN = "kx-e2e.kiorly.test";
@@ -116,6 +117,12 @@ export async function ensureKxE2eOrg(prisma: PrismaClient, ownerPassword: string
   } else {
     await prisma.marketplaceListing.update({ where: { id: listing.id }, data: { status: ListingStatus.LIVE, pausedReason: null, listedAt: listing.listedAt ?? new Date(), profileJson } });
   }
+  await prisma.tenantFeatureFlag.upsert({
+    where: { tenantId_key: { tenantId: tenant.id, key: SYNTHETIC_OPS_DEPTH_FLAG } },
+    create: { tenantId: tenant.id, key: SYNTHETIC_OPS_DEPTH_FLAG, enabled: true },
+    update: { enabled: true },
+  });
+
   console.log(`kx-e2e-org: ensured tenant ${tenant.id}, clinic ${clinic.id}, provider listing LIVE (owner password set from the invocation payload).`);
 }
 

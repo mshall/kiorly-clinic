@@ -1445,6 +1445,7 @@ model Tenant {
   cashierShiftCloses                         CashierShiftClose[]
   opsDailyCloses                             OpsDailyClose[]
   opsMigrationJobs                           OpsMigrationJob[]
+  opsMigrationPatients                       OpsMigrationPatient[]
   opsRecoveryOpportunities                   OpsRecoveryOpportunity[]
   opsClinicalReferrals                       OpsClinicalReferral[]
   patientServicePackages                     PatientServicePackage[]
@@ -2103,6 +2104,7 @@ model Patient {
   /// Emergency registration only: an age estimate, NEVER turned into a date of birth.
   approxAgeYears             Int?
   externalRefs               PatientExternalRef[]
+  opsMigrationLinks          OpsMigrationPatient[]
   dataProtectionConsents     PatientDataProtectionConsent[]
   consents                   PatientConsent[]
   messagingConsents          MessagingConsent[]
@@ -4538,7 +4540,21 @@ model OpsDailyClose {
   @@index([tenantId, day])
 }
 
-/// V6 Migration Center job (flag clinic.ops_depth_v4). Preview/dry-run may exist without commit; commit stores fingerprints only until row materialisation.
+model OpsMigrationPatient {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fingerprint String
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  jobId       String?
+  createdAt   DateTime @default(now())
+
+  @@unique([tenantId, fingerprint])
+  @@index([tenantId, patientId])
+}
+
+/// V6 Migration Center job (flag clinic.ops_depth_v4). Commit materialises Patient rows idempotently.
 model OpsMigrationJob {
   id                   String   @id @default(cuid())
   tenantId             String

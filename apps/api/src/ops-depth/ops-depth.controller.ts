@@ -126,7 +126,7 @@ export class OpsDepthController {
 
   @Post("migration/patients/dry-run")
   @HttpCode(200)
-  @ApiOperation({ summary: "Dry-run patient migration against committed fingerprints" })
+  @ApiOperation({ summary: "Dry-run patient migration against DB-committed fingerprints (client hints ignored)" })
   dryRunPatients(@CurrentUser() user: JwtUser, @Body() body: CsvPreviewBody) {
     return this.migration.dryRunPatients(user, body.csvText ?? "", body.committedFingerprints ?? []);
   }
@@ -134,7 +134,7 @@ export class OpsDepthController {
   @Post("migration/patients/commit")
   @HttpCode(200)
   @RequiresFeature(OPS_DEPTH_FLAG)
-  @ApiOperation({ summary: "Commit patient migration fingerprints (requires clinic.ops_depth_v4)" })
+  @ApiOperation({ summary: "Commit patient migration CSV — materialises Patient rows idempotently (requires clinic.ops_depth_v4)" })
   commitPatients(@CurrentUser() user: JwtUser, @Body() body: CsvPreviewBody) {
     return this.migration.commitPatients(user, body.csvText ?? "", body.committedFingerprints ?? [], body.clinicId);
   }
