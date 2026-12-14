@@ -54,6 +54,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   "user-nav-tabs": "organization",
   "user-clinic-privilege-grants": "organization",
   "user-money-visibility": "organization",
+  "enterprise-org": "organization",
 
   patients: "clinical",
   continuity: "clinical",

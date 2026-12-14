@@ -82,6 +82,7 @@ import { ProviderLinksModule } from "./growth/provider-links/provider-links.modu
 import { ProviderMarketingModule } from "./growth/provider-marketing/provider-marketing.module";
 import { PushModule } from "./push/push.module";
 import { OperatingSettingsModule } from "./org-settings/operating-settings.module";
+import { EnterpriseOrgModule } from "./enterprise-org/enterprise-org.module";
 
 @Module({
   imports: [
@@ -143,6 +144,7 @@ import { OperatingSettingsModule } from "./org-settings/operating-settings.modul
     HomeVisitsModule,
     TelehealthModule,
     OperatingSettingsModule,
+    EnterpriseOrgModule,
     NurseModule,
     ProvidersModule,
     PlansModule,

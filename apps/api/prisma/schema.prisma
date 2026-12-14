@@ -1545,6 +1545,9 @@ model Tenant {
   erxNotices                                 ErxNotice[]
   rxClarifications RxClarification[]
   operatingSettings OrgOperatingSettings?
+  orgStructureNodes            OrgStructureNode[]
+  enterprisePolicies           EnterprisePolicy[]
+  enterpriseApprovalRequests   EnterpriseApprovalRequest[]
 }
 
 model OnboardingProgress {
@@ -2011,6 +2014,7 @@ model Clinic {
   depositPolicy                      Json?
   /// KX-09: public clinic booking page slug (commission-free CLINIC_LINK bookings). Shares a namespace with listing slugs.
   bookingSlug                        String?                             @unique
+  orgStructureNodes                  OrgStructureNode[]
   createdAt                          DateTime                            @default(now())
   updatedAt                          DateTime                            @updatedAt
 
@@ -8835,6 +8839,118 @@ model RxSigningSession {
 
   @@index([tenantId, encounterId, rxVersion])
   @@index([tenantId, doctorUserId])
+}
+
+// ───────────────────────── Enterprise org structure & policy (additive; flag clinic.enterprise_org OFF) ─────────────────────────
+
+enum OrgStructureNodeType {
+  HOLDING
+  GROUP
+  LEGAL_ENTITY
+  BRANCH
+  DEPARTMENT
+}
+
+enum EnterprisePolicyKind {
+  APPROVAL_THRESHOLDS
+}
+
+enum EnterprisePolicyVersionStatus {
+  DRAFT
+  PUBLISHED
+  SUPERSEDED
+}
+
+enum EnterpriseApprovalKind {
+  DISCOUNT
+  REFUND
+  PURCHASE_ORDER
+}
+
+enum EnterpriseApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model OrgStructureNode {
+  id         String               @id @default(cuid())
+  tenantId   String
+  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parentId   String?
+  parent     OrgStructureNode?    @relation("OrgStructureTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children   OrgStructureNode[]   @relation("OrgStructureTree")
+  nodeType   OrgStructureNodeType
+  nameEn     String
+  nameAr     String               @default("")
+  clinicId   String?
+  clinic     Clinic?              @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  sortOrder  Int                  @default(0)
+  disabledAt DateTime?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  policies   EnterprisePolicy[]
+
+  @@unique([tenantId, clinicId])
+  @@index([tenantId, parentId])
+  @@index([tenantId, nodeType])
+}
+
+model EnterprisePolicy {
+  id          String                   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  kind        EnterprisePolicyKind
+  scopeNodeId String?
+  scopeNode   OrgStructureNode?        @relation(fields: [scopeNodeId], references: [id], onDelete: Cascade)
+  versions    EnterprisePolicyVersion[]
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+
+  @@unique([tenantId, kind, scopeNodeId])
+  @@index([tenantId, kind])
+}
+
+model EnterprisePolicyVersion {
+  id                String                        @id @default(cuid())
+  policyId          String
+  policy            EnterprisePolicy              @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  version           Int
+  status            EnterprisePolicyVersionStatus @default(DRAFT)
+  effectiveFrom     DateTime
+  effectiveTo       DateTime?
+  rules             Json
+  publishedAt       DateTime?
+  publishedByUserId String?
+  createdByUserId   String
+  createdAt         DateTime                      @default(now())
+
+  @@unique([policyId, version])
+  @@index([policyId, status, effectiveFrom])
+}
+
+model EnterpriseApprovalRequest {
+  id                  String                   @id @default(cuid())
+  tenantId            String
+  tenant              Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  kind                EnterpriseApprovalKind
+  status              EnterpriseApprovalStatus @default(PENDING)
+  idempotencyKey      String                   @unique
+  subjectRef          String
+  amountMinor         Int?
+  currency            String?
+  clinicId            String?
+  requesterUserId     String
+  approverUserId      String?
+  workflowExecutionId String?
+  metadata            Json                     @default("{}")
+  resolvedAt          DateTime?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  @@index([tenantId, kind, status])
+  @@index([tenantId, subjectRef])
 }
 
 // ───────────────────────── V5.1 workflow automation runtime (additive; flag clinic.workflow_automation OFF) ─────────────────────────
