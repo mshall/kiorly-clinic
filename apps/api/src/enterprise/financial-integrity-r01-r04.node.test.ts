@@ -193,6 +193,54 @@ describe("R04 — conflicts are surfaced, never silently finalized", () => {
     }
   });
 
+  it("R04-V1-THEN-DIVERGENT-V2: confirmed and monthlyImpact exclude INV (never keep v1 collected 300)", () => {
+    // §08C / P0.03: invoice 500, v1 collected 300; two divergent v2 (500 vs 200).
+    const v1 = ev("v1", {
+      transactionId: "INV",
+      eventVersion: 1,
+      obligationMinor: 50000,
+      potentialMinor: 50000,
+      bookedMinor: 50000,
+      collectedMinor: 30000,
+      currency: "EGP",
+    });
+    const v2a = ev("v2a", {
+      transactionId: "INV",
+      eventVersion: 2,
+      obligationMinor: 50000,
+      potentialMinor: 50000,
+      bookedMinor: 50000,
+      collectedMinor: 50000,
+      currency: "EGP",
+    });
+    const v2b = ev("v2b", {
+      transactionId: "INV",
+      eventVersion: 2,
+      obligationMinor: 50000,
+      potentialMinor: 50000,
+      bookedMinor: 50000,
+      collectedMinor: 20000,
+      currency: "EGP",
+    });
+    for (const order of [
+      [v1, v2a, v2b],
+      [v2b, v2a, v1],
+      [v2a, v1, v2b],
+    ]) {
+      const s = summarizeRecovery([clean, ...order]);
+      assert.equal(s.finalized, false, `order ${order.map((x) => x.id).join(">")}`);
+      assert.ok(
+        s.reconciliationStatus === "PENDING_RECONCILIATION" || s.reconciliationStatus === "CONFLICT_DETECTED",
+      );
+      assert.deepEqual(s.conflictedTransactionIds, ["INV"]);
+      assert.equal(foldSnapshots(order).byTransaction.has("INV"), false);
+      // Confirmed excludes INV; clean alone remains. Never report INV as collected 300.
+      assert.deepEqual(s.confirmed.netRecoveredByCurrency, { EGP: 10000 });
+      assert.deepEqual(monthlyImpactByCurrency([clean, ...order]), { EGP: 10000 });
+      assert.equal(monthlyImpactMinor([clean, ...order]), 10000);
+    }
+  });
+
   it("R04-EQUAL-VERSION-IDEMPOTENT: same version + identical payload across delivery ids stays consistent", () => {
     const a = ev("d1", {
       transactionId: "T-same",

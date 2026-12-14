@@ -197,6 +197,7 @@ export function foldSnapshots(events: readonly RecoveryEvent[]): FoldResult {
   }
 
   const byTransaction = new Map<string, RecoveryEvent>();
+  const quarantinedTx = new Set<string>();
   for (const [transactionId, byVersion] of byTxVersion) {
     let best: RecoveryEvent | undefined;
     const versions = [...byVersion.keys()].sort((a, b) => a - b);
@@ -214,11 +215,15 @@ export function foldSnapshots(events: readonly RecoveryEvent[]): FoldResult {
             reason: "EQUAL_VERSION_DIVERGENT_PAYLOAD",
           });
         }
+        // Quarantine the whole transaction — never fall back to a lower version's money.
+        quarantinedTx.add(transactionId);
+        best = undefined;
         continue;
       }
+      if (quarantinedTx.has(transactionId)) continue;
       best = uniquePayloads[0]!;
     }
-    if (best) byTransaction.set(transactionId, best);
+    if (best && !quarantinedTx.has(transactionId)) byTransaction.set(transactionId, best);
   }
 
   return { byTransaction, conflicts };
@@ -242,11 +247,15 @@ function samePayload(a: RecoveryEvent, b: RecoveryEvent): boolean {
   );
 }
 
-/** Eligible + consent snapshots after fold (one per transaction). */
+/**
+ * Eligible + consent snapshots after fold (one per transaction).
+ * Excludes any transaction that has fold conflicts — monthlyImpact must match confirmed totals.
+ */
 export function attributeOnce(events: readonly RecoveryEvent[]): RecoveryEvent[] {
-  const { byTransaction } = foldSnapshots(events);
+  const { byTransaction, conflicts } = foldSnapshots(events);
+  const conflicted = new Set(conflicts.map((c) => c.transactionId));
   return [...byTransaction.values()]
-    .filter((e) => e.eligible && e.consent)
+    .filter((e) => !conflicted.has(e.transactionId) && e.eligible && e.consent)
     .sort((a, b) => a.transactionId.localeCompare(b.transactionId));
 }
 

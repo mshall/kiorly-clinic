@@ -1,0 +1,167 @@
+{
+  "scannedAt": "2026-12-14T20:33:10Z",
+  "rule": "floor(reference_minor * 80 / 100); free/trial excluded; TEST cohort TEST_EG_UNDERCUT_20 for new business only",
+  "cohortKey": "TEST_EG_UNDERCUT_20",
+  "seed": [
+    {
+      "sector": "clinic",
+      "vendor": "Zahw",
+      "tier": "single plan (1 doctor + 3 staff)",
+      "url": "https://zahw.app/pricing",
+      "referenceMinor": 20000,
+      "billingPeriod": "MONTHLY",
+      "notes": "Verified 16 Nov 2026 page; annual 200000 (10 months)"
+    },
+    {
+      "sector": "clinic",
+      "vendor": "Kashf w Roshetta",
+      "tier": "booking link",
+      "url": "https://kashfwroshetta.com/pricing",
+      "referenceMinor": 30000,
+      "billingPeriod": "MONTHLY",
+      "notes": "Intro first 3 months then standard; booking-only capability"
+    },
+    {
+      "sector": "clinic",
+      "vendor": "Kashf w Roshetta",
+      "tier": "system",
+      "url": "https://kashfwroshetta.com/pricing",
+      "referenceMinor": 60000,
+      "billingPeriod": "MONTHLY"
+    },
+    {
+      "sector": "clinic",
+      "vendor": "Kashf w Roshetta",
+      "tier": "full (system+booking)",
+      "url": "https://kashfwroshetta.com/pricing",
+      "referenceMinor": 80000,
+      "billingPeriod": "MONTHLY"
+    },
+    {
+      "sector": "pharmacy",
+      "vendor": "Dose",
+      "tier": "single branch (launch promo 50%)",
+      "url": "https://doseshq.com/pricing",
+      "referenceMinor": 25000,
+      "billingPeriod": "MONTHLY",
+      "notes": "Promo from 500; free forever plan tracked separately"
+    },
+    {
+      "sector": "pharmacy",
+      "vendor": "Dose",
+      "tier": "free forever",
+      "url": "https://doseshq.com/pricing",
+      "referenceMinor": 0,
+      "billingPeriod": "MONTHLY",
+      "excludeFromFloor": true,
+      "notes": "Free/trial excluded from paid SaaS minima"
+    },
+    {
+      "sector": "pharmacy",
+      "vendor": "Dose",
+      "tier": "two branches (launch promo)",
+      "url": "https://doseshq.com/pricing",
+      "referenceMinor": 40000,
+      "billingPeriod": "MONTHLY"
+    },
+    {
+      "sector": "lab",
+      "vendor": "Dopa",
+      "tier": "laboratory starting",
+      "url": "https://dopa.care/clinic-laboratory",
+      "referenceMinor": 24900,
+      "billingPeriod": "MONTHLY",
+      "notes": "Page updated 2026-12-13; confirm module inclusion"
+    },
+    {
+      "sector": "radiology",
+      "vendor": "MultiStore / Starsoft",
+      "tier": "radiology center from",
+      "url": "https://store.starsoftapp.com/systems/radiology-center",
+      "referenceMinor": 29900,
+      "billingPeriod": "MONTHLY",
+      "notes": "Scheduling/billing/basic ops; PACS hosting separate"
+    },
+    {
+      "sector": "nursing",
+      "vendor": "Dopa",
+      "tier": "homecare starting",
+      "url": "https://dopa.care/clinic-homecare",
+      "referenceMinor": 24900,
+      "billingPeriod": "MONTHLY",
+      "notes": "Seed reference; verify workforce/agency edition"
+    },
+    {
+      "sector": "dental",
+      "vendor": "ZAD (seed)",
+      "tier": "starter",
+      "url": "https://zad-book.com/clinic/dental/",
+      "referenceMinor": 20000,
+      "billingPeriod": "MONTHLY",
+      "notes": "Owner seed 14 Dec 2026; ZAD public pages often quote-only — re-verify"
+    }
+  ],
+  "matrix": [
+    {
+      "sector": "clinic",
+      "lowestVendor": "Zahw",
+      "lowestTier": "single plan (1 doctor + 3 staff)",
+      "referenceMinor": 20000,
+      "targetMinor": 16000,
+      "targetMajorEgp": "160.00",
+      "kiorlyPriorListMinor": 69900,
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "dental",
+      "lowestVendor": "ZAD (seed)",
+      "lowestTier": "starter",
+      "referenceMinor": 20000,
+      "targetMinor": 16000,
+      "targetMajorEgp": "160.00",
+      "kiorlyPriorListMinor": 69900,
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "pharmacy",
+      "lowestVendor": "Dose",
+      "lowestTier": "single branch (launch promo 50%)",
+      "referenceMinor": 25000,
+      "targetMinor": 20000,
+      "targetMajorEgp": "200.00",
+      "kiorlyPriorListMinor": 59900,
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "lab",
+      "lowestVendor": "Dopa",
+      "lowestTier": "laboratory starting",
+      "referenceMinor": 24900,
+      "targetMinor": 19920,
+      "targetMajorEgp": "199.20",
+      "kiorlyPriorListMinor": 49900,
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "radiology",
+      "lowestVendor": "MultiStore / Starsoft",
+      "lowestTier": "radiology center from",
+      "referenceMinor": 29900,
+      "targetMinor": 23920,
+      "targetMajorEgp": "239.20",
+      "kiorlyPriorListMinor": 149900,
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    },
+    {
+      "sector": "nursing",
+      "lowestVendor": "Dopa",
+      "lowestTier": "homecare starting",
+      "referenceMinor": 24900,
+      "targetMinor": 19920,
+      "targetMajorEgp": "199.20",
+      "kiorlyPriorListMinor": 99900,
+      "gapNote": "TEST cohort TEST_EG_UNDERCUT_20 for new business only; grandfathered planPriceId frozen"
+    }
+  ],
+  "publishStatus": "NOT_PUBLISHED — requires Kiorly Ops propose/approve; grandfathered Subscription.planPriceId untouched"
+}

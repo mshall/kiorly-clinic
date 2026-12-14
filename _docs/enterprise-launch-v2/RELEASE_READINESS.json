@@ -1,0 +1,41 @@
+{
+  "updatedAt": "2026-12-14T20:40:00Z",
+  "pr": "https://github.com/mshall/kiorly-clinic/pull/220",
+  "tipBranch": "cursor/enterprise-launch-v2-p0-fin-3a4f",
+  "scopes": [
+    {
+      "scope": "clinic_aws_test_partial",
+      "verdict": "CONDITIONAL",
+      "codeComplete": false,
+      "merged": false,
+      "deployed": false,
+      "testVerified": false,
+      "notes": "P0 finance/CSV/flags/pricing harness FIXTURE_TESTED; J01 full L6 incomplete without SMOKE_LOGIN+Passport"
+    },
+    {
+      "scope": "marketplace_connected_j01",
+      "verdict": "NO_GO",
+      "notes": "BLOCKED Passport token + marketplace HMAC"
+    },
+    {
+      "scope": "kiorly_pay_live",
+      "verdict": "NO_GO",
+      "notes": "Sandbox matrix L2 only; Gate D open"
+    },
+    {
+      "scope": "egypt_production_huawei",
+      "verdict": "NO_GO",
+      "notes": "L7 market production separate authority; residency gate"
+    },
+    {
+      "scope": "pharmacy_lab_radiology_dental_test_hosts",
+      "verdict": "CONDITIONAL",
+      "notes": "Ready probes 200; connected journey drivers SKIPPED; nurse.test unreachable"
+    },
+    {
+      "scope": "enterprise_internal_demo",
+      "verdict": "CONDITIONAL",
+      "notes": "BG/MH surfaces BUILT; unmanaged flags ON after merge; contracts OPS-02 still BLOCKED"
+    }
+  ]
+}

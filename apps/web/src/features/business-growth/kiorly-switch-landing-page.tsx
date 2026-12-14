@@ -51,6 +51,11 @@ export function KiorlySwitchLandingPage() {
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [existingSystem, setExistingSystem] = useState("");
+  const [branchCount, setBranchCount] = useState("1");
+  const [approxRecords, setApproxRecords] = useState("");
+  const [exportAvailable, setExportAvailable] = useState("UNKNOWN");
+  const [proposedWindow, setProposedWindow] = useState("");
+  const [callbackPreference, setCallbackPreference] = useState("");
 
   const qualify = useMutation({
     mutationFn: () =>
@@ -61,6 +66,11 @@ export function KiorlySwitchLandingPage() {
         contactName: contactName.trim() || undefined,
         contactPhone: contactPhone.trim() || undefined,
         existingSystem: existingSystem.trim() || undefined,
+        branchCount: Math.max(1, Number.parseInt(branchCount, 10) || 1),
+        approxRecordCount: approxRecords.trim() ? Number.parseInt(approxRecords, 10) : undefined,
+        exportAvailable: exportAvailable || undefined,
+        proposedWindow: proposedWindow.trim() || undefined,
+        callbackPreference: callbackPreference.trim() || undefined,
       }),
   });
 
@@ -112,13 +122,13 @@ export function KiorlySwitchLandingPage() {
           </Button>
         </div>
 
-        <section id="switch-qualify" className="mt-14 max-w-xl space-y-4 border-t border-slate-200 pt-10">
-          <h2 className="text-2xl font-semibold">{t("switch.qualifyTitle", { defaultValue: ar ? "تقييم مجاني للنظام" : "Free system assessment" })}</h2>
+        <section id="switch-qualify" className="mt-8 max-w-xl space-y-3 border-t border-slate-200 pt-8" data-testid="migration-assessment">
+          <h2 className="text-2xl font-semibold">{t("switch.qualifyTitle", { defaultValue: ar ? "تقييم الترحيل" : "Migration assessment" })}</h2>
           <p className="text-sm text-slate-600">
             {t("switch.qualifyHint", {
               defaultValue: ar
-                ? "بيانات العمل فقط. لا ترفع قواعد بيانات المرضى من هذا النموذج."
-                : "Business details only. Do not upload patient databases through this form.",
+                ? "احتفظ بالنية والنظام المصدر وعدد الفروع والحجم التقريبي وتوفر التصدير والنافذة المقترحة. بيانات العمل فقط — لا ترفع قواعد بيانات المرضى."
+                : "Capture intent, source software, branches, approximate size, export availability, and proposed window. Business details only — never upload patient databases.",
             })}
           </p>
           <div className="space-y-2">
@@ -152,13 +162,49 @@ export function KiorlySwitchLandingPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
+              <Label htmlFor="switch-branches">{t("switch.branches", { defaultValue: ar ? "عدد الفروع" : "Branches" })}</Label>
+              <Input id="switch-branches" inputMode="numeric" value={branchCount} onChange={(e) => setBranchCount(e.target.value)} data-testid="switch-branches" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="switch-records">{t("switch.records", { defaultValue: ar ? "حجم تقريبي للسجلات" : "Approx. records" })}</Label>
+              <Input id="switch-records" inputMode="numeric" value={approxRecords} onChange={(e) => setApproxRecords(e.target.value)} data-testid="switch-records" />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="switch-export">{t("switch.export", { defaultValue: ar ? "تصدير متاح؟" : "Export available?" })}</Label>
+              <select
+                id="switch-export"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={exportAvailable}
+                onChange={(e) => setExportAvailable(e.target.value)}
+                data-testid="switch-export"
+              >
+                {["UNKNOWN", "YES", "PARTIAL", "NO"].map((v) => (
+                  <option key={v} value={v}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="switch-window">{t("switch.window", { defaultValue: ar ? "النافذة المقترحة" : "Proposed window" })}</Label>
+              <Input id="switch-window" value={proposedWindow} onChange={(e) => setProposedWindow(e.target.value)} placeholder={ar ? "مثال: رمضان / الربع القادم" : "e.g. next quarter"} data-testid="switch-window" />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
               <Label htmlFor="switch-contact">{t("switch.contact", { defaultValue: ar ? "اسم المسؤول" : "Contact name" })}</Label>
               <Input id="switch-contact" value={contactName} onChange={(e) => setContactName(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="switch-phone">{t("switch.phone", { defaultValue: ar ? "الهاتف" : "Phone" })}</Label>
+              <Label htmlFor="switch-phone">{t("switch.phone", { defaultValue: ar ? "الهاتف / معاودة الاتصال" : "Phone / callback" })}</Label>
               <Input id="switch-phone" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
             </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="switch-callback">{t("switch.callback", { defaultValue: ar ? "تفضيل المعاودة" : "Callback preference" })}</Label>
+            <Input id="switch-callback" value={callbackPreference} onChange={(e) => setCallbackPreference(e.target.value)} placeholder={ar ? "صباحاً / واتساب / …" : "morning / WhatsApp / …"} data-testid="switch-callback" />
           </div>
           {qualify.isError ? <p className="text-sm text-destructive">{String(qualify.error)}</p> : null}
           {qualify.isSuccess ? (
@@ -177,7 +223,7 @@ export function KiorlySwitchLandingPage() {
           </Button>
         </section>
 
-        <section id="trust-faq" className="mt-14 max-w-2xl space-y-4 border-t border-slate-200 pt-10" data-testid="switch-trust-faq">
+        <section id="trust-faq" className="mt-8 max-w-2xl space-y-3 border-t border-slate-200 pt-8" data-testid="switch-trust-faq">
           <h2 className="text-2xl font-semibold">{t("switch.trustFaq.title")}</h2>
           <p className="text-sm text-slate-600">{t("switch.trustFaq.intro")}</p>
           <dl className="space-y-4 text-sm text-slate-800">

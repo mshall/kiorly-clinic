@@ -15,6 +15,7 @@
 #                      one product slice (readiness probe real; connected-slice driver SKIPPED where not implemented)
 #   products           run every product slice above
 #   playwright-local   LOCAL ONLY (localhost demo seed) reception browser spec for J01.09 — labelled LOCAL, never AWS TEST evidence
+#   companions|j02-j10  Companion journeys J02–J10 (stubs + executable J08/J09 unit harness steps)
 #
 # Environment
 #   SMOKE_LOGIN_EMAIL / SMOKE_LOGIN_PASSWORD (or CLINIC_E2E_EMAIL / CLINIC_E2E_PASSWORD)  synthetic TEST user, e.g. owner@kx-e2e.kiorly.test
@@ -103,6 +104,8 @@ playwright_local() {
   fi
 }
 
+run_companions() { bash "$SCRIPT_DIR/j01/companion-journeys.sh" "$@"; }
+
 j01_full() {
   local rc=0
   export J01_CORRELATION_ID J01_REPORT_DIR
@@ -112,8 +115,9 @@ j01_full() {
   for p in nursing enterprise-org financial-recon; do
     run_product "$p" >/dev/null || rc=1
   done
-  echo "(product slices nursing/enterprise-org/financial-recon recorded; per-step lines in $J01_STEPS_FILE)"
-  j01_summary "J01 full"
+  run_companions || rc=1
+  echo "(product slices + companions recorded; per-step lines in $J01_STEPS_FILE)"
+  j01_summary "J01 full + companions"
   j01_exit_code || rc=1
   return "$rc"
 }
@@ -125,12 +129,13 @@ case "$CMD" in
   j01-api-slice) j01_api_slice; j01_summary "j01-api-slice"; j01_exit_code ;;
   journey|j01-full-journey) run_journey ;;
   j01-full|all) j01_full ;;
+  companions|j02-j10) run_companions ;;
   clinic|dental|pharmacy|lab|radiology|nursing|enterprise-org|financial-recon) run_product "$CMD" ;;
   products) run_products ;;
   playwright-local) playwright_local; j01_summary "playwright-local"; j01_exit_code ;;
   *)
-    echo "Usage: $0 smoke|smoke-extended|ops-depth-status|j01-api-slice|journey|j01-full|clinic|dental|pharmacy|lab|radiology|nursing|enterprise-org|financial-recon|products|playwright-local"
-    echo "  (\`all\` = \`j01-full\`; the former limited \`all\` is now \`smoke-extended\`)"
+    echo "Usage: $0 smoke|smoke-extended|ops-depth-status|j01-api-slice|journey|j01-full|companions|clinic|dental|pharmacy|lab|radiology|nursing|enterprise-org|financial-recon|products|playwright-local"
+    echo "  (\`all\` = \`j01-full\` including J02–J10 companions; the former limited \`all\` is now \`smoke-extended\`)"
     exit 2
     ;;
 esac

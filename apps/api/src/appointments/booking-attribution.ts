@@ -41,3 +41,40 @@ export function defaultBookingSourceForIntegration(input: {
   }
   return BookingSource.INTEGRATION;
 }
+
+/**
+ * P0.15 / §03.15 — expand / compatible-read for booking source aliases.
+ * Canonical persisted enum remains KIOREX_* until a separate cut-over retires aliases.
+ * Accepts KIORLY_MARKETPLACE / KIORLY_WHATSAPP on read/filter/write input and maps to storage values.
+ */
+const BOOKING_SOURCE_ALIASES: Record<string, BookingSource> = {
+  KIOREX_MARKETPLACE: BookingSource.KIOREX_MARKETPLACE,
+  KIORLY_MARKETPLACE: BookingSource.KIOREX_MARKETPLACE,
+  KIOREX_WHATSAPP: BookingSource.KIOREX_WHATSAPP,
+  KIORLY_WHATSAPP: BookingSource.KIOREX_WHATSAPP,
+  FRONT_DESK: BookingSource.FRONT_DESK,
+  PHONE: BookingSource.PHONE,
+  WALK_IN: BookingSource.WALK_IN,
+  CLINIC_LINK: BookingSource.CLINIC_LINK,
+  INTEGRATION: BookingSource.INTEGRATION,
+  IMPORT: BookingSource.IMPORT,
+};
+
+export function parseBookingSourceInput(raw: string | null | undefined): BookingSource | null {
+  if (raw == null) return null;
+  const key = raw.trim().toUpperCase();
+  if (!key) return null;
+  return BOOKING_SOURCE_ALIASES[key] ?? null;
+}
+
+/** Prefer Kiorly-facing label for APIs/UI; storage enum unchanged. */
+export function bookingSourcePublicLabel(source: BookingSource): string {
+  switch (source) {
+    case BookingSource.KIOREX_MARKETPLACE:
+      return "KIORLY_MARKETPLACE";
+    case BookingSource.KIOREX_WHATSAPP:
+      return "KIORLY_WHATSAPP";
+    default:
+      return source;
+  }
+}

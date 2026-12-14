@@ -11,7 +11,9 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
   ValidateNested,
 } from "class-validator";
 import { Lenient } from "../common/lenient-dto";
@@ -673,4 +675,38 @@ export class PublicSwitchQualifyBodyDto {
   @IsString()
   @MaxLength(200)
   existingSystem?: string;
+
+  /** §08G migration assessment — approximate branch count (business only, no PHI). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  branchCount?: number;
+
+  /** Approximate records / patient charts (order-of-magnitude; never upload data here). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
+  approxRecordCount?: number;
+
+  @ApiPropertyOptional({ enum: ["YES", "NO", "UNKNOWN", "PARTIAL"] })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  exportAvailable?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  proposedWindow?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  callbackPreference?: string;
 }
