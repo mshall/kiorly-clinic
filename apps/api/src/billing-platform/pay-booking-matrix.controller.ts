@@ -14,8 +14,8 @@ import {
   initialState,
   queryPayStatus,
   type PayBookingState,
-  type PayOutcome,
 } from "./pay-booking-matrix.core";
+import { PayBookingSimulateBodyDto } from "./pay-booking-matrix.dto";
 
 /**
  * Sandbox Pay×booking matrix — no PSP calls. GROUP_ADMIN / FINANCE only.
@@ -41,17 +41,7 @@ export class PayBookingMatrixController {
   @Post("simulate")
   @HttpCode(200)
   @ApiOperation({ summary: "Simulate Pay×booking steps in memory; never opens a second gateway on ambiguity" })
-  simulate(
-    @CurrentUser() user: JwtUser,
-    @Body()
-    body: {
-      scenarioId: string;
-      intentId?: string;
-      billedMinor?: number;
-      steps?: Array<"APPLY_PAY" | "APPLY_BOOKING" | "QUERY_STATUS" | "COMPENSATE" | "RETRY_SECOND_GATEWAY">;
-      ambiguousAs?: PayOutcome;
-    },
-  ) {
+  simulate(@CurrentUser() user: JwtUser, @Body() body: PayBookingSimulateBodyDto) {
     this.assertFinance(user);
     const scenario = PAY_BOOKING_SCENARIOS.find((s) => s.id === body.scenarioId);
     if (!scenario) throw new ForbiddenException({ code: "UNKNOWN_SCENARIO" });

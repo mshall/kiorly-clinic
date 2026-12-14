@@ -6,7 +6,8 @@ import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
 import { NavTabAccessService } from "../user-nav-tabs/nav-tab-access.service";
 import { PATIENT_MUTATE_ROLES } from "../user-nav-tabs/nav-tab-module-roles.contract";
-import { canAccess, type DataType, type Delegation } from "./family-delegation.core";
+import { canAccess } from "./family-delegation.core";
+import { FamilyDelegationPreviewBodyDto } from "./dto/family-delegation-preview.dto";
 import { CanActDto, CreateRelationshipDto } from "./dto/relationship.dto";
 import { PatientRelationshipsService } from "./patient-relationships.service";
 
@@ -25,17 +26,19 @@ export class PatientRelationshipsController {
   @Post("family-delegation/preview")
   @HttpCode(200)
   @ApiOperation({ summary: "P2.38 synthetic family-delegation purpose check (no DB write)" })
-  previewFamilyDelegation(
-    @CurrentUser() user: JwtUser,
-    @Body()
-    body: {
-      delegation: Delegation | null;
-      dataType: DataType;
-      nowMs?: number;
-    },
-  ) {
+  previewFamilyDelegation(@CurrentUser() user: JwtUser, @Body() body: FamilyDelegationPreviewBodyDto) {
     requireTenantId(user);
-    return canAccess(body.delegation, body.dataType, body.nowMs ?? Date.now());
+    const delegation = body.delegation
+      ? {
+          id: body.delegation.id,
+          patientId: body.delegation.patientId,
+          delegateUserId: body.delegation.delegateUserId,
+          purposes: body.delegation.purposes,
+          expiresAtMs: body.delegation.expiresAtMs,
+          revokedAtMs: body.delegation.revokedAtMs ?? null,
+        }
+      : null;
+    return canAccess(delegation, body.dataType, body.nowMs ?? Date.now());
   }
 
   @Get(":id/relationships")
