@@ -29,7 +29,7 @@ import { RevenueShareService } from "./revenue-share/revenue-share.service";
 import { buildThKit, buildThWorld, type ThKit, type ThWorld } from "./telehealth/th-test-kit";
 
 process.env.JWT_SECRET ??= "integration-test-jwt-secret-0123456789abcdef";
-process.env.APPOINTMENT_RESCHEDULE_GUARD = "on"; // K1: the schedule-change overlap guard is OFF by default and is switched on per environment
+process.env.APPOINTMENT_RESCHEDULE_GUARD = "on"; // K1: ON by default; tests may flip to off to prove the defect path
 const prisma = createPrismaClient();
 const svc = prisma as unknown as PrismaService;
 const suffix = `${Date.now()}`.slice(-9);
