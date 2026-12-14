@@ -16,6 +16,7 @@ import { PatientCreateIdempotencyService } from "./patient-create-idempotency.se
 import { MarketplaceAcquisitionService } from "./marketplace-acquisition.service";
 import { AcquisitionInviteService } from "./acquisition-invite.service";
 import { AcquisitionInviteController } from "./acquisition-invite.controller";
+import { MpiLineageService } from "./mpi-lineage.service";
 
 @Module({
   imports: [AuditModule, ComplianceModule, UserNavTabsModule],
@@ -30,6 +31,7 @@ import { AcquisitionInviteController } from "./acquisition-invite.controller";
     PatientProfileService,
     MarketplaceAcquisitionService,
     AcquisitionInviteService,
+    MpiLineageService,
     // Identity events for profile edits and merges. OutboxEventService is Prisma-only and provided here (MessagingModule imports this module).
     IdentityEventsService,
     OutboxEventService,
@@ -41,6 +43,7 @@ import { AcquisitionInviteController } from "./acquisition-invite.controller";
     NewPatientService,
     ProvisionalPatientService,
     PatientCreateIdempotencyService,
+    MpiLineageService,
   ],
 })
 export class PatientsModule {}

@@ -31,6 +31,7 @@ import {
   type PatientMergeFieldChoices,
   type PatientMergeSnapshot,
 } from "./patient-merge-fields";
+import { MpiLineageService } from "./mpi-lineage.service";
 
 const ACTIVE_APPT = new Set<AppointmentStatus>([
   AppointmentStatus.SCHEDULED,
@@ -43,6 +44,7 @@ export class Patient360Service {
   constructor(
     private readonly prisma: PrismaService,
     private readonly documentProcessing: DocumentProcessingService,
+    private readonly mpiLineage: MpiLineageService,
     @Optional() private readonly identityEvents?: IdentityEventsService,
   ) {}
 
@@ -446,6 +448,7 @@ export class Patient360Service {
     const takingNationalId = effectiveChoices.nationalId === "source" && Boolean(source.nationalId);
 
     const mergeId = await this.prisma.$transaction(async (tx) => {
+      const clinicalMoveCounts = await this.mpiLineage.countClinicalRows(tx, tenantId, sourcePatientId);
       // Free unique / soft-unique fields on source before copying onto target.
       if (takingPhone || takingNationalId) {
         await tx.patient.update({
@@ -507,8 +510,17 @@ export class Patient360Service {
             sourcePatientId,
             targetPatientId: targetId,
             fieldChoices: effectiveChoices,
+            clinicalMoveCounts,
           } as Prisma.InputJsonValue,
         },
+      });
+      await this.mpiLineage.recordMerge(tx, {
+        tenantId,
+        survivorPatientId: targetId,
+        mergedPatientId: sourcePatientId,
+        mergedMrn: source.mrn,
+        mergeAuditId: mergeAudit.id,
+        clinicalMoveCounts,
       });
       return mergeAudit.id;
     });

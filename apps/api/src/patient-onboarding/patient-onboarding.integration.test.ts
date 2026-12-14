@@ -41,7 +41,7 @@ const passport = new PassportService(p, match, patientsSvc, limiter, audit, pass
 const kiosk = new KioskService(p, flags, audit, passportClient);
 const kioskPublic = new KioskPublicController(kiosk, limiter);
 const offline = new OfflineDraftsService(patientsSvc, idem, match, audit);
-const emergency = new EmergencyService(p, audit, new Patient360Service(p, {} as never));
+const emergency = new EmergencyService(p, audit, new Patient360Service(p, {} as never, {} as never));
 
 const req = (ip = "10.1.0.1") => ({ headers: {}, socket: { remoteAddress: ip } });
 const res = () => ({ setHeader: () => undefined });
