@@ -1,0 +1,331 @@
+{
+  "title": "Kiorly for Business \u2014 commercial ecosystem implementation tracker",
+  "productNames": [
+    "Kiorly",
+    "Kiorly for Business",
+    "Kiorly Switch"
+  ],
+  "repo": "kiorly-clinic",
+  "branch": "cursor/kiorly-business-commercial-ecosystem-3a4f",
+  "updatedAt": "2026-12-14",
+  "evidenceLabel": "BUILT_FIXTURE_TESTED",
+  "flag": {
+    "key": "clinic.business_growth_v1",
+    "class": "Commercial",
+    "default": "OFF",
+    "status": "registered_pending_contracts_OFF"
+  },
+  "docs": {
+    "capabilityMatrix": "Docs/BUSINESS_GROWTH_CAPABILITY_MATRIX.md",
+    "architecture": "Docs/BUSINESS_GROWTH_ARCHITECTURE.md",
+    "switch": "Docs/KIORLY_SWITCH.md",
+    "salesPlaybook": "Docs/runbooks/BUSINESS_GROWTH_SALES_PLAYBOOK.md",
+    "readiness": "Docs/BUSINESS_GROWTH_READINESS.md"
+  },
+  "completed": [
+    {
+      "id": "P0-DOCS-MATRIX",
+      "phase": 0,
+      "summary": "Capability matrix for 35 commercial capabilities with maturity, ownership, AC, readiness"
+    },
+    {
+      "id": "P0-DOCS-ARCH",
+      "phase": 0,
+      "summary": "Domain ownership: business-growth module, extend sales-reps/onboarding/ops-depth/growth; OutboxEvent; no microservices"
+    },
+    {
+      "id": "P0-DOCS-SWITCH",
+      "phase": 0,
+      "summary": "Kiorly Switch positioning EN+AR, lifecycle 1-10, connector lawful-access rules, vertical scopes"
+    },
+    {
+      "id": "P0-DOCS-PLAYBOOK",
+      "phase": 0,
+      "summary": "Bilingual sales objection scripts (honest, no unsupported promises)"
+    },
+    {
+      "id": "P0-DOCS-POINTERS",
+      "phase": 0,
+      "summary": "Pointers appended on Docs/SALES_KIT.md and Docs/GROWTH.md"
+    },
+    {
+      "id": "EXISTING-ON07",
+      "phase": null,
+      "summary": "SalesRep + /rep portal (ON-07) \u2014 foundation for field sales, incomplete CRM"
+    },
+    {
+      "id": "EXISTING-PA05",
+      "phase": null,
+      "summary": "Platform growth analytics PA-05"
+    },
+    {
+      "id": "EXISTING-CR09",
+      "phase": null,
+      "summary": "ReferralCode/Referral clinic-to-clinic (CR-09)"
+    },
+    {
+      "id": "EXISTING-B2B",
+      "phase": null,
+      "summary": "ProviderB2BReferral tracking only"
+    },
+    {
+      "id": "EXISTING-IMPORT",
+      "phase": null,
+      "summary": "ImportJob ON-05 CSV/XLSX + OpsMigrationJob ops-depth"
+    },
+    {
+      "id": "EXISTING-ONBOARD",
+      "phase": null,
+      "summary": "OnboardingProgress + ClinicianVerification"
+    },
+    {
+      "id": "EXISTING-GT05",
+      "phase": null,
+      "summary": "Sales ROI + demo reset (staging sales kit)"
+    },
+    {
+      "id": "EXISTING-PA02",
+      "phase": null,
+      "summary": "CommercialConfig PA-02 + /marketing /pricing"
+    },
+    {
+      "id": "P1-SCHEMA",
+      "phase": 1,
+      "summary": "Prisma Bg* commercial models + migration 20271215120000_business_growth_v1"
+    },
+    {
+      "id": "P1-API",
+      "phase": 1,
+      "summary": "Nest business-growth module CRM/territories/analytics APIs behind clinic.business_growth_v1"
+    },
+    {
+      "id": "P1-UI",
+      "phase": 1,
+      "summary": "/rep/crm sales CRM + /switch public landing + locale EN/AR"
+    },
+    {
+      "id": "P2-SWITCH",
+      "phase": 2,
+      "summary": "Switch assessment core, connector registry, BgSwitchProject lifecycle gates"
+    },
+    {
+      "id": "P3-CHANNELS",
+      "phase": 3,
+      "summary": "Referral rewards, ambassador/partner create, commission milestones cores + APIs"
+    },
+    {
+      "id": "P5-CS",
+      "phase": 5,
+      "summary": "Customer health scoring core + BgCustomerSuccessAccount upsert"
+    },
+    {
+      "id": "P7-TESTS",
+      "phase": 7,
+      "summary": "16 business-growth node tests + FF01/module-boundaries green"
+    }
+  ],
+  "in_progress": [
+    {
+      "id": "P0-DISCOVERY",
+      "phase": 0,
+      "summary": "Phase 0 discovery closed for documentation; code implementation not started on this tracker"
+    }
+  ],
+  "pending": [
+    {
+      "id": "P1-COMMERCIAL-CONFIG",
+      "phase": 1,
+      "summary": "Extend commercialConfig / digital proposals / demo packs for CRM",
+      "dependsOn": [
+        "EXISTING-PA02",
+        "EXISTING-GT05"
+      ]
+    },
+    {
+      "id": "P1-ANALYTICS",
+      "phase": 1,
+      "summary": "Initial pipeline analytics layered on PA-05",
+      "dependsOn": [
+        "EXISTING-PA05",
+        "P1-CRM"
+      ]
+    },
+    {
+      "id": "P3-CHANNELS",
+      "phase": 3,
+      "summary": "Referral enhancements, ambassador, partner, campaigns, commercial offers, commission splits, geo acquisition",
+      "dependsOn": [
+        "P1-CRM",
+        "EXISTING-CR09",
+        "EXISTING-B2B"
+      ]
+    },
+    {
+      "id": "P4-PLG",
+      "phase": 4,
+      "summary": "Automated onboarding hooks, free tools bridge, ROI on opportunities, trials, Academy, land-and-expand",
+      "dependsOn": [
+        "EXISTING-ONBOARD",
+        "EXISTING-GT05"
+      ]
+    },
+    {
+      "id": "P5-CS",
+      "phase": 5,
+      "summary": "Customer health scoring, CS dashboards, retention, renewal overlay, expansion, support linkage",
+      "dependsOn": [
+        "P1-ANALYTICS"
+      ]
+    },
+    {
+      "id": "P6-PUBLIC",
+      "phase": 6,
+      "summary": "Business site / Switch landing / partner+referral pages / Trust Center (honest claims only)",
+      "dependsOn": [
+        "P0-DOCS-SWITCH"
+      ]
+    },
+    {
+      "id": "P7-HARDENING",
+      "phase": 7,
+      "summary": "Security, performance, observability, compliance, accessibility, DR, production readiness evidence",
+      "dependsOn": [
+        "P1-CRM",
+        "P2-SWITCH",
+        "P5-CS"
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "id": "B-LEGAL-PARTNER-REWARDS",
+      "summary": "Partner/ambassador fee-share and incentive structures need counsel before enablement"
+    },
+    {
+      "id": "B-LEGAL-ECONTRACT",
+      "summary": "Digital contract / e-sign production claims need EG legal validation"
+    },
+    {
+      "id": "B-RESIDENCY",
+      "summary": "EG production cross-border / Path B residency remains gated (DATA_RESIDENCY_DECISION.md)"
+    },
+    {
+      "id": "B-NH-TEMPLATES",
+      "summary": "Meta/WhatsApp and owner-welcome templates (e.g. NH-006) still human-gated"
+    },
+    {
+      "id": "B-NO-SWITCH-CODE",
+      "summary": "No Kiorly Switch product code, connector registry, or CS health score implementation yet"
+    },
+    {
+      "id": "B-AWS-DATA-SAFETY",
+      "summary": "Any future seed/migration touching live tenants must follow aws-deploy-data-safety (Dr Ahmed Shall) \u2014 incremental only, no S3 wipe"
+    },
+    {
+      "id": "CONTRACTS-FLAG",
+      "summary": "clinic.business_growth_v1 pending @kiorly/contracts flags/catalogue.json"
+    },
+    {
+      "id": "OUTBOX-TENANT",
+      "summary": "Platform CRM events use BgAuditEvent until non-tenant outbox exists"
+    },
+    {
+      "id": "LEGAL-OFFERS",
+      "summary": "Commercial program templates not authorized as live published offers"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-MODULE-BG",
+      "summary": "New Nest module business-growth owns org-context CRM/CS/Switch fa\u00e7ade; extends sales-reps, onboarding imports, ops-depth; does not create microservices"
+    },
+    {
+      "id": "D-FLAG-OFF",
+      "summary": "clinic.business_growth_v1 Commercial default OFF"
+    },
+    {
+      "id": "D-CRM-NO-PHI",
+      "summary": "Provider acquisition CRM never grants patient PHI to sales/partner roles"
+    },
+    {
+      "id": "D-SWITCH-EXTEND-IMPORT",
+      "summary": "Switch extends ImportJob + OpsMigrationJob; no third parallel importer"
+    },
+    {
+      "id": "D-MARKETPLACE-OPTIONAL",
+      "summary": "Marketplace participation optional and reversible; standalone Business usage required"
+    },
+    {
+      "id": "D-BRANDING",
+      "summary": "New product names use Kiorly / Kiorly for Business / Kiorly Switch only \u2014 no Kiorex branding"
+    },
+    {
+      "id": "D-EVENTS-OUTBOX",
+      "summary": "Cross-system effects via OutboxEvent transactional outbox"
+    },
+    {
+      "id": "D-DOCS-FIRST",
+      "summary": "This branch slice is documentation-only; application source under apps/ untouched"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-CLINIC-REPO-SCOPE",
+      "summary": "Clinic monorepo hosts the Nest business-growth module; other verticals reuse patterns later"
+    },
+    {
+      "id": "A-PA05-REUSE",
+      "summary": "Commercial analytics extend PA-05 rather than replacing it"
+    },
+    {
+      "id": "A-PATIENT-CRM-SEPARATE",
+      "summary": "clinic.patient_crm_v1 remains a separate patient-domain feature"
+    },
+    {
+      "id": "A-LAWFUL-CONNECTORS",
+      "summary": "All Switch connectors use customer-authorized / official export paths only"
+    },
+    {
+      "id": "A-HONEST-TRUST",
+      "summary": "Trust Center and sales copy never fabricate certifications or unsupported feature claims"
+    },
+    {
+      "id": "A-AR-FIRST-CLASS",
+      "summary": "Arabic remains first-class for Switch UX, Academy, and sales scripts"
+    }
+  ],
+  "phases": {
+    "0": {
+      "name": "Discovery and Architecture",
+      "status": "documentation_complete"
+    },
+    "1": {
+      "name": "Commercial Foundation",
+      "status": "pending"
+    },
+    "2": {
+      "name": "Kiorly Switch",
+      "status": "pending"
+    },
+    "3": {
+      "name": "Acquisition Channels",
+      "status": "pending"
+    },
+    "4": {
+      "name": "Activation and Product-Led Growth",
+      "status": "pending"
+    },
+    "5": {
+      "name": "Customer Success and Retention",
+      "status": "pending"
+    },
+    "6": {
+      "name": "Public Experiences",
+      "status": "pending"
+    },
+    "7": {
+      "name": "Enterprise Hardening",
+      "status": "pending"
+    }
+  }
+}

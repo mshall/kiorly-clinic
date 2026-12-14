@@ -112,6 +112,9 @@ export function MarketingHomePage() {
             <Button asChild size="lg" variant="ghost">
               <a href={`mailto:${contactEmail()}?subject=Demo`}>{t("marketing.ctaDemo", "Book a demo")}</a>
             </Button>
+            <Button asChild size="lg" variant="outline" className="border-teal-300 bg-white text-teal-900 hover:bg-teal-50">
+              <Link to="/switch">{t("marketing.switchCta")}</Link>
+            </Button>
           </div>
           {cohortQ.data ? (
             <p className="text-sm text-kx-ocean-900 ltr-nums" data-testid="founding-remaining">

@@ -82,6 +82,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "auth/kiorly-oidc.controller.ts": { kind: "open" },
   "billing/billing.controller.ts": { kind: "open" },
   "ops-depth/ops-depth.controller.ts": { kind: "open" }, // clinic.ops_depth_v4 Module ON (14 Dec 2026); writes still feature-gated in services when OFF
+  "business-growth/business-growth.controller.ts": { kind: "open" }, // clinic.business_growth_v1 OFF; sales/platform roles; no PHI; public Switch/ROI in same file
   "enterprise-mpi/enterprise-mpi.controller.ts": { kind: "open" },
   "enterprise-interop/enterprise-interop.controller.ts": { kind: "open" },
   "appointments/recall-queue.controller.ts": { kind: "open" }, // clinic.ops_depth_v4; preview-only ordering

@@ -175,6 +175,14 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   "clinic.queue_display_v2": { kind: "service", files: ["front-desk/front-desk.service.ts", "front-desk/queue-display.ts"] },
   "clinic.ops_depth_v4": { kind: "service", files: ["ops-depth/ops-depth-daily-close.service.ts", "ops-depth/ops-depth.controller.ts", "ops-depth/ops-depth-migration.service.ts", "ops-depth/ops-depth-recovery.service.ts", "ops-depth/ops-depth-referral.service.ts", "appointments/recall-queue.controller.ts"] },
   "clinic.patient_crm_v1": { kind: "service", files: ["patient-crm/patient-crm.controller.ts", "patient-crm/patient-crm.service.ts"] },
+  "clinic.business_growth_v1": {
+    kind: "controller",
+    files: [
+      "business-growth/business-growth.constants.ts",
+      "business-growth/business-growth.controller.ts",
+      "business-growth/business-growth.service.ts",
+    ],
+  },
   "clinic.enterprise_mpi": { kind: "controller", files: ["enterprise-mpi/enterprise-mpi.controller.ts"] },
   "clinic.enterprise_interop": { kind: "controller", files: ["enterprise-interop/enterprise-interop.controller.ts"] },
   "clinic.field_offline": { kind: "pending", note: "contracts 1.56.0 world-class row, org-scoped (never effective for general clinics); capability not built yet" },

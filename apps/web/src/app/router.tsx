@@ -127,6 +127,12 @@ const ImportWizardPage = lazy(() => import("@/features/onboarding/import-wizard-
 const TeamPage = lazy(() => import("@/features/admin/team-page").then((m) => ({ default: m.TeamPage })));
 const AcceptInvitationPage = lazy(() => import("@/features/auth/accept-invitation-page").then((m) => ({ default: m.AcceptInvitationPage })));
 const RepConsolePage = lazy(() => import("@/features/rep/rep-console-page").then((m) => ({ default: m.RepConsolePage })));
+const KiorlySwitchLandingPage = lazy(() =>
+  import("@/features/business-growth/kiorly-switch-landing-page").then((m) => ({ default: m.KiorlySwitchLandingPage })),
+);
+const SalesCrmPage = lazy(() =>
+  import("@/features/business-growth/sales-crm-page").then((m) => ({ default: m.SalesCrmPage })),
+);
 const OnboardingPage = lazy(() => import("@/features/onboarding/onboarding-page").then((m) => ({ default: m.OnboardingPage })));
 const AvailabilitySetupPage = lazy(() => import("@/features/onboarding/availability-setup-page").then((m) => ({ default: m.AvailabilitySetupPage })));
 const OfflineTodayPage = lazy(() => import("@/features/pwa/offline-today-page").then((m) => ({ default: m.OfflineTodayPage })));
@@ -162,6 +168,7 @@ export const router = createBrowserRouter([
   { path: "/signup", element: <Suspense fallback={<RouteLoadingFallback />}><SignupPage /></Suspense> },
   { path: "/marketing", element: <Suspense fallback={<RouteLoadingFallback />}><MarketingHomePage /></Suspense> },
   { path: "/pricing", element: <Suspense fallback={<RouteLoadingFallback />}><MarketingHomePage /></Suspense> },
+  { path: "/switch", element: <Suspense fallback={<RouteLoadingFallback />}><KiorlySwitchLandingPage /></Suspense> },
   { path: "/legal/:docId", element: <Suspense fallback={<RouteLoadingFallback />}><LegalDocumentPage /></Suspense> },
   { path: "/r/:token", element: <Suspense fallback={<RouteLoadingFallback />}><AppointmentReschedulePage /></Suspense> },
   // ADR-039 — public patient video-visit page (token link, works in a mobile WebView).
@@ -204,6 +211,14 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <Suspense fallback={<RouteLoadingFallback />}><RepConsolePage /></Suspense>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/rep/crm",
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<RouteLoadingFallback />}><SalesCrmPage /></Suspense>
       </ProtectedRoute>
     ),
   },

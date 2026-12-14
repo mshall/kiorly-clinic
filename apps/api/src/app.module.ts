@@ -69,6 +69,7 @@ import { PrivilegedMfaGuard } from "./auth/privileged-mfa.guard";
 import { SignupModule } from "./signup/signup.module";
 import { OnboardingModule } from "./onboarding/onboarding.module";
 import { SalesRepsModule } from "./sales-reps/sales-reps.module";
+import { BusinessGrowthModule } from "./business-growth/business-growth.module";
 import { LegalModule } from "./legal/legal.module";
 import { KiorexModule } from "./kiorly/kiorly.module";
 import { MarketplaceModule } from "./marketplace/marketplace.module";
@@ -158,6 +159,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     SignupModule,
     OnboardingModule,
     SalesRepsModule,
+    BusinessGrowthModule,
     LegalModule,
     KiorexModule,
     MarketplaceModule,

@@ -17,3 +17,10 @@
 
 - `gt05-sales-kit.node.test.ts`
 - `gt05-sales-kit.integration.test.ts` (reset &lt; 60s + QR)
+
+## Kiorly Switch & business-growth CRM (pointers)
+
+- **Kiorly Switch** (legacy migration product definition, EN+AR): [KIORLY_SWITCH.md](./KIORLY_SWITCH.md) — extends ON-05 `ImportJob` + ops-depth `OpsMigrationJob`; not a separate microservice.
+- **Provider acquisition CRM / commercial ecosystem** (Phase 0 docs): [BUSINESS_GROWTH_CAPABILITY_MATRIX.md](./BUSINESS_GROWTH_CAPABILITY_MATRIX.md) · [BUSINESS_GROWTH_ARCHITECTURE.md](./BUSINESS_GROWTH_ARCHITECTURE.md) · flag target `clinic.business_growth_v1` (Commercial OFF).
+- **Objection scripts (AR/EN):** [runbooks/BUSINESS_GROWTH_SALES_PLAYBOOK.md](./runbooks/BUSINESS_GROWTH_SALES_PLAYBOOK.md).
+- Tracker: [`_docs/business-growth/IMPLEMENTATION_TRACKER.json`](../_docs/business-growth/IMPLEMENTATION_TRACKER.json).

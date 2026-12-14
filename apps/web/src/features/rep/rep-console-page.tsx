@@ -277,6 +277,9 @@ export function RepConsolePage() {
           ) : null}
         </div>
         <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to="/rep/crm">{t("rep.openCrm")}</Link>
+          </Button>
           <LanguageSwitcher />
           <Button variant="ghost" size="sm" onClick={signOut}>
             {t("rep.signOut")}

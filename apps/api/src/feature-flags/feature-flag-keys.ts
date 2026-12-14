@@ -329,6 +329,18 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "تُرفض أكواد المندوبين عند التسجيل؛ تُحترم العمولات المكتسبة",
   }),
   clinic({
+    key: "clinic.business_growth_v1",
+    scopes: GM,
+    class: "Commercial",
+    dependsOn: [],
+    descriptionEn:
+      "Kiorly for Business commercial ecosystem: provider acquisition CRM, territories, Kiorly Switch assessments, partner/ambassador/referral programs, sales commission milestones, and customer success health (no patient PHI)",
+    descriptionAr:
+      "منظومة كيورلي للأعمال: إدارة اكتساب مقدمي الخدمة والمناطق وتقييمات كيورلي سويتش وبرامج الشركاء والسفراء والإحالة ومعالم عمولات المبيعات وصحة نجاح العملاء (دون بيانات مرضى سريرية)",
+    whenOffEn: "CRM/Switch/partner writes answer 403 FEATURE_DISABLED; public Switch landing and ROI calculators stay readable",
+    whenOffAr: "عمليات الكتابة لإدارة العلاقات والنقل والشركاء ترد 403؛ تبقى صفحة كيورلي سويتش العامة وحاسبة العائد قابلة للقراءة",
+  }),
+  clinic({
     key: "growth.provider_links",
     scopes: GMO,
     class: "Module",
