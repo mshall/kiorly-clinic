@@ -17,6 +17,7 @@ describe("V6 recovery ingest fold (L3 semantics)", () => {
       collectedMinor: 30000,
       cancelledMinor: 0,
       refundedMinor: 0,
+      currency: "EGP",
     };
     const update: RecoveryEvent = {
       ...prior,
