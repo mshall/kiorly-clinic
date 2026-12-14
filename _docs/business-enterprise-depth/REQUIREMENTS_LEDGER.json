@@ -1,28 +1,264 @@
 {
-  "title": "Kiorly for Business — enterprise depth requirements ledger",
+  "title": "Kiorly for Business \u2014 enterprise depth requirements ledger",
   "baselineSha": "76f75e9d49970e63416d659dceefeadb3d2175ff",
   "updatedAt": "2026-12-14",
-  "statusTaxonomy": ["NOT_STARTED", "SCAFFOLD", "BUILT", "FIXTURE_TESTED", "INTEGRATION_TESTED", "LOCAL_E2E", "TEST_DEPLOYED", "TEST_VERIFIED", "PILOT_VERIFIED", "LIVE_VERIFIED", "BLOCKED_EXTERNAL", "RETIRED"],
+  "statusTaxonomy": [
+    "NOT_STARTED",
+    "SCAFFOLD",
+    "BUILT",
+    "FIXTURE_TESTED",
+    "INTEGRATION_TESTED",
+    "LOCAL_E2E",
+    "TEST_DEPLOYED",
+    "TEST_VERIFIED",
+    "PILOT_VERIFIED",
+    "LIVE_VERIFIED",
+    "BLOCKED_EXTERNAL",
+    "RETIRED"
+  ],
   "entries": [
-    {"id": "SEC-01", "title": "Object-level authorization (MH + BG)", "priority": "P0", "status": "FIXTURE_TESTED", "flagKeys": ["clinic.migration_hub_v1", "clinic.business_growth_v1"], "evidence": ["apps/api/src/migration-hub/security/job-access.core.ts", "apps/api/src/business-growth/crm/lead-access.core.ts"], "notes": "Job/lead portfolio scoping; tenant override forbidden; flags remain OFF"},
-    {"id": "SEC-02", "title": "Evidence-bound migration lifecycle", "priority": "P0", "status": "FIXTURE_TESTED", "flagKeys": ["clinic.migration_hub_v1"], "evidence": ["apps/api/src/migration-hub/validation/completeness-gate.core.ts", "apps/api/prisma/migrations/20271215160000_mh_bg_evidence_gates"], "notes": "Authorization record required; DRAFT recon not completion; zero counters UNKNOWN"},
-    {"id": "SEC-03", "title": "Data and application security hardening", "priority": "P1", "status": "SCAFFOLD", "evidence": ["Docs/MIGRATION_THREAT_MODEL.md"], "notes": "Threat model present; agent/signing/AV/SBOM unfinished"},
-    {"id": "SEC-04", "title": "Commercial and financial integrity", "priority": "P0", "status": "FIXTURE_TESTED", "flagKeys": ["clinic.business_growth_v1"], "evidence": ["apps/api/src/business-growth/business-growth.service.ts"], "notes": "Commission plan PENDING-only; referral activation count from DB"},
-    {"id": "MIG-01", "title": "Free assessment and source intelligence", "priority": "P1", "status": "BUILT", "evidence": ["apps/api/src/business-growth/switch/", "apps/web/src/features/migration-hub/"], "notes": "Assessment cores + wizard scaffold"},
-    {"id": "MIG-03", "title": "Windows Migration Agent executable", "priority": "P0", "status": "BLOCKED_EXTERNAL", "notes": "Contract-only; signing certificate + notarization required"},
-    {"id": "MIG-04", "title": "Universal Connector SDK runtime", "priority": "P0", "status": "SCAFFOLD", "evidence": ["apps/api/src/migration-hub/connectors/connector-catalog.core.ts"], "notes": "Catalog/assessment metadata; real adapters not end-to-end"},
-    {"id": "MIG-07", "title": "Vertical import adapters (6 verticals)", "priority": "P1", "status": "SCAFFOLD", "notes": "Reuses ImportJob/OpsMigrationJob; domain adapters incomplete"},
-    {"id": "MIG-08", "title": "Cutover reconciliation rollback", "priority": "P1", "status": "SCAFFOLD", "evidence": ["Docs/runbooks/MIGRATION_CUTOVER.md"], "notes": "Runbooks; durable worker path incomplete"},
-    {"id": "GROWTH-01", "title": "Acquisition CRM portfolio", "priority": "P1", "status": "BUILT", "flagKeys": ["clinic.business_growth_v1"], "evidence": ["apps/api/src/business-growth/", "/rep/crm"]},
-    {"id": "GROWTH-05", "title": "Partner portal SPA", "priority": "P2", "status": "BUILT", "flagKeys": ["clinic.business_growth_v1"], "evidence": ["apps/web/src/features/business-growth/partner-portal-page.tsx", "/rep/partners", "GET/POST /business-growth/partners"], "notes": "List+create behind flag OFF; fee-share still legal-gated"},
-    {"id": "GROWTH-06", "title": "Customer Success console", "priority": "P2", "status": "BUILT", "flagKeys": ["clinic.business_growth_v1"], "evidence": ["apps/web/src/features/business-growth/customer-success-console-page.tsx", "/rep/cs"], "notes": "Health bands + platform upsert form"},
-    {"id": "GROWTH-07", "title": "Switch Trust FAQ", "priority": "P2", "status": "BUILT", "evidence": ["apps/web/src/features/business-growth/kiorly-switch-landing-page.tsx#trust-faq"], "notes": "Honest CSV-first / agent N/A / marketplace optional"},
-    {"id": "GROWTH-10", "title": "Kiorly Academy LMS", "priority": "P2", "status": "NOT_STARTED"},
-    {"id": "UX-01", "title": "Unified design system audit", "priority": "P1", "status": "NOT_STARTED"},
-    {"id": "VERT-00", "title": "Six-vertical workflow completeness", "priority": "P1", "status": "SCAFFOLD", "notes": "Clinic deep; other verticals in sibling repos"},
-    {"id": "REL-03", "title": "Adversarial auth integration suite", "priority": "P0", "status": "FIXTURE_TESTED", "evidence": ["apps/api/src/migration-hub/security/mh-authz-adversarial.node.test.ts", "apps/api/src/business-growth/crm/bg-authz-adversarial.node.test.ts"], "notes": "Adversarial pure-logic IDOR/evidence regressions; Nest HTTP IDOR suite next"},
-    {"id": "UX-05", "title": "Trust Center Switch honesty", "priority": "P1", "status": "BUILT", "evidence": ["Docs/TRUST_CENTER_SWITCH.md"], "notes": "Public claims bounded; agent download not offered"},
-    {"id": "MIG-03b", "title": "Migration agent packaging scaffold", "priority": "P1", "status": "SCAFFOLD", "evidence": ["scripts/migration-agent/README.md"], "notes": "Customer binary BLOCKED_EXTERNAL pending signing"},
-    {"id": "OPS-02", "title": "Contracts catalogue flag sync", "priority": "P0", "status": "BLOCKED_EXTERNAL", "notes": "PENDING_CONTRACT_FLAG_KEYS for business_growth_v1 and migration_hub_v1"}
+    {
+      "id": "SEC-01",
+      "title": "Object-level authorization (MH + BG)",
+      "priority": "P0",
+      "status": "FIXTURE_TESTED",
+      "flagKeys": [
+        "clinic.migration_hub_v1",
+        "clinic.business_growth_v1"
+      ],
+      "evidence": [
+        "apps/api/src/migration-hub/security/job-access.core.ts",
+        "apps/api/src/business-growth/crm/lead-access.core.ts"
+      ],
+      "notes": "Job/lead portfolio scoping; tenant override forbidden; flags remain OFF"
+    },
+    {
+      "id": "SEC-02",
+      "title": "Evidence-bound migration lifecycle",
+      "priority": "P0",
+      "status": "FIXTURE_TESTED",
+      "flagKeys": [
+        "clinic.migration_hub_v1"
+      ],
+      "evidence": [
+        "apps/api/src/migration-hub/validation/completeness-gate.core.ts",
+        "apps/api/prisma/migrations/20271215160000_mh_bg_evidence_gates"
+      ],
+      "notes": "Authorization record required; DRAFT recon not completion; zero counters UNKNOWN"
+    },
+    {
+      "id": "SEC-03",
+      "title": "Data and application security hardening",
+      "priority": "P1",
+      "status": "SCAFFOLD",
+      "evidence": [
+        "Docs/MIGRATION_THREAT_MODEL.md"
+      ],
+      "notes": "Threat model present; agent/signing/AV/SBOM unfinished"
+    },
+    {
+      "id": "SEC-04",
+      "title": "Commercial and financial integrity",
+      "priority": "P0",
+      "status": "FIXTURE_TESTED",
+      "flagKeys": [
+        "clinic.business_growth_v1"
+      ],
+      "evidence": [
+        "apps/api/src/business-growth/business-growth.service.ts"
+      ],
+      "notes": "Commission plan PENDING-only; referral activation count from DB"
+    },
+    {
+      "id": "MIG-01",
+      "title": "Free assessment and source intelligence",
+      "priority": "P1",
+      "status": "BUILT",
+      "evidence": [
+        "apps/api/src/business-growth/switch/",
+        "apps/web/src/features/migration-hub/"
+      ],
+      "notes": "Assessment cores + wizard scaffold"
+    },
+    {
+      "id": "MIG-03",
+      "title": "Windows Migration Agent executable",
+      "priority": "P0",
+      "status": "BLOCKED_EXTERNAL",
+      "notes": "Contract-only; signing certificate + notarization required"
+    },
+    {
+      "id": "MIG-04",
+      "title": "Universal Connector SDK runtime",
+      "priority": "P0",
+      "status": "SCAFFOLD",
+      "evidence": [
+        "apps/api/src/migration-hub/connectors/connector-catalog.core.ts"
+      ],
+      "notes": "Catalog/assessment metadata; real adapters not end-to-end"
+    },
+    {
+      "id": "MIG-05",
+      "title": "Field mapping plan + transform preview",
+      "priority": "P1",
+      "status": "FIXTURE_TESTED",
+      "flagKeys": [
+        "clinic.migration_hub_v1"
+      ],
+      "evidence": [
+        "apps/api/src/migration-hub/mapping/field-mapping-plan.core.ts",
+        "apps/api/src/migration-hub/mapping/transform-preview.core.ts"
+      ],
+      "notes": "Required targets, aliases, conflicts, critical unmapped blockers; dry-run never invents PHI; DEMO-* fixtures; flag OFF"
+    },
+    {
+      "id": "MIG-06",
+      "title": "Reconciliation pack + exception queue",
+      "priority": "P1",
+      "status": "FIXTURE_TESTED",
+      "flagKeys": [
+        "clinic.migration_hub_v1"
+      ],
+      "evidence": [
+        "apps/api/src/migration-hub/validation/reconciliation-pack.core.ts",
+        "apps/api/src/migration-hub/validation/exception-queue.core.ts"
+      ],
+      "notes": "DRAFT vs VERIFIED (checksum+rowCounts+reviewerUserId); open criticals block verify; BLOCKER/WARN/INFO queue; flag OFF"
+    },
+    {
+      "id": "MIG-07",
+      "title": "Vertical import adapters (6 verticals)",
+      "priority": "P1",
+      "status": "SCAFFOLD",
+      "flagKeys": [
+        "clinic.migration_hub_v1"
+      ],
+      "evidence": [
+        "apps/api/src/migration-hub/verticals/"
+      ],
+      "notes": "CLINIC/PHARMACY/LAB/DENTAL/RADIOLOGY/NURSING stubs: requiredEntities + sampleMappingHints + ON-05 importJobEntityHints; domain import paths incomplete"
+    },
+    {
+      "id": "MIG-08",
+      "title": "Cutover reconciliation rollback",
+      "priority": "P1",
+      "status": "SCAFFOLD",
+      "evidence": [
+        "Docs/runbooks/MIGRATION_CUTOVER.md"
+      ],
+      "notes": "Runbooks; durable worker path incomplete"
+    },
+    {
+      "id": "GROWTH-01",
+      "title": "Acquisition CRM portfolio",
+      "priority": "P1",
+      "status": "BUILT",
+      "flagKeys": [
+        "clinic.business_growth_v1"
+      ],
+      "evidence": [
+        "apps/api/src/business-growth/",
+        "/rep/crm"
+      ]
+    },
+    {
+      "id": "GROWTH-05",
+      "title": "Partner portal SPA",
+      "priority": "P2",
+      "status": "BUILT",
+      "flagKeys": [
+        "clinic.business_growth_v1"
+      ],
+      "evidence": [
+        "apps/web/src/features/business-growth/partner-portal-page.tsx",
+        "/rep/partners",
+        "GET/POST /business-growth/partners"
+      ],
+      "notes": "List+create behind flag OFF; fee-share still legal-gated"
+    },
+    {
+      "id": "GROWTH-06",
+      "title": "Customer Success console",
+      "priority": "P2",
+      "status": "BUILT",
+      "flagKeys": [
+        "clinic.business_growth_v1"
+      ],
+      "evidence": [
+        "apps/web/src/features/business-growth/customer-success-console-page.tsx",
+        "/rep/cs"
+      ],
+      "notes": "Health bands + platform upsert form"
+    },
+    {
+      "id": "GROWTH-07",
+      "title": "Switch Trust FAQ",
+      "priority": "P2",
+      "status": "BUILT",
+      "evidence": [
+        "apps/web/src/features/business-growth/kiorly-switch-landing-page.tsx#trust-faq"
+      ],
+      "notes": "Honest CSV-first / agent N/A / marketplace optional"
+    },
+    {
+      "id": "GROWTH-10",
+      "title": "Kiorly Academy LMS",
+      "priority": "P2",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "UX-01",
+      "title": "Unified design system audit",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "VERT-00",
+      "title": "Six-vertical workflow completeness",
+      "priority": "P1",
+      "status": "SCAFFOLD",
+      "evidence": [
+        "apps/api/src/migration-hub/verticals/"
+      ],
+      "notes": "MH vertical adapter stubs SCAFFOLD (ON-05 vocabulary reuse); Clinic product deep; Pharmacy/Lab/Dental/Radiology/Nursing domain depth remains in sibling repos"
+    },
+    {
+      "id": "REL-03",
+      "title": "Adversarial auth integration suite",
+      "priority": "P0",
+      "status": "FIXTURE_TESTED",
+      "evidence": [
+        "apps/api/src/migration-hub/security/mh-authz-adversarial.node.test.ts",
+        "apps/api/src/business-growth/crm/bg-authz-adversarial.node.test.ts"
+      ],
+      "notes": "Adversarial pure-logic IDOR/evidence regressions; Nest HTTP IDOR suite next"
+    },
+    {
+      "id": "UX-05",
+      "title": "Trust Center Switch honesty",
+      "priority": "P1",
+      "status": "BUILT",
+      "evidence": [
+        "Docs/TRUST_CENTER_SWITCH.md"
+      ],
+      "notes": "Public claims bounded; agent download not offered"
+    },
+    {
+      "id": "MIG-03b",
+      "title": "Migration agent packaging scaffold",
+      "priority": "P1",
+      "status": "SCAFFOLD",
+      "evidence": [
+        "scripts/migration-agent/README.md"
+      ],
+      "notes": "Customer binary BLOCKED_EXTERNAL pending signing"
+    },
+    {
+      "id": "OPS-02",
+      "title": "Contracts catalogue flag sync",
+      "priority": "P0",
+      "status": "BLOCKED_EXTERNAL",
+      "notes": "PENDING_CONTRACT_FLAG_KEYS for business_growth_v1 and migration_hub_v1"
+    }
   ]
 }
