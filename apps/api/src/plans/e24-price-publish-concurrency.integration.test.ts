@@ -43,8 +43,12 @@ describe("E24 price publication under concurrency", () => {
   });
 
   it("6 parallel publications leave exactly one active row and unique versions", async () => {
-    const res = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => plans.createPlanPriceAs(actor, planId, body(`${200 + i}.00`))));
-    const rows = await prisma.planPrice.findMany({ where: { marketId, cohortKey: `e24-${stamp}` }, orderBy: { priceVersion: "asc" } });
+    // Dedicated cohort — do not share the serial v1/v2 cohort (avoids counting its open window).
+    const cohortKey = `e24-par-${stamp}`;
+    const parBody = (amount: string) =>
+      ({ marketId, currency: "EGP", interval: BillingInterval.MONTHLY, unit: PriceUnit.PER_TENANT, amount, cohortKey }) as never;
+    const res = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => plans.createPlanPriceAs(actor, planId, parBody(`${200 + i}.00`))));
+    const rows = await prisma.planPrice.findMany({ where: { marketId, cohortKey }, orderBy: { priceVersion: "asc" } });
     const now = new Date(Date.now() + 1000);
     const active = rows.filter((r) => r.validFrom <= now && (!r.validTo || r.validTo > now));
     const versions = rows.map((r) => r.priceVersion);
