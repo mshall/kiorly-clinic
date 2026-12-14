@@ -147,11 +147,18 @@
       "id": "MIG-08",
       "title": "Cutover reconciliation rollback",
       "priority": "P1",
-      "status": "SCAFFOLD",
-      "evidence": [
-        "Docs/runbooks/MIGRATION_CUTOVER.md"
+      "status": "FIXTURE_TESTED",
+      "flagKeys": [
+        "clinic.migration_hub_v1"
       ],
-      "notes": "Runbooks; durable worker path incomplete"
+      "evidence": [
+        "apps/api/src/migration-hub/cutover/cutover-checklist.core.ts",
+        "apps/api/src/migration-hub/cutover/rollback-plan.core.ts",
+        "apps/api/src/migration-hub/cutover/hypercare-window.core.ts",
+        "Docs/runbooks/MIGRATION_CUTOVER.md",
+        "Docs/runbooks/MIGRATION_ROLLBACK.md"
+      ],
+      "notes": "Pure cutover/rollback/hypercare cores FIXTURE_TESTED; live Nest worker path still SCAFFOLD; flag OFF"
     },
     {
       "id": "GROWTH-01",
