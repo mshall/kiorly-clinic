@@ -7,6 +7,8 @@ import { HomeVisitService, checkGenderRestriction } from "../home-visits/home-vi
 import { PrismaService } from "../prisma/prisma.service";
 import { normalizeWeekJson } from "../scheduling/branch-hours.service";
 import { effectiveProfession } from "../scope-of-practice/scope-of-practice.service";
+import { loadApprovedLeaveSpans } from "../enterprise/workforce-leave-days";
+import { approvedLeaveDays } from "../enterprise/workforce-availability.core";
 import { attendanceFromShifts, localWindow, registrationsToCredentials, toMinor } from "./nurse-workforce.logic";
 import { suggestReplacement, type ClinicStaff } from "./replacement-suggest";
 
@@ -16,7 +18,7 @@ const LIVE: HomeVisitState[] = [HomeVisitState.REQUESTED, HomeVisitState.CONFIRM
 /** Egypt launch market; per-tenant zones are not read yet (stated in notConsidered). */
 const DEFAULT_ZONE = "Africa/Cairo";
 /** Hours that the engine does not know about; stated in every response so nobody reads silence as "checked". */
-const NOT_CONSIDERED = ["leave days", "weekly workload", "travel time and district coverage", "tenant time zone (Africa/Cairo assumed)"] as const;
+const NOT_CONSIDERED = ["weekly workload", "travel time and district coverage", "tenant time zone (Africa/Cairo assumed)"] as const;
 
 /**
  * V5 Part 9 §90/§92 replacement suggestions and V5.1 payroll DRAFT. Both are READ-ONLY: nothing is assigned, paid or filed.
@@ -45,12 +47,13 @@ export class NurseWorkforceService {
     // Aides (ASSISTANT) are never sent alone; the existing dispatch guard decides who is VERIFIED and active.
     const nurses = users.filter((u) => effectiveProfession(u) !== Profession.ASSISTANT);
     const ids = nurses.map((n) => n.id);
-    const [regs, templates, settings, busyVisits, busyShifts] = await Promise.all([
+    const [regs, templates, settings, busyVisits, busyShifts, leaveSpans] = await Promise.all([
       this.prisma.professionalRegistration.findMany({ where: { tenantId, userId: { in: ids } }, select: { id: true, userId: true, status: true, registrationNumber: true, expiresAt: true } }),
       this.prisma.clinicianAvailabilityTemplate.findMany({ where: { tenantId, clinicianId: { in: ids } }, select: { clinicianId: true, weekJson: true } }),
       this.prisma.clinicianHomeSettings.findMany({ where: { tenantId, clinicianId: { in: ids } }, select: { clinicianId: true, restrictToPatientGender: true } }),
       this.prisma.homeVisit.findMany({ where: { tenantId, clinicianId: { in: ids }, id: { not: visit.id }, state: { in: LIVE }, plannedStartsAt: { lt: visit.plannedEndsAt }, plannedEndsAt: { gt: visit.plannedStartsAt } }, select: { clinicianId: true } }),
       this.prisma.shiftBooking.findMany({ where: { tenantId, nurseId: { in: ids }, status: { notIn: ["CANCELLED", "COMPLETED"] }, startsAt: { lt: visit.plannedEndsAt }, endsAt: { gt: visit.plannedStartsAt } }, select: { nurseId: true } }),
+      loadApprovedLeaveSpans(this.prisma, tenantId, ids, { from: visit.plannedStartsAt, to: visit.plannedEndsAt }),
     ]);
 
     const pre: Array<{ staffId: string; reason: string }> = [];
@@ -66,6 +69,7 @@ export class NurseWorkforceService {
       const w = localWindow(visit.plannedStartsAt, visit.plannedEndsAt, zone);
       const toMin = (hm: string) => Number(hm.split(":")[0]) * 60 + Number(hm.split(":")[1]);
       const availability = (week.days.find((d) => d.weekday === w.weekday)?.slots ?? []).map((s) => ({ day: w.day, fromMin: toMin(s.start), toMin: toMin(s.end) }));
+      const leaveDays = approvedLeaveDays(n.id, leaveSpans);
       staff.push({
         id: n.id,
         orgRef: tenantId,
@@ -73,6 +77,7 @@ export class NurseWorkforceService {
         credentials: registrationsToCredentials(regs.filter((r) => r.userId === n.id), zone),
         maxWeeklyMinutes: 7 * 24 * 60,
         availability,
+        ...(leaveDays.length ? { leaveDays } : {}),
         ...(busyIds.has(n.id) ? { busy: [{ day: w.day, startMin: w.startMin, endMin: w.endMin }] } : {}),
       });
     }
