@@ -95,7 +95,17 @@ export function canMarkMigrationSuccessful(args: {
   stage: SwitchStage;
   criticalValidationFailures: number;
   providerAccepted: boolean;
+  /** Server-side validation must have run; default-zero counters alone are not PASS. */
+  validationEvidencePresent?: boolean;
+  /** Durable authorization (not a client boolean) must exist. */
+  authorizedAccessRecordPresent?: boolean;
 }): { ok: boolean; reason?: string } {
+  if (args.validationEvidencePresent !== true) {
+    return { ok: false, reason: "validation_evidence_missing" };
+  }
+  if (args.authorizedAccessRecordPresent !== true) {
+    return { ok: false, reason: "authorization_record_missing" };
+  }
   if (args.criticalValidationFailures > 0) {
     return { ok: false, reason: "critical_data_integrity_failures" };
   }

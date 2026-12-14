@@ -15,14 +15,11 @@ import { MIGRATION_HUB_FLAG, MH_JOB_LINK_KINDS, type MhJobLinkKind } from "./mig
 import { canAdvance, validateTransition } from "./orchestration/lifecycle.core";
 import { buildPortabilityManifest } from "./portability/export-manifest.core";
 import { computeMigrationReadiness, type MigrationReadinessInput } from "./readiness/migration-readiness.core";
+import { assertMhJobAccess, resolveMhJobTenantId } from "./security/job-access.core";
 import { assertCanMarkCompleted } from "./validation/completeness-gate.core";
 
-const OPERATOR_ROLES: readonly string[] = [
-  UserRole.GROUP_ADMIN,
-  UserRole.CLINIC_ADMIN,
-  UserRole.FINANCE_OFFICER,
-  UserRole.SALES_REP,
-];
+/** Platform ops + migration specialists. Tenant clinic/finance admins are NOT global operators. */
+const OPERATOR_ROLES: readonly string[] = [UserRole.SALES_REP, UserRole.GROUP_ADMIN];
 
 export type CreateMhJobInput = {
   organizationName: string;
@@ -48,11 +45,40 @@ export class MigrationHubService {
     return { patientAccess: false, clinicalAccess: false, acceptsPatientDbUploads: false };
   }
 
+  private accessSubject(user: JwtUser) {
+    return {
+      userId: user.userId,
+      tenantId: user.tenantId,
+      isPlatformSuperAdmin: isPlatformSuperAdmin(user),
+    };
+  }
+
+  private async requireJob(user: JwtUser, jobId: string) {
+    const job = await this.prisma.mhMigrationJob.findUnique({
+      where: { id: jobId },
+      include: { authorizations: true, reconciliationReports: { orderBy: { createdAt: "desc" }, take: 1 } },
+    });
+    if (!job) throw new NotFoundException("migration_job_not_found");
+    const access = assertMhJobAccess(this.accessSubject(user), job);
+    if (!access.ok) throw new NotFoundException("migration_job_not_found");
+    return job;
+  }
+
   async status(user: JwtUser) {
     this.requireOperator(user);
-    const open = await this.prisma.mhMigrationJob.count({
-      where: { stage: { notIn: ["COMPLETED", "ARCHIVED", "FAILED", "CANCELLED", "ROLLED_BACK"] } },
-    });
+    const subject = this.accessSubject(user);
+    const where = subject.isPlatformSuperAdmin
+      ? { stage: { notIn: ["COMPLETED", "ARCHIVED", "FAILED", "CANCELLED", "ROLLED_BACK"] } }
+      : subject.tenantId
+        ? {
+            tenantId: subject.tenantId,
+            stage: { notIn: ["COMPLETED", "ARCHIVED", "FAILED", "CANCELLED", "ROLLED_BACK"] },
+          }
+        : {
+            createdBy: user.userId,
+            stage: { notIn: ["COMPLETED", "ARCHIVED", "FAILED", "CANCELLED", "ROLLED_BACK"] },
+          };
+    const open = await this.prisma.mhMigrationJob.count({ where });
     return {
       flag: MIGRATION_HUB_FLAG,
       phiBoundary: this.assertNoPhiSurface(),
@@ -68,17 +94,31 @@ export class MigrationHubService {
     if (!(input.vertical || "").trim()) throw new BadRequestException("vertical_required");
     if (!(input.sourceKind || "").trim()) throw new BadRequestException("source_kind_required");
 
+    const tenant = resolveMhJobTenantId({
+      isPlatformSuperAdmin: isPlatformSuperAdmin(user),
+      jwtTenantId: user.tenantId,
+      requestedTenantId: input.tenantId,
+    });
+    if (tenant.rejectedOverride) {
+      throw new ForbiddenException("tenant_override_forbidden");
+    }
+
+    if (input.switchProjectId) {
+      await this.assertSwitchProjectLinkable(user, input.switchProjectId);
+    }
+
     const job = await this.prisma.mhMigrationJob.create({
       data: {
         organizationName,
         vertical: input.vertical.trim(),
         sourceKind: input.sourceKind.trim(),
-        tenantId: input.tenantId ?? user.tenantId,
+        tenantId: tenant.tenantId,
         switchProjectId: input.switchProjectId ?? null,
         stage: "REQUESTED",
         scopeJson: (input.scopeJson as object) ?? {},
         assessmentJson: (input.assessmentJson as object) ?? {},
         marketplaceIndependent: true,
+        reconciliationStatus: "NONE",
         createdBy: user.userId,
       },
     });
@@ -110,11 +150,23 @@ export class MigrationHubService {
 
   async listJobs(user: JwtUser, opts?: { stage?: string; tenantId?: string }) {
     this.requireOperator(user);
+    const subject = this.accessSubject(user);
+    if (opts?.tenantId && !subject.isPlatformSuperAdmin) {
+      throw new ForbiddenException("tenant_filter_forbidden");
+    }
+
+    const where: Record<string, unknown> = {};
+    if (opts?.stage) where.stage = opts.stage;
+    if (subject.isPlatformSuperAdmin) {
+      if (opts?.tenantId) where.tenantId = opts.tenantId;
+    } else if (subject.tenantId) {
+      where.tenantId = subject.tenantId;
+    } else {
+      where.createdBy = user.userId;
+    }
+
     return this.prisma.mhMigrationJob.findMany({
-      where: {
-        ...(opts?.stage ? { stage: opts.stage } : {}),
-        ...(opts?.tenantId ? { tenantId: opts.tenantId } : user.tenantId ? { tenantId: user.tenantId } : {}),
-      },
+      where,
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { links: true },
@@ -128,20 +180,37 @@ export class MigrationHubService {
     body?: { note?: string; blockersJson?: unknown },
   ) {
     this.requireOperator(user);
-    const job = await this.prisma.mhMigrationJob.findUnique({ where: { id: jobId } });
-    if (!job) throw new NotFoundException("migration_job_not_found");
+    const job = await this.requireJob(user, jobId);
 
     const validated = validateTransition(job.stage, toStage);
     if (!validated.ok) {
       throw new BadRequestException({ code: "INVALID_STAGE_TRANSITION", ...validated });
     }
 
+    // SEC-02: never stamp authorizedAt from a stage transition; require MhAuthorization.
+    if (toStage === "SOURCE_DISCOVERY" || (job.stage === "PAUSED" && this.requiresAuthorization(toStage))) {
+      const authCount = job.authorizations?.length ?? 0;
+      if (!job.authorizedAt || authCount === 0) {
+        throw new BadRequestException({
+          code: "AUTHORIZATION_REQUIRED",
+          message: "Verified MhAuthorization record required before source discovery",
+        });
+      }
+    }
+
     if (toStage === "COMPLETED") {
+      const verified =
+        job.reconciliationStatus === "VERIFIED" ||
+        (job.reconciliationReports ?? []).some((r) => r.status === "VERIFIED");
       const gate = assertCanMarkCompleted({
         stage: "COMPLETED",
         criticalClinicalFailures: job.criticalClinicalFailures,
         criticalFinancialFailures: job.criticalFinancialFailures,
         criticalInventoryFailures: job.criticalInventoryFailures,
+        validationEvidencePresent: !!job.validationEvidenceAt,
+        reconciliationVerified: verified,
+        authorizationRecordPresent: (job.authorizations?.length ?? 0) > 0 && !!job.authorizedAt,
+        providerAccepted: !!job.providerAcceptedAt,
       });
       if (!gate.canComplete) {
         throw new BadRequestException({ code: "COMPLETENESS_GATE", blockers: gate.blockers });
@@ -153,10 +222,7 @@ export class MigrationHubService {
       data: {
         stage: toStage,
         completedAt: toStage === "COMPLETED" || toStage === "ARCHIVED" ? new Date() : job.completedAt,
-        authorizedAt:
-          toStage === "SOURCE_DISCOVERY" && job.stage === "AUTHORIZATION_PENDING"
-            ? job.authorizedAt ?? new Date()
-            : job.authorizedAt,
+        // Do NOT mutate authorizedAt here.
       },
     });
 
@@ -174,14 +240,42 @@ export class MigrationHubService {
     return updated;
   }
 
+  private requiresAuthorization(toStage: string): boolean {
+    const postAuth = new Set([
+      "SOURCE_DISCOVERY",
+      "COMPATIBILITY_ASSESSMENT",
+      "SCOPE_DEFINED",
+      "EXTRACTION_PLANNING",
+      "CUSTOMER_APPROVED",
+      "SOURCE_EXTRACTION",
+      "SECURE_STAGING",
+      "DATA_PROFILING",
+      "SCHEMA_MAPPING",
+      "TRANSFORM",
+      "QUALITY_VALIDATION",
+      "EXCEPTION_RESOLUTION",
+      "DRY_RUN",
+      "RECONCILIATION",
+      "PROVIDER_REVIEW",
+      "CUTOVER_PLANNING",
+      "INITIAL_IMPORT",
+      "DELTA_EXTRACTION",
+      "FINAL_RECONCILIATION",
+      "CUTOVER_APPROVAL",
+      "GO_LIVE",
+      "POST_VERIFICATION",
+      "COMPLETED",
+    ]);
+    return postAuth.has(toStage);
+  }
+
   async attestAuthorization(
     user: JwtUser,
     jobId: string,
     body: { lawfulBasis: string; attestationsJson?: unknown; artifactRef?: string },
   ) {
     this.requireOperator(user);
-    const job = await this.prisma.mhMigrationJob.findUnique({ where: { id: jobId } });
-    if (!job) throw new NotFoundException("migration_job_not_found");
+    const job = await this.requireJob(user, jobId);
     if (!(body.lawfulBasis || "").trim()) throw new BadRequestException("lawful_basis_required");
 
     const auth = await this.prisma.mhAuthorization.create({
@@ -199,7 +293,6 @@ export class MigrationHubService {
       data: { authorizedAt: new Date() },
     });
 
-    // Advance along the authorization path when still early in the lifecycle.
     if (job.stage === "REQUESTED" && canAdvance("REQUESTED", "AUTHORIZATION_PENDING")) {
       await this.transitionStage(user, jobId, "AUTHORIZATION_PENDING", { note: "authorization_attested" });
       await this.transitionStage(user, jobId, "SOURCE_DISCOVERY", { note: "authorization_complete" });
@@ -221,14 +314,26 @@ export class MigrationHubService {
       throw new BadRequestException("invalid_link_kind");
     }
     if (!(body.externalId || "").trim()) throw new BadRequestException("external_id_required");
-    const job = await this.prisma.mhMigrationJob.findUnique({ where: { id: jobId } });
-    if (!job) throw new NotFoundException("migration_job_not_found");
+    const job = await this.requireJob(user, jobId);
+    const externalId = body.externalId.trim();
+
+    if (body.kind === "SWITCH_PROJECT") {
+      await this.assertSwitchProjectLinkable(user, externalId);
+    }
+    // ImportJob / OpsMigrationJob ownership validation is best-effort when models are available.
+    if (body.kind === "IMPORT_JOB") {
+      const imp = await this.prisma.importJob.findUnique({ where: { id: externalId } });
+      if (!imp) throw new NotFoundException("import_job_not_found");
+      if (job.tenantId && imp.tenantId !== job.tenantId) {
+        throw new ForbiddenException("linked_job_tenant_mismatch");
+      }
+    }
 
     const link = await this.prisma.mhJobLink.create({
       data: {
         migrationJobId: jobId,
         kind: body.kind,
-        externalId: body.externalId.trim(),
+        externalId,
         role: body.role ?? "PRIMARY",
       },
     });
@@ -236,7 +341,7 @@ export class MigrationHubService {
     if (body.kind === "SWITCH_PROJECT") {
       await this.prisma.mhMigrationJob.update({
         where: { id: jobId },
-        data: { switchProjectId: body.externalId.trim() },
+        data: { switchProjectId: externalId },
       });
     }
 
@@ -244,13 +349,19 @@ export class MigrationHubService {
     return link;
   }
 
+  private async assertSwitchProjectLinkable(user: JwtUser, switchProjectId: string) {
+    const project = await this.prisma.bgSwitchProject.findUnique({ where: { id: switchProjectId } });
+    if (!project) throw new NotFoundException("switch_project_not_found");
+    if (isPlatformSuperAdmin(user)) return;
+    // Non-platform: creator or same tenant only.
+    if (project.createdBy === user.userId) return;
+    if (user.tenantId && project.tenantId && project.tenantId === user.tenantId) return;
+    throw new ForbiddenException("switch_project_not_in_portfolio");
+  }
+
   async dryRunSummary(user: JwtUser, jobId: string) {
     this.requireOperator(user);
-    const job = await this.prisma.mhMigrationJob.findUnique({
-      where: { id: jobId },
-      include: { links: true, authorizations: true },
-    });
-    if (!job) throw new NotFoundException("migration_job_not_found");
+    const job = await this.requireJob(user, jobId);
     return {
       jobId: job.id,
       stage: job.stage,
@@ -260,8 +371,10 @@ export class MigrationHubService {
         financial: job.criticalFinancialFailures,
         inventory: job.criticalInventoryFailures,
       },
-      links: job.links,
-      authorized: !!job.authorizedAt || job.authorizations.length > 0,
+      links: await this.prisma.mhJobLink.findMany({ where: { migrationJobId: jobId } }),
+      authorized: (job.authorizations?.length ?? 0) > 0 && !!job.authorizedAt,
+      validationEvidencePresent: !!job.validationEvidenceAt,
+      reconciliationStatus: job.reconciliationStatus,
       marketplaceIndependent: job.marketplaceIndependent,
       phiBoundary: this.assertNoPhiSurface(),
       note: "Dry-run summary only — no PHI payloads.",
@@ -270,10 +383,10 @@ export class MigrationHubService {
 
   async reconciliationReport(user: JwtUser, jobId: string, reportJson?: unknown) {
     this.requireOperator(user);
-    const job = await this.prisma.mhMigrationJob.findUnique({ where: { id: jobId } });
-    if (!job) throw new NotFoundException("migration_job_not_found");
+    const job = await this.requireJob(user, jobId);
 
     if (reportJson != null) {
+      // Caller JSON is DRAFT only — never completion evidence.
       const created = await this.prisma.mhReconciliationReport.create({
         data: {
           migrationJobId: jobId,
@@ -283,9 +396,11 @@ export class MigrationHubService {
       });
       await this.prisma.mhMigrationJob.update({
         where: { id: jobId },
-        data: { reconciliationJson: reportJson as object },
+        data: { reconciliationJson: reportJson as object, reconciliationStatus: "DRAFT" },
       });
-      await this.audit(user.userId, "CREATE_RECONCILIATION", "MhReconciliationReport", created.id, null, created);
+      await this.audit(user.userId, "CREATE_RECONCILIATION_DRAFT", "MhReconciliationReport", created.id, null, {
+        status: "DRAFT",
+      });
       return created;
     }
 
@@ -293,7 +408,67 @@ export class MigrationHubService {
       where: { migrationJobId: jobId },
       orderBy: { createdAt: "desc" },
     });
-    return latest ?? { migrationJobId: jobId, reportJson: job.reconciliationJson, status: "EMPTY" };
+    return latest ?? { migrationJobId: jobId, reportJson: job.reconciliationJson, status: job.reconciliationStatus || "EMPTY" };
+  }
+
+  /** Platform/specialist promotion of DRAFT → VERIFIED after trusted worker review. */
+  async verifyReconciliation(user: JwtUser, jobId: string, reportId: string) {
+    this.requireOperator(user);
+    if (!isPlatformSuperAdmin(user) && !hasRole(user, UserRole.GROUP_ADMIN)) {
+      throw new ForbiddenException("reconciliation_verify_requires_elevated_role");
+    }
+    const job = await this.requireJob(user, jobId);
+    if (!job.validationEvidenceAt) {
+      throw new BadRequestException("validation_evidence_required_before_verify");
+    }
+    const report = await this.prisma.mhReconciliationReport.findFirst({
+      where: { id: reportId, migrationJobId: jobId },
+    });
+    if (!report) throw new NotFoundException("reconciliation_report_not_found");
+
+    const updated = await this.prisma.mhReconciliationReport.update({
+      where: { id: reportId },
+      data: { status: "VERIFIED" },
+    });
+    await this.prisma.mhMigrationJob.update({
+      where: { id: jobId },
+      data: { reconciliationStatus: "VERIFIED" },
+    });
+    await this.audit(user.userId, "VERIFY_RECONCILIATION", "MhReconciliationReport", reportId, { status: report.status }, {
+      status: "VERIFIED",
+    });
+    return updated;
+  }
+
+  /** Trusted worker stamp that validation ran (not a client boolean). */
+  async recordValidationEvidence(
+    user: JwtUser,
+    jobId: string,
+    body: { criticalClinicalFailures?: number; criticalFinancialFailures?: number; criticalInventoryFailures?: number },
+  ) {
+    this.requireOperator(user);
+    if (!isPlatformSuperAdmin(user) && !hasRole(user, UserRole.GROUP_ADMIN)) {
+      throw new ForbiddenException("validation_evidence_requires_elevated_role");
+    }
+    await this.requireJob(user, jobId);
+    return this.prisma.mhMigrationJob.update({
+      where: { id: jobId },
+      data: {
+        validationEvidenceAt: new Date(),
+        criticalClinicalFailures: Math.max(0, Math.trunc(body.criticalClinicalFailures ?? 0)),
+        criticalFinancialFailures: Math.max(0, Math.trunc(body.criticalFinancialFailures ?? 0)),
+        criticalInventoryFailures: Math.max(0, Math.trunc(body.criticalInventoryFailures ?? 0)),
+      },
+    });
+  }
+
+  async recordProviderAcceptance(user: JwtUser, jobId: string) {
+    this.requireOperator(user);
+    await this.requireJob(user, jobId);
+    return this.prisma.mhMigrationJob.update({
+      where: { id: jobId },
+      data: { providerAcceptedAt: new Date() },
+    });
   }
 
   connectors(vertical?: string, extractionMethod?: string) {

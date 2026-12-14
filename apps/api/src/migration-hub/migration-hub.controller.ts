@@ -15,6 +15,7 @@ import {
   PortabilityManifestBodyDto,
   ReconciliationReportBodyDto,
   TransitionStageBodyDto,
+  ValidationEvidenceBodyDto,
 } from "./migration-hub.controller.dto";
 import { MigrationHubService } from "./migration-hub.service";
 import type { MigrationReadinessInput } from "./readiness/migration-readiness.core";
@@ -99,6 +100,35 @@ export class MigrationHubController {
     @Body() body: ReconciliationReportBodyDto,
   ) {
     return this.svc.reconciliationReport(user, id, body.reportJson);
+  }
+
+  @Post("jobs/:id/reconciliation/:reportId/verify")
+  @HttpCode(200)
+  @RequiresFeature(MIGRATION_HUB_FLAG)
+  verifyReconciliation(
+    @CurrentUser() user: JwtUser,
+    @Param("id") id: string,
+    @Param("reportId") reportId: string,
+  ) {
+    return this.svc.verifyReconciliation(user, id, reportId);
+  }
+
+  @Post("jobs/:id/validation-evidence")
+  @HttpCode(200)
+  @RequiresFeature(MIGRATION_HUB_FLAG)
+  recordValidationEvidence(
+    @CurrentUser() user: JwtUser,
+    @Param("id") id: string,
+    @Body() body: ValidationEvidenceBodyDto,
+  ) {
+    return this.svc.recordValidationEvidence(user, id, body);
+  }
+
+  @Post("jobs/:id/provider-acceptance")
+  @HttpCode(200)
+  @RequiresFeature(MIGRATION_HUB_FLAG)
+  recordProviderAcceptance(@CurrentUser() user: JwtUser, @Param("id") id: string) {
+    return this.svc.recordProviderAcceptance(user, id);
   }
 
   @Get("connectors")

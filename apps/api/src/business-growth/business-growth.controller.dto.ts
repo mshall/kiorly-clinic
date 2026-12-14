@@ -309,6 +309,15 @@ export class SwitchCompleteBodyDto {
 }
 
 @Lenient()
+export class SwitchValidationEvidenceBodyDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  criticalValidationFailures?: number;
+}
+
+@Lenient()
 export class ClinicRoiBodyDto {
   @ApiProperty()
   @Type(() => Number)

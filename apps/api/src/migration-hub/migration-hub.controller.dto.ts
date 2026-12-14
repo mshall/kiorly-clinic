@@ -175,6 +175,27 @@ export class PortabilityEntityBodyDto {
 }
 
 @Lenient()
+export class ValidationEvidenceBodyDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  criticalClinicalFailures?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  criticalFinancialFailures?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  criticalInventoryFailures?: number;
+}
+
+@Lenient()
 export class PortabilityManifestBodyDto {
   @ApiProperty({ enum: ["JSON", "CSV_ZIP", "FHIR_BUNDLE"] })
   @IsString()
