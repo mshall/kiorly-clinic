@@ -64,6 +64,7 @@ import { telehealthBlock } from "../telehealth/telehealth-events";
 import { ensureTelehealthSession, syncTelehealthWithAppointment } from "../telehealth/telehealth-sync";
 import { assertNoShiftOverlap } from "../nurse/shift-overlap.contract";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
+import { isAppointmentRescheduleGuardEnabled } from "./reschedule-guard-env";
 
 const appointmentDtoInclude = {
   patient: {
@@ -504,7 +505,7 @@ export class AppointmentsService {
 
   /** K1: true when a schedule change must be checked for overlap (guard on, time or clinician actually changed, not cancelling, not a deliberate double booking). */
   private async rescheduleGuardApplies(existing: { startsAt: Date; endsAt: Date | null; clinicianId: string; allowDoubleBook: boolean }, next: { startsAt: Date; endsAt: Date | null; clinicianId: string; cancelled: boolean }): Promise<boolean> {
-    if ((process.env.APPOINTMENT_RESCHEDULE_GUARD ?? "on").trim().toLowerCase() === "off") return false;
+    if (!isAppointmentRescheduleGuardEnabled()) return false;
     if (next.cancelled || existing.allowDoubleBook) return false;
     return next.startsAt.getTime() !== existing.startsAt.getTime() || next.endsAt?.getTime() !== existing.endsAt?.getTime() || next.clinicianId !== existing.clinicianId;
   }
