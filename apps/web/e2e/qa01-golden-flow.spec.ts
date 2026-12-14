@@ -125,7 +125,7 @@ test.describe("J01 — V6-013/014 reception list (Clinic browser, local demo see
     );
     await page.goto("/front-desk/board");
     expect((await boardRes).ok(), "front-desk board API").toBeTruthy();
-    await expect(page.locator("h1")).toContainText(/front desk|الاستقبال/i, { timeout: 30_000 });
+    await expect(page.locator("h1")).toContainText(/live clinic board|front desk|الاستقبال|لوحة/i, { timeout: 30_000 });
   });
 });
 

@@ -57,7 +57,8 @@ Marketplace calls carry `clinicId`; tenant resolves from listing rows.
 - `bookingSource` `KIOREX_MARKETPLACE`, `attributionJson`, `acquisitionChannel` `KIOREX`, marketplace + reminder consents.
 - Clinic `marketplaceBookingAutoConfirm`: auto-`CONFIRMED` vs front-desk queue (`SCHEDULED` + `marketplaceConfirmationDueAt`); timeout job enqueues **`MARKETPLACE_BOOKING_CONFIRM_TIMEOUT`**.
 - **`409` `SLOT_TAKEN`** includes 3 nearest alternative slots.
-- **J01 / L4 (fixture, 13 Dec 2026):** reception list after a reload-equivalent fetch (`AppointmentsService.list` on a new instance) still returns the marketplace-confirmed appointment. Consent withdrawal after booking publishes `PatientConsentRevoked`. Money fixture: EGP 500 / 300 collected / 200 outstanding / 0 refunded, then collect 200; T22 export mismatch blocks close. `clinic.ops_depth_v4` remains launch-locked **OFF**. Residual: reception **browser** UI after reload; joint `03-booking-golden.e2e.ts`.
+- **J01 / L4 (fixture, 13 Dec 2026):** reception list after a reload-equivalent fetch (`AppointmentsService.list` on a new instance) still returns the marketplace-confirmed appointment. Consent withdrawal after booking publishes `PatientConsentRevoked`. Money fixture: EGP 500 / 300 collected / 200 outstanding / 0 refunded, then collect 200; T22 export mismatch blocks close. `clinic.ops_depth_v4` remains launch-locked **OFF**.
+- **J01 / L4 browser (14 Dec 2026, local demo seed):** `apps/web/e2e/qa01-golden-flow.spec.ts` — receptionist login, `/appointments` list includes synthetic `KIOREX_MARKETPLACE` booking, survives hard reload; `/front-desk/board` loads. Not a substitute for joint `03-booking-golden.e2e.ts` or TEST DEPLOYED_TEST.
 
 ## KX-03 slots
 
