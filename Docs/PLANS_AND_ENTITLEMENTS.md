@@ -51,6 +51,7 @@ Boolean module keys by plan (`Yes` = entitled). Limits use numeric cells.
 | `deposits` | Yes | Yes | Yes | Yes |
 | `telehealth_video` | Yes | Yes | Yes | Yes |
 | `multi_branch` | No | No | Yes | Yes |
+| `enterprise_org` | No | No | No | Yes |
 | `whatsapp_reminders` | No | Yes | Yes | Yes |
 | `card_payments` | Yes | Yes | Yes | Yes |
 | `instapay` | Yes | Yes | Yes | Yes |

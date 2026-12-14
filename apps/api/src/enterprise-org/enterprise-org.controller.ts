@@ -6,15 +6,17 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";
 import { FeatureGuard } from "../feature-flags/feature.guard";
 import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
+import { EntitlementGuard } from "../entitlements/entitlement.guard";
 import { RequiresEntitlement } from "../entitlements/requires-entitlement.decorator";
 import { ENTERPRISE_ORG_FLAG } from "./enterprise-org.constants";
 import { CreateApprovalDto, CreateOrgNodeDto, ResolveApprovalDto, UpsertPolicyDto } from "./enterprise-org.dto";
 import { EnterpriseOrgService } from "./enterprise-org.service";
 
+/** Enterprise org hierarchy/policies: Enterprise plan entitlement; writes need clinic.enterprise_org (OFF => 403 FEATURE_DISABLED). */
 @ApiTags("enterprise-org")
 @ApiBearerAuth("bearer")
 @Controller("enterprise-org")
-@UseGuards(JwtAuthGuard, FeatureGuard)
+@UseGuards(JwtAuthGuard, EntitlementGuard, FeatureGuard)
 @RequiresEntitlement("enterprise_org")
 export class EnterpriseOrgController {
   constructor(private readonly svc: EnterpriseOrgService) {}
