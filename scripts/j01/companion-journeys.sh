@@ -29,7 +29,19 @@ echo "Companion journeys: correlation=$J01_CORRELATION_ID host=$CLINIC_TEST_BASE
 if maybe J02; then
   run_one J02.01 "Nursing staff absence + reassignment" "driver not implemented (needs nurse TEST host + synthetic roster)"
   run_one J02.02 "Nursing visit + family scope" "driver not implemented"
-  run_one J02.03 "Nursing one bill reconciliation" "driver not implemented; quote example EGP 1000−200−600=200 net retained in docs"
+  if (cd "$(dirname "$0")/../../apps/api" && node --import tsx --test src/enterprise/nursing-agency-quote.node.test.ts >/dev/null 2>&1); then
+    step_pass J02.03 "Nursing agency quote net (L2)" "1000−200−600=200 net; 6 periods × 200 recover 1200 setup"
+  else
+    step_fail J02.03 "Nursing agency quote net (L2)" "nursing-agency-quote.node.test.ts failed"
+  fi
+fi
+# Dental §04 display example (also runnable under companions for evidence)
+if maybe J02 || maybe J06; then
+  if (cd "$(dirname "$0")/../../apps/api" && node --import tsx --test src/dental/staged-balance.node.test.ts >/dev/null 2>&1); then
+    step_pass J02.04 "Dental staged balance display (L2)" "EGP 35000/15000/20000 across six stages"
+  else
+    step_fail J02.04 "Dental staged balance display (L2)" "staged-balance.node.test.ts failed"
+  fi
 fi
 if maybe J03; then
   run_one J03.01 "Enterprise two branches + inherited policy" "partial: enterprise-org refund-policy fixtures exist; journey driver not wired"
@@ -49,6 +61,19 @@ fi
 if maybe J06; then
   run_one J06.01 "Six-sector migration rehearsal" "partial: Migration Hub cores FIXTURE_TESTED; adapters SCAFFOLD"
   run_one J06.02 "Rollback / partial rollback labels" "cutover/rollback cores FIXTURE_TESTED; live worker SCAFFOLD"
+fi
+# Lab / radiology §04 L2 administrative fixtures (also under companions for evidence)
+if maybe J04 || [[ -z "$ONLY" ]]; then
+  if (cd "$(dirname "$0")/../../apps/api" && node --import tsx --test src/ops-depth/lab-report-versions.node.test.ts >/dev/null 2>&1); then
+    step_pass J04.04 "Lab report v1→v2 lineage (L2)" "original SUPERSEDED; authorised view = v2"
+  else
+    step_fail J04.04 "Lab report v1→v2 lineage (L2)" "lab-report-versions.node.test.ts failed"
+  fi
+  if (cd "$(dirname "$0")/../../apps/api" && node --import tsx --test src/ops-depth/radiology-resource-lock.node.test.ts >/dev/null 2>&1); then
+    step_pass J04.05 "Radiology room race (L2)" "arrival order wins; not lexicographic holdId"
+  else
+    step_fail J04.05 "Radiology room race (L2)" "radiology-resource-lock.node.test.ts failed"
+  fi
 fi
 if maybe J07; then
   run_one J07.01 "Device picker → sale → ambiguity recovery" "driver not implemented (POS peripherals §08F)"

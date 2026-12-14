@@ -37,6 +37,10 @@ L1 domain → L2 unit → L3 service/DB → L4 UI reload → L5 E2E → L6 AWS T
 | P0.08 pay booking matrix | PASS | L2 | paid-then-failed-book + ambiguous timeout refuse second gateway |
 | 08B flag export | PASS | L2 | `FLAG_EFFECTIVE_STATE.json` (107 unmanaged ON / 18 keep-locked of 150) |
 | R01–R55 | BUILT | — | `R01_R55_CROSSWALK.md` |
+| §04 Dental 35k/15k/20k | PASS | L2 | `dental/staged-balance` six stages |
+| §04 Nursing 1000−200−600 | PASS | L2 | `nursing-agency-quote` six periods |
+| §04 Lab report v1→v2 | PASS | L2 | `lab-report-versions` |
+| §04 Radiology room race | PASS | L2 | `radiology-resource-lock` arrival wins |
 | MIG-03 | BLOCKED | — | Code signing |
 | OPS-02 | BLOCKED | — | Contracts catalogue |
 | Dr Ahmed study §08E | BLOCKED | — | No approved read-only aggregate path |
