@@ -10,6 +10,7 @@ import { FeatureDisabledException } from "../feature-flags/feature-disabled.exce
 import { FeatureGuard } from "../feature-flags/feature.guard";
 import { MarketplacePatientIntakeService } from "../marketplace/marketplace-patient-intake.service";
 import { OutboxEventService } from "../messaging/outbox-event.service";
+import { MpiLineageService } from "../patients/mpi-lineage.service";
 import { Patient360Service } from "../patients/patient-360.service";
 import { PatientsService } from "../patients/patients.service";
 import { PatientRelationshipsService } from "./patient-relationships.service";
@@ -494,7 +495,7 @@ describe("more identity events (match, conflict, merge, profile, relationship, c
     const ev = new IdentityEventsService(audit, new OutboxEventService(p));
     const patients = new PatientsService(p, {} as never, navTabs, {} as never, audit, ev);
     const subs = new RegistrationSubmissionsService(p, links, flags, ev, patients, match, inviteStub, onboardingEvents);
-    return { ev, patients, subs, p360: new Patient360Service(p, {} as never, {} as never, ev), rel: new PatientRelationshipsService(p, patients, match, audit, ev) };
+    return { ev, patients, subs, p360: new Patient360Service(p, {} as never, new MpiLineageService(p), ev), rel: new PatientRelationshipsService(p, patients, match, audit, ev) };
   };
   const pend = async (w: World, fields: Record<string, string>, key: string) => {
     const l = await links.create(w.tenantId, w.user, { clinicId: w.clinicId, kind: "BRANCH_PERMANENT" });
