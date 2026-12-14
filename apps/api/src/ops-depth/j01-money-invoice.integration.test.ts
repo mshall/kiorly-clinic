@@ -152,10 +152,11 @@ describe("J01 money invoice fixture + T22 false-close guard", () => {
     await prisma.$disconnect();
   });
 
-  it("catalogue default: clinic.ops_depth_v4 is launch-locked (OFF until a snapshot)", () => {
+  it("catalogue default: clinic.ops_depth_v4 is a Module (ON by default)", () => {
     const def = CLINIC_FLAG_DEFINITIONS.find((d) => d.key === OPS_DEPTH_FLAG);
     assert.ok(def);
-    assert.equal(def.launchLocked, true);
+    assert.equal(def.launchLocked, false);
+    assert.equal(def.class, "Module");
     assert.equal(def.key, "clinic.ops_depth_v4");
   });
 

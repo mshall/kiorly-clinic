@@ -297,8 +297,15 @@ export class FeatureFlagsService {
       return { effective: false, source: "org", scope: "org", outOfOrgScope: true };
     }
 
-    const launchLocked = (def?.launchLocked ?? false) || snap?.launchLocked === true;
-    const gateSatisfied = snap?.gateSatisfied === true;
+    // Founder 14 Dec 2026: unmanaged AWS/local (no control-plane snapshot) defaults product
+    // launch-locked flags ON so the pilot ships enabled. AI / Pay / acquisition / counsel stay locked.
+    const snapState = this.snapshots?.getSnapshot() ?? null;
+    let launchLocked = (def?.launchLocked ?? false) || snap?.launchLocked === true;
+    let gateSatisfied = snap?.gateSatisfied === true;
+    if (!snapState && def?.launchLocked && this.unmanagedProductUnlock(key, def)) {
+      launchLocked = false;
+      gateSatisfied = true;
+    }
     const deps = def?.dependsOn ?? snap?.dependsOn ?? [];
     const parents = deps.map((p) => {
       const r = this.evalKey(ctx, p, [...path, key]);
@@ -313,6 +320,17 @@ export class FeatureFlagsService {
       gateSatisfied,
       parents,
     });
+  }
+
+  /** Product depth / CM / onboarding flags that may default ON when no Kiorly snapshot manages gates. */
+  private unmanagedProductUnlock(key: string, def: { class: string; gate: string | null }): boolean {
+    if (def.class === "AI") return false;
+    const gate = def.gate ?? "";
+    if (gate.includes("AI-CLINICAL") || gate.includes("NEEDS_HUMAN")) return false;
+    if (key.includes("marketplace_acquisition") || key.includes("kiorly_pay") || key.includes("vertical_events")) return false;
+    if (key === "clinic.agency_requests" || key === "clinic.continuity_events" || key === "clinic.rx_clarification") return false;
+    if (key.includes("dictation") || key.includes(".ai") || key.includes("whatsapp_ai")) return false;
+    return true;
   }
 
   private toView(ctx: EvalContext, key: string, forTenant: boolean): FeatureFlagLayerView {
