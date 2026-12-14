@@ -218,7 +218,7 @@ describe("Enterprise §30.1 nursing mandatory scenario", () => {
         taxAmount: 0,
         netAmount: bill.totalMinor / 100,
         currency: "EGP",
-        status: RevenueStatus.RECEIVED,
+        status: RevenueStatus.POSTED,
       });
       assert.ok(revenueEntryId);
     });
