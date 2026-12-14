@@ -70,6 +70,7 @@ import { SignupModule } from "./signup/signup.module";
 import { OnboardingModule } from "./onboarding/onboarding.module";
 import { SalesRepsModule } from "./sales-reps/sales-reps.module";
 import { BusinessGrowthModule } from "./business-growth/business-growth.module";
+import { MigrationHubModule } from "./migration-hub/migration-hub.module";
 import { LegalModule } from "./legal/legal.module";
 import { KiorexModule } from "./kiorly/kiorly.module";
 import { MarketplaceModule } from "./marketplace/marketplace.module";
@@ -160,6 +161,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     OnboardingModule,
     SalesRepsModule,
     BusinessGrowthModule,
+    MigrationHubModule,
     LegalModule,
     KiorexModule,
     MarketplaceModule,
