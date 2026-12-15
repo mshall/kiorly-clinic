@@ -144,7 +144,7 @@ async function ensureMarketplaceClient(prisma: PrismaClient): Promise<void> {
     // credential. Never create it; deactivate it when an earlier deploy created it. The environment's own marketplace client is separate.
     if (existing && !existing.deactivatedAt) {
       await prisma.platformIntegrationClient.update({ where: { id: existing.id }, data: { deactivatedAt: new Date() } });
-      console.log("Kiorex dev seed: published dev marketplace client deactivated (PRISMA_SEED_ENSURE_DEMO_PASSWORDS=false).");
+      console.log("Kiorly dev seed: published dev marketplace client deactivated (PRISMA_SEED_ENSURE_DEMO_PASSWORDS=false).");
     }
     return;
   }
@@ -153,7 +153,7 @@ async function ensureMarketplaceClient(prisma: PrismaClient): Promise<void> {
     await prisma.platformIntegrationClient.update({
       where: { id: existing.id },
       data: {
-        name: "Kiorex dev marketplace client",
+        name: "Kiorly dev marketplace client",
         scopes: ["MARKETPLACE", "ONBOARDING_IMPORT"],
         deactivatedAt: null,
         ...(same ? {} : { secretHash: await bcrypt.hash(KX_DEV_CLIENT_SECRET, 12) }),
@@ -163,7 +163,7 @@ async function ensureMarketplaceClient(prisma: PrismaClient): Promise<void> {
   }
   await prisma.platformIntegrationClient.create({
     data: {
-      name: "Kiorex dev marketplace client",
+      name: "Kiorly dev marketplace client",
       clientKey: KX_DEV_CLIENT_KEY,
       secretHash: await bcrypt.hash(KX_DEV_CLIENT_SECRET, 12),
       scopes: ["MARKETPLACE", "ONBOARDING_IMPORT"],
@@ -176,7 +176,7 @@ export async function ensureKiorexDevIntegration(prisma: PrismaClient): Promise<
 
   const market = await prisma.market.findFirst({ where: { code: "EG" } });
   if (!market) {
-    console.log("Kiorex dev seed: EG market missing — skipped dev doctors (marketplace client ensured).");
+    console.log("Kiorly dev seed: EG market missing — skipped dev doctors (marketplace client ensured).");
     return;
   }
   // Deployed environments with real data set PRISMA_SEED_ENSURE_DEMO_PASSWORDS=false: new accounts get a random password.
@@ -349,7 +349,7 @@ export async function ensureKiorexDevIntegration(prisma: PrismaClient): Promise<
   }
 
   console.log(
-    `Kiorex dev seed OK — marketplace client ${KX_DEV_CLIENT_KEY}; tenant "${KX_DEV_TENANT_NAME}" with ${KX_DEV_DOCTORS.length} LIVE doctors in ${KX_DEV_CLINICS.length} clinics (login password: demo). ` +
-      `Kiorly→Kiorex outbox target: set KIORLY_OUTBOX_WEBHOOK_URL=${KX_DEV_WEBHOOK_URL} KIORLY_OUTBOX_WEBHOOK_SECRET=${KX_DEV_WEBHOOK_SECRET}.`,
+    `Kiorly dev seed OK — marketplace client ${KX_DEV_CLIENT_KEY}; tenant "${KX_DEV_TENANT_NAME}" with ${KX_DEV_DOCTORS.length} LIVE doctors in ${KX_DEV_CLINICS.length} clinics (login password: demo). ` +
+      `Kiorly→Kiorly outbox target: set KIORLY_OUTBOX_WEBHOOK_URL=${KX_DEV_WEBHOOK_URL} KIORLY_OUTBOX_WEBHOOK_SECRET=${KX_DEV_WEBHOOK_SECRET}.`,
   );
 }

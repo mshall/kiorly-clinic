@@ -247,7 +247,7 @@ async function main() {
       const pn = (b.patientPhone.slice(-4) | 0) - 1000; const pid = tk === "na" ? `demo_p_na_${pn}` : `demo_p_${tk}_mk${pn}`;
       if (!patRows.find((p) => p.id === pid)) {
         // personas live in the first tenant; other tenants get a same-phone patient row so the booking resolves
-        patRows.push({ id: pid, tenantId: tid, mrn: `${tk.toUpperCase()}-M${b.patientPhone.slice(-4)}`, firstNameEn: T.lean ? PERSONAS[pn - 1].first[0] : "Kiorex", lastNameEn: T.lean ? PERSONAS[pn - 1].last[0] : `Patient ${b.patientPhone.slice(-4)}`, ...(T.lean ? { firstNameAr: PERSONAS[pn - 1].first[1], lastNameAr: PERSONAS[pn - 1].last[1] } : {}), gender: T.lean ? (PERSONAS[pn - 1].male ? "M" : "F") : "F", phone: b.patientPhone, dob: new Date(Date.UTC(1990, 1, 1)), homeBranchId: `demo_c_${tk}_${d.clinic}`, isSample: false });
+        patRows.push({ id: pid, tenantId: tid, mrn: `${tk.toUpperCase()}-M${b.patientPhone.slice(-4)}`, firstNameEn: T.lean ? PERSONAS[pn - 1].first[0] : "Kiorly", lastNameEn: T.lean ? PERSONAS[pn - 1].last[0] : `Patient ${b.patientPhone.slice(-4)}`, ...(T.lean ? { firstNameAr: PERSONAS[pn - 1].first[1], lastNameAr: PERSONAS[pn - 1].last[1] } : {}), gender: T.lean ? (PERSONAS[pn - 1].male ? "M" : "F") : "F", phone: b.patientPhone, dob: new Date(Date.UTC(1990, 1, 1)), homeBranchId: `demo_c_${tk}_${d.clinic}`, isSample: false });
         await many("patient", [patRows[patRows.length - 1]]);
       }
       const start = at(b.dayOffset, b.hourUtc);

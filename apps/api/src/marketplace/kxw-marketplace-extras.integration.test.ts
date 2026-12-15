@@ -171,7 +171,7 @@ describe("KXW marketplace extras: slot-capacity, waitlist, flag-driven listing s
     const consent = new ConsentPolicyService(prismaSvc, audit);
     const autofill = new WaitlistAutofillService(
       prismaSvc,
-      { queueMessage: async () => assert.fail("Kiorex-sourced offers must not use WhatsApp") } as never,
+      { queueMessage: async () => assert.fail("Kiorly-sourced offers must not use WhatsApp") } as never,
       { isEnabled: async () => true } as never,
       audit,
       new AppointmentOutboxService(outbox),

@@ -1,4 +1,4 @@
-# Kiorly Clinic test guide (DEV ONLY, branch kiorex)
+# Kiorly Clinic test guide (DEV ONLY, branch kiorly)
 
 > **DEV ONLY / synthetic.** All names, phones, e-mails, passwords, OTPs and TOTP seeds below are fake values for the local stack; they are refused when `NODE_ENV=production` and the sign-in page has no quick-pick or demo hint in any build (sign in by typing the seeded credentials). Providers are mocked (dev inbox / logs, PSP `sandbox-fake`, video `mock`). No tax-authority integration.
 > This guide is the repo's slice of the workspace guide `TEST_GUIDE.md` (parent folder `kiorex-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Update shared AI agent handoff after every feature
 
-Founder standing order: whenever you finish work on the Kiorex / Kiorly platform (any vertical or shared package), **close the task by updating the shared agent documentation** so other AI agents have the same current understanding.
+Founder standing order: whenever you finish work on the Kiorly / Kiorly platform (any vertical or shared package), **close the task by updating the shared agent documentation** so other AI agents have the same current understanding.
 
 ## Canonical files (workspace root)
 

@@ -6,7 +6,7 @@ Every number is a measured count. Nothing here is an estimate and no improvement
 
 ## Events (table `OnboardingEvent`)
 
-One row per step: `channel` (MANUAL, ID_SCAN, VOICE, QR, WHATSAPP, KIOSK, PASSPORT, IMPORT, MARKETPLACE), `stage` (STARTED, COMPLETED, ABANDONED, FAILED), `durationMs`, `matchOutcome`, `corrected`, `duplicateConfirmed`, `created` (a NEW chart came out of it), `origin` (KIOREX, STANDALONE), opaque `refId`, `count` (an import writes one row per batch outcome).
+One row per step: `channel` (MANUAL, ID_SCAN, VOICE, QR, WHATSAPP, KIOSK, PASSPORT, IMPORT, MARKETPLACE), `stage` (STARTED, COMPLETED, ABANDONED, FAILED), `durationMs`, `matchOutcome`, `corrected`, `duplicateConfirmed`, `created` (a NEW chart came out of it), `origin` (KIORLY, STANDALONE), opaque `refId`, `count` (an import writes one row per batch outcome).
 
 | Channel | STARTED | COMPLETED | ABANDONED | FAILED |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@ One row per step: `channel` (MANUAL, ID_SCAN, VOICE, QR, WHATSAPP, KIOSK, PASSPO
 | QR | a page load of a valid QR link (reloads count) | the patient submitted the form (`created` false until reception acts; accept `create` sets it true, `link` keeps false, reject keeps false) | not recorded (a QR page open cannot be tied to a later close) | none |
 | WHATSAPP (a link sent by WhatsApp, SMS or email) | first open of the invite (once per invite) | the patient submitted (same `created` rules as QR) | invite expired after being opened | none |
 | IMPORT | none | `count` charts created; `count` rows skipped as already existing (`created` false) | none | `count` invalid or unwritten rows |
-| MARKETPLACE | none | a Kiorly booking created a chart (`created` true) or reused one (`created` false, `duplicateConfirmed` true), `origin` KIOREX | none | none |
+| MARKETPLACE | none | a Kiorly booking created a chart (`created` true) or reused one (`created` false, `duplicateConfirmed` true), `origin` KIORLY | none | none |
 | KIOSK, PASSPORT | recorded by the kiosk and passport streams | | | |
 
 ## Definitions

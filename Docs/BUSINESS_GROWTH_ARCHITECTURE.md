@@ -75,7 +75,7 @@ See [KIORLY_SWITCH.md](./KIORLY_SWITCH.md). Do **not** invent a third parallel i
 ## 7. Non-goals (architecture)
 
 - No new microservices or separate deployables for CRM / Switch / CS.
-- No Kiorex branding on new product names (use **Kiorly**, **Kiorly for Business**, **Kiorly Switch**).
+- No Kiorly branding on new product names (use **Kiorly**, **Kiorly for Business**, **Kiorly Switch**).
 - No fabricated Trust Center certifications.
 - Do not conflate `clinic.patient_crm_v1` (patient segments) with provider acquisition CRM.
 
