@@ -38,7 +38,17 @@ export function settleInvoiceOrderIndependent(
   totalMinor: number,
   paymentChunksMinor: readonly number[],
 ): { collectedMinor: number; outstandingMinor: number } {
-  const collectedMinor = paymentChunksMinor.reduce((s, p) => s + p, 0);
+  const collectedMinor = paymentChunksMinor.reduce((s, p) => {
+    const next = s + p;
+    if (!Number.isSafeInteger(next)) {
+      throw Object.assign(new Error("UNSAFE_INTEGER_MINOR:collectedMinor"), {
+        code: "UNSAFE_INTEGER_MINOR",
+        field: "collectedMinor",
+        value: next,
+      });
+    }
+    return next;
+  }, 0);
   return { collectedMinor, outstandingMinor: Math.max(0, totalMinor - collectedMinor) };
 }
 
