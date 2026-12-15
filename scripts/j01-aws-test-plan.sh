@@ -8,7 +8,7 @@
 #   smoke-extended     smoke + GET /ops-depth/status + staff list-appointments slice (the former, limited `all`). NOT the journey.
 #   ops-depth-status   authenticated GET /ops-depth/status
 #   j01-api-slice      authenticated list-appointments + ops-depth status (subset of smoke-extended)
-#   journey            J01.01–J01.21 orchestration (alias: j01-full-journey). Each step prints PASS | FAIL | SKIPPED.
+#   journey            J01.01–J01.21 orchestration (alias: j01-full-journey). Each step prints PASS | FAIL | BLOCKED (SKIPPED is not allowed: an unexecuted step is BLOCKED with a reason).
 #   j01-full           readiness smoke + journey + every product slice below, one correlation id. (`all` is an alias.)
 #   clinic             only the Clinic-hosted journey steps J01.07–J01.17
 #   dental | pharmacy | lab | radiology | nursing | enterprise-org | financial-recon

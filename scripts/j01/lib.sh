@@ -53,7 +53,13 @@ PY
 
 step_pass() { printf 'PASS     %-8s %s — %s\n' "$1" "$2" "$3"; _j01_record "$1" PASS "$2" "$3"; }
 step_fail() { printf 'FAIL     %-8s %s — %s\n' "$1" "$2" "$3"; _j01_record "$1" FAIL "$2" "$3"; }
-step_skip() { printf 'SKIPPED  %-8s %s — %s\n' "$1" "$2" "$3"; _j01_record "$1" SKIPPED "$2" "$3"; }
+# V5 closure (criterion 3): SKIPPED is not an allowed outcome for a mandatory journey step. A step that was not executed
+# is recorded as BLOCKED with its reason (a reason is mandatory; an empty reason is a FAIL). step_skip is kept as a
+# legacy alias so older drivers keep working, but it can no longer produce a SKIPPED row.
+step_skip() {
+  if [[ -z "${3// }" ]]; then step_fail "$1" "$2" "not executed and no reason given (SKIPPED is not allowed)"; return; fi
+  step_block "$1" "$2" "$3"
+}
 step_block() { printf 'BLOCKED  %-8s %s — %s\n' "$1" "$2" "$3"; _j01_record "$1" BLOCKED "$2" "$3"; }
 
 j01_summary() { # label

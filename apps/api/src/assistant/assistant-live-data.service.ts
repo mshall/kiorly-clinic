@@ -401,6 +401,9 @@ export class AssistantLiveDataService {
         : locale === "ar"
           ? "على مستوى المؤسسة"
           : "organization-wide";
+    const collectedText = today.collectedTodayByCurrency.length
+      ? today.collectedTodayByCurrency.map((r) => `${r.amount.toFixed(2)} ${r.currency}`).join(" / ")
+      : "0.00";
     const title = locale === "ar" ? `اليوم (${today.date})` : `Today (${today.date})`;
     const lines =
       locale === "ar"
@@ -411,7 +414,7 @@ export class AssistantLiveDataService {
             `- **لم يحضر:** ${today.noShows}`,
             `- **زيارات مُنهية اليوم:** ${today.encountersFinalizedToday}`,
             `- **زيارات مفتوحة:** ${today.openEncounters}`,
-            `- **محصّل اليوم (صافي):** **${today.collectedToday.toFixed(2)}**`,
+            `- **محصّل اليوم (صافي):** **${collectedText}**`,
           ]
         : [
             `- **Appointments today:** ${today.appointmentsToday}`,
@@ -420,7 +423,7 @@ export class AssistantLiveDataService {
             `- **No-shows:** ${today.noShows}`,
             `- **Encounters finalized today:** ${today.encountersFinalizedToday}`,
             `- **Open encounters:** ${today.openEncounters}`,
-            `- **Collected today (net):** **${today.collectedToday.toFixed(2)}**`,
+            `- **Collected today (net):** **${collectedText}**`,
           ];
     return `${mdHeading(title)}${mdCallout(scope)}\n${lines.join("\n")}`;
   }

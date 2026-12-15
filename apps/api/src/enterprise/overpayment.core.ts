@@ -137,16 +137,44 @@ export function resolveExcess(
   return { ok: true, replay: false, resolution: r };
 }
 
+export type CurrencySplit = { confirmedRevenueMinor: number; unappliedCreditMinor: number; suspenseExcessMinor: number };
+
+/**
+ * Day-close split. Amounts are NEVER added across currencies: `byCurrency` carries the per-currency split and the
+ * scalar fields are only present (non-null) when exactly one currency (or none) is involved.
+ * A replayed plan (same paymentId) is counted once; a replay whose currency/amounts differ is reported in
+ * `conflicts` and not counted (the first posting stands), so a retry can never post twice.
+ */
 export function dayCloseSplit(plans: readonly (PaymentPlan | PlanError)[], ledger: ExcessLedger) {
-  let confirmedRevenueMinor = 0;
-  let unappliedCreditMinor = 0;
+  const byCurrency: Record<string, CurrencySplit> = {};
+  const slot = (c: string) => (byCurrency[c] ??= { confirmedRevenueMinor: 0, unappliedCreditMinor: 0, suspenseExcessMinor: 0 });
+  const seen = new Map<string, PaymentPlan>();
+  const replays: string[] = [];
+  const conflicts: string[] = [];
   for (const p of plans) {
     if (!p.ok) continue;
-    confirmedRevenueMinor += p.appliedMinor;
-    if (p.policy === "UNAPPLIED_CREDIT") unappliedCreditMinor += p.excessMinor;
+    const prior = seen.get(p.paymentId);
+    if (prior) {
+      const same = prior.currency === p.currency && prior.appliedMinor === p.appliedMinor && prior.excessMinor === p.excessMinor && prior.policy === p.policy;
+      (same ? replays : conflicts).push(p.paymentId);
+      continue;
+    }
+    seen.set(p.paymentId, p);
+    const s = slot(p.currency);
+    s.confirmedRevenueMinor += p.appliedMinor;
+    if (p.policy === "UNAPPLIED_CREDIT") s.unappliedCreditMinor += p.excessMinor;
   }
-  const suspenseExcessMinor = ledger.openItems().reduce((s, e) => s + e.excessMinor, 0);
-  return { confirmedRevenueMinor, unappliedCreditMinor, suspenseExcessMinor };
+  for (const e of ledger.openItems()) slot(e.currency).suspenseExcessMinor += e.excessMinor;
+  const currencies = Object.keys(byCurrency).sort();
+  const single = currencies.length <= 1 ? (byCurrency[currencies[0] ?? ""] ?? { confirmedRevenueMinor: 0, unappliedCreditMinor: 0, suspenseExcessMinor: 0 }) : null;
+  return {
+    byCurrency,
+    confirmedRevenueMinor: single ? single.confirmedRevenueMinor : null,
+    unappliedCreditMinor: single ? single.unappliedCreditMinor : null,
+    suspenseExcessMinor: single ? single.suspenseExcessMinor : null,
+    replays,
+    conflicts,
+  };
 }
 
 const cairoFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" });

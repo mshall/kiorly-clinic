@@ -76,7 +76,6 @@ export function DashboardPage() {
     "today-waiting": { value: today?.waiting, tone: "warn" },
     "today-seen": { value: today?.seen, tone: "good" },
     "today-no-shows": { value: today?.noShows, tone: "bad" },
-    "today-collected": { value: today?.collected, tone: "good", money: true },
   };
   const periodValues: Record<string, number | undefined> = {
     patients: data?.patients,
@@ -90,6 +89,7 @@ export function DashboardPage() {
     revenue: { display: revenueDisplay, tone: "good" },
     expenses: { display: expensesDisplay, tone: "warn" },
     net: { display: netDisplay },
+    "today-collected": { display: formatMultiCurrencyAmounts(today?.collectedByCurrency ?? [], locale), tone: "good" },
   };
 
   const renderWidget = (typeId: string, category: string, title: string): ReactNode => {
