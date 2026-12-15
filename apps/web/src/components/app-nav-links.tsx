@@ -460,9 +460,14 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
               ) : null}
               {showNetwork ? (
                 <NavLink
-                  to="/kiorex"
+                  to="/kiorly"
                   className={({ isActive }) =>
-                    navClass({ isActive: isActive && !pathname.startsWith("/kiorex/growth") })
+                    navClass({
+                      isActive:
+                        (isActive || pathname.startsWith("/kiorex") || pathname.startsWith("/kiorly")) &&
+                        !pathname.startsWith("/kiorex/growth") &&
+                        !pathname.startsWith("/kiorly/growth"),
+                    })
                   }
                   onClick={go}
                 >
@@ -471,7 +476,7 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 </NavLink>
               ) : null}
               {showNetwork ? (
-                <NavLink to="/kiorex/growth" className={navClass} onClick={go} data-testid="nav-growth">
+                <NavLink to="/kiorly/growth" className={navClass} onClick={go} data-testid="nav-growth">
                   <Megaphone className="size-4 shrink-0" />
                   {t("nav.growth", "Growth & Marketing")}
                 </NavLink>
@@ -498,7 +503,7 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 </NavLink>
               ) : null}
               {showCommissions ? (
-                <NavLink to="/kiorex-commissions" className={navClass} onClick={go} data-testid="nav-kiorex-commissions">
+                <NavLink to="/kiorly-commissions" className={navClass} onClick={go} data-testid="nav-kiorex-commissions">
                   <Sparkles className="size-4 shrink-0" />
                   {t("nav.kiorexCommissions", "Kiorly commissions")}
                 </NavLink>

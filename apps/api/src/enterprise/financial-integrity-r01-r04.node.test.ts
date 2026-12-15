@@ -2,15 +2,18 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   assertIntegerMinor,
+  assertNonNegativeMinor,
   assertPostableCurrency,
+  assertRefundWithinCollected,
   balanceDueMinor,
   foldSnapshots,
   monthlyImpactByCurrency,
   monthlyImpactMinor,
+  netRecovered,
   summarizeRecovery,
   type RecoveryEvent,
 } from "../ops-depth/recovery-queue.core";
-import { recoveryNetAndDue } from "./financial-integrity.core";
+import { recoveryNetAndDue, settleInvoiceOrderIndependent } from "./financial-integrity.core";
 
 const ev = (id: string, o: Partial<RecoveryEvent> = {}): RecoveryEvent => ({
   id,
@@ -355,5 +358,56 @@ describe("R02b — reject empty / whitespace / unsupported currencies before pos
     assert.equal(assertPostableCurrency(" egp "), "EGP");
     assert.equal(assertPostableCurrency("AED"), "AED");
     assert.throws(() => assertPostableCurrency("usd"), (e: Error & { code?: string }) => e.code === "CURRENCY_UNSUPPORTED");
+  });
+});
+
+describe("V4-P0-FIN — refuse invalid money semantics (no silent CONSISTENT clamp)", () => {
+  it("V4-P0-FIN-01: obligation 50k / collected 30k / refunded 40k refuses OVER_REFUND (never CONSISTENT net 0)", () => {
+    const bad = ev("over-refund", {
+      transactionId: "TX-OR",
+      obligationMinor: 50000,
+      collectedMinor: 30000,
+      refundedMinor: 40000,
+      currency: "EGP",
+    });
+    assert.throws(() => assertRefundWithinCollected(bad), (e: Error & { code?: string }) => e.code === "OVER_REFUND");
+    assert.throws(() => netRecovered(bad), (e: Error & { code?: string }) => e.code === "OVER_REFUND");
+    assert.throws(() => summarizeRecovery([bad]), (e: Error & { code?: string }) => e.code === "OVER_REFUND");
+    assert.throws(() => recoveryNetAndDue([bad]), (e: Error & { code?: string }) => e.code === "OVER_REFUND");
+  });
+
+  it("V4-P0-FIN-02: collectedMinor=-200 rejected as NEGATIVE_MINOR", () => {
+    assert.throws(() => assertNonNegativeMinor(-200, "collectedMinor"), (e: Error & { code?: string }) => e.code === "NEGATIVE_MINOR");
+    const bad = ev("neg-collect", {
+      transactionId: "TX-NEG",
+      obligationMinor: 50000,
+      collectedMinor: -200,
+      currency: "EGP",
+    });
+    assert.throws(() => summarizeRecovery([bad]), (e: Error & { code?: string }) => e.code === "NEGATIVE_MINOR");
+    assert.throws(() => netRecovered(bad), (e: Error & { code?: string }) => e.code === "NEGATIVE_MINOR");
+  });
+
+  it("V4-P0-FIN-03: MAX_SAFE_INTEGER + 2 aggregate refuses (exact 9007199254740993 not representable as Number)", () => {
+    const a = ev("max-a", {
+      transactionId: "TX-A",
+      collectedMinor: Number.MAX_SAFE_INTEGER,
+      currency: "EGP",
+    });
+    const b = ev("max-b", {
+      transactionId: "TX-B",
+      collectedMinor: 2,
+      currency: "EGP",
+    });
+    assert.throws(
+      () => summarizeRecovery([a, b]),
+      (e: Error & { code?: string }) => e.code === "UNSAFE_INTEGER_MINOR",
+    );
+    assert.throws(
+      () => settleInvoiceOrderIndependent(Number.MAX_SAFE_INTEGER, [Number.MAX_SAFE_INTEGER, 2]),
+      (e: Error & { code?: string }) => e.code === "UNSAFE_INTEGER_MINOR",
+    );
+    // Exact bigint proof for the mandate denominator
+    assert.equal((BigInt(Number.MAX_SAFE_INTEGER) + 2n).toString(), "9007199254740993");
   });
 });

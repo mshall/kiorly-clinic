@@ -117,12 +117,45 @@ export function assertIntegerMinor(value: number, field = "minor"): number {
   return value;
 }
 
+/**
+ * Reject negative minor amounts for recovery money fields (V4-P0-FIN-02).
+ * Reversals must be modeled as explicit refundedMinor / void flags — not signed collected.
+ */
+export function assertNonNegativeMinor(value: number, field = "minor"): number {
+  const n = assertIntegerMinor(value, field);
+  if (n < 0) {
+    throw Object.assign(new Error(`NEGATIVE_MINOR:${field}`), {
+      code: "NEGATIVE_MINOR",
+      field,
+      value: n,
+    });
+  }
+  return n;
+}
+
+/**
+ * Refuse over-refund snapshots that would silent-clamp net to zero and still look CONSISTENT (V4-P0-FIN-01).
+ * Legitimate credits/adjustments belong in separate audited events — not refundedMinor > collectedMinor.
+ */
+export function assertRefundWithinCollected(
+  e: Pick<RecoveryEvent, "collectedMinor" | "refundedMinor">,
+): void {
+  if (e.refundedMinor > e.collectedMinor) {
+    throw Object.assign(new Error("OVER_REFUND"), {
+      code: "OVER_REFUND",
+      collectedMinor: e.collectedMinor,
+      refundedMinor: e.refundedMinor,
+    });
+  }
+}
+
 /** Validate every money field on a recovery event before it enters a fold. */
 export function assertRecoveryMoneyIntegers(e: RecoveryEvent): void {
   for (const field of MONEY_FIELDS) {
-    assertIntegerMinor(e[field], field);
+    assertNonNegativeMinor(e[field], field);
   }
-  if (e.obligationMinor != null) assertIntegerMinor(e.obligationMinor, "obligationMinor");
+  if (e.obligationMinor != null) assertNonNegativeMinor(e.obligationMinor, "obligationMinor");
+  assertRefundWithinCollected(e);
 }
 
 export type FoldResult = {
@@ -152,7 +185,10 @@ export type RecoverySummary = {
 };
 
 export function netRecovered(e: Pick<RecoveryEvent, "collectedMinor" | "refundedMinor">): number {
-  return Math.max(0, e.collectedMinor - e.refundedMinor);
+  assertNonNegativeMinor(e.collectedMinor, "collectedMinor");
+  assertNonNegativeMinor(e.refundedMinor, "refundedMinor");
+  assertRefundWithinCollected(e);
+  return e.collectedMinor - e.refundedMinor;
 }
 
 /**
@@ -179,7 +215,10 @@ function addMinor(map: MoneyByCurrency, currency: string, minor: number): void {
   if (minor === 0 && !(currency in map)) {
     // keep empty maps empty unless there is a non-zero; still allow explicit zeros via callers
   }
-  map[currency] = (map[currency] ?? 0) + minor;
+  const next = (map[currency] ?? 0) + minor;
+  // V4-P0-FIN-03: refuse aggregates that leave IEEE safe-integer range (do not publish rounded wrong totals).
+  assertIntegerMinor(next, `aggregate:${currency || "UNSET"}`);
+  map[currency] = next;
 }
 
 function sortCurrencyKeys(map: MoneyByCurrency): MoneyByCurrency {

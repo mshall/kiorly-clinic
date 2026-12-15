@@ -1,0 +1,20 @@
+{"id":"E01","status":"SKIPPED","detail":"Patient book: EG PRELAUNCH bookingOpen=false \u2014 isolated bookable market required (not PASS)","at":"2026-12-15T04:42:34Z"}
+{"id":"E05","status":"PASS","detail":"Pharmacy FEFO / dispense L2 (src/ops-depth/pharmacy-dispense.node.test.ts)","at":"2026-12-15T04:42:34Z"}
+{"id":"E06","status":"PASS","detail":"Lab report lineage L2 (src/ops-depth/lab-report-versions.node.test.ts)","at":"2026-12-15T04:42:34Z"}
+{"id":"E07","status":"PASS","detail":"Radiology room race L2 (src/ops-depth/radiology-resource-lock.node.test.ts)","at":"2026-12-15T04:42:34Z"}
+{"id":"E08","status":"PASS","detail":"Dental staged balance L2 (src/dental/staged-balance.node.test.ts)","at":"2026-12-15T04:42:34Z"}
+{"id":"E09","status":"PASS","detail":"Nursing workforce L2 (src/enterprise/workforce-availability.node.test.ts)","at":"2026-12-15T04:42:35Z"}
+{"id":"E10","status":"PASS","detail":"Onboarding FSM L2 (src/onboarding/on04-onboarding.node.test.ts)","at":"2026-12-15T04:42:35Z"}
+{"id":"E11","status":"PASS","detail":"Trial/renewal L2 (src/subscriptions/cr01-trial.node.test.ts)","at":"2026-12-15T04:42:35Z"}
+{"id":"E14","status":"PASS","detail":"Family grant/revoke L2 (src/patient-identity/family-delegation.node.test.ts)","at":"2026-12-15T04:42:35Z"}
+{"id":"E16","status":"PASS","detail":"POS device picker L2 (hardware BLOCKED) (src/ops-depth/pos-device-picker.node.test.ts)","at":"2026-12-15T04:42:35Z"}
+{"id":"E18","status":"PASS","detail":"Financial integrity V4-P0-FIN (src/enterprise/financial-integrity-r01-r04.node.test.ts)","at":"2026-12-15T04:42:36Z"}
+{"id":"E19","status":"PASS","detail":"Standalone resilience L2 (src/ops-depth/standalone-resilience.node.test.ts)","at":"2026-12-15T04:42:36Z"}
+{"id":"E20","status":"PASS","detail":"Daily close L2 (src/ops-depth/daily-close.node.test.ts)","at":"2026-12-15T04:42:36Z"}
+{"id":"E02","status":"SKIPPED","detail":"Hosted credentialed journey \u2014 BLOCKED_EXTERNAL (SMOKE_LOGIN / Passport / synthetic live market / Ops)","at":"2026-12-15T04:42:36Z"}
+{"id":"E03","status":"SKIPPED","detail":"Hosted credentialed journey \u2014 BLOCKED_EXTERNAL (SMOKE_LOGIN / Passport / synthetic live market / Ops)","at":"2026-12-15T04:42:36Z"}
+{"id":"E04","status":"SKIPPED","detail":"Hosted credentialed journey \u2014 BLOCKED_EXTERNAL (SMOKE_LOGIN / Passport / synthetic live market / Ops)","at":"2026-12-15T04:42:36Z"}
+{"id":"E12","status":"SKIPPED","detail":"Hosted credentialed journey \u2014 BLOCKED_EXTERNAL (SMOKE_LOGIN / Passport / synthetic live market / Ops)","at":"2026-12-15T04:42:36Z"}
+{"id":"E13","status":"SKIPPED","detail":"Hosted credentialed journey \u2014 BLOCKED_EXTERNAL (SMOKE_LOGIN / Passport / synthetic live market / Ops)","at":"2026-12-15T04:42:36Z"}
+{"id":"E15","status":"SKIPPED","detail":"Hosted credentialed journey \u2014 BLOCKED_EXTERNAL (SMOKE_LOGIN / Passport / synthetic live market / Ops)","at":"2026-12-15T04:42:36Z"}
+{"id":"E17","status":"SKIPPED","detail":"Hosted credentialed journey \u2014 BLOCKED_EXTERNAL (SMOKE_LOGIN / Passport / synthetic live market / Ops)","at":"2026-12-15T04:42:36Z"}

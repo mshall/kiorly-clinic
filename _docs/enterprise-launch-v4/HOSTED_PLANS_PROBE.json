@@ -1,0 +1,131 @@
+{
+  "scannedAtAsiaDubai": "2026-12-15T08:38:35+04:00",
+  "source": "https://test.kiorly.com/api/v1/public/plans",
+  "businessSiteEndpointStill": "https://api.test.kiorex.com/api/v1/public/plans",
+  "note": "Clinic 699/1599/2999 + Solo annual 6990 present. Pharmacy/Lab prices null (priceStatus likely unpublished). Dental/Nursing/Radiology modules absent from this public contract response.",
+  "plans": [
+    {
+      "module": "clinic",
+      "plan": "lite",
+      "nameEn": "Solo",
+      "priceStatus": "SET",
+      "monthly": {
+        "interval": "MONTHLY",
+        "unit": "PER_TENANT",
+        "amount": "699",
+        "currency": "EGP",
+        "includedClinicians": 1,
+        "extraClinicianAmount": null
+      },
+      "annual": {
+        "interval": "ANNUAL",
+        "unit": "PER_TENANT",
+        "amount": "6990",
+        "currency": "EGP",
+        "includedClinicians": 1,
+        "extraClinicianAmount": null
+      }
+    },
+    {
+      "module": "clinic",
+      "plan": "pro",
+      "nameEn": "Team",
+      "priceStatus": "SET",
+      "monthly": {
+        "interval": "MONTHLY",
+        "unit": "PER_TENANT",
+        "amount": "1599",
+        "currency": "EGP",
+        "includedClinicians": 5,
+        "extraClinicianAmount": null
+      },
+      "annual": {
+        "interval": "ANNUAL",
+        "unit": "PER_TENANT",
+        "amount": "15990",
+        "currency": "EGP",
+        "includedClinicians": 5,
+        "extraClinicianAmount": null
+      }
+    },
+    {
+      "module": "clinic",
+      "plan": "clinic",
+      "nameEn": "Center",
+      "priceStatus": "SET",
+      "monthly": {
+        "interval": "MONTHLY",
+        "unit": "PER_TENANT",
+        "amount": "2999",
+        "currency": "EGP",
+        "includedClinicians": 10,
+        "extraClinicianAmount": null
+      },
+      "annual": {
+        "interval": "ANNUAL",
+        "unit": "PER_TENANT",
+        "amount": "29990",
+        "currency": "EGP",
+        "includedClinicians": 10,
+        "extraClinicianAmount": null
+      }
+    },
+    {
+      "module": "clinic",
+      "plan": "enterprise",
+      "nameEn": "Enterprise",
+      "priceStatus": "QUOTE",
+      "monthly": null,
+      "annual": null
+    },
+    {
+      "module": "pharmacy",
+      "plan": "lite",
+      "nameEn": "Lite",
+      "priceStatus": "TO_BE_ANNOUNCED",
+      "monthly": null,
+      "annual": null
+    },
+    {
+      "module": "pharmacy",
+      "plan": "pro",
+      "nameEn": "Pro",
+      "priceStatus": "TO_BE_ANNOUNCED",
+      "monthly": null,
+      "annual": null
+    },
+    {
+      "module": "pharmacy",
+      "plan": "chain",
+      "nameEn": "Chain",
+      "priceStatus": "TO_BE_ANNOUNCED",
+      "monthly": null,
+      "annual": null
+    },
+    {
+      "module": "lab",
+      "plan": "lite",
+      "nameEn": "Lite",
+      "priceStatus": "TO_BE_ANNOUNCED",
+      "monthly": null,
+      "annual": null
+    },
+    {
+      "module": "lab",
+      "plan": "pro",
+      "nameEn": "Pro",
+      "priceStatus": "TO_BE_ANNOUNCED",
+      "monthly": null,
+      "annual": null
+    },
+    {
+      "module": "lab",
+      "plan": "chain",
+      "nameEn": "Chain",
+      "priceStatus": "TO_BE_ANNOUNCED",
+      "monthly": null,
+      "annual": null
+    }
+  ],
+  "undercutPublish": "NOT_PUBLISHED TEST_EG_UNDERCUT_20"
+}

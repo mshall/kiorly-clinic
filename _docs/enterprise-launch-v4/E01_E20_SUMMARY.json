@@ -1,0 +1,9 @@
+{
+  "correlation": "j01-20261215T044234Z-c431cb68",
+  "counts": {
+    "SKIPPED": 8,
+    "PASS": 12
+  },
+  "note": "L2 PASS is not hosted E2E; credentialed E* remain SKIPPED",
+  "atAsiaDubai": "2026-12-15T08:43:23+04:00"
+}

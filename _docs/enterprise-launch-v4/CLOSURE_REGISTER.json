@@ -1,0 +1,311 @@
+{
+  "schema": "kiorly.enterprise_launch_v4.closure_register/1",
+  "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
+  "baselineDate": "2026-12-15",
+  "generatedAtAsiaDubai": "2026-12-15T08:54:49+04:00",
+  "branch": "cursor/v4-enterprise-closure-3a4f",
+  "outOfScope": [
+    "migration-hub",
+    "ai",
+    "control-center-redesign"
+  ],
+  "baseline": {
+    "clinicMain": "22ab6b6e",
+    "accountMain": "f6794a3",
+    "workspaceMain": "7fbc2ed",
+    "contractsMain": "1dbf920",
+    "hubMainExternal": "cc2affd",
+    "openPrs": {
+      "clinic225": "MERGED",
+      "clinic226": "mh-facade-leave-to-mh-track",
+      "workspace192": "handoff-merge-when-green",
+      "account87": "cc-r11-04-preserve"
+    },
+    "testHosts": {
+      "patientAr": {
+        "url": "https://test.kiorly.com/ar/",
+        "http": 200
+      },
+      "businessAr": {
+        "url": "https://business.test.kiorly.com/ar/",
+        "http": 200
+      },
+      "businessPricing": {
+        "url": "https://business.test.kiorly.com/ar/pricing/",
+        "http": 200
+      },
+      "clinicHealth": {
+        "url": "https://clinics.test.kiorly.com/health",
+        "http": 200
+      },
+      "pharmacyHealth": {
+        "url": "https://pharmacy.test.kiorly.com/health",
+        "http": null,
+        "status": "BLOCKED_EXTERNAL"
+      },
+      "labHealth": {
+        "url": "https://lab.test.kiorly.com/health",
+        "http": null,
+        "status": "BLOCKED_EXTERNAL"
+      },
+      "nurseHealth": {
+        "url": "https://nurse.test.kiorly.com/health",
+        "http": null,
+        "status": "BLOCKED_EXTERNAL"
+      },
+      "dentalHealth": {
+        "url": "https://dental.test.kiorly.com/health",
+        "http": 404
+      },
+      "radiologyHealth": {
+        "url": "https://radiology.test.kiorly.com/health",
+        "http": 404
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "V4-P0-FIN-01",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Recovery 50k/30k/40k no silent clamp",
+      "fix": "OVER_REFUND refuse"
+    },
+    {
+      "id": "V4-P0-FIN-02",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Reject collectedMinor=-200",
+      "fix": "NEGATIVE_MINOR"
+    },
+    {
+      "id": "V4-P0-FIN-03",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Exact bigint sum or refuse",
+      "fix": "UNSAFE_INTEGER aggregate refuse"
+    },
+    {
+      "id": "V4-P0-FIN-04",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Currency/nonfinite/TZ suite",
+      "pr": 224
+    },
+    {
+      "id": "V4-P0-PRICE-01",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Egypt market scan refresh",
+      "evidence": "08A_EGYPT_PRICING.md scan 2026-12-15T04:31:24Z"
+    },
+    {
+      "id": "V4-P0-PRICE-02",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "80% undercut six products",
+      "evidence": "undercut matrix in 08A; publish still BLOCKED",
+      "hosted": "HOSTED_PLANS_PROBE.json",
+      "note": "Clinic SET 699/1599/2999; Pharmacy/Lab TO_BE_ANNOUNCED; undercut NOT_PUBLISHED"
+    },
+    {
+      "id": "V4-P0-PRICE-03",
+      "priority": "P0",
+      "status": "BLOCKED_EXTERNAL",
+      "owner": "ops",
+      "title": "PlanPrice publish TEST_EG"
+    },
+    {
+      "id": "V4-P0-ROI-01",
+      "priority": "P0",
+      "status": "DEPLOYED_TEST",
+      "owner": "account",
+      "title": "Radiology ROI hours≠money",
+      "pr": 84
+    },
+    {
+      "id": "V4-P0-FLAG-01",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Flag snapshot reconciliation",
+      "evidence": "FLAG_EFFECTIVE_STATE.json (code-defaults); AWS export BLOCKED"
+    },
+    {
+      "id": "V4-P0-IDP-01",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "account",
+      "title": "Cognito default Keycloak OFF proof",
+      "prs": [
+        "account#89"
+      ],
+      "note": "Cognito default PROVEN; Keycloak OFF; TEST Keycloak rollout BLOCKED; Passport discovery 200"
+    },
+    {
+      "id": "V4-P0-J01-PRE",
+      "priority": "P0",
+      "status": "HOSTED_E2E",
+      "owner": "marketplace",
+      "title": "EG prelaunch bookingOpen=false",
+      "evidence": "HOSTED_PRELAUNCH_PROBE.json availabilityDecision.bookingOpen=false",
+      "note": "API PRELAUNCH verified; HTML canonical still kiorex.com"
+    },
+    {
+      "id": "V4-P0-J01-CRED",
+      "priority": "P0",
+      "status": "BLOCKED_EXTERNAL",
+      "owner": "ci",
+      "title": "SMOKE_LOGIN/Passport secrets"
+    },
+    {
+      "id": "V4-P0-E01-20",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "owner": "multi",
+      "title": "E01-E20 executable matrix",
+      "note": "L2 12 PASS / 8 SKIPPED; hosted E2E BLOCKED",
+      "evidence": "E01_E20_SUMMARY.json"
+    },
+    {
+      "id": "V4-P0-ISO-01",
+      "priority": "P0",
+      "status": "MERGED",
+      "owner": "clinic",
+      "title": "Isolation predicates",
+      "pr": 225
+    },
+    {
+      "id": "V4-P0-POS-01",
+      "priority": "P0",
+      "status": "BLOCKED_EXTERNAL",
+      "owner": "clinic",
+      "title": "Physical POS hardware",
+      "localL2": "LOCALLY_PROVEN"
+    },
+    {
+      "id": "V4-P0-BRAND-01",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "owner": "multi",
+      "title": "Kiorex to Kiorly user-facing sweep",
+      "prs": [
+        "account#88",
+        "marketplace#291",
+        "marketplace#292",
+        "pharmacy#31",
+        "lab#24",
+        "dental#34",
+        "radiology#27"
+      ],
+      "note": "Account AR Home + Marketplace user-facing brand PRs open; clinic dual /kiorly routes on #227"
+    },
+    {
+      "id": "V4-P1-CONV-01",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "account",
+      "title": "Conversion + try sandbox"
+    },
+    {
+      "id": "V4-P1-CRM-01",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "marketplace",
+      "title": "CRM attribution SLA"
+    },
+    {
+      "id": "V4-P1-A11Y-01",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "multi",
+      "title": "A11y RTL LTR widths"
+    },
+    {
+      "id": "V4-MH",
+      "priority": "OUT",
+      "status": "EXTERNAL_SCOPE",
+      "owner": "migration-hub",
+      "title": "No V4 MH edits"
+    },
+    {
+      "id": "V4-P0-BRAND-SEO",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "owner": "marketplace",
+      "title": "TEST shell canonical/og still kiorex.com",
+      "evidence": "HOSTED_PRELAUNCH_PROBE.json",
+      "assigned": "marketplace brand worker",
+      "prs": [
+        "marketplace#292 stacked on #291"
+      ],
+      "note": "VITE_SITE_URL missing on kx-test web build; #292 sets test.kiorly.com; needs deploy after merge"
+    },
+    {
+      "id": "V4-P0-BRAND-APIHOST",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "owner": "account",
+      "title": "Business site still data-endpoint api.test.kiorex.com",
+      "evidence": "HOSTED_PLANS_PROBE.json",
+      "prs": [
+        "account#90"
+      ],
+      "note": "#90 prefer test.kiorly.com; needs merge+deploy"
+    },
+    {
+      "id": "V4-P0-REPORT-AR",
+      "priority": "P0",
+      "status": "BUILT",
+      "owner": "clinic",
+      "title": "Arabic founder executive summary draft",
+      "evidence": "EXEC_SUMMARY_AR.md"
+    },
+    {
+      "id": "V4-P1-POS-01",
+      "priority": "P1",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "POS selection≠dispatch; SIMULATED sandbox-only; reprint no charge",
+      "fix": "authorizeDispatch + authorizeReprint fixtures PASS; hardware UNVERIFIED"
+    },
+    {
+      "id": "V4-MERGE-WS-193",
+      "priority": "P0",
+      "status": "MERGED",
+      "owner": "workspace",
+      "title": "V4 handoff tip",
+      "fix": "#193 MERGED"
+    },
+    {
+      "id": "V4-MERGE-LAB-24",
+      "priority": "P0",
+      "status": "MERGED",
+      "owner": "lab",
+      "title": "/kiorly-connect alias",
+      "fix": "#24 MERGED — await kx-test deploy"
+    },
+    {
+      "id": "V4-P1-TRY-91",
+      "priority": "P1",
+      "status": "IN_CI",
+      "owner": "account",
+      "title": "/try/ sandbox depth",
+      "fix": "account#91 opened; LOCALLY_PROVEN on branch"
+    },
+    {
+      "id": "V4-MERGE-RAD-27",
+      "priority": "P0",
+      "status": "MERGED",
+      "owner": "radiology",
+      "title": "/kiorly-connect alias",
+      "fix": "#27 MERGED"
+    }
+  ]
+}
