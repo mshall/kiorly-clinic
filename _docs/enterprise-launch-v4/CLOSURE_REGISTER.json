@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:36:45+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:37:03+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -130,9 +130,10 @@
     {
       "id": "V4-P0-FLAG-01",
       "priority": "P0",
-      "status": "NOT_STARTED",
+      "status": "LOCALLY_PROVEN",
       "owner": "clinic",
-      "title": "Flag snapshot reconciliation"
+      "title": "Flag snapshot reconciliation",
+      "evidence": "FLAG_EFFECTIVE_STATE.json (code-defaults); AWS export BLOCKED"
     },
     {
       "id": "V4-P0-IDP-01",
@@ -191,7 +192,7 @@
         "account#88",
         "marketplace#291"
       ],
-      "note": "Account AR Home + Marketplace user-facing brand PRs open"
+      "note": "Account AR Home + Marketplace user-facing brand PRs open; clinic dual /kiorly routes on #227"
     },
     {
       "id": "V4-P1-CONV-01",
