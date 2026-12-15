@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:39:19+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:39:44+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -193,7 +193,9 @@
       "prs": [
         "account#88",
         "marketplace#291",
-        "marketplace#292"
+        "marketplace#292",
+        "pharmacy#31",
+        "lab#24"
       ],
       "note": "Account AR Home + Marketplace user-facing brand PRs open; clinic dual /kiorly routes on #227"
     },
@@ -235,7 +237,8 @@
       "assigned": "marketplace brand worker",
       "prs": [
         "marketplace#292 stacked on #291"
-      ]
+      ],
+      "note": "VITE_SITE_URL missing on kx-test web build; #292 sets test.kiorly.com; needs deploy after merge"
     },
     {
       "id": "V4-P0-BRAND-APIHOST",
