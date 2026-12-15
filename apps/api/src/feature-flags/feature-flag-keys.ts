@@ -377,6 +377,20 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "عمليات الكتابة والقراءات المقيّدة لمركز الترحيل ترد 403؛ قد تبقى حالة كتالوج الموصلات قابلة للقراءة للمشغّلين",
   }),
   clinic({
+    key: "clinic.free_forever_v1",
+    scopes: GMO,
+    class: "Launch-locked",
+    dependsOn: [],
+    launchLocked: true,
+    gate: "Founder approval of the Free Forever limits and per-organisation enablement; no money is collected by this plan (payment stays behind clinic.kiorly_pay_gateway)",
+    descriptionEn:
+      "Free Forever plan: a limited free tier for small clinics (1 clinician, 100 patients, 60 appointments a month, clinical, front desk and invoice records, no messaging) with an upgrade intent and a never-delete downgrade rule",
+    descriptionAr:
+      "الخطة المجانية للأبد: باقة مجانية محدودة للعيادات الصغيرة (طبيب واحد و100 مريض و60 موعدا شهريا مع السجلات السريرية والاستقبال وسجل الفواتير دون مراسلات) مع طلب ترقية وقاعدة خفض لا تحذف أي بيانات",
+    whenOffEn: "No Free Forever plan: entitlements, patient and appointment creation behave exactly as before; the /free-forever routes answer 403 FEATURE_DISABLED",
+    whenOffAr: "لا توجد خطة مجانية: تعمل الصلاحيات وإنشاء المرضى والمواعيد كما كانت تماما؛ وتردّ مسارات الخطة المجانية 403",
+  }),
+  clinic({
     key: "growth.provider_links",
     scopes: GMO,
     class: "Module",

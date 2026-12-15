@@ -1,0 +1,162 @@
+import { ForbiddenException, HttpException, Injectable, OnModuleInit } from "@nestjs/common";
+import { PlanKey, UserRole } from "@prisma/client";
+import type { JwtUser } from "../auth/jwt-user";
+import { hasAnyRole } from "../common/effective-roles";
+import type { EntitlementOverlay, EntitlementOverlayResult } from "../entitlements/entitlement-overlay.port";
+import { entitlementTruthy, type EntitlementValue } from "../entitlements/entitlement-value";
+import { EntitlementsService } from "../entitlements/entitlements.service";
+import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { buildUpgradeIntent, canCreate, planDowngrade, recommendUpgrade, usageStatus, type FreeForeverUsage } from "./free-forever.core";
+import {
+  FREE_FOREVER_FLAG,
+  FREE_FOREVER_PAYMENT_GATE_FLAG,
+  FREE_FOREVER_PLAN,
+  freeForeverEntitlements,
+  type FreeForeverResource,
+} from "./free-forever.plan";
+
+export const FREE_FOREVER_LIMIT_REACHED = "FREE_FOREVER_LIMIT_REACHED";
+const MANAGERS: UserRole[] = [UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN];
+
+export class FreeForeverLimitException extends HttpException {
+  constructor(body: { resource: FreeForeverResource; used: number; limit: number }) {
+    super({ code: FREE_FOREVER_LIMIT_REACHED, ...body, upgradeIntentPath: "/free-forever/upgrade-intent" }, 402);
+  }
+}
+
+function monthBounds(at: Date): { from: Date; to: Date } {
+  return { from: new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1)), to: new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)) };
+}
+
+@Injectable()
+export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly flags: FeatureFlagsService,
+    private readonly entitlements: EntitlementsService,
+  ) {}
+
+  onModuleInit(): void {
+    this.entitlements.setOverlay(this);
+  }
+
+  /** Flag ON for this organisation AND an ACTIVE enrolment. Anything else: Free Forever does nothing. */
+  async isActive(tenantId: string): Promise<boolean> {
+    const row = await this.prisma.freeForeverEnrolment.findUnique({ where: { tenantId }, select: { status: true } });
+    if (!row || row.status !== "ACTIVE") return false;
+    return this.flags.isEnabled(tenantId, FREE_FOREVER_FLAG);
+  }
+
+  /** EntitlementOverlay: replaces the base plan map with the Free Forever map (extra non-module keys of the base are kept). */
+  async apply(tenantId: string, base: Record<string, EntitlementValue>): Promise<EntitlementOverlayResult | null> {
+    if (!(await this.isActive(tenantId))) return null;
+    const enrolment = await this.prisma.freeForeverEnrolment.findUnique({ where: { tenantId }, select: { downgradedFromPlan: true } });
+    const free = freeForeverEntitlements();
+    const readOnlyKeys = enrolment?.downgradedFromPlan
+      ? Object.keys(base).filter((k) => k.startsWith("mod_") && entitlementTruthy(base[k]) && !free[k]).sort()
+      : [];
+    return { entitlements: { ...base, ...free }, readOnlyKeys, tag: FREE_FOREVER_PLAN.id };
+  }
+
+  async measureUsage(tenantId: string, at: Date = new Date()): Promise<FreeForeverUsage> {
+    const { from, to } = monthBounds(at);
+    const [patients, appointments, clinicians, branches, seats] = await Promise.all([
+      this.prisma.patient.count({ where: { tenantId, deletedAt: null } }),
+      this.prisma.appointment.count({ where: { tenantId, startsAt: { gte: from, lt: to }, status: { not: "CANCELLED" } } }),
+      this.entitlements.countTenantClinicians(tenantId),
+      this.prisma.clinic.count({ where: { tenantId } }),
+      this.prisma.user.count({ where: { tenantId, role: UserRole.CLINIC_ASSISTANT, deletedAt: null } }),
+    ]);
+    // storage_mb is a defined limit but not measured yet (no per-tenant byte ledger): reported as 0 and listed in `unmeasured`.
+    return { patients, monthly_appointments: appointments, clinicians, branches, assistant_seats: seats, storage_mb: 0 };
+  }
+
+  /** Called before creating a patient or booking an appointment. No-op unless the flag is ON and the org is enrolled. */
+  async assertCanCreate(tenantId: string, resource: FreeForeverResource, opts: { at?: Date; adding?: number } = {}): Promise<void> {
+    if (!(await this.isActive(tenantId))) return;
+    const usage = await this.measureUsage(tenantId, opts.at ?? new Date());
+    const decision = canCreate(resource, usage[resource] ?? 0, opts.adding ?? 1);
+    if (!decision.allowed) throw new FreeForeverLimitException({ resource, used: decision.used, limit: decision.limit });
+  }
+
+  private requireManager(user: JwtUser): string {
+    if (!user.tenantId) throw new ForbiddenException("Organisation context required");
+    if (!user.isTenantOwner && !hasAnyRole(user, MANAGERS)) throw new ForbiddenException("Only an organisation owner or admin can change the plan");
+    return user.tenantId;
+  }
+
+  plan() {
+    return { ...FREE_FOREVER_PLAN, entitlements: freeForeverEntitlements(), payment: { collectsMoney: false, gateFlag: FREE_FOREVER_PAYMENT_GATE_FLAG } };
+  }
+
+  async status(user: JwtUser) {
+    if (!user.tenantId) throw new ForbiddenException("Organisation context required");
+    const tenantId = user.tenantId;
+    const [enrolment, usage, openIntent] = await Promise.all([
+      this.prisma.freeForeverEnrolment.findUnique({ where: { tenantId } }),
+      this.measureUsage(tenantId),
+      this.prisma.freeForeverUpgradeIntent.findFirst({ where: { tenantId, status: "OPEN" }, orderBy: { createdAt: "desc" } }),
+    ]);
+    const resources = usageStatus(usage);
+    return {
+      enrolled: enrolment?.status === "ACTIVE",
+      enrolment,
+      resources,
+      unmeasured: ["storage_mb"],
+      recommendation: recommendUpgrade(usage),
+      openUpgradeIntent: openIntent,
+    };
+  }
+
+  async downgradePreview(user: JwtUser) {
+    const tenantId = this.requireManager(user);
+    const [usage, resolved] = await Promise.all([this.measureUsage(tenantId), this.entitlements.resolve(tenantId)]);
+    return { previousPlan: resolved.plan.key, ...planDowngrade(usage, resolved.entitlements) };
+  }
+
+  /** Enrol (or downgrade into) Free Forever. Never deletes anything: over-limit resources only refuse NEW rows. */
+  async enrol(user: JwtUser) {
+    const tenantId = this.requireManager(user);
+    const existing = await this.prisma.freeForeverEnrolment.findUnique({ where: { tenantId } });
+    if (existing?.status === "ACTIVE") return { alreadyEnrolled: true, enrolment: existing };
+    const [usage, resolved] = await Promise.all([this.measureUsage(tenantId), this.entitlements.resolve(tenantId)]);
+    const fromPlan: PlanKey | null = resolved.overlay ? null : resolved.plan.key;
+    const downgrade = planDowngrade(usage, resolved.entitlements);
+    const data = {
+      status: "ACTIVE",
+      endedAt: null,
+      downgradedFromPlan: fromPlan,
+      downgradeSnapshotJson: { usage, creationBlocked: downgrade.creationBlocked, readOnlyModules: downgrade.readOnlyModules, deleteCount: 0 },
+      createdByUserId: user.userId,
+    };
+    const enrolment = existing
+      ? await this.prisma.freeForeverEnrolment.update({ where: { tenantId }, data })
+      : await this.prisma.freeForeverEnrolment.create({ data: { tenantId, ...data } });
+    return { alreadyEnrolled: false, enrolment, downgrade };
+  }
+
+  /** Records an upgrade INTENT only. No price, no card, no charge; payment stays behind the blocked gate. */
+  async createUpgradeIntent(user: JwtUser, targetPlan?: PlanKey) {
+    const tenantId = this.requireManager(user);
+    const enrolment = await this.prisma.freeForeverEnrolment.findUnique({ where: { tenantId }, select: { status: true } });
+    if (enrolment?.status !== "ACTIVE") throw new ForbiddenException("The organisation is not on Free Forever");
+    const usage = await this.measureUsage(tenantId);
+    const rec = recommendUpgrade(usage);
+    const target = targetPlan ?? rec.targetPlan;
+    if (!FREE_FOREVER_PLAN.upgradeLadder.includes(target)) throw new ForbiddenException("Target plan is not on the Free Forever upgrade ladder");
+    const gate = await this.flags.evaluate(tenantId, FREE_FOREVER_PAYMENT_GATE_FLAG);
+    const shape = buildUpgradeIntent(target, gate.effective);
+    const open = await this.prisma.freeForeverUpgradeIntent.findFirst({ where: { tenantId, status: "OPEN" } });
+    const data = { targetPlan: shape.targetPlan, status: shape.status, paymentStep: shape.paymentStep, reasonsJson: rec.reasons, createdByUserId: user.userId };
+    const intent = open
+      ? await this.prisma.freeForeverUpgradeIntent.update({ where: { id: open.id }, data })
+      : await this.prisma.freeForeverUpgradeIntent.create({ data: { tenantId, ...data } });
+    return { intent, collectsMoney: false as const, paymentGate: { flag: FREE_FOREVER_PAYMENT_GATE_FLAG, open: gate.effective, note: "Payment is not collected by this unit." } };
+  }
+
+  /** For the (separate) paid-activation unit: ends the enrolment; data and history stay. Not wired to any payment path here. */
+  async graduate(tenantId: string) {
+    return this.prisma.freeForeverEnrolment.updateMany({ where: { tenantId, status: "ACTIVE" }, data: { status: "ENDED", endedAt: new Date() } });
+  }
+}
