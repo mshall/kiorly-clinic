@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:33:18+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:34:27+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -186,8 +186,10 @@
       "owner": "multi",
       "title": "Kiorex to Kiorly user-facing sweep",
       "prs": [
-        "account#88"
-      ]
+        "account#88",
+        "marketplace#291"
+      ],
+      "note": "Account AR Home + Marketplace user-facing brand PRs open"
     },
     {
       "id": "V4-P1-CONV-01",
