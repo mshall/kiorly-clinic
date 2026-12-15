@@ -104,6 +104,7 @@ export class PatientsService {
     @Optional() private readonly identityEvents?: IdentityEventsService,
     @Optional() private readonly nidCheck?: NidVerificationService,
     @Optional() private readonly marketplaceAcquisition?: import("./marketplace-acquisition.service").MarketplaceAcquisitionService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   /** Market code of the organisation (null when it has none). Drives the Egyptian National ID format guard. */
@@ -499,6 +500,8 @@ export class PatientsService {
   }
 
   async create(tenantId: string, dto: CreatePatientDto, user: JwtUser): Promise<PatientDto> {
+    // Free Forever (clinic.free_forever_v1, default OFF): a no-op unless the flag is ON and the organisation is enrolled.
+    await this.freeForever?.assertCanCreate(tenantId, "patients");
     await this.assertHomeBranchInScope(tenantId, user, dto.homeBranchId ?? null);
     requirePatientAcquisition(dto);
     if (dto.homeBranchId) {

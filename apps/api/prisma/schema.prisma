@@ -1305,6 +1305,8 @@ model FiscalPosChain {
 }
 
 model Tenant {
+  freeForeverEnrolment                       FreeForeverEnrolment?
+  freeForeverUpgradeIntents                  FreeForeverUpgradeIntent[]
   /// ADR-101: per-organisation mode under the launch-locked flag clinic.comms_via_hub. null = SHADOW (legacy sends, hub dry run); PRIMARY = the hub sends.
   commsHubMode                               String?
   cashierShifts                              CashierShift[]
@@ -9706,4 +9708,40 @@ model MhAuditEvent {
 
   @@index([entityType, entityId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+/// Free Forever plan (flag clinic.free_forever_v1, default OFF): one row per organisation on the plan. Limits live in code as data
+/// (free-forever.plan.ts), never here. ENDED when the organisation moves to a paid plan; rows and clinical data are never deleted.
+model FreeForeverEnrolment {
+  id                    String    @id @default(cuid())
+  tenantId              String    @unique
+  tenant                Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// ACTIVE | ENDED
+  status                String    @default("ACTIVE")
+  enrolledAt            DateTime  @default(now())
+  endedAt               DateTime?
+  /// Plan key the organisation had before enrolling (downgrade source), null for a fresh sign-up.
+  downgradedFromPlan    String?
+  /// Counts-only snapshot at enrolment (never PHI): { usage, creationBlocked, readOnlyModules, deleteCount: 0 }
+  downgradeSnapshotJson Json?
+  createdByUserId       String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+/// Upgrade INTENT only. No amount, no card, no charge; payment stays behind the blocked gate (clinic.kiorly_pay_gateway).
+model FreeForeverUpgradeIntent {
+  id              String   @id @default(cuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  targetPlan      String
+  /// OPEN | CANCELLED | CONSUMED
+  status          String   @default("OPEN")
+  paymentStep     String   @default("BLOCKED_BY_PAYMENT_GATE")
+  reasonsJson     Json?
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([tenantId, status])
 }

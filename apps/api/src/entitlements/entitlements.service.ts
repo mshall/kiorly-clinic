@@ -5,17 +5,27 @@ import { ENTITLEMENT_MIN_PLAN } from "./entitlement-catalog";
 import { entitlementLimit, entitlementTruthy, parseEntitlementValue, type EntitlementValue } from "./entitlement-value";
 import { liteGraceActive } from "../subscriptions/subscription-policy";
 import { PlanUpgradeRequiredException } from "./plan-upgrade-required.exception";
+import type { EntitlementOverlay } from "./entitlement-overlay.port";
 
 export type ResolvedEntitlements = {
   plan: { key: PlanKey; status: SubscriptionStatus };
   entitlements: Record<string, EntitlementValue>;
   /** SUB-01: after a downgrade to Lite, modules Lite does not include stay READ-ONLY until `until` (data is never deleted). */
   liteGrace?: { until: string; readOnlyKeys: string[] } | null;
+  /** Set only when a plan overlay (Free Forever, flag clinic.free_forever_v1) shaped the map; absent otherwise. */
+  overlay?: string;
 };
 
 @Injectable()
 export class EntitlementsService {
+  private overlay: EntitlementOverlay | null = null;
+
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Free Forever registers itself here at module init. With no overlay registered resolve() is unchanged. */
+  setOverlay(overlay: EntitlementOverlay | null): void {
+    this.overlay = overlay;
+  }
 
   /** Synthetic Enterprise entitlements for platform super admins (no tenant subscription). */
   async resolvePlatformOperator(): Promise<ResolvedEntitlements> {
@@ -47,6 +57,15 @@ export class EntitlementsService {
       },
     });
     if (!sub) {
+      const ov = this.overlay ? await this.overlay.apply(tenantId, {}) : null;
+      if (ov) {
+        return {
+          plan: { key: PlanKey.LITE, status: SubscriptionStatus.ACTIVE },
+          entitlements: ov.entitlements,
+          liteGrace: ov.readOnlyKeys?.length ? { until: "9999-12-31T00:00:00.000Z", readOnlyKeys: ov.readOnlyKeys } : null,
+          overlay: ov.tag,
+        };
+      }
       return {
         plan: { key: PlanKey.LITE, status: SubscriptionStatus.ACTIVE },
         entitlements: {},
@@ -64,10 +83,13 @@ export class EntitlementsService {
       where: { planId },
     });
 
-    const map: Record<string, EntitlementValue> = {};
+    let map: Record<string, EntitlementValue> = {};
     for (const row of planEntitlements) {
       map[row.key] = parseEntitlementValue(row.valueJson);
     }
+
+    const ov = this.overlay ? await this.overlay.apply(tenantId, map) : null;
+    if (ov) map = { ...ov.entitlements };
 
     const overrides = await this.prisma.tenantEntitlementOverride.findMany({
       where: { tenantId },
@@ -100,11 +122,15 @@ export class EntitlementsService {
         .map((r) => r.key);
       if (readOnlyKeys.length > 0) liteGrace = { until: sub.liteReadOnlyGraceUntil!.toISOString(), readOnlyKeys };
     }
+    if (ov?.readOnlyKeys?.length && !liteGrace) {
+      liteGrace = { until: "9999-12-31T00:00:00.000Z", readOnlyKeys: ov.readOnlyKeys };
+    }
 
     return {
       plan: { key: planKey, status: sub.status },
       entitlements: map,
       liteGrace,
+      ...(ov ? { overlay: ov.tag } : {}),
     };
   }
 

@@ -191,6 +191,10 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
       "migration-hub/migration-hub.service.ts",
     ],
   },
+  "clinic.free_forever_v1": {
+    kind: "controller",
+    files: ["free-forever/free-forever.plan.ts", "free-forever/free-forever.controller.ts", "free-forever/free-forever.service.ts"],
+  },
   "clinic.enterprise_mpi": { kind: "controller", files: ["enterprise-mpi/enterprise-mpi.controller.ts"] },
   "clinic.enterprise_interop": { kind: "controller", files: ["enterprise-interop/enterprise-interop.controller.ts"] },
   "clinic.field_offline": { kind: "pending", note: "contracts 1.56.0 world-class row, org-scoped (never effective for general clinics); capability not built yet" },
