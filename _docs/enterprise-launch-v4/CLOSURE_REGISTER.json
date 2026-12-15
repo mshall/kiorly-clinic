@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:25:00+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:33:18+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -10,13 +10,13 @@
     "control-center-redesign"
   ],
   "baseline": {
-    "clinicMain": "dd3ad0ef",
+    "clinicMain": "22ab6b6e",
     "accountMain": "f6794a3",
     "workspaceMain": "7fbc2ed",
     "contractsMain": "1dbf920",
     "hubMainExternal": "cc2affd",
     "openPrs": {
-      "clinic225": "v3-remain-merge-when-green",
+      "clinic225": "MERGED",
       "clinic226": "mh-facade-leave-to-mh-track",
       "workspace192": "handoff-merge-when-green",
       "account87": "cc-r11-04-preserve"
@@ -158,14 +158,15 @@
     {
       "id": "V4-P0-E01-20",
       "priority": "P0",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "multi",
-      "title": "E01-E20 executable matrix"
+      "title": "E01-E20 executable matrix",
+      "note": "companions #225 merged; matrix scaffolded; credentialed hosted still BLOCKED"
     },
     {
       "id": "V4-P0-ISO-01",
       "priority": "P0",
-      "status": "LOCALLY_PROVEN",
+      "status": "MERGED",
       "owner": "clinic",
       "title": "Isolation predicates",
       "pr": 225
