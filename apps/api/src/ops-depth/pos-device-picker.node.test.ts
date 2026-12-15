@@ -180,4 +180,54 @@ describe("§08F POS device picker", () => {
     const r = authorizeReprint(view, "prn-1", reprintCtx);
     assert.equal(r.ok, true);
   });
+
+  describe("V5 POS-02 heartbeat time validity at dispatch", () => {
+    const mk = (lastSeenMs: unknown): DevicePickerView => ({
+      defaultByCashier: {},
+      devices: [
+        {
+          id: "t",
+          friendlyName: "T",
+          kind: "PAYMENT_TERMINAL",
+          vendorModel: "X",
+          branchId: "b1",
+          registerId: "r1",
+          health: "CONNECTED",
+          lastSeenMs: lastSeenMs as number,
+          capabilities: ["SALE"],
+        },
+      ],
+    });
+    const ctx = (nowMs: unknown): DispatchContext => ({ ...baseCtx, nowMs: nowMs as number });
+    it("future lastSeen (900000 > now 200000) is refused", () => {
+      const r = authorizeDispatch(mk(900000), "t", "PAYMENT_TERMINAL", ctx(200000));
+      assert.equal(r.ok, false);
+    });
+    it("NaN / missing / Infinity / unsafe / non-integer / seconds-unit lastSeen is refused", () => {
+      for (const v of [NaN, undefined, Infinity, -1, 1.5, Number.MAX_SAFE_INTEGER + 2, "200000"]) {
+        const r = authorizeDispatch(mk(v), "t", "PAYMENT_TERMINAL", ctx(200000));
+        assert.equal(r.ok, false, String(v));
+        if (!r.ok) assert.equal(r.code, "INVALID_HEARTBEAT_TIME");
+      }
+      const sec = authorizeDispatch(mk(1_800_000_000), "t", "PAYMENT_TERMINAL", ctx(1_800_000_000_000));
+      assert.equal(sec.ok, false, "epoch seconds mistaken for ms");
+    });
+    it("invalid now is refused", () => {
+      for (const n of [NaN, undefined, -5, 1.2]) {
+        assert.equal(authorizeDispatch(mk(1000), "t", "PAYMENT_TERMINAL", ctx(n)).ok, false);
+      }
+    });
+    it("threshold passes, threshold+1 refused (clock reset => refused)", () => {
+      const now = 1_700_000_000_000;
+      assert.equal(authorizeDispatch(mk(now - 120_000), "t", "PAYMENT_TERMINAL", ctx(now)).ok, true);
+      const r = authorizeDispatch(mk(now - 120_001), "t", "PAYMENT_TERMINAL", ctx(now));
+      assert.deepEqual(r, { ok: false, code: "STALE_HEARTBEAT" });
+      // server clock reset backwards: heartbeat is "in the future"
+      assert.equal(authorizeDispatch(mk(now), "t", "PAYMENT_TERMINAL", ctx(now - 1)).ok, false);
+    });
+    it("reprint device cannot start payment: SALE-capable terminal refused for reprint kind", () => {
+      const r = authorizeReprint(mk(1_700_000_000_000), "t", { ...baseCtx, nowMs: 1_700_000_000_000 });
+      assert.equal(r.ok, false);
+    });
+  });
 });

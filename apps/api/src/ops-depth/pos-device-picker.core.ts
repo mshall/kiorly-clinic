@@ -50,7 +50,25 @@ export type DispatchDenyCode =
   | "INSUFFICIENT_CAPABILITY"
   | "SIMULATION_FORBIDDEN"
   | "STALE_HEARTBEAT"
+  | "INVALID_HEARTBEAT_TIME"
   | "NOT_EXECUTABLE";
+
+const EPOCH_MS_FLOOR = 100_000_000_000; // below this a real epoch value is seconds, not ms
+
+function isSafeNonNegInt(v: unknown): v is number {
+  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+}
+
+/**
+ * Heartbeat age in ms, or null when time is invalid (non-finite, unsafe, wrong unit,
+ * heartbeat in the future of the trusted server receipt clock). Invalid time never dispatches.
+ */
+export function heartbeatAgeMs(lastSeenMs: unknown, nowMs: unknown): number | null {
+  if (!isSafeNonNegInt(lastSeenMs) || !isSafeNonNegInt(nowMs)) return null;
+  if (nowMs >= EPOCH_MS_FLOOR && lastSeenMs < EPOCH_MS_FLOOR) return null; // seconds mistaken for ms
+  if (lastSeenMs > nowMs) return null; // future / clock reset
+  return nowMs - lastSeenMs;
+}
 
 export function listSelectable(view: DevicePickerView, kind: DeviceKind, nowMs: number, staleMs = 120_000): PosDevice[] {
   return view.devices
@@ -58,7 +76,9 @@ export function listSelectable(view: DevicePickerView, kind: DeviceKind, nowMs: 
     .filter((d) => d.health !== "INCOMPATIBLE")
     .map((d) => {
       if (d.health === "SIMULATED") return d;
-      if (d.health === "CONNECTED" && nowMs - d.lastSeenMs > staleMs) {
+      if (d.health === "CONNECTED") {
+        const age = heartbeatAgeMs(d.lastSeenMs, nowMs);
+        if (age !== null && age <= staleMs) return d;
         return { ...d, health: "OFFLINE" as const };
       }
       return d;
@@ -115,7 +135,9 @@ export function authorizeDispatch(
     return { ok: false, code: "NOT_EXECUTABLE" };
   }
   if (raw.health === "CONNECTED") {
-    if (ctx.nowMs - raw.lastSeenMs > staleMs) return { ok: false, code: "STALE_HEARTBEAT" };
+    const age = heartbeatAgeMs(raw.lastSeenMs, ctx.nowMs);
+    if (age === null) return { ok: false, code: "INVALID_HEARTBEAT_TIME" };
+    if (age > staleMs) return { ok: false, code: "STALE_HEARTBEAT" };
     return { ok: true, device: raw };
   }
   return { ok: false, code: "NOT_EXECUTABLE" };
