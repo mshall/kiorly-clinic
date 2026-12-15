@@ -1,10 +1,12 @@
-# Migration Hub gap analysis (14 Dec 2026)
+# Migration Hub gap analysis (14 Dec 2026; extraction note 15 Dec 2026)
+
+**ADR-211:** Clinic Nest is a **TEMPORARY_FACADE** (**PARTIAL** extraction). Durable owner: `mshall/kiorly-migration-hub`. Connector SDK duplicates quarantined under `apps/api/src/migration-hub/_quarantine/connector-sdk-duplicate/` (Nest does not import).
 
 | Requirement area | Status | Notes |
 |---|---|---|
 | CSV/Excel import | Fully implemented (extend) | ON-05 `ImportJob` |
-| CSV/JSON extract SDK adapters | **EXTRACTION_READY** | `mh-csv-utf8`, `mh-json-records` (+ `mh-xlsx-basic` via fflate); conformance fixtures; not end-to-end |
-| Connector SDK contract | Built (FIXTURE_TESTED) | `connectors/sdk/connector-sdk.core.ts`; optional extractDelta/listAttachments |
+| CSV/JSON extract SDK adapters | **EXTRACTION_READY** (Hub canonical; Clinic quarantined duplicate) | `mh-csv-utf8`, `mh-json-records` (+ `mh-xlsx-basic` via fflate); conformance fixtures; not end-to-end |
+| Connector SDK contract | Built (FIXTURE_TESTED) | Hub `packages/migration-core/.../connector-sdk.core.ts`; Clinic copy quarantined |
 | Ops patient/opening migration | Partially implemented | `OpsMigrationJob` + ops-depth UI |
 | Switch assessment / connectors | Partially implemented → enhanced | `BgSwitchProject` + Migration Hub catalog (`EXTRACTION_READY` for file adapters) |
 | Durable multi-stage orchestration | Built (Wave 1) | `MhMigrationJob` state machine |

@@ -1,3 +1,4 @@
+/** TEMPORARY_FACADE (ADR-211): duplicate pure core retained for Nest until Hub package consume. Do not expand — land new logic in mshall/kiorly-migration-hub. */
 import { MH_STAGES, type MhStage } from "../migration-hub.constants";
 
 const TERMINAL: ReadonlySet<MhStage> = new Set([

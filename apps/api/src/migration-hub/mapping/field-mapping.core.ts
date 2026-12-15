@@ -1,3 +1,4 @@
+/** TEMPORARY_FACADE (ADR-211): duplicate pure core retained for Nest until Hub package consume. Do not expand — land new logic in mshall/kiorly-migration-hub. */
 /**
  * Deterministic synonym maps + confidence. AI stub never invents values.
  */

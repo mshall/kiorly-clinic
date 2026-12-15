@@ -1,6 +1,6 @@
 /**
  * Conformance kit: every registered extract adapter must expose capabilities
- * and succeed extractSnapshot against fixtures under connectors/fixtures/.
+ * and succeed extractSnapshot against fixtures under _quarantine/connector-sdk-duplicate/fixtures/.
  */
 
 import assert from "node:assert/strict";

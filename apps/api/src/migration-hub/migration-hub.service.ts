@@ -1,3 +1,8 @@
+/**
+ * TEMPORARY_FACADE (ADR-211): Clinic Nest soft-links ImportJob / OpsMigrationJob / BgSwitchProject.
+ * Durable orchestration owner is mshall/kiorly-migration-hub (`migration.hub.enabled`).
+ * Fail-closed: do not add new orchestration engines here — expand Hub after cutover.
+ */
 import {
   BadRequestException,
   ForbiddenException,
@@ -10,8 +15,16 @@ import { hasRole } from "../common/effective-roles";
 import { isPlatformSuperAdmin } from "../common/platform-super-admin";
 import { PrismaService } from "../prisma/prisma.service";
 import { listMhConnectors } from "./connectors/connector-catalog.core";
+import { stampFacadeOwnership } from "./facade-ownership.core";
 import { suggestFieldMappings } from "./mapping/field-mapping.core";
-import { MIGRATION_HUB_FLAG, MH_JOB_LINK_KINDS, type MhJobLinkKind } from "./migration-hub.constants";
+import {
+  MH_DURABLE_OWNER_REPO,
+  MH_FACADE_ROLE,
+  MIGRATION_HUB_FLAG,
+  MIGRATION_HUB_PLATFORM_FLAG,
+  MH_JOB_LINK_KINDS,
+  type MhJobLinkKind,
+} from "./migration-hub.constants";
 import { canAdvance, validateTransition } from "./orchestration/lifecycle.core";
 import { buildPortabilityManifest } from "./portability/export-manifest.core";
 import { computeMigrationReadiness, type MigrationReadinessInput } from "./readiness/migration-readiness.core";
@@ -81,6 +94,12 @@ export class MigrationHubService {
     const open = await this.prisma.mhMigrationJob.count({ where });
     return {
       flag: MIGRATION_HUB_FLAG,
+      platformFlag: MIGRATION_HUB_PLATFORM_FLAG,
+      ownership: {
+        durableOwnerRepo: MH_DURABLE_OWNER_REPO,
+        clinicRole: MH_FACADE_ROLE,
+        adr: "ADR-211" as const,
+      },
       phiBoundary: this.assertNoPhiSurface(),
       marketplaceIndependent: true,
       counts: { openJobs: open },
@@ -107,6 +126,8 @@ export class MigrationHubService {
       await this.assertSwitchProjectLinkable(user, input.switchProjectId);
     }
 
+    const assessmentJson = stampFacadeOwnership(input.assessmentJson ?? {});
+
     const job = await this.prisma.mhMigrationJob.create({
       data: {
         organizationName,
@@ -116,7 +137,7 @@ export class MigrationHubService {
         switchProjectId: input.switchProjectId ?? null,
         stage: "REQUESTED",
         scopeJson: (input.scopeJson as object) ?? {},
-        assessmentJson: (input.assessmentJson as object) ?? {},
+        assessmentJson: assessmentJson as object,
         marketplaceIndependent: true,
         reconciliationStatus: "NONE",
         createdBy: user.userId,

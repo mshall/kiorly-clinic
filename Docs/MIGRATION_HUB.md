@@ -1,8 +1,8 @@
 # Migration Hub (Kiorly Switch)
 
-Status: **ARCHITECTURAL CORRECTION IN PROGRESS** (15 Dec 2026).  
-**Ownership:** Independent shared service — see [ADR-211](./adr/ADR-211-independent-migration-hub.md) (supersedes ADR-210 service ownership). Canonical implementation target: `mshall/kiorly-migration-hub` (GitHub create may be EXTERNAL_BLOCKED; local scaffold exists).  
-Clinic `apps/api/src/migration-hub/` is a **temporary façade**. Historical: [ADR-210](./adr/ADR-210-migration-hub.md).
+Status: **PARTIAL extraction** (15 Dec 2026) — architectural ownership corrected (ADR-211); Clinic Nest thinned toward a temporary façade; **not** cut over.  
+**Ownership:** Independent shared service — see [ADR-211](./adr/ADR-211-independent-migration-hub.md) (supersedes ADR-210 service ownership). Canonical implementation: `mshall/kiorly-migration-hub` (Waves 0–9 on Hub `main`).  
+Clinic `apps/api/src/migration-hub/` is a **temporary façade** (`TEMPORARY_FACADE.md`). Historical: [ADR-210](./adr/ADR-210-migration-hub.md).
 
 Related: [KIORLY_SWITCH.md](./KIORLY_SWITCH.md) · [MIGRATION_COMPATIBILITY_MATRIX.md](./MIGRATION_COMPATIBILITY_MATRIX.md) · [MIGRATION_THREAT_MODEL.md](./MIGRATION_THREAT_MODEL.md) · [_docs/migration-hub/IMPLEMENTATION_TRACKER.json](../_docs/migration-hub/IMPLEMENTATION_TRACKER.json) · [_docs/migration-hub/GAP_ANALYSIS.md](../_docs/migration-hub/GAP_ANALYSIS.md)
 
@@ -113,16 +113,35 @@ Tracker: [`_docs/migration-hub/IMPLEMENTATION_TRACKER.json`](../_docs/migration-
 
 | Flag | Role |
 |------|------|
+| `migration.hub.enabled` | **Canonical** independent Hub flag (ADR-211). Not enabled in Clinic prod by façade thinning. |
+| `clinic.migration_hub_v1` | **Temporary alias** gating Clinic Nest façade routes (Commercial; default / contracts pending) |
 | `clinic.business_growth_v1` | Switch / BgSwitchProject façade (Commercial, default OFF) |
 | `clinic.ops_depth_v4` | OpsMigrationJob writes |
 | `clinic.org_import_receiver` | Org import receiver (launch-locked OFF) |
 | ON-05 import routes | Existing onboarding authz |
 
-Prefer composing these before introducing `clinic.migration_hub_v1`.
+Clinic job `create` stamps `assessmentJson.platformOwnership` with durable owner `mshall/kiorly-migration-hub` and canonical flag `migration.hub.enabled`.
 
 ---
 
-## 8. Runbooks
+## 8. Extraction progress (Clinic → Hub) — PARTIAL
+
+| Step | State |
+|------|-------|
+| ADR-211 ownership + Hub repo Waves 0–9 | **DONE** (Hub) |
+| Clinic Nest `TEMPORARY_FACADE` headers + ownership stamp | **DONE** (this change) |
+| Quarantine Nest-unused connector SDK duplicates | **DONE** (`_quarantine/connector-sdk-duplicate/`) |
+| Stop expanding Clinic MH cores | **IN FORCE** (fitness + docs) |
+| Hub package consume / re-export of remaining pure cores | **OPEN** |
+| Mh* state transfer + shadow-read | **OPEN** (do not drop Prisma models yet) |
+| UI / API consumers → Hub; disable Clinic job creation | **OPEN** |
+| Retire Nest module from `AppModule` | **OPEN** (decommissioning checklist in ADR-211) |
+
+**Never** two orchestrators advancing the same job. **Never** use Dr Ahmed / live PHI for transfer tests.
+
+---
+
+## 9. Runbooks
 
 - [MIGRATION_CUTOVER.md](./runbooks/MIGRATION_CUTOVER.md)
 - [MIGRATION_ROLLBACK.md](./runbooks/MIGRATION_ROLLBACK.md)

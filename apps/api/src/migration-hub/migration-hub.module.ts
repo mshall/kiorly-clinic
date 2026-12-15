@@ -1,3 +1,7 @@
+/**
+ * TEMPORARY_FACADE (ADR-211): keep wired in AppModule until Hub cutover.
+ * Fail-closed: do not grow this module into a second durable orchestrator.
+ */
 import { Module } from "@nestjs/common";
 import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
 import { MigrationHubController } from "./migration-hub.controller";
