@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { AppointmentStatus, EncounterStatus, Prisma, RevenueStatus, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { fetchClinicScopeIds } from "../common/clinic-scope";
+import { singleCurrencyTotal, totalsByCurrency } from "../common/single-currency";
 import { PrismaService } from "../prisma/prisma.service";
 import { hasAnyRole, hasAnyRoleInSet, hasRole } from "../common/effective-roles";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
@@ -15,7 +16,9 @@ export type AssistantTodaySnapshot = {
   noShows: number;
   encountersFinalizedToday: number;
   openEncounters: number;
-  collectedToday: number;
+  /** null when posted revenue today spans more than one currency (never summed across currencies). */
+  collectedToday: number | null;
+  collectedTodayByCurrency: { currency: string; amount: number }[];
 };
 
 export type AssistantEncounterPeriodCount = {
@@ -78,7 +81,8 @@ export class AssistantScopedQueriesService {
             status: { in: [EncounterStatus.DRAFT, EncounterStatus.AMENDED] },
           },
         }),
-        this.prisma.revenueEntry.aggregate({
+        this.prisma.revenueEntry.groupBy({
+          by: ["currency"],
           where: {
             tenantId,
             status: RevenueStatus.POSTED,
@@ -89,6 +93,8 @@ export class AssistantScopedQueriesService {
         }),
       ]);
 
+    const collectedTodayByCurrency = totalsByCurrency(revenueToday, (r) => Number(r._sum.netAmount ?? 0));
+
     return {
       date,
       scope: clinicIds === null ? "organization" : "clinic_scope",
@@ -98,7 +104,8 @@ export class AssistantScopedQueriesService {
       noShows,
       encountersFinalizedToday,
       openEncounters,
-      collectedToday: Number(revenueToday._sum.netAmount ?? 0),
+      collectedToday: singleCurrencyTotal(collectedTodayByCurrency, (r) => r.amount),
+      collectedTodayByCurrency,
     };
   }
 

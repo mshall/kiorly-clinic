@@ -243,7 +243,9 @@ export type DashboardTodayDto = {
   appointmentsCompleted: number;
   checkedIn: number;
   noShows: number;
-  collected: number;
+  /** null when today's posted revenue spans several currencies; use collectedByCurrency. */
+  collected: number | null;
+  collectedByCurrency?: { currency: string; amount: number }[];
   clinicId: string | null;
 };
 
