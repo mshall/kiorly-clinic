@@ -29,6 +29,7 @@ curl -fsS 'https://test.kiorly.com/api/v1/public/plans' | head -c 400
 | `FLAG_EFFECTIVE_STATE.json` | 150 / 107 ON / 18 locked (code-defaults) |
 | `CAPABILITY_MATRIX.md` | Per-sector labels |
 | `EXEC_SUMMARY_AR.md` | Arabic founder board |
+| `HOSTED_PRODUCT_PAGES.json` | Six product pages 200; titles Kiorly; CSP/leads still api.test.kiorex.com |
 
 ## Open PRs (merge when green; founder approve as required)
 

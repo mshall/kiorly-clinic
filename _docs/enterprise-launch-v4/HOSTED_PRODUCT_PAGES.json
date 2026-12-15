@@ -1,0 +1,106 @@
+{
+  "scannedAtAsiaDubai": "2026-12-15T08:49:11+04:00",
+  "probes": [
+    {
+      "url": "https://business.test.kiorly.com/ar/clinics/",
+      "http": 200,
+      "title": "كيورلي كلينيك: برنامج إدارة العيادات",
+      "bytes": 41489,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/en/clinics/",
+      "http": 200,
+      "title": "Kiorly Clinic: practice management software",
+      "bytes": 43318,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/ar/pharmacies/",
+      "http": 200,
+      "title": "كيورلي فارماسي: برنامج الصيدليات",
+      "bytes": 41393,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/en/pharmacies/",
+      "http": 200,
+      "title": "Kiorly Pharmacy: pharmacy software",
+      "bytes": 43349,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/ar/laboratories/",
+      "http": 200,
+      "title": "كيورلي لاب: برنامج معامل التحاليل",
+      "bytes": 40941,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/en/laboratories/",
+      "http": 200,
+      "title": "Kiorly Lab: laboratory software",
+      "bytes": 42751,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/ar/radiology/",
+      "http": 200,
+      "title": "كيورلي راديولوجي: برنامج مراكز الأشعة",
+      "bytes": 40496,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/en/radiology/",
+      "http": 200,
+      "title": "Kiorly Radiology: imaging centre software",
+      "bytes": 42468,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/ar/dental/",
+      "http": 200,
+      "title": "كيورلي للأسنان: برنامج عيادات الأسنان",
+      "bytes": 40288,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/en/dental/",
+      "http": 200,
+      "title": "Kiorly Dental: dental practice software",
+      "bytes": 42104,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/ar/nursing/",
+      "http": 200,
+      "title": "كيورلي للتمريض: إدارة الرعاية المنزلية",
+      "bytes": 40530,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/en/nursing/",
+      "http": 200,
+      "title": "Kiorly Nurse: home care software",
+      "bytes": 42221,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/ar/products/",
+      "http": 200,
+      "title": "منتجات كيورلي للأعمال",
+      "bytes": 24863,
+      "has_kiorex": true
+    },
+    {
+      "url": "https://business.test.kiorly.com/en/products/",
+      "http": 200,
+      "title": "Kiorly for Business products",
+      "bytes": 25427,
+      "has_kiorex": true
+    }
+  ],
+  "note": "Visible brand titles are Kiorly/كيورلي. Remaining kiorex hits are CSP connect-src + lead data-endpoint on api.test.kiorex.com; account#90 prefers test.kiorly.com after deploy.",
+  "visibleBrandOk": true,
+  "apiHostResidual": "api.test.kiorex.com until account#90 + CDN"
+}
