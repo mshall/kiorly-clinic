@@ -353,6 +353,18 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "ترفض كل عيادة أي دفعة أكبر من الرصيد المستحق؛ وتغيير السياسة يرد 403 FEATURE_DISABLED",
   }),
   clinic({
+    key: "clinic.terminal_dispatch_guard_v1",
+    scopes: GMO,
+    class: "Commercial",
+    dependsOn: [],
+    descriptionEn:
+      "V5 POS-02b: a payment dispatch to a card terminal needs an open shift of the same clinic held by the same cashier, a money-desk role, matching identity and clinic access; refusals carry explicit codes and make zero provider calls",
+    descriptionAr:
+      "V5 POS-02b: يتطلب إرسال الدفع إلى جهاز البطاقة وردية مفتوحة لنفس العيادة بيد نفس أمين الصندوق ودور صندوق مناسباً وهوية مطابقة وصلاحية للعيادة؛ وتحمل حالات الرفض رموزاً صريحة دون أي نداء لمزوّد الدفع",
+    whenOffEn: "The terminal dispatch authorisation endpoint answers 403 FEATURE_DISABLED; no terminal dispatch is wired in this product without it",
+    whenOffAr: "تردّ واجهة تفويض الإرسال إلى الجهاز 403 FEATURE_DISABLED؛ ولا يوجد إرسال إلى الجهاز بدونها",
+  }),
+  clinic({
     key: "clinic.migration_hub_v1",
     scopes: GM,
     class: "Commercial",

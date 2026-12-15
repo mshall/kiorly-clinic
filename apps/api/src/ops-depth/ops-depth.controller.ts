@@ -8,6 +8,7 @@ import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
 import type { ReferralState } from "../continuity/referral-loop.core";
 import type { ExportRow } from "./daily-close.core";
 import { OPS_DEPTH_FLAG, OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
+import { OpsDepthTerminalDispatchService, TERMINAL_DISPATCH_FLAG, type TerminalDispatchBody } from "./ops-depth-terminal-dispatch.service";
 import { OpsDepthLaunchFixturesService } from "./ops-depth-launch-fixtures.service";
 import { OpsDepthMigrationService } from "./ops-depth-migration.service";
 import { OpsDepthRecoveryService } from "./ops-depth-recovery.service";
@@ -21,6 +22,19 @@ class CloseBody {
 
 class ReopenBody extends CloseBody {
   reason!: string;
+}
+
+class TerminalDispatchBodyDto implements TerminalDispatchBody {
+  dispatchId!: string;
+  clinicId!: string;
+  shiftId?: string;
+  cashierId!: string;
+  amountMinor!: number;
+  currency!: string;
+  deviceId!: string;
+  registerId!: string;
+  deviceView!: TerminalDispatchBody["deviceView"];
+  nowMs?: number;
 }
 
 class CsvPreviewBody {
@@ -74,6 +88,7 @@ export class OpsDepthController {
     private readonly recovery: OpsDepthRecoveryService,
     private readonly referrals: OpsDepthReferralService,
     private readonly launchFixtures: OpsDepthLaunchFixturesService,
+    private readonly terminalDispatch: OpsDepthTerminalDispatchService,
   ) {}
 
   @Get("status")
@@ -102,6 +117,14 @@ export class OpsDepthController {
   @ApiOperation({ summary: "Reopen with a reason after figures changed; export must reconcile again" })
   reopen(@CurrentUser() user: JwtUser, @Body() body: ReopenBody) {
     return this.dailyClose.reopen(user, body.clinicId, body.day, body.reason, body.exportRows);
+  }
+
+  @Post("pos/terminal-dispatch/authorize")
+  @HttpCode(200)
+  @RequiresFeature(TERMINAL_DISPATCH_FLAG)
+  @ApiOperation({ summary: "Authorise a payment dispatch to a card terminal: open shift of this clinic held by this cashier, money-desk role, matching identity, clinic access, then device checks. Refusals carry explicit codes and zero provider calls; every decision is audited" })
+  authorizeTerminalDispatchCall(@CurrentUser() user: JwtUser, @Body() body: TerminalDispatchBodyDto) {
+    return this.terminalDispatch.authorize(user, body);
   }
 
   @Post("migration/opening-balances/preview")
