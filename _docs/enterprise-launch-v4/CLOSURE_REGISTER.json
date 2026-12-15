@@ -4,7 +4,11 @@
   "baselineDate": "2026-12-15",
   "generatedAtAsiaDubai": "2026-12-15T08:25:00+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
-  "outOfScope": ["migration-hub", "ai", "control-center-redesign"],
+  "outOfScope": [
+    "migration-hub",
+    "ai",
+    "control-center-redesign"
+  ],
   "baseline": {
     "clinicMain": "dd3ad0ef",
     "accountMain": "f6794a3",
@@ -18,37 +22,199 @@
       "account87": "cc-r11-04-preserve"
     },
     "testHosts": {
-      "patientAr": {"url": "https://test.kiorly.com/ar/", "http": 200},
-      "businessAr": {"url": "https://business.test.kiorly.com/ar/", "http": 200},
-      "businessPricing": {"url": "https://business.test.kiorly.com/ar/pricing/", "http": 200},
-      "clinicHealth": {"url": "https://clinics.test.kiorly.com/health", "http": 200},
-      "pharmacyHealth": {"url": "https://pharmacy.test.kiorly.com/health", "http": null, "status": "BLOCKED_EXTERNAL"},
-      "labHealth": {"url": "https://lab.test.kiorly.com/health", "http": null, "status": "BLOCKED_EXTERNAL"},
-      "nurseHealth": {"url": "https://nurse.test.kiorly.com/health", "http": null, "status": "BLOCKED_EXTERNAL"},
-      "dentalHealth": {"url": "https://dental.test.kiorly.com/health", "http": 404},
-      "radiologyHealth": {"url": "https://radiology.test.kiorly.com/health", "http": 404}
+      "patientAr": {
+        "url": "https://test.kiorly.com/ar/",
+        "http": 200
+      },
+      "businessAr": {
+        "url": "https://business.test.kiorly.com/ar/",
+        "http": 200
+      },
+      "businessPricing": {
+        "url": "https://business.test.kiorly.com/ar/pricing/",
+        "http": 200
+      },
+      "clinicHealth": {
+        "url": "https://clinics.test.kiorly.com/health",
+        "http": 200
+      },
+      "pharmacyHealth": {
+        "url": "https://pharmacy.test.kiorly.com/health",
+        "http": null,
+        "status": "BLOCKED_EXTERNAL"
+      },
+      "labHealth": {
+        "url": "https://lab.test.kiorly.com/health",
+        "http": null,
+        "status": "BLOCKED_EXTERNAL"
+      },
+      "nurseHealth": {
+        "url": "https://nurse.test.kiorly.com/health",
+        "http": null,
+        "status": "BLOCKED_EXTERNAL"
+      },
+      "dentalHealth": {
+        "url": "https://dental.test.kiorly.com/health",
+        "http": 404
+      },
+      "radiologyHealth": {
+        "url": "https://radiology.test.kiorly.com/health",
+        "http": 404
+      }
     }
   },
   "rows": [
-    {"id": "V4-P0-FIN-01", "priority": "P0", "status": "LOCALLY_PROVEN", "owner": "clinic", "title": "Recovery 50k/30k/40k no silent clamp", "fix": "OVER_REFUND refuse"},
-    {"id": "V4-P0-FIN-02", "priority": "P0", "status": "LOCALLY_PROVEN", "owner": "clinic", "title": "Reject collectedMinor=-200", "fix": "NEGATIVE_MINOR"},
-    {"id": "V4-P0-FIN-03", "priority": "P0", "status": "LOCALLY_PROVEN", "owner": "clinic", "title": "Exact bigint sum or refuse", "fix": "UNSAFE_INTEGER aggregate refuse"},
-    {"id": "V4-P0-FIN-04", "priority": "P0", "status": "LOCALLY_PROVEN", "owner": "clinic", "title": "Currency/nonfinite/TZ suite", "pr": 224},
-    {"id": "V4-P0-PRICE-01", "priority": "P0", "status": "NOT_STARTED", "owner": "clinic", "title": "Egypt market scan refresh"},
-    {"id": "V4-P0-PRICE-02", "priority": "P0", "status": "NOT_STARTED", "owner": "clinic", "title": "80% undercut six products"},
-    {"id": "V4-P0-PRICE-03", "priority": "P0", "status": "BLOCKED_EXTERNAL", "owner": "ops", "title": "PlanPrice publish TEST_EG"},
-    {"id": "V4-P0-ROI-01", "priority": "P0", "status": "DEPLOYED_TEST", "owner": "account", "title": "Radiology ROI hours≠money", "pr": 84},
-    {"id": "V4-P0-FLAG-01", "priority": "P0", "status": "NOT_STARTED", "owner": "clinic", "title": "Flag snapshot reconciliation"},
-    {"id": "V4-P0-IDP-01", "priority": "P0", "status": "NOT_STARTED", "owner": "account", "title": "Cognito default Keycloak OFF proof"},
-    {"id": "V4-P0-J01-PRE", "priority": "P0", "status": "LOCALLY_PROVEN", "owner": "marketplace", "title": "EG prelaunch bookingOpen=false"},
-    {"id": "V4-P0-J01-CRED", "priority": "P0", "status": "BLOCKED_EXTERNAL", "owner": "ci", "title": "SMOKE_LOGIN/Passport secrets"},
-    {"id": "V4-P0-E01-20", "priority": "P0", "status": "NOT_STARTED", "owner": "multi", "title": "E01-E20 executable matrix"},
-    {"id": "V4-P0-ISO-01", "priority": "P0", "status": "LOCALLY_PROVEN", "owner": "clinic", "title": "Isolation predicates", "pr": 225},
-    {"id": "V4-P0-POS-01", "priority": "P0", "status": "BLOCKED_EXTERNAL", "owner": "clinic", "title": "Physical POS hardware", "localL2": "LOCALLY_PROVEN"},
-    {"id": "V4-P0-BRAND-01", "priority": "P0", "status": "NOT_STARTED", "owner": "multi", "title": "Kiorex to Kiorly user-facing sweep"},
-    {"id": "V4-P1-CONV-01", "priority": "P1", "status": "NOT_STARTED", "owner": "account", "title": "Conversion + try sandbox"},
-    {"id": "V4-P1-CRM-01", "priority": "P1", "status": "NOT_STARTED", "owner": "marketplace", "title": "CRM attribution SLA"},
-    {"id": "V4-P1-A11Y-01", "priority": "P1", "status": "NOT_STARTED", "owner": "multi", "title": "A11y RTL LTR widths"},
-    {"id": "V4-MH", "priority": "OUT", "status": "EXTERNAL_SCOPE", "owner": "migration-hub", "title": "No V4 MH edits"}
+    {
+      "id": "V4-P0-FIN-01",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Recovery 50k/30k/40k no silent clamp",
+      "fix": "OVER_REFUND refuse"
+    },
+    {
+      "id": "V4-P0-FIN-02",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Reject collectedMinor=-200",
+      "fix": "NEGATIVE_MINOR"
+    },
+    {
+      "id": "V4-P0-FIN-03",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Exact bigint sum or refuse",
+      "fix": "UNSAFE_INTEGER aggregate refuse"
+    },
+    {
+      "id": "V4-P0-FIN-04",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Currency/nonfinite/TZ suite",
+      "pr": 224
+    },
+    {
+      "id": "V4-P0-PRICE-01",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Egypt market scan refresh",
+      "evidence": "08A_EGYPT_PRICING.md scan 2026-12-15T04:31:24Z"
+    },
+    {
+      "id": "V4-P0-PRICE-02",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "80% undercut six products",
+      "evidence": "undercut matrix in 08A; publish still BLOCKED"
+    },
+    {
+      "id": "V4-P0-PRICE-03",
+      "priority": "P0",
+      "status": "BLOCKED_EXTERNAL",
+      "owner": "ops",
+      "title": "PlanPrice publish TEST_EG"
+    },
+    {
+      "id": "V4-P0-ROI-01",
+      "priority": "P0",
+      "status": "DEPLOYED_TEST",
+      "owner": "account",
+      "title": "Radiology ROI hours\u2260money",
+      "pr": 84
+    },
+    {
+      "id": "V4-P0-FLAG-01",
+      "priority": "P0",
+      "status": "NOT_STARTED",
+      "owner": "clinic",
+      "title": "Flag snapshot reconciliation"
+    },
+    {
+      "id": "V4-P0-IDP-01",
+      "priority": "P0",
+      "status": "NOT_STARTED",
+      "owner": "account",
+      "title": "Cognito default Keycloak OFF proof"
+    },
+    {
+      "id": "V4-P0-J01-PRE",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "marketplace",
+      "title": "EG prelaunch bookingOpen=false"
+    },
+    {
+      "id": "V4-P0-J01-CRED",
+      "priority": "P0",
+      "status": "BLOCKED_EXTERNAL",
+      "owner": "ci",
+      "title": "SMOKE_LOGIN/Passport secrets"
+    },
+    {
+      "id": "V4-P0-E01-20",
+      "priority": "P0",
+      "status": "NOT_STARTED",
+      "owner": "multi",
+      "title": "E01-E20 executable matrix"
+    },
+    {
+      "id": "V4-P0-ISO-01",
+      "priority": "P0",
+      "status": "LOCALLY_PROVEN",
+      "owner": "clinic",
+      "title": "Isolation predicates",
+      "pr": 225
+    },
+    {
+      "id": "V4-P0-POS-01",
+      "priority": "P0",
+      "status": "BLOCKED_EXTERNAL",
+      "owner": "clinic",
+      "title": "Physical POS hardware",
+      "localL2": "LOCALLY_PROVEN"
+    },
+    {
+      "id": "V4-P0-BRAND-01",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "owner": "multi",
+      "title": "Kiorex to Kiorly user-facing sweep",
+      "prs": [
+        "account#88"
+      ]
+    },
+    {
+      "id": "V4-P1-CONV-01",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "account",
+      "title": "Conversion + try sandbox"
+    },
+    {
+      "id": "V4-P1-CRM-01",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "marketplace",
+      "title": "CRM attribution SLA"
+    },
+    {
+      "id": "V4-P1-A11Y-01",
+      "priority": "P1",
+      "status": "NOT_STARTED",
+      "owner": "multi",
+      "title": "A11y RTL LTR widths"
+    },
+    {
+      "id": "V4-MH",
+      "priority": "OUT",
+      "status": "EXTERNAL_SCOPE",
+      "owner": "migration-hub",
+      "title": "No V4 MH edits"
+    }
   ]
 }
