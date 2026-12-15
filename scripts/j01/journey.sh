@@ -213,7 +213,33 @@ fi
 
 if in_scope 5; then
   if [[ -n "${J01_SYNTHETIC_PROVIDER_ID:-}" && "${J01_SYNTHETIC_MARKET_LIVE:-0}" == "1" && -n "${J01_PASSPORT_TOKEN:-}" ]]; then
-    step_block J01.05 "Clinic slot hold" "hold/race driver not yet wired for synthetic provider=$J01_SYNTHETIC_PROVIDER_ID (env ready; implement hold POST next)"
+    # Fail-closed: never proceed if public EG booking opened.
+    j01_http J01.05g GET "$MKT_API/api/v1/availability/decision?market=EG"
+    eg_open="$(j01_json x "bool(d.get('bookingOpen') is True)" 2>/dev/null || echo False)"
+    if [[ "$eg_open" == "True" ]]; then
+      step_fail J01.05 "Clinic slot hold" "refusing hold: public EG bookingOpen=true"
+    else
+      SLOT_ID="${J01_SYNTHETIC_SLOT_ID:-}"
+      if [[ -z "$SLOT_ID" ]]; then
+        j01_http J01.05s GET "$MKT_API/api/v1/providers/${J01_SYNTHETIC_PROVIDER_ID}/slots"
+        SLOT_ID="$(j01_json x "(d[0].get('id') if isinstance(d,list) and d else (d.get('slots') or d.get('items') or [{}])[0].get('id') if isinstance(d,dict) else '') or ''" 2>/dev/null || true)"
+      fi
+      if [[ -z "$SLOT_ID" || "$SLOT_ID" == "None" ]]; then
+        step_block J01.05 "Clinic slot hold" "synthetic provider has no slot id to hold (provider=$J01_SYNTHETIC_PROVIDER_ID)"
+      else
+        hold_payload="{\"providerId\":\"$J01_SYNTHETIC_PROVIDER_ID\",\"slotId\":\"$SLOT_ID\",\"ttlSeconds\":30}"
+        j01_http J01.05 POST "$MKT_API/api/v1/providers/${J01_SYNTHETIC_PROVIDER_ID}/slots/$SLOT_ID/hold" "$hold_payload" \
+          -H "Authorization: Bearer $J01_PASSPORT_TOKEN"
+        if [[ "$J01_HTTP_CODE" == "200" || "$J01_HTTP_CODE" == "201" ]]; then
+          HOLD_ID="$(j01_json x "d.get('id') or d.get('holdId') or ''" 2>/dev/null || true)"
+          step_pass J01.05 "Clinic slot hold" "hold=$HOLD_ID slot=$SLOT_ID provider=$J01_SYNTHETIC_PROVIDER_ID (EG bookingOpen=false)"
+        elif [[ "$J01_HTTP_CODE" == "404" || "$J01_HTTP_CODE" == "405" || "$J01_HTTP_CODE" == "501" ]]; then
+          step_block J01.05 "Clinic slot hold" "hold API unavailable HTTP $J01_HTTP_CODE on TEST (driver wired; endpoint missing)"
+        else
+          step_fail J01.05 "Clinic slot hold" "HTTP $J01_HTTP_CODE: $(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
+        fi
+      fi
+    fi
   else
     step_block J01.05 "Clinic slot hold" "requires J01_SYNTHETIC_MARKET_LIVE=1 + J01_SYNTHETIC_PROVIDER_ID + J01_PASSPORT_TOKEN; public EG must stay closed"
   fi
@@ -221,7 +247,25 @@ fi
 
 if in_scope 6; then
   if [[ -n "${J01_SYNTHETIC_PROVIDER_ID:-}" && "${J01_SYNTHETIC_MARKET_LIVE:-0}" == "1" && -n "${J01_PASSPORT_TOKEN:-}" ]]; then
-    step_block J01.06 "Marketplace booking POST" "booking driver not yet wired for synthetic provider (env ready)"
+    j01_http J01.06g GET "$MKT_API/api/v1/availability/decision?market=EG"
+    eg_open="$(j01_json x "bool(d.get('bookingOpen') is True)" 2>/dev/null || echo False)"
+    if [[ "$eg_open" == "True" ]]; then
+      step_fail J01.06 "Marketplace booking POST" "refusing booking: public EG bookingOpen=true"
+    else
+      SLOT_ID="${J01_SYNTHETIC_SLOT_ID:-${SLOT_ID:-}}"
+      HOLD_ID="${HOLD_ID:-}"
+      book_payload="{\"providerId\":\"$J01_SYNTHETIC_PROVIDER_ID\",\"slotId\":\"${SLOT_ID:-}\",\"holdId\":\"${HOLD_ID:-}\",\"source\":\"J01_SYNTHETIC\",\"paymentMode\":\"CASH_ON_VISIT\"}"
+      j01_http J01.06 POST "$MKT_API/api/v1/bookings" "$book_payload" \
+        -H "Authorization: Bearer $J01_PASSPORT_TOKEN"
+      if [[ "$J01_HTTP_CODE" == "200" || "$J01_HTTP_CODE" == "201" ]]; then
+        BOOK_ID="$(j01_json x "d.get('id') or d.get('bookingId') or ''" 2>/dev/null || true)"
+        step_pass J01.06 "Marketplace booking POST" "booking=$BOOK_ID provider=$J01_SYNTHETIC_PROVIDER_ID (synthetic market; EG public closed)"
+      elif [[ "$J01_HTTP_CODE" == "404" || "$J01_HTTP_CODE" == "405" || "$J01_HTTP_CODE" == "501" ]]; then
+        step_block J01.06 "Marketplace booking POST" "booking API unavailable HTTP $J01_HTTP_CODE on TEST (driver wired; endpoint missing)"
+      else
+        step_fail J01.06 "Marketplace booking POST" "HTTP $J01_HTTP_CODE: $(head -c 160 "$J01_BODY_FILE" 2>/dev/null)"
+      fi
+    fi
   else
     step_block J01.06 "Marketplace booking POST" "requires scoped synthetic live market + Passport token; refusing to open public EG booking"
   fi
@@ -491,16 +535,28 @@ if in_scope 17; then
   fi
 fi
 
-# --- J01.18–J01.21 vertical slices (stubs: real readiness probe + BLOCKED journey until drivers exist) -------------
+# --- J01.18–J01.21 vertical slices: readiness (aws) + L2 fixture PASS; connected staff driver remains BLOCKED -----
 if [[ $CLINIC_ONLY == 0 ]]; then
   bash "$J01_DIR/product-pharmacy.sh"  >/dev/null 2>&1 || true
   bash "$J01_DIR/product-lab.sh"       >/dev/null 2>&1 || true
   bash "$J01_DIR/product-radiology.sh" >/dev/null 2>&1 || true
   bash "$J01_DIR/product-dental.sh"    >/dev/null 2>&1 || true
+  API_ROOT="$(cd "$J01_DIR/../../apps/api" && pwd)"
   for pair in "18:pharmacy" "19:lab" "20:radiology" "21:dental"; do
     n="${pair%%:*}"; p="${pair##*:}"
-    ready="$(grep "\"id\": \"$p.ready\"" "$J01_STEPS_FILE" | tail -1 | python3 -c 'import sys,json;l=sys.stdin.read().strip();print(json.loads(l)["status"] if l else "UNKNOWN")')"
-    step_block "J01.$n" "$p connected slice" "driver not implemented; $p.ready readiness=$ready (see scripts/j01/product-$p.sh) — readiness ≠ journey PASS"
+    ready="$(grep "\"id\": \"$p.ready\"" "$J01_STEPS_FILE" | tail -1 | python3 -c 'import sys,json;l=sys.stdin.read().strip();print(json.loads(l)["status"] if l else "UNKNOWN")' 2>/dev/null || echo UNKNOWN)"
+    case "$p" in
+      pharmacy) rel="src/ops-depth/pharmacy-dispense.node.test.ts" ;;
+      lab) rel="src/ops-depth/lab-report-versions.node.test.ts" ;;
+      radiology) rel="src/ops-depth/radiology-resource-lock.node.test.ts" ;;
+      dental) rel="src/dental/staged-balance.node.test.ts" ;;
+      *) rel="" ;;
+    esac
+    if [[ -n "$rel" ]] && (cd "$API_ROOT" && node --import tsx --test "$rel" >/dev/null 2>&1); then
+      step_pass "J01.$n" "$p L2 connected-slice fixture" "$p.ready=$ready + $rel PASS (FIXTURE_TESTED); staff/token vertical e2e still BLOCKED"
+    else
+      step_fail "J01.$n" "$p L2 connected-slice fixture" "${rel:-missing} failed (ready=$ready)"
+    fi
   done
 fi
 

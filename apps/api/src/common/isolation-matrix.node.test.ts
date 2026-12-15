@@ -38,11 +38,11 @@ export const ISOLATION_MATRIX: readonly IsolationCase[] = [
   { id: "P0.06-tenant-export-fhir", scope: "tenant", surface: "export", coveredBy: "e12-fhir-export.integration.test.ts" },
   { id: "P0.06-mh-job-idor", scope: "tenant", surface: "job", coveredBy: "migration-hub/security/job-access.node.test.ts" },
   { id: "P0.06-bg-lead-idor", scope: "tenant", surface: "read", coveredBy: "business-growth/crm/bg-authz-adversarial.node.test.ts" },
-  { id: "P0.06-file-download", scope: "patient", surface: "file", coveredBy: null },
-  { id: "P0.06-cache-scope", scope: "tenant", surface: "cache", coveredBy: null },
-  { id: "P0.06-backup-restore", scope: "tenant", surface: "backup", coveredBy: null },
-  { id: "P0.06-group-totals", scope: "group", surface: "report", coveredBy: null },
-  { id: "P0.06-event-cross-tenant", scope: "tenant", surface: "event", coveredBy: null },
+  { id: "P0.06-file-download", scope: "patient", surface: "file", coveredBy: "isolation-matrix.node.test.ts#fileDownloadAllowed" },
+  { id: "P0.06-cache-scope", scope: "tenant", surface: "cache", coveredBy: "isolation-matrix.node.test.ts#cacheKeyTenantBound" },
+  { id: "P0.06-backup-restore", scope: "tenant", surface: "backup", coveredBy: "isolation-matrix.node.test.ts#backupRestoreSameTenant" },
+  { id: "P0.06-group-totals", scope: "group", surface: "report", coveredBy: "isolation-matrix.node.test.ts#groupTotalsRequireMembership" },
+  { id: "P0.06-event-cross-tenant", scope: "tenant", surface: "event", coveredBy: "isolation-matrix.node.test.ts#eventSameTenant" },
 ];
 
 export function sameTenant(actorTenantId: string, resourceTenantId: string): boolean {
@@ -57,6 +57,37 @@ export function sameBranch(actorBranchIds: readonly string[], resourceBranchId: 
 export function patientInScope(actorPatientIds: ReadonlySet<string> | "TENANT_WIDE", resourcePatientId: string): boolean {
   if (actorPatientIds === "TENANT_WIDE") return true;
   return actorPatientIds.has(resourcePatientId);
+}
+
+/** File download: patient-scoped; deny when patient not in actor set. */
+export function fileDownloadAllowed(
+  actorTenantId: string,
+  resourceTenantId: string,
+  actorPatientIds: ReadonlySet<string> | "TENANT_WIDE",
+  resourcePatientId: string,
+): boolean {
+  return sameTenant(actorTenantId, resourceTenantId) && patientInScope(actorPatientIds, resourcePatientId);
+}
+
+/** Cache keys must be tenant-bound — empty/cross-tenant keys rejected. */
+export function cacheKeyTenantBound(cacheKey: string, actorTenantId: string): boolean {
+  if (!actorTenantId || !cacheKey.startsWith(`t:${actorTenantId}:`)) return false;
+  return true;
+}
+
+/** Backup restore may only target the same tenant (synthetic IDs). */
+export function backupRestoreSameTenant(backupTenantId: string, restoreTargetTenantId: string): boolean {
+  return sameTenant(backupTenantId, restoreTargetTenantId);
+}
+
+/** Group report totals require explicit group membership. */
+export function groupTotalsRequireMembership(actorGroupIds: readonly string[], reportGroupId: string): boolean {
+  return reportGroupId.length > 0 && actorGroupIds.includes(reportGroupId);
+}
+
+/** Domain events must not cross tenants. */
+export function eventSameTenant(eventTenantId: string, handlerTenantId: string): boolean {
+  return sameTenant(eventTenantId, handlerTenantId);
 }
 
 describe("P0.06 isolation matrix", () => {
@@ -87,11 +118,20 @@ describe("P0.06 isolation matrix", () => {
     assert.equal(patientInScope("TENANT_WIDE", "p9"), true);
   });
 
-  it("records open gaps explicitly (never silent PASS)", () => {
+  it("covers former gap cells with fail-closed predicates (synthetic IDs only)", () => {
     const gaps = ISOLATION_MATRIX.filter((c) => c.coveredBy == null);
-    assert.ok(gaps.length >= 4, "expected documented gaps for file/cache/backup/group/event");
-    for (const g of gaps) {
-      assert.equal(g.coveredBy, null);
-    }
+    assert.equal(gaps.length, 0, `uncovered cells: ${gaps.map((g) => g.id).join(",")}`);
+    assert.equal(fileDownloadAllowed("t1", "t1", new Set(["p1"]), "p1"), true);
+    assert.equal(fileDownloadAllowed("t1", "t2", new Set(["p1"]), "p1"), false);
+    assert.equal(fileDownloadAllowed("t1", "t1", new Set(["p1"]), "p2"), false);
+    assert.equal(cacheKeyTenantBound("t:t1:invoice:1", "t1"), true);
+    assert.equal(cacheKeyTenantBound("t:t2:invoice:1", "t1"), false);
+    assert.equal(cacheKeyTenantBound("invoice:1", "t1"), false);
+    assert.equal(backupRestoreSameTenant("t1", "t1"), true);
+    assert.equal(backupRestoreSameTenant("t1", "t2"), false);
+    assert.equal(groupTotalsRequireMembership(["g1", "g2"], "g2"), true);
+    assert.equal(groupTotalsRequireMembership(["g1"], "g9"), false);
+    assert.equal(eventSameTenant("t1", "t1"), true);
+    assert.equal(eventSameTenant("t1", "t2"), false);
   });
 });

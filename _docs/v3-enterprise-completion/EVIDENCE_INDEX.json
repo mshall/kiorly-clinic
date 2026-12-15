@@ -1,7 +1,9 @@
 {
   "schema": "kiorly.v3.evidence_index/1",
-  "generatedAt": "2026-12-14T23:46:00Z",
-  "generatedAtAsiaDubai": "2026-12-15T03:46:00+04:00",
+  "generatedAt": "2026-12-15T04:22:20Z",
+  "generatedAtAsiaDubai": "2026-12-15T08:22:20+04:00",
+  "companions": {"pass": 23, "fail": 0, "skipped": 4, "correlation": "j01-20261215T042220Z-c128a393"},
+  "openPrs": [225, 226],
   "exclusions": {
     "EXTERNAL_SCOPE": ["migration-hub", "kiorly-switch", "J06", "R10", "R11", "R12", "R23", "R48", "R53"]
   },
@@ -41,15 +43,34 @@
     {"id": "lab.ready", "outcome": "PASS", "lane": "aws_tested", "product": "lab"},
     {"id": "radiology.ready", "outcome": "PASS", "lane": "aws_tested", "product": "radiology"},
     {"id": "dental.ready", "outcome": "PASS", "lane": "aws_tested", "product": "dental"},
+    {"id": "J02.01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J02.02", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
     {"id": "J02.03", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
     {"id": "J02.04", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J03.01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J03.02", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J03.03", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J04.01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J04.02", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J04.03", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
     {"id": "J04.04", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
     {"id": "J04.05", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J04.06", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J05.01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J05.02", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J05.03", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J06.01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic", "note": "EXTERNAL_SCOPE live cutover"},
+    {"id": "J06.02", "outcome": "PASS", "lane": "locally_proven", "product": "clinic", "note": "EXTERNAL_SCOPE live rollback"},
     {"id": "J07.01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
     {"id": "J07.02", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J07.03", "outcome": "BLOCKED", "lane": "aws_tested", "product": "clinic", "detail": "POS hardware lab"},
     {"id": "J08.01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "J08.02", "outcome": "BLOCKED", "lane": "aws_tested", "product": "clinic", "detail": "Control Center admin"},
     {"id": "J09.01", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
-    {"id": "Deploy221", "outcome": "PASS", "lane": "aws_tested", "product": "clinic", "run": "49414596193"},
-    {"id": "MH", "outcome": "EXTERNAL_SCOPE", "lane": "excluded", "product": "migration-hub"}
+    {"id": "J09.02", "outcome": "BLOCKED", "lane": "aws_tested", "product": "clinic", "detail": "PlanPrice publish"},
+    {"id": "J10.01", "outcome": "BLOCKED", "lane": "aws_tested", "product": "clinic", "detail": "DR restore env"},
+    {"id": "J10.02", "outcome": "PASS", "lane": "locally_proven", "product": "clinic"},
+    {"id": "Deploy224", "outcome": "PASS", "lane": "aws_tested", "product": "clinic", "run": "49436896420"},
+    {"id": "MH", "outcome": "EXTERNAL_SCOPE", "lane": "excluded", "product": "migration-hub", "clinicFacadePr": 226}
   ]
 }

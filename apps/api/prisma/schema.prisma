@@ -4604,6 +4604,10 @@ model OpsRecoveryOpportunity {
   collectedMinor   Int      @default(0)
   cancelledMinor   Int      @default(0)
   refundedMinor    Int      @default(0)
+  /// Outstanding obligation in integer minor units (Wave 1b). Never fractional.
+  obligationMinor  Int      @default(0)
+  /// When true, obligation is voided and due/net treat obligation as 0.
+  obligationVoided Boolean  @default(false)
   currency         String   @default("EGP")
   status           String   @default("OPEN")
   assigneeUserId   String?
