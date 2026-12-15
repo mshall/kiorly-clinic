@@ -1,0 +1,33 @@
+{
+  "scannedAtAsiaDubai": "2026-12-15T08:36:15+04:00",
+  "status": "PARTIALLY_VERIFIED",
+  "availabilityDecision": {
+    "url": "https://test.kiorly.com/api/v1/availability/decision?market=EG",
+    "http": 200,
+    "body": {
+      "market": "EG",
+      "state": "PRELAUNCH",
+      "bookingOpen": false,
+      "showProviderCount": false,
+      "publicNotice": "prelaunch",
+      "cta": "NOTIFY"
+    }
+  },
+  "maadiSearch": {
+    "url": "https://test.kiorly.com/api/v1/search/providers?q=maadi&specialty=paediatrics",
+    "http": 200,
+    "items": 0,
+    "availability.bookingOpen": false,
+    "availability.state": "PRELAUNCH"
+  },
+  "htmlShell": {
+    "titleAr": "كيورلي | احجز طبيبًا موثّقًا ومواعيد حقيقية",
+    "defect": "canonical/og:url/og:image still https://kiorex.com/* on TEST shell — tracked as V4-P0-BRAND-SEO",
+    "note": "EN path /en/ returned same AR title shell bytes (SPA); language content is client-rendered"
+  },
+  "businessPricing": {
+    "arTitle": "أسعار كيورلي للأعمال",
+    "enTitle": "Kiorly for Business pricing",
+    "http": 200
+  }
+}
