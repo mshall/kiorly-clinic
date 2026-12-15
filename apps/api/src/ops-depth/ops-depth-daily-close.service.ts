@@ -122,6 +122,26 @@ export class OpsDepthDailyCloseService {
     return { entries, splitTotals, visits: visitRowsToFacts(visitRows), currency: rows[0]?.currency };
   }
 
+  /** FIN-05: overpayments taken on this clinic day, per currency (never added across currencies). Read-only; the close fingerprint is unchanged. */
+  private async dayOverpayments(tenantId: string, clinicId: string, day: string, timezone: string) {
+    const { from, to } = this.dayBounds(day, timezone);
+    const rows = await this.prisma.billingOverpayment.findMany({
+      where: { tenantId, clinicId, createdAt: { gte: from, lt: to } },
+      select: { currency: true, policy: true, status: true, appliedAmount: true, excessAmount: true },
+    });
+    const out: Record<string, { appliedMinor: number; creditOnAccountMinor: number; refundPendingMinor: number; openCount: number; count: number }> = {};
+    for (const r of rows) {
+      const c = (out[r.currency] ??= { appliedMinor: 0, creditOnAccountMinor: 0, refundPendingMinor: 0, openCount: 0, count: 0 });
+      const ex = Math.round(Number(r.excessAmount) * 100);
+      c.appliedMinor += Math.round(Number(r.appliedAmount) * 100);
+      if (r.policy === "CREDIT_ON_ACCOUNT") c.creditOnAccountMinor += ex;
+      else if (r.policy === "REFUND_PENDING") c.refundPendingMinor += ex;
+      if (r.status === "OPEN") c.openCount += 1;
+      c.count += 1;
+    }
+    return out;
+  }
+
   private toRecord(row: { day: string; version: number; fingerprint: string; closedBy: string | null; closedAt: Date; history: unknown }): CloseRecord {
     return { day: row.day, version: row.version, fingerprint: row.fingerprint, closedBy: row.closedBy ?? "", closedAt: row.closedAt, history: row.history as CloseRecord["history"] };
   }
@@ -153,6 +173,7 @@ export class OpsDepthDailyCloseService {
       closed: existing ? this.toRecord(existing) : null,
       splitTotals,
       visits: visits.length,
+      overpayments: await this.dayOverpayments(tenantId, clinicId, day.slice(0, 10), timezone),
     };
   }
 
@@ -212,7 +233,7 @@ export class OpsDepthDailyCloseService {
         metadata: { day: dayKey, version: saved.version, fingerprint: saved.fingerprint },
       });
     }
-    return { ok: true as const, idempotent: result.idempotent, record: this.toRecord(saved) };
+    return { ok: true as const, idempotent: result.idempotent, record: this.toRecord(saved), overpayments: await this.dayOverpayments(tenantId, clinicId, dayKey, timezone) };
   }
 
   async reopen(user: JwtUser, clinicId: string, day: string, reason: string, exportRows: ExportRow[] | undefined, at = new Date()) {

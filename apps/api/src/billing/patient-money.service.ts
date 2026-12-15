@@ -1,3 +1,4 @@
+import { summarizeOverpayments } from "./overpayment-policy";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { PaymentMethod, Prisma, RevenueStatus } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
@@ -968,6 +969,15 @@ export class PatientMoneyService {
       refunds: refunds.map((r) => ({ ...r, amount: Number(r.amount) })),
       creditNotes: creditNotes.map((c) => ({ ...c, amount: Number(c.amount) })),
       refundable,
+      /** FIN-05: open overpayments for this patient per currency (credit on account / refund pending). Empty while the overpayment flag has never produced one. */
+      overpayments: summarizeOverpayments(
+        (await this.prisma.billingOverpayment.findMany({ where: { tenantId, patientId, status: "OPEN" }, select: { currency: true, policy: true, status: true, excessAmount: true } })).map((o) => ({
+          currency: o.currency,
+          policy: o.policy,
+          status: o.status,
+          excessAmount: Number(o.excessAmount),
+        })),
+      ),
       canApproveRefunds: canApproveRefunds(user),
     };
   }

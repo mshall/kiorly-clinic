@@ -1919,6 +1919,8 @@ model UserClinicEmployeePrivilegeGrant {
 
 model Clinic {
   cashierShifts                      CashierShift[]
+  /// V5 FIN-05 (flag clinic.overpayment_policy_v1, OFF): REJECT | CREDIT_ON_ACCOUNT | REFUND_PENDING. Ignored (REJECT) while the flag is OFF.
+  overpaymentPolicy                  String                              @default("REJECT")
   kioskSessions                      KioskSession[]
   kioskQueueCounters                 KioskQueueCounter[]
   id                                 String                              @id @default(cuid())
@@ -4338,6 +4340,34 @@ model BillingPaymentAllocation {
   revenueEntryId String?        @unique
 
   @@index([paymentId])
+}
+
+/// V5 FIN-05 (flag clinic.overpayment_policy_v1, OFF): the part of one payment that exceeded the balance. One row per payment (unique), per currency.
+/// Revenue covers `appliedAmount` only; `excessAmount` is patient credit on account or a refund waiting for an approver.
+model BillingOverpayment {
+  id             String    @id @default(cuid())
+  tenantId       String
+  clinicId       String
+  patientId      String
+  paymentId      String    @unique
+  currency       String
+  /// CREDIT_ON_ACCOUNT | REFUND_PENDING
+  policy         String
+  receivedAmount Decimal   @db.Decimal(14, 2)
+  appliedAmount  Decimal   @db.Decimal(14, 2)
+  excessAmount   Decimal   @db.Decimal(14, 2)
+  /// OPEN | RESOLVED
+  status         String    @default("OPEN")
+  /// User who recorded the payment; a different user must approve the resolution.
+  owner          String
+  /// APPLY | REFUND
+  resolution     String?
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([tenantId, clinicId, createdAt])
+  @@index([tenantId, patientId, status])
 }
 
 model CreditNote {

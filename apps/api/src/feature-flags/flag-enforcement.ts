@@ -183,6 +183,7 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
       "business-growth/business-growth.service.ts",
     ],
   },
+  "clinic.overpayment_policy_v1": { kind: "service", files: ["billing/overpayment-policy.ts", "billing/split-payment.service.ts"] },
   "clinic.migration_hub_v1": {
     kind: "controller",
     files: [

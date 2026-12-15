@@ -274,8 +274,8 @@ export async function getEncounterVisitFeeReceivableSummary(
  */
 export async function applyVisitBalancePayment(
   tx: Prisma.TransactionClient,
-  params: { tenantId: string; encounterId: string; amount: number },
-): Promise<{ clinicId: string; appointmentId: string | null; patientId: string; currency: string; remaining: number }> {
+  params: { tenantId: string; encounterId: string; amount: number; /** FIN-05: apply only the balance and report the excess instead of refusing (caller decides by clinic policy). */ allowExcess?: boolean },
+): Promise<{ clinicId: string; appointmentId: string | null; patientId: string; currency: string; remaining: number; balanceBefore: number; applied: number }> {
   const encounter = await tx.encounter.findFirst({
     where: { id: params.encounterId, tenantId: params.tenantId },
     select: { clinicId: true, patientId: true, appointmentId: true },
@@ -285,8 +285,10 @@ export async function applyVisitBalancePayment(
   const balanceRow = rows.find(isReceivableVisitBalance);
   const balance = balanceRow ? Number(balanceRow.netAmount) : 0;
   if (!balanceRow || balance <= 0.001) throw new Error("NO_VISIT_BALANCE");
-  if (params.amount > balance + 0.001) throw new Error("VISIT_BALANCE_EXCEEDED");
-  const remaining = Math.round((balance - params.amount) * 100) / 100;
+  const excess = params.amount > balance + 0.001;
+  if (excess && !params.allowExcess) throw new Error("VISIT_BALANCE_EXCEEDED");
+  const applied = excess ? balance : params.amount;
+  const remaining = Math.round((balance - applied) * 100) / 100;
   await upsertBalanceDueRow(tx, {
     tenantId: params.tenantId,
     clinicId: encounter.clinicId,
@@ -302,6 +304,8 @@ export async function applyVisitBalancePayment(
     patientId: encounter.patientId,
     currency: balanceRow.currency,
     remaining,
+    balanceBefore: balance,
+    applied,
   };
 }
 
