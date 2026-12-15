@@ -341,6 +341,18 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "عمليات الكتابة لإدارة العلاقات والنقل والشركاء ترد 403؛ تبقى صفحة كيورلي سويتش العامة وحاسبة العائد قابلة للقراءة",
   }),
   clinic({
+    key: "clinic.overpayment_policy_v1",
+    scopes: GMO,
+    class: "Commercial",
+    dependsOn: [],
+    descriptionEn:
+      "V5 FIN-05: per-clinic overpayment policy at payment recording (reject, credit on account, or refund pending), shown on receipts, patient balances and the daily close, per currency",
+    descriptionAr:
+      "V5 FIN-05: سياسة الدفع الزائد لكل عيادة عند تسجيل الدفعة (رفض أو رصيد دائن على الحساب أو استرداد معلّق) تظهر في الإيصالات وأرصدة المريض والإقفال اليومي لكل عملة",
+    whenOffEn: "Every clinic rejects a payment larger than the balance (VISIT_BALANCE_EXCEEDED / OPERATION_BALANCE_EXCEEDED); policy changes answer 403 FEATURE_DISABLED",
+    whenOffAr: "ترفض كل عيادة أي دفعة أكبر من الرصيد المستحق؛ وتغيير السياسة يرد 403 FEATURE_DISABLED",
+  }),
+  clinic({
     key: "clinic.migration_hub_v1",
     scopes: GM,
     class: "Commercial",

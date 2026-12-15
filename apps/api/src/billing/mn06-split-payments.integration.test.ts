@@ -242,7 +242,7 @@ describe("MN-06 split payments & installments", () => {
       ],
     });
     await assertEachAllocationPosted(r.paymentId);
-    const rows = await prisma.revenueEntry.findMany({ where: { id: { in: r.allocations.map((a) => a.revenueEntryId) } } });
+    const rows = await prisma.revenueEntry.findMany({ where: { id: { in: r.allocations.map((a) => a.revenueEntryId as string) } } });
     assert.ok(rows.every((x) => x.category === "SERVICE" && x.description?.startsWith("Dressing")));
   });
 });
