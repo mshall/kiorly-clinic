@@ -1,6 +1,6 @@
 # 08A Egypt pricing — market scan & undercut matrix
 
-**Scanned at (UTC):** 2026-12-15T04:31:24Z
+**Scanned at (UTC):** 2026-12-15T04:33:26Z
 **Cohort key (TEST new business only):** `TEST_EG_UNDERCUT_20`
 **Rule:** floor(reference_minor * 80 / 100); free/trial excluded; TEST cohort TEST_EG_UNDERCUT_20 for new business only
 **Publish:** NOT_PUBLISHED — requires Kiorly Ops propose/approve; grandfathered Subscription.planPriceId untouched
