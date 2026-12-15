@@ -18,7 +18,7 @@ describe("UX-02 mobile-first doctor views", () => {
     assert.match(nav, /to: "\/"/);
     assert.match(nav, /to: "\/patients"/);
     assert.match(nav, /to: "\/encounters"/);
-    assert.match(nav, /to: "\/kiorex"/);
+    assert.match(nav, /to: "\/kiorly"/);
     assert.match(nav, /data-testid="mobile-bottom-nav"/);
   });
 
