@@ -16,7 +16,7 @@ Kiorly Switch is a flagship capability of **Kiorly for Business**: an enterprise
 
 It exists to lower switching cost from competing or outdated systems while protecting business continuity, data integrity, and lawful access.
 
-Do **not** brand this product as Kiorex. Do **not** claim universal compatibility with every vendor system. Do **not** fabricate certifications or migration SLAs that are not operationally backed.
+Do **not** brand this product as Kiorly. Do **not** claim universal compatibility with every vendor system. Do **not** fabricate certifications or migration SLAs that are not operationally backed.
 
 ---
 

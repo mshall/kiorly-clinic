@@ -148,4 +148,4 @@ Related: [KIORLY_SWITCH.md](../KIORLY_SWITCH.md) · [SALES_KIT.md](../SALES_KIT.
 - “Zero downtime guaranteed” / “zero data loss guaranteed”  
 - “No Marketplace fees ever” (false — channel-dependent)  
 - “Government verified” without a live registry result  
-- Kiorex as the product name for Switch or Business Growth
+- Kiorly as the product name for Switch or Business Growth

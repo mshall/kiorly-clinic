@@ -81,7 +81,7 @@ describe("QA-04 marketplace OpenAPI contract", () => {
         `missing operationId ${req.operationId} in marketplace.openapi.json`,
       );
     }
-    assert.equal(spec.info.title, "Kiorex Marketplace API");
+    assert.equal(spec.info.title, "Kiorly Marketplace API");
     assert.ok(spec.openapi.startsWith("3."));
     assert.equal(spec.servers[0]?.url, consumer.basePath);
   });

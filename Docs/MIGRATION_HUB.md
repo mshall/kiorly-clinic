@@ -25,7 +25,7 @@ Migration Hub (orchestration)
    └─ OpsMigrationJob …… ops migration jobs, materialisation, rollback hooks
 ```
 
-**Not** a basic CSV upload alone. **Not** Kiorex-branded. **Independent platform service** (ADR-211) — not Clinic-owned long term. Marketplace remains **optional** and is **never** auto-enabled by cutover.
+**Not** a basic CSV upload alone. **Not** Kiorly-branded. **Independent platform service** (ADR-211) — not Clinic-owned long term. Marketplace remains **optional** and is **never** auto-enabled by cutover.
 
 ---
 
@@ -70,7 +70,7 @@ Multi-branch organizations are in scope across verticals.
 
 | Prohibited | Why |
 |------------|-----|
-| Branding Migration Hub / Switch as **Kiorex** | Product naming lock |
+| Branding Migration Hub / Switch as **Kiorly** | Product naming lock |
 | Third parallel importer that bypasses `ImportJob` / `OpsMigrationJob` | Boundary + audit integrity |
 | Claiming **certified** / universal compatibility without matrix evidence | Honesty; sales risk |
 | Reverse engineering or auth bypass of competitor systems | Lawful-access only |

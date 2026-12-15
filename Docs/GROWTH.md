@@ -27,7 +27,7 @@ Bookings through a provider's own links, QR codes or widget never carry a Kiorly
 - Booking concurrency: serialization conflict (P2034) now answers `SLOT_TAKEN` 409 with alternatives (or the existing booking for the same key).
 
 ## Link registry (contracts 1.11.0)
-- Events: creating a link queues `ReferralLinkCreated` and revoking it queues `ReferralLinkRevoked` (outbox, target KIOREX, payload `linkCode`, `orgRef` = tenant id, `clinicRef`, scope/channel or `revokedAt`/`reason`; never a person). Pause and resume send no event (they are visible through the lookup).
+- Events: creating a link queues `ReferralLinkCreated` and revoking it queues `ReferralLinkRevoked` (outbox, target KIORLY, payload `linkCode`, `orgRef` = tenant id, `clinicRef`, scope/channel or `revokedAt`/`reason`; never a person). Pause and resume send no event (they are visible through the lookup).
 - Signed lookup (marketplace HMAC, `marketplace-referral-links.controller.ts`): `GET /marketplace/v1/referral-links/{code}` returns `{code, orgRef, clinicRef, ownerScope, channelKind, status ACTIVE|PAUSED|REVOKED, createdAt, updatedAt, revokedAt}` or 404 `REFERRAL_LINK_NOT_FOUND`; `GET /marketplace/v1/referral-links?updatedSince=&limit=&cursor=` is the reconciliation feed (oldest first, keyset cursor). Kiorly stores the state in its link registry, so a code is known before its first token and a revoked code stops deciding provider-led for new bookings. Tests: `provider-links/link-registry.integration.test.ts`.
 - `npm run openapi:export` now compiles with `tsc` (`tsconfig.openapi.json`) because `tsx` (esbuild) does not emit decorator metadata and Nest DI failed; it needs no database.
 

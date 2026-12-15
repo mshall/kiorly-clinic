@@ -311,7 +311,7 @@ describe("KX-04 marketplace booking", () => {
     assert.ok(row1, "reception list must include the marketplace appointment");
     assert.equal(row1.status, AppointmentStatus.CONFIRMED);
     assert.equal(row1.bookingSource, BookingSource.KIOREX_MARKETPLACE);
-    // SoT: Clinic Appointment.externalReference == marketplace idempotency key (Kiorex booking id)
+    // SoT: Clinic Appointment.externalReference == marketplace idempotency key (Kiorly booking id)
     const sot = await prisma.appointment.findUniqueOrThrow({ where: { id: booked.appointmentId } });
     assert.equal(sot.externalReference, key);
     assert.equal(sot.status, AppointmentStatus.CONFIRMED);
