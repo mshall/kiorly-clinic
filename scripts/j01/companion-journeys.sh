@@ -26,23 +26,6 @@ maybe() {
 
 echo "Companion journeys: correlation=$J01_CORRELATION_ID host=$CLINIC_TEST_BASE_URL"
 
-if maybe J02; then
-  run_one J02.01 "Nursing staff absence + reassignment" "driver not implemented (needs nurse TEST host + synthetic roster)"
-  run_one J02.02 "Nursing visit + family scope" "driver not implemented"
-  if (cd "$(dirname "$0")/../../apps/api" && node --import tsx --test src/enterprise/nursing-agency-quote.node.test.ts >/dev/null 2>&1); then
-    step_pass J02.03 "Nursing agency quote net (L2)" "1000−200−600=200 net; 6 periods × 200 recover 1200 setup"
-  else
-    step_fail J02.03 "Nursing agency quote net (L2)" "nursing-agency-quote.node.test.ts failed"
-  fi
-fi
-# Dental §04 display example (also runnable under companions for evidence)
-if maybe J02 || maybe J06; then
-  if (cd "$(dirname "$0")/../../apps/api" && node --import tsx --test src/dental/staged-balance.node.test.ts >/dev/null 2>&1); then
-    step_pass J02.04 "Dental staged balance display (L2)" "EGP 35000/15000/20000 across six stages"
-  else
-    step_fail J02.04 "Dental staged balance display (L2)" "staged-balance.node.test.ts failed"
-  fi
-fi
 API_ROOT="$(cd "$(dirname "$0")/../../apps/api" && pwd)"
 run_l2() {
   local id="$1" title="$2" rel="$3" detail="$4"
@@ -52,6 +35,33 @@ run_l2() {
     step_fail "$id" "$title" "$rel failed"
   fi
 }
+
+if maybe J02; then
+  # L2 pure fixtures only — nurse.test DNS + live roster remain BLOCKED_EXTERNAL
+  if (cd "$API_ROOT" && node --import tsx --test \
+      src/enterprise/workforce-availability.node.test.ts \
+      src/nurse/nurse-workforce.logic.node.test.ts >/dev/null 2>&1); then
+    step_pass J02.01 "Nursing staff absence + reassignment (L2)" \
+      "approved leave + expired licence block assignment; workforce credentials/replan FIXTURE_TESTED; nurse TEST host still NXDOMAIN"
+  else
+    step_fail J02.01 "Nursing staff absence + reassignment (L2)" "workforce-availability / nurse-workforce.logic failed"
+  fi
+  if (cd "$API_ROOT" && node --import tsx --test \
+      src/enterprise/nursing-visit-billing.node.test.ts \
+      src/patient-identity/family-delegation.node.test.ts >/dev/null 2>&1); then
+    step_pass J02.02 "Nursing visit + family scope (L2)" \
+      "visit bill + travel reconcile FIXTURE_TESTED; family delegation purpose/revoke FIXTURE_TESTED; live nurse visit AWS still BLOCKED"
+  else
+    step_fail J02.02 "Nursing visit + family scope (L2)" "nursing-visit-billing / family-delegation failed"
+  fi
+  run_l2 J02.03 "Nursing agency quote net (L2)" "src/enterprise/nursing-agency-quote.node.test.ts" \
+    "1000−200−600=200 net; 6 periods × 200 recover 1200 setup"
+fi
+# Dental §04 display example (also runnable under companions for evidence)
+if maybe J02 || maybe J06; then
+  run_l2 J02.04 "Dental staged balance display (L2)" "src/dental/staged-balance.node.test.ts" \
+    "EGP 35000/15000/20000 across six stages"
+fi
 
 if maybe J03; then
   run_l2 J03.01 "Enterprise inherited refund policy (L2)" "src/enterprise-org/refund-policy.node.test.ts" \
@@ -64,14 +74,37 @@ fi
 if maybe J04; then
   run_l2 J04.01 "Daily close + tender preview (L2)" "src/ops-depth/daily-close.node.test.ts" \
     "daily-close core FIXTURE_TESTED; live invoice+partial refund AWS needs staff token"
-  run_one J04.02 "Commission + payout simulation + reversal" "driver not implemented (Gate D: no live payout)"
+  if (cd "$API_ROOT" && node --import tsx --test \
+      src/enterprise/practitioner-compensation.node.test.ts \
+      src/kiorly/commission-decision.node.test.ts \
+      src/business-growth/channels/commission-milestones.node.test.ts >/dev/null 2>&1); then
+    step_pass J04.02 "Commission + payout simulation + reversal (L2)" \
+      "compensation + gate/recon with REVERSED charges + milestone ledger FIXTURE_TESTED; Gate D live payout NOT_RUN"
+  else
+    step_fail J04.02 "Commission + payout simulation + reversal (L2)" "compensation/commission/milestones failed"
+  fi
   run_l2 J04.03 "Exceptions inbox reopen/close (L2)" "src/ops-depth/exceptions-inbox.node.test.ts" \
     "exceptions inbox FIXTURE_TESTED; live closed-period AWS NOT_RUN"
 fi
 if maybe J05; then
-  run_one J05.01 "Basic signup → contact verify" "driver not implemented"
-  run_one J05.02 "Delegated setup → correction → approval" "driver not implemented"
-  run_one J05.03 "Activation → renewal" "driver not implemented"
+  run_l2 J05.01 "Basic signup → contact verify (L2)" "src/signup/on01-signup.node.test.ts" \
+    "phone normalize + disposable email + specialty seeds FIXTURE_TESTED; live OTP AWS needs anti-abuse + SMS"
+  if (cd "$API_ROOT" && node --import tsx --test \
+      src/onboarding/on04-onboarding.node.test.ts \
+      src/enterprise/maker-checker.node.test.ts >/dev/null 2>&1); then
+    step_pass J05.02 "Delegated setup → correction → approval (L2)" \
+      "onboarding sync/CR-01 steps + maker-checker material-edit invalidate FIXTURE_TESTED; live delegated AWS NOT_RUN"
+  else
+    step_fail J05.02 "Delegated setup → correction → approval (L2)" "on04-onboarding / maker-checker failed"
+  fi
+  if (cd "$API_ROOT" && node --import tsx --test \
+      src/subscriptions/cr01-trial.node.test.ts \
+      src/subscriptions/sub01-policy.node.test.ts >/dev/null 2>&1); then
+    step_pass J05.03 "Activation → renewal (L2)" \
+      "trial activation progress + renewal reminder policy FIXTURE_TESTED; live renewal AWS needs SMOKE_LOGIN"
+  else
+    step_fail J05.03 "Activation → renewal (L2)" "cr01-trial / sub01-policy failed"
+  fi
 fi
 if maybe J06; then
   run_l2 J06.01 "Migration Hub cutover checklist (L2)" "src/migration-hub/cutover/cutover-checklist.node.test.ts" \

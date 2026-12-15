@@ -1,32 +1,13 @@
-Companion journeys: correlation=j01-20261215T041535Z-0f09961f host=https://clinics.test.kiorly.com
-SKIPPED  J02.01   Nursing staff absence + reassignment — driver not implemented (needs nurse TEST host + synthetic roster)
-SKIPPED  J02.02   Nursing visit + family scope — driver not implemented
-PASS     J02.03   Nursing agency quote net (L2) — 1000−200−600=200 net; 6 periods × 200 recover 1200 setup
-PASS     J02.04   Dental staged balance display (L2) — EGP 35000/15000/20000 across six stages
-PASS     J03.01   Enterprise inherited refund policy (L2) — refund-policy fixtures FIXTURE_TESTED; live two-branch AWS driver still SKIPPED
-PASS     J03.02   Maker-checker approve/deny thresholds (L2) — denied override + approve paths FIXTURE_TESTED; live refund journey still needs SMOKE_LOGIN
-PASS     J03.03   Enterprise org group surfaces (L2) — org/group fixtures FIXTURE_TESTED; live audit totals AWS NOT_RUN
-PASS     J04.01   Daily close + tender preview (L2) — daily-close core FIXTURE_TESTED; live invoice+partial refund AWS needs staff token
-SKIPPED  J04.02   Commission + payout simulation + reversal — driver not implemented (Gate D: no live payout)
-PASS     J04.03   Exceptions inbox reopen/close (L2) — exceptions inbox FIXTURE_TESTED; live closed-period AWS NOT_RUN
-SKIPPED  J05.01   Basic signup → contact verify — driver not implemented
-SKIPPED  J05.02   Delegated setup → correction → approval — driver not implemented
-SKIPPED  J05.03   Activation → renewal — driver not implemented
-PASS     J06.01   Migration Hub cutover checklist (L2) — cutover checklist FIXTURE_TESTED; six-sector live rehearsal EXTERNAL_SCOPE / SCAFFOLD
-PASS     J06.02   Migration Hub rollback plan labels (L2) — rollback plan FIXTURE_TESTED; live worker SCAFFOLD
-PASS     J04.04   Lab report v1→v2 lineage (L2) — original SUPERSEDED; authorised view = v2
-PASS     J04.05   Radiology room race (L2) — arrival order wins; not lexicographic holdId
-PASS     J07.01   Device picker states (L2) — CONNECTED/SIMULATED/OFFLINE/BUSY; no silent nearby pick
-PASS     J07.02   Pharmacy partial dispense FEFO (L2) — recalled excluded; one movement per line
-SKIPPED  J07.03   Physical terminal reconciliation — simulator ≠ hardware proof (BLOCKED until device lab)
-PASS     J08.01   Flag default-ON unit policy — unmanaged-default-on.node.test.ts PASS (L2); AWS effective export NOT_RUN
-SKIPPED  J08.02   Admin override + preserved explicit OFF on TEST — needs Control Center admin credentials + effective-state export
-PASS     J09.01   Competitor snapshot → undercut recalculation — egypt-market-scan.sh PASS (L2 harness); PlanPrice publish NOT_PUBLISHED
-SKIPPED  J09.02   Catalog → selected plan → contract on TEST — Ops maker-checker publish required
-SKIPPED  J10.01   Disaster recovery restore drill — BLOCKED: isolated restore environment + backup credentials
-PASS     J10.02   Failed migration recovery labels (L2) — rollback eligibility FIXTURE_TESTED; isolated restore drill BLOCKED_EXTERNAL
-PASS     J04.06   Standalone resilience ops (L2) — standalone resilience FIXTURE_TESTED
-------------------------------------------------------------------------
-J02–J10 companion summary: PASS=17 FAIL=0 SKIPPED=10 BLOCKED=0  correlation=j01-20261215T041535Z-0f09961f
-report: /tmp/j01-20261215T041535Z-0f09961f/steps.jsonl
+J02–J10 companion summary: PASS=23 FAIL=0 SKIPPED=4 BLOCKED=0  correlation=j01-20261215T042220Z-c128a393
+report: /tmp/j01-20261215T042220Z-c128a393/steps.jsonl
 VERDICT: INCOMPLETE (SKIPPED/BLOCKED steps are not evidence of PASS)
+
+Newly wired L2 (15 Dec 2026 Asia/Dubai):
+- J02.01 workforce absence + nurse credentials
+- J02.02 nursing visit billing + family delegation
+- J04.02 compensation + commission recon/reversal + milestones
+- J05.01 signup helpers
+- J05.02 onboarding + maker-checker correction/approval
+- J05.03 trial activation + renewal policy
+
+Still SKIPPED (BLOCKED_EXTERNAL): J07.03 POS hardware · J08.02 Control Center admin · J09.02 PlanPrice publish · J10.01 DR restore
