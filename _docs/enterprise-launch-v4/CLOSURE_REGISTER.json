@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:39:44+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:43:23+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -166,7 +166,8 @@
       "status": "IN_PROGRESS",
       "owner": "multi",
       "title": "E01-E20 executable matrix",
-      "note": "companions #225 merged; matrix scaffolded; credentialed hosted still BLOCKED"
+      "note": "L2 12 PASS / 8 SKIPPED; hosted E2E BLOCKED",
+      "evidence": "E01_E20_SUMMARY.json"
     },
     {
       "id": "V4-P0-ISO-01",
@@ -246,7 +247,11 @@
       "status": "IN_PROGRESS",
       "owner": "account",
       "title": "Business site still data-endpoint api.test.kiorex.com",
-      "evidence": "HOSTED_PLANS_PROBE.json"
+      "evidence": "HOSTED_PLANS_PROBE.json",
+      "prs": [
+        "account#pending-v4-business-plans-host"
+      ],
+      "note": "registry-env prefers test.kiorly.com; needs merge+deploy"
     },
     {
       "id": "V4-P0-REPORT-AR",
