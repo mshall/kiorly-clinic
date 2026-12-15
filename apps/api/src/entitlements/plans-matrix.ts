@@ -84,6 +84,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "ops-depth/ops-depth.controller.ts": { kind: "open" }, // clinic.ops_depth_v4 Module ON (14 Dec 2026); writes still feature-gated in services when OFF
   "business-growth/business-growth.controller.ts": { kind: "open" }, // clinic.business_growth_v1 OFF; sales/platform roles; no PHI; public Switch/ROI in same file
   "migration-hub/migration-hub.controller.ts": { kind: "open" }, // clinic.migration_hub_v1 OFF; reuses ImportJob/OpsMigrationJob; no PHI surface
+  "free-forever/free-forever.controller.ts": { kind: "open" }, // clinic.free_forever_v1 OFF (403 FEATURE_DISABLED); owner/admin roles in the service; overlay on the entitlement map, no payment
   "enterprise-mpi/enterprise-mpi.controller.ts": { kind: "open" },
   "enterprise-interop/enterprise-interop.controller.ts": { kind: "open" },
   "appointments/recall-queue.controller.ts": { kind: "open" }, // clinic.ops_depth_v4; preview-only ordering
