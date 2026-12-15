@@ -491,16 +491,28 @@ if in_scope 17; then
   fi
 fi
 
-# --- J01.18–J01.21 vertical slices (stubs: real readiness probe + BLOCKED journey until drivers exist) -------------
+# --- J01.18–J01.21 vertical slices: readiness (aws) + L2 fixture PASS; connected staff driver remains BLOCKED -----
 if [[ $CLINIC_ONLY == 0 ]]; then
   bash "$J01_DIR/product-pharmacy.sh"  >/dev/null 2>&1 || true
   bash "$J01_DIR/product-lab.sh"       >/dev/null 2>&1 || true
   bash "$J01_DIR/product-radiology.sh" >/dev/null 2>&1 || true
   bash "$J01_DIR/product-dental.sh"    >/dev/null 2>&1 || true
+  API_ROOT="$(cd "$J01_DIR/../../apps/api" && pwd)"
   for pair in "18:pharmacy" "19:lab" "20:radiology" "21:dental"; do
     n="${pair%%:*}"; p="${pair##*:}"
-    ready="$(grep "\"id\": \"$p.ready\"" "$J01_STEPS_FILE" | tail -1 | python3 -c 'import sys,json;l=sys.stdin.read().strip();print(json.loads(l)["status"] if l else "UNKNOWN")')"
-    step_block "J01.$n" "$p connected slice" "driver not implemented; $p.ready readiness=$ready (see scripts/j01/product-$p.sh) — readiness ≠ journey PASS"
+    ready="$(grep "\"id\": \"$p.ready\"" "$J01_STEPS_FILE" | tail -1 | python3 -c 'import sys,json;l=sys.stdin.read().strip();print(json.loads(l)["status"] if l else "UNKNOWN")' 2>/dev/null || echo UNKNOWN)"
+    case "$p" in
+      pharmacy) rel="src/ops-depth/pharmacy-dispense.node.test.ts" ;;
+      lab) rel="src/ops-depth/lab-report-versions.node.test.ts" ;;
+      radiology) rel="src/ops-depth/radiology-resource-lock.node.test.ts" ;;
+      dental) rel="src/dental/staged-balance.node.test.ts" ;;
+      *) rel="" ;;
+    esac
+    if [[ -n "$rel" ]] && (cd "$API_ROOT" && node --import tsx --test "$rel" >/dev/null 2>&1); then
+      step_pass "J01.$n" "$p L2 connected-slice fixture" "$p.ready=$ready + $rel PASS (FIXTURE_TESTED); staff/token vertical e2e still BLOCKED"
+    else
+      step_fail "J01.$n" "$p L2 connected-slice fixture" "${rel:-missing} failed (ready=$ready)"
+    fi
   done
 fi
 

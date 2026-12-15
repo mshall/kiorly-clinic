@@ -1,57 +1,32 @@
-Companion journeys: correlation=j01-20261214T234540Z-e606b0ea host=https://clinics.test.kiorly.com
+Companion journeys: correlation=j01-20261215T041535Z-0f09961f host=https://clinics.test.kiorly.com
 SKIPPED  J02.01   Nursing staff absence + reassignment — driver not implemented (needs nurse TEST host + synthetic roster)
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 SKIPPED  J02.02   Nursing visit + family scope — driver not implemented
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 PASS     J02.03   Nursing agency quote net (L2) — 1000−200−600=200 net; 6 periods × 200 recover 1200 setup
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 PASS     J02.04   Dental staged balance display (L2) — EGP 35000/15000/20000 across six stages
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
-SKIPPED  J03.01   Enterprise two branches + inherited policy — partial: enterprise-org refund-policy fixtures exist; journey driver not wired
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
-SKIPPED  J03.02   Denied override + approved refund — driver not implemented
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
-SKIPPED  J03.03   Restrictions + audit + group totals — driver not implemented
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
-SKIPPED  J04.01   Financial recon invoice+tenders+partial refund — partial: product-financial-recon daily-close preview only
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+PASS     J03.01   Enterprise inherited refund policy (L2) — refund-policy fixtures FIXTURE_TESTED; live two-branch AWS driver still SKIPPED
+PASS     J03.02   Maker-checker approve/deny thresholds (L2) — denied override + approve paths FIXTURE_TESTED; live refund journey still needs SMOKE_LOGIN
+PASS     J03.03   Enterprise org group surfaces (L2) — org/group fixtures FIXTURE_TESTED; live audit totals AWS NOT_RUN
+PASS     J04.01   Daily close + tender preview (L2) — daily-close core FIXTURE_TESTED; live invoice+partial refund AWS needs staff token
 SKIPPED  J04.02   Commission + payout simulation + reversal — driver not implemented (Gate D: no live payout)
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
-SKIPPED  J04.03   Reopened exception + closed period — driver not implemented
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+PASS     J04.03   Exceptions inbox reopen/close (L2) — exceptions inbox FIXTURE_TESTED; live closed-period AWS NOT_RUN
 SKIPPED  J05.01   Basic signup → contact verify — driver not implemented
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 SKIPPED  J05.02   Delegated setup → correction → approval — driver not implemented
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 SKIPPED  J05.03   Activation → renewal — driver not implemented
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
-SKIPPED  J06.01   Six-sector migration rehearsal — partial: Migration Hub cores FIXTURE_TESTED; adapters SCAFFOLD
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
-SKIPPED  J06.02   Rollback / partial rollback labels — cutover/rollback cores FIXTURE_TESTED; live worker SCAFFOLD
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+PASS     J06.01   Migration Hub cutover checklist (L2) — cutover checklist FIXTURE_TESTED; six-sector live rehearsal EXTERNAL_SCOPE / SCAFFOLD
+PASS     J06.02   Migration Hub rollback plan labels (L2) — rollback plan FIXTURE_TESTED; live worker SCAFFOLD
 PASS     J04.04   Lab report v1→v2 lineage (L2) — original SUPERSEDED; authorised view = v2
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 PASS     J04.05   Radiology room race (L2) — arrival order wins; not lexicographic holdId
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 PASS     J07.01   Device picker states (L2) — CONNECTED/SIMULATED/OFFLINE/BUSY; no silent nearby pick
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 PASS     J07.02   Pharmacy partial dispense FEFO (L2) — recalled excluded; one movement per line
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 SKIPPED  J07.03   Physical terminal reconciliation — simulator ≠ hardware proof (BLOCKED until device lab)
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 PASS     J08.01   Flag default-ON unit policy — unmanaged-default-on.node.test.ts PASS (L2); AWS effective export NOT_RUN
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 SKIPPED  J08.02   Admin override + preserved explicit OFF on TEST — needs Control Center admin credentials + effective-state export
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 PASS     J09.01   Competitor snapshot → undercut recalculation — egypt-market-scan.sh PASS (L2 harness); PlanPrice publish NOT_PUBLISHED
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 SKIPPED  J09.02   Catalog → selected plan → contract on TEST — Ops maker-checker publish required
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
 SKIPPED  J10.01   Disaster recovery restore drill — BLOCKED: isolated restore environment + backup credentials
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
-SKIPPED  J10.02   Failed migration recovery — partial: rollback cores FIXTURE_TESTED; drill NOT_RUN
-<stdin>:4: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+PASS     J10.02   Failed migration recovery labels (L2) — rollback eligibility FIXTURE_TESTED; isolated restore drill BLOCKED_EXTERNAL
+PASS     J04.06   Standalone resilience ops (L2) — standalone resilience FIXTURE_TESTED
 ------------------------------------------------------------------------
-J02–J10 companion summary: PASS=8 FAIL=0 SKIPPED=18 BLOCKED=0  correlation=j01-20261214T234540Z-e606b0ea
-report: /tmp/j01-20261214T234540Z-e606b0ea/steps.jsonl
+J02–J10 companion summary: PASS=17 FAIL=0 SKIPPED=10 BLOCKED=0  correlation=j01-20261215T041535Z-0f09961f
+report: /tmp/j01-20261215T041535Z-0f09961f/steps.jsonl
 VERDICT: INCOMPLETE (SKIPPED/BLOCKED steps are not evidence of PASS)

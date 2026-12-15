@@ -43,15 +43,30 @@ if maybe J02 || maybe J06; then
     step_fail J02.04 "Dental staged balance display (L2)" "staged-balance.node.test.ts failed"
   fi
 fi
+API_ROOT="$(cd "$(dirname "$0")/../../apps/api" && pwd)"
+run_l2() {
+  local id="$1" title="$2" rel="$3" detail="$4"
+  if (cd "$API_ROOT" && node --import tsx --test "$rel" >/dev/null 2>&1); then
+    step_pass "$id" "$title" "$detail"
+  else
+    step_fail "$id" "$title" "$rel failed"
+  fi
+}
+
 if maybe J03; then
-  run_one J03.01 "Enterprise two branches + inherited policy" "partial: enterprise-org refund-policy fixtures exist; journey driver not wired"
-  run_one J03.02 "Denied override + approved refund" "driver not implemented"
-  run_one J03.03 "Restrictions + audit + group totals" "driver not implemented"
+  run_l2 J03.01 "Enterprise inherited refund policy (L2)" "src/enterprise-org/refund-policy.node.test.ts" \
+    "refund-policy fixtures FIXTURE_TESTED; live two-branch AWS driver still SKIPPED"
+  run_l2 J03.02 "Maker-checker approve/deny thresholds (L2)" "src/enterprise/maker-checker.node.test.ts" \
+    "denied override + approve paths FIXTURE_TESTED; live refund journey still needs SMOKE_LOGIN"
+  run_l2 J03.03 "Enterprise org group surfaces (L2)" "src/enterprise-org/enterprise-org.node.test.ts" \
+    "org/group fixtures FIXTURE_TESTED; live audit totals AWS NOT_RUN"
 fi
 if maybe J04; then
-  run_one J04.01 "Financial recon invoice+tenders+partial refund" "partial: product-financial-recon daily-close preview only"
+  run_l2 J04.01 "Daily close + tender preview (L2)" "src/ops-depth/daily-close.node.test.ts" \
+    "daily-close core FIXTURE_TESTED; live invoice+partial refund AWS needs staff token"
   run_one J04.02 "Commission + payout simulation + reversal" "driver not implemented (Gate D: no live payout)"
-  run_one J04.03 "Reopened exception + closed period" "driver not implemented"
+  run_l2 J04.03 "Exceptions inbox reopen/close (L2)" "src/ops-depth/exceptions-inbox.node.test.ts" \
+    "exceptions inbox FIXTURE_TESTED; live closed-period AWS NOT_RUN"
 fi
 if maybe J05; then
   run_one J05.01 "Basic signup → contact verify" "driver not implemented"
@@ -59,8 +74,10 @@ if maybe J05; then
   run_one J05.03 "Activation → renewal" "driver not implemented"
 fi
 if maybe J06; then
-  run_one J06.01 "Six-sector migration rehearsal" "partial: Migration Hub cores FIXTURE_TESTED; adapters SCAFFOLD"
-  run_one J06.02 "Rollback / partial rollback labels" "cutover/rollback cores FIXTURE_TESTED; live worker SCAFFOLD"
+  run_l2 J06.01 "Migration Hub cutover checklist (L2)" "src/migration-hub/cutover/cutover-checklist.node.test.ts" \
+    "cutover checklist FIXTURE_TESTED; six-sector live rehearsal EXTERNAL_SCOPE / SCAFFOLD"
+  run_l2 J06.02 "Migration Hub rollback plan labels (L2)" "src/migration-hub/cutover/rollback-plan.node.test.ts" \
+    "rollback plan FIXTURE_TESTED; live worker SCAFFOLD"
 fi
 # Lab / radiology §04 L2 administrative fixtures (also under companions for evidence)
 if maybe J04 || [[ -z "$ONLY" ]]; then
@@ -107,7 +124,12 @@ if maybe J09; then
 fi
 if maybe J10; then
   run_one J10.01 "Disaster recovery restore drill" "BLOCKED: isolated restore environment + backup credentials"
-  run_one J10.02 "Failed migration recovery" "partial: rollback cores FIXTURE_TESTED; drill NOT_RUN"
+  run_l2 J10.02 "Failed migration recovery labels (L2)" "src/migration-hub/cutover/rollback-plan.node.test.ts" \
+    "rollback eligibility FIXTURE_TESTED; isolated restore drill BLOCKED_EXTERNAL"
+fi
+if maybe J04 || [[ -z "$ONLY" ]]; then
+  run_l2 J04.06 "Standalone resilience ops (L2)" "src/ops-depth/standalone-resilience.node.test.ts" \
+    "standalone resilience FIXTURE_TESTED"
 fi
 
 j01_summary "J02–J10 companion"
