@@ -1,6 +1,8 @@
 # Migration Hub (Kiorly Switch)
 
-Status: **DOCS** (14 Dec 2026). ADR: [ADR-210](./adr/ADR-210-migration-hub.md). Implementation may arrive from sibling branches — do not claim Nest Hub DEPLOYED until merged and verified.
+Status: **ARCHITECTURAL CORRECTION IN PROGRESS** (15 Dec 2026).  
+**Ownership:** Independent shared service — see [ADR-211](./adr/ADR-211-independent-migration-hub.md) (supersedes ADR-210 service ownership). Canonical implementation target: `mshall/kiorly-migration-hub` (GitHub create may be EXTERNAL_BLOCKED; local scaffold exists).  
+Clinic `apps/api/src/migration-hub/` is a **temporary façade**. Historical: [ADR-210](./adr/ADR-210-migration-hub.md).
 
 Related: [KIORLY_SWITCH.md](./KIORLY_SWITCH.md) · [MIGRATION_COMPATIBILITY_MATRIX.md](./MIGRATION_COMPATIBILITY_MATRIX.md) · [MIGRATION_THREAT_MODEL.md](./MIGRATION_THREAT_MODEL.md) · [_docs/migration-hub/IMPLEMENTATION_TRACKER.json](../_docs/migration-hub/IMPLEMENTATION_TRACKER.json) · [_docs/migration-hub/GAP_ANALYSIS.md](../_docs/migration-hub/GAP_ANALYSIS.md)
 
@@ -23,7 +25,7 @@ Migration Hub (orchestration)
    └─ OpsMigrationJob …… ops migration jobs, materialisation, rollback hooks
 ```
 
-**Not** a basic CSV upload alone. **Not** Kiorex-branded. **Not** a new microservice. Marketplace remains **optional** and is **never** auto-enabled by cutover.
+**Not** a basic CSV upload alone. **Not** Kiorex-branded. **Independent platform service** (ADR-211) — not Clinic-owned long term. Marketplace remains **optional** and is **never** auto-enabled by cutover.
 
 ---
 

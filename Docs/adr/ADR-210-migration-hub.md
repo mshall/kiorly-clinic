@@ -1,6 +1,7 @@
 # ADR-210: Migration Hub (Kiorly Switch orchestration)
 
-- Status: **ACCEPTED** (documentation decision, 14 Dec 2026). Implementation may land on sibling branches; this worktree is **DOCS** only until code merges.
+- Status: **SUPERSEDED IN PART** by [ADR-211](./ADR-211-independent-migration-hub.md) (15 Dec 2026) for **service ownership** (independent Migration Hub service). Honesty / AI / Marketplace / evidence rules below remain in force.
+- Original status: **ACCEPTED** (documentation decision, 14 Dec 2026).
 - Supersedes / refines: product framing in [KIORLY_SWITCH.md](../KIORLY_SWITCH.md), architecture in [BUSINESS_GROWTH_ARCHITECTURE.md](../BUSINESS_GROWTH_ARCHITECTURE.md) §4.
 - Related: [MIGRATION_HUB.md](../MIGRATION_HUB.md), [MIGRATION_COMPATIBILITY_MATRIX.md](../MIGRATION_COMPATIBILITY_MATRIX.md), [MIGRATION_THREAT_MODEL.md](../MIGRATION_THREAT_MODEL.md).
 
