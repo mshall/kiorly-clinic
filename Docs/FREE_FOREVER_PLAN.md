@@ -15,7 +15,7 @@ Free Forever is an **overlay on the entitlement model**, not a new `PlanKey`. `E
 | Overlay, enforcement, enrol, intent | `free-forever.service.ts` |
 | Routes `/free-forever/*` | `free-forever.controller.ts` (class-level `@RequiresFeature`) |
 | Overlay port | `apps/api/src/entitlements/entitlement-overlay.port.ts` |
-| Tables (additive) | `FreeForeverEnrolment`, `FreeForeverUpgradeIntent`, migration `20271216090000_free_forever_plan` |
+| Tables (additive) | `FreeForeverEnrolment`, `FreeForeverUpgradeIntent`, migration `20271216110000_free_forever_plan` |
 
 ## Limits (data, change only in `free-forever.plan.ts`)
 
