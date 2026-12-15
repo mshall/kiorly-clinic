@@ -12,3 +12,5 @@
 | Business | Pricing page live | plans via API | Clinic only numeric | business.test 200 | CONDITIONAL |
 
 Labels: FIXTURE_TESTED · LOCALLY_PROVEN · HOSTED_E2E · BLOCKED_EXTERNAL · NO-GO / CONDITIONAL (founder board).
+
+| Pharmacy POS picker | LOCALLY_PROVEN (selection≠dispatch) | HARDWARE_UNVERIFIED |
