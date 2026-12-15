@@ -14,38 +14,26 @@ mkdir -p "$REPORT_DIR"
 MATRIX_JSON="$REPORT_DIR/e01-e20.jsonl"
 : >"$MATRIX_JSON"
 
-record() {
-  local id="$1" status="$2" detail="$3"
-  printf '{"id":"%s","status":"%s","detail":%s,"at":"%s"}\n' \
-    "$id" "$status" "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$detail")" \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$MATRIX_JSON"
-  case "$status" in
-    PASS) step_pass "$id" "$id" "$detail" ;;
-    FAIL) step_fail "$id" "$id" "$detail" ;;
-    *) step_skip "$id" "$id" "$detail" ;;
-  esac
-}
-
-try_l2() {
-  local id="$1" detail="$2"
-  shift 2
-  local f
-  for f in "$@"; do
-    if [[ -f "$API_ROOT/$f" ]] && (cd "$API_ROOT" && node --import tsx --test "$f" >/dev/null 2>&1); then
-      record "$id" PASS "$detail ($f)"
-      return 0
-    fi
-  done
-  record "$id" SKIPPED "$detail — L2 fixture not found/failed among: $*"
-}
+source "$(dirname "$0")/l2.sh"
+record() { l2_record "$@"; }
 
 echo "E01–E20 matrix: correlation=$J01_CORRELATION_ID"
 
-if curl -fsS --max-time 20 "https://test.kiorly.com/api/v1/availability/decision?market=EG" \
+l2_gate_preflight
+# E01 runs in an isolated bookable synthetic market; the public Egypt page stays closed (PRELAUNCH).
+if ! curl -fsS --max-time 20 "https://test.kiorly.com/api/v1/availability/decision?market=EG" \
   | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d.get("bookingOpen") is False and d.get("state")=="PRELAUNCH"'; then
-  record E01 SKIPPED "Patient book: EG PRELAUNCH bookingOpen=false — isolated bookable market required (not PASS)"
+  record E01.public-closed FAIL "public EG page must stay closed (bookingOpen=false, PRELAUNCH)"
 else
-  record E01 FAIL "availability decision probe failed or booking unexpectedly open"
+  record E01.public-closed PASS "public EG page closed as required"
+fi
+if [[ -z "${J01_E01_SYNTHETIC_MARKET:-}" ]]; then
+  record E01 BLOCKED "isolated bookable synthetic tenant/market not provisioned: set J01_E01_SYNTHETIC_MARKET"
+elif curl -fsS --max-time 20 "https://test.kiorly.com/api/v1/availability/decision?market=${J01_E01_SYNTHETIC_MARKET}" \
+  | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d.get("bookingOpen") is True'; then
+  record E01 PASS "synthetic market ${J01_E01_SYNTHETIC_MARKET} bookingOpen=true (decision probe; booking driver is J01.07)"
+else
+  record E01 FAIL "synthetic market ${J01_E01_SYNTHETIC_MARKET} not bookable"
 fi
 
 try_l2 E05 "Pharmacy FEFO / dispense L2" src/ops-depth/pharmacy-dispense.node.test.ts
@@ -70,15 +58,24 @@ try_l2 E16 "POS device picker L2 (hardware BLOCKED)" src/ops-depth/pos-device-pi
 
 try_l2 E18 "Financial integrity V4-P0-FIN" src/enterprise/financial-integrity-r01-r04.node.test.ts
 
-try_l2 E19 "Standalone resilience L2" \
-  src/enterprise/standalone-resilience.node.test.ts \
-  src/ops-depth/standalone-resilience.node.test.ts
+try_l2 E19 "Standalone resilience L2" src/ops-depth/standalone-resilience.node.test.ts
 
 try_l2 E20 "Daily close L2" src/ops-depth/daily-close.node.test.ts
 
+try_l2 E02 "Reschedule + patient notify L2" src/appointments/reschedule-guard-env.node.test.ts src/messaging/outbox-delivery.node.test.ts
+try_l2 E03 "Cancel prepaid + refund L2" src/enterprise-org/refund-policy.node.test.ts
+try_l2 E04 "eRx -> pharmacy fulfil L2" src/clinical/e16-erx-claims.node.test.ts src/clinical/erx-policy.node.test.ts src/ops-depth/pharmacy-dispense.node.test.ts
+try_l2 E12 "Price publish approval L2" src/plans/price-approval.node.test.ts
+try_l2 E13 "Staff role/revoke L2" src/common/rbac-role-check.node.test.ts src/admin/admin-user-role-reset.node.test.ts
+try_l2 E15 "Notification fail/retry L2" src/messaging/outbox-delivery.node.test.ts src/messaging/outbox-lag.node.test.ts
+try_l2 E17 "Concurrent slot / optimistic concurrency L2" src/common/optimistic-concurrency.node.test.ts src/scheduling/kx03-slot-engine.node.test.ts
+# Hosted (credentialed) proof of the above is separate and BLOCKED until prerequisites exist:
 for id in E02 E03 E04 E12 E13 E15 E17; do
-  record "$id" SKIPPED "Hosted credentialed journey — BLOCKED_EXTERNAL (SMOKE_LOGIN / Passport / synthetic live market / Ops)"
+  record "$id.hosted" BLOCKED "hosted credentialed driver needs SMOKE_LOGIN synthetic tenant + J01_ALLOW_SYNTHETIC_WRITES=1 (L2 above is fixture-only)"
 done
 
 echo "E01–E20 jsonl: $MATRIX_JSON"
 echo "VERDICT: L2 + hosted probes only; hosted E2E incomplete until credentials"
+
+j01_summary "E01-E20"
+j01_exit_code
