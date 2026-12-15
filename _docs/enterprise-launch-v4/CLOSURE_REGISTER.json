@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:51:42+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:53:13+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -274,6 +274,30 @@
       "owner": "clinic",
       "title": "POS selection≠dispatch; SIMULATED sandbox-only; reprint no charge",
       "fix": "authorizeDispatch + authorizeReprint fixtures PASS; hardware UNVERIFIED"
+    },
+    {
+      "id": "V4-MERGE-WS-193",
+      "priority": "P0",
+      "status": "MERGED",
+      "owner": "workspace",
+      "title": "V4 handoff tip",
+      "fix": "#193 MERGED"
+    },
+    {
+      "id": "V4-MERGE-LAB-24",
+      "priority": "P0",
+      "status": "MERGED",
+      "owner": "lab",
+      "title": "/kiorly-connect alias",
+      "fix": "#24 MERGED — await kx-test deploy"
+    },
+    {
+      "id": "V4-P1-TRY-91",
+      "priority": "P1",
+      "status": "IN_CI",
+      "owner": "account",
+      "title": "/try/ sandbox depth",
+      "fix": "account#91 opened; LOCALLY_PROVEN on branch"
     }
   ]
 }

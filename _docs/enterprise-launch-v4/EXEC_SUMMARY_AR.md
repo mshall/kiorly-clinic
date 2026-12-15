@@ -40,3 +40,9 @@
 - PRs: Clinic #227 · Account #88/#89/#90 · Marketplace #291/#292 · Pharmacy #31 · Lab #24 · Dental #34 · Radiology #27 · Workspace #192 مدمج · Clinic #225 مدمج
 
 **لا يُفتح سوق ولا إنتاج ولا مدفوعات حقيقية بهذا التقرير.**
+
+## تحديث 2026-12-15T08:53:13+04:00
+- workspace#193 و lab#24 **دُمجا**.
+- account#91 عمق `/try/` قيد CI.
+- marketplace#292 إصلاح أنواع `share-origin` دُفع؛ بانتظار CI.
+- POS-01: فصل الاختيار عن التنفيذ **LOCALLY_PROVEN** على clinic#227.
