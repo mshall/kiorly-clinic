@@ -1,8 +1,15 @@
 {
   "title": "Kiorly Migration Hub tracker",
-  "updatedAt": "2026-12-14",
+  "updatedAt": "2026-12-15",
   "flag": "clinic.migration_hub_v1",
+  "platformFlagCanonical": "migration.hub.enabled",
   "flagDefault": "OFF",
+  "ownership": {
+    "adr": "ADR-211",
+    "durableOwnerRepo": "mshall/kiorly-migration-hub",
+    "clinicRole": "temporary_facade",
+    "extractionProgress": "PARTIAL"
+  },
   "waves": {
     "0": { "status": "BUILT", "summary": "ADR, orchestration contracts, security model, connector catalog" },
     "1": { "status": "BUILT_FIXTURE_TESTED", "summary": "Schema Mh*, lifecycle, validation, mapping, Nest module, wizard UI; reuses ImportJob/OpsMigrationJob" },
@@ -11,11 +18,22 @@
     "4": { "status": "PLANNED", "summary": "Multi-branch cutover, DICOM volume, advanced rollback" },
     "5": { "status": "IN_PROGRESS", "summary": "Merge/CI/deploy verification" }
   },
+  "extraction": {
+    "facadeHeaders": "DONE",
+    "ownershipStampOnCreate": "DONE",
+    "quarantineUnusedConnectorSdk": "DONE",
+    "stopExpandingClinicCores": "IN_FORCE",
+    "hubPackageConsume": "OPEN",
+    "mhStateTransfer": "OPEN",
+    "uiConsumerCutover": "OPEN",
+    "retireNestModule": "OPEN"
+  },
   "reuse": ["ImportJob", "OpsMigrationJob", "BgSwitchProject", "business-growth/switch connectors"],
   "blockers": [
     "Windows signed agent binary + notarization",
     "Contracts catalogue key clinic.migration_hub_v1",
     "Legal PDPL validation before live PHI extraction",
-    "Egyptian competitor connector certification (authorized environments)"
+    "Egyptian competitor connector certification (authorized environments)",
+    "Hub state transfer + shadow-read before disabling Clinic job creation"
   ]
 }

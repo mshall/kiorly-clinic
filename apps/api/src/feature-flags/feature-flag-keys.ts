@@ -346,9 +346,9 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     class: "Commercial",
     dependsOn: [],
     descriptionEn:
-      "Kiorly Migration Hub: durable migration orchestration, connector catalog, mapping/readiness helpers, and portability manifests (no patient DB uploads; links ImportJob / OpsMigrationJob / BgSwitchProject)",
+      "TEMPORARY_FACADE (ADR-211): Clinic Nest Migration Hub soft-links ImportJob / OpsMigrationJob / BgSwitchProject. Durable ownership is mshall/kiorly-migration-hub (canonical flag migration.hub.enabled). Alias only until cutover; no patient DB uploads.",
     descriptionAr:
-      "مركز ترحيل كيورلي: تنسيق ترحيل دائم وكتالوج الموصلات ومساعدات التعيين والجاهزية وبيانات قابلية النقل (دون رفع قواعد بيانات المرضى؛ يربط ImportJob وOpsMigrationJob وBgSwitchProject)",
+      "واجهة مؤقتة (ADR-211): مركز الترحيل في Clinic يربط ImportJob وOpsMigrationJob وBgSwitchProject. الملكية الدائمة لـ mshall/kiorly-migration-hub (العلم الأساسي migration.hub.enabled). اسم مستعار حتى الإكمال؛ دون رفع قواعد بيانات المرضى.",
     whenOffEn: "Migration Hub writes and gated reads answer 403 FEATURE_DISABLED; connector catalog status may stay readable for operators",
     whenOffAr: "عمليات الكتابة والقراءات المقيّدة لمركز الترحيل ترد 403؛ قد تبقى حالة كتالوج الموصلات قابلة للقراءة للمشغّلين",
   }),

@@ -1,3 +1,7 @@
+/**
+ * TEMPORARY_FACADE (ADR-211): Nest HTTP surface for Clinic soft-links.
+ * Durable ownership → mshall/kiorly-migration-hub. Do not expand routes for new Hub engines here.
+ */
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";

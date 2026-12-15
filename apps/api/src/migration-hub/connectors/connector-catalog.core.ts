@@ -1,5 +1,7 @@
 /**
- * Migration Hub connector catalog — expands beyond Switch registry.
+ * TEMPORARY_FACADE (ADR-211): catalog reads for Clinic Nest only.
+ * File connector SDK/adapters were quarantined under `_quarantine/connector-sdk-duplicate/` —
+ * canonical copies live in mshall/kiorly-migration-hub. Do not re-add SDK implementations here.
  * Egyptian market backlog entries are UNTESTED; never claim false "supported".
  */
 

@@ -1,5 +1,18 @@
-/** Commercial Migration Hub flag — OFF by default until founder enables (contracts pending). */
+/**
+ * TEMPORARY_FACADE (ADR-211).
+ * Durable orchestration ownership: mshall/kiorly-migration-hub.
+ * Fail-closed: do not expand Clinic MH cores — new jobs/engines land in Hub after cutover.
+ * Clinic flag remains the gate for this Nest façade; platform flag is the canonical name.
+ */
+
+/** Temporary Clinic alias — gates Nest façade routes until Hub consumers cut over. */
 export const MIGRATION_HUB_FLAG = "clinic.migration_hub_v1" as const;
+
+/** Canonical independent-service flag (Hub). Not enabled in Clinic production by this façade. */
+export const MIGRATION_HUB_PLATFORM_FLAG = "migration.hub.enabled" as const;
+
+export const MH_DURABLE_OWNER_REPO = "mshall/kiorly-migration-hub" as const;
+export const MH_FACADE_ROLE = "temporary_facade" as const;
 
 export const MH_STAGES = [
   "REQUESTED",

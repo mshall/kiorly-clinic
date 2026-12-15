@@ -34,7 +34,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   "sales-reps": "kernel",
   /** Kiorly for Business: provider acquisition CRM, Switch, partners, CS (flag clinic.business_growth_v1). */
   "business-growth": "organization",
-  /** Migration Hub: orchestration over ImportJob / OpsMigrationJob / BgSwitchProject (flag clinic.migration_hub_v1). */
+  /** TEMPORARY_FACADE (ADR-211): Clinic Nest soft-links ImportJob / OpsMigrationJob / BgSwitchProject. Durable owner: mshall/kiorly-migration-hub (migration.hub.enabled); clinic.migration_hub_v1 is alias. */
   "migration-hub": "organization",
   legal: "kernel",
 

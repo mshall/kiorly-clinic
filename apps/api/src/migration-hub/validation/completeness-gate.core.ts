@@ -1,3 +1,4 @@
+/** TEMPORARY_FACADE (ADR-211): duplicate pure core retained for Nest until Hub package consume. Do not expand — land new logic in mshall/kiorly-migration-hub. */
 import type { MhStage } from "../migration-hub.constants";
 import { isTerminalStage } from "../orchestration/lifecycle.core";
 
