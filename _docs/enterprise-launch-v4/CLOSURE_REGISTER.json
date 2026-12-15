@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:43:23+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:44:04+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -140,9 +140,13 @@
     {
       "id": "V4-P0-IDP-01",
       "priority": "P0",
-      "status": "NOT_STARTED",
+      "status": "LOCALLY_PROVEN",
       "owner": "account",
-      "title": "Cognito default Keycloak OFF proof"
+      "title": "Cognito default Keycloak OFF proof",
+      "prs": [
+        "account#89"
+      ],
+      "note": "Cognito default PROVEN; Keycloak OFF; TEST Keycloak rollout BLOCKED; Passport discovery 200"
     },
     {
       "id": "V4-P0-J01-PRE",
@@ -249,9 +253,9 @@
       "title": "Business site still data-endpoint api.test.kiorex.com",
       "evidence": "HOSTED_PLANS_PROBE.json",
       "prs": [
-        "account#pending-v4-business-plans-host"
+        "account#90"
       ],
-      "note": "registry-env prefers test.kiorly.com; needs merge+deploy"
+      "note": "#90 prefer test.kiorly.com; needs merge+deploy"
     },
     {
       "id": "V4-P0-REPORT-AR",
