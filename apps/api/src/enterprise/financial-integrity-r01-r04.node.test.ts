@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  assertIntegerMinor,
+  assertPostableCurrency,
   balanceDueMinor,
   foldSnapshots,
   monthlyImpactByCurrency,
@@ -287,5 +289,71 @@ describe("R02b — reject empty / whitespace / unsupported currencies before pos
     const r = recoveryNetAndDue([egp, aed]);
     assert.deepEqual(r.netRecoveredByCurrency, { AED: 10000, EGP: 30000 });
     assert.equal(r.netRecoveredMinor, null);
+  });
+
+  it("R02b-SAME-TX-CURRENCY-SWITCH: T v1 EGP 30000 then v2 AED 50000 cannot finalize", () => {
+    const prior = ev("prior-ok", {
+      transactionId: "OTHER",
+      obligationMinor: 10000,
+      collectedMinor: 10000,
+      currency: "EGP",
+    });
+    const v1 = ev("t-v1", {
+      transactionId: "T",
+      eventVersion: 1,
+      obligationMinor: 30000,
+      collectedMinor: 30000,
+      currency: "EGP",
+    });
+    const v2 = ev("t-v2", {
+      transactionId: "T",
+      eventVersion: 2,
+      obligationMinor: 50000,
+      collectedMinor: 50000,
+      currency: "AED",
+    });
+    for (const order of [
+      [prior, v1, v2],
+      [prior, v2, v1],
+      [v2, v1, prior],
+    ]) {
+      const s = summarizeRecovery(order);
+      assert.equal(s.finalized, false, `order ${order.map((x) => x.id).join(">")}`);
+      assert.deepEqual(s.conflictedTransactionIds, ["T"]);
+      assert.ok(s.conflicts.some((c) => c.reason === "CURRENCY_IDENTITY_VIOLATION"));
+      assert.equal(foldSnapshots(order).byTransaction.has("T"), false);
+      // Sibling balances unchanged — prior remains confirmed EGP 10000.
+      assert.deepEqual(s.confirmed.netRecoveredByCurrency, { EGP: 10000 });
+      assert.deepEqual(monthlyImpactByCurrency(order), { EGP: 10000 });
+    }
+  });
+
+  it("R02b-FRACTIONAL-MINOR: 30000.25 rejected before fold; balances unchanged", () => {
+    assert.throws(() => assertIntegerMinor(30000.25, "collectedMinor"), (e: Error & { code?: string }) => e.code === "FRACTIONAL_MINOR");
+    assert.equal(assertIntegerMinor(0, "zero"), 0);
+    assert.equal(assertIntegerMinor(30000, "ok"), 30000);
+    assert.throws(() => assertIntegerMinor(Number.MAX_SAFE_INTEGER + 1, "overflow"), (e: Error & { code?: string }) => e.code === "UNSAFE_INTEGER_MINOR");
+
+    const prior = ev("keep", { transactionId: "KEEP", obligationMinor: 10000, collectedMinor: 10000, currency: "EGP" });
+    const bad = ev("frac", {
+      transactionId: "BAD",
+      obligationMinor: 50000,
+      collectedMinor: 30000.25 as unknown as number,
+      currency: "EGP",
+    });
+    assert.throws(
+      () => summarizeRecovery([prior, bad]),
+      (e: Error & { code?: string }) => e.code === "FRACTIONAL_MINOR",
+    );
+    // Prior alone still folds cleanly after rejection path (no silent mutation of sibling).
+    const alone = summarizeRecovery([prior]);
+    assert.equal(alone.finalized, true);
+    assert.deepEqual(alone.confirmed.netRecoveredByCurrency, { EGP: 10000 });
+  });
+
+  it("R02b-CURRENCY-PRECISION: assertPostableCurrency normalises and gates", () => {
+    assert.equal(assertPostableCurrency(" egp "), "EGP");
+    assert.equal(assertPostableCurrency("AED"), "AED");
+    assert.throws(() => assertPostableCurrency("usd"), (e: Error & { code?: string }) => e.code === "CURRENCY_UNSUPPORTED");
   });
 });
