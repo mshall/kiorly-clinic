@@ -93,7 +93,7 @@ describe("V5 FIN-05 overpayment: EGP 600 received vs 500 outstanding", () => {
     assert.equal(s.confirmedRevenueMinor, 100000); // 500 + 500
     assert.equal(s.unappliedCreditMinor, 10000);
     assert.equal(s.suspenseExcessMinor, 10000);
-    assert.equal(s.confirmedRevenueMinor + s.unappliedCreditMinor + s.suspenseExcessMinor, 120000);
+    assert.equal(s.confirmedRevenueMinor! + s.unappliedCreditMinor! + s.suspenseExcessMinor!, 120000);
   });
 });
 

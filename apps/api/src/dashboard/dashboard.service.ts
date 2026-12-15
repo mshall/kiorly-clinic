@@ -166,7 +166,8 @@ export class DashboardService {
       this.prisma.appointment.count({
         where: { ...apptWhere, noShowAt: { not: null } },
       }),
-      this.prisma.revenueEntry.aggregate({
+      this.prisma.revenueEntry.groupBy({
+        by: ["currency"],
         where: {
           tenantId,
           status: RevenueStatus.POSTED,
@@ -196,6 +197,8 @@ export class DashboardService {
       },
     });
 
+    const collectedByCurrency = mapCurrencyTotals(revenueToday, "netAmount");
+
     return {
       clinicId: clinicId ?? null,
       date,
@@ -205,7 +208,9 @@ export class DashboardService {
       appointmentsCompleted: completed,
       checkedIn,
       noShows,
-      collected: Number(revenueToday._sum.netAmount ?? 0),
+      // Never add EGP to AED: a scalar exists only when every posted row is one currency (null otherwise).
+      collected: singleCurrencyTotal(collectedByCurrency, (r) => r.amount),
+      collectedByCurrency,
     };
   }
 
