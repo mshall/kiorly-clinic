@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:44:04+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:44:53+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -200,7 +200,9 @@
         "marketplace#291",
         "marketplace#292",
         "pharmacy#31",
-        "lab#24"
+        "lab#24",
+        "dental#34",
+        "radiology#27"
       ],
       "note": "Account AR Home + Marketplace user-facing brand PRs open; clinic dual /kiorly routes on #227"
     },
