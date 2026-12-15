@@ -108,6 +108,7 @@ export class AppointmentsService {
     private readonly entitlements: EntitlementsService,
     private readonly depositSettlement: DepositSettlementService,
     @Optional() private readonly calendarSync?: CalendarSyncService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   /** FS-05: the risk chip is a Pro+ front-desk feature; deposits are suggested only when the plan has them. */
@@ -747,6 +748,8 @@ export class AppointmentsService {
     await assertClinicianBillingSeatActive(this.prisma, tenantId, dto.clinicianId);
     const start = new Date(dto.startsAt);
     if (Number.isNaN(start.getTime())) throw new BadRequestException("Invalid startsAt");
+    // Free Forever (clinic.free_forever_v1, default OFF): monthly appointment cap of the month being booked; no-op otherwise.
+    await this.freeForever?.assertCanCreate(tenantId, "monthly_appointments", { at: start });
     const apptType = dto.appointmentTypeId
       ? await this.prisma.appointmentType.findFirst({ where: { id: dto.appointmentTypeId, tenantId } })
       : null;

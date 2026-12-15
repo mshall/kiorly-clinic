@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { PlanKey, SubscriptionStatus } from "@prisma/client";
+import { EntitlementsService } from "../entitlements/entitlements.service";
+import { FreeForeverLimitException, FreeForeverService } from "./free-forever.service";
+import { FREE_FOREVER_LIMITS } from "./free-forever.plan";
+
+type Row = Record<string, unknown>;
+
+function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: number; appts?: number; basePlanMods?: Record<string, boolean> }) {
+  const enrolments: Row[] = opts.enrolment ? [{ tenantId: "t1", ...opts.enrolment }] : [];
+  const intents: Row[] = [];
+  let deletes = 0;
+  const prisma = {
+    freeForeverEnrolment: {
+      findUnique: async () => enrolments[0] ?? null,
+      create: async ({ data }: { data: Row }) => (enrolments[0] = { id: "e1", ...data }),
+      update: async ({ data }: { data: Row }) => (enrolments[0] = { ...enrolments[0], ...data }),
+      updateMany: async ({ data }: { data: Row }) => {
+        enrolments[0] = { ...enrolments[0], ...data };
+        return { count: 1 };
+      },
+    },
+    freeForeverUpgradeIntent: {
+      findFirst: async () => intents.find((i) => i.status === "OPEN") ?? null,
+      create: async ({ data }: { data: Row }) => {
+        const r = { id: `i${intents.length + 1}`, ...data };
+        intents.push(r);
+        return r;
+      },
+      update: async ({ data }: { data: Row }) => Object.assign(intents[0]!, data),
+    },
+    patient: { count: async () => opts.patients ?? 0, deleteMany: async () => void deletes++ },
+    appointment: { count: async () => opts.appts ?? 0 },
+    clinic: { count: async () => 1 },
+    user: { count: async () => 0 },
+    subscription: {
+      findUnique: async () => ({
+        status: SubscriptionStatus.ACTIVE,
+        planId: "p",
+        trialPlanId: null,
+        trialPlan: null,
+        plan: { key: PlanKey.PRO },
+        clinicianSeats: 5,
+        liteReadOnlyGraceUntil: null,
+        previousPlanId: null,
+      }),
+    },
+    planEntitlement: { findMany: async () => Object.entries({ mod_clinical: true, mod_hr: true, mod_expenses: true, mod_messaging: true, max_clinicians: 5, ...(opts.basePlanMods ?? {}) }).map(([key, valueJson]) => ({ key, valueJson })) },
+    tenantEntitlementOverride: { findMany: async () => [] },
+    employee: { findMany: async () => [] },
+  };
+  const flags = { isEnabled: async () => opts.flagOn, evaluate: async () => ({ effective: false }) };
+  const ent = new EntitlementsService(prisma as never);
+  const svc = new FreeForeverService(prisma as never, flags as never, ent);
+  svc.onModuleInit();
+  const owner = { userId: "u1", tenantId: "t1", role: "CLINIC_ADMIN", isTenantOwner: true } as never;
+  return { svc, ent, prisma, enrolments, intents, owner, deletes: () => deletes };
+}
+
+describe("flag OFF = no behaviour change", () => {
+  it("an enrolled organisation keeps its paid entitlements and is never limited while the flag is OFF", async () => {
+    const f = fakes({ flagOn: false, enrolment: { status: "ACTIVE" }, patients: 10_000 });
+    const r = await f.ent.resolve("t1");
+    assert.equal(r.overlay, undefined);
+    assert.equal(r.entitlements.mod_hr, true);
+    assert.equal(r.entitlements.max_clinicians, 5);
+    await f.svc.assertCanCreate("t1", "patients");
+    await f.svc.assertCanCreate("t1", "monthly_appointments", { at: new Date() });
+  });
+  it("flag ON but not enrolled: nothing changes either", async () => {
+    const f = fakes({ flagOn: true, enrolment: null, patients: 10_000 });
+    const r = await f.ent.resolve("t1");
+    assert.equal(r.overlay, undefined);
+    assert.equal(r.entitlements.mod_hr, true);
+    await f.svc.assertCanCreate("t1", "patients");
+  });
+});
+
+describe("flag ON + enrolled", () => {
+  it("overlay replaces the paid map; previously paid modules become read-only, not hidden, after a downgrade", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE", downgradedFromPlan: "PRO" } });
+    const r = await f.ent.resolve("t1");
+    assert.equal(r.overlay, "FREE_FOREVER");
+    assert.equal(r.entitlements.mod_hr, false);
+    assert.equal(r.entitlements.mod_messaging, false);
+    assert.equal(r.entitlements.mod_clinical, true);
+    assert.equal(r.entitlements.max_clinicians, FREE_FOREVER_LIMITS.clinicians);
+    assert.deepEqual(r.liteGrace?.readOnlyKeys, ["mod_expenses", "mod_hr", "mod_messaging"]);
+    // read of a read-only module passes, a write needs an upgrade
+    await f.ent.requireEntitlement("t1", "mod_hr", { readOnlyRequest: true });
+    await assert.rejects(() => f.ent.requireEntitlement("t1", "mod_hr"), { status: 402 });
+  });
+  it("patient creation refused at the limit with 402 and a code; below it passes", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, patients: FREE_FOREVER_LIMITS.patients });
+    await assert.rejects(
+      () => f.svc.assertCanCreate("t1", "patients"),
+      (e: unknown) => {
+        assert.ok(e instanceof FreeForeverLimitException);
+        assert.equal(e.getStatus(), 402);
+        assert.equal((e.getResponse() as { code: string }).code, "FREE_FOREVER_LIMIT_REACHED");
+        return true;
+      },
+    );
+    const ok = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, patients: FREE_FOREVER_LIMITS.patients - 1 });
+    await ok.svc.assertCanCreate("t1", "patients");
+  });
+  it("monthly appointment cap", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, appts: FREE_FOREVER_LIMITS.monthly_appointments });
+    await assert.rejects(() => f.svc.assertCanCreate("t1", "monthly_appointments"), FreeForeverLimitException);
+  });
+});
+
+describe("enrol, downgrade and upgrade intent", () => {
+  it("enrol over the limits deletes nothing, blocks creation only, and records the downgrade source", async () => {
+    const f = fakes({ flagOn: true, enrolment: null, patients: 400 });
+    const r = await f.svc.enrol(f.owner);
+    assert.equal(r.alreadyEnrolled, false);
+    const d = r.downgrade!;
+    assert.equal(d.deleteCount, 0);
+    assert.deepEqual(d.creationBlocked, ["patients"]);
+    assert.ok(d.readOnlyModules.includes("mod_hr"));
+    assert.equal(f.enrolments[0]!.downgradedFromPlan, "PRO");
+    assert.equal(f.deletes(), 0);
+    // existing 400 patients stay (we only count), new creation refused
+    await assert.rejects(() => f.svc.assertCanCreate("t1", "patients"), FreeForeverLimitException);
+  });
+  it("enrol is idempotent and only owners or admins may do it", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" } });
+    assert.equal((await f.svc.enrol(f.owner)).alreadyEnrolled, true);
+    await assert.rejects(() => f.svc.enrol({ userId: "u2", tenantId: "t1", role: "RECEPTIONIST" } as never), { status: 403 });
+  });
+  it("upgrade intent records an intent only: no amount, no card, no charge; one OPEN intent per organisation", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" } });
+    const a = await f.svc.createUpgradeIntent(f.owner, PlanKey.PRO);
+    assert.equal(a.collectsMoney, false);
+    assert.equal(a.intent.paymentStep, "BLOCKED_BY_PAYMENT_GATE");
+    assert.equal(a.paymentGate.open, false);
+    assert.ok(!("amount" in a.intent) && !("price" in a.intent));
+    await f.svc.createUpgradeIntent(f.owner, PlanKey.CLINIC);
+    assert.equal(f.intents.length, 1);
+    assert.equal(f.intents[0]!.targetPlan, PlanKey.CLINIC);
+  });
+  it("upgrade intent is refused for an organisation that is not on Free Forever, and for plans off the ladder", async () => {
+    const f = fakes({ flagOn: true, enrolment: null });
+    await assert.rejects(() => f.svc.createUpgradeIntent(f.owner, PlanKey.PRO), { status: 403 });
+    const g = fakes({ flagOn: true, enrolment: { status: "ACTIVE" } });
+    await assert.rejects(() => g.svc.createUpgradeIntent(g.owner, PlanKey.NURSE_PRO), { status: 403 });
+  });
+  it("graduate ends the enrolment and keeps the row", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" } });
+    await f.svc.graduate("t1");
+    assert.equal(f.enrolments[0]!.status, "ENDED");
+    assert.equal(await f.svc.isActive("t1"), false);
+  });
+});
