@@ -2,7 +2,7 @@
   "schema": "kiorly.enterprise_launch_v4.closure_register/1",
   "mandate": "CURSOR_MASTER_IMPLEMENTATION_PROMPT_V4",
   "baselineDate": "2026-12-15",
-  "generatedAtAsiaDubai": "2026-12-15T08:38:54+04:00",
+  "generatedAtAsiaDubai": "2026-12-15T08:39:19+04:00",
   "branch": "cursor/v4-enterprise-closure-3a4f",
   "outOfScope": [
     "migration-hub",
@@ -192,7 +192,8 @@
       "title": "Kiorex to Kiorly user-facing sweep",
       "prs": [
         "account#88",
-        "marketplace#291"
+        "marketplace#291",
+        "marketplace#292"
       ],
       "note": "Account AR Home + Marketplace user-facing brand PRs open; clinic dual /kiorly routes on #227"
     },
@@ -231,7 +232,10 @@
       "owner": "marketplace",
       "title": "TEST shell canonical/og still kiorex.com",
       "evidence": "HOSTED_PRELAUNCH_PROBE.json",
-      "assigned": "marketplace brand worker"
+      "assigned": "marketplace brand worker",
+      "prs": [
+        "marketplace#292 stacked on #291"
+      ]
     },
     {
       "id": "V4-P0-BRAND-APIHOST",
