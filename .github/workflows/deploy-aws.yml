@@ -1,6 +1,7 @@
 # Deploys the CDK stack (eu-central-1): VPC, RDS, App Runner API, S3 + CloudFront web.
 #
-# Path-scoped deploys (main pushes):
+# Manual-only deploys (workflow_dispatch; automatic push deploys disabled — BE-06 safety guard).
+# Path-scoped deploys:
 #   web  — SPA only (S3 + CloudFront); skips API Docker / App Runner
 #   api  — API/CDK; restores current SPA from S3 so WebDeploy stays stable
 #   full — API + web via CDK (default for mixed / infra / lockfile changes)
@@ -24,9 +25,6 @@
 name: Deploy to AWS
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       deploy_scope:
