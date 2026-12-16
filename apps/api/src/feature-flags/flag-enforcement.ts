@@ -184,6 +184,7 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
     ],
   },
   "clinic.overpayment_policy_v1": { kind: "service", files: ["billing/overpayment-policy.ts", "billing/split-payment.service.ts"] },
+  "clinic.period_adjustments_v1": { kind: "controller", files: ["ops-depth/ops-depth.controller.ts", "ops-depth/ops-depth-period-adjustment.service.ts"] },
   "clinic.terminal_dispatch_guard_v1": { kind: "controller", files: ["ops-depth/ops-depth.controller.ts", "ops-depth/ops-depth-terminal-dispatch.service.ts"] },
   "clinic.migration_hub_v1": {
     kind: "controller",
@@ -192,6 +193,10 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
       "migration-hub/migration-hub.controller.ts",
       "migration-hub/migration-hub.service.ts",
     ],
+  },
+  "clinic.free_forever_v1": {
+    kind: "controller",
+    files: ["free-forever/free-forever.plan.ts", "free-forever/free-forever.controller.ts", "free-forever/free-forever.service.ts"],
   },
   "clinic.enterprise_mpi": { kind: "controller", files: ["enterprise-mpi/enterprise-mpi.controller.ts"] },
   "clinic.enterprise_interop": { kind: "controller", files: ["enterprise-interop/enterprise-interop.controller.ts"] },

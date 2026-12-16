@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -9,6 +9,7 @@ import type { ReferralState } from "../continuity/referral-loop.core";
 import type { ExportRow } from "./daily-close.core";
 import { OPS_DEPTH_FLAG, OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
 import { OpsDepthTerminalDispatchService, TERMINAL_DISPATCH_FLAG, type TerminalDispatchBody } from "./ops-depth-terminal-dispatch.service";
+import { OpsDepthPeriodAdjustmentService, PERIOD_ADJUSTMENT_FLAG } from "./ops-depth-period-adjustment.service";
 import { OpsDepthLaunchFixturesService } from "./ops-depth-launch-fixtures.service";
 import { OpsDepthMigrationService } from "./ops-depth-migration.service";
 import { OpsDepthRecoveryService } from "./ops-depth-recovery.service";
@@ -22,6 +23,22 @@ class CloseBody {
 
 class ReopenBody extends CloseBody {
   reason!: string;
+}
+
+class AdjustmentRefBody {
+  type!: "REVENUE_ENTRY" | "BILLING_PAYMENT";
+  id!: string;
+}
+
+class PostAdjustmentBody {
+  clinicId!: string;
+  originalDay!: string;
+  originalRef!: AdjustmentRefBody;
+  amount!: number;
+  currency!: string;
+  kind!: string;
+  reason!: string;
+  postingDay?: string;
 }
 
 class TerminalDispatchBodyDto implements TerminalDispatchBody {
@@ -88,6 +105,7 @@ export class OpsDepthController {
     private readonly recovery: OpsDepthRecoveryService,
     private readonly referrals: OpsDepthReferralService,
     private readonly launchFixtures: OpsDepthLaunchFixturesService,
+    private readonly periodAdjustments: OpsDepthPeriodAdjustmentService,
     private readonly terminalDispatch: OpsDepthTerminalDispatchService,
   ) {}
 
@@ -117,6 +135,28 @@ export class OpsDepthController {
   @ApiOperation({ summary: "Reopen with a reason after figures changed; export must reconcile again" })
   reopen(@CurrentUser() user: JwtUser, @Body() body: ReopenBody) {
     return this.dailyClose.reopen(user, body.clinicId, body.day, body.reason, body.exportRows);
+  }
+
+  @Post("adjustments")
+  @HttpCode(200)
+  @RequiresFeature(PERIOD_ADJUSTMENT_FLAG)
+  @ApiOperation({ summary: "Post a dated adjustment to the OPEN period that corrects an entry of a CLOSED day (never edits the closed day). Idempotency-Key required; same key + same request returns the first entry" })
+  postAdjustment(@CurrentUser() user: JwtUser, @Body() body: PostAdjustmentBody, @Headers("idempotency-key") idem?: string) {
+    return this.periodAdjustments.post(user, body, idem);
+  }
+
+  @Get("adjustments")
+  @RequiresFeature(PERIOD_ADJUSTMENT_FLAG)
+  @ApiOperation({ summary: "List period adjustments with per-currency totals (finance roles); filter by postedDay, originalDay or a posted range" })
+  listAdjustments(
+    @CurrentUser() user: JwtUser,
+    @Query("clinicId") clinicId: string,
+    @Query("postedDay") postedDay?: string,
+    @Query("originalDay") originalDay?: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    return this.periodAdjustments.list(user, clinicId, { postedDay, originalDay, from, to });
   }
 
   @Post("pos/terminal-dispatch/authorize")

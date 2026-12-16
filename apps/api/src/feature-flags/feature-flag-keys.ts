@@ -353,6 +353,18 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "ترفض كل عيادة أي دفعة أكبر من الرصيد المستحق؛ وتغيير السياسة يرد 403 FEATURE_DISABLED",
   }),
   clinic({
+    key: "clinic.period_adjustments_v1",
+    scopes: GMO,
+    class: "Commercial",
+    dependsOn: [],
+    descriptionEn:
+      "V5 accounting periods: a correction to a closed clinic day is posted to the open day as a dated adjustment that references the original; closed days are never reopened or changed",
+    descriptionAr:
+      "الفترات المحاسبية V5: يُسجَّل تصحيح يخص يوماً مغلقاً في اليوم المفتوح كتسوية مؤرَّخة تشير إلى القيد الأصلي؛ ولا يُعاد فتح الأيام المغلقة ولا تُعدَّل",
+    whenOffEn: "Adjustment endpoints answer 403 FEATURE_DISABLED; daily close behaves as before (reopen with a reason)",
+    whenOffAr: "تردّ واجهات التسويات 403 FEATURE_DISABLED؛ ويعمل الإقفال اليومي كما كان (إعادة الفتح بسبب)",
+  }),
+  clinic({
     key: "clinic.terminal_dispatch_guard_v1",
     scopes: GMO,
     class: "Commercial",
@@ -375,6 +387,20 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
       "واجهة مؤقتة (ADR-211): مركز الترحيل في Clinic يربط ImportJob وOpsMigrationJob وBgSwitchProject. الملكية الدائمة لـ mshall/kiorly-migration-hub (العلم الأساسي migration.hub.enabled). اسم مستعار حتى الإكمال؛ دون رفع قواعد بيانات المرضى.",
     whenOffEn: "Migration Hub writes and gated reads answer 403 FEATURE_DISABLED; connector catalog status may stay readable for operators",
     whenOffAr: "عمليات الكتابة والقراءات المقيّدة لمركز الترحيل ترد 403؛ قد تبقى حالة كتالوج الموصلات قابلة للقراءة للمشغّلين",
+  }),
+  clinic({
+    key: "clinic.free_forever_v1",
+    scopes: GMO,
+    class: "Launch-locked",
+    dependsOn: [],
+    launchLocked: true,
+    gate: "Founder approval of the Free Forever limits and per-organisation enablement; no money is collected by this plan (payment stays behind clinic.kiorly_pay_gateway)",
+    descriptionEn:
+      "Free Forever plan: a limited free tier for small clinics (1 clinician, 100 patients, 60 appointments a month, clinical, front desk and invoice records, no messaging) with an upgrade intent and a never-delete downgrade rule",
+    descriptionAr:
+      "الخطة المجانية للأبد: باقة مجانية محدودة للعيادات الصغيرة (طبيب واحد و100 مريض و60 موعدا شهريا مع السجلات السريرية والاستقبال وسجل الفواتير دون مراسلات) مع طلب ترقية وقاعدة خفض لا تحذف أي بيانات",
+    whenOffEn: "No Free Forever plan: entitlements, patient and appointment creation behave exactly as before; the /free-forever routes answer 403 FEATURE_DISABLED",
+    whenOffAr: "لا توجد خطة مجانية: تعمل الصلاحيات وإنشاء المرضى والمواعيد كما كانت تماما؛ وتردّ مسارات الخطة المجانية 403",
   }),
   clinic({
     key: "growth.provider_links",

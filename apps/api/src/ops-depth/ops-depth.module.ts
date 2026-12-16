@@ -3,6 +3,7 @@ import { AuditModule } from "../audit/audit.module";
 import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
 import { OpsDepthController } from "./ops-depth.controller";
 import { OpsDepthDailyCloseService } from "./ops-depth-daily-close.service";
+import { OpsDepthPeriodAdjustmentService } from "./ops-depth-period-adjustment.service";
 import { OpsDepthTerminalDispatchService } from "./ops-depth-terminal-dispatch.service";
 import { OpsDepthLaunchFixturesService } from "./ops-depth-launch-fixtures.service";
 import { OpsDepthMigrationService } from "./ops-depth-migration.service";
@@ -18,6 +19,7 @@ import { OpsDepthReferralService } from "./ops-depth-referral.service";
     OpsDepthRecoveryService,
     OpsDepthReferralService,
     OpsDepthLaunchFixturesService,
+    OpsDepthPeriodAdjustmentService,
     OpsDepthTerminalDispatchService,
   ],
   exports: [
@@ -26,6 +28,8 @@ import { OpsDepthReferralService } from "./ops-depth-referral.service";
     OpsDepthRecoveryService,
     OpsDepthReferralService,
     OpsDepthLaunchFixturesService,
+    OpsDepthPeriodAdjustmentService,
+    OpsDepthTerminalDispatchService,
   ],
 })
 export class OpsDepthModule {}
