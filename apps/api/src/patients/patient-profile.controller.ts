@@ -12,7 +12,7 @@ import { PatientProfileService } from "./patient-profile.service";
 export class PatientProfileDetailsDto {
   @ApiPropertyOptional({ type: Object, nullable: true, description: "{line1, district, city, governorate, postalCode, landmark}; null clears" }) @IsOptional() @IsObject() address?: Record<string, unknown> | null;
   @ApiPropertyOptional({ type: Object, nullable: true, description: "{name, phone, relation}; null clears" }) @IsOptional() @IsObject() emergencyContact?: Record<string, unknown> | null;
-  @ApiPropertyOptional({ enum: ["ar", "en"], nullable: true }) @IsOptional() @IsString() preferredLanguage?: string | null;
+  @ApiPropertyOptional({ enum: ["ar", "en", "fr", "es"], nullable: true }) @IsOptional() @IsString() preferredLanguage?: string | null;
   @ApiPropertyOptional({ enum: ["WHATSAPP", "SMS", "EMAIL", "PHONE_CALL"], nullable: true }) @IsOptional() @IsString() preferredChannel?: string | null;
 }
 
