@@ -500,8 +500,6 @@ export class PatientsService {
   }
 
   async create(tenantId: string, dto: CreatePatientDto, user: JwtUser): Promise<PatientDto> {
-    // Free Forever (clinic.free_forever_v1, default OFF): a no-op unless the flag is ON and the organisation is enrolled.
-    await this.freeForever?.assertCanCreate(tenantId, "patients");
     await this.assertHomeBranchInScope(tenantId, user, dto.homeBranchId ?? null);
     requirePatientAcquisition(dto);
     if (dto.homeBranchId) {
@@ -546,6 +544,8 @@ export class PatientsService {
       // E10-G1: parallel registrations of different people raced to the same MRN; the losing create aborted the transaction, so the retry below could never
       // succeed (10 parallel registrations failed). MRN allocation is now serialised per organisation for the life of this transaction.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`patient-mrn:${tenantId}`}))`;
+      // Free Forever (flag OFF = no-op): count and insert in one transaction under the tenant quota lock (S01).
+      await this.freeForever?.assertCanCreate(tenantId, "patients", { tx });
       for (let attempt = 0; attempt < 6; attempt++) {
         const mrn = await this.nextMrn(tenantId, tx as unknown as PrismaService);
         try {
