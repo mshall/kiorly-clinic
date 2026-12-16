@@ -3,6 +3,7 @@ import { Transform } from "class-transformer";
 import { Allow, IsArray, IsBoolean, IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
 import { BASE_CURRENCIES } from "../../common/base-currencies";
 import { DEFAULT_CLINIC_CLOSING_TIME, DEFAULT_CLINIC_OPENING_TIME } from "../../common/clinic-hours";
+import { API_LOCALES } from "../../common/api-locale";
 
 const CLINIC_TIME_HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -101,10 +102,10 @@ export class PatchClinicDto {
   @IsIn(BASE_CURRENCIES)
   defaultCurrency?: string;
 
-  @ApiPropertyOptional({ enum: ["en", "ar"], description: "Default locale for this clinic" })
+  @ApiPropertyOptional({ enum: ["ar", "en", "fr", "es"], description: "Default locale for this clinic (fr and es are accepted additively; the app offers them only while their flags are ON)" })
   @IsOptional()
   @IsString()
-  @IsIn(["en", "ar"])
+  @IsIn(API_LOCALES as unknown as string[])
   defaultLanguage?: string;
 
   @ApiPropertyOptional({ description: "Daily opening time (HH:mm)" })

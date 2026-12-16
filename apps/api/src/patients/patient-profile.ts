@@ -1,9 +1,10 @@
+import { API_LOCALES } from "../common/api-locale";
 /**
  * CM04 (clinic.patient_profile_v2): validation of the optional registration details. Pure; every field is optional and never mandatory for the pilot.
  */
 export type PatientAddress = { line1?: string; district?: string; city?: string; governorate?: string; postalCode?: string; landmark?: string };
 export type EmergencyContact = { name: string; phone: string; relation?: string };
-export const PREFERRED_LANGUAGES = ["ar", "en"] as const;
+export const PREFERRED_LANGUAGES = API_LOCALES; // recipient language: ar, en, fr, es (additive, W2-CL-API)
 export const PREFERRED_CHANNELS = ["WHATSAPP", "SMS", "EMAIL", "PHONE_CALL"] as const;
 export type MembershipStatus = "ACTIVE" | "NOT_YET_VALID" | "EXPIRED" | "ENDED";
 

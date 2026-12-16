@@ -25,6 +25,7 @@ import { CollectVisitBalanceDto } from "./dto/collect-visit-balance.dto";
 import { FrontDeskCheckInDto } from "./dto/check-in.dto";
 import { FrontDeskService } from "./front-desk.service";
 import { FrontDeskCallTicketBodyDto, FrontDeskPutPrintSettingsBodyDto, FrontDeskPrintReceiptBodyDto } from "./front-desk.controller.dto";
+import { type ApiLocale } from "../common/api-locale";
 
 @ApiTags("front-desk")
 @ApiBearerAuth("bearer")
@@ -153,7 +154,7 @@ export class FrontDeskController {
     @Query("clinicId") clinicId: string,
     @Query("ticketNumber") ticketNumber: string,
     @Query("patientName") patientName?: string,
-    @Query("locale") locale?: "en" | "ar",
+    @Query("locale") locale?: ApiLocale,
   ) {
     const result = await this.frontDesk.thermalQueueTicket(requireTenantId(user), {
       clinicId,
