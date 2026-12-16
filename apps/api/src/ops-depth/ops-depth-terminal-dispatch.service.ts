@@ -1,8 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import type { JwtUser } from "../auth/jwt-user";
 import { AuditService } from "../audit/audit.service";
-import { canHandlePatientMoney } from "../billing/patient-money";
-import { SHIFT_STATUS } from "../billing/cashier-shift";
+import { canHandlePatientMoney, SHIFT_STATUS } from "../billing";
 import { fetchClinicScopeIds } from "../common/clinic-scope";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
