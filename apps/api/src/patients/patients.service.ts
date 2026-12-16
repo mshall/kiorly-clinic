@@ -1023,10 +1023,17 @@ export class PatientsService {
     });
     if (!doc) throw new NotFoundException("Document not found");
 
-    await this.uploads.put("patients", doc.relativePath, file.buffer, mime);
-    const updated = await this.prisma.patientDocument.update({
-      where: { id: documentId },
-      data: { mimeType: mime, sizeBytes: file.size, processingStatus: "NONE" },
+    const delta = file.size - doc.sizeBytes;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // S02: a crop replaces the same object, so only the byte delta is charged (or credited).
+      if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+      await this.uploads.put("patients", doc.relativePath, file.buffer, mime);
+      const row = await tx.patientDocument.update({
+        where: { id: documentId },
+        data: { mimeType: mime, sizeBytes: file.size, processingStatus: "NONE" },
+      });
+      if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      return row;
     });
     void this.documentProcessing.enqueueProcessDocument(tenantId, "PatientDocument", updated.id);
     return {
@@ -1063,10 +1070,17 @@ export class PatientsService {
     });
     if (!doc) throw new NotFoundException("Document not found");
 
-    await this.uploads.put("encounters", doc.relativePath, file.buffer, mime);
-    const updated = await this.prisma.encounterDocument.update({
-      where: { id: documentId },
-      data: { mimeType: mime, sizeBytes: file.size, processingStatus: "NONE" },
+    const delta = file.size - doc.sizeBytes;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // S02: a crop replaces the same object, so only the byte delta is charged (or credited).
+      if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+      await this.uploads.put("encounters", doc.relativePath, file.buffer, mime);
+      const row = await tx.encounterDocument.update({
+        where: { id: documentId },
+        data: { mimeType: mime, sizeBytes: file.size, processingStatus: "NONE" },
+      });
+      if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      return row;
     });
     void this.documentProcessing.enqueueProcessDocument(tenantId, "EncounterDocument", updated.id);
     return {
