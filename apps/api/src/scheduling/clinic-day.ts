@@ -18,6 +18,25 @@ export function clinicDay(zone: string, at: Date | string = new Date()): { start
   return { start: start.toJSDate(), end: start.plus({ days: 1 }).toJSDate(), date: start.toISODate()! };
 }
 
+/**
+ * The clinic's calendar month as a half-open UTC window [from, to). The month belongs to the clinic's zone:
+ * 2027-01-01 00:30 Africa/Cairo (= 2026-12-31T22:30Z) is January, not December by UTC.
+ * `at` is an instant, a "YYYY-MM-DD" date or a "YYYY-MM" month already meant in the clinic's zone.
+ */
+export function clinicMonth(zone: string, at: Date | string = new Date()): { from: Date; to: Date; month: string } {
+  const read = (z: string) => {
+    if (typeof at === "string") {
+      if (/^\d{4}-\d{2}$/.test(at)) return DateTime.fromFormat(at, "yyyy-MM", { zone: z });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(at)) return DateTime.fromISO(at, { zone: z });
+    }
+    return DateTime.fromJSDate(new Date(at)).setZone(z);
+  };
+  let point = read(zone);
+  if (!point.isValid) point = read("UTC");
+  const start = point.startOf("month");
+  return { from: start.toJSDate(), to: start.plus({ months: 1 }).toJSDate(), month: start.toFormat("yyyy-MM") };
+}
+
 /** The clinic's zone; without a clinic, the organisation's first clinic (then its market default). */
 export async function clinicDayZone(prisma: PrismaService, tenantId: string, clinicId?: string): Promise<string> {
   const id = clinicId ?? (await prisma.clinic.findFirst({ where: { tenantId }, orderBy: { createdAt: "asc" }, select: { id: true } }))?.id;

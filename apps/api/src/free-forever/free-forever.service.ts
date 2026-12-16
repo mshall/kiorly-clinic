@@ -7,6 +7,7 @@ import { entitlementTruthy, type EntitlementValue } from "../entitlements";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { clinicDayZone, clinicMonth } from "../scheduling/clinic-day";
 import { buildUpgradeIntent, canCreate, planDowngrade, recommendUpgrade, usageStatus, type FreeForeverUsage } from "./free-forever.core";
 import {
   FREE_FOREVER_FLAG,
@@ -23,10 +24,6 @@ export class FreeForeverLimitException extends HttpException {
   constructor(body: { resource: FreeForeverResource; used: number; limit: number }) {
     super({ code: FREE_FOREVER_LIMIT_REACHED, ...body, upgradeIntentPath: "/free-forever/upgrade-intent" }, 402);
   }
-}
-
-function monthBounds(at: Date): { from: Date; to: Date } {
-  return { from: new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1)), to: new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)) };
 }
 
 @Injectable()
@@ -60,7 +57,8 @@ export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
   }
 
   async measureUsage(tenantId: string, at: Date = new Date()): Promise<FreeForeverUsage> {
-    const { from, to } = monthBounds(at);
+    const zone = await clinicDayZone(this.prisma, tenantId);
+    const { from, to } = clinicMonth(zone, at);
     const [patients, appointments, clinicians, branches, seats] = await Promise.all([
       this.prisma.patient.count({ where: { tenantId, deletedAt: null } }),
       this.prisma.appointment.count({ where: { tenantId, startsAt: { gte: from, lt: to }, status: { not: "CANCELLED" } } }),

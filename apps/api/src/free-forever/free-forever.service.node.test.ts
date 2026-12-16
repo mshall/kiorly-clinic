@@ -10,6 +10,7 @@ type Row = Record<string, unknown>;
 function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: number; appts?: number; basePlanMods?: Record<string, boolean> }) {
   const enrolments: Row[] = opts.enrolment ? [{ tenantId: "t1", ...opts.enrolment }] : [];
   const intents: Row[] = [];
+  const apptWheres: unknown[] = [];
   let deletes = 0;
   const prisma = {
     freeForeverEnrolment: {
@@ -31,8 +32,12 @@ function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: numbe
       update: async ({ data }: { data: Row }) => Object.assign(intents[0]!, data),
     },
     patient: { count: async () => opts.patients ?? 0, deleteMany: async () => void deletes++ },
-    appointment: { count: async () => opts.appts ?? 0 },
-    clinic: { count: async () => 1 },
+    appointment: { count: async (args: { where?: unknown }) => { apptWheres.push(args?.where); return opts.appts ?? 0; } },
+    clinic: {
+      count: async () => 1,
+      findFirst: async (args: { select?: Record<string, unknown> }) => (args?.select?.id ? { id: "c1" } : { timezone: "Africa/Cairo" }),
+    },
+    tenant: { findFirst: async () => ({ market: { defaultTimezone: "Africa/Cairo" } }) },
     user: { count: async () => 0 },
     subscription: {
       findUnique: async () => ({
@@ -55,7 +60,7 @@ function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: numbe
   const svc = new FreeForeverService(prisma as never, flags as never, ent);
   svc.onModuleInit();
   const owner = { userId: "u1", tenantId: "t1", role: "CLINIC_ADMIN", isTenantOwner: true } as never;
-  return { svc, ent, prisma, enrolments, intents, owner, deletes: () => deletes };
+  return { svc, ent, prisma, enrolments, intents, apptWheres, owner, deletes: () => deletes };
 }
 
 describe("flag OFF = no behaviour change", () => {
@@ -108,6 +113,13 @@ describe("flag ON + enrolled", () => {
   it("monthly appointment cap", async () => {
     const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, appts: FREE_FOREVER_LIMITS.monthly_appointments });
     await assert.rejects(() => f.svc.assertCanCreate("t1", "monthly_appointments"), FreeForeverLimitException);
+  });
+  it("monthly appointment usage uses the clinic's local month (Cairo), not UTC", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, appts: 0 });
+    await f.svc.measureUsage("t1", new Date("2026-12-31T22:30:00Z"));
+    const where = f.apptWheres.at(-1) as { startsAt?: { gte?: Date; lt?: Date } };
+    assert.equal(where.startsAt?.gte?.toISOString(), "2026-12-31T22:00:00.000Z");
+    assert.equal(where.startsAt?.lt?.toISOString(), "2027-01-31T22:00:00.000Z");
   });
 });
 
