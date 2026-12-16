@@ -85,6 +85,28 @@ describe("Free Forever (integration)", () => {
     }
   });
 
+  it("the 250 MB storage cap is byte-exact and concurrent uploads cannot both take the last byte (S02)", async () => {
+    const row = await prisma.freeForeverEnrolment.findUnique({ where: { tenantId } });
+    if (!row || row.status !== "ACTIVE") await svc.enrol(owner);
+    const prev = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { storageBytesUsed: true } });
+    const cap = BigInt(FREE_FOREVER_LIMITS.storage_mb) * 1024n * 1024n;
+    try {
+      await prisma.tenant.update({ where: { id: tenantId }, data: { storageBytesUsed: cap - 1n } });
+      const run = () =>
+        prisma.$transaction(async (tx) => {
+          await svc.assertCanStoreBytes(tenantId, 1, { tx });
+          await tx.tenant.update({ where: { id: tenantId }, data: { storageBytesUsed: { increment: 1n } } });
+        });
+      const results = await Promise.allSettled([run(), run(), run()]);
+      assert.equal(results.filter((r) => r.status === "fulfilled").length, 1, "exactly one concurrent upload takes the last byte");
+      const after = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { storageBytesUsed: true } });
+      assert.equal(after.storageBytesUsed, cap);
+      await assert.rejects(() => svc.assertCanStoreBytes(tenantId, 1), FreeForeverLimitException);
+    } finally {
+      await prisma.tenant.update({ where: { id: tenantId }, data: { storageBytesUsed: prev.storageBytesUsed } });
+    }
+  });
+
   it("upgrade intent persists with no money fields and a single OPEN row", async () => {
     await svc.createUpgradeIntent(owner, PlanKey.PRO);
     await svc.createUpgradeIntent(owner, PlanKey.CLINIC);

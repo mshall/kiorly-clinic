@@ -66,5 +66,7 @@ export function freeForeverEntitlements(): Record<string, boolean | number> {
     else if (key === "max_assistant_seats") out[key] = FREE_FOREVER_LIMITS.assistant_seats;
     else out[key] = FREE_FOREVER_MODULES_ON.includes(key);
   }
+  // S02: the 250 MB storage cap must be visible to entitlements.getLimit("storage_mb") for an enrolled tenant.
+  out.storage_mb = FREE_FOREVER_LIMITS.storage_mb;
   return out;
 }

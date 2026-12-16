@@ -212,11 +212,13 @@ describe("S02 Free Forever storage cap (byte exact)", () => {
     const at = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(250 * MB), basePlanMods: { storage_mb: 250 } });
     await assert.rejects(() => at.svc.assertCanStoreBytes("t1", 1), FreeForeverLimitException);
   });
-  it("flag off or no storage limit does not enforce", async () => {
+  it("flag off or not enrolled does not enforce; an enrolled tenant gets the 250 MB overlay limit", async () => {
     const off = fakes({ flagOn: false, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(999 * MB), basePlanMods: { storage_mb: 250 } });
     await off.svc.assertCanStoreBytes("t1", 10);
-    const unlimited = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(999 * MB) });
-    await unlimited.svc.assertCanStoreBytes("t1", 10);
+    const notEnrolled = fakes({ flagOn: true, enrolment: null, storageBytesUsed: BigInt(999 * MB) });
+    await notEnrolled.svc.assertCanStoreBytes("t1", 10);
+    const enrolled = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(999 * MB) });
+    await assert.rejects(() => enrolled.svc.assertCanStoreBytes("t1", 10), FreeForeverLimitException);
   });
   it("a tx call takes the tenant quota lock and reads usage through that tx", async () => {
     const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: 0n, basePlanMods: { storage_mb: 250 } });
