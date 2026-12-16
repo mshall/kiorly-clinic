@@ -140,34 +140,39 @@ export class ExpensesService {
 
     const currency = requestedCurrency(dto.currency) ?? clinic.defaultCurrency;
 
-    let row = await this.prisma.expense.create({
-      data: {
-        tenantId,
-        clinicId: dto.clinicId,
-        category: dto.category,
-        vendorName: dto.vendorName ?? null,
-        amount: dto.amount,
-        currency,
-        incurredAt: new Date(dto.incurredAt),
-        status: dto.status ?? ExpenseStatus.PENDING,
-      },
-    });
-
-    if (proof?.buffer?.length) {
-      row = await this.prisma.expense.update({
-        where: { id: row.id },
-        data: await this.attachProof(row.id, tenantId, proof, null),
+    // S02: the expense row, proof blob reference and storage gauge commit (or roll back) together.
+    const row = await this.prisma.$transaction(async (tx) => {
+      let created = await tx.expense.create({
+        data: {
+          tenantId,
+          clinicId: dto.clinicId,
+          category: dto.category,
+          vendorName: dto.vendorName ?? null,
+          amount: dto.amount,
+          currency,
+          incurredAt: new Date(dto.incurredAt),
+          status: dto.status ?? ExpenseStatus.PENDING,
+        },
       });
-    }
+
+      if (proof?.buffer?.length) {
+        created = await tx.expense.update({
+          where: { id: created.id },
+          data: await this.attachProof(tx, created.id, tenantId, proof, null),
+        });
+      }
+
+      return created;
+    });
 
     return this.map(row);
   }
 
   private async attachProof(
+    tx: Prisma.TransactionClient,
     rowId: string,
     tenantId: string,
     proof: ProofFile,
-    previousPath: string | null,
     previousSizeBytes: number | null = null,
   ) {
     if (proof.size > MAX_PROOF_BYTES) throw new BadRequestException("Proof file too large (max 15MB)");
@@ -178,24 +183,26 @@ export class ExpensesService {
     const base = path.basename(proof.originalname || "receipt").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "receipt";
     const relativePath = `${tenantId}/${rowId}/${docId}-${base}`;
     const delta = proof.size - (previousSizeBytes ?? 0);
-    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
+    // S02: quota check runs under the tenant advisory lock on `tx`, and the blob put plus gauge
+    // increment live in the same transaction as the expense write.
+    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
     await this.uploads.put("expenses", relativePath, proof.buffer, mime);
-
-    if (previousPath) {
-      try {
-        await this.uploads.deleteObject("expenses", previousPath);
-      } catch {
-        /* best-effort cleanup */
-      }
-    }
-
-    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
+    if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
     return {
       proofRelativePath: relativePath,
       proofOriginalName: proof.originalname || base,
       proofMimeType: mime,
       proofSizeBytes: proof.size,
     };
+  }
+
+  private async deleteReplacedProof(previousPath: string | null, nextPath: string | null) {
+    if (!previousPath || previousPath === nextPath) return;
+    try {
+      await this.uploads.deleteObject("expenses", previousPath);
+    } catch {
+      /* best-effort cleanup */
+    }
   }
 
   async update(
@@ -242,7 +249,22 @@ export class ExpensesService {
     };
 
     if (proof?.buffer?.length) {
-      Object.assign(data, await this.attachProof(existing.id, tenantId, proof, existing.proofRelativePath, existing.proofSizeBytes ?? null));
+      let previousPath: string | null = null;
+      const row = await this.prisma.$transaction(async (tx) => {
+        // S02: read the proof being replaced through the transaction so the delta is billed against
+        // the same locked gauge snapshot the quota check sees.
+        const prior = await tx.expense.findFirst({
+          where: { id: existing.id, tenantId },
+          select: { proofRelativePath: true, proofSizeBytes: true },
+        });
+        if (!prior) throw new NotFoundException("Expense not found");
+        previousPath = prior.proofRelativePath;
+        const attached = await this.attachProof(tx, existing.id, tenantId, proof, prior.proofSizeBytes ?? null);
+        const updated = await tx.expense.update({ where: { id }, data: { ...data, ...attached } });
+        return updated;
+      });
+      await this.deleteReplacedProof(previousPath, row.proofRelativePath);
+      return this.map(row);
     }
 
     const row = await this.prisma.expense.update({ where: { id }, data });
