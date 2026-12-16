@@ -2073,6 +2073,8 @@ model Patient {
   nationalIdDocRelativePath  String?
   nationalIdDocOriginalName  String?
   nationalIdDocMimeType      String?
+  /// S02: bytes of the national-ID document billed to Tenant.storageBytesUsed (null when no document or legacy row).
+  nationalIdDocSizeBytes     Int?
   acquisitionChannel         PatientAcquisitionChannel?
   acquisitionReferralName    String?
   acquisitionOtherDetail     String?

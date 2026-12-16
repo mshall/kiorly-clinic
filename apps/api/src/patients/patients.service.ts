@@ -824,16 +824,32 @@ export class PatientsService {
     const docId = randomUUID();
     const base = path.basename(file.originalname || "national-id").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "national-id";
     const relativePath = `${tenantId}/${patientId}/${docId}-${base}`;
-    await this.uploads.put("patients", relativePath, file.buffer, mime);
-    const row = await this.prisma.patient.update({
-      where: { id: patientId },
-      data: {
-        nationalIdDocRelativePath: relativePath,
-        nationalIdDocOriginalName: file.originalname || base,
-        nationalIdDocMimeType: mime,
-      },
-      include: { homeBranch: { select: { nameEn: true } } },
+    const prior = await this.prisma.patient.findFirst({
+      where: { id: patientId, tenantId },
+      select: { nationalIdDocRelativePath: true, nationalIdDocSizeBytes: true },
     });
+    const priorBytes = prior?.nationalIdDocSizeBytes ?? 0;
+    const delta = file.size - priorBytes;
+    const row = await this.prisma.$transaction(async (tx) => {
+      // S02: the national-ID document is billed to the same tenant byte gauge; a replacement pays only the delta.
+      if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+      await this.uploads.put("patients", relativePath, file.buffer, mime);
+      const updated = await tx.patient.update({
+        where: { id: patientId },
+        data: {
+          nationalIdDocRelativePath: relativePath,
+          nationalIdDocOriginalName: file.originalname || base,
+          nationalIdDocMimeType: mime,
+          nationalIdDocSizeBytes: file.size,
+        },
+        include: { homeBranch: { select: { nameEn: true } } },
+      });
+      if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      return updated;
+    });
+    if (prior?.nationalIdDocRelativePath && prior.nationalIdDocRelativePath !== relativePath) {
+      await this.uploads.deleteObject("patients", prior.nationalIdDocRelativePath).catch(() => undefined);
+    }
     return this.map(row);
   }
 
