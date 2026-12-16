@@ -89,3 +89,12 @@ describe("S02 clinical-order results PDF storage accounting", () => {
     assert.match(c, /resultsPdfSizeBytes: file\.size/);
   });
 });
+
+describe("S02 employee ID document storage accounting", () => {
+  it("attachEmployeeIdDocument charges the byte delta and stores idDocSizeBytes", () => {
+    const h = readFileSync(join(__dirname, "../hr/hr.service.ts"), "utf8");
+    assert.match(h, /const delta = file\.size - \(emp\.idDocSizeBytes \?\? 0\);/);
+    assert.match(h, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta\);/);
+    assert.match(h, /idDocSizeBytes: file\.size/);
+  });
+});

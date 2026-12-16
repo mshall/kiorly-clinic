@@ -3027,6 +3027,8 @@ model Employee {
   idDocRelativePath    String?
   idDocOriginalName    String?
   idDocMimeType        String?
+  /// S02: bytes of the employee ID document billed to Tenant.storageBytesUsed (null when no doc or legacy row).
+  idDocSizeBytes       Int?
   attendances          Attendance[]
   leaveRequests        LeaveRequest[]
   employmentPeriods    EmployeeEmploymentPeriod[]
