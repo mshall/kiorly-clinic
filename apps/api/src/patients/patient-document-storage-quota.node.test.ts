@@ -52,3 +52,11 @@ describe("S02 prescription-document batch delete credits the gauge", () => {
     assert.match(e, /adjustTenantStorageBytes\(this\.prisma, tenantId, -docs\.reduce\(\(sum, d\) => sum \+ d\.sizeBytes, 0\)\)/);
   });
 });
+
+describe("S02 processing-time byte growth checks the cap", () => {
+  it("DocumentProcessingService checks a positive delta before adjusting the gauge", () => {
+    const d = readFileSync(join(__dirname, "../storage/processing/document-processing.service.ts"), "utf8");
+    assert.match(d, /const deltaBytes = nextBody\.length \+ origStoredBytes - prevBilled;/);
+    assert.match(d, /if \(deltaBytes > 0\) await this\.freeForever\?\.assertCanStoreBytes\(job\.tenantId, deltaBytes\);/);
+  });
+});

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -30,6 +30,7 @@ export class DocumentProcessingService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
+    @Optional() private readonly freeForever?: import("../../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   async isEnabledForTenant(tenantId: string): Promise<boolean> {
@@ -183,11 +184,9 @@ export class DocumentProcessingService {
           await this.uploads.put(kind, row.relativePath, nextBody, mime);
         }
         const prevBilled = row.sizeBytes ?? original.length;
-        await adjustTenantStorageBytes(
-          this.prisma,
-          job.tenantId,
-          nextBody.length + origStoredBytes - prevBilled,
-        );
+        const deltaBytes = nextBody.length + origStoredBytes - prevBilled;
+        if (deltaBytes > 0) await this.freeForever?.assertCanStoreBytes(job.tenantId, deltaBytes);
+        await adjustTenantStorageBytes(this.prisma, job.tenantId, deltaBytes);
       } else {
         status = "SKIPPED";
         qualityNote = "ORIGINAL_KEPT";
