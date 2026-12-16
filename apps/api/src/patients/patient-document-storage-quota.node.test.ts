@@ -80,3 +80,12 @@ describe("S02 expense proof storage accounting", () => {
     assert.match(e, /proofSizeBytes: proof\.size/);
   });
 });
+
+describe("S02 clinical-order results PDF storage accounting", () => {
+  it("attachResultsPdf charges the byte delta against the quota and stores the size", () => {
+    const c = readFileSync(join(__dirname, "../clinical/clinical-orders.service.ts"), "utf8");
+    assert.match(c, /const delta = file\.size - \(order\.resultsPdfSizeBytes \?\? 0\);/);
+    assert.match(c, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta\);/);
+    assert.match(c, /resultsPdfSizeBytes: file\.size/);
+  });
+});

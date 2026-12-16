@@ -2491,6 +2491,8 @@ model ClinicalOrder {
   resultsReadyAt         DateTime?
   resultsJson            Json?
   resultsPdfRelativePath String?
+  /// S02: bytes of the clinical-order results PDF billed to Tenant.storageBytesUsed (null when no PDF or legacy row).
+  resultsPdfSizeBytes    Int?
   notes                  String?
   notifiedAt             DateTime?
   createdByUserId        String?

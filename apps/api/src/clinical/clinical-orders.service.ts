@@ -13,6 +13,7 @@ import { RecordShareService } from "../marketplace/record-share.service";
 import { MessagingService } from "../messaging/messaging.service";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { OUTBOX_EVENT, OUTBOX_STATUS } from "../messaging/outbox-event-types";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 
 export const RESULTS_READY_TEMPLATE = "results_ready";
 const RESULTS_PDF_MAX_BYTES = 15 * 1024 * 1024;
@@ -26,6 +27,7 @@ export class ClinicalOrdersService {
     @Optional() private readonly outbox?: OutboxEventService,
     @Optional() @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads?: UploadBlobStorage,
     @Optional() private readonly mobilePush?: MobilePushService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   /** CL-06 results as PDF: stored privately under the tenant; the order keeps only the relative key. */
@@ -34,12 +36,15 @@ export class ClinicalOrdersService {
     if (!file?.buffer?.length) throw new BadRequestException("A PDF file is required");
     if (file.size > RESULTS_PDF_MAX_BYTES) throw new BadRequestException("PDF is larger than 15 MB");
     if (file.buffer.subarray(0, 5).toString("latin1") !== "%PDF-") throw new BadRequestException("Only PDF results can be attached");
-    const order = await this.prisma.clinicalOrder.findFirst({ where: { id: orderId, tenantId }, select: { id: true, resultsPdfRelativePath: true } });
+    const order = await this.prisma.clinicalOrder.findFirst({ where: { id: orderId, tenantId }, select: { id: true, resultsPdfRelativePath: true, resultsPdfSizeBytes: true } });
     if (!order) throw new NotFoundException("Order not found");
     const key = `${tenantId}/clinical-orders/${order.id}/results-${Date.now()}.pdf`;
+    const delta = file.size - (order.resultsPdfSizeBytes ?? 0);
+    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
     await this.uploads.put("encounters", key, file.buffer, "application/pdf");
     if (order.resultsPdfRelativePath) await this.uploads.deleteObject("encounters", order.resultsPdfRelativePath).catch(() => undefined);
-    await this.prisma.clinicalOrder.update({ where: { id: order.id }, data: { resultsPdfRelativePath: key } });
+    await this.prisma.clinicalOrder.update({ where: { id: order.id }, data: { resultsPdfRelativePath: key, resultsPdfSizeBytes: file.size } });
+    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     return { orderId: order.id, hasResultsPdf: true as const };
   }
 
