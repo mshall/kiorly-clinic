@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException , Optional } from "@nestjs/common";
 import { OperationDocumentKind, OperationStatus, Prisma, RevenueStatus, UserRole } from "@prisma/client";
 import {
   assertOperationStatusTransition,
@@ -84,6 +84,7 @@ export class OperationsService {
     private readonly prisma: PrismaService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
     private readonly documentProcessing: DocumentProcessingService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   private ensureEditableStatus(status: OperationStatus): void {
@@ -1229,6 +1230,7 @@ export class OperationsService {
     const docId = randomUUID();
     const base = path.basename(file.originalname || "upload").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "upload";
     const relativePath = `${tenantId}/${operationId}/${docId}-${base}`;
+    await this.freeForever?.assertCanStoreBytes(tenantId, file.size);
     await this.uploads.put("operations", relativePath, file.buffer, mime);
 
     const row = await this.prisma.operationDocument.create({
