@@ -17,6 +17,7 @@ import { AuditService } from "../../audit/audit.service";
 import { hasRole } from "../../common/effective-roles";
 import { normalizePhoneToE164 } from "../../common/phone-e164";
 import { PrismaService } from "../../prisma/prisma.service";
+import { clinicDayZone, clinicMonth } from "../../scheduling";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../../storage/upload-blob.storage";
 import { adjustTenantStorageBytes } from "../../storage/storage-usage.service";
 import { rowIdempotencyKey } from "@kiorly/patient-identity";
@@ -506,12 +507,15 @@ export class ImportsService {
         acquisitionChannel: PatientAcquisitionChannel.IMPORT,
       }));
       const country = ((job.planJson ?? {}) as { country?: string }).country ?? "EG";
-      await this.prisma.$transaction([
-        this.prisma.patient.createMany({ data }),
-        this.prisma.importRowOutcome.createMany({
+      await this.prisma.$transaction(async (tx) => {
+        // Free Forever (flag OFF = no-op): only the rows this chunk actually creates count; the count, the
+        // tenant quota lock and the insert are one unit, so concurrent creates cannot overshoot the cap (S01).
+        await this.freeForever?.assertCanCreate(job.tenantId, "patients", { adding: data.length, tx });
+        await tx.patient.createMany({ data });
+        await tx.importRowOutcome.createMany({
           data: slice.map((r, k) => ({ tenantId: job.tenantId, jobId: job.id, rowNumber: r.row, idempotencyKey: rowIdempotencyKey(toPlanRecord(r, country)), action: "CREATE", status: "CREATED", patientId: data[k]!.id! })),
-        }),
-      ]);
+        });
+      });
       created.patients.push(...data.map((d) => d.id!));
       await this.prisma.importJob.update({ where: { id: job.id }, data: { progressDone: created.patients.length, createdIdsJson: created as Prisma.InputJsonValue } });
     }
@@ -565,12 +569,16 @@ export class ImportsService {
       }
       for (let attempt = 0; ; attempt++) {
         try {
-          const created = await this.prisma.patient.create({
-            data: { ...registrationProvenance("BULK_IMPORT"),
-              tenantId: actor.tenantId, mrn: `MRN-${String(await this.nextMrnNumber(actor.tenantId)).padStart(5, "0")}`, firstNameEn: r.firstNameEn, lastNameEn: r.lastNameEn, firstNameAr: r.firstNameAr, lastNameAr: r.lastNameAr,
-              phone: r.phone, nationalId: r.nationalId, dob: r.dob ? new Date(r.dob) : null, gender: r.gender, email: r.email, acquisitionChannel: PatientAcquisitionChannel.IMPORT,
-            },
-            select: { id: true },
+          const created = await this.prisma.$transaction(async (tx) => {
+            // Free Forever (flag OFF = no-op): a reviewed row approved as CREATE is still a new patient import.
+            await this.freeForever?.assertCanCreate(actor.tenantId, "patients", { tx });
+            return tx.patient.create({
+              data: { ...registrationProvenance("BULK_IMPORT"),
+                tenantId: actor.tenantId, mrn: `MRN-${String(await this.nextMrnNumber(actor.tenantId)).padStart(5, "0")}`, firstNameEn: r.firstNameEn, lastNameEn: r.lastNameEn, firstNameAr: r.firstNameAr, lastNameAr: r.lastNameAr,
+                phone: r.phone, nationalId: r.nationalId, dob: r.dob ? new Date(r.dob) : null, gender: r.gender, email: r.email, acquisitionChannel: PatientAcquisitionChannel.IMPORT,
+              },
+              select: { id: true },
+            });
           });
           patientId = created.id;
           break;
@@ -632,7 +640,12 @@ export class ImportsService {
         email: r.email,
         acquisitionChannel: PatientAcquisitionChannel.IMPORT,
       }));
-      await this.prisma.patient.createMany({ data });
+      // Free Forever (flag OFF = no-op): matched rows are updates/skips, only `fresh` rows create patients.
+      // Count + tenant quota lock + insert run in one transaction per chunk, like the patients.service create path (S01).
+      await this.prisma.$transaction(async (tx) => {
+        await this.freeForever?.assertCanCreate(job.tenantId, "patients", { adding: data.length, tx });
+        await tx.patient.createMany({ data });
+      });
       created.patients.push(...data.map((d) => d.id!));
     }
     if (job.dedupeMode !== "MERGE") return 0;
@@ -660,27 +673,60 @@ export class ImportsService {
   private async commitAppointments(job: ImportJob, rows: AppointmentImportRow[], created: CreatedIds): Promise<void> {
     created.appointments = [];
     const checkedAt = new Date();
+    // Free Forever (flag OFF / not injected = no-op): monthly_appointments is counted per clinic-local
+    // month in the organisation's clinic zone (the same zone FreeForeverService.measureUsage uses).
+    const quotaZone = this.freeForever ? await clinicDayZone(this.prisma, job.tenantId) : null;
     for (let i = 0; i < rows.length; i += CHUNK) {
-      const data: Prisma.AppointmentCreateManyInput[] = rows.slice(i, i + CHUNK).map((r) => {
+      const chunk = rows.slice(i, i + CHUNK).map((r) => {
         const startsAt = new Date(r.startsAt);
         const attended = r.status === AppointmentStatus.COMPLETED;
         return {
-          id: randomUUID(),
-          tenantId: job.tenantId,
-          clinicId: r.clinicId,
-          patientId: r.patientId,
-          clinicianId: r.clinicianId,
           startsAt,
-          endsAt: new Date(r.endsAt),
           status: r.status,
-          checkedInAt: attended ? startsAt : null,
-          notes: r.notes,
-          bookingSource: BookingSource.IMPORT,
-          isNewPatientAtBooking: false,
-          newPatientCheckedAt: checkedAt,
+          data: {
+            id: randomUUID(),
+            tenantId: job.tenantId,
+            clinicId: r.clinicId,
+            patientId: r.patientId,
+            clinicianId: r.clinicianId,
+            startsAt,
+            endsAt: new Date(r.endsAt),
+            status: r.status,
+            checkedInAt: attended ? startsAt : null,
+            notes: r.notes,
+            bookingSource: BookingSource.IMPORT,
+            isNewPatientAtBooking: false,
+            newPatientCheckedAt: checkedAt,
+          } satisfies Prisma.AppointmentCreateManyInput,
         };
       });
-      await this.prisma.appointment.createMany({ data });
+      const data = chunk.map((c) => c.data);
+      if (quotaZone) {
+        // New rows may span several clinic-local months. Group by the clinic-local month of startsAt and
+        // check EACH month with its own count and its own `adding` (only rows that count in usage:
+        // non-cancelled, the same filter measureUsage applies). All groups of a chunk share one
+        // transaction, so the chunk is inserted only when every month it touches still has room.
+        const months = new Map<string, { at: Date; adding: number }>();
+        for (const c of chunk) {
+          const month = clinicMonth(quotaZone, c.startsAt).month;
+          let group = months.get(month);
+          if (!group) {
+            group = { at: c.startsAt, adding: 0 };
+            months.set(month, group);
+          }
+          if (c.status !== AppointmentStatus.CANCELLED) group.adding++;
+        }
+        await this.prisma.$transaction(async (tx) => {
+          for (const group of months.values()) {
+            // Cancelled-only groups add nothing to monthly_appointments; never block them on an over-limit month.
+            if (group.adding === 0) continue;
+            await this.freeForever!.assertCanCreate(job.tenantId, "monthly_appointments", { at: group.at, adding: group.adding, tx });
+          }
+          await tx.appointment.createMany({ data });
+        });
+      } else {
+        await this.prisma.appointment.createMany({ data });
+      }
       created.appointments.push(...data.map((d) => d.id!));
     }
   }
