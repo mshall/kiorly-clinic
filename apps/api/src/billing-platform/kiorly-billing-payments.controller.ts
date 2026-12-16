@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Inject,
+  Optional,
   Param,
   Post,
   UploadedFile,
@@ -18,6 +19,8 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
+import { PrismaService } from "../prisma/prisma.service";
 import { KiorlyPaymentMethodsService } from "./kiorly-payment-methods.service";
 import { KiorlyPaymentService, type PayInvoiceMethod } from "./kiorly-payment.service";
 import { assertNoPanOrCvvInBody } from "./kiorly-payment-no-pan";
@@ -35,6 +38,8 @@ export class KiorlyBillingPaymentsController {
     private readonly payments: KiorlyPaymentService,
     private readonly paymentMethods: KiorlyPaymentMethodsService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
+    private readonly prisma: PrismaService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   @Post("payment-methods/card-session")
@@ -63,7 +68,9 @@ export class KiorlyBillingPaymentsController {
     if (!PROOF_MIME.has(file.mimetype)) throw new BadRequestException("Proof must be PDF or image");
     const tenantId = requireTenantId(user);
     const relativePath = `${tenantId}/${Date.now()}-${file.originalname.replace(/[^\w.-]+/g, "_")}`;
+    await this.freeForever?.assertCanStoreBytes(tenantId, file.size);
     await this.uploads.put("kiorly-payments", relativePath, file.buffer, file.mimetype);
+    await adjustTenantStorageBytes(this.prisma, tenantId, file.size);
     return { proofUploadKey: `kiorly-payments/${relativePath}` };
   }
 

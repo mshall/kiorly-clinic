@@ -161,3 +161,11 @@ describe("S02 onboarding import storage accounting", () => {
     assert.match(i, /await adjustTenantStorageBytes\(this\.prisma, actor\.tenantId, file\.buffer\.length\);/);
   });
 });
+
+describe("S02 billing-platform payment proof storage accounting", () => {
+  it("the manual-transfer proof upload checks the quota and adjusts the gauge", () => {
+    const c = readFileSync(join(__dirname, "../billing-platform/kiorly-billing-payments.controller.ts"), "utf8");
+    assert.match(c, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, file\.size\);/);
+    assert.match(c, /await adjustTenantStorageBytes\(this\.prisma, tenantId, file\.size\);/);
+  });
+});
