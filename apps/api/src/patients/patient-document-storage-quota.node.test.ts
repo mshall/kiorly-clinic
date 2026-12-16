@@ -98,3 +98,12 @@ describe("S02 employee ID document storage accounting", () => {
     assert.match(h, /idDocSizeBytes: file\.size/);
   });
 });
+
+describe("S02 clinician verification document storage accounting", () => {
+  it("attachDocument charges the byte delta and stores sizeBytes in the document ref", () => {
+    const v = readFileSync(join(__dirname, "../clinician-verification/clinician-verification.service.ts"), "utf8");
+    assert.match(v, /const delta = file\.size - \(previous\?\.sizeBytes \?\? 0\);/);
+    assert.match(v, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta\);/);
+    assert.match(v, /sizeBytes: file\.size/);
+  });
+});

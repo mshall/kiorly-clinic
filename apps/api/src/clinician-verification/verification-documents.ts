@@ -20,6 +20,8 @@ export type VerificationDocumentRef = {
   originalFileName: string;
   mimeType: string;
   uploadedAt: string;
+  /** S02: bytes billed to Tenant.storageBytesUsed (absent on legacy refs). */
+  sizeBytes?: number;
 };
 
 export function parseVerificationDocuments(raw: unknown): VerificationDocumentRef[] {
@@ -38,6 +40,7 @@ export function parseVerificationDocuments(raw: unknown): VerificationDocumentRe
       originalFileName: String(r.originalFileName ?? "document"),
       mimeType: String(r.mimeType ?? "application/octet-stream"),
       uploadedAt: String(r.uploadedAt ?? new Date().toISOString()),
+      sizeBytes: typeof r.sizeBytes === "number" && Number.isFinite(r.sizeBytes) ? r.sizeBytes : undefined,
     });
   }
   return out;
