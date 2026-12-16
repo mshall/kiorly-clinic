@@ -18,6 +18,7 @@ import { ensureUserEmployeeRecord } from "../../common/clinic-staff-employee";
 import { hasAnyRole, hasRole, isTenantOwnerPrincipal, sanitizeAdditionalRoles } from "../../common/effective-roles";
 import { assertCanCreateGroupAdminRole } from "../../common/group-admin-role-policy";
 import { normalizePhoneToE164 } from "../../common/phone-e164";
+import { lockTenantQuota } from "../../common/tenant-quota-lock";
 import { EntitlementsService } from "../../entitlements/entitlements.service";
 import { ENTITLEMENT_MIN_PLAN } from "../../entitlements/plans-matrix";
 import { PlanUpgradeRequiredException } from "../../entitlements/plan-upgrade-required.exception";
@@ -108,10 +109,15 @@ export class InvitationsService {
   }
 
   /** Seats used by active users + pending invitations for the same seat pool (clinician vs assistant). */
-  async assertSeatAvailable(tenantId: string, roles: UserRole[], excludeInvitationId?: string): Promise<void> {
+  async assertSeatAvailable(
+    tenantId: string,
+    roles: UserRole[],
+    excludeInvitationId?: string,
+    db: PrismaService | Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
     const physician = roles.includes(UserRole.PHYSICIAN);
     const now = new Date();
-    const pending = await this.prisma.invitation.findMany({
+    const pending = await db.invitation.findMany({
       where: {
         tenantId,
         acceptedAt: null,
@@ -122,7 +128,7 @@ export class InvitationsService {
       select: { roles: true },
     });
     const pendingInPool = pending.filter((p) => p.roles.includes(UserRole.PHYSICIAN) === physician).length;
-    const users = await this.prisma.user.findMany({
+    const users = await db.user.findMany({
       where: { tenantId, deletedAt: null, deactivatedAt: null },
       select: { role: true, additionalRoles: true, isTenantOwner: true },
     });
@@ -220,12 +226,12 @@ export class InvitationsService {
     });
     if (duplicate) throw new ConflictException({ message: "An invitation is already pending", code: "INVITE_PENDING", invitationId: duplicate.id });
 
-    await this.assertSeatAvailable(tenantId, roles);
-
     const inviter = await this.prisma.user.findUnique({ where: { id: user.userId }, select: { displayName: true } });
     const rawToken = randomBytes(32).toString("base64url");
     const url = this.acceptUrl(rawToken);
     const inv = await this.prisma.$transaction(async (tx) => {
+      await lockTenantQuota(tx, tenantId);
+      await this.assertSeatAvailable(tenantId, roles, undefined, tx);
       const row = await tx.invitation.create({
         data: {
           tenantId,
@@ -269,12 +275,13 @@ export class InvitationsService {
     if (status === "ACCEPTED" || status === "REVOKED") {
       throw new ConflictException({ message: `Invitation is ${status.toLowerCase()}`, code: "INVITE_NOT_PENDING" });
     }
-    await this.assertSeatAvailable(tenantId, inv.roles, inv.id);
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { name: true, nameAr: true } });
     const inviter = await this.prisma.user.findUnique({ where: { id: user.userId }, select: { displayName: true } });
     const rawToken = randomBytes(32).toString("base64url");
     const url = this.acceptUrl(rawToken);
     const updated = await this.prisma.$transaction(async (tx) => {
+      await lockTenantQuota(tx, tenantId);
+      await this.assertSeatAvailable(tenantId, inv.roles, inv.id, tx);
       const row = await tx.invitation.update({
         where: { id },
         data: {
@@ -345,16 +352,16 @@ export class InvitationsService {
     const displayName = (body.displayName?.trim() || inv.displayName || email.split("@")[0]).slice(0, 120);
     const existing = await this.prisma.user.findFirst({ where: { tenantId: inv.tenantId, email }, select: { id: true } });
     if (existing) throw new ConflictException({ message: "A user with this email already exists", code: "INVITE_USER_EXISTS" });
-    await this.assertSeatAvailable(inv.tenantId, inv.roles, inv.id);
-
     const [primary, ...rest] = inv.roles;
     const passwordHash = await bcrypt.hash(body.password, 10);
     const user = await this.prisma.$transaction(async (tx) => {
+      await lockTenantQuota(tx, inv.tenantId);
       const claimed = await tx.invitation.updateMany({
         where: { id: inv.id, acceptedAt: null, revokedAt: null },
         data: { acceptedAt: new Date() },
       });
       if (!claimed.count) throw new GoneException({ message: "Invitation is no longer pending", code: "INVITE_ACCEPTED" });
+      await this.assertSeatAvailable(inv.tenantId, inv.roles, inv.id, tx);
       const u = await tx.user.create({
         data: {
           tenantId: inv.tenantId,
