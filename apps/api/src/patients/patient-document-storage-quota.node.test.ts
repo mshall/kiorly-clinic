@@ -17,3 +17,12 @@ describe("S02 patient-document storage quota wiring", () => {
     assert.equal((src.match(/adjustTenantStorageBytes\(tx, tenantId, delta\)/g) ?? []).length, 2);
   });
 });
+
+describe("S02 encounter-document storage quota wiring", () => {
+  const encSrc = readFileSync(join(__dirname, "../encounters/encounters.service.ts"), "utf8");
+  it("uploadDocument checks the byte quota inside the transaction and bills there", () => {
+    assert.match(encSrc, /assertCanStoreBytes\(tenantId, file\.size, \{ tx \}\)/);
+    assert.match(encSrc, /await adjustTenantStorageBytes\(tx, tenantId, file\.size\)/);
+    assert.match(encSrc, /@Optional\(\) private readonly freeForever\?: import\("..\/free-forever\/free-forever\.service"\)\.FreeForeverService/);
+  });
+});

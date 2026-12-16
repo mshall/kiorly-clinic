@@ -7,6 +7,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { syncHomeVisitWithAppointmentStatus } from "../home-visits/home-visit-sync";
 import {
@@ -141,6 +142,7 @@ export class EncountersService {
     private readonly recordShare: RecordShareService,
     private readonly appointmentOutbox: AppointmentOutboxService,
     private readonly documentProcessing: DocumentProcessingService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   private mapDiag(d: {
@@ -1205,23 +1207,27 @@ export class EncountersService {
     const docId = randomUUID();
     const base = path.basename(file.originalname || "upload").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "upload";
     const relativePath = `${tenantId}/${encounterId}/${docId}-${base}`;
-    await this.uploads.put("encounters", relativePath, file.buffer, mime);
-
-    const row = await this.prisma.encounterDocument.create({
-      data: {
-        id: docId,
-        tenantId,
-        encounterId,
-        kind,
-        originalFileName: file.originalname || base,
-        mimeType: mime,
-        sizeBytes: file.size,
-        relativePath,
-        originalSizeBytes: file.size,
-        processingStatus: "NONE",
-      },
+    const row = await this.prisma.$transaction(async (tx) => {
+      // S02: the storage quota check, the insert and the byte increment are one unit under the tenant quota lock.
+      await this.freeForever?.assertCanStoreBytes(tenantId, file.size, { tx });
+      await this.uploads.put("encounters", relativePath, file.buffer, mime);
+      const created = await tx.encounterDocument.create({
+        data: {
+          id: docId,
+          tenantId,
+          encounterId,
+          kind,
+          originalFileName: file.originalname || base,
+          mimeType: mime,
+          sizeBytes: file.size,
+          relativePath,
+          originalSizeBytes: file.size,
+          processingStatus: "NONE",
+        },
+      });
+      await adjustTenantStorageBytes(tx, tenantId, file.size);
+      return created;
     });
-    await adjustTenantStorageBytes(this.prisma, tenantId, file.size);
     void this.documentProcessing.enqueueProcessDocument(tenantId, "EncounterDocument", row.id);
     return this.mapDoc(row);
   }
