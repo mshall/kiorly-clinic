@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { useComprehensionHold } from "@/components/latin-locale-support";
+import { useComprehensionHold } from "@/lib/use-comprehension-hold";
 import { fetchLegalStatus, postLegalAccept, type LegalStatus } from "@/lib/legal-api";
 import { useAuthStore } from "@/stores/auth-store";
 

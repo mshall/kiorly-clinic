@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useComprehensionHold } from "@/lib/use-comprehension-hold";
 import { useEffectiveFlags } from "@/features/flags/use-effective-flags";
 import { applyLatinLocaleFlags, FLAG_KEY, isLatinLocale, toLocaleId } from "@/lib/locales";
 import i18n from "@/lib/i18n";
@@ -19,12 +20,6 @@ export function LatinLocaleFlagSync() {
     if (isLatinLocale(cur) && removed.includes(cur)) void i18n.changeLanguage("en");
   }, [data]);
   return null;
-}
-
-/** True while a French or Spanish draft is active: clinical, consent, billing and legal copy is then the approved English source. */
-export function useComprehensionHold(): boolean {
-  const { i18n: inst } = useTranslation();
-  return isLatinLocale(toLocaleId(inst.language));
 }
 
 /** Localized notice shown while French or Spanish is active (the held keys fall back to approved English). */

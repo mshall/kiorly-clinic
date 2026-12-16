@@ -107,7 +107,7 @@ describe("W2-CL-WEB coverage matrix (L01): shared JSON catalogue", () => {
 });
 
 /** The command centre module imports the i18n singleton (path alias), so its English object is read from source text instead of imported. */
-async function loadEnglish(m: { en: string; exp: string }): Promise<Tree> {
+async function loadEnglish(m: { id: string; en: string; exp: string }): Promise<Tree> {
   if (m.id === "command-center") {
     const text = readFileSync(join(SRC, `${m.en}.ts`), "utf8");
     const from = text.indexOf(`export const ${m.exp} = `) + `export const ${m.exp} = `.length;
