@@ -15,7 +15,11 @@ import { CommercialConfigService } from "./commercial-config.service";
 
 const prisma = createPrismaClient();
 const ps = prisma as unknown as PrismaService;
-const clinics = new ClinicsService(ps, {} as EntitlementsService);
+const clinics = new ClinicsService(ps, {
+  // This suite tests market/country rules; the real plan limits are covered by quota-atomicity and the invitation suites.
+  assertWithinLimit: async () => {},
+  assertCanAddClinician: async () => {},
+} as unknown as EntitlementsService);
 const access = new MarketplaceAccessService(ps);
 const markets = new MarketsService(ps, {} as FeatureFlagsService, new MarketProvisionService());
 const signed = new KiorlyAdminMarketsController(markets, new LegalConfigService(ps), new CommercialConfigService(ps));
