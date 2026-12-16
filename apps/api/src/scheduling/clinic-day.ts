@@ -15,7 +15,10 @@ export function clinicDay(zone: string, at: Date | string = new Date()): { start
   let day = read(zone);
   if (!day.isValid) day = read("UTC");
   const start = day.startOf("day");
-  return { start: start.toJSDate(), end: start.plus({ days: 1 }).toJSDate(), date: start.toISODate()! };
+  // The end is the next local midnight, not start + 24h: after a skipped midnight the day opens at 01:00,
+  // so `start.plus({ days: 1 })` would keep 01:00 and overlap the next day. Snap to the next day's start.
+  const end = start.plus({ days: 1 }).startOf("day");
+  return { start: start.toJSDate(), end: end.toJSDate(), date: start.toISODate()! };
 }
 
 /**
