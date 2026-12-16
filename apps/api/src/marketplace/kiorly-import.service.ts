@@ -10,6 +10,7 @@ import { tenantCreateDefaultsFromMarket } from "../markets/market-tax-pack";
 import { PrismaService } from "../prisma/prisma.service";
 import { givenNamesAgree, isSamePersonOnSharedPhone, sexConflict } from "../patient-identity/identity-core.contract";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 import { ensureTenantSubscription } from "../subscriptions/subscription-provision";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
 import { FeatureDisabledException, FeatureFlagsService } from "../feature-flags/feature-flags-public";
@@ -58,6 +59,7 @@ export class MarketplaceImportService {
     private readonly audit: AuditService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
     @Optional() private readonly flags?: FeatureFlagsService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   /**
@@ -234,9 +236,11 @@ export class MarketplaceImportService {
       const docId = randomUUID();
       const safe = path.basename(name).replace(/[^\w.\-]+/g, "_").slice(0, 120) || "document";
       const relativePath = `${org.tenantId}/${patient.id}/docs/${docId}-${safe}`;
+      await this.freeForever?.assertCanStoreBytes(org.tenantId, buf.length, { tx });
       await this.uploads.put("patients", relativePath, buf, mime);
       blobs.push(relativePath);
       await tx.patientDocument.create({ data: { id: docId, tenantId: org.tenantId, patientId: patient.id, description: "Imported document", originalFileName: name, mimeType: mime, sizeBytes: buf.length, relativePath } });
+      await adjustTenantStorageBytes(tx, org.tenantId, buf.length);
       return { targetId: docId, created: true, storageKey: relativePath };
     }
 

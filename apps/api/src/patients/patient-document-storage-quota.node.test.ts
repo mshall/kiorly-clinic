@@ -143,3 +143,11 @@ describe("S02 clinic logo storage accounting", () => {
     assert.match(i, /const delta = file\.size - \(prevLogo\?\.prescriptionLogoSizeBytes \?\? 0\);/);
   });
 });
+
+describe("S02 marketplace kiorly-import document storage accounting", () => {
+  it("imported patient documents check the quota and adjust the gauge inside the import transaction", () => {
+    const k = readFileSync(join(__dirname, "../marketplace/kiorly-import.service.ts"), "utf8");
+    assert.match(k, /await this\.freeForever\?\.assertCanStoreBytes\(org\.tenantId, buf\.length, \{ tx \}\);/);
+    assert.match(k, /await adjustTenantStorageBytes\(tx, org\.tenantId, buf\.length\);/);
+  });
+});
