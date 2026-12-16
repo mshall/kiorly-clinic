@@ -151,3 +151,13 @@ describe("S02 marketplace kiorly-import document storage accounting", () => {
     assert.match(k, /await adjustTenantStorageBytes\(tx, org\.tenantId, buf\.length\);/);
   });
 });
+
+describe("S02 onboarding import storage accounting", () => {
+  it("onboarding import file and error report check the quota and adjust the gauge", () => {
+    const i = readFileSync(join(__dirname, "../onboarding/imports/imports.service.ts"), "utf8");
+    assert.match(i, /await this\.freeForever\?\.assertCanStoreBytes\(actor\.tenantId, file\.buffer\.length\);/);
+    assert.match(i, /fileSizeBytes: file\.buffer\.length/);
+    assert.match(i, /reportSizeBytes/);
+    assert.match(i, /await adjustTenantStorageBytes\(this\.prisma, actor\.tenantId, file\.buffer\.length\);/);
+  });
+});

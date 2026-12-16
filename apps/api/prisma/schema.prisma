@@ -1586,6 +1586,10 @@ model ImportJob {
   tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   entity          ImportEntity
   fileKey         String
+  /// S02: bytes of the import file billed to Tenant.storageBytesUsed.
+  fileSizeBytes   Int?
+  /// S02: bytes of the import error report billed to Tenant.storageBytesUsed.
+  reportSizeBytes Int?
   fileName        String             @default("")
   status          ImportJobStatus    @default(VALIDATING)
   /// SKIP keeps existing patients untouched; MERGE fills their empty fields from the file.
