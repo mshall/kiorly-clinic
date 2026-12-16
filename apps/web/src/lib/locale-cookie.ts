@@ -1,4 +1,4 @@
-import type { AppLocale } from "@/lib/i18n";
+import { isAppLocale, isLocaleSelectable, type AppLocale } from "@/lib/locales";
 
 export const LOCALE_COOKIE_NAME = "cms_locale";
 const LOCALE_STORAGE_KEY = "cms_locale";
@@ -22,10 +22,10 @@ function writeCookie(name: string, value: string): void {
 /** Preferred locale from cookie, then legacy localStorage, then English. */
 export function readStoredLocale(): AppLocale {
   const fromCookie = readCookie(LOCALE_COOKIE_NAME);
-  if (fromCookie === "en" || fromCookie === "ar") return fromCookie;
+  if (isAppLocale(fromCookie) && isLocaleSelectable(fromCookie)) return fromCookie;
   try {
     const fromStorage = localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (fromStorage === "en" || fromStorage === "ar") return fromStorage;
+    if (isAppLocale(fromStorage) && isLocaleSelectable(fromStorage)) return fromStorage;
   } catch {
     /* ignore */
   }

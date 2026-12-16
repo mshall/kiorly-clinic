@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { KX_CONTROL_CLASS, KxLanguageToggle } from "@/brand/components/web/KxControls";
-import type { AppLocale } from "@/lib/i18n";
+import { selectableLocales, subscribeLocaleSupport, type AppLocale } from "@/lib/locales";
 import { persistLocale } from "@/lib/locale-cookie";
 import { persistArabicNumeralsPreference, readArabicNumeralsPreference, type NumeralPreference } from "@/lib/arabic-numerals";
 
@@ -10,6 +10,10 @@ export function LanguageSwitcher({ drawer = false }: { drawer?: boolean }) {
   const { t, i18n } = useTranslation();
   const [numerals, setNumerals] = useState<NumeralPreference>(() => readArabicNumeralsPreference());
   const ar = i18n.language.startsWith("ar");
+  // fr / es appear only while their flags are ON (platform.i18n_fr / platform.i18n_es); the menu is re-read when the flag state arrives
+  const offered = useSyncExternalStore(subscribeLocaleSupport, () => selectableLocales().join(","), () => "ar,en").split(",") as AppLocale[];
+  const [announce, setAnnounce] = useState("");
+  useEffect(() => { setAnnounce(t("lang.announce", { language: ({ ar: "العربية", en: "English", fr: "Français", es: "Español" } as Record<string, string>)[i18n.language.split("-")[0] ?? "en"] ?? "" })); }, [i18n.language, t]);
 
   function setLocale(lng: AppLocale) {
     void i18n.changeLanguage(lng);
@@ -24,12 +28,13 @@ export function LanguageSwitcher({ drawer = false }: { drawer?: boolean }) {
 
   return (
     <>
-      <KxLanguageToggle lang={i18n.language} onChange={setLocale} labels={{ language: t("lang.label"), english: t("lang.english"), arabic: t("lang.arabic") }} />
+      <KxLanguageToggle lang={i18n.language} languages={offered} onChange={setLocale} labels={{ language: t("lang.label"), english: t("lang.english"), arabic: t("lang.arabic") }} />
       {ar ? (
         <button type="button" className={`${KX_CONTROL_CLASS} px-2 text-xs font-semibold ${drawer ? "" : "max-sm:hidden"}`} aria-pressed={numerals === "arab"} aria-label={`${numerals === "arab" ? "١٢٣" : "123"} ${numerals === "arab" ? t("common.numeralsArabic") : t("common.numeralsWestern")}`} title={numerals === "arab" ? t("common.numeralsArabic") : t("common.numeralsWestern")} onClick={toggleNumerals}>
           <span aria-hidden dir="ltr">{numerals === "arab" ? "١٢٣" : "123"}</span>
         </button>
       ) : null}
+      <span className="sr-only" role="status" aria-live="polite" data-testid="language-announce">{announce}</span>
     </>
   );
 }

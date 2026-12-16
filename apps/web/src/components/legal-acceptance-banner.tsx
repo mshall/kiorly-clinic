@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useComprehensionHold } from "@/components/latin-locale-support";
 import { fetchLegalStatus, postLegalAccept, type LegalStatus } from "@/lib/legal-api";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -14,6 +15,7 @@ export function LegalAcceptanceBanner() {
     if (token) setFetched({ token, value });
   };
   const [busy, setBusy] = useState(false);
+  const hold = useComprehensionHold(); // legal text is shown in the approved English source in fr/es: acceptance needs en or ar
   const [docsOpen, setDocsOpen] = useState(false);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export function LegalAcceptanceBanner() {
         <button type="button" className="text-xs font-medium underline underline-offset-4" aria-expanded={docsOpen} onClick={() => setDocsOpen((v) => !v)}>
           {t("legal.banner.documents", "Documents")} ({status.pending.length})
         </button>
-        <Button type="button" size="sm" className="kx-hdr ms-auto h-8 min-h-8 sm:ms-0 sm:h-7 sm:min-h-7" disabled={busy} onClick={() => void acceptAll()}>
+        <Button type="button" size="sm" className="kx-hdr ms-auto h-8 min-h-8 sm:ms-0 sm:h-7 sm:min-h-7" disabled={busy || hold} title={hold ? t("lang.comprehensionHold") : undefined} onClick={() => void acceptAll()}>
           {t("legal.banner.accept")}
         </Button>
       </div>
