@@ -4,7 +4,9 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 import {
   AttendanceStatus,
   ClinicRecordStatus,
@@ -78,6 +80,7 @@ export class HrService {
     private readonly prisma: PrismaService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
     private readonly navTabAccess: NavTabAccessService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   private async assertHrView(viewer: JwtUser): Promise<void> {
@@ -739,6 +742,8 @@ export class HrService {
     const docId = randomUUID();
     const base = path.basename(file.originalname || "id").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "id";
     const relativePath = `${tenantId}/${employeeId}/${docId}-${base}`;
+    const delta = file.size - (emp.idDocSizeBytes ?? 0);
+    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
     await this.uploads.put("employees", relativePath, file.buffer, mime);
     const row = await this.prisma.employee.update({
       where: { id: employeeId },
@@ -746,9 +751,11 @@ export class HrService {
         idDocRelativePath: relativePath,
         idDocOriginalName: file.originalname || base,
         idDocMimeType: mime,
+        idDocSizeBytes: file.size,
       },
       include: this.employeeInclude,
     });
+    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     const orgBaseCurrency = await this.resolveOrgBaseCurrency(tenantId);
     return this.mapEmployee(row, orgBaseCurrency);
   }
