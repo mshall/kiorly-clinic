@@ -455,7 +455,7 @@ export class FrontDeskService {
     }
 
     let transferReceipt:
-      | { relativePath: string; mimeType: string; originalFileName: string }
+      | { relativePath: string; mimeType: string; originalFileName: string; sizeBytes: number }
       | undefined;
     if (receiptFile?.buffer?.length) {
       const mime = receiptFile.mimetype?.trim() || "application/octet-stream";
