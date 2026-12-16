@@ -1954,11 +1954,15 @@ model Clinic {
   invoiceLogoRelativePath            String?
   invoiceLogoOriginalName            String?
   invoiceLogoMimeType                String?
+  /// S02: bytes of the invoice logo billed to Tenant.storageBytesUsed.
+  invoiceLogoSizeBytes               Int?
   invoiceBackgroundColor             String                              @default("white")
   invoiceSections                    Json                                @default("[\"clinicHeader\",\"patientDetails\",\"invoiceMeta\",\"lineItems\",\"totals\",\"footer\"]")
   prescriptionLogoRelativePath       String?
   prescriptionLogoOriginalName       String?
   prescriptionLogoMimeType           String?
+  /// S02: bytes of the prescription logo billed to Tenant.storageBytesUsed.
+  prescriptionLogoSizeBytes          Int?
   prescriptionHeaderDescriptionEn    String                              @default("")
   prescriptionHeaderDescriptionAr    String                              @default("")
   openingTime                        String                              @default("09:00") @db.VarChar(5)

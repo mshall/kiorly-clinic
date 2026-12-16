@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { Prisma, UserRole } from "@prisma/client";
 import { randomUUID } from "crypto";
@@ -31,6 +32,7 @@ import {
 } from "../common/user-money-visibility";
 import { PrismaService } from "../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 import type { CreateInvoiceDto } from "./dto/create-invoice.dto";
 import type { InvoiceDto, InvoiceListItemDto } from "./dto/invoice.dto";
 import { hasAnyRole, hasAnyRoleInSet, hasRole } from "../common/effective-roles";
@@ -58,6 +60,7 @@ export class InvoicesService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   private mapInvoice(row: InvoiceRow): InvoiceDto {
@@ -608,6 +611,9 @@ export class InvoicesService {
     const base =
       path.basename(file.originalname || "invoice-logo").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "invoice-logo";
     const relativePath = `${tenantId}/${clinicId}/${docId}-${base}`;
+    const prevLogo = await this.prisma.clinic.findFirst({ where: { id: clinicId, tenantId }, select: { invoiceLogoSizeBytes: true } });
+    const delta = file.size - (prevLogo?.invoiceLogoSizeBytes ?? 0);
+    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
     await this.uploads.put("clinics", relativePath, file.buffer, mime);
 
     await this.prisma.clinic.update({
@@ -616,9 +622,11 @@ export class InvoicesService {
         invoiceLogoRelativePath: relativePath,
         invoiceLogoOriginalName: file.originalname || base,
         invoiceLogoMimeType: mime,
+        invoiceLogoSizeBytes: file.size,
       },
     });
 
+    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     return { clinicId, hasInvoiceLogo: true };
   }
 
@@ -676,6 +684,9 @@ export class InvoicesService {
       path.basename(file.originalname || "prescription-logo").replace(/[^\w.\-]+/g, "_").slice(0, 120) ||
       "prescription-logo";
     const relativePath = `${tenantId}/${clinicId}/rx-${docId}-${base}`;
+    const prevLogo = await this.prisma.clinic.findFirst({ where: { id: clinicId, tenantId }, select: { prescriptionLogoSizeBytes: true } });
+    const delta = file.size - (prevLogo?.prescriptionLogoSizeBytes ?? 0);
+    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
     await this.uploads.put("clinics", relativePath, file.buffer, mime);
 
     await this.prisma.clinic.update({
@@ -684,9 +695,11 @@ export class InvoicesService {
         prescriptionLogoRelativePath: relativePath,
         prescriptionLogoOriginalName: file.originalname || base,
         prescriptionLogoMimeType: mime,
+        prescriptionLogoSizeBytes: file.size,
       },
     });
 
+    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     return { clinicId, hasPrescriptionLogo: true };
   }
 
