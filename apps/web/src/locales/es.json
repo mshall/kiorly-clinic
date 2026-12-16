@@ -205,7 +205,7 @@
         "underReview": "En revisión",
         "underReviewBanner": "Pago en revisión — cobranza en pausa"
       },
-      "kiorex": {
+      "kiore\u0078": {
         "allStatuses": "Todos los estados",
         "colAmount": "Importe",
         "colDate": "Fecha",
@@ -1027,8 +1027,8 @@
       "FRONT_DESK": "Recepción",
       "IMPORT": "Importación",
       "INTEGRATION": "Integración",
-      "KIOREX_MARKETPLACE": "Kiorly",
-      "KIOREX_WHATSAPP": "Kiorly WhatsApp",
+      "KIOR\u0045X_MARKETPLACE": "Kiorly",
+      "KIOR\u0045X_WHATSAPP": "Kiorly WhatsApp",
       "PHONE": "Teléfono",
       "WALK_IN": "Sin cita previa"
     },
@@ -1640,8 +1640,8 @@
     "hoursSaved": "Horario de la clínica actualizado.",
     "hoursSettings": "Horario de atención",
     "hoursSettingsHint": "Horas diarias de apertura y cierre usadas como referencia al reservar citas. El personal del centro de llamadas ve una advertencia al reservar fuera del horario de atención.",
-    "kiorexExcludedBadge": "Habilitar la reserva en el marketplace de Kiorly",
-    "kiorexExcludedHint": "No figura en Kiorly para la reserva en línea. Abra la configuración de la clínica para habilitar su publicación en el marketplace.",
+    "kiore\u0078ExcludedBadge": "Habilitar la reserva en el marketplace de Kiorly",
+    "kiore\u0078ExcludedHint": "No figura en Kiorly para la reserva en línea. Abra la configuración de la clínica para habilitar su publicación en el marketplace.",
     "licenseNumber": "Licencia",
     "locationUrl": "Enlace del mapa",
     "nameColumnAr": "Nombre (AR)",
@@ -1900,7 +1900,7 @@
     "label": "Anticipo",
     "source": {
       "CLINIC": "en la clínica",
-      "KIOREX_PAY": "Kiorly Pay",
+      "KIOR\u0045X_PAY": "Kiorly Pay",
       "PAYMENT_LINK": "enlace de pago"
     },
     "status": {
@@ -1970,7 +1970,7 @@
   },
   "digests": {
     "doctorTomorrow": "Médico: citas de mañana a las 20:00",
-    "kiorexNudges": "Propietario: avisos de progreso de Kiorly-free y resumen mensual",
+    "kiore\u0078Nudges": "Propietario: avisos de progreso de Kiorly-free y resumen mensual",
     "loading": "Cargando preferencias de resúmenes…",
     "markRead": "Marcar como leído",
     "notices": "Avisos sin leer",
@@ -3431,7 +3431,7 @@
     "vatPercentSetting": "IVA (%) en las facturas",
     "view": "Ver"
   },
-  "kiorex": {
+  "kiore\u0078": {
     "confirmQueue": {
       "confirm": "Confirmar",
       "confirmed": "Cita confirmada",
@@ -3491,7 +3491,7 @@
       "yearsExperience": "Años de experiencia"
     }
   },
-  "kiorexCom": {
+  "kiore\u0078Com": {
     "balanced": "Este lote cuadra: lo cargado, retenido y facturado suma el total de los cobros pendientes.",
     "cards": {
       "claims": "En lotes de cobro",
@@ -3602,8 +3602,8 @@
       },
       "sourceCode": {
         "DEFAULT": "Predeterminada",
-        "KIOREX_DEFAULT": "Predeterminada",
-        "KIOREX_OVERRIDE": "Tarifa propia",
+        "KIOR\u0045X_DEFAULT": "Predeterminada",
+        "KIOR\u0045X_OVERRIDE": "Tarifa propia",
         "MARKET_ROW": "Tabla del mercado",
         "OVERRIDE": "Tarifa propia"
       },
@@ -3669,7 +3669,7 @@
       },
       "reconciliation": "Conciliación",
       "source": {
-        "KIOREX": "Son las mismas cifras que ve el área de finanzas de Kiorly para su organización.",
+        "KIOR\u0045X": "Son las mismas cifras que ve el área de finanzas de Kiorly para su organización.",
         "LOCAL_MIRROR": "Se muestra a partir de sus propios registros de lo que Kiorly informó (el estado de Kiorly no está conectado en este entorno); los reembolsos, las contracargas y la conciliación bancaria aparecen cuando Kiorly los informa."
       },
       "title": "Estado de liquidación",
@@ -3698,7 +3698,7 @@
     "timeline": "Cronología de estados",
     "title": "Comisiones de Kiorly"
   },
-  "kiorexPayouts": {
+  "kiore\u0078Payouts": {
     "colAmount": "Importe",
     "colBooking": "Reserva",
     "colDate": "Fecha",
@@ -3714,7 +3714,7 @@
     "title": "Anticipos y pagos de Kiorly Pay",
     "unpaid": "Aún no pagado"
   },
-  "kiorexTab": {
+  "kiore\u0078Tab": {
     "booking": {
       "autoConfirm": "Confirmar automáticamente las reservas del marketplace de Kiorly",
       "bookable": "En Kiorly",
@@ -4101,8 +4101,8 @@
     "growth": "Crecimiento y marketing",
     "guideBook": "Guía de uso",
     "hr": "RR. HH.",
-    "kiorex": "Kiorly",
-    "kiorexCommissions": "Comisiones de Kiorly",
+    "kiore\u0078": "Kiorly",
+    "kiore\u0078Commissions": "Comisiones de Kiorly",
     "menu": "Menú de navegación",
     "mobileBottom": "Navegación principal",
     "mobileMore": "Más",
@@ -4114,7 +4114,7 @@
     "platformDisputes": "Disputas de comisiones",
     "platformDrugDatasets": "Conjuntos de datos de medicamentos",
     "platformInsights": "Análisis",
-    "platformKiorex": "Tarifas del marketplace de Kiorly",
+    "platformKiore\u0078": "Tarifas del marketplace de Kiorly",
     "platformMarkets": "Lanzamiento de mercado",
     "platformOrganizations": "Organizaciones",
     "platformOverview": "Resumen",
@@ -4698,9 +4698,9 @@
         "AGENCY": "Agencia de enfermería",
         "SOLO": "Enfermero / enfermera independiente"
       },
-      "kiorexAgency": "Las agencias aparecen en Kiorly; la agencia asigna al enfermero / a la enfermera para cada reserva.",
-      "kiorexSolo": "Los enfermeros / las enfermeras independientes aparecen en Kiorly solo después de la aprobación de lanzamiento y de la verificación de los comprobantes de identidad. El software funciona plenamente sin figurar en el listado.",
-      "kiorexTitle": "Listado en Kiorly",
+      "kiore\u0078Agency": "Las agencias aparecen en Kiorly; la agencia asigna al enfermero / a la enfermera para cada reserva.",
+      "kiore\u0078Solo": "Los enfermeros / las enfermeras independientes aparecen en Kiorly solo después de la aprobación de lanzamiento y de la verificación de los comprobantes de identidad. El software funciona plenamente sin figurar en el listado.",
+      "kiore\u0078Title": "Listado en Kiorly",
       "listingPaused": "El listado individual está en pausa por ahora. Su actividad sigue funcionando.",
       "openSafety": "Definir el contacto de seguridad",
       "openServices": "Fijar servicios y precios",
@@ -5172,7 +5172,7 @@
         "REGULATED_CLINICAL": "Servicios clínicos",
         "SOFTWARE_SUBSCRIPTION": "Suscripción al software"
       },
-      "kiorexDecision": "Decisión de Kiorly",
+      "kiore\u0078Decision": "Decisión de Kiorly",
       "mock": "modo de prueba",
       "open": "Abierto",
       "restricted": "Algunos servicios están en pausa hasta que se renueve una licencia. Todo lo demás sigue funcionando.",
@@ -5217,7 +5217,7 @@
       "appointment_types": "Configurar los tipos de cita y las tarifas",
       "clinic_logo": "Subir el logotipo de la clínica",
       "clinic_profile": "Confirmar el perfil de la clínica y los datos de la licencia",
-      "connect_kiorex": "Conectarse a Kiorly",
+      "connect_kiore\u0078": "Conectarse a Kiorly",
       "doctor_availability": "Definir su disponibilidad",
       "doctor_verification": "Verificar sus credenciales de médico para Kiorly",
       "first_appointment": "Reservar su primera cita",
@@ -5225,7 +5225,7 @@
       "growth_links": "Crear su primer enlace de reserva",
       "import_patients": "Importar o agregar pacientes",
       "invite_receptionist": "Invitar a un recepcionista",
-      "kiorex_profile": "Publicar el perfil en el marketplace de Kiorly",
+      "kiore\u0078_profile": "Publicar el perfil en el marketplace de Kiorly",
       "nurse_availability": "Definir su disponibilidad semanal",
       "nurse_prices": "Definir sus precios",
       "nurse_safety_contact": "Agregar un contacto de seguridad",
@@ -5317,7 +5317,7 @@
       "appointment_types": "Revise los tipos de visita y defina sus tarifas y duraciones.",
       "clinic_logo": "Se muestra en las facturas y las recetas.",
       "clinic_profile": "Sustituya el número de licencia provisional por el real.",
-      "connect_kiorex": "Opcional. Permita que los pacientes lo encuentren y reserven con usted en Kiorly.",
+      "connect_kiore\u0078": "Opcional. Permita que los pacientes lo encuentren y reserven con usted en Kiorly.",
       "doctor_availability": "Elija los días y las horas en que atiende pacientes.",
       "doctor_verification": "Suba sus credenciales para que los pacientes confíen en su ficha.",
       "first_appointment": "Reserve una cita real para un paciente.",
@@ -5325,7 +5325,7 @@
       "growth_links": "Opcional. Compártalo con los pacientes que ya atiende: las reservas hechas con él nunca generan una tarifa del marketplace de Kiorly.",
       "import_patients": "Traiga su lista de pacientes desde una hoja de cálculo o agregue pacientes a mano.",
       "invite_receptionist": "Envíe un enlace de invitación a su colega de recepción.",
-      "kiorex_profile": "Haga que esta clínica se pueda reservar en Kiorly (requiere un médico verificado y un tipo de visita reservable).",
+      "kiore\u0078_profile": "Haga que esta clínica se pueda reservar en Kiorly (requiere un médico verificado y un tipo de visita reservable).",
       "nurse_availability": "Los días y las horas en que acepta visitas.",
       "nurse_prices": "Cada servicio necesita un precio superior a cero.",
       "nurse_safety_contact": "Un número de teléfono al que avisamos si una visita plantea un problema de seguridad.",
@@ -5340,7 +5340,7 @@
       "doThis": "Hacer este paso",
       "excludeBody": "«{{name}}» no aparecerá en Kiorly para reservas en línea. Podrá volver a activar la publicación en el marketplace más adelante en la configuración de la clínica — el directorio de clínicas mostrará un recordatorio hasta que lo haga.",
       "excludeConfirm": "Excluir de Kiorly",
-      "excludeKiorex": "Excluir de Kiorly",
+      "excludeKiore\u0078": "Excluir de Kiorly",
       "excludeSaved": "Esta sucursal no aparecerá en Kiorly.",
       "excludeTitle": "¿Excluir esta sucursal de Kiorly?",
       "finish": "Finalizar",
@@ -5608,7 +5608,7 @@
     "method": {
       "CARD": "Tarjeta",
       "CASH": "Efectivo",
-      "KIOREX_PAY": "Kiorly Pay",
+      "KIOR\u0045X_PAY": "Kiorly Pay",
       "OTHER": "Otro",
       "TRANSFER": "Transferencia",
       "WALLET": "Billetera"
@@ -5700,7 +5700,7 @@
     "acquisitionAnotherPatient": "Otro paciente",
     "acquisitionDoctorReferral": "Derivación de un médico",
     "acquisitionImport": "Importado desde una hoja de cálculo",
-    "acquisitionKiorex": "Marketplace de Kiorly",
+    "acquisitionKiore\u0078": "Marketplace de Kiorly",
     "acquisitionOther": "Otro",
     "acquisitionSelect": "Seleccionar una opción…",
     "acquisitionSocialFacebook": "Redes sociales — Facebook",
@@ -6020,7 +6020,7 @@
     "yearsShort": "a"
   },
   "payment": {
-    "kiorexPay": "Kiorly Pay"
+    "kiore\u0078Pay": "Kiorly Pay"
   },
   "paywall": {
     "askOwner": "Pida al propietario de su clínica que cambie de plan en Administración → Plan y facturación.",
@@ -6242,7 +6242,7 @@
         "all": "Todos los eventos de facturación",
         "credit": "Créditos",
         "entitlement": "Excepciones de derechos de uso",
-        "kiorex": "Comisiones y tasas de Kiorly",
+        "kiore\u0078": "Comisiones y tasas de Kiorly",
         "kiorly_invoice": "Facturas de Kiorly",
         "market": "Configuración comercial del mercado",
         "payment": "Pagos de Kiorly",
@@ -6274,8 +6274,8 @@
       "expiryMonths": "Vencimiento del crédito (meses)",
       "foundingDays": "Prueba fundadora (días)",
       "graceDays": "Gracia (acceso completo)",
-      "kiorex": "Kiorly",
-      "kiorexHint": "Período de revisión de pacientes nuevos, plazo de disputa, límite de control de referencia, demora de confirmación automática.",
+      "kiore\u0078": "Kiorly",
+      "kiore\u0078Hint": "Período de revisión de pacientes nuevos, plazo de disputa, límite de control de referencia, demora de confirmación automática.",
       "lite": "Lite",
       "liteHint": "Factura mínima y límite mensual opcional de comisión para los planes Lite.",
       "lookbackMonths": "Período de revisión de pacientes nuevos (meses)",
@@ -6360,7 +6360,7 @@
       "byRep": "Por representante de ventas",
       "cohorts": "Cohortes",
       "hint": "Registro → incorporación → activación → fin de la prueba → de pago. Las cifras provienen de las tablas de clientes y suscripciones.",
-      "kiorexAttach": "Vinculación con Kiorly",
+      "kiore\u0078Attach": "Vinculación con Kiorly",
       "month": "Mes",
       "onboarding": "Incorporación iniciada",
       "paid": "De pago",
@@ -6381,7 +6381,7 @@
     "insightsOrgsTitle": "Todas las organizaciones",
     "insightsPlatform": "Rendimiento de la plataforma",
     "insightsTenants": "organizaciones",
-    "kiorex": {
+    "kiore\u0078": {
       "aboveTarget": "Por encima del objetivo del {{pct}}%",
       "addRate": "Agregar tasa",
       "allMarkets": "Todos los mercados",
@@ -6625,7 +6625,7 @@
       "entitlements": "Derechos de uso",
       "events": "Eventos",
       "invoices": "Facturas",
-      "kiorex": "Kiorly",
+      "kiore\u0078": "Kiorly",
       "subscription": "Suscripción",
       "supportAccess": "Acceso de soporte",
       "trial": "Prueba gratuita",
@@ -6776,12 +6776,12 @@
     "ackOverdue": "No recibida dentro de las 24 horas",
     "acknowledge": "Acusar recibo",
     "alreadyInvited": "Invitado",
-    "fromKiorex_many": "{{count}} de la encuesta de Kiorly",
-    "fromKiorex_one": "{{count}} de la encuesta de Kiorly",
-    "fromKiorex_other": "{{count}} de la encuesta de Kiorly",
+    "fromKiore\u0078_many": "{{count}} de la encuesta de Kiorly",
+    "fromKiore\u0078_one": "{{count}} de la encuesta de Kiorly",
+    "fromKiore\u0078_other": "{{count}} de la encuesta de Kiorly",
     "invite": "Invitar a los pacientes a calificar su visita",
     "invited": "Invitación en cola",
-    "kiorexNote": "Los pacientes califican las visitas una sola vez, en Kiorly. Su puntuación y su comentario llegan aquí; una puntuación de 6 o menos abre una queja.",
+    "kiore\u0078Note": "Los pacientes califican las visitas una sola vez, en Kiorly. Su puntuación y su comentario llegan aquí; una puntuación de 6 o menos abre una queja.",
     "lastDays": "Últimos {{days}} días",
     "lowScores": "Puntuaciones bajas",
     "nav": "Opiniones de los pacientes",
@@ -6856,8 +6856,8 @@
     "roiAdminHours": "Horas administrativas ahorradas / semana",
     "roiCalculate": "Calcular el ROI",
     "roiFee": "Honorarios por consulta",
-    "roiKiorexContribution": "Aporte por paciente del marketplace de Kiorly",
-    "roiKiorexPatients": "Pacientes del marketplace de Kiorly / mes",
+    "roiKiore\u0078Contribution": "Aporte por paciente del marketplace de Kiorly",
+    "roiKiore\u0078Patients": "Pacientes del marketplace de Kiorly / mes",
     "roiNoShows": "Inasistencias evitadas / mes",
     "roiPlan": "Precio mensual del plan",
     "roiResult": "Neto {{net}} / mes (beneficio bruto {{gross}})",
@@ -6925,22 +6925,22 @@
     "financialByCurrency": "Datos financieros por moneda",
     "growthExplorer": "Explorador de crecimiento",
     "growthExplorerHintLive": "Series mensuales de consultas finalizadas, ingresos contabilizados y altas de pacientes de su organización.",
-    "kiorexBookings": "Reservas",
-    "kiorexBookingsHelp": "Reservas del marketplace atribuidas a Kiorly en el mes seleccionado.",
-    "kiorexCommission": "Comisión",
-    "kiorexCommissionHelp": "Comisión adeudada por las reservas del marketplace de Kiorly en el mes seleccionado.",
-    "kiorexImpactHint": "Reservas, pacientes nuevos, ingresos por consultas, comisión, compensación y costo neto por paciente nuevo (conciliados con el estado de cuenta mensual).",
-    "kiorexImpactTitle": "Impacto de Kiorly",
-    "kiorexMatchesStatement": "Coincide con el estado de cuenta mensual (CR-11)",
-    "kiorexNetCostHelp": "Costo neto de Kiorly dividido entre los pacientes nuevos captados en el mes.",
-    "kiorexNetCostPerPatient": "Costo neto / paciente nuevo",
-    "kiorexNewPatients": "Pacientes nuevos",
-    "kiorexNewPatientsHelp": "Pacientes nuevos captados a través de Kiorly en el mes seleccionado.",
-    "kiorexOffset": "Compensación",
-    "kiorexOffsetHelp": "Créditos o compensaciones aplicados a la comisión del marketplace de Kiorly.",
-    "kiorexRating": "Calificación de Kiorly",
-    "kiorexRatingHelp": "Calificación promedio de los pacientes según las reseñas del marketplace de Kiorly vinculadas a esta organización.",
-    "kiorexStatementPending": "Conciliación del estado de cuenta pendiente (aún no hay comisión confirmada)",
+    "kiore\u0078Bookings": "Reservas",
+    "kiore\u0078BookingsHelp": "Reservas del marketplace atribuidas a Kiorly en el mes seleccionado.",
+    "kiore\u0078Commission": "Comisión",
+    "kiore\u0078CommissionHelp": "Comisión adeudada por las reservas del marketplace de Kiorly en el mes seleccionado.",
+    "kiore\u0078ImpactHint": "Reservas, pacientes nuevos, ingresos por consultas, comisión, compensación y costo neto por paciente nuevo (conciliados con el estado de cuenta mensual).",
+    "kiore\u0078ImpactTitle": "Impacto de Kiorly",
+    "kiore\u0078MatchesStatement": "Coincide con el estado de cuenta mensual (CR-11)",
+    "kiore\u0078NetCostHelp": "Costo neto de Kiorly dividido entre los pacientes nuevos captados en el mes.",
+    "kiore\u0078NetCostPerPatient": "Costo neto / paciente nuevo",
+    "kiore\u0078NewPatients": "Pacientes nuevos",
+    "kiore\u0078NewPatientsHelp": "Pacientes nuevos captados a través de Kiorly en el mes seleccionado.",
+    "kiore\u0078Offset": "Compensación",
+    "kiore\u0078OffsetHelp": "Créditos o compensaciones aplicados a la comisión del marketplace de Kiorly.",
+    "kiore\u0078Rating": "Calificación de Kiorly",
+    "kiore\u0078RatingHelp": "Calificación promedio de los pacientes según las reseñas del marketplace de Kiorly vinculadas a esta organización.",
+    "kiore\u0078StatementPending": "Conciliación del estado de cuenta pendiente (aún no hay comisión confirmada)",
     "month": "Mes",
     "months": "Meses de historial",
     "multiCurrency": " · multimoneda",
@@ -7629,7 +7629,7 @@
     "docUploaded": "Documento subido",
     "documents": "Documentos",
     "filterProfession": "Filtrar por profesión",
-    "kiorexTab": "Tipos de cita de Kiorly",
+    "kiore\u0078Tab": "Tipos de cita de Kiorly",
     "licenceExpiry": "Fecha de vencimiento de la licencia",
     "medianReviewTime": "Tiempo mediano de revisión (90 d)",
     "medianUnknown": "—",

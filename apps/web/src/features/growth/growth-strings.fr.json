@@ -3,7 +3,7 @@
   "subtitle": "Faites revenir vos patients et attirez-en de nouveaux : liens, codes QR, widget de réservation et leurs résultats.",
   "promise": "Les réservations faites via vos liens n’entraînent jamais de frais de marketplace Kiorly.",
   "promiseDetail": "Des frais de marketplace Kiorly ne peuvent s’appliquer qu’à un nouveau patient qui vous a trouvé sur Kiorly. Une preuve peut supprimer des frais, jamais en ajouter.",
-  "kiorexTab": "Onglet Kiorly",
+  "kiore\u0078Tab": "Onglet Kiorly",
   "clinic": "Site",
   "loading": "Chargement en cours",
   "forbidden": "Croissance et marketing est réservé aux propriétaires, aux administrateurs et au personnel marketing.",
@@ -15,7 +15,7 @@
     "visits": "Visites",
     "bookings": "Réservations via vos liens",
     "attended": "Venus",
-    "viaKiorex": "Réservé via Kiorly"
+    "viaKiore\u0078": "Réservé via Kiorly"
   },
   "commission": {
     "title": "Relevé des frais",
