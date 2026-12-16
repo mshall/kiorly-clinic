@@ -1,6 +1,6 @@
 import { PATIENT_HAS_NO_CLINICAL_DATA } from "../../common/clinical-data-guard";
 import { randomBytes, randomUUID } from "node:crypto";
-import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import {
   AppointmentStatus,
   BookingSource,
@@ -18,6 +18,7 @@ import { hasRole } from "../../common/effective-roles";
 import { normalizePhoneToE164 } from "../../common/phone-e164";
 import { PrismaService } from "../../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../../storage/upload-blob.storage";
+import { adjustTenantStorageBytes } from "../../storage/storage-usage.service";
 import { rowIdempotencyKey } from "@kiorly/patient-identity";
 import { detectInputFormat, parseSpreadsheet, toCsv } from "./import-parse";
 import { applyPatientMapping, engineRowChecks, fetchExistingCandidates, isTemplateHeaderRow, planPatientRows, reviewFields, suggestPatientMapping, toPlanRecord, type PatientMapTarget } from "./import-identity";
@@ -62,6 +63,7 @@ export class ImportsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   private async buildContext(tenantId: string, entity: ImportEntity): Promise<ImportValidationContext> {
@@ -170,6 +172,7 @@ export class ImportsService {
     const jobId = randomUUID();
     const ext = inputFormat;
     const fileKey = `${actor.tenantId}/${jobId}.${ext}`;
+    await this.freeForever?.assertCanStoreBytes(actor.tenantId, file.buffer.length);
     await this.uploads.put("imports", fileKey, file.buffer, file.mimetype || "application/octet-stream");
     await this.prisma.importJob.create({
       data: {
@@ -177,6 +180,7 @@ export class ImportsService {
         tenantId: actor.tenantId,
         entity,
         fileKey,
+        fileSizeBytes: file.buffer.length,
         fileName: file.originalname.slice(0, 200),
         dedupeMode,
         createdBy: actor.userId,
@@ -185,6 +189,7 @@ export class ImportsService {
         mappingJson: mappingApplied ? ({ applied: mappingApplied, ignoredTargets } as Prisma.InputJsonValue) : undefined,
       },
     });
+    await adjustTenantStorageBytes(this.prisma, actor.tenantId, file.buffer.length);
 
     const ctx = await this.buildContext(actor.tenantId, entity);
     const result = validateImport(entity, rows, ctx);
@@ -197,9 +202,13 @@ export class ImportsService {
     }
     const errorRows = new Set(result.errors.map((e) => e.row)).size;
     let reportKey: string | null = null;
+    let reportSizeBytes: number | null = null;
     if (result.errors.length) {
       reportKey = `${actor.tenantId}/${jobId}-errors.csv`;
-      await this.uploads.put("imports", reportKey, this.errorReportCsv(entity, result.errors), "text/csv");
+      const reportBuf = Buffer.from(this.errorReportCsv(entity, result.errors), "utf8");
+      reportSizeBytes = reportBuf.length;
+      if (reportBuf.length) await this.freeForever?.assertCanStoreBytes(actor.tenantId, reportBuf.length);
+      await this.uploads.put("imports", reportKey, reportBuf, "text/csv");
     }
     const missing = result.missingColumns;
     const planned = dedupeMode === "REVIEW" && !missing.length;
@@ -216,9 +225,11 @@ export class ImportsService {
         rowsJson: result.valid as unknown as Prisma.InputJsonValue,
         errorsJson: result.errors as unknown as Prisma.InputJsonValue,
         reportKey,
+        reportSizeBytes,
         finishedAt: missing.length ? new Date() : null,
       },
     });
+    if (reportSizeBytes) await adjustTenantStorageBytes(this.prisma, actor.tenantId, reportSizeBytes);
     await this.audit.recordEvent({
       tenantId: actor.tenantId,
       actorId: actor.userId,
