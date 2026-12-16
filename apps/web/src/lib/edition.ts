@@ -58,21 +58,52 @@ const NURSE_AR: Overrides = {
   "nav.hr": "الفريق",
   "nav.doctorRevenue": "إيرادات الممرضين",
 };
+const NURSE_FR: Overrides = {
+  "app.name": "Kiorly Nurse",
+  "app.tagline": "Soins infirmiers à domicile",
+  "nav.dashboard": "Aujourd’hui",
+  "nav.appointments": "Visites",
+  "nav.patients": "Patients",
+  "nav.encounters": "Dossiers de visite",
+  "nav.revenue": "Paiements",
+  "nav.reports": "Rapports",
+  "nav.admin": "Paramètres",
+  "nav.clinics": "Cabinet",
+  "nav.hr": "Équipe",
+  "nav.doctorRevenue": "Revenus des infirmiers",
+};
+const NURSE_ES: Overrides = {
+  "app.name": "Kiorly Nurse",
+  "app.tagline": "Enfermería a domicilio",
+  "nav.dashboard": "Hoy",
+  "nav.appointments": "Visitas",
+  "nav.patients": "Pacientes",
+  "nav.encounters": "Registros de visita",
+  "nav.revenue": "Pagos",
+  "nav.reports": "Informes",
+  "nav.admin": "Configuración",
+  "nav.clinics": "Consulta",
+  "nav.hr": "Equipo",
+  "nav.doctorRevenue": "Ingresos de enfermería",
+};
+const AGENCY_FR: Overrides = { "nav.clinics": "Agence", "nav.hr": "Équipe et affectations" };
+const AGENCY_ES: Overrides = { "nav.clinics": "Agencia", "nav.hr": "Equipo y asignaciones" };
 const AGENCY_EN: Overrides = { "nav.clinics": "Agency", "nav.hr": "Team & dispatch" };
 const AGENCY_AR: Overrides = { "nav.clinics": "الشركة", "nav.hr": "الفريق والتوزيع" };
 
 /** Translation overrides for an edition (merged over the base bundle; Clinic = none). */
-export function editionOverrides(edition: Edition, kind: NurseTenantKind | null | undefined, lang: "en" | "ar"): Overrides {
+export function editionOverrides(edition: Edition, kind: NurseTenantKind | null | undefined, lang: "en" | "ar" | "fr" | "es"): Overrides {
   if (edition !== "NURSE") return {};
-  const base = lang === "ar" ? NURSE_AR : NURSE_EN;
-  return kind === "AGENCY" ? { ...base, ...(lang === "ar" ? AGENCY_AR : AGENCY_EN) } : base;
+  const base = { ar: NURSE_AR, en: NURSE_EN, fr: NURSE_FR, es: NURSE_ES }[lang];
+  const agency = { ar: AGENCY_AR, en: AGENCY_EN, fr: AGENCY_FR, es: AGENCY_ES }[lang];
+  return kind === "AGENCY" ? { ...base, ...agency } : base;
 }
 
 type I18nLike = { addResource: (lng: string, ns: string, key: string, value: string) => unknown; changeLanguage?: (l: string) => unknown; language?: string };
 
 /** Applies the edition to the live document (accent + data attribute + title) and to the i18n bundles. Idempotent. */
 export function applyEdition(edition: Edition, kind: NurseTenantKind | null | undefined, i18n: I18nLike, doc: Pick<Document, "documentElement" | "title"> | null = typeof document === "undefined" ? null : document): void {
-  for (const lang of ["en", "ar"] as const) {
+  for (const lang of ["en", "ar", "fr", "es"] as const) {
     for (const [k, v] of Object.entries(editionOverrides(edition, kind, lang))) i18n.addResource(lang, "translation", k, v);
   }
   if (doc) {

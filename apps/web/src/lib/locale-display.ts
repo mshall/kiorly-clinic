@@ -40,6 +40,18 @@ export function formatRevenueCategory(category: string, t: TranslateLookupFn): s
   return translated === key ? category : translated;
 }
 
+export const OPERATION_DOWN_PAYMENT = "OPERATION_DOWN_PAYMENT";
+
+/**
+ * W2-CL-API/WEB: classification is by the stable `paymentKind` code the API sends, never by translated text, so French and Spanish (or any
+ * future language) cannot break it. Only rows from an API older than the code (`paymentKind` undefined) fall back to the write-time English
+ * marker that the API itself stores in `description`; localized phrases are no longer matched.
+ */
+export function isOperationDownPayment(paymentKind: string | null | undefined, description?: string | null): boolean {
+  if (paymentKind !== undefined) return paymentKind === OPERATION_DOWN_PAYMENT;
+  return (description ?? "").startsWith("Operation down payment");
+}
+
 /**
  * Ledger display labels: Encounter | Operation | Operation down payment.
  * Down payments are posted as OPERATION_PAYMENT with a down-payment description.
@@ -48,19 +60,14 @@ export function formatRevenueLedgerCategory(
   category: string,
   t: TranslateLookupFn,
   description?: string | null,
+  paymentKind?: string | null,
 ): string {
   const cat = category.trim().toUpperCase();
   if (cat === "VISIT" || cat === "VISIT_FEE" || cat === "APPOINTMENT_FEE") {
     return t("revenue.categories.ENCOUNTER", "Encounter");
   }
   if (cat === "OPERATION" || cat === "OPERATION_PAYMENT") {
-    const d = (description ?? "").toLowerCase();
-    if (
-      d.includes("down payment") ||
-      d.includes("دفعة مقدمة") ||
-      d.includes("مقدم العملية") ||
-      d.includes("عربون")
-    ) {
+    if (isOperationDownPayment(paymentKind, description)) {
       return t("revenue.categories.OPERATION_DOWN_PAYMENT", "Operation down payment");
     }
     return t("revenue.categories.OPERATION", "Operation");
@@ -144,7 +151,10 @@ export function formatLeaveType(type: string, t: TFunction): string {
 
 export function localeForLanguage(language: string): string {
   // UX-03: Egyptian market first — use EG locales (not Gulf AE defaults).
-  return language === "ar" ? "ar-EG" : "en-GB";
+  if (language.startsWith("ar")) return "ar-EG";
+  if (language.startsWith("fr")) return "fr";
+  if (language.startsWith("es")) return "es";
+  return "en-GB";
 }
 
 /** Whole years from an ISO date (YYYY-MM-DD) to today; null if invalid or in the future. */

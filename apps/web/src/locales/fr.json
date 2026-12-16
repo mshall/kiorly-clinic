@@ -3856,7 +3856,10 @@
   "lang": {
     "arabic": "Arabe",
     "english": "Anglais",
-    "label": "Langue"
+    "label": "Langue",
+    "announce": "{{language}} sélectionné",
+    "reviewNotice": "Certains textes cliniques, de consentement, de facturation et juridiques s’affichent en anglais tant que leur traduction n’a pas été approuvée par un locuteur natif.",
+    "comprehensionHold": "Cette action nécessite un texte qui n’est pas encore approuvé dans votre langue. Passez à l’anglais ou à l’arabe pour continuer."
   },
   "legal": {
     "banner": {
@@ -5974,13 +5977,12 @@
     "tabOverview": "Vue d’ensemble",
     "tabSmartSummary": "Synthèse intelligente",
     "takePhoto": "Prendre une photo",
-    "timeline": {
-      "document": "Documents",
-      "invoice": "Factures",
-      "message": "Messages",
-      "operation": "Interventions",
-      "visit": "Consultations"
-    },
+    "timeline": "Chronologie",
+    "timeline.document": "Documents",
+    "timeline.invoice": "Factures",
+    "timeline.message": "Messages",
+    "timeline.operation": "Interventions",
+    "timeline.visit": "Consultations",
     "title": "Patients",
     "upcomingAppts": "Rendez-vous à venir",
     "uploadADocument": "Téléverser un document",
