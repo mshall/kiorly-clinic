@@ -5,7 +5,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { effectiveRoles } from "../common/effective-roles";
 import { AuditService } from "../audit/audit.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
-import { lockKey } from "../billing/patient-money";
+import { lockKey } from "../billing";
 import { PrismaService } from "../prisma/prisma.service";
 import { OpsDepthPeriodAdjustmentService, PERIOD_ADJUSTMENT_FLAG, periodLockKey } from "./ops-depth-period-adjustment.service";
 import type { CloseRecord, ExportRow } from "./daily-close.core";

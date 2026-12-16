@@ -5,7 +5,7 @@ import { DateTime } from "luxon";
 import { canonical } from "../audit/audit-integrity";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
-import { lockKey } from "../billing/patient-money";
+import { lockKey } from "../billing";
 import { effectiveRoles } from "../common/effective-roles";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { normalizeIdempotencyKey } from "../patients/patient-create-idempotency.service";

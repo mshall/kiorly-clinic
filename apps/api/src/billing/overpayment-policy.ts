@@ -6,7 +6,7 @@
  *   REFUND_PENDING    -> CAPTURED          money was received; the excess waits for an approved refund
  * Amounts are major units at the API edge and integer minor units inside the core (EGP and AED, 2 decimals).
  */
-import { type OverpaymentPolicy, planPayment, type PaymentPlan } from "../enterprise/overpayment.core";
+import { type OverpaymentPolicy, planPayment, type PaymentPlan } from "../enterprise";
 
 export const OVERPAYMENT_FLAG = "clinic.overpayment_policy_v1";
 

@@ -1,5 +1,5 @@
 import { PlanKey } from "@prisma/client";
-import { MODULE_ENTITLEMENT_KEYS } from "../entitlements/plans-matrix";
+import { MODULE_ENTITLEMENT_KEYS } from "../entitlements";
 
 /**
  * Free Forever plan (flag `clinic.free_forever_v1`, default OFF). Limits and module switches are DATA here; nothing else
