@@ -3,7 +3,7 @@ import { PlanKey, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { hasAnyRole } from "../common/effective-roles";
 import type { EntitlementOverlay, EntitlementOverlayResult } from "../entitlements/entitlement-overlay.port";
-import { entitlementTruthy, type EntitlementValue } from "../entitlements/entitlement-value";
+import { entitlementTruthy, type EntitlementValue } from "../entitlements";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";

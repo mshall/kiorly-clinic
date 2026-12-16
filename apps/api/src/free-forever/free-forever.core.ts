@@ -1,5 +1,5 @@
 import { PlanKey } from "@prisma/client";
-import { PLAN_MATRIX } from "../entitlements/plans-matrix";
+import { PLAN_MATRIX } from "../entitlements";
 import { FREE_FOREVER_LIMITS, FREE_FOREVER_MODULES_ON, FREE_FOREVER_RESOURCES, type FreeForeverResource } from "./free-forever.plan";
 
 /** Pure rules (no I/O): limit checks, the downgrade rule, upgrade recommendation and the intent shape. */
