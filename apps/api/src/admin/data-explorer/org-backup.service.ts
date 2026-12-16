@@ -599,6 +599,14 @@ export class OrgBackupService {
               done += 1;
               continue;
             }
+            // S02: intentionally NOT metered into Tenant.storageBytesUsed (and no FreeForever storage quota
+            // check). `put` overwrites whatever is already at `target`, while the billing rows are inserted
+            // afterwards by applyAllowlistedSql as plain INSERTs whose conflicts are skipped on re-import
+            // ("idempotent re-import"; existing rows are never updated). Incrementing the gauge by the
+            // restored blob length here would double-count bytes already in the gauge on every re-import or
+            // overwrite, and would also count blobs with no inserted row (rejected FK/duplicate, manifest-only
+            // archive). The gauge has to follow the persisted row size columns in the same transaction as the
+            // SQL insert; the restored buffer length is not that byte boundary.
             await this.uploads.put(f.storageKind as UploadKind, target, Buffer.from(data), f.mimeType);
             filesRestored += 1;
             done += 1;
