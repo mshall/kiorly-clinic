@@ -133,3 +133,13 @@ describe("S02 marketplace provider photo storage accounting", () => {
     assert.match(m, /photoSizeBytes: file\.size/);
   });
 });
+
+describe("S02 clinic logo storage accounting", () => {
+  it("invoice and prescription logo uploads charge the byte delta and store sizes", () => {
+    const i = readFileSync(join(__dirname, "../invoices/invoices.service.ts"), "utf8");
+    assert.match(i, /invoiceLogoSizeBytes: file\.size/);
+    assert.match(i, /prescriptionLogoSizeBytes: file\.size/);
+    assert.match(i, /const delta = file\.size - \(prevLogo\?\.invoiceLogoSizeBytes \?\? 0\);/);
+    assert.match(i, /const delta = file\.size - \(prevLogo\?\.prescriptionLogoSizeBytes \?\? 0\);/);
+  });
+});
