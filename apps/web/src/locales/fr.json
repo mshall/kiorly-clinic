@@ -861,7 +861,7 @@
     "pickParent": "Clinique mère",
     "providerCredentials": "Identifiants du prestataire",
     "providerCredentialsHint": "Enregistrez uniquement les chemins AWS Secrets Manager — ne collez jamais de clés d’API dans l’application.",
-    "providerKey": "Prestataire",
+    "providerKey": "Prestataire de soins",
     "rbacHint": "Exemple : NURSE ne peut pas accéder à Revenue ; PHYSICIAN et FINANCE_OFFICER le peuvent.",
     "rbacHrAssignmentAlreadyOfficer": "Cet utilisateur est déjà responsable RH de l’organisation.",
     "rbacHrAssignmentAssignClinicShort": "RH — {{clinic}}",
@@ -3522,7 +3522,7 @@
       "payout": "Versement",
       "period": "Période",
       "policy": "Politique",
-      "provider": "Prestataire",
+      "provider": "Prestataire de soins",
       "rateUsed": "Taux appliqué",
       "reason": "Raison",
       "resolution": "Résolution",
@@ -7614,7 +7614,7 @@
       "specialty_match": "Le certificat de spécialité correspond à la spécialité déclarée",
       "syndicate_card": "La carte de l'ordre professionnel correspond au numéro d'ordre"
     },
-    "clinician": "Soignant",
+    "clinician": "Praticien",
     "details": "Informations professionnelles",
     "detailsHint": "Numéro d'ordre professionnel, spécialité et titres affichés sur Kiorly.",
     "docKind": {
