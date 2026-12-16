@@ -46,6 +46,7 @@ import { pickSortField, parseSortOrder } from "../common/list-sort";
 import { paginate, parsePageParams } from "../common/pagination";
 import { PrismaService } from "../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { lockTenantQuota } from "../common/tenant-quota-lock";
 import type { CreateAttendanceDto } from "./dto/create-attendance.dto";
 import type { CreateEmployeeDto } from "./dto/create-employee.dto";
 import type { CreateLeaveRequestDto } from "./dto/create-leave-request.dto";
@@ -742,20 +743,30 @@ export class HrService {
     const docId = randomUUID();
     const base = path.basename(file.originalname || "id").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "id";
     const relativePath = `${tenantId}/${employeeId}/${docId}-${base}`;
-    const delta = file.size - (emp.idDocSizeBytes ?? 0);
-    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
-    await this.uploads.put("employees", relativePath, file.buffer, mime);
-    const row = await this.prisma.employee.update({
-      where: { id: employeeId },
-      data: {
-        idDocRelativePath: relativePath,
-        idDocOriginalName: file.originalname || base,
-        idDocMimeType: mime,
-        idDocSizeBytes: file.size,
-      },
-      include: this.employeeInclude,
+    const row = await this.prisma.$transaction(async (tx) => {
+      // S02: serialise per tenant so the previous-size read, quota check, blob put, row update and gauge adjust are one unit.
+      await lockTenantQuota(tx, tenantId);
+      const current = await tx.employee.findFirst({
+        where: { id: employeeId, tenantId },
+        select: { idDocSizeBytes: true },
+      });
+      if (!current) throw new NotFoundException("Employee not found");
+      const delta = file.size - (current.idDocSizeBytes ?? 0);
+      if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+      await this.uploads.put("employees", relativePath, file.buffer, mime);
+      const updated = await tx.employee.update({
+        where: { id: employeeId },
+        data: {
+          idDocRelativePath: relativePath,
+          idDocOriginalName: file.originalname || base,
+          idDocMimeType: mime,
+          idDocSizeBytes: file.size,
+        },
+        include: this.employeeInclude,
+      });
+      if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      return updated;
     });
-    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     const orgBaseCurrency = await this.resolveOrgBaseCurrency(tenantId);
     return this.mapEmployee(row, orgBaseCurrency);
   }
