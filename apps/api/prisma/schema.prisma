@@ -2951,6 +2951,8 @@ model RevenueEntry {
   transferReceiptPath        String?
   transferReceiptMimeType    String?
   transferReceiptFileName    String?
+  /// S02: bytes of the transfer receipt billed to Tenant.storageBytesUsed (null when no receipt or legacy row).
+  transferReceiptSizeBytes   Int?
   transferVerificationStatus TransferVerificationStatus @default(NOT_APPLICABLE)
   counterpartyName           String?
   counterpartyTaxNumber      String?
