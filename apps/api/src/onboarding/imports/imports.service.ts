@@ -63,7 +63,7 @@ export class ImportsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
-    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
+    @Optional() private readonly freeForever?: import("../../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   private async buildContext(tenantId: string, entity: ImportEntity): Promise<ImportValidationContext> {
@@ -205,7 +205,7 @@ export class ImportsService {
     let reportSizeBytes: number | null = null;
     if (result.errors.length) {
       reportKey = `${actor.tenantId}/${jobId}-errors.csv`;
-      const reportBuf = Buffer.from(this.errorReportCsv(entity, result.errors), "utf8");
+      const reportBuf = this.errorReportCsv(entity, result.errors);
       reportSizeBytes = reportBuf.length;
       if (reportBuf.length) await this.freeForever?.assertCanStoreBytes(actor.tenantId, reportBuf.length);
       await this.uploads.put("imports", reportKey, reportBuf, "text/csv");
