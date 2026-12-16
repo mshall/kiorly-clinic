@@ -611,22 +611,34 @@ export class InvoicesService {
     const base =
       path.basename(file.originalname || "invoice-logo").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "invoice-logo";
     const relativePath = `${tenantId}/${clinicId}/${docId}-${base}`;
-    const prevLogo = await this.prisma.clinic.findFirst({ where: { id: clinicId, tenantId }, select: { invoiceLogoSizeBytes: true } });
-    const delta = file.size - (prevLogo?.invoiceLogoSizeBytes ?? 0);
-    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
-    await this.uploads.put("clinics", relativePath, file.buffer, mime);
+    await this.prisma
+      .$transaction(async (tx) => {
+        // S02: previous size, quota check, blob put, row update and gauge adjustment are one unit under the
+        // tenant quota lock, so concurrent uploads cannot both pass the 250 MB cap.
+        const prevLogo = await tx.clinic.findFirst({
+          where: { id: clinicId, tenantId },
+          select: { invoiceLogoSizeBytes: true },
+        });
+        const delta = file.size - (prevLogo?.invoiceLogoSizeBytes ?? 0);
+        if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+        await this.uploads.put("clinics", relativePath, file.buffer, mime);
 
-    await this.prisma.clinic.update({
-      where: { id: clinicId },
-      data: {
-        invoiceLogoRelativePath: relativePath,
-        invoiceLogoOriginalName: file.originalname || base,
-        invoiceLogoMimeType: mime,
-        invoiceLogoSizeBytes: file.size,
-      },
-    });
+        await tx.clinic.update({
+          where: { id: clinicId },
+          data: {
+            invoiceLogoRelativePath: relativePath,
+            invoiceLogoOriginalName: file.originalname || base,
+            invoiceLogoMimeType: mime,
+            invoiceLogoSizeBytes: file.size,
+          },
+        });
 
-    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
+        if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      })
+      .catch(async (e) => {
+        await this.uploads.deleteObject("clinics", relativePath).catch(() => undefined);
+        throw e;
+      });
     return { clinicId, hasInvoiceLogo: true };
   }
 
@@ -684,22 +696,34 @@ export class InvoicesService {
       path.basename(file.originalname || "prescription-logo").replace(/[^\w.\-]+/g, "_").slice(0, 120) ||
       "prescription-logo";
     const relativePath = `${tenantId}/${clinicId}/rx-${docId}-${base}`;
-    const prevLogo = await this.prisma.clinic.findFirst({ where: { id: clinicId, tenantId }, select: { prescriptionLogoSizeBytes: true } });
-    const delta = file.size - (prevLogo?.prescriptionLogoSizeBytes ?? 0);
-    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
-    await this.uploads.put("clinics", relativePath, file.buffer, mime);
+    await this.prisma
+      .$transaction(async (tx) => {
+        // S02: previous size, quota check, blob put, row update and gauge adjustment are one unit under the
+        // tenant quota lock, so concurrent uploads cannot both pass the 250 MB cap.
+        const prevLogo = await tx.clinic.findFirst({
+          where: { id: clinicId, tenantId },
+          select: { prescriptionLogoSizeBytes: true },
+        });
+        const delta = file.size - (prevLogo?.prescriptionLogoSizeBytes ?? 0);
+        if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+        await this.uploads.put("clinics", relativePath, file.buffer, mime);
 
-    await this.prisma.clinic.update({
-      where: { id: clinicId },
-      data: {
-        prescriptionLogoRelativePath: relativePath,
-        prescriptionLogoOriginalName: file.originalname || base,
-        prescriptionLogoMimeType: mime,
-        prescriptionLogoSizeBytes: file.size,
-      },
-    });
+        await tx.clinic.update({
+          where: { id: clinicId },
+          data: {
+            prescriptionLogoRelativePath: relativePath,
+            prescriptionLogoOriginalName: file.originalname || base,
+            prescriptionLogoMimeType: mime,
+            prescriptionLogoSizeBytes: file.size,
+          },
+        });
 
-    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
+        if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      })
+      .catch(async (e) => {
+        await this.uploads.deleteObject("clinics", relativePath).catch(() => undefined);
+        throw e;
+      });
     return { clinicId, hasPrescriptionLogo: true };
   }
 
