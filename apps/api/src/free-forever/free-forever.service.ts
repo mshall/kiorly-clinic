@@ -7,6 +7,7 @@ import { entitlementTruthy, type EntitlementValue } from "../entitlements";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { lockTenantQuota } from "../common/tenant-quota-lock";
 import { clinicDayZone, clinicMonth } from "../scheduling";
 import { buildUpgradeIntent, canCreate, planDowngrade, recommendUpgrade, usageStatus, type FreeForeverUsage } from "./free-forever.core";
 import {
@@ -85,7 +86,7 @@ export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
     opts: { at?: Date; adding?: number; tx?: Prisma.TransactionClient } = {},
   ): Promise<void> {
     if (!(await this.isActive(tenantId))) return;
-    if (opts.tx) await opts.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`free-forever:${tenantId}`}))`;
+    if (opts.tx) await lockTenantQuota(opts.tx, tenantId);
     const usage = await this.measureUsage(tenantId, opts.at ?? new Date(), opts.tx ?? this.prisma);
     const decision = canCreate(resource, usage[resource] ?? 0, opts.adding ?? 1);
     if (!decision.allowed) throw new FreeForeverLimitException({ resource, used: decision.used, limit: decision.limit });

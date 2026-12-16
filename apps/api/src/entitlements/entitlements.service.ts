@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { PlanKey, SubscriptionStatus, UserRole } from "@prisma/client";
+import { PlanKey, SubscriptionStatus, UserRole, type Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ENTITLEMENT_MIN_PLAN } from "./entitlement-catalog";
 import { entitlementLimit, entitlementTruthy, parseEntitlementValue, type EntitlementValue } from "./entitlement-value";
@@ -168,8 +168,8 @@ export class EntitlementsService {
     throw new PlanUpgradeRequiredException(limitKey, requiredPlan);
   }
 
-  async countTenantClinicians(tenantId: string): Promise<number> {
-    const rows = await this.prisma.employee.findMany({
+  async countTenantClinicians(tenantId: string, db: PrismaService | Prisma.TransactionClient = this.prisma): Promise<number> {
+    const rows = await db.employee.findMany({
       where: { tenantId, userId: { not: null }, user: { role: UserRole.PHYSICIAN, deletedAt: null } },
       select: { userId: true },
       distinct: ["userId"],
@@ -177,12 +177,12 @@ export class EntitlementsService {
     return rows.length;
   }
 
-  async assertCanAddClinician(tenantId: string, physicianUserId: string): Promise<void> {
-    const existing = await this.prisma.employee.findFirst({
+  async assertCanAddClinician(tenantId: string, physicianUserId: string, db: PrismaService | Prisma.TransactionClient = this.prisma): Promise<void> {
+    const existing = await db.employee.findFirst({
       where: { tenantId, userId: physicianUserId },
     });
     if (existing) return;
-    const count = await this.countTenantClinicians(tenantId);
+    const count = await this.countTenantClinicians(tenantId, db);
     await this.assertWithinLimit(tenantId, "max_clinicians", count + 1);
   }
 

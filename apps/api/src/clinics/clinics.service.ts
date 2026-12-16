@@ -4,6 +4,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { activeSchedulingPhysicianAndClauses } from "../common/active-scheduling-physician";
 import { CLINIC_SCOPE_ROLES, fetchClinicScopeIds, fetchPhysicianNetworkClinicIds } from "../common/clinic-scope";
 import { PrismaService } from "../prisma/prisma.service";
+import { lockTenantQuota } from "../common/tenant-quota-lock";
 import type { CreateClinicDto } from "./dto/create-clinic.dto";
 import type { PatchClinicDto } from "./dto/patch-clinic.dto";
 import type { DeactivateClinicDto } from "./dto/deactivate-clinic.dto";
@@ -370,10 +371,14 @@ export class ClinicsService {
       include: { user: { select: { id: true, displayName: true, email: true } } },
     });
     if (existingStub) {
-      const row = await this.prisma.employee.update({
-        where: { id: existingStub.id },
-        data: { userId: physician.id },
-        include: { user: { select: { id: true, displayName: true, email: true } } },
+      const row = await this.prisma.$transaction(async (tx) => {
+        await lockTenantQuota(tx, tenantId);
+        await this.entitlements.assertCanAddClinician(tenantId, physician.id, tx);
+        return tx.employee.update({
+          where: { id: existingStub.id },
+          data: { userId: physician.id },
+          include: { user: { select: { id: true, displayName: true, email: true } } },
+        });
       });
       return this.mapPhysicianEmployee(row as typeof row & { user: NonNullable<typeof row.user> });
     }
@@ -381,24 +386,27 @@ export class ClinicsService {
     const parts = physician.displayName.trim().split(/\s+/);
     const firstNameEn = parts[0] ?? "Physician";
     const lastNameEn = parts.length > 1 ? parts.slice(1).join(" ") : "Staff";
-    const employeeNumber = await this.nextPhysicianEmployeeNumber(tenantId);
-
-    const row = await this.prisma.employee.create({
-      data: {
-        tenantId,
-        clinicId,
-        employeeNumber,
-        firstNameEn,
-        lastNameEn,
-        email: physician.email,
-        phone: "0000000000",
-        jobTitle: "Attending Physician",
-        employmentType: EmploymentType.FULL_TIME,
-        hireDate: new Date(),
-        salaryBase: 0,
-        userId: physician.id,
-      },
-      include: { user: { select: { id: true, displayName: true, email: true } } },
+    const row = await this.prisma.$transaction(async (tx) => {
+      await lockTenantQuota(tx, tenantId);
+      await this.entitlements.assertCanAddClinician(tenantId, physician.id, tx);
+      const employeeNumber = await this.nextPhysicianEmployeeNumber(tenantId, tx);
+      return tx.employee.create({
+        data: {
+          tenantId,
+          clinicId,
+          employeeNumber,
+          firstNameEn,
+          lastNameEn,
+          email: physician.email,
+          phone: "0000000000",
+          jobTitle: "Attending Physician",
+          employmentType: EmploymentType.FULL_TIME,
+          hireDate: new Date(),
+          salaryBase: 0,
+          userId: physician.id,
+        },
+        include: { user: { select: { id: true, displayName: true, email: true } } },
+      });
     });
     return this.mapPhysicianEmployee(row as typeof row & { user: NonNullable<typeof row.user> });
   }
@@ -557,10 +565,13 @@ export class ClinicsService {
     return [...atClinic, ...other].slice(0, 100);
   }
 
-  private async nextPhysicianEmployeeNumber(tenantId: string): Promise<string> {
+  private async nextPhysicianEmployeeNumber(
+    tenantId: string,
+    db: PrismaService | Prisma.TransactionClient = this.prisma,
+  ): Promise<string> {
     for (let n = 1; n < 10000; n += 1) {
       const candidate = `EMP-PHYS-${String(n).padStart(4, "0")}`;
-      const exists = await this.prisma.employee.findFirst({
+      const exists = await db.employee.findFirst({
         where: { tenantId, employeeNumber: candidate },
         select: { id: true },
       });
@@ -751,6 +762,9 @@ export class ClinicsService {
     openedAt.setHours(0, 0, 0, 0);
 
     const { clinic: row } = await this.prisma.$transaction(async (tx) => {
+      await lockTenantQuota(tx, tenantId);
+      const clinicCount = await tx.clinic.count({ where: { tenantId } });
+      await this.entitlements.assertWithinLimit(tenantId, "max_branches", clinicCount + 1);
       const clinic = await tx.clinic.create({
         data: {
           tenantId,
