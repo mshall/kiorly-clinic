@@ -760,6 +760,7 @@ export class EncountersService {
       where: { tenantId, encounterId, kind: EncounterDocumentKind.PRESCRIPTION },
     });
     await Promise.all(docs.map((d) => this.uploads.deleteObject("encounters", d.relativePath)));
+    await adjustTenantStorageBytes(this.prisma, tenantId, -docs.reduce((sum, d) => sum + d.sizeBytes, 0));
   }
 
   /** Fields compared by the T12 conflict check: the sent value against the stored one, as plain strings. */
