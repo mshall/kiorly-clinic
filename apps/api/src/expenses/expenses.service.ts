@@ -21,7 +21,7 @@ import type { CreateExpenseDto } from "./dto/create-expense.dto";
 import type { ExpenseDto } from "./dto/expense.dto";
 import type { UpdateExpenseDto } from "./dto/update-expense.dto";
 import { PayrollExpensesService } from "../payroll/payroll-expenses.service";
-import { adjustTenantStorageBytes } from "../storage/processing/storage-usage";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 
 const MAX_PROOF_BYTES = 15 * 1024 * 1024;
 const ALLOWED_PROOF_MIME = new Set([
