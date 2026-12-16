@@ -13,6 +13,7 @@ import { effectiveProfession } from "../scope-of-practice/scope-of-practice.serv
 import { resolveProfessionPack } from "../scope-of-practice/profession-pack";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
 import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
+import { lockTenantQuota } from "../common/tenant-quota-lock";
 import { MarketplaceListingService } from "./marketplace-listing.service";
 import {
   parseProviderProfileJson,
@@ -225,16 +226,31 @@ export class MarketplaceProviderProfileService {
     if (!file?.buffer?.length) throw new BadRequestException("File required");
     if (file.size > 8 * 1024 * 1024) throw new BadRequestException("Max 8MB");
     const relativePath = `${row.tenantId}/${row.clinicId}/${row.clinicianId}/${randomUUID()}-${path.basename(file.originalname)}`;
-    const prev = parseProviderProfileJson(row.profileJson);
-    const delta = file.size - (prev.photoSizeBytes ?? 0);
-    if (delta > 0) await this.freeForever?.assertCanStoreBytes(row.tenantId, delta);
-    await this.uploads.put("marketplace-profiles", relativePath, file.buffer, file.mimetype || "image/jpeg");
-    const next = { ...prev, photoRelativePath: relativePath, photoOriginalName: file.originalname, photoSizeBytes: file.size };
-    await this.prisma.marketplaceListing.update({
-      where: { id: listingId },
-      data: { profileJson: next as Prisma.InputJsonValue },
-    });
-    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, row.tenantId, delta);
+    let blobWritten = false;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // S02: the previous profile, quota reservation, blob put, listing write and byte-gauge adjust are one
+        // unit. The tenant quota advisory lock is taken before reading the previous photo size so concurrent
+        // replacements (including shrink-only ones that skip the quota check) cannot compute a stale delta.
+        await lockTenantQuota(tx, row.tenantId);
+        const current = await tx.marketplaceListing.findUniqueOrThrow({ where: { id: listingId } });
+        const prev = parseProviderProfileJson(current.profileJson);
+        const delta = file.size - (prev.photoSizeBytes ?? 0);
+        if (delta > 0) await this.freeForever?.assertCanStoreBytes(row.tenantId, delta, { tx });
+        await this.uploads.put("marketplace-profiles", relativePath, file.buffer, file.mimetype || "image/jpeg");
+        blobWritten = true;
+        const next = { ...prev, photoRelativePath: relativePath, photoOriginalName: file.originalname, photoSizeBytes: file.size };
+        await tx.marketplaceListing.update({
+          where: { id: listingId },
+          data: { profileJson: next as Prisma.InputJsonValue },
+        });
+        if (delta !== 0) await adjustTenantStorageBytes(tx, row.tenantId, delta);
+      });
+    } catch (e) {
+      // The blob store is not transactional: if the database unit rolls back, do not leave the new object behind.
+      if (blobWritten) await this.uploads.deleteObject("marketplace-profiles", relativePath).catch(() => undefined);
+      throw e;
+    }
     await this.listings.recomputeListing(listingId);
     const refreshed = await this.prisma.marketplaceListing.findUniqueOrThrow({ where: { id: listingId } });
     return this.buildEditorDto(refreshed);
