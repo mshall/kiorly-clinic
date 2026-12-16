@@ -45,3 +45,10 @@ describe("S02 encounter-document deletion credits the gauge", () => {
     assert.ok(b.length >= 1, "encounter-side delete");
   });
 });
+
+describe("S02 prescription-document batch delete credits the gauge", () => {
+  it("deletePrescriptionDocuments subtracts the summed bytes", () => {
+    const e = readFileSync(join(__dirname, "../encounters/encounters.service.ts"), "utf8");
+    assert.match(e, /adjustTenantStorageBytes\(this\.prisma, tenantId, -docs\.reduce\(\(sum, d\) => sum \+ d\.sizeBytes, 0\)\)/);
+  });
+});
