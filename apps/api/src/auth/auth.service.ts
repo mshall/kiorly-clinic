@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException, Optional, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { PlanKey, SubscriptionStatus, TenantStatus, UserRole } from "@prisma/client";
 import { passwordHasher } from "./password-hasher";
@@ -13,6 +13,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { parseTabAccessModes } from "../user-nav-tabs/nav-tab-access-modes";
 import { TenantRoleNavTabsService } from "../user-nav-tabs/tenant-role-nav-tabs.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 import { MfaService, verifyTotpCode } from "./mfa.service";
 import { effectiveRoles } from "../common/effective-roles";
 import { principalRequiresMfaEnrollment } from "./privileged-mfa";
@@ -47,6 +48,7 @@ export class AuthService {
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
     private readonly entitlements: EntitlementsService,
     private readonly sessions: AuthSessionService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   private async navTabKeysForUser(tenantId: string, userId: string): Promise<string[] | null> {
@@ -475,7 +477,7 @@ export class AuthService {
   ): Promise<{ ok: true; hasAvatar: true }> {
     const user = await this.prisma.user.findFirst({
       where: tenantId != null ? { id: userId, tenantId } : { id: userId, tenantId: null },
-      select: { id: true, tenantId: true, avatarRelativePath: true },
+      select: { id: true, tenantId: true, avatarRelativePath: true, avatarSizeBytes: true },
     });
     if (!user) throw new UnauthorizedException();
     if (!file?.buffer?.length) throw new BadRequestException("File is required");
@@ -487,6 +489,8 @@ export class AuthService {
     const docId = randomUUID();
     const base = path.basename(file.originalname || "avatar").replace(/[^\w.\-]+/g, "_").slice(0, 80) || "avatar";
     const relativePath = `${scope}/${user.id}/${docId}-${base}`;
+    const delta = file.size - (user.avatarSizeBytes ?? 0);
+    if (tenantId != null && delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
     await this.uploads.put("users", relativePath, file.buffer, mime);
 
     if (user.avatarRelativePath) {
@@ -495,8 +499,9 @@ export class AuthService {
 
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { avatarRelativePath: relativePath, avatarMimeType: mime },
+      data: { avatarRelativePath: relativePath, avatarMimeType: mime, avatarSizeBytes: file.size },
     });
+    if (tenantId != null && delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     return { ok: true, hasAvatar: true };
   }
 

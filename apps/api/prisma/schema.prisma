@@ -1702,6 +1702,8 @@ model User {
   mfaRecoveryHashes               Json?
   avatarRelativePath              String?
   avatarMimeType                  String?
+  /// S02: bytes of the user avatar billed to Tenant.storageBytesUsed (null when no avatar or legacy row).
+  avatarSizeBytes                 Int?
   /// Small per-user UI preferences (server-side card dismissals), additive, null until first use.
   uiPrefs                         Json?
   employee                        Employee?
