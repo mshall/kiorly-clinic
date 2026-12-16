@@ -11,6 +11,12 @@ import { lockTenantQuota } from "../common/tenant-quota-lock";
 import { clinicDayZone, clinicMonth } from "../scheduling";
 import { buildUpgradeIntent, canCreate, planDowngrade, recommendUpgrade, usageStatus, type FreeForeverUsage } from "./free-forever.core";
 import {
+  reconcileStorage,
+  reconciliationToNumbers,
+  type StorageReconciliationNumbers,
+  type StorageReconciliationSourceInput,
+} from "./storage-reconciliation.core";
+import {
   FREE_FOREVER_FLAG,
   FREE_FOREVER_PAYMENT_GATE_FLAG,
   FREE_FOREVER_PLAN,
@@ -19,6 +25,8 @@ import {
 } from "./free-forever.plan";
 
 export const FREE_FOREVER_LIMIT_REACHED = "FREE_FOREVER_LIMIT_REACHED";
+export const STORAGE_RECONCILIATION_UNRECONCILED_NOTE =
+  "Only bytes persisted in the database are counted. Image thumbnail bytes (thumbSmallRelativePath / thumbLargeRelativePath) are stored but their sizes are not persisted in the schema, so thumbnail bytes are not derivable here and any residual difference may include them.";
 const MANAGERS: UserRole[] = [UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN];
 
 export class FreeForeverLimitException extends HttpException {
@@ -77,6 +85,219 @@ export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
     // MB is rounded up, so any bytes above the limit still report as over it (never under-report by truncation).
     const storage_mb = Math.ceil(storageBytes / (1024 * 1024));
     return { patients, monthly_appointments: appointments, clinicians, branches, assistant_seats: seats, storage_mb };
+  }
+
+  /**
+   * S02: READ-ONLY reconciliation of Tenant.storageBytesUsed against the document tables that bill
+   * into it. Never updates the gauge. `difference = recordedBytes - expectedBytes`; `ok` means they
+   * match. Thumbnail byte lengths are not persisted in the DB, so they are flagged as unreconciled.
+   */
+  async storageReconciliation(
+    tenantId: string,
+  ): Promise<StorageReconciliationNumbers & { unreconciledNote: string }> {
+    const asBigInt = (value: number | bigint | null | undefined): bigint => BigInt(value ?? 0);
+    const [tenant, patientDocumentTotal, patientDocumentOriginals, encounterDocumentTotal, encounterDocumentOriginals, photoTotal, patientTotal, expenseTotal, clinicalOrderTotal, employeeTotal, userTotal, revenueEntryTotal, clinicInvoiceLogoTotal, clinicPrescriptionLogoTotal, importFileTotal, importReportTotal, operationDocumentTotal, operationDocumentOriginals, verificationRows, listingRows] = await Promise.all([
+      this.prisma.tenant.findFirst({ where: { id: tenantId }, select: { storageBytesUsed: true } }),
+      this.prisma.patientDocument.aggregate({
+        where: { tenantId },
+        _count: { _all: true },
+        _sum: { sizeBytes: true },
+      }),
+      this.prisma.patientDocument.aggregate({
+        where: { tenantId, originalRelativePath: { not: null } },
+        _sum: { originalSizeBytes: true },
+      }),
+      this.prisma.encounterDocument.aggregate({
+        where: { tenantId },
+        _count: { _all: true },
+        _sum: { sizeBytes: true },
+      }),
+      this.prisma.encounterDocument.aggregate({
+        where: { tenantId, originalRelativePath: { not: null } },
+        _sum: { originalSizeBytes: true },
+      }),
+      this.prisma.patientClinicalPhoto.aggregate({
+        where: { tenantId },
+        _count: { _all: true },
+        _sum: { sizeBytes: true },
+      }),
+      this.prisma.patient.aggregate({
+        where: { tenantId, nationalIdDocSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { nationalIdDocSizeBytes: true },
+      }),
+      this.prisma.expense.aggregate({
+        where: { tenantId, proofSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { proofSizeBytes: true },
+      }),
+      this.prisma.clinicalOrder.aggregate({
+        where: { tenantId, resultsPdfSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { resultsPdfSizeBytes: true },
+      }),
+      this.prisma.employee.aggregate({
+        where: { tenantId, idDocSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { idDocSizeBytes: true },
+      }),
+      this.prisma.user.aggregate({
+        where: { tenantId, avatarSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { avatarSizeBytes: true },
+      }),
+      this.prisma.revenueEntry.aggregate({
+        where: { tenantId, transferReceiptSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { transferReceiptSizeBytes: true },
+      }),
+      this.prisma.clinic.aggregate({
+        where: { tenantId, invoiceLogoSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { invoiceLogoSizeBytes: true },
+      }),
+      this.prisma.clinic.aggregate({
+        where: { tenantId, prescriptionLogoSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { prescriptionLogoSizeBytes: true },
+      }),
+      this.prisma.importJob.aggregate({
+        where: { tenantId, fileSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { fileSizeBytes: true },
+      }),
+      this.prisma.importJob.aggregate({
+        where: { tenantId, reportSizeBytes: { not: null } },
+        _count: { _all: true },
+        _sum: { reportSizeBytes: true },
+      }),
+      this.prisma.operationDocument.aggregate({
+        where: { tenantId },
+        _count: { _all: true },
+        _sum: { sizeBytes: true },
+      }),
+      this.prisma.operationDocument.aggregate({
+        where: { tenantId, originalRelativePath: { not: null } },
+        _sum: { originalSizeBytes: true },
+      }),
+      this.prisma.clinicianVerification.findMany({ where: { tenantId }, select: { documentKeys: true } }),
+      this.prisma.marketplaceListing.findMany({ where: { tenantId }, select: { profileJson: true } }),
+    ]);
+
+    // Extra S02-billed sources whose bytes live in JSON columns (summed from numeric entries only).
+    let verificationDocRows = 0;
+    let verificationDocBytes = 0n;
+    for (const row of verificationRows) {
+      const entries: unknown[] = Array.isArray(row.documentKeys) ? row.documentKeys : [];
+      for (const entry of entries) {
+        if (!entry || typeof entry !== "object") continue;
+        const sizeBytes = (entry as Record<string, unknown>).sizeBytes;
+        if (typeof sizeBytes === "number" && Number.isInteger(sizeBytes)) {
+          verificationDocRows += 1;
+          verificationDocBytes += BigInt(sizeBytes);
+        }
+      }
+    }
+    let listingPhotoRows = 0;
+    let listingPhotoBytes = 0n;
+    for (const row of listingRows) {
+      if (!row.profileJson || typeof row.profileJson !== "object" || Array.isArray(row.profileJson)) continue;
+      const sizeBytes = (row.profileJson as Record<string, unknown>).photoSizeBytes;
+      if (typeof sizeBytes === "number" && Number.isInteger(sizeBytes)) {
+        listingPhotoRows += 1;
+        listingPhotoBytes += BigInt(sizeBytes);
+      }
+    }
+
+    // NOTE: image thumbnail sizes (thumbSmallRelativePath/thumbLargeRelativePath) are not persisted
+    // in the DB, so they are intentionally not queried; see unreconciledNote on the result.
+    const sources: StorageReconciliationSourceInput[] = [
+      {
+        key: "patientDocument",
+        rows: patientDocumentTotal._count._all,
+        bytes: asBigInt(patientDocumentTotal._sum.sizeBytes) + asBigInt(patientDocumentOriginals._sum.originalSizeBytes),
+      },
+      {
+        key: "encounterDocument",
+        rows: encounterDocumentTotal._count._all,
+        bytes: asBigInt(encounterDocumentTotal._sum.sizeBytes) + asBigInt(encounterDocumentOriginals._sum.originalSizeBytes),
+      },
+      {
+        key: "patientClinicalPhoto",
+        rows: photoTotal._count._all,
+        bytes: asBigInt(photoTotal._sum.sizeBytes),
+      },
+      {
+        key: "patient.nationalIdDocSizeBytes",
+        rows: patientTotal._count._all,
+        bytes: asBigInt(patientTotal._sum.nationalIdDocSizeBytes),
+      },
+      {
+        key: "expense.proofSizeBytes",
+        rows: expenseTotal._count._all,
+        bytes: asBigInt(expenseTotal._sum.proofSizeBytes),
+      },
+      {
+        key: "clinicalOrder.resultsPdfSizeBytes",
+        rows: clinicalOrderTotal._count._all,
+        bytes: asBigInt(clinicalOrderTotal._sum.resultsPdfSizeBytes),
+      },
+      {
+        key: "employee.idDocSizeBytes",
+        rows: employeeTotal._count._all,
+        bytes: asBigInt(employeeTotal._sum.idDocSizeBytes),
+      },
+      {
+        key: "user.avatarSizeBytes",
+        rows: userTotal._count._all,
+        bytes: asBigInt(userTotal._sum.avatarSizeBytes),
+      },
+      {
+        key: "revenueEntry.transferReceiptSizeBytes",
+        rows: revenueEntryTotal._count._all,
+        bytes: asBigInt(revenueEntryTotal._sum.transferReceiptSizeBytes),
+      },
+      {
+        key: "clinic.invoiceLogoSizeBytes",
+        rows: clinicInvoiceLogoTotal._count._all,
+        bytes: asBigInt(clinicInvoiceLogoTotal._sum.invoiceLogoSizeBytes),
+      },
+      {
+        key: "clinic.prescriptionLogoSizeBytes",
+        rows: clinicPrescriptionLogoTotal._count._all,
+        bytes: asBigInt(clinicPrescriptionLogoTotal._sum.prescriptionLogoSizeBytes),
+      },
+      {
+        key: "importJob.fileSizeBytes",
+        rows: importFileTotal._count._all,
+        bytes: asBigInt(importFileTotal._sum.fileSizeBytes),
+      },
+      {
+        key: "importJob.reportSizeBytes",
+        rows: importReportTotal._count._all,
+        bytes: asBigInt(importReportTotal._sum.reportSizeBytes),
+      },
+      {
+        key: "operationDocument",
+        rows: operationDocumentTotal._count._all,
+        bytes: asBigInt(operationDocumentTotal._sum.sizeBytes) + asBigInt(operationDocumentOriginals._sum.originalSizeBytes),
+      },
+      {
+        key: "clinicianVerification.documentKeys",
+        rows: verificationDocRows,
+        bytes: verificationDocBytes,
+      },
+      {
+        key: "marketplaceListing.profileJson.photoSizeBytes",
+        rows: listingPhotoRows,
+        bytes: listingPhotoBytes,
+      },
+    ];
+
+    const result = reconciliationToNumbers(
+      reconcileStorage({ recordedBytes: tenant?.storageBytesUsed ?? 0n, sources }),
+    );
+    return { ...result, unreconciledNote: STORAGE_RECONCILIATION_UNRECONCILED_NOTE };
   }
 
   /**
