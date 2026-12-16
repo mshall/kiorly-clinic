@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { ExpenseStatus, Prisma } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
@@ -20,6 +21,7 @@ import type { CreateExpenseDto } from "./dto/create-expense.dto";
 import type { ExpenseDto } from "./dto/expense.dto";
 import type { UpdateExpenseDto } from "./dto/update-expense.dto";
 import { PayrollExpensesService } from "../payroll/payroll-expenses.service";
+import { adjustTenantStorageBytes } from "../storage/processing/storage-usage";
 
 const MAX_PROOF_BYTES = 15 * 1024 * 1024;
 const ALLOWED_PROOF_MIME = new Set([
@@ -47,6 +49,7 @@ export class ExpensesService {
     private readonly prisma: PrismaService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
     private readonly payrollExpenses: PayrollExpensesService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   private map(e: {
@@ -160,7 +163,13 @@ export class ExpensesService {
     return this.map(row);
   }
 
-  private async attachProof(rowId: string, tenantId: string, proof: ProofFile, previousPath: string | null) {
+  private async attachProof(
+    rowId: string,
+    tenantId: string,
+    proof: ProofFile,
+    previousPath: string | null,
+    previousSizeBytes: number | null = null,
+  ) {
     if (proof.size > MAX_PROOF_BYTES) throw new BadRequestException("Proof file too large (max 15MB)");
     const mime = proof.mimetype || "application/octet-stream";
     if (!ALLOWED_PROOF_MIME.has(mime)) throw new BadRequestException(`Unsupported proof file type: ${mime}`);
@@ -168,6 +177,8 @@ export class ExpensesService {
     const docId = randomUUID();
     const base = path.basename(proof.originalname || "receipt").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "receipt";
     const relativePath = `${tenantId}/${rowId}/${docId}-${base}`;
+    const delta = proof.size - (previousSizeBytes ?? 0);
+    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
     await this.uploads.put("expenses", relativePath, proof.buffer, mime);
 
     if (previousPath) {
@@ -178,10 +189,12 @@ export class ExpensesService {
       }
     }
 
+    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     return {
       proofRelativePath: relativePath,
       proofOriginalName: proof.originalname || base,
       proofMimeType: mime,
+      proofSizeBytes: proof.size,
     };
   }
 
@@ -229,7 +242,7 @@ export class ExpensesService {
     };
 
     if (proof?.buffer?.length) {
-      Object.assign(data, await this.attachProof(existing.id, tenantId, proof, existing.proofRelativePath));
+      Object.assign(data, await this.attachProof(existing.id, tenantId, proof, existing.proofRelativePath, existing.proofSizeBytes ?? null));
     }
 
     const row = await this.prisma.expense.update({ where: { id }, data });

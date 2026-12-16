@@ -2983,6 +2983,8 @@ model Expense {
   proofRelativePath String?
   proofOriginalName String?
   proofMimeType     String?
+  /// S02: bytes of the expense proof file billed to Tenant.storageBytesUsed (null when no proof or legacy row).
+  proofSizeBytes    Int?
   employeeId        String?
   employee          Employee?     @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   payrollMonth      String?

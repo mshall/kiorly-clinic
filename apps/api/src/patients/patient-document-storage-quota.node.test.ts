@@ -71,3 +71,12 @@ describe("S02 remaining growth paths enforce the quota", () => {
     assert.match(o, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, file\.size\);/);
   });
 });
+
+describe("S02 expense proof storage accounting", () => {
+  it("expense proof attachment charges the byte delta and stores proofSizeBytes", () => {
+    const e = readFileSync(join(__dirname, "../expenses/expenses.service.ts"), "utf8");
+    assert.match(e, /const delta = proof\.size - \(previousSizeBytes \?\? 0\);/);
+    assert.match(e, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta\);/);
+    assert.match(e, /proofSizeBytes: proof\.size/);
+  });
+});
