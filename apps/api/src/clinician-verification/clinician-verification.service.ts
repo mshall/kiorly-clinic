@@ -18,6 +18,7 @@ import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
 import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
+import { lockTenantQuota } from "../common/tenant-quota-lock";
 import {
   EG_PROFESSION_PACK,
   checklistKeysFor,
@@ -428,36 +429,41 @@ export class ClinicianVerificationService {
 
     const tenantId = user.tenantId!;
     await this.getOrCreateForUser(tenantId, user.userId);
-    const row = await this.prisma.clinicianVerification.findUniqueOrThrow({ where: { userId: user.userId } });
-    if (row.status === VerificationStatus.PENDING) {
-      throw new BadRequestException("Cannot upload while pending review");
-    }
 
     const docId = randomUUID();
     const base = path.basename(file.originalname || "doc").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "doc";
     const relativePath = `${tenantId}/${user.userId}/${docId}-${base}`;
-    const currentDocs = parseVerificationDocuments(row.documentKeys);
-    const previous = currentDocs.find((d) => d.kind === kind);
-    const delta = file.size - (previous?.sizeBytes ?? 0);
-    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
-    await this.uploads.put("clinicians", relativePath, file.buffer, mime);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // S02: serialise per tenant so the previous-size read, quota check, blob put, row update and gauge adjust are one unit.
+      await lockTenantQuota(tx, tenantId);
+      const row = await tx.clinicianVerification.findUniqueOrThrow({ where: { userId: user.userId } });
+      if (row.status === VerificationStatus.PENDING) {
+        throw new BadRequestException("Cannot upload while pending review");
+      }
+      const currentDocs = parseVerificationDocuments(row.documentKeys);
+      const previous = currentDocs.find((d) => d.kind === kind);
+      const delta = file.size - (previous?.sizeBytes ?? 0);
+      if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+      await this.uploads.put("clinicians", relativePath, file.buffer, mime);
 
-    const docs = currentDocs.filter((d) => d.kind !== kind);
-    const next: VerificationDocumentRef = {
-      kind,
-      relativePath,
-      originalFileName: file.originalname || base,
-      mimeType: mime,
-      uploadedAt: new Date().toISOString(),
-      sizeBytes: file.size,
-    };
-    docs.push(next);
+      const docs = currentDocs.filter((d) => d.kind !== kind);
+      const next: VerificationDocumentRef = {
+        kind,
+        relativePath,
+        originalFileName: file.originalname || base,
+        mimeType: mime,
+        uploadedAt: new Date().toISOString(),
+        sizeBytes: file.size,
+      };
+      docs.push(next);
 
-    const updated = await this.prisma.clinicianVerification.update({
-      where: { userId: user.userId },
-      data: { documentKeys: docs as unknown as Prisma.InputJsonValue },
+      const updated = await tx.clinicianVerification.update({
+        where: { userId: user.userId },
+        data: { documentKeys: docs as unknown as Prisma.InputJsonValue },
+      });
+      if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      return updated;
     });
-    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     return this.dtoFor(updated);
   }
 
