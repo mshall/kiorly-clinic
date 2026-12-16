@@ -60,3 +60,14 @@ describe("S02 processing-time byte growth checks the cap", () => {
     assert.match(d, /if \(deltaBytes > 0\) await this\.freeForever\?\.assertCanStoreBytes\(job\.tenantId, deltaBytes\);/);
   });
 });
+
+describe("S02 remaining growth paths enforce the quota", () => {
+  it("the image processing branch checks the positive delta before adjusting", () => {
+    const d = readFileSync(join(__dirname, "../storage/processing/document-processing.service.ts"), "utf8");
+    assert.match(d, /if \(nextBilled > prevBilled\) await this\.freeForever\?\.assertCanStoreBytes\(job\.tenantId, nextBilled - prevBilled\);/);
+  });
+  it("operation document upload checks the quota before storing", () => {
+    const o = readFileSync(join(__dirname, "../operations/operations.service.ts"), "utf8");
+    assert.match(o, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, file\.size\);/);
+  });
+});

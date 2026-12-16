@@ -159,6 +159,7 @@ export class DocumentProcessingService {
           // Meter: replace billed size with processed + thumbs + optional orig
           const prevBilled = row.sizeBytes ?? original.length;
           const nextBilled = nextBody.length + thumbBytes + origStoredBytes;
+          if (nextBilled > prevBilled) await this.freeForever?.assertCanStoreBytes(job.tenantId, nextBilled - prevBilled);
           await adjustTenantStorageBytes(this.prisma, job.tenantId, nextBilled - prevBilled);
         }
       } else if (mime === "application/pdf" || mime.includes("pdf")) {
