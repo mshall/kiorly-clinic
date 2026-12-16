@@ -35,3 +35,13 @@ describe("S02 national-ID document storage accounting", () => {
     assert.match(src2, /assertCanStoreBytes\(tenantId, delta, \{ tx \}\)/);
   });
 });
+
+describe("S02 encounter-document deletion credits the gauge", () => {
+  it("both encounter-document delete paths subtract the deleted document bytes", () => {
+    const pat = /adjustTenantStorageBytes\(this\.prisma, tenantId, -doc\.sizeBytes\)/g;
+    const a = readFileSync(join(__dirname, "patients.service.ts"), "utf8").match(pat) ?? [];
+    const b = readFileSync(join(__dirname, "../encounters/encounters.service.ts"), "utf8").match(pat) ?? [];
+    assert.ok(a.length >= 1, "patient-side delete");
+    assert.ok(b.length >= 1, "encounter-side delete");
+  });
+});

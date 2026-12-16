@@ -1017,6 +1017,7 @@ export class PatientsService {
     if (!doc) throw new NotFoundException("Document not found");
     await this.prisma.encounterDocument.delete({ where: { id: documentId } });
     await this.uploads.deleteObject("encounters", doc.relativePath).catch(() => undefined);
+    await adjustTenantStorageBytes(this.prisma, tenantId, -doc.sizeBytes);
     return { ok: true };
   }
 

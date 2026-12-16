@@ -1265,6 +1265,7 @@ export class EncountersService {
     if (!doc) throw new NotFoundException("Document not found");
     await this.prisma.encounterDocument.delete({ where: { id: documentId } });
     await this.uploads.deleteObject("encounters", doc.relativePath);
+    await adjustTenantStorageBytes(this.prisma, tenantId, -doc.sizeBytes);
   }
 
   async finalize(tenantId: string, viewer: JwtUser, encounterId: string): Promise<EncounterDetailDto> {
