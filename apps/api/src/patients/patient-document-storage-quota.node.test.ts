@@ -107,3 +107,11 @@ describe("S02 clinician verification document storage accounting", () => {
     assert.match(v, /sizeBytes: file\.size/);
   });
 });
+
+describe("S02 user avatar storage accounting", () => {
+  it("attachMyAvatar charges the byte delta for tenant users and stores avatarSizeBytes", () => {
+    const a = readFileSync(join(__dirname, "../auth/auth.service.ts"), "utf8");
+    assert.match(a, /const delta = file\.size - \(user\.avatarSizeBytes \?\? 0\);/);
+    assert.match(a, /avatarSizeBytes: file\.size/);
+  });
+});
