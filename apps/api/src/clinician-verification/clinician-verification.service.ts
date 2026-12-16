@@ -17,6 +17,7 @@ import { isPlatformSuperAdmin } from "../common/platform-super-admin";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 import {
   EG_PROFESSION_PACK,
   checklistKeysFor,
@@ -184,6 +185,7 @@ export class ClinicianVerificationService {
     private readonly audit: AuditService,
     @Optional() private readonly flags?: FeatureFlagsService,
     @Optional() private readonly lifecycle?: CredentialLifecycleService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   /** Market pack (profession verification rules) for a tenant. */
@@ -434,15 +436,20 @@ export class ClinicianVerificationService {
     const docId = randomUUID();
     const base = path.basename(file.originalname || "doc").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "doc";
     const relativePath = `${tenantId}/${user.userId}/${docId}-${base}`;
+    const currentDocs = parseVerificationDocuments(row.documentKeys);
+    const previous = currentDocs.find((d) => d.kind === kind);
+    const delta = file.size - (previous?.sizeBytes ?? 0);
+    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
     await this.uploads.put("clinicians", relativePath, file.buffer, mime);
 
-    const docs = parseVerificationDocuments(row.documentKeys).filter((d) => d.kind !== kind);
+    const docs = currentDocs.filter((d) => d.kind !== kind);
     const next: VerificationDocumentRef = {
       kind,
       relativePath,
       originalFileName: file.originalname || base,
       mimeType: mime,
       uploadedAt: new Date().toISOString(),
+      sizeBytes: file.size,
     };
     docs.push(next);
 
@@ -450,6 +457,7 @@ export class ClinicianVerificationService {
       where: { userId: user.userId },
       data: { documentKeys: docs as unknown as Prisma.InputJsonValue },
     });
+    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
     return this.dtoFor(updated);
   }
 
