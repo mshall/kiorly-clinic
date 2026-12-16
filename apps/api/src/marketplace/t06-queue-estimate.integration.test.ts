@@ -25,7 +25,10 @@ describe("T06 patient queue estimate", () => {
   const flags = { evaluate: async () => ({ effective: flagOn }) } as never;
   const svc = () => new MarketplaceQueueEstimateService(prisma as unknown as PrismaService, flags);
   const flow = () => new FrontDeskFlowService(prisma as unknown as PrismaService);
-  const now = new Date();
+  // Anchor the fixture to the clinic's calendar day at midday (Cairo ≈ 14:00), not the wall clock:
+  // near local midnight the +1h "upcoming" appointments slip into the next day and the estimate goes dark.
+  const cairoDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const now = new Date(`${cairoDate}T12:00:00Z`);
   const ago = (m: number) => new Date(now.getTime() - m * 60_000);
   let n = 0;
 
