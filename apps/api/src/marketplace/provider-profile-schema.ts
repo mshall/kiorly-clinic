@@ -26,6 +26,8 @@ export type ProviderProfileJson = {
   yearsExperience?: number;
   photoRelativePath?: string;
   photoOriginalName?: string;
+  /** S02: bytes of the profile photo billed to Tenant.storageBytesUsed. */
+  photoSizeBytes?: number;
   feesByAppointmentTypeId?: Record<string, number>;
   acceptedPayerIds?: string[];
   clinicPhotoRelativePaths?: string[];

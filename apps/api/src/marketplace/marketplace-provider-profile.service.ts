@@ -12,6 +12,7 @@ import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { effectiveProfession } from "../scope-of-practice/scope-of-practice.service";
 import { resolveProfessionPack } from "../scope-of-practice/profession-pack";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 import { MarketplaceListingService } from "./marketplace-listing.service";
 import {
   parseProviderProfileJson,
@@ -145,6 +146,7 @@ export class MarketplaceProviderProfileService {
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
     @Optional() private readonly flags?: FeatureFlagsService,
     @Optional() private readonly entitlements?: EntitlementsService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   async getEditor(user: JwtUser, listingId: string): Promise<ProviderProfileEditorDto> {
@@ -223,13 +225,16 @@ export class MarketplaceProviderProfileService {
     if (!file?.buffer?.length) throw new BadRequestException("File required");
     if (file.size > 8 * 1024 * 1024) throw new BadRequestException("Max 8MB");
     const relativePath = `${row.tenantId}/${row.clinicId}/${row.clinicianId}/${randomUUID()}-${path.basename(file.originalname)}`;
-    await this.uploads.put("marketplace-profiles", relativePath, file.buffer, file.mimetype || "image/jpeg");
     const prev = parseProviderProfileJson(row.profileJson);
-    const next = { ...prev, photoRelativePath: relativePath, photoOriginalName: file.originalname };
+    const delta = file.size - (prev.photoSizeBytes ?? 0);
+    if (delta > 0) await this.freeForever?.assertCanStoreBytes(row.tenantId, delta);
+    await this.uploads.put("marketplace-profiles", relativePath, file.buffer, file.mimetype || "image/jpeg");
+    const next = { ...prev, photoRelativePath: relativePath, photoOriginalName: file.originalname, photoSizeBytes: file.size };
     await this.prisma.marketplaceListing.update({
       where: { id: listingId },
       data: { profileJson: next as Prisma.InputJsonValue },
     });
+    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, row.tenantId, delta);
     await this.listings.recomputeListing(listingId);
     const refreshed = await this.prisma.marketplaceListing.findUniqueOrThrow({ where: { id: listingId } });
     return this.buildEditorDto(refreshed);
