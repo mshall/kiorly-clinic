@@ -1,0 +1,45 @@
+{
+  "tab": "Recomendar una empresa",
+  "title": "Recomendar una empresa a Kiorly",
+  "hint": "¿Conoce una empresa que podría ofrecer un beneficio de Kiorly a su personal? Informe a Kiorly. Kiorly se pondrá en contacto directamente con la empresa.",
+  "noReward": "Esto es solo un seguimiento. La recomendación de una empresa no genera ninguna recompensa, crédito ni participación en comisiones para su organización.",
+  "name": "Nombre de la empresa",
+  "nameHint": "Solo la empresa, no una persona.",
+  "size": "Número de empleados",
+  "sizes": {
+    "UNKNOWN": "No lo sé",
+    "1_49": "De 1 a 49",
+    "50_199": "De 50 a 199",
+    "200_999": "De 200 a 999",
+    "1000_PLUS": "1.000 o más"
+  },
+  "contactRef": "Su propia referencia del contacto (opcional)",
+  "contactHint": "Por ejemplo, una nota que solo usted entienda. Nunca un nombre, un número de teléfono ni una dirección de correo electrónico.",
+  "send": "Enviar a Kiorly",
+  "sent": "Enviado. Kiorly se pondrá en contacto con la empresa.",
+  "listTitle": "Empresas que usted recomendó",
+  "empty": "Aún no ha recomendado ninguna empresa.",
+  "status": {
+    "SUBMITTED": "Enviado a Kiorly"
+  },
+  "problem": {
+    "NAME": "Ingrese el nombre de la empresa (de 2 a 120 caracteres).",
+    "PERSONAL": "Recomiende una empresa, no una persona. Elimine cualquier nombre, número de teléfono o dirección de correo electrónico.",
+    "REF_LENGTH": "La referencia tiene un máximo de 80 caracteres."
+  },
+  "error": {
+    "B2B_DUPLICATE": "Ya recomendó esta empresa recientemente.",
+    "B2B_RATE_LIMITED": "Ha alcanzado el límite de recomendaciones de hoy. Intente de nuevo mañana.",
+    "B2B_PERSONAL_DATA": "Recomiende una empresa, no una persona. Elimine cualquier nombre, número de teléfono o dirección de correo electrónico.",
+    "GROWTH_FORBIDDEN": "Su rol no puede recomendar una empresa.",
+    "FEATURE_DISABLED": "Esta función está desactivada para su organización.",
+    "GENERIC": "No se pudo enviar. Revise su conexión e intente de nuevo."
+  },
+  "colCompany": "Empresa",
+  "colSize": "Personal",
+  "colStatus": "Estado",
+  "colDate": "Enviado",
+  "loading": "Cargando",
+  "retry": "Intentar de nuevo",
+  "loadError": "No se pudieron cargar sus recomendaciones."
+}

@@ -1,0 +1,73 @@
+{
+  "state": {
+    "NOT_CONNECTED": "Non connecté",
+    "IN_PROGRESS": "Connexion en cours",
+    "WAITING": "En attente de Kiorly",
+    "LIVE": "En ligne sur Kiorly",
+    "ATTENTION": "Nécessite votre attention"
+  },
+  "progress": {
+    "title": "Votre connexion à Kiorly",
+    "next": "Étape suivante",
+    "allDone": "Toutes les étapes sont terminées",
+    "open": "Ouvrir la liste de contrôle complète",
+    "step": "Étape {{n}}",
+    "of": "{{done}} sur {{total}} terminées"
+  },
+  "waiting": {
+    "title": "Kiorly examine votre demande",
+    "body": "Vous n’avez rien à faire. Kiorly l’examine et vos référencements sont mis en ligne automatiquement une fois approuvés. Cette page s’actualise toute seule.",
+    "next": "Prochaines étapes",
+    "n1": "L’équipe Kiorly vérifie vos documents et vos informations.",
+    "n2": "S’il manque quelque chose, elle demande une modification et vous la voyez ici.",
+    "n3": "Une fois approuvés, vos médecins apparaissent dans la recherche Kiorly."
+  },
+  "attention": {
+    "PAUSED": "Votre référencement Kiorly est suspendu",
+    "CHANGES_REQUESTED": "Kiorly a demandé des modifications",
+    "REJECTED": "Votre demande n’a pas été approuvée",
+    "fix": "Éléments manquants",
+    "howTo": "Corrigez les étapes ouvertes dans la liste de contrôle, puis envoyez à nouveau la demande.",
+    "howToPaused": "Contactez l’assistance Kiorly pour reprendre. Entre-temps, les patients ne peuvent pas prendre rendez-vous avec vous."
+  },
+  "live": {
+    "title": "Kiorly en bref",
+    "month": "Ce mois-ci",
+    "bookings": "Réservations via la place de marché Kiorly",
+    "attended": "Venus au rendez-vous",
+    "newPatients": "Nouveaux patients",
+    "fees": "Frais de la place de marché Kiorly facturés",
+    "feesHint": "{{visits}} consultation(s) facturée(s)",
+    "rating": "Note",
+    "noRating": "Aucun avis pour le moment",
+    "reviews": "{{count}} avis",
+    "listings": "Référencements",
+    "listingsHint": "Par médecin et par site",
+    "recent": "Réservations récentes via la place de marché Kiorly",
+    "noRecent": "Aucune réservation via la place de marché Kiorly pour le moment.",
+    "channel": {
+      "marketplace": "Kiorly",
+      "whatsapp": "WhatsApp"
+    },
+    "pause": "Suspendre",
+    "resume": "Reprendre",
+    "pausedByYou": "Suspendu par vous",
+    "settings": "Paramètres de connexion",
+    "doctor": "Médecin",
+    "status": "Statut",
+    "when": "Quand",
+    "via": "Via",
+    "appt": {
+      "SCHEDULED": "Planifié",
+      "CONFIRMED": "Confirmé",
+      "CHECKED_IN": "Arrivée enregistrée",
+      "COMPLETED": "Terminé",
+      "CANCELLED": "Annulé",
+      "NO_SHOW": "Absence au rendez-vous",
+      "IN_PROGRESS": "En cours",
+      "RESCHEDULED": "Rendez-vous déplacé"
+    }
+  },
+  "unavailable": "Les informations Kiorly sont accessibles aux propriétaires et aux gestionnaires du cabinet.",
+  "loading": "Chargement en cours"
+}

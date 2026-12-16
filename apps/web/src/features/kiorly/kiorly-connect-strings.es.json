@@ -1,0 +1,147 @@
+{
+  "title": "Conectarse a Kiorly",
+  "subtitle": "Su consultorio funciona plenamente por sí solo. Cuando esté listo, complete estos pasos y pida a Kiorly que lo publique para que los pacientes puedan encontrarlo y reservar una cita.",
+  "progress": "Progreso",
+  "legacy": "Su organización ya está conectada a Kiorly. No hay nada que hacer aquí.",
+  "decision": {
+    "CHANGES_REQUESTED": "Kiorly solicitó cambios antes de poder aprobar su solicitud. Los detalles se enviaron al correo electrónico de contacto de su solicitud. Corrija los pasos pendientes y vuelva a enviar la solicitud.",
+    "REJECTED": "Kiorly no aprobó esta solicitud. Su organización sigue funcionando por sí sola. Comuníquese con el soporte de Kiorly si cree que se trata de un error.",
+    "PAUSED": "Kiorly pausó su publicación. Los pacientes no pueden reservar con usted hasta que se reanude. Comuníquese con el soporte de Kiorly."
+  },
+  "banner": {
+    "standalone": "Está funcionando de forma independiente. Conéctese a Kiorly para que los pacientes lo encuentren.",
+    "open": "Abrir la lista de verificación",
+    "requested": "Esperando que Kiorly revise su solicitud.",
+    "live": "Está activo en Kiorly.",
+    "changes": "Kiorly solicitó un cambio.",
+    "rejected": "Su solicitud no fue aprobada.",
+    "paused": "Su publicación en Kiorly está en pausa."
+  },
+  "status": {
+    "STANDALONE": "Independiente",
+    "CONSENTED": "Listo para solicitar",
+    "REQUESTED": "Esperando a Kiorly",
+    "CHANGES_REQUESTED": "Cambios solicitados",
+    "REJECTED": "No aprobada",
+    "APPROVED": "Aprobada",
+    "PAUSED": "Pausada por Kiorly"
+  },
+  "state": {
+    "done": "Hecho",
+    "action_needed": "Se requiere acción",
+    "waiting_kiorex": "En espera de Kiorly",
+    "blocked": "Bloqueado"
+  },
+  "optional": "Opcional",
+  "fix": "Corregir",
+  "step": {
+    "subscription": {
+      "title": "Suscripción activa",
+      "hint": "Su suscripción a Kiorly debe estar activa (o en periodo de prueba)."
+    },
+    "entitlement": {
+      "title": "Publicación en Kiorly habilitada",
+      "hint": "La función de publicación en Kiorly está activada para su organización."
+    },
+    "credentials": {
+      "title": "Credenciales de los médicos verificadas",
+      "hint": "Al menos un médico tiene una credencial verificada. Suba los documentos; el personal de Kiorly los revisa."
+    },
+    "appointment_types": {
+      "title": "Tipos de consulta reservables con tarifa",
+      "hint": "Marque al menos un tipo de consulta como reservable en Kiorly y establezca su tarifa."
+    },
+    "availability": {
+      "title": "Disponibilidad con franjas horarias",
+      "hint": "Al menos un médico tiene una plantilla semanal con franjas horarias reservables."
+    },
+    "profile": {
+      "title": "Perfil completo",
+      "hint": "Biografía en árabe e inglés, foto, especialidad, dirección y ubicación en el mapa. Cada publicación necesita un 80 %."
+    },
+    "consent": {
+      "title": "Términos y tarifas del marketplace",
+      "hint": "Acepte los términos del marketplace y confirme que conoce la tarifa del marketplace de Kiorly."
+    },
+    "options": {
+      "title": "Teleconsulta o visitas a domicilio",
+      "hint": "Opcional: ofrezca consultas por video (consultorios) o visitas a domicilio (enfermeros)."
+    },
+    "request": {
+      "title": "Solicitar la publicación",
+      "hint": "Envíe su solicitud. Kiorly la revisa; las publicaciones se activan automáticamente una vez aprobadas."
+    },
+    "live": {
+      "title": "Activo en Kiorly",
+      "hint": "Sus médicos aparecen en la búsqueda de Kiorly y se les puede reservar."
+    }
+  },
+  "detail": {
+    "verified": "{{verified}} de {{total}} médicos verificados",
+    "pending": "{{pending}} en espera de revisión",
+    "bookable": "{{withFee}} reservables con tarifa",
+    "doctors": "{{doctors}} de {{total}} médicos listos",
+    "live": "{{live}} de {{total}} publicaciones activas"
+  },
+  "missing": {
+    "bioEn": "Biografía en inglés",
+    "bioAr": "Biografía en árabe",
+    "photo": "foto",
+    "specialty": "especialidad",
+    "address": "dirección",
+    "mapPin": "ubicación en el mapa"
+  },
+  "missingLabel": "Falta",
+  "doctors": "Progreso por médico",
+  "doctor": {
+    "verification": "Credencial",
+    "availability": "Franjas horarias",
+    "profile": "Perfil",
+    "ready": "Listo",
+    "status": "Publicación",
+    "verif": {
+      "NONE": "No enviada",
+      "PENDING": "En revisión",
+      "UNDER_REVIEW": "En revisión",
+      "VERIFIED": "Verificada",
+      "REJECTED": "Rechazada",
+      "EXPIRED": "Vencida"
+    },
+    "listing": {
+      "DRAFT": "Borrador",
+      "PENDING_VERIFICATION": "Verificación pendiente",
+      "LIVE": "Activa",
+      "PAUSED": "En pausa"
+    }
+  },
+  "terms": {
+    "title": "Términos del marketplace y confirmación de tarifas",
+    "body": "Al continuar, usted acepta los términos del marketplace de Kiorly (versión {{version}}). El marketplace de Kiorly lo publica y envía solicitudes de reserva; Kiorly sigue siendo su sistema de registro de citas.",
+    "fee": "Tarifa del marketplace de Kiorly por un paciente nuevo del marketplace de Kiorly que asiste a la cita: {{fee}}. Las tarifas se configuran por mercado y se muestran aquí tal como se publican.",
+    "feeUnconfigured": "El esquema de tarifas del marketplace de Kiorly para su mercado aún no está publicado. Consulte a Kiorly antes de solicitar la publicación.",
+    "ack": "He leído los términos y confirmo que conozco la tarifa del marketplace de Kiorly.",
+    "accept": "Aceptar y guardar",
+    "accepted": "Aceptado"
+  },
+  "request": "Solicitar la publicación",
+  "requested": "Solicitud enviada. Kiorly la revisará.",
+  "refresh": "Actualizar estado",
+  "pauseTitle": "Pausar o reanudar a un médico",
+  "pause": "Pausar",
+  "resume": "Reanudar",
+  "passport": {
+    "title": "Ya está activo: cambie a su equipo a Kiorly Passport",
+    "body": "Ofrezca Passport como método de inicio de sesión predeterminado e invite a su personal a vincular su teléfono con Passport. Ambos métodos de inicio de sesión siguen disponibles.",
+    "set": "Establecer Passport como predeterminado",
+    "done": "Passport es ahora el método predeterminado",
+    "invite": "Invitar al personal a vincular Passport",
+    "effective": "Método predeterminado actual: {{method}}"
+  },
+  "err": {
+    "CONNECT_NOT_READY": "Complete primero todos los pasos obligatorios",
+    "KIOREX_UNREACHABLE": "No se pudo contactar con Kiorly. No se envió nada. Intente de nuevo.",
+    "KIOREX_NOT_CONFIGURED": "La conexión con Kiorly no está configurada para esta implementación",
+    "FEE_ACK_REQUIRED": "Marque la casilla de confirmación",
+    "TERMS_VERSION_MISMATCH": "Los términos cambiaron: recargue la página"
+  }
+}
