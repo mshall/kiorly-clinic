@@ -1,3 +1,5 @@
+import { needsWinAnsiPath, winAnsiPdfLiteral } from "./pdf-latin";
+
 type PdfLine = { label: string; value: string };
 
 function escapePdfText(text: string): string {
@@ -6,11 +8,15 @@ function escapePdfText(text: string): string {
 
 /** Minimal PDF 1.4 document (built-in text, no external deps). */
 export function buildKiorlyInvoicePdf(title: string, lines: PdfLine[]): Buffer {
+  // French/Spanish text: encode as WinAnsi (octal escapes) and declare the encoding. ASCII-only and Arabic-bearing
+  // documents keep the exact legacy bytes.
+  const winAnsi = needsWinAnsiPath([title, ...lines.flatMap((l) => [l.label, l.value])]);
+  const lit = (t: string): string => (winAnsi ? winAnsiPdfLiteral(Array.from(t, (c) => c.codePointAt(0)!)) : `(${escapePdfText(t)})`);
   const contentParts = ["BT", "/F1 11 Tf", "50 750 Td"];
-  contentParts.push(`(${escapePdfText(title)}) Tj`);
+  contentParts.push(`${lit(title)} Tj`);
   contentParts.push("0 -18 Td");
   for (const line of lines) {
-    contentParts.push(`(${escapePdfText(`${line.label}: ${line.value}`)}) Tj`);
+    contentParts.push(`${lit(`${line.label}: ${line.value}`)} Tj`);
     contentParts.push("0 -16 Td");
   }
   contentParts.push("ET");
@@ -22,7 +28,7 @@ export function buildKiorlyInvoicePdf(title: string, lines: PdfLine[]): Buffer {
     "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
     "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
     `4 0 obj\n<< /Length ${streamLen} >>\nstream\n${stream}\nendstream\nendobj\n`,
-    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    `5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica${winAnsi ? " /Encoding /WinAnsiEncoding" : ""} >>\nendobj\n`,
   ];
 
   let pdf = "%PDF-1.4\n";

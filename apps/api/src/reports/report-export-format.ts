@@ -1,6 +1,8 @@
 /** RP-02 — dependency-free xlsx (SpreadsheetML) + minimal PDF for report exports. */
 
-export type ExportRow = Record<string, string | number | boolean | null | undefined>;
+import { needsWinAnsiPath, winAnsiPdfLiteral } from "../billing-platform/pdf-latin";
+
+export type ExportRow =Record<string, string | number | boolean | null | undefined>;
 
 export const REPORT_EXPORT_KEYS = [
   "profit-loss",
@@ -90,12 +92,14 @@ export function buildReportPdf(title: string, rows: ExportRow[], maxLines = 40):
     const line = headers.map((h) => `${h}=${cellValue(row[h])}`).join(" | ");
     lines.push(line.slice(0, 110));
   }
+  const winAnsi = needsWinAnsiPath(lines);
+  const lit = (t: string): string => (winAnsi ? winAnsiPdfLiteral(Array.from(t, (c) => c.codePointAt(0)!)) : `(${escapePdfText(t)})`);
   if (rows.length > maxLines) lines.push(`… ${rows.length - maxLines} more rows`);
 
   const contentParts = ["BT", "/F1 9 Tf", "40 770 Td"];
   for (let i = 0; i < lines.length; i++) {
     if (i > 0) contentParts.push("0 -12 Td");
-    contentParts.push(`(${escapePdfText(lines[i]!)}) Tj`);
+    contentParts.push(`${lit(lines[i]!)} Tj`);
   }
   contentParts.push("ET");
   const stream = contentParts.join("\n");
@@ -106,7 +110,7 @@ export function buildReportPdf(title: string, rows: ExportRow[], maxLines = 40):
     "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
     "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
     `4 0 obj\n<< /Length ${streamLen} >>\nstream\n${stream}\nendstream\nendobj\n`,
-    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    `5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica${winAnsi ? " /Encoding /WinAnsiEncoding" : ""} >>\nendobj\n`,
   ];
 
   let pdf = "%PDF-1.4\n";
