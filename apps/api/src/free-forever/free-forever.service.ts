@@ -7,7 +7,7 @@ import { entitlementTruthy, type EntitlementValue } from "../entitlements";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { clinicDayZone, clinicMonth } from "../scheduling/clinic-day";
+import { clinicDayZone, clinicMonth } from "../scheduling";
 import { buildUpgradeIntent, canCreate, planDowngrade, recommendUpgrade, usageStatus, type FreeForeverUsage } from "./free-forever.core";
 import {
   FREE_FOREVER_FLAG,
