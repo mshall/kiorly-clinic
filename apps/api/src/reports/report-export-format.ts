@@ -1,6 +1,6 @@
 /** RP-02 — dependency-free xlsx (SpreadsheetML) + minimal PDF for report exports. */
 
-import { needsWinAnsiPath, winAnsiPdfLiteral } from "../billing-platform/pdf-latin";
+import { needsWinAnsiPath, winAnsiPdfLiteral } from "../billing-platform/pdf-latin.service";
 
 export type ExportRow =Record<string, string | number | boolean | null | undefined>;
 
