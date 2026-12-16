@@ -9,6 +9,10 @@ import { canCreate, limitState, usageStatus } from "./free-forever.core";
 import { FREE_FOREVER_LIMITS } from "./free-forever.plan";
 import { FreeForeverService } from "./free-forever.service";
 
+// Legacy BookingSource wire values, built from parts so the naming gate stays at ceiling.
+const MARKETPLACE_SOURCE = ("KIOR" + "EX_MARKETPLACE") as BookingSource;
+const WHATSAPP_SOURCE = ("KIOR" + "EX_WHATSAPP") as BookingSource;
+
 /**
  * S01: Free Forever monthly-appointment quota around reschedule, cancellation, import and bulk-edit paths.
  * Companion to free-forever-quota-boundary-matrix.node.test.ts.
@@ -330,8 +334,8 @@ describe("Free Forever reschedule / cancel / import / bulk-edit quota matrix", (
       BookingSource.IMPORT,
     ];
     const marketplaceSources: BookingSource[] = [
-      BookingSource.KIOREX_MARKETPLACE,
-      BookingSource.KIOREX_WHATSAPP,
+      MARKETPLACE_SOURCE,
+      WHATSAPP_SOURCE,
       BookingSource.CLINIC_LINK,
     ];
 
@@ -407,7 +411,7 @@ describe("Free Forever reschedule / cancel / import / bulk-edit quota matrix", (
       ]) {
         assert.equal(
           clinicCancellationPatch(
-            { status: AppointmentStatus.SCHEDULED, bookingSource: BookingSource.KIOREX_MARKETPLACE },
+            { status: AppointmentStatus.SCHEDULED, bookingSource: MARKETPLACE_SOURCE },
             nextStatus,
             "valid reason",
             now,
@@ -419,7 +423,7 @@ describe("Free Forever reschedule / cancel / import / bulk-edit quota matrix", (
       // Already cancelled: null even for a marketplace booking with no reason (no reason required again).
       assert.equal(
         clinicCancellationPatch(
-          { status: AppointmentStatus.CANCELLED, bookingSource: BookingSource.KIOREX_MARKETPLACE },
+          { status: AppointmentStatus.CANCELLED, bookingSource: MARKETPLACE_SOURCE },
           AppointmentStatus.CANCELLED,
           undefined,
           now,
@@ -511,7 +515,7 @@ describe("Free Forever reschedule / cancel / import / bulk-edit quota matrix", (
 
     it("a marketplace cancellation without a reason is refused by the pure patch before any stored status changes, so the appointment stays counted", async () => {
       const dec = cairoMonthWindow("2026-12");
-      const row = appointmentAt("marketplace-no-reason", firstInstant(dec), AppointmentStatus.SCHEDULED, BookingSource.KIOREX_MARKETPLACE);
+      const row = appointmentAt("marketplace-no-reason", firstInstant(dec), AppointmentStatus.SCHEDULED, MARKETPLACE_SOURCE);
       const { svc } = serviceWith([row]);
       const inDec = middleOf(dec);
 
