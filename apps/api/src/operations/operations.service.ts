@@ -1208,49 +1208,69 @@ export class OperationsService {
     }
 
     const replaceDocumentId = options?.replaceDocumentId?.trim() || null;
-    if (replaceDocumentId) {
-      const existing = await this.prisma.operationDocument.findFirst({
-        where: { id: replaceDocumentId, operationId, tenantId, kind },
-      });
-      if (!existing) throw new NotFoundException("Document to replace not found");
-      await this.prisma.operationDocument.delete({ where: { id: existing.id } });
-      await this.uploads.deleteObject("operations", existing.relativePath).catch(() => undefined);
-      await adjustTenantStorageBytes(this.prisma, tenantId, -existing.sizeBytes);
-    }
-
-    // Prescriptions are additive (multiple files per operation). Only "no medications"
-    // / reset-clinical clears all Rx docs — never wipe siblings on a normal upload.
-    if (kind === OperationDocumentKind.PRESCRIPTION) {
-      await this.prisma.operation.update({
-        where: { id: operationId },
-        data: { noMedications: false },
-      });
-    }
 
     const docId = randomUUID();
     const base = path.basename(file.originalname || "upload").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "upload";
     const relativePath = `${tenantId}/${operationId}/${docId}-${base}`;
-    await this.freeForever?.assertCanStoreBytes(tenantId, file.size);
-    await this.uploads.put("operations", relativePath, file.buffer, mime);
-
-    const row = await this.prisma.operationDocument.create({
-      data: {
-        id: docId,
-        tenantId,
-        operationId,
-        kind,
-        description: needsDescription ? desc : null,
-        originalFileName: file.originalname || base,
-        mimeType: mime,
-        sizeBytes: file.size,
-        relativePath,
-        originalSizeBytes: file.size,
-        processingStatus: "NONE",
-      },
-    });
-    await adjustTenantStorageBytes(this.prisma, tenantId, file.size);
-    void this.documentProcessing.enqueueProcessDocument(tenantId, "OperationDocument", row.id);
-    return this.mapDoc(row);
+    const result = await this.prisma
+      .$transaction(
+        async (tx) => {
+          // S02: quota check, blob put, document row and gauge adjust are one unit under the
+          // tenant advisory lock. A replace pays/credits only the byte delta against the row it
+          // swaps; two concurrent uploads can no longer both pass the last byte of the cap.
+          let priorPath: string | null = null;
+          let priorBytes = 0;
+          if (replaceDocumentId) {
+            const existing = await tx.operationDocument.findFirst({
+              where: { id: replaceDocumentId, operationId, tenantId, kind },
+            });
+            if (!existing) throw new NotFoundException("Document to replace not found");
+            priorPath = existing.relativePath;
+            priorBytes = existing.sizeBytes;
+          }
+          const deltaBytes = file.size - priorBytes;
+          if (deltaBytes > 0) await this.freeForever?.assertCanStoreBytes(tenantId, deltaBytes, { tx });
+          await this.uploads.put("operations", relativePath, file.buffer, mime);
+          if (replaceDocumentId) {
+            await tx.operationDocument.delete({ where: { id: replaceDocumentId } });
+          }
+          // Prescriptions are additive (multiple files per operation). Only "no medications"
+          // / reset-clinical clears all Rx docs — never wipe siblings on a normal upload.
+          if (kind === OperationDocumentKind.PRESCRIPTION) {
+            await tx.operation.update({
+              where: { id: operationId },
+              data: { noMedications: false },
+            });
+          }
+          const created = await tx.operationDocument.create({
+            data: {
+              id: docId,
+              tenantId,
+              operationId,
+              kind,
+              description: needsDescription ? desc : null,
+              originalFileName: file.originalname || base,
+              mimeType: mime,
+              sizeBytes: file.size,
+              relativePath,
+              originalSizeBytes: file.size,
+              processingStatus: "NONE",
+            },
+          });
+          if (deltaBytes !== 0) await adjustTenantStorageBytes(tx, tenantId, deltaBytes);
+          return { created, priorPath };
+        },
+        { timeout: 30_000, maxWait: 10_000 },
+      )
+      .catch(async (e) => {
+        await this.uploads.deleteObject("operations", relativePath).catch(() => undefined);
+        throw e;
+      });
+    if (result.priorPath) {
+      await this.uploads.deleteObject("operations", result.priorPath).catch(() => undefined);
+    }
+    void this.documentProcessing.enqueueProcessDocument(tenantId, "OperationDocument", result.created.id);
+    return this.mapDoc(result.created);
   }
 
   async removeDocument(

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../upload-blob.storage";
 import type { UploadKind } from "../upload-kind";
@@ -125,6 +126,9 @@ export class DocumentProcessingService {
       let thumbSmall: string | null = null;
       let thumbLarge: string | null = null;
       let originalRelativePath: string | null = row.originalRelativePath;
+      // S02: net byte change to bill for this run; applied to the gauge in the same
+      // transaction as the row update and the quota check (see below).
+      let billedDelta = 0;
 
       if (mime.startsWith("image/")) {
         const r = await processImage(original, mime, cfg);
@@ -159,8 +163,7 @@ export class DocumentProcessingService {
           // Meter: replace billed size with processed + thumbs + optional orig
           const prevBilled = row.sizeBytes ?? original.length;
           const nextBilled = nextBody.length + thumbBytes + origStoredBytes;
-          if (nextBilled > prevBilled) await this.freeForever?.assertCanStoreBytes(job.tenantId, nextBilled - prevBilled);
-          await adjustTenantStorageBytes(this.prisma, job.tenantId, nextBilled - prevBilled);
+          billedDelta = nextBilled - prevBilled;
         }
       } else if (mime === "application/pdf" || mime.includes("pdf")) {
         const r = await processPdf(original, cfg);
@@ -186,37 +189,50 @@ export class DocumentProcessingService {
         }
         const prevBilled = row.sizeBytes ?? original.length;
         const deltaBytes = nextBody.length + origStoredBytes - prevBilled;
-        if (deltaBytes > 0) await this.freeForever?.assertCanStoreBytes(job.tenantId, deltaBytes);
-        await adjustTenantStorageBytes(this.prisma, job.tenantId, deltaBytes);
+        billedDelta = deltaBytes;
       } else {
         status = "SKIPPED";
         qualityNote = "ORIGINAL_KEPT";
       }
 
-      await this.updateRow(refModel, job.refId, {
-        sha256: sha,
-        originalSizeBytes: original.length,
-        sizeBytes: nextBody.length,
-        mimeType: nextMime,
-        thumbSmallRelativePath: thumbSmall,
-        thumbLargeRelativePath: thumbLarge,
-        originalRelativePath,
-        processingStatus: status,
-        processingError: null,
-        processedAt: new Date(),
-        width,
-        height,
-        pageCount,
-        qualityNote,
-        ssim,
-        qualityUsed,
-        longEdgeUsed,
-      });
-
-      await this.prisma.storageJob.update({
-        where: { id: jobId },
-        data: { status: "DONE", lockedUntil: null, lastError: null },
-      });
+      // S02: the job runs outside a request transaction, but its DB tail can still be atomic.
+      // The quota check takes the tenant advisory lock on this tx and reads the gauge through
+      // it; the row update, gauge adjust and job completion commit (or roll back) together, so
+      // two concurrent processing jobs for one tenant cannot both pass the last free byte.
+      // Blob writes already happened above and are not transactional — on failure the outer
+      // catch marks the job/row FAILED exactly as before.
+      await this.prisma.$transaction(async (tx) => {
+        if (billedDelta > 0) await this.freeForever?.assertCanStoreBytes(job.tenantId, billedDelta, { tx });
+        await this.updateRow(
+          refModel,
+          job.refId,
+          {
+            sha256: sha,
+            originalSizeBytes: original.length,
+            sizeBytes: nextBody.length,
+            mimeType: nextMime,
+            thumbSmallRelativePath: thumbSmall,
+            thumbLargeRelativePath: thumbLarge,
+            originalRelativePath,
+            processingStatus: status,
+            processingError: null,
+            processedAt: new Date(),
+            width,
+            height,
+            pageCount,
+            qualityNote,
+            ssim,
+            qualityUsed,
+            longEdgeUsed,
+          },
+          tx,
+        );
+        if (billedDelta !== 0) await adjustTenantStorageBytes(tx, job.tenantId, billedDelta);
+        await tx.storageJob.update({
+          where: { id: jobId },
+          data: { status: "DONE", lockedUntil: null, lastError: null },
+        });
+      }, { timeout: 20_000, maxWait: 10_000 });
       this.log.log(`storage_job_done id=${jobId} refModel=${refModel} status=${status} bytes=${nextBody.length}`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "error";
@@ -259,16 +275,21 @@ export class DocumentProcessingService {
     }
   }
 
-  private async updateRow(refModel: DocumentRefModel, id: string, data: Record<string, unknown>) {
+  private async updateRow(
+    refModel: DocumentRefModel,
+    id: string,
+    data: Record<string, unknown>,
+    db: Prisma.TransactionClient = this.prisma,
+  ) {
     switch (refModel) {
       case "PatientDocument":
-        return this.prisma.patientDocument.update({ where: { id }, data: data as never });
+        return db.patientDocument.update({ where: { id }, data: data as never });
       case "EncounterDocument":
-        return this.prisma.encounterDocument.update({ where: { id }, data: data as never });
+        return db.encounterDocument.update({ where: { id }, data: data as never });
       case "OperationDocument":
-        return this.prisma.operationDocument.update({ where: { id }, data: data as never });
+        return db.operationDocument.update({ where: { id }, data: data as never });
       case "PatientClinicalPhoto":
-        return this.prisma.patientClinicalPhoto.update({ where: { id }, data: data as never });
+        return db.patientClinicalPhoto.update({ where: { id }, data: data as never });
       default:
         return null;
     }
