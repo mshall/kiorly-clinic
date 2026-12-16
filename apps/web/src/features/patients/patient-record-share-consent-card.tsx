@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useComprehensionHold } from "@/components/latin-locale-support";
+import { useComprehensionHold } from "@/lib/use-comprehension-hold";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { apiGet, apiPut } from "@/lib/http";
