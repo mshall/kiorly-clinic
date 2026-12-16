@@ -64,15 +64,19 @@ export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
   ): Promise<FreeForeverUsage> {
     const zone = await clinicDayZone(this.prisma, tenantId);
     const { from, to } = clinicMonth(zone, at);
-    const [patients, appointments, clinicians, branches, seats] = await Promise.all([
+    const [patients, appointments, clinicians, branches, seats, storage] = await Promise.all([
       db.patient.count({ where: { tenantId, deletedAt: null } }),
       db.appointment.count({ where: { tenantId, startsAt: { gte: from, lt: to }, status: { not: "CANCELLED" } } }),
       this.entitlements.countTenantClinicians(tenantId),
       db.clinic.count({ where: { tenantId } }),
       db.user.count({ where: { tenantId, role: UserRole.CLINIC_ASSISTANT, deletedAt: null } }),
+      // S02: the same per-tenant byte gauge that patient-document uploads/deletes maintain (adjustTenantStorageBytes).
+      db.tenant.findFirst({ where: { id: tenantId }, select: { storageBytesUsed: true } }),
     ]);
-    // storage_mb is a defined limit but not measured yet (no per-tenant byte ledger): reported as 0 and listed in `unmeasured`.
-    return { patients, monthly_appointments: appointments, clinicians, branches, assistant_seats: seats, storage_mb: 0 };
+    const storageBytes = Number(storage?.storageBytesUsed ?? 0);
+    // MB is rounded up, so any bytes above the limit still report as over it (never under-report by truncation).
+    const storage_mb = Math.ceil(storageBytes / (1024 * 1024));
+    return { patients, monthly_appointments: appointments, clinicians, branches, assistant_seats: seats, storage_mb };
   }
 
   /**
@@ -115,7 +119,7 @@ export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
       enrolled: enrolment?.status === "ACTIVE",
       enrolment,
       resources,
-      unmeasured: ["storage_mb"],
+      unmeasured: [],
       recommendation: recommendUpgrade(usage),
       openUpgradeIntent: openIntent,
     };

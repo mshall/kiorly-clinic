@@ -7,7 +7,7 @@ import { FREE_FOREVER_LIMITS } from "./free-forever.plan";
 
 type Row = Record<string, unknown>;
 
-function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: number; appts?: number; basePlanMods?: Record<string, boolean> }) {
+function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: number; appts?: number; basePlanMods?: Record<string, boolean>; storageBytesUsed?: bigint }) {
   const enrolments: Row[] = opts.enrolment ? [{ tenantId: "t1", ...opts.enrolment }] : [];
   const intents: Row[] = [];
   const apptWheres: unknown[] = [];
@@ -37,7 +37,7 @@ function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: numbe
       count: async () => 1,
       findFirst: async (args: { select?: Record<string, unknown> }) => (args?.select?.id ? { id: "c1" } : { timezone: "Africa/Cairo" }),
     },
-    tenant: { findFirst: async () => ({ market: { defaultTimezone: "Africa/Cairo" } }) },
+    tenant: { findFirst: async () => ({ market: { defaultTimezone: "Africa/Cairo" }, storageBytesUsed: opts.storageBytesUsed ?? 0n }) },
     user: { count: async () => 0 },
     subscription: {
       findUnique: async () => ({
@@ -131,6 +131,7 @@ describe("flag ON + enrolled", () => {
       appointment: { count: async () => 0 },
       clinic: { count: async () => 1 },
       user: { count: async () => 0 },
+      tenant: { findFirst: async () => ({ storageBytesUsed: 0n }) },
     };
     await assert.rejects(() => f.svc.assertCanCreate("t1", "patients", { tx: tx as never }), FreeForeverLimitException);
     assert.equal(locks.length, 1);
@@ -179,5 +180,23 @@ describe("enrol, downgrade and upgrade intent", () => {
     await f.svc.graduate("t1");
     assert.equal(f.enrolments[0]!.status, "ENDED");
     assert.equal(await f.svc.isActive("t1"), false);
+  });
+});
+
+describe("S02 Free Forever storage measurement", () => {
+  it("reports storage_mb from the tenant byte gauge and rounds up, so one byte over is over", async () => {
+    const exact = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(250 * 1024 * 1024) });
+    const e = await exact.svc.measureUsage("t1");
+    assert.equal(e.storage_mb, 250);
+    const over = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(250 * 1024 * 1024 + 1) });
+    const o = await over.svc.measureUsage("t1");
+    assert.equal(o.storage_mb, 251);
+  });
+
+  it("no longer reports storage_mb as unmeasured", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" } });
+    const st = await f.svc.status(f.owner);
+    assert.deepEqual(st.unmeasured, []);
+    assert.equal(st.resources.find((r) => r.resource === "storage_mb")?.used, 0);
   });
 });
