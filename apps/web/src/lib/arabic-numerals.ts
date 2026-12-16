@@ -34,7 +34,9 @@ export function applyNumeralPreferenceToDocument(pref: NumeralPreference = readA
 export function localeWithNumerals(language: string, pref: NumeralPreference = readArabicNumeralsPreference()): string {
   if (language === "ar" && pref === "arab") return "ar-EG-u-nu-arab";
   if (language === "ar") return "ar-EG-u-nu-latn";
-  return language === "ar" ? "ar-EG" : "en-GB";
+  if (language.startsWith("fr")) return "fr";
+  if (language.startsWith("es")) return "es";
+  return "en-GB";
 }
 
 export function formatNumberLocalized(

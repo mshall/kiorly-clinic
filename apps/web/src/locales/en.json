@@ -6271,7 +6271,10 @@
   "lang": {
     "label": "Language",
     "english": "English",
-    "arabic": "Arabic"
+    "arabic": "Arabic",
+    "announce": "{{language}} selected",
+    "reviewNotice": "Some clinical, consent, billing and legal text is shown in English until a native speaker has approved its translation.",
+    "comprehensionHold": "This action needs text that is not yet approved in your language. Switch to English or Arabic to continue."
   },
   "devInbox": {
     "all": "All channels",

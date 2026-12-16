@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsArray, IsIn, IsNumber, IsOptional, IsString } from "class-validator";
 import { Lenient } from "../common/lenient-dto";
+import { API_LOCALES, type ApiLocale } from "../common/api-locale";
 
 /** Body of `callTicket` (was an inline type, which class-validator cannot check). Unknown fields are ignored, as before. */
 @Lenient()
@@ -63,8 +64,8 @@ export class FrontDeskPrintReceiptBodyDto {
   @IsString()
   method?: string;
 
-  @ApiPropertyOptional({ enum: ["en", "ar"] })
+  @ApiPropertyOptional({ enum: ["ar", "en", "fr", "es"] })
   @IsOptional()
-  @IsIn(["en", "ar"])
-  locale?: "en" | "ar";
+  @IsIn(API_LOCALES as unknown as string[])
+  locale?: ApiLocale;
 }

@@ -73,7 +73,9 @@ describe("CM04 patient profile v2", () => {
     const r2 = await on.updateDetails(w.tenantId, w.admin.jwt, w.patient.id, { preferredChannel: "SMS", emergencyContact: null });
     assert.deepEqual([r2.preferredChannel, r2.preferredLanguage, r2.emergencyContact, r2.address?.city], ["SMS", "ar", null, "Cairo"]);
     assert.equal(await code(on.updateDetails(w.tenantId, w.admin.jwt, w.patient.id, { emergencyContact: { name: "Only name" } })), "EMERGENCY_CONTACT_INCOMPLETE");
-    assert.equal(await code(on.updateDetails(w.tenantId, w.admin.jwt, w.patient.id, { preferredLanguage: "fr" })), "PROFILE_FIELD_INVALID");
+    assert.equal(await code(on.updateDetails(w.tenantId, w.admin.jwt, w.patient.id, { preferredLanguage: "de" })), "PROFILE_FIELD_INVALID");
+    assert.equal((await on.updateDetails(w.tenantId, w.admin.jwt, w.patient.id, { preferredLanguage: "fr" })).preferredLanguage, "fr"); // W2-CL-API: fr and es are accepted additively
+    await on.updateDetails(w.tenantId, w.admin.jwt, w.patient.id, { preferredLanguage: "ar" });
     const after = await prisma.patient.findUniqueOrThrow({ where: { id: w.patient.id } });
     assert.deepEqual({ ...after, updatedAt: null }, { ...before, updatedAt: null }, "the patient record itself is not touched");
     assert.equal(await code(on.get(other.tenantId, other.admin.jwt, w.patient.id)), 404, "another organisation cannot read it");
