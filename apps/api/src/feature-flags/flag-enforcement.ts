@@ -198,6 +198,8 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
     kind: "controller",
     files: ["free-forever/free-forever.plan.ts", "free-forever/free-forever.controller.ts", "free-forever/free-forever.service.ts"],
   },
+  "platform.i18n_fr": { kind: "pending", note: "presentation flag (KIORLY_I18N_FR_ES): the web reads it from /feature-flags/effective (apps/web/src/components/latin-locale-support.tsx) to offer the language; the API accepts fr and es additively and never rejects on it" },
+  "platform.i18n_es": { kind: "pending", note: "presentation flag (KIORLY_I18N_FR_ES): the web reads it from /feature-flags/effective (apps/web/src/components/latin-locale-support.tsx) to offer the language; the API accepts fr and es additively and never rejects on it" },
   "clinic.enterprise_mpi": { kind: "controller", files: ["enterprise-mpi/enterprise-mpi.controller.ts"] },
   "clinic.enterprise_interop": { kind: "controller", files: ["enterprise-interop/enterprise-interop.controller.ts"] },
   "clinic.field_offline": { kind: "pending", note: "contracts 1.56.0 world-class row, org-scoped (never effective for general clinics); capability not built yet" },

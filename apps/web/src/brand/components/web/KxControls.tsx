@@ -4,7 +4,7 @@ import * as React from "react";
 import { Check, ChevronDown, Globe, Monitor, Moon, Sun } from "lucide-react";
 
 export type KxThemeMode = "light" | "dark" | "system";
-export type KxLang = "en" | "ar";
+export type KxLang = "en" | "ar" | "fr" | "es";
 
 export const KX_CONTROL_CLASS =
   "kx-ctl relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground " +
@@ -69,12 +69,21 @@ export interface KxLanguageToggleProps {
   /** `language` = the control's name in the UI language ("Language" / "اللغة"). `english` / `arabic` are kept for older callers; the menu always shows each language in its OWN script (العربية, English). */
   labels: { language: string; english?: string; arabic?: string };
   className?: string;
+  /** Languages offered, in menu order (default Arabic and English). French and Spanish are passed only while their flags are ON. */
+  languages?: ReadonlyArray<KxLang>;
 }
 
 /** Each language is named in its own script, never translated, so a person who cannot read the current UI language can still find theirs. */
 export const KX_LANGUAGES: ReadonlyArray<{ code: KxLang; name: string; short: string }> = [
   { code: "ar", name: "العربية", short: "AR" },
   { code: "en", name: "English", short: "EN" },
+];
+/** All four, in the fixed order (DESIGN_RULES section 4): autonyms only, never a flag. */
+export const KX_ALL_LANGUAGES: ReadonlyArray<{ code: KxLang; name: string; short: string; dir: "rtl" | "ltr" }> = [
+  { code: "ar", name: "العربية", short: "AR", dir: "rtl" },
+  { code: "en", name: "English", short: "EN", dir: "ltr" },
+  { code: "fr", name: "Français", short: "FR", dir: "ltr" },
+  { code: "es", name: "Español", short: "ES", dir: "ltr" },
 ];
 
 /** Index of the next menu item for an arrow/Home/End key (wraps), or -1 when the key is not a navigation key. Exported for tests. */
@@ -89,9 +98,11 @@ export function kxMenuNext(key: string, index: number, count: number): number {
 /** ONE compact control: a globe button with the current language code that opens a small menu with العربية and English (the current one carries a check).
  *  Accessible menu button pattern: aria-haspopup/expanded/controls, role=menu + menuitemradio, roving focus (arrows, Home/End), Esc and outside click close and return focus,
  *  Tab closes. The popover is anchored to the trailing edge (logical `end-0`), so it flips with RTL. */
-export function KxLanguageToggle({ lang, onChange, labels, className }: KxLanguageToggleProps) {
-  const cur: KxLang = lang.toLowerCase().startsWith("ar") ? "ar" : "en";
-  const curInfo = KX_LANGUAGES.find((l) => l.code === cur)!;
+export function KxLanguageToggle({ lang, onChange, labels, className, languages }: KxLanguageToggleProps) {
+  const base = lang.toLowerCase().split(/[-_]/)[0];
+  const cur: KxLang = base === "ar" || base === "fr" || base === "es" ? base : "en";
+  const offered = KX_ALL_LANGUAGES.filter((l) => (languages ?? ["ar", "en"]).includes(l.code) || l.code === cur);
+  const curInfo = KX_ALL_LANGUAGES.find((l) => l.code === cur)!;
   const [open, setOpen] = React.useState(false);
   const id = React.useId();
   const root = React.useRef<HTMLDivElement>(null);
@@ -102,18 +113,18 @@ export function KxLanguageToggle({ lang, onChange, labels, className }: KxLangua
   const close = React.useCallback((refocus: boolean) => { setOpen(false); if (refocus) btn.current?.focus(); }, []);
   React.useEffect(() => {
     if (!open) return;
-    const idx = Math.max(0, KX_LANGUAGES.findIndex((l) => l.code === cur));
+    const idx = Math.max(0, offered.findIndex((l) => l.code === cur));
     const raf = requestAnimationFrame(() => items.current[idx]?.focus());
     const down = (e: PointerEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("pointerdown", down);
     return () => { cancelAnimationFrame(raf); document.removeEventListener("pointerdown", down); };
-  }, [open, cur]);
+  }, [open, cur]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMenuKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") { e.preventDefault(); close(true); return; }
     if (e.key === "Tab") { setOpen(false); return; }
     const at = items.current.findIndex((el) => el === document.activeElement);
-    const n = kxMenuNext(e.key, at < 0 ? 0 : at, KX_LANGUAGES.length);
+    const n = kxMenuNext(e.key, at < 0 ? 0 : at, offered.length);
     if (n >= 0) { e.preventDefault(); items.current[n]?.focus(); }
   };
   const pick = (code: KxLang) => { if (code !== cur) onChange(code); close(true); };
@@ -134,9 +145,9 @@ export function KxLanguageToggle({ lang, onChange, labels, className }: KxLangua
       {open ? (
         <div id={id} role="menu" tabIndex={-1} aria-label={labels.language} data-kx-menu onKeyDown={onMenuKey}
           className="absolute end-0 top-full z-50 mt-2 min-w-[11rem] rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-[var(--kx-shadow-3)]">
-          {KX_LANGUAGES.map((l, i) => (
+          {offered.map((l, i) => (
             <button
-              key={l.code} ref={(el) => { items.current[i] = el; }} type="button" role="menuitemradio" aria-checked={l.code === cur} data-kx-lang={l.code} lang={l.code} tabIndex={-1}
+              key={l.code} ref={(el) => { items.current[i] = el; }} type="button" role="menuitemradio" aria-checked={l.code === cur} data-kx-lang={l.code} lang={l.code} dir={l.dir} tabIndex={-1}
               onClick={() => pick(l.code)}
               className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-primary/8 motion-reduce:transition-none"
             >

@@ -1,0 +1,109 @@
+{
+  "title": "Lettres d'adressage en radiologie",
+  "newReferral": "Nouvelle lettre d'adressage électronique en radiologie",
+  "empty": "Aucune lettre d'adressage en radiologie pour cette consultation pour le moment.",
+  "intro": "Émise par un clinicien vérifié et protégée par une empreinte numérique contre toute modification. Elle n'est transmise à un centre d'imagerie qu'avec le consentement du patient.",
+  "composer": {
+    "modality": "Type d'imagerie",
+    "priority": "Priorité",
+    "exams": "Examens demandés",
+    "examName": "Examen (par exemple radiographie thoracique de face)",
+    "addExam": "Ajouter un examen",
+    "remove": "Retirer",
+    "region": "Région du corps (facultatif)",
+    "laterality": "Côté",
+    "contrast": "Produit de contraste",
+    "clinicalInfo": "Question clinique pour le radiologue (facultatif, 500 caractères)",
+    "centre": "Centre d'imagerie (facultatif, laissez vide pour que le patient choisisse)",
+    "saveIssue": "Enregistrer et émettre",
+    "saveDraft": "Enregistrer comme brouillon",
+    "amendSave": "Enregistrer comme nouvelle version",
+    "noExams": "Ajoutez au moins un examen.",
+    "drafted": "Brouillon enregistré.",
+    "issued": "Lettre d'adressage émise (version {{v}}).",
+    "amended": "Lettre d'adressage modifiée (version {{v}}).",
+    "trustNote": "Attesté par la plateforme ; il ne s'agit pas d'une signature légale.",
+    "duplicateTitle": "Le patient a déjà une lettre d'adressage en cours pour :",
+    "duplicateConfirm": "Émettre quand même"
+  },
+  "modality": {
+    "XR": "Radiographie",
+    "US": "Échographie",
+    "CT": "CT",
+    "MR": "IRM",
+    "MG": "Mammographie",
+    "DX": "Radiographie numérique",
+    "NM": "Médecine nucléaire",
+    "PT": "TEP",
+    "FL": "Fluoroscopie",
+    "BMD": "Densité osseuse",
+    "OPG": "Panoramique dentaire (OPG)",
+    "CBCT": "CT dentaire à faisceau conique",
+    "CEPH": "Céphalométrie",
+    "OTHER": "Autre"
+  },
+  "priority": {
+    "ROUTINE": "Routine",
+    "URGENT": "Urgent",
+    "STAT": "Immédiat (STAT)"
+  },
+  "laterality": {
+    "NA": "Sans objet",
+    "LEFT": "Gauche",
+    "RIGHT": "Droite",
+    "BILATERAL": "Des deux côtés"
+  },
+  "contrastOpt": {
+    "unset": "Non précisé",
+    "with": "Avec produit de contraste",
+    "without": "Sans produit de contraste"
+  },
+  "status": {
+    "DRAFT": "Brouillon",
+    "ISSUED": "Émise",
+    "CANCELLED": "Annulée",
+    "expired": "Expirée"
+  },
+  "list": {
+    "version": "Version {{v}}",
+    "validUntil": "Valable jusqu'au {{d}}",
+    "amend": "Modifier",
+    "cancel": "Annuler la lettre d'adressage"
+  },
+  "reference": {
+    "title": "Référence du patient (affichée une seule fois)",
+    "note": "Remettez ce lien au patient. Il n'est jamais envoyé au centre d'imagerie par la clinique et ne pourra plus être affiché.",
+    "copy": "Copier le lien",
+    "copied": "Lien copié.",
+    "close": "Terminé"
+  },
+  "cancel": {
+    "title": "Annuler cette lettre d'adressage ?",
+    "body": "La référence cesse de fonctionner et le centre d'imagerie est informé de l'annulation de la lettre d'adressage. Les examens déjà réalisés ne sont pas concernés.",
+    "reasonCode": "Motif",
+    "reasonNote": "Note (conservée uniquement dans la clinique)",
+    "confirm": "Annuler la lettre d'adressage",
+    "back": "Conserver",
+    "done": "Lettre d'adressage annulée.",
+    "codes": {
+      "ISSUED_IN_ERROR": "Émise par erreur",
+      "CLINICAL_CHANGE": "Changement clinique",
+      "PATIENT_REQUEST": "Demande du patient",
+      "DUPLICATE": "Doublon",
+      "OTHER": "Autre"
+    }
+  },
+  "errors": {
+    "generic": "Une erreur s'est produite. Veuillez réessayer.",
+    "PRACTITIONER_NOT_VERIFIED": "Votre vérification professionnelle est absente ou expirée ; vous ne pouvez donc pas émettre de lettres d'adressage électroniques.",
+    "RADIOLOGY_REFERRAL_NO_CONSENT": "Le patient n'a pas accepté le partage des lettres d'adressage en radiologie. Enregistrez d'abord son consentement.",
+    "RADIOLOGY_REFERRAL_DUPLICATE": "Le patient a déjà une lettre d'adressage en cours pour certains de ces examens.",
+    "RADIOLOGY_REFERRAL_NOT_OWNER": "Seul le médecin adresseur ou un superviseur peut modifier cette lettre d'adressage.",
+    "RADIOLOGY_REFERRAL_NOT_ISSUED": "Seule une lettre d'adressage émise peut être modifiée.",
+    "RADIOLOGY_REFERRAL_CANCELLED": "Cette lettre d'adressage a été annulée.",
+    "RADIOLOGY_REFERRAL_SAMPLE": "Il est impossible d'adresser des patients de test par voie électronique.",
+    "RADIOLOGY_REFERRAL_NO_EXAMS": "Ajoutez au moins un examen.",
+    "RADIOLOGY_EXAM_NAME": "Chaque examen doit avoir un nom.",
+    "RADIOLOGY_CANCEL_REASON_REQUIRED": "Une note d'annulation est requise."
+  }
+}

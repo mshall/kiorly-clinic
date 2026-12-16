@@ -19,6 +19,9 @@ export class RevenueEntryDto {
   @ApiPropertyOptional({ nullable: true })
   description!: string | null;
 
+  @ApiPropertyOptional({ nullable: true, enum: ["OPERATION_DOWN_PAYMENT"], description: "Stable language-neutral code (W2-CL-API); clients must use this, never the description text, to classify a row" })
+  paymentKind?: "OPERATION_DOWN_PAYMENT" | null;
+
   @ApiProperty()
   grossAmount!: number;
 

@@ -1,0 +1,111 @@
+{
+  "headline": "Llegue a más pacientes con Kiorly",
+  "intro": "Su consulta sigue funcionando exactamente como hoy. Kiorly es una forma opcional de que los pacientes nuevos lo encuentren y reserven una cita.",
+  "benefitsTitle": "Lo que obtiene",
+  "benefits": {
+    "search": {
+      "title": "Visible en la búsqueda de Kiorly",
+      "body": "Los pacientes buscan en Kiorly, ven sus horarios libres en tiempo real y reservan un horario que realmente está disponible."
+    },
+    "deposits": {
+      "title": "Anticipos opcionales",
+      "body": "Puede solicitar un anticipo cuando un paciente reserva, para proteger su tiempo."
+    },
+    "reviews": {
+      "title": "Reseñas de visitas verificadas",
+      "body": "Solo los pacientes que asistieron a una visita pueden dejarle una reseña, y usted puede responder."
+    },
+    "calendar": {
+      "title": "El mismo calendario, sin doble registro",
+      "body": "Las reservas del marketplace de Kiorly llegan a su calendario de citas habitual, junto con todo lo demás."
+    },
+    "whatsapp": {
+      "title": "Reserva opcional por WhatsApp",
+      "body": "Los pacientes también pueden reservar por WhatsApp cuando usted lo active."
+    },
+    "option_CLINIC": {
+      "title": "Consultas por video opcionales",
+      "body": "Ofrezca teleconsultas a los pacientes que no pueden acudir."
+    },
+    "option_NURSE": {
+      "title": "Visitas a domicilio opcionales",
+      "body": "Los pacientes pueden reservar una visita en su domicilio con su equipo."
+    }
+  },
+  "howTitle": "Cómo funciona",
+  "how": {
+    "prepare": {
+      "title": "Prepararse",
+      "body": "Complete la lista de verificación de abajo: médicos verificados, consultas reservables con tarifa, disponibilidad y un perfil completo."
+    },
+    "request": {
+      "title": "Solicitar la publicación",
+      "body": "Acepte los términos del marketplace y envíe su solicitud."
+    },
+    "review": {
+      "title": "Revisión de Kiorly",
+      "body": "El equipo de Kiorly revisa su solicitud. Puede ver el estado aquí."
+    },
+    "live": {
+      "title": "Activarse",
+      "body": "Sus médicos aparecen en la búsqueda de Kiorly y los pacientes pueden reservar."
+    }
+  },
+  "readinessTitle": "Su preparación",
+  "readinessProgress": "{{done}} de {{total}} pasos ya completados",
+  "readinessDone": "Hecho",
+  "readinessMissing": "Pendiente",
+  "feeTitle": "Tarifas",
+  "fee": "Kiorly cobra {{fee}} por cada paciente nuevo que reserva a través de Kiorly y asiste a la visita. Es la tarifa publicada para su mercado; usted ve y acepta los términos exactos antes de que algo se active.",
+  "feeUnconfigured": "El equipo de Kiorly confirma las tarifas antes de que usted se active. Las verá y las aceptará antes de que se publique nada.",
+  "reassureTitle": "Usted mantiene el control",
+  "reassure": {
+    "optional": "Conectarse es opcional. Su consulta funciona plenamente sin ello.",
+    "reversible": "Es reversible: puede pausar su publicación en cualquier momento.",
+    "data": "Usted conserva sus datos y su inicio de sesión. No se mueve ni se copia nada.",
+    "choose": "Usted elige qué médicos y sedes aparecen en Kiorly."
+  },
+  "start": "Empezar a conectar",
+  "continue": "Continuar la conexión",
+  "talk": "Hablar con nosotros",
+  "talkTitle": "Hablar con el equipo de Kiorly",
+  "talkIntro": "Deje sus datos y alguien de Kiorly se comunicará con usted en el horario que elija. No se modifica nada en su cuenta.",
+  "form": {
+    "name": "Su nombre",
+    "role": "Su cargo",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "time": "Mejor horario para contactarlo",
+    "note": "Cualquier cosa que quiera que sepamos (opcional)",
+    "consent": "Acepto que Kiorly se comunique conmigo sobre la conexión de mi organización.",
+    "send": "Enviar",
+    "cancel": "Cancelar",
+    "contactHint": "Indique un número de teléfono o un correo electrónico (o ambos).",
+    "sent": "Gracias. El equipo de Kiorly se comunicará con usted.",
+    "sentAgain": "Ya tenemos su solicitud. Envíela de nuevo para actualizar sus datos.",
+    "times": {
+      "MORNING": "Mañana",
+      "AFTERNOON": "Tarde",
+      "EVENING": "Noche",
+      "ANYTIME": "Cualquier hora"
+    }
+  },
+  "errors": {
+    "CONSENT_REQUIRED": "Acepte que nos comuniquemos con usted.",
+    "CONTACT_REQUIRED": "Indique un número de teléfono o un correo electrónico.",
+    "INVALID_FIELD": "Revise el campo resaltado.",
+    "KIOREX_UNREACHABLE": "No se pudo contactar con Kiorly. No se envió nada. Intente de nuevo.",
+    "KIOREX_BUSY": "Demasiadas solicitudes. Intente de nuevo en unos minutos.",
+    "KIOREX_REJECTED_REQUEST": "Kiorly no pudo aceptar la solicitud. Intente de nuevo más tarde.",
+    "KIOREX_NOT_CONFIGURED": "Esta instalación no está conectada a Kiorly.",
+    "generic": "Algo salió mal. No se envió nada."
+  },
+  "homeCard": {
+    "title": "Conectarse a Kiorly",
+    "body": "Opcional: permita que los pacientes nuevos lo encuentren y reserven en Kiorly. Su consulta sigue funcionando como hoy.",
+    "open": "Más información",
+    "dismiss": "Ocultar esta tarjeta",
+    "show": "Mostrar de nuevo la tarjeta de Kiorly en la página de inicio",
+    "shown": "La tarjeta volverá a mostrarse en su página de inicio."
+  }
+}

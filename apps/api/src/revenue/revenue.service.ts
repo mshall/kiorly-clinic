@@ -12,6 +12,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { postRevenue } from "../compliance/post-revenue";
 import type { CreateRevenueDto } from "./dto/create-revenue.dto";
 import type { RevenueEntryDto } from "./dto/revenue.dto";
+import { revenuePaymentKind } from "./revenue-payment-kind";
 import type { RevenueTotalsDto } from "./dto/revenue-totals.dto";
 import { hasAnyRole, hasAnyRoleInSet, hasRole } from "../common/effective-roles";
 import { NavTabAccessService } from "../user-nav-tabs/nav-tab-access.service";
@@ -73,6 +74,7 @@ export class RevenueService {
       clinicNameAr: r.clinic?.nameAr ?? null,
       category: r.category,
       description: r.description,
+      paymentKind: revenuePaymentKind(r.category, r.description),
       grossAmount: Number(r.grossAmount),
       taxAmount: Number(r.taxAmount),
       netAmount: Number(r.netAmount),

@@ -1,0 +1,147 @@
+{
+  "title": "Se connecter à Kiorly",
+  "subtitle": "Votre cabinet fonctionne pleinement de manière autonome. Lorsque vous êtes prêt, terminez ces étapes et demandez à Kiorly de vous référencer afin que les patients puissent vous trouver et prendre rendez-vous.",
+  "progress": "Progression",
+  "legacy": "Votre organisation est déjà connectée à Kiorly. Rien à faire ici.",
+  "decision": {
+    "CHANGES_REQUESTED": "Kiorly a demandé des modifications avant de pouvoir approuver votre demande. Les détails ont été envoyés à l’e-mail de contact de votre demande. Corrigez les étapes ouvertes, puis envoyez à nouveau la demande.",
+    "REJECTED": "Kiorly n’a pas approuvé cette demande. Votre organisation continue de fonctionner de manière autonome. Contactez l’assistance Kiorly si vous pensez qu’il s’agit d’une erreur.",
+    "PAUSED": "Kiorly a suspendu votre référencement. Les patients ne peuvent pas prendre rendez-vous avec vous tant qu’il n’est pas rétabli. Contactez l’assistance Kiorly."
+  },
+  "banner": {
+    "standalone": "Vous fonctionnez de manière autonome. Connectez-vous à Kiorly pour être trouvé par les patients.",
+    "open": "Ouvrir la liste de contrôle",
+    "requested": "En attente de l’examen de votre demande par Kiorly.",
+    "live": "Vous êtes en ligne sur Kiorly.",
+    "changes": "Kiorly a demandé une modification.",
+    "rejected": "Votre demande n’a pas été approuvée.",
+    "paused": "Votre référencement Kiorly est suspendu."
+  },
+  "status": {
+    "STANDALONE": "Autonome",
+    "CONSENTED": "Prêt à envoyer la demande",
+    "REQUESTED": "En attente de Kiorly",
+    "CHANGES_REQUESTED": "Modifications demandées",
+    "REJECTED": "Non approuvée",
+    "APPROVED": "Approuvée",
+    "PAUSED": "Suspendu par Kiorly"
+  },
+  "state": {
+    "done": "Terminé",
+    "action_needed": "Action requise",
+    "waiting_kiorex": "En attente de Kiorly",
+    "blocked": "Bloqué"
+  },
+  "optional": "Facultatif",
+  "fix": "Corriger",
+  "step": {
+    "subscription": {
+      "title": "Abonnement actif",
+      "hint": "Votre abonnement Kiorly doit être actif (ou en période d’essai)."
+    },
+    "entitlement": {
+      "title": "Référencement Kiorly activé",
+      "hint": "La fonction de référencement Kiorly est activée pour votre organisation."
+    },
+    "credentials": {
+      "title": "Titres des médecins vérifiés",
+      "hint": "Au moins un médecin a un titre vérifié. Téléversez les documents ; l’équipe Kiorly les examine."
+    },
+    "appointment_types": {
+      "title": "Types de consultation réservables avec tarifs",
+      "hint": "Marquez au moins un type de consultation comme réservable sur Kiorly et indiquez son tarif."
+    },
+    "availability": {
+      "title": "Disponibilités avec créneaux",
+      "hint": "Au moins un médecin dispose d’un modèle hebdomadaire avec des créneaux réservables."
+    },
+    "profile": {
+      "title": "Profil complet",
+      "hint": "Biographie en arabe et en anglais, photo, spécialité, adresse et repère sur la carte. Chaque référencement doit atteindre 80 %."
+    },
+    "consent": {
+      "title": "Conditions et frais de la place de marché",
+      "hint": "Acceptez les conditions de la place de marché et prenez acte des frais de la place de marché Kiorly."
+    },
+    "options": {
+      "title": "Téléconsultation ou visites à domicile",
+      "hint": "Facultatif : proposez des téléconsultations (cabinets) ou des visites à domicile (infirmiers)."
+    },
+    "request": {
+      "title": "Demander la mise en ligne",
+      "hint": "Envoyez votre demande. Kiorly l’examine ; les référencements sont mis en ligne automatiquement une fois approuvés."
+    },
+    "live": {
+      "title": "En ligne sur Kiorly",
+      "hint": "Vos médecins apparaissent dans la recherche Kiorly et peuvent être réservés."
+    }
+  },
+  "detail": {
+    "verified": "{{verified}} médecin(s) vérifié(s) sur {{total}}",
+    "pending": "{{pending}} en attente d’examen",
+    "bookable": "{{withFee}} réservable(s) avec un tarif",
+    "doctors": "{{doctors}} médecin(s) prêt(s) sur {{total}}",
+    "live": "{{live}} référencement(s) en ligne sur {{total}}"
+  },
+  "missing": {
+    "bioEn": "Biographie en anglais",
+    "bioAr": "Biographie en arabe",
+    "photo": "photo",
+    "specialty": "spécialité",
+    "address": "adresse",
+    "mapPin": "repère sur la carte"
+  },
+  "missingLabel": "Manquant",
+  "doctors": "Progression par médecin",
+  "doctor": {
+    "verification": "Titre",
+    "availability": "Créneaux",
+    "profile": "Profil",
+    "ready": "Prêt",
+    "status": "Référencement",
+    "verif": {
+      "NONE": "Non soumis",
+      "PENDING": "En cours d’examen",
+      "UNDER_REVIEW": "En cours d’examen",
+      "VERIFIED": "Vérifié",
+      "REJECTED": "Refusé",
+      "EXPIRED": "Expiré"
+    },
+    "listing": {
+      "DRAFT": "Brouillon",
+      "PENDING_VERIFICATION": "Vérification en attente",
+      "LIVE": "En ligne",
+      "PAUSED": "Suspendu"
+    }
+  },
+  "terms": {
+    "title": "Conditions de la place de marché et prise d’acte des frais",
+    "body": "En continuant, vous acceptez les conditions de la place de marché Kiorly (version {{version}}). La place de marché Kiorly vous référence et transmet les demandes de rendez-vous ; Kiorly reste votre système de référence pour les rendez-vous.",
+    "fee": "Frais de la place de marché Kiorly pour un nouveau patient de la place de marché Kiorly venu au rendez-vous : {{fee}}. Les frais sont configurés par marché et affichés ici tels que publiés.",
+    "feeUnconfigured": "Le barème des frais de la place de marché Kiorly pour votre marché n’est pas encore publié. Interrogez Kiorly avant de demander la mise en ligne.",
+    "ack": "J’ai lu les conditions et je prends acte des frais de la place de marché Kiorly.",
+    "accept": "Accepter et enregistrer",
+    "accepted": "Accepté"
+  },
+  "request": "Demander la mise en ligne",
+  "requested": "Demande envoyée. Kiorly va l’examiner.",
+  "refresh": "Actualiser l’état",
+  "pauseTitle": "Suspendre ou reprendre un médecin",
+  "pause": "Suspendre",
+  "resume": "Reprendre",
+  "passport": {
+    "title": "Vous êtes en ligne : faites passer votre équipe à Kiorly Passport",
+    "body": "Proposez Passport comme méthode de connexion par défaut et invitez votre équipe à lier son téléphone à Passport. Les deux méthodes de connexion restent disponibles.",
+    "set": "Définir Passport par défaut",
+    "done": "Passport est maintenant la méthode par défaut",
+    "invite": "Inviter l’équipe à lier Passport",
+    "effective": "Méthode par défaut actuelle : {{method}}"
+  },
+  "err": {
+    "CONNECT_NOT_READY": "Terminez d’abord toutes les étapes obligatoires",
+    "KIOREX_UNREACHABLE": "Impossible de joindre Kiorly. Rien n’a été envoyé. Réessayez.",
+    "KIOREX_NOT_CONFIGURED": "La connexion à Kiorly n’est pas configurée pour ce déploiement",
+    "FEE_ACK_REQUIRED": "Cochez la case de prise d’acte",
+    "TERMS_VERSION_MISMATCH": "Les conditions ont changé : rechargez la page"
+  }
+}

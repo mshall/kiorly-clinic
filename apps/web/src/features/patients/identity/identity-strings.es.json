@@ -1,0 +1,224 @@
+{
+  "fmtOnly": "Solo se verificó el formato; no está verificado por el gobierno.",
+  "match": {
+    "title": "Posibles pacientes existentes",
+    "hint": "Se verifica mientras escribe. Una coincidencia es una pista que usted debe confirmar, nunca una fusión automática.",
+    "checking": "Verificando...",
+    "none": "No se encontró ningún paciente similar.",
+    "insufficient": "Ingrese un teléfono, un documento de identidad nacional, o un nombre con la fecha de nacimiento para buscar un paciente existente.",
+    "error": "La verificación no está disponible. Puede continuar con el registro.",
+    "outcome": {
+      "VERIFIED_EXISTING": "Mismo documento de identidad nacional",
+      "POSSIBLE_MATCH": "Posible coincidencia",
+      "CONFLICT": "Datos contradictorios",
+      "NO_MATCH": "Sin coincidencia",
+      "INSUFFICIENT_INFO": "Información insuficiente"
+    },
+    "score": "similitud {{value}}",
+    "mrn": "MRN",
+    "birthYear": "nacido(a) en {{year}}",
+    "use": "Usar este paciente",
+    "different": "Es una persona diferente",
+    "differentDone": "Marcado como una persona diferente",
+    "sharedPhoneNote": "Este teléfono se comparte con otra ficha. Al guardar se creará un paciente separado y se marcará el par para revisión de duplicados.",
+    "reason": {
+      "nationalId": "Documento de identidad nacional",
+      "passport": "Pasaporte",
+      "externalId": "Identificador externo",
+      "mrn": "MRN",
+      "name": "Nombre",
+      "dob": "Fecha de nacimiento",
+      "sex": "Sexo",
+      "mobile": "Teléfono",
+      "approxAge": "Edad aproximada"
+    },
+    "result": {
+      "agree": "coincide",
+      "disagree": "difiere",
+      "partial": "coincide en parte",
+      "missing": "falta"
+    }
+  },
+  "nid": {
+    "decoded": "Leído a partir del número",
+    "birth": "Fecha de nacimiento {{date}}",
+    "sex": {
+      "male": "masculino",
+      "female": "femenino"
+    },
+    "gov": "Gobernación: {{name}}",
+    "apply": "Aplicar la fecha de nacimiento",
+    "applied": "Fecha de nacimiento aplicada",
+    "invalid": "Este documento de identidad nacional no tiene un formato válido.",
+    "needs14": "Un documento de identidad nacional tiene 14 dígitos.",
+    "dobMismatch": "La fecha de nacimiento ingresada difiere de la del documento de identidad nacional.",
+    "sexMismatch": "El sexo seleccionado difiere del que figura en el documento de identidad nacional.",
+    "acknowledge": "Ya lo revisé: guardar de todos modos"
+  },
+  "age": {
+    "approx": "Edad aproximada: unos {{years}} años (se conserva por separado; nunca se convierte en una fecha de nacimiento)"
+  },
+  "insurance": {
+    "title": "Tarjeta de seguro (opcional)",
+    "hint": "Tome una foto de la tarjeta de seguro del paciente para leer la aseguradora, el identificador de afiliado, el número de póliza y el vencimiento.",
+    "upload": "Subir una foto de la tarjeta",
+    "retake": "Volver a tomar la foto de la tarjeta",
+    "nothing": "No se pudo leer nada de esta foto. Tome una nueva o escriba los valores.",
+    "banner": "Escaneado de la tarjeta, sin verificar. Compare cada valor con la tarjeta antes de confiar en él.",
+    "insurer": "Aseguradora",
+    "memberId": "Identificador de afiliado",
+    "policyNo": "Número de póliza",
+    "expiry": "Vencimiento",
+    "notChecked": "No se verificó nada con la aseguradora. Esto no confirma la cobertura ni la elegibilidad, y no se guarda en la ficha.",
+    "recogniser": {
+      "retake": "La foto de la tarjeta no era lo bastante nítida. Tome una nueva o escriba los valores.",
+      "unavailable": "La lectura automática no está disponible en este momento. Escriba los valores si los necesita."
+    }
+  },
+  "fill": {
+    "button": "Completar desde un texto",
+    "title": "Completar desde un texto",
+    "hint": "Pegue lo que dijo el paciente o el texto leído de un documento de identidad. Los valores solo completan el formulario como BORRADOR: revise cada campo resaltado antes de guardar. Desde aquí no se guarda nada.",
+    "tabVoice": "Palabras habladas",
+    "tabId": "Texto del documento de identidad",
+    "placeholderVoice": "Pegue aquí la transcripción",
+    "placeholderId": "Pegue las líneas leídas del documento de identidad, una por línea",
+    "run": "Leer el texto",
+    "running": "Leyendo...",
+    "uploadVoice": "Subir una grabación",
+    "uploadId": "Subir una foto del documento de identidad",
+    "uploadHint": "Opcional. El archivo se lee y se descarta; nunca se guarda.",
+    "side": "Lado del documento",
+    "sideFront": "Anverso",
+    "sideBack": "Reverso",
+    "recogniser": {
+      "retake": "La foto o la grabación no era lo bastante clara. Tome o grabe una nueva, o complete el formulario manualmente.",
+      "unavailable": "La lectura automática no está disponible en este momento. Pegue el texto o complete el formulario manualmente."
+    },
+    "notAvailable": "Esta ayuda está desactivada para su organización.",
+    "applied": "Borrador aplicado. Revise los campos resaltados.",
+    "nothing": "No se pudo leer nada de este texto.",
+    "banner": "Borrador a partir de un texto: los campos resaltados son inciertos. Revise cada campo con el paciente antes de guardar.",
+    "uncertain": "Revise este valor",
+    "reviewed": "Revisé cada valor de este borrador con el paciente",
+    "reviewNeeded": "Confirme que revisó el borrador antes de guardar.",
+    "source": {
+      "VOICE_TRANSCRIPT_UNCONFIRMED": "De palabras habladas, sin confirmar",
+      "OCR_UNCONFIRMED": "De texto del documento de identidad, sin confirmar"
+    }
+  },
+  "sharedPhone": {
+    "confirmTitle": "¿Es una persona diferente con este teléfono?",
+    "confirm": "Sí, una persona diferente (teléfono compartido)",
+    "confirmed": "Guardado como una persona diferente en un teléfono compartido.",
+    "hint": "Si es un familiar que comparte el número, puede registrarlo por separado. El par se marca para revisión de duplicados."
+  },
+  "inbox": {
+    "title": "Solicitudes de registro",
+    "subtitle": "Pacientes que se registraron por sí mismos mediante un código QR o un enlace. No se guarda nada en la ficha de un paciente hasta que usted acepte una solicitud.",
+    "link": "Solicitudes de registro",
+    "linkHint": "{{count}} en espera",
+    "empty": "No hay solicitudes en espera.",
+    "code": "Código",
+    "branch": "Sucursal",
+    "received": "Recibida",
+    "fields": {
+      "nameAr": "Nombre (árabe)",
+      "nameEn": "Nombre (inglés)",
+      "phone": "Teléfono",
+      "nationalId": "Documento de identidad nacional",
+      "dob": "Fecha de nacimiento",
+      "sex": "Sexo",
+      "locality": "Zona",
+      "email": "Correo electrónico"
+    },
+    "check": "Buscar pacientes existentes",
+    "candidates": "Posibles pacientes existentes",
+    "linkTo": "Vincular a este paciente",
+    "linkHelp": "Vincula la solicitud a la ficha existente. No se cambia ni se fusiona nada en esa ficha.",
+    "registerNew": "Registrar como paciente nuevo",
+    "reject": "Rechazar",
+    "rejectConfirm": "¿Rechazar esta solicitud? Los datos que escribió el paciente se eliminan.",
+    "accepted": "Solicitud aceptada.",
+    "rejected": "Solicitud rechazada.",
+    "createTitle": "Registrar un paciente nuevo a partir de la solicitud",
+    "createHint": "Revise y complete los datos, y luego guarde. Se aplican las verificaciones de registro habituales.",
+    "save": "Guardar paciente",
+    "sharedPhoneBlocked": "Otra ficha ya usa este teléfono: {{name}} ({{mrn}}).",
+    "filter": {
+      "PENDING_REVIEW": "En espera",
+      "ACCEPTED": "Aceptadas",
+      "REJECTED": "Rechazadas",
+      "EXPIRED": "Vencidas"
+    },
+    "scrubbed": "Datos eliminados después de la revisión.",
+    "male": "Masculino",
+    "female": "Femenino",
+    "loadError": "No se pudieron cargar las solicitudes."
+  },
+  "links": {
+    "title": "Autorregistro de pacientes",
+    "hint": "Los pacientes escanean un código QR o abren un enlace y completan sus datos. La recepción revisa cada solicitud antes de que se guarde nada.",
+    "createBranch": "Crear código QR de sucursal",
+    "branch": "Sucursal",
+    "createSession": "Enlace de un solo uso (15 minutos)",
+    "empty": "Aún no hay enlaces.",
+    "kind": {
+      "BRANCH_PERMANENT": "Código QR de sucursal",
+      "SESSION": "Enlace de un solo uso"
+    },
+    "status": {
+      "ACTIVE": "Activo",
+      "REVOKED": "Revocado",
+      "USED": "Usado",
+      "EXPIRED": "Vencido",
+      "KEY_RETIRED": "Clave retirada"
+    },
+    "show": "Mostrar código QR",
+    "revoke": "Revocar",
+    "revokeConfirm": "¿Revocar este enlace? Deja de funcionar de inmediato.",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado.",
+    "close": "Cerrar",
+    "scan": "Los pacientes escanean este código con la cámara del teléfono.",
+    "created": "Enlace creado.",
+    "revoked": "Enlace revocado.",
+    "disabled": "El autorregistro está desactivado para su organización.",
+    "qrFallback": "La imagen del QR no está disponible: comparta este enlace.",
+    "expires": "Vence {{when}}"
+  },
+  "reg": {
+    "title": "Registre sus datos",
+    "subtitle": "Complete sus datos. La recepción de la clínica los revisará antes de que se guarde nada.",
+    "branch": "{{clinic}} - {{branch}}",
+    "nameAr": "Nombre completo en árabe",
+    "nameEn": "Nombre completo en inglés",
+    "phone": "Teléfono móvil",
+    "nationalId": "Documento de identidad nacional (opcional)",
+    "dob": "Fecha de nacimiento (opcional)",
+    "sex": "Sexo (opcional)",
+    "male": "Masculino",
+    "female": "Femenino",
+    "locality": "Zona (opcional)",
+    "email": "Correo electrónico (opcional)",
+    "nameRequired": "Ingrese su nombre en árabe o en inglés.",
+    "phoneRequired": "Ingrese su teléfono móvil.",
+    "consentRequired": "Acepte el aviso de privacidad para continuar.",
+    "submit": "Enviar mis datos",
+    "sending": "Enviando...",
+    "thanks": "Gracias",
+    "codeLabel": "Su código",
+    "codeHelp": "Dígale este código a la recepción. El personal revisará sus datos antes de que se guarde nada en su ficha.",
+    "unavailable": "Este enlace no está disponible. Pida un código nuevo en la recepción.",
+    "disabled": "El autorregistro no está disponible en esta clínica en este momento. Consulte en la recepción.",
+    "tooMany": "Demasiados intentos. Espere un minuto e inténtelo de nuevo.",
+    "error": "Algo salió mal. Inténtelo de nuevo.",
+    "loading": "Cargando...",
+    "consent": {
+      "label": "He leído el aviso de privacidad y acepto que la clínica use estos datos para preparar mi registro.",
+      "noticeTitle": "Aviso de privacidad",
+      "notice": "[Texto legal pendiente: el aviso de privacidad del autorregistro lo proporcionará el asesor jurídico antes del lanzamiento.]",
+      "version": "Versión del aviso {{version}}"
+    }
+  }
+}

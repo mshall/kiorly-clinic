@@ -204,8 +204,15 @@ export const ar: typeof en = {
 };
 
 export type MarketStrings = typeof en;
+// French and Spanish drafts (W2-CL-WEB, MACHINE_DRAFT). This screen is platform-admin only and reads text through marketStrings(), not i18next.
+import marketsFr from "./platform-markets-strings.fr.json";
+import marketsEs from "./platform-markets-strings.es.json";
 export function marketStrings(lang: string | undefined): MarketStrings {
-  return (lang ?? "en").toLowerCase().startsWith("ar") ? ar : en;
+  const l = (lang ?? "en").toLowerCase();
+  if (l.startsWith("ar")) return ar;
+  if (l.startsWith("fr")) return marketsFr as unknown as MarketStrings;
+  if (l.startsWith("es")) return marketsEs as unknown as MarketStrings;
+  return en;
 }
 export function fill(template: string, params: Record<string, string | number>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_m, k) => String(params[k] ?? ""));

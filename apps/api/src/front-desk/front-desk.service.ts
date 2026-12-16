@@ -34,6 +34,7 @@ import { TrialEngineService } from "../subscriptions/trial-engine.service";
 import { CommissionChargeService } from "../kiorly/commission-charge.service";
 import { DepositSettlementService } from "../billing/deposit-settlement.service";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
+import { type ApiLocale } from "../common/api-locale";
 
 const RECEIPT_MIME = new Set([
   "image/jpeg",
@@ -540,7 +541,7 @@ export class FrontDeskService {
   /** UX-04 — 80 mm queue ticket PDF for thermal printers. */
   async thermalQueueTicket(
     tenantId: string,
-    body: { clinicId: string; ticketNumber: number; patientName?: string; locale?: "en" | "ar" },
+    body: { clinicId: string; ticketNumber: number; patientName?: string; locale?: ApiLocale },
   ) {
     const { buildThermalQueueTicketPdf, resolveThermalProfile } = await import("../billing-platform/thermal-templates");
     const clinic = await this.prisma.clinic.findFirst({ where: { id: body.clinicId, tenantId } });
@@ -573,7 +574,7 @@ export class FrontDeskService {
       total: string;
       currency?: string;
       method?: string;
-      locale?: "en" | "ar";
+      locale?: ApiLocale;
     },
   ) {
     const { buildThermalPaymentReceiptPdf, resolveThermalProfile } = await import("../billing-platform/thermal-templates");
@@ -586,7 +587,7 @@ export class FrontDeskService {
       clinicNameAr: clinic.nameAr,
       receiptNumber: body.receiptNumber ?? `R-${Date.now()}`,
       patientName: body.patientName,
-      lines: body.lines?.length ? body.lines : [{ label: body.locale === "en" ? "Visit" : "كشف", amount: body.total }],
+      lines: body.lines?.length ? body.lines : [{ label: ({ ar: "كشف", en: "Visit", fr: "Consultation", es: "Consulta" } as const)[body.locale ?? "ar"], amount: body.total }],
       total: body.total,
       currency: body.currency ?? clinic.defaultCurrency,
       method: body.method,
