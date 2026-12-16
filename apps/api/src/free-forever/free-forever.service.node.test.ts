@@ -121,6 +121,21 @@ describe("flag ON + enrolled", () => {
     assert.equal(where.startsAt?.gte?.toISOString(), "2026-12-31T22:00:00.000Z");
     assert.equal(where.startsAt?.lt?.toISOString(), "2027-01-31T22:00:00.000Z");
   });
+  it("a transaction quota check takes the tenant advisory lock and counts through the transaction (S01)", async () => {
+    // the fake main client says 0 patients; the transaction says the limit: a refusal proves the count came from tx
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, patients: 0 });
+    const locks: unknown[] = [];
+    const tx = {
+      $executeRaw: async (_strings: TemplateStringsArray, ...values: unknown[]) => { locks.push(values[0]); return 0; },
+      patient: { count: async () => FREE_FOREVER_LIMITS.patients },
+      appointment: { count: async () => 0 },
+      clinic: { count: async () => 1 },
+      user: { count: async () => 0 },
+    };
+    await assert.rejects(() => f.svc.assertCanCreate("t1", "patients", { tx: tx as never }), FreeForeverLimitException);
+    assert.equal(locks.length, 1);
+    assert.equal(locks[0], "free-forever:t1");
+  });
 });
 
 describe("enrol, downgrade and upgrade intent", () => {

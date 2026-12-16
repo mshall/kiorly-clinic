@@ -748,8 +748,6 @@ export class AppointmentsService {
     await assertClinicianBillingSeatActive(this.prisma, tenantId, dto.clinicianId);
     const start = new Date(dto.startsAt);
     if (Number.isNaN(start.getTime())) throw new BadRequestException("Invalid startsAt");
-    // Free Forever (clinic.free_forever_v1, default OFF): monthly appointment cap of the month being booked; no-op otherwise.
-    await this.freeForever?.assertCanCreate(tenantId, "monthly_appointments", { at: start });
     const apptType = dto.appointmentTypeId
       ? await this.prisma.appointmentType.findFirst({ where: { id: dto.appointmentTypeId, tenantId } })
       : null;
@@ -853,6 +851,9 @@ export class AppointmentsService {
           if (heldNow && !dto.confirmOverlap) throw new ConflictException({ code: "SLOT_HELD", message: "This time is being held for an online booking for a few minutes. Pick another time or try again shortly.", heldUntil: heldNow.expiresAt.toISOString() });
         }
       }
+      // Free Forever (flag OFF = no-op): the monthly cap is checked inside the booking transaction, under the
+      // tenant quota lock, so concurrent bookings at the limit cannot both pass a stale count (S01).
+      await this.freeForever?.assertCanCreate(tenantId, "monthly_appointments", { at: start, tx });
       await assertNoShiftOverlap(tx, tenantId, dto.clinicianId.trim(), start, end);
       const created = await tx.appointment.create({
       data: {

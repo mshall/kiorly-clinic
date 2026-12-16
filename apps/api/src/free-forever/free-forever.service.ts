@@ -1,5 +1,5 @@
 import { ForbiddenException, HttpException, Injectable, OnModuleInit } from "@nestjs/common";
-import { PlanKey, UserRole } from "@prisma/client";
+import { PlanKey, Prisma, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { hasAnyRole } from "../common/effective-roles";
 import type { EntitlementOverlay, EntitlementOverlayResult } from "../entitlements/entitlement-overlay.port";
@@ -56,24 +56,37 @@ export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
     return { entitlements: { ...base, ...free }, readOnlyKeys, tag: FREE_FOREVER_PLAN.id };
   }
 
-  async measureUsage(tenantId: string, at: Date = new Date()): Promise<FreeForeverUsage> {
+  async measureUsage(
+    tenantId: string,
+    at: Date = new Date(),
+    db: PrismaService | Prisma.TransactionClient = this.prisma,
+  ): Promise<FreeForeverUsage> {
     const zone = await clinicDayZone(this.prisma, tenantId);
     const { from, to } = clinicMonth(zone, at);
     const [patients, appointments, clinicians, branches, seats] = await Promise.all([
-      this.prisma.patient.count({ where: { tenantId, deletedAt: null } }),
-      this.prisma.appointment.count({ where: { tenantId, startsAt: { gte: from, lt: to }, status: { not: "CANCELLED" } } }),
+      db.patient.count({ where: { tenantId, deletedAt: null } }),
+      db.appointment.count({ where: { tenantId, startsAt: { gte: from, lt: to }, status: { not: "CANCELLED" } } }),
       this.entitlements.countTenantClinicians(tenantId),
-      this.prisma.clinic.count({ where: { tenantId } }),
-      this.prisma.user.count({ where: { tenantId, role: UserRole.CLINIC_ASSISTANT, deletedAt: null } }),
+      db.clinic.count({ where: { tenantId } }),
+      db.user.count({ where: { tenantId, role: UserRole.CLINIC_ASSISTANT, deletedAt: null } }),
     ]);
     // storage_mb is a defined limit but not measured yet (no per-tenant byte ledger): reported as 0 and listed in `unmeasured`.
     return { patients, monthly_appointments: appointments, clinicians, branches, assistant_seats: seats, storage_mb: 0 };
   }
 
-  /** Called before creating a patient or booking an appointment. No-op unless the flag is ON and the org is enrolled. */
-  async assertCanCreate(tenantId: string, resource: FreeForeverResource, opts: { at?: Date; adding?: number } = {}): Promise<void> {
+  /**
+   * Called before creating a patient or booking an appointment. No-op unless the flag is ON and the org is enrolled.
+   * Callers pass the transaction that inserts the row (`tx`) so the count and the insert are one unit: a tenant-scoped
+   * advisory lock serialises concurrent quota checks and the count reads the same transaction's view (S01).
+   */
+  async assertCanCreate(
+    tenantId: string,
+    resource: FreeForeverResource,
+    opts: { at?: Date; adding?: number; tx?: Prisma.TransactionClient } = {},
+  ): Promise<void> {
     if (!(await this.isActive(tenantId))) return;
-    const usage = await this.measureUsage(tenantId, opts.at ?? new Date());
+    if (opts.tx) await opts.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`free-forever:${tenantId}`}))`;
+    const usage = await this.measureUsage(tenantId, opts.at ?? new Date(), opts.tx ?? this.prisma);
     const decision = canCreate(resource, usage[resource] ?? 0, opts.adding ?? 1);
     if (!decision.allowed) throw new FreeForeverLimitException({ resource, used: decision.used, limit: decision.limit });
   }
