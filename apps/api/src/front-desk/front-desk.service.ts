@@ -466,7 +466,6 @@ export class FrontDeskService {
       const base =
         basename(receiptFile.originalname || "receipt").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "receipt";
       const relativePath = `${tenantId}/${encounterId}/${randomUUID()}-${base}`;
-      await this.freeForever?.assertCanStoreBytes(tenantId, receiptFile.size);
       await this.uploads.put("revenue", relativePath, receiptFile.buffer, mime);
       transferReceipt = { relativePath, mimeType: mime, originalFileName: base, sizeBytes: receiptFile.size };
     }
@@ -489,6 +488,10 @@ export class FrontDeskService {
 
     try {
       const result = await this.prisma.$transaction(async (tx) => {
+        // S02: the receipt quota check, the ledger posting and the byte gauge are one unit under the
+        // tenant quota lock; a rejected cap or a failed posting leaves no charge, and the catch below
+        // removes the already-written blob.
+        if (transferReceipt) await this.freeForever?.assertCanStoreBytes(tenantId, transferReceipt.sizeBytes, { tx });
         const posted = await collectEncounterVisitFeeBalance(tx, {
           tenantId,
           encounterId,
@@ -498,6 +501,7 @@ export class FrontDeskService {
           vatPercent: Number(clinic?.invoiceVatPercent ?? 0),
           transferReceipt: transferReceipt ?? null,
         });
+        if (transferReceipt) await adjustTenantStorageBytes(tx, tenantId, transferReceipt.sizeBytes);
         return {
           ...posted,
           currency: receivable.currency,
@@ -508,7 +512,6 @@ export class FrontDeskService {
             : undefined,
         };
       });
-      if (transferReceipt) await adjustTenantStorageBytes(this.prisma, tenantId, transferReceipt.sizeBytes ?? 0);
       return result;
     } catch (err) {
       if (transferReceipt) {

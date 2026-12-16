@@ -173,24 +173,34 @@ export class ImportsService {
     const jobId = randomUUID();
     const ext = inputFormat;
     const fileKey = `${actor.tenantId}/${jobId}.${ext}`;
-    await this.freeForever?.assertCanStoreBytes(actor.tenantId, file.buffer.length);
     await this.uploads.put("imports", fileKey, file.buffer, file.mimetype || "application/octet-stream");
-    await this.prisma.importJob.create({
-      data: {
-        id: jobId,
-        tenantId: actor.tenantId,
-        entity,
-        fileKey,
-        fileSizeBytes: file.buffer.length,
-        fileName: file.originalname.slice(0, 200),
-        dedupeMode,
-        createdBy: actor.userId,
-        actingRepUserId: actor.actingRepUserId ?? null,
-        inputFormat,
-        mappingJson: mappingApplied ? ({ applied: mappingApplied, ignoredTargets } as Prisma.InputJsonValue) : undefined,
-      },
-    });
-    await adjustTenantStorageBytes(this.prisma, actor.tenantId, file.buffer.length);
+    // S02: the quota check, the ImportJob row and the byte gauge are one unit under the tenant quota
+    // lock; two concurrent uploads cannot both pass the last byte of the storage cap. The blob is
+    // removed again if the transaction does not commit.
+    await this.prisma
+      .$transaction(async (tx) => {
+        await this.freeForever?.assertCanStoreBytes(actor.tenantId, file.buffer.length, { tx });
+        await tx.importJob.create({
+          data: {
+            id: jobId,
+            tenantId: actor.tenantId,
+            entity,
+            fileKey,
+            fileSizeBytes: file.buffer.length,
+            fileName: file.originalname.slice(0, 200),
+            dedupeMode,
+            createdBy: actor.userId,
+            actingRepUserId: actor.actingRepUserId ?? null,
+            inputFormat,
+            mappingJson: mappingApplied ? ({ applied: mappingApplied, ignoredTargets } as Prisma.InputJsonValue) : undefined,
+          },
+        });
+        await adjustTenantStorageBytes(tx, actor.tenantId, file.buffer.length);
+      })
+      .catch(async (err) => {
+        await this.uploads.deleteObject("imports", fileKey).catch(() => undefined);
+        throw err;
+      });
 
     const ctx = await this.buildContext(actor.tenantId, entity);
     const result = validateImport(entity, rows, ctx);
@@ -202,35 +212,45 @@ export class ImportsService {
       result.duplicateRows = (checked.valid as PatientImportRow[]).filter((r) => r.matchPatientId).length;
     }
     const errorRows = new Set(result.errors.map((e) => e.row)).size;
-    let reportKey: string | null = null;
-    let reportSizeBytes: number | null = null;
-    if (result.errors.length) {
-      reportKey = `${actor.tenantId}/${jobId}-errors.csv`;
-      const reportBuf = this.errorReportCsv(entity, result.errors);
-      reportSizeBytes = reportBuf.length;
-      if (reportBuf.length) await this.freeForever?.assertCanStoreBytes(actor.tenantId, reportBuf.length);
-      await this.uploads.put("imports", reportKey, reportBuf, "text/csv");
-    }
     const missing = result.missingColumns;
     const planned = dedupeMode === "REVIEW" && !missing.length;
-    await this.prisma.importJob.update({
-      where: { id: jobId },
-      data: {
-        // REVIEW: the planner dry run still has to run (in the background); the job becomes READY when it is done.
-        status: missing.length ? ImportJobStatus.FAILED : planned ? ImportJobStatus.VALIDATING : ImportJobStatus.READY,
-        failureMessage: missing.length ? `MISSING_COLUMNS:${missing.join(",")}` : null,
-        totalRows: result.totalRows,
-        okRows: result.valid.length,
-        errorRows,
-        duplicateRows: result.duplicateRows,
-        rowsJson: result.valid as unknown as Prisma.InputJsonValue,
-        errorsJson: result.errors as unknown as Prisma.InputJsonValue,
-        reportKey,
-        reportSizeBytes,
-        finishedAt: missing.length ? new Date() : null,
-      },
-    });
-    if (reportSizeBytes) await adjustTenantStorageBytes(this.prisma, actor.tenantId, reportSizeBytes);
+    const jobResultData = {
+      // REVIEW: the planner dry run still has to run (in the background); the job becomes READY when it is done.
+      status: missing.length ? ImportJobStatus.FAILED : planned ? ImportJobStatus.VALIDATING : ImportJobStatus.READY,
+      failureMessage: missing.length ? `MISSING_COLUMNS:${missing.join(",")}` : null,
+      totalRows: result.totalRows,
+      okRows: result.valid.length,
+      errorRows,
+      duplicateRows: result.duplicateRows,
+      rowsJson: result.valid as unknown as Prisma.InputJsonValue,
+      errorsJson: result.errors as unknown as Prisma.InputJsonValue,
+      reportKey: null as string | null,
+      reportSizeBytes: null as number | null,
+      finishedAt: missing.length ? new Date() : null,
+    };
+    if (result.errors.length) {
+      const reportKey = `${actor.tenantId}/${jobId}-errors.csv`;
+      const reportBuf = this.errorReportCsv(entity, result.errors);
+      const reportSizeBytes = reportBuf.length;
+      await this.uploads.put("imports", reportKey, reportBuf, "text/csv");
+      // S02: the error-report quota check, the ImportJob update and the byte gauge are one unit under
+      // the tenant quota lock. The report blob is removed again if the transaction does not commit.
+      await this.prisma
+        .$transaction(async (tx) => {
+          await this.freeForever?.assertCanStoreBytes(actor.tenantId, reportBuf.length, { tx });
+          await tx.importJob.update({
+            where: { id: jobId },
+            data: { ...jobResultData, reportKey, reportSizeBytes },
+          });
+          if (reportSizeBytes) await adjustTenantStorageBytes(tx, actor.tenantId, reportSizeBytes);
+        })
+        .catch(async (err) => {
+          await this.uploads.deleteObject("imports", reportKey).catch(() => undefined);
+          throw err;
+        });
+    } else {
+      await this.prisma.importJob.update({ where: { id: jobId }, data: jobResultData });
+    }
     await this.audit.recordEvent({
       tenantId: actor.tenantId,
       actorId: actor.userId,
