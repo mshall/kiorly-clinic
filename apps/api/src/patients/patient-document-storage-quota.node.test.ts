@@ -57,18 +57,18 @@ describe("S02 processing-time byte growth checks the cap", () => {
   it("DocumentProcessingService checks a positive delta before adjusting the gauge", () => {
     const d = readFileSync(join(__dirname, "../storage/processing/document-processing.service.ts"), "utf8");
     assert.match(d, /const deltaBytes = nextBody\.length \+ origStoredBytes - prevBilled;/);
-    assert.match(d, /if \(deltaBytes > 0\) await this\.freeForever\?\.assertCanStoreBytes\(job\.tenantId, deltaBytes\);/);
+    assert.match(d, /if \(billedDelta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(job\.tenantId, billedDelta, \{ tx \}\);/);
   });
 });
 
 describe("S02 remaining growth paths enforce the quota", () => {
   it("the image processing branch checks the positive delta before adjusting", () => {
     const d = readFileSync(join(__dirname, "../storage/processing/document-processing.service.ts"), "utf8");
-    assert.match(d, /if \(nextBilled > prevBilled\) await this\.freeForever\?\.assertCanStoreBytes\(job\.tenantId, nextBilled - prevBilled\);/);
+    assert.match(d, /billedDelta = nextBilled - prevBilled;/);
   });
   it("operation document upload checks the quota before storing", () => {
     const o = readFileSync(join(__dirname, "../operations/operations.service.ts"), "utf8");
-    assert.match(o, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, file\.size\);/);
+    assert.match(o, /assertCanStoreBytes\(tenantId, deltaBytes, \{ tx \}\);/);
   });
 });
 
@@ -76,7 +76,7 @@ describe("S02 expense proof storage accounting", () => {
   it("expense proof attachment charges the byte delta and stores proofSizeBytes", () => {
     const e = readFileSync(join(__dirname, "../expenses/expenses.service.ts"), "utf8");
     assert.match(e, /const delta = proof\.size - \(previousSizeBytes \?\? 0\);/);
-    assert.match(e, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta\);/);
+    assert.match(e, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta, \{ tx \}\);/);
     assert.match(e, /proofSizeBytes: proof\.size/);
   });
 });
@@ -85,7 +85,7 @@ describe("S02 clinical-order results PDF storage accounting", () => {
   it("attachResultsPdf charges the byte delta against the quota and stores the size", () => {
     const c = readFileSync(join(__dirname, "../clinical/clinical-orders.service.ts"), "utf8");
     assert.match(c, /const delta = file\.size - \(order\.resultsPdfSizeBytes \?\? 0\);/);
-    assert.match(c, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta\);/);
+    assert.match(c, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta, \{ tx \}\);/);
     assert.match(c, /resultsPdfSizeBytes: file\.size/);
   });
 });
@@ -93,8 +93,8 @@ describe("S02 clinical-order results PDF storage accounting", () => {
 describe("S02 employee ID document storage accounting", () => {
   it("attachEmployeeIdDocument charges the byte delta and stores idDocSizeBytes", () => {
     const h = readFileSync(join(__dirname, "../hr/hr.service.ts"), "utf8");
-    assert.match(h, /const delta = file\.size - \(emp\.idDocSizeBytes \?\? 0\);/);
-    assert.match(h, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta\);/);
+    assert.match(h, /const delta = file\.size - \(current\.idDocSizeBytes \?\? 0\);/);
+    assert.match(h, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta, \{ tx \}\);/);
     assert.match(h, /idDocSizeBytes: file\.size/);
   });
 });
@@ -103,7 +103,7 @@ describe("S02 clinician verification document storage accounting", () => {
   it("attachDocument charges the byte delta and stores sizeBytes in the document ref", () => {
     const v = readFileSync(join(__dirname, "../clinician-verification/clinician-verification.service.ts"), "utf8");
     assert.match(v, /const delta = file\.size - \(previous\?\.sizeBytes \?\? 0\);/);
-    assert.match(v, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta\);/);
+    assert.match(v, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(tenantId, delta, \{ tx \}\);/);
     assert.match(v, /sizeBytes: file\.size/);
   });
 });
@@ -119,9 +119,9 @@ describe("S02 user avatar storage accounting", () => {
 describe("S02 front-desk transfer receipt storage accounting", () => {
   it("collectVisitBalance checks the quota, carries sizeBytes and adjusts the gauge after posting", () => {
     const f = readFileSync(join(__dirname, "../front-desk/front-desk.service.ts"), "utf8");
-    assert.match(f, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, receiptFile\.size\);/);
+    assert.match(f, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, transferReceipt\.sizeBytes, \{ tx \}\);/);
     assert.match(f, /sizeBytes: receiptFile\.size/);
-    assert.match(f, /adjustTenantStorageBytes\(this\.prisma, tenantId, transferReceipt\.sizeBytes \?\? 0\)/);
+    assert.match(f, /adjustTenantStorageBytes\(tx, tenantId, transferReceipt\.sizeBytes\)/);
   });
 });
 
@@ -129,7 +129,7 @@ describe("S02 marketplace provider photo storage accounting", () => {
   it("uploadPhoto charges the byte delta and stores photoSizeBytes in profileJson", () => {
     const m = readFileSync(join(__dirname, "../marketplace/marketplace-provider-profile.service.ts"), "utf8");
     assert.match(m, /const delta = file\.size - \(prev\.photoSizeBytes \?\? 0\);/);
-    assert.match(m, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(row\.tenantId, delta\);/);
+    assert.match(m, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(row\.tenantId, delta, \{ tx \}\);/);
     assert.match(m, /photoSizeBytes: file\.size/);
   });
 });
@@ -155,17 +155,17 @@ describe("S02 marketplace kiorly-import document storage accounting", () => {
 describe("S02 onboarding import storage accounting", () => {
   it("onboarding import file and error report check the quota and adjust the gauge", () => {
     const i = readFileSync(join(__dirname, "../onboarding/imports/imports.service.ts"), "utf8");
-    assert.match(i, /await this\.freeForever\?\.assertCanStoreBytes\(actor\.tenantId, file\.buffer\.length\);/);
+    assert.match(i, /await this\.freeForever\?\.assertCanStoreBytes\(actor\.tenantId, file\.buffer\.length, \{ tx \}\);/);
     assert.match(i, /fileSizeBytes: file\.buffer\.length/);
     assert.match(i, /reportSizeBytes/);
-    assert.match(i, /await adjustTenantStorageBytes\(this\.prisma, actor\.tenantId, file\.buffer\.length\);/);
+    assert.match(i, /await adjustTenantStorageBytes\(tx, actor\.tenantId, file\.buffer\.length\);/);
   });
 });
 
 describe("S02 billing-platform payment proof storage accounting", () => {
   it("the manual-transfer proof upload checks the quota and adjusts the gauge", () => {
     const c = readFileSync(join(__dirname, "../billing-platform/kiorly-billing-payments.controller.ts"), "utf8");
-    assert.match(c, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, file\.size\);/);
-    assert.match(c, /await adjustTenantStorageBytes\(this\.prisma, tenantId, file\.size\);/);
+    assert.match(c, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, file\.size, \{ tx \}\);/);
+    assert.match(c, /await adjustTenantStorageBytes\(tx, tenantId, file\.size\);/);
   });
 });
