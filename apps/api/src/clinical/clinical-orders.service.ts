@@ -32,20 +32,26 @@ export class ClinicalOrdersService {
 
   /** CL-06 results as PDF: stored privately under the tenant; the order keeps only the relative key. */
   async attachResultsPdf(tenantId: string, orderId: string, file: { buffer: Buffer; size: number; mimetype: string; originalname?: string } | undefined) {
-    if (!this.uploads) throw new ConflictException("File storage is not available");
+    const uploads = this.uploads;
+    if (!uploads) throw new ConflictException("File storage is not available");
     if (!file?.buffer?.length) throw new BadRequestException("A PDF file is required");
     if (file.size > RESULTS_PDF_MAX_BYTES) throw new BadRequestException("PDF is larger than 15 MB");
     if (file.buffer.subarray(0, 5).toString("latin1") !== "%PDF-") throw new BadRequestException("Only PDF results can be attached");
-    const order = await this.prisma.clinicalOrder.findFirst({ where: { id: orderId, tenantId }, select: { id: true, resultsPdfRelativePath: true, resultsPdfSizeBytes: true } });
-    if (!order) throw new NotFoundException("Order not found");
-    const key = `${tenantId}/clinical-orders/${order.id}/results-${Date.now()}.pdf`;
-    const delta = file.size - (order.resultsPdfSizeBytes ?? 0);
-    if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
-    await this.uploads.put("encounters", key, file.buffer, "application/pdf");
-    if (order.resultsPdfRelativePath) await this.uploads.deleteObject("encounters", order.resultsPdfRelativePath).catch(() => undefined);
-    await this.prisma.clinicalOrder.update({ where: { id: order.id }, data: { resultsPdfRelativePath: key, resultsPdfSizeBytes: file.size } });
-    if (delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
-    return { orderId: order.id, hasResultsPdf: true as const };
+    const { orderId: savedOrderId, previousPath } = await this.prisma.$transaction(async (tx) => {
+      // S02: the previous size is read under the tenant quota lock, and the quota check, the PDF put, the
+      // order update and the byte increment are one unit — concurrent replacements cannot both pass the cap.
+      const order = await tx.clinicalOrder.findFirst({ where: { id: orderId, tenantId }, select: { id: true, resultsPdfRelativePath: true, resultsPdfSizeBytes: true } });
+      if (!order) throw new NotFoundException("Order not found");
+      const key = `${tenantId}/clinical-orders/${order.id}/results-${Date.now()}.pdf`;
+      const delta = file.size - (order.resultsPdfSizeBytes ?? 0);
+      if (delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+      await uploads.put("encounters", key, file.buffer, "application/pdf");
+      await tx.clinicalOrder.update({ where: { id: order.id }, data: { resultsPdfRelativePath: key, resultsPdfSizeBytes: file.size } });
+      if (delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      return { orderId: order.id, previousPath: order.resultsPdfRelativePath };
+    });
+    if (previousPath) await uploads.deleteObject("encounters", previousPath).catch(() => undefined);
+    return { orderId: savedOrderId, hasResultsPdf: true as const };
   }
 
   async openResultsPdf(tenantId: string, orderId: string) {

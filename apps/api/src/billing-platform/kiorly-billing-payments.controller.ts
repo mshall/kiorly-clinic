@@ -68,9 +68,12 @@ export class KiorlyBillingPaymentsController {
     if (!PROOF_MIME.has(file.mimetype)) throw new BadRequestException("Proof must be PDF or image");
     const tenantId = requireTenantId(user);
     const relativePath = `${tenantId}/${Date.now()}-${file.originalname.replace(/[^\w.-]+/g, "_")}`;
-    await this.freeForever?.assertCanStoreBytes(tenantId, file.size);
-    await this.uploads.put("kiorly-payments", relativePath, file.buffer, file.mimetype);
-    await adjustTenantStorageBytes(this.prisma, tenantId, file.size);
+    await this.prisma.$transaction(async (tx) => {
+      // S02: the quota check, the proof blob put and the byte increment are one unit under the tenant quota lock.
+      await this.freeForever?.assertCanStoreBytes(tenantId, file.size, { tx });
+      await this.uploads.put("kiorly-payments", relativePath, file.buffer, file.mimetype);
+      await adjustTenantStorageBytes(tx, tenantId, file.size);
+    });
     return { proofUploadKey: `kiorly-payments/${relativePath}` };
   }
 
