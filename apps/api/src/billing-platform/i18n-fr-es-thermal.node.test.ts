@@ -14,6 +14,10 @@ function withFixedClock<T>(fn: () => T): T {
     constructor(...a: unknown[]) {
       super(...((a.length ? a : ["2026-12-16T10:00:00Z"]) as [string]));
     }
+    // The pinned digests include toLocaleString output; fix the timezone so runners (UTC) and dev machines match.
+    toLocaleString(locales?: unknown, options?: unknown) {
+      return super.toLocaleString(locales as never, { ...(options as object), timeZone: "UTC" } as never);
+    }
   }
   (globalThis as { Date: DateConstructor }).Date = Fixed as unknown as DateConstructor;
   try {
@@ -30,10 +34,10 @@ const receipt = (locale?: "ar" | "en" | "fr" | "es", patientName = "Mona") =>
   buildThermalPaymentReceiptPdf({ clinicNameEn: "Demo Clinic", clinicNameAr: "عيادة تجريبية", receiptNumber: "R-1", patientName, lines: [{ label: "Visit", amount: "300.00" }], total: "300.00", currency: "EGP", method: "CASH", locale });
 
 const PINNED: Record<string, string> = {
-  "ar ticket": "91bb395e33607feb6f6179353ddbb57a15675826ff85dd63bb539d848a812d41",
-  "ar receipt": "5272a448ac6c0178ab762cb24f4178f9fd072a404e14378203067a792aad30fb",
-  "en ticket": "b155e91838e37718aaf7d014ecfa8109b5540c8f7027caafa0c2147ebed9ffc1",
-  "en receipt": "16a468fed1858237ad99d3d4a839cc32b9d37f31e19ddee3a88a9f1280c41fa4",
+  "ar ticket": "08d303a4691aeb3cfe262ffb4622ef2c89d8da67150421c6d4de525086ab0073",
+  "ar receipt": "9d2d3263edf6550386bc3f2da430c6a1ef492819874f5b5b6393d9b9a584322d",
+  "en ticket": "29b2dd69b6d41acdb7722272509a9573e37ba0326ed8e823449cfacd093f925a",
+  "en receipt": "bd044c10d8f191150a4617d54e1168651249ede7abebbab1268a9e8f6e1b4d81",
 };
 
 describe("thermal templates: ar and en are byte-identical to before", () => {

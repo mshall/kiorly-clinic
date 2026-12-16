@@ -39,9 +39,6 @@ jobs:
           include-infra: "true"
           cache-key-prefix: workspace-infra
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
       - name: CDK synth (web build + infra synth)
         # infra:synth runs `npm run infra:install` (npm ci --prefix infra). Skip that when
         # infra/node_modules was restored — lockfile-keyed cache already matches.
