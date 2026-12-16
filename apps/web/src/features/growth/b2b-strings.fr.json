@@ -1,0 +1,45 @@
+{
+  "tab": "Recommander une entreprise",
+  "title": "Recommander une entreprise à Kiorly",
+  "hint": "Vous connaissez une entreprise qui pourrait offrir un avantage Kiorly à son personnel ? Signalez-la à Kiorly. Kiorly contactera directement l’entreprise.",
+  "noReward": "Il s’agit d’un simple suivi. La recommandation d’une entreprise ne donne droit à aucune récompense, aucun crédit ni aucune part de frais pour votre organisation.",
+  "name": "Nom de l’entreprise",
+  "nameHint": "L’entreprise uniquement, pas une personne.",
+  "size": "Nombre de collaborateurs",
+  "sizes": {
+    "UNKNOWN": "Je ne sais pas",
+    "1_49": "De 1 à 49",
+    "50_199": "De 50 à 199",
+    "200_999": "De 200 à 999",
+    "1000_PLUS": "1 000 ou plus"
+  },
+  "contactRef": "Votre propre référence pour le contact (facultatif)",
+  "contactHint": "Par exemple, une note que vous seul comprenez. Jamais un nom, un numéro de téléphone ni une adresse e-mail.",
+  "send": "Envoyer à Kiorly",
+  "sent": "Envoyé. Kiorly contactera l’entreprise.",
+  "listTitle": "Entreprises que vous avez recommandées",
+  "empty": "Vous n’avez pas encore recommandé d’entreprise.",
+  "status": {
+    "SUBMITTED": "Envoyé à Kiorly"
+  },
+  "problem": {
+    "NAME": "Saisissez le nom de l’entreprise (de 2 à 120 caractères).",
+    "PERSONAL": "Recommandez une entreprise, pas une personne. Supprimez tout nom, numéro de téléphone ou adresse e-mail.",
+    "REF_LENGTH": "La référence comporte 80 caractères au maximum."
+  },
+  "error": {
+    "B2B_DUPLICATE": "Vous avez déjà recommandé cette entreprise récemment.",
+    "B2B_RATE_LIMITED": "Vous avez atteint la limite de recommandations pour aujourd’hui. Réessayez demain.",
+    "B2B_PERSONAL_DATA": "Recommandez une entreprise, pas une personne. Supprimez tout nom, numéro de téléphone ou adresse e-mail.",
+    "GROWTH_FORBIDDEN": "Votre rôle ne permet pas de recommander une entreprise.",
+    "FEATURE_DISABLED": "Cette fonctionnalité est désactivée pour votre organisation.",
+    "GENERIC": "Envoi impossible. Vérifiez votre connexion et réessayez."
+  },
+  "colCompany": "Entreprise",
+  "colSize": "Effectif",
+  "colStatus": "Statut",
+  "colDate": "Envoyé",
+  "loading": "Chargement en cours",
+  "retry": "Réessayer",
+  "loadError": "Impossible de charger vos recommandations."
+}

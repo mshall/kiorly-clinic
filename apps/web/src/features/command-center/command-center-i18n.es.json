@@ -1,0 +1,130 @@
+{
+  "title": "Centro de mando",
+  "open": "Abrir el centro de mando",
+  "loading": "Cargando…",
+  "unavailable": "El centro de mando no está disponible.",
+  "oldest": "Más antiguo: {{date}}",
+  "go": "Abrir",
+  "services": "Principales servicios por importe facturado",
+  "times": "{{count}} líneas",
+  "retention": "Retención de pacientes",
+  "retentionText": "{{lapsed}} de {{cohort}} pacientes atendidos hace 90 a 180 días no han regresado y no tienen ninguna cita programada.",
+  "subtitle": "Del {{from}} al {{to}}, según sus registros. No son estados contables oficiales.",
+  "queue": "Requiere acción hoy",
+  "noQueue": "No hay nada pendiente.",
+  "actions": "Hallazgos y acciones",
+  "findings": "Hallazgos en este período: {{count}}",
+  "record": "Registrar los hallazgos como acciones",
+  "notAvailable": "No disponible",
+  "nature": {
+    "ACTUAL": "Real",
+    "ESTIMATED": "Estimado: faltan algunos registros"
+  },
+  "estimated": "Estimado {{amount}}",
+  "realised": "Verificado {{amount}}",
+  "recommendation": "Qué se debe hacer",
+  "observed": "Importe observado después del cambio",
+  "dismiss": "Descartar",
+  "dismissReason": "Revisado, no se necesita acción",
+  "notChecked": "No verificado (sin datos): {{list}}",
+  "rules": {
+    "UNBILLED_SERVICE": "Servicio realizado pero no facturado",
+    "PRICE_MISMATCH": "El precio facturado difiere de la lista de precios",
+    "DISCOUNT_EXCESS": "Descuento por encima del límite",
+    "UNMATCHED_COLLECTION": "Dinero recibido pero no conciliado",
+    "REFUND_DUPLICATE": "Reembolso repetido o superior al pago",
+    "CLAIM_LATE": "Reclamación de seguro fuera de plazo",
+    "SUPPLIER_PRICE_RISE": "Subió el precio unitario del proveedor",
+    "INVENTORY_LOSS": "Pérdida de existencias",
+    "SERVICE_UNPROFITABLE": "Servicio con precio inferior a su costo directo",
+    "RESOURCE_UNDERUSED": "Recurso usado muy por debajo de su capacidad"
+  },
+  "status": {
+    "DETECTED": "Detectado",
+    "INVESTIGATING": "En investigación",
+    "ANALYZED": "Analizado",
+    "RECOMMENDED": "En espera de aprobación",
+    "APPROVED": "Aprobado",
+    "ASSIGNED": "Asignado",
+    "EXECUTING": "En curso",
+    "EXECUTED": "Hecho, sin medir",
+    "MEASURED": "Medido, sin verificar",
+    "VERIFIED": "Verificado",
+    "DISMISSED": "Descartado",
+    "COMPENSATED": "Revertido"
+  },
+  "next": {
+    "DETECTED": "Investigar",
+    "INVESTIGATING": "Confirmar el análisis",
+    "ANALYZED": "Recomendar",
+    "RECOMMENDED": "Aprobar",
+    "APPROVED": "Asignármelo",
+    "ASSIGNED": "Iniciar",
+    "EXECUTING": "Marcar como hecho",
+    "EXECUTED": "Registrar el resultado",
+    "MEASURED": "Verificar"
+  },
+  "briefing": "Resumen",
+  "daily": "Ayer",
+  "weekly": "Últimos 7 días",
+  "notSent": "Solo vista previa. No se envía nada.",
+  "recheck": "Volver a revisar los registros",
+  "outcome": {
+    "STILL_DETECTED": "Los registros siguen mostrando esto.",
+    "NOT_DETECTED": "Los registros ya no muestran esto. Eso no prueba que se haya recuperado dinero.",
+    "NOT_CHECKED": "No se puede verificar: no están disponibles los datos necesarios."
+  },
+  "cost": {
+    "label": "Costo directo de {{name}}",
+    "placeholder": "Costo",
+    "save": "Guardar",
+    "unknown": "Costo no ingresado",
+    "margin": "{{amount}} después del costo directo",
+    "note": "No se incluyen la remuneración de los médicos, las salas ni los gastos generales, por lo que esto no es la utilidad."
+  },
+  "scenario": {
+    "title": "Qué cambiaría",
+    "run": "Estimar",
+    "now": "Margen mensual actual",
+    "after": "Margen mensual después",
+    "difference": "Diferencia",
+    "change": {
+      "NO_SHOW": "Menos inasistencias a la cita",
+      "PRICE": "Nuevo precio",
+      "SUPPLIER_COST": "Cambio en el costo del proveedor"
+    },
+    "value": {
+      "NO_SHOW": "Tasa de inasistencia a la cita (%)",
+      "PRICE": "Nuevo precio promedio",
+      "SUPPLIER_COST": "Cambio en el costo (%)"
+    },
+    "capacityUnits": "Consultas que puede atender al mes",
+    "variableCost": "Costo por consulta",
+    "fixedCost": "Costos fijos al mes",
+    "missing": "No hay datos suficientes para estimar. Agregue: {{list}}",
+    "input": {
+      "priceMinor": "un precio promedio (sin facturas en los últimos 30 días)",
+      "demandUnits": "reservas (ninguna en los últimos 30 días)",
+      "capacityUnits": "las consultas que puede atender",
+      "noShowBps": "una tasa de inasistencia a la cita (sin consultas completadas)",
+      "variableCostPerUnitMinor": "el costo por consulta",
+      "fixedCostMinor": "los costos fijos"
+    },
+    "note": "Una estimación para un mes, no un pronóstico. No se cambia nada."
+  },
+  "errors": {
+    "generic": "No se pudo guardar el paso.",
+    "MAKER_CANNOT_CHECK": "Otra persona debe aprobar esto.",
+    "VERSION_CONFLICT": "Alguien más lo cambió. Vuelva a cargar e intente de nuevo.",
+    "NOT_ASSIGNEE": "Solo la persona asignada puede hacer esto.",
+    "EXECUTOR_CANNOT_VERIFY": "La persona que hizo el trabajo no puede verificarlo.",
+    "EVIDENCE_REQUIRED": "Se requiere evidencia."
+  },
+  "codes": {
+    "CRITICAL_RESULTS_UNACKNOWLEDGED": "Valores críticos de laboratorio sin confirmar",
+    "VISIT_NOTES_UNSIGNED": "Notas de consulta sin firmar después de 48 horas",
+    "CLAIM_DENIALS_OPEN": "Rechazos de seguro abiertos",
+    "PREAUTHORISATIONS_PENDING": "Autorizaciones previas en espera",
+    "WAITLIST_PATIENTS_WAITING": "Pacientes en la lista de espera"
+  }
+}

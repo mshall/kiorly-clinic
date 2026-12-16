@@ -1,0 +1,73 @@
+{
+  "state": {
+    "NOT_CONNECTED": "No conectado",
+    "IN_PROGRESS": "Conectando",
+    "WAITING": "Esperando a Kiorly",
+    "LIVE": "Activo en Kiorly",
+    "ATTENTION": "Requiere atención"
+  },
+  "progress": {
+    "title": "Su conexión con Kiorly",
+    "next": "Siguiente paso",
+    "allDone": "Todos los pasos están completos",
+    "open": "Abrir la lista de verificación completa",
+    "step": "Paso {{n}}",
+    "of": "{{done}} de {{total}} completados"
+  },
+  "waiting": {
+    "title": "Kiorly está revisando su solicitud",
+    "body": "No necesita hacer nada. Kiorly la revisa y sus publicaciones se activan automáticamente una vez aprobadas. Esta página se actualiza sola.",
+    "next": "Qué sucede después",
+    "n1": "El equipo de Kiorly revisa sus documentos y datos.",
+    "n2": "Si falta algo, solicitan un cambio y usted lo verá aquí.",
+    "n3": "Una vez aprobados, sus médicos aparecen en la búsqueda de Kiorly."
+  },
+  "attention": {
+    "PAUSED": "Su publicación en Kiorly está en pausa",
+    "CHANGES_REQUESTED": "Kiorly solicitó cambios",
+    "REJECTED": "Su solicitud no fue aprobada",
+    "fix": "Qué falta",
+    "howTo": "Corrija los pasos pendientes de la lista de verificación y vuelva a enviar la solicitud.",
+    "howToPaused": "Comuníquese con el soporte de Kiorly para reanudar. Mientras tanto, los pacientes no pueden reservar con usted."
+  },
+  "live": {
+    "title": "Kiorly de un vistazo",
+    "month": "Este mes",
+    "bookings": "Reservas del marketplace de Kiorly",
+    "attended": "Asistieron",
+    "newPatients": "Pacientes nuevos",
+    "fees": "Tarifas del marketplace de Kiorly cobradas",
+    "feesHint": "{{visits}} consultas cobradas",
+    "rating": "Calificación",
+    "noRating": "Aún no hay reseñas",
+    "reviews": "{{count}} reseñas",
+    "listings": "Publicaciones",
+    "listingsHint": "Por médico y sede",
+    "recent": "Reservas recientes del marketplace de Kiorly",
+    "noRecent": "Aún no hay reservas del marketplace de Kiorly.",
+    "channel": {
+      "marketplace": "Kiorly",
+      "whatsapp": "WhatsApp"
+    },
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "pausedByYou": "Pausado por usted",
+    "settings": "Configuración de la conexión",
+    "doctor": "Médico",
+    "status": "Estado",
+    "when": "Cuándo",
+    "via": "Vía",
+    "appt": {
+      "SCHEDULED": "Programada",
+      "CONFIRMED": "Confirmada",
+      "CHECKED_IN": "Llegada registrada",
+      "COMPLETED": "Completada",
+      "CANCELLED": "Cancelada",
+      "NO_SHOW": "Inasistencia a la cita",
+      "IN_PROGRESS": "En curso",
+      "RESCHEDULED": "Reprogramada"
+    }
+  },
+  "unavailable": "La información de Kiorly está disponible para los propietarios y administradores del consultorio.",
+  "loading": "Cargando"
+}

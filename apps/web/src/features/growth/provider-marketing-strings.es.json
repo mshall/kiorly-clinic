@@ -1,0 +1,174 @@
+{
+  "tabs": {
+    "share": "Compartir",
+    "slots": "Horarios libres",
+    "verification": "Perfil verificado"
+  },
+  "common": {
+    "clinic": "Sucursal",
+    "doctor": "Médico",
+    "locale": "Idioma",
+    "ar": "Árabe",
+    "en": "Inglés",
+    "loading": "Cargando",
+    "error": "No se pudo cargar esta sección. Revise su conexión e intente de nuevo.",
+    "retry": "Intentar de nuevo",
+    "disabled": "Esta función está desactivada para su organización.",
+    "offTitle": "Aún no está activada para su organización",
+    "offBody": "Kiorly aún no ha activado esta parte de Crecimiento y marketing para su organización. No hay ningún problema con su cuenta ni con sus datos, y no se pierde nada. Aparecerá aquí en cuanto se active.",
+    "forbidden": "Su rol no puede realizar esta acción.",
+    "copied": "Copiado",
+    "needsConnection": "Requiere conexión"
+  },
+  "share": {
+    "title": "Compartir en redes sociales y mensajes",
+    "hint": "Solo textos aprobados. La tarjeta y el enlace se crean para usted; el enlace es suyo, por lo que las reservas hechas a través de él nunca tienen una comisión del marketplace de Kiorly.",
+    "empty": "Aún no hay plantillas disponibles.",
+    "used": "Compartido {{count}} veces en los últimos 30 días",
+    "unused": "Aún no se ha compartido",
+    "kind": {
+      "POST": "Publicación",
+      "STORY": "Historia",
+      "FLYER": "Volante",
+      "WHATSAPP_MESSAGE": "Mensaje de WhatsApp",
+      "SMS_TEXT": "Texto SMS"
+    },
+    "needsDoctor": "Requiere un médico",
+    "customLine": "Agregue una línea corta (opcional)",
+    "customHint": "Hasta 140 caracteres. Se eliminan las direcciones web. No se permiten garantías, curas, comparaciones de precios, testimonios ni resultados de antes y después.",
+    "footer": "Pie de página protegido (no se puede editar)",
+    "render": "Crear tarjeta",
+    "rendering": "Creando",
+    "preview": "Vista previa",
+    "caption": "Texto de acompañamiento",
+    "copy": "Copiar texto",
+    "whatsapp": "Enviar por WhatsApp",
+    "sms": "Enviar como SMS",
+    "download": "Descargar imagen",
+    "downloaded": "Imagen guardada",
+    "noLink": "Primero cree un enlace: pídaselo a un administrador o abra Enlaces.",
+    "noPage": "Primero publique su página pública de reservas.",
+    "refused": "Este texto no se puede publicar. Elimine las afirmaciones sobre resultados, curas, precios u opiniones de pacientes.",
+    "refusedWhat": {
+      "GUARANTEE": "una garantía",
+      "CURE": "una afirmación de cura",
+      "COMPARISON": "una comparación de precios",
+      "SUPERLATIVE": "una afirmación de clasificación",
+      "TESTIMONIAL": "un testimonio de paciente",
+      "BEFORE_AFTER": "resultados de antes y después",
+      "PRESSURE": "presión de tiempo",
+      "OVERTREATMENT": "tratamiento adicional"
+    }
+  },
+  "slots": {
+    "title": "Comparta sus próximos horarios libres",
+    "hint": "Los próximos horarios libres de su calendario. No se reserva nada para el paciente: un horario puede ocuparse antes de que reserve.",
+    "doctor": "Médico",
+    "days": "Período a consultar",
+    "daysN": "{{count}} días",
+    "none": "No hay horarios libres en este período. Abra más horas de trabajo o consulte un período más largo.",
+    "choose": "Elija hasta 5 horarios",
+    "chosen": "{{count}} elegido(s)",
+    "create": "Crear tarjeta de horarios",
+    "gone": "Uno de los horarios que eligió ya no está libre. Se muestran los horarios restantes; elija de nuevo.",
+    "zone": "Los horarios se muestran en la zona horaria de la clínica ({{zone}}).",
+    "link": "Enlace en la tarjeta"
+  },
+  "verification": {
+    "title": "Actualizaciones del perfil verificado",
+    "hint": "Pida a Kiorly que cambie un campo verificado. Hasta que se revise el cambio, sus datos verificados actuales se mantienen como están.",
+    "badge": {
+      "VERIFIED": "Verificado",
+      "UPDATE_UNDER_REVIEW": "Actualización en revisión"
+    },
+    "badgeHint": {
+      "VERIFIED": "Su perfil verificado se muestra como de costumbre.",
+      "UPDATE_UNDER_REVIEW": "Se está revisando un cambio del número de licencia, por lo que la insignia de verificado indica que hay una actualización en revisión."
+    },
+    "field": {
+      "LICENSE_NUMBER": "Número de licencia",
+      "SPECIALTY": "Especialidad",
+      "ADDRESS": "Dirección",
+      "DISPLAY_NAME": "Nombre para mostrar",
+      "PHOTO": "Foto",
+      "DOCUMENT": "Documento"
+    },
+    "status": {
+      "SUBMITTED": "Enviada",
+      "NEEDS_INFO": "Se necesita más información",
+      "APPROVED": "Aprobada",
+      "REJECTED": "No aprobada",
+      "WITHDRAWN": "Retirada"
+    },
+    "fieldLabel": "Campo que se va a cambiar",
+    "newValue": "Nuevo valor",
+    "evidence": "Archivos de respaldo (una referencia por línea)",
+    "evidenceHint": "Primero suba el documento y luego pegue su referencia. Un cambio de foto o de documento requiere al menos un archivo.",
+    "submit": "Enviar solicitud",
+    "sent": "Solicitud enviada",
+    "withdraw": "Retirar",
+    "addEvidence": "Agregar respaldo",
+    "note": "Nota de Kiorly",
+    "empty": "Aún no hay solicitudes.",
+    "adminOnly": "Solo un administrador de la organización puede solicitar cambios.",
+    "open": "Ya hay una solicitud abierta para este campo.",
+    "invalid": "Revise el valor y los archivos de respaldo.",
+    "count": "{{count}} archivo(s) de respaldo"
+  },
+  "statements": {
+    "title": "Estado de cuenta mensual",
+    "hint": "Una línea por visita con una decisión de Kiorly. Los totales coinciden con el registro de decisiones y el libro de cargos.",
+    "month": "Mes",
+    "lines": "Visitas",
+    "date": "Fecha",
+    "origin": "Origen",
+    "decision": "Decisión",
+    "amount": "Importe",
+    "status": "Estado del cargo",
+    "dispute": "Disputa",
+    "active": "Cargos activos",
+    "reversed": "Revertidos",
+    "waived": "Condonados",
+    "providerLed": "Reservas a través de sus enlaces (sin comisión)",
+    "csv": "Descargar CSV",
+    "pdf": "Descargar PDF",
+    "exports": "Exportaciones",
+    "noExports": "Aún no hay exportaciones.",
+    "adminOnly": "Solo un administrador de la organización puede ver los estados de cuenta de las comisiones del marketplace de Kiorly.",
+    "empty": "No hay visitas con una decisión de Kiorly este mes.",
+    "zone": "Los meses siguen el calendario de {{zone}}.",
+    "origins": {
+      "PROVIDER_LED": "Su enlace",
+      "MARKETPLACE": "Encontrado en Kiorly",
+      "UNATTRIBUTED": "Reserva en el marketplace de Kiorly"
+    },
+    "decisions": {
+      "CHARGE": "Se aplica comisión",
+      "NO_CHARGE": "Sin comisión",
+      "WAIVED": "Condonado"
+    },
+    "chargeStatus": {
+      "PENDING": "Pendiente",
+      "CONFIRMED": "Confirmado",
+      "DISPUTED": "En disputa",
+      "REVERSED": "Revertido",
+      "WAIVED": "Condonado",
+      "BILLED": "Facturado"
+    },
+    "disputeStatus": {
+      "OPEN": "Abierta",
+      "AUTO_APPROVED": "Aprobada",
+      "APPROVED": "Aprobada",
+      "REJECTED": "Rechazada"
+    }
+  },
+  "rec": {
+    "window": "Período analizado: {{window}}",
+    "windows": {
+      "now": "su configuración actual",
+      "30d": "los últimos 30 días",
+      "next 7 days": "los próximos 7 días",
+      "3d": "los próximos 3 días"
+    }
+  }
+}

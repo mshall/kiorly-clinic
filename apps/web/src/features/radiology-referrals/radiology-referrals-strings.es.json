@@ -1,0 +1,109 @@
+{
+  "title": "Derivaciones a radiología",
+  "newReferral": "Nueva derivación electrónica a radiología",
+  "empty": "Aún no hay derivaciones a radiología para esta consulta.",
+  "intro": "Emitida por un profesional verificado y protegida con una huella digital para que no pueda alterarse. Solo llega a un centro de diagnóstico por imagen con el consentimiento del paciente.",
+  "composer": {
+    "modality": "Tipo de imagen",
+    "priority": "Prioridad",
+    "exams": "Exámenes solicitados",
+    "examName": "Examen (por ejemplo, radiografía de tórax PA)",
+    "addExam": "Agregar examen",
+    "remove": "Quitar",
+    "region": "Región del cuerpo (opcional)",
+    "laterality": "Lado",
+    "contrast": "Contraste",
+    "clinicalInfo": "Pregunta clínica para el radiólogo (opcional, 500 caracteres)",
+    "centre": "Centro de diagnóstico por imagen (opcional; déjelo vacío para que el paciente elija)",
+    "saveIssue": "Guardar y emitir",
+    "saveDraft": "Guardar como borrador",
+    "amendSave": "Guardar como una versión nueva",
+    "noExams": "Agregue al menos un examen.",
+    "drafted": "Borrador guardado.",
+    "issued": "Derivación emitida (versión {{v}}).",
+    "amended": "Derivación modificada (versión {{v}}).",
+    "trustNote": "Certificado por la plataforma; no es una firma legal.",
+    "duplicateTitle": "El paciente ya tiene una derivación abierta para:",
+    "duplicateConfirm": "Emitir de todos modos"
+  },
+  "modality": {
+    "XR": "Radiografía",
+    "US": "Ecografía",
+    "CT": "CT",
+    "MR": "Resonancia magnética",
+    "MG": "Mamografía",
+    "DX": "Radiografía digital",
+    "NM": "Medicina nuclear",
+    "PT": "PET",
+    "FL": "Fluoroscopia",
+    "BMD": "Densidad ósea",
+    "OPG": "Panorámica dental (OPG)",
+    "CBCT": "CT dental de haz cónico",
+    "CEPH": "Cefalométrica",
+    "OTHER": "Otro"
+  },
+  "priority": {
+    "ROUTINE": "Rutina",
+    "URGENT": "Urgente",
+    "STAT": "Inmediata (STAT)"
+  },
+  "laterality": {
+    "NA": "No aplica",
+    "LEFT": "Izquierda",
+    "RIGHT": "Derecha",
+    "BILATERAL": "Ambos lados"
+  },
+  "contrastOpt": {
+    "unset": "No indicado",
+    "with": "Con contraste",
+    "without": "Sin contraste"
+  },
+  "status": {
+    "DRAFT": "Borrador",
+    "ISSUED": "Emitida",
+    "CANCELLED": "Cancelada",
+    "expired": "Vencida"
+  },
+  "list": {
+    "version": "Versión {{v}}",
+    "validUntil": "Válida hasta {{d}}",
+    "amend": "Modificar",
+    "cancel": "Cancelar la derivación"
+  },
+  "reference": {
+    "title": "Referencia del paciente (se muestra una sola vez)",
+    "note": "Entregue este enlace al paciente. La clínica nunca lo envía al centro de diagnóstico por imagen y no se puede volver a mostrar.",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado.",
+    "close": "Listo"
+  },
+  "cancel": {
+    "title": "¿Cancelar esta derivación?",
+    "body": "La referencia deja de funcionar y se informa al centro de diagnóstico por imagen de que la derivación fue cancelada. Los exámenes ya realizados no se ven afectados.",
+    "reasonCode": "Motivo",
+    "reasonNote": "Nota (se conserva solo en la clínica)",
+    "confirm": "Cancelar la derivación",
+    "back": "Conservarla",
+    "done": "Derivación cancelada.",
+    "codes": {
+      "ISSUED_IN_ERROR": "Emitida por error",
+      "CLINICAL_CHANGE": "Cambio clínico",
+      "PATIENT_REQUEST": "Solicitud del paciente",
+      "DUPLICATE": "Duplicada",
+      "OTHER": "Otro"
+    }
+  },
+  "errors": {
+    "generic": "Algo salió mal. Inténtelo de nuevo.",
+    "PRACTITIONER_NOT_VERIFIED": "Su verificación profesional falta o ha vencido, por lo que no puede emitir derivaciones electrónicas.",
+    "RADIOLOGY_REFERRAL_NO_CONSENT": "El paciente no ha aceptado compartir derivaciones a radiología. Registre primero su consentimiento.",
+    "RADIOLOGY_REFERRAL_DUPLICATE": "El paciente ya tiene una derivación abierta para algunos de estos exámenes.",
+    "RADIOLOGY_REFERRAL_NOT_OWNER": "Solo el médico que derivó o un supervisor puede modificar esta derivación.",
+    "RADIOLOGY_REFERRAL_NOT_ISSUED": "Solo se puede modificar una derivación emitida.",
+    "RADIOLOGY_REFERRAL_CANCELLED": "Esta derivación fue cancelada.",
+    "RADIOLOGY_REFERRAL_SAMPLE": "No se puede derivar de forma electrónica a pacientes de muestra.",
+    "RADIOLOGY_REFERRAL_NO_EXAMS": "Agregue al menos un examen.",
+    "RADIOLOGY_EXAM_NAME": "Cada examen necesita un nombre.",
+    "RADIOLOGY_CANCEL_REASON_REQUIRED": "Se requiere una nota de cancelación."
+  }
+}
