@@ -14,6 +14,7 @@ import { parseTabAccessModes } from "../user-nav-tabs/nav-tab-access-modes";
 import { TenantRoleNavTabsService } from "../user-nav-tabs/tenant-role-nav-tabs.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
 import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
+import { lockTenantQuota } from "../common/tenant-quota-lock";
 import { MfaService, verifyTotpCode } from "./mfa.service";
 import { effectiveRoles } from "../common/effective-roles";
 import { principalRequiresMfaEnrollment } from "./privileged-mfa";
@@ -475,34 +476,43 @@ export class AuthService {
     tenantId: string | null,
     file?: AvatarFile,
   ): Promise<{ ok: true; hasAvatar: true }> {
-    const user = await this.prisma.user.findFirst({
-      where: tenantId != null ? { id: userId, tenantId } : { id: userId, tenantId: null },
-      select: { id: true, tenantId: true, avatarRelativePath: true, avatarSizeBytes: true },
+    let previousRelativePath: string | null = null;
+    const result = await this.prisma.$transaction(async (tx) => {
+      // S02: the previous-size read, quota check, blob write, user row and byte gauge are one unit.
+      // For tenant users the quota advisory lock is taken before the previous size is read, so
+      // concurrent replacements for the same user cannot compute their delta from the same stale row.
+      if (tenantId != null) await lockTenantQuota(tx, tenantId);
+      const user = await tx.user.findFirst({
+        where: tenantId != null ? { id: userId, tenantId } : { id: userId, tenantId: null },
+        select: { id: true, tenantId: true, avatarRelativePath: true, avatarSizeBytes: true },
+      });
+      if (!user) throw new UnauthorizedException();
+      if (!file?.buffer?.length) throw new BadRequestException("File is required");
+      if (file.size > MAX_AVATAR_BYTES) throw new BadRequestException("File too large (max 5MB)");
+      const mime = file.mimetype || "application/octet-stream";
+      if (!ALLOWED_AVATAR_MIME.has(mime)) throw new BadRequestException(`Unsupported file type: ${mime}`);
+
+      const scope = user.tenantId ?? "platform";
+      const docId = randomUUID();
+      const base = path.basename(file.originalname || "avatar").replace(/[^\w.\-]+/g, "_").slice(0, 80) || "avatar";
+      const relativePath = `${scope}/${user.id}/${docId}-${base}`;
+      const delta = file.size - (user.avatarSizeBytes ?? 0);
+      if (tenantId != null && delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta, { tx });
+      await this.uploads.put("users", relativePath, file.buffer, mime);
+
+      await tx.user.update({
+        where: { id: user.id },
+        data: { avatarRelativePath: relativePath, avatarMimeType: mime, avatarSizeBytes: file.size },
+      });
+      if (tenantId != null && delta !== 0) await adjustTenantStorageBytes(tx, tenantId, delta);
+      previousRelativePath = user.avatarRelativePath;
+      return { ok: true as const, hasAvatar: true as const };
     });
-    if (!user) throw new UnauthorizedException();
-    if (!file?.buffer?.length) throw new BadRequestException("File is required");
-    if (file.size > MAX_AVATAR_BYTES) throw new BadRequestException("File too large (max 5MB)");
-    const mime = file.mimetype || "application/octet-stream";
-    if (!ALLOWED_AVATAR_MIME.has(mime)) throw new BadRequestException(`Unsupported file type: ${mime}`);
-
-    const scope = user.tenantId ?? "platform";
-    const docId = randomUUID();
-    const base = path.basename(file.originalname || "avatar").replace(/[^\w.\-]+/g, "_").slice(0, 80) || "avatar";
-    const relativePath = `${scope}/${user.id}/${docId}-${base}`;
-    const delta = file.size - (user.avatarSizeBytes ?? 0);
-    if (tenantId != null && delta > 0) await this.freeForever?.assertCanStoreBytes(tenantId, delta);
-    await this.uploads.put("users", relativePath, file.buffer, mime);
-
-    if (user.avatarRelativePath) {
-      await this.uploads.deleteObject("users", user.avatarRelativePath).catch(() => undefined);
+    // Blob cleanup happens only after the row and the gauge commit; a failed upload keeps the old avatar.
+    if (previousRelativePath) {
+      await this.uploads.deleteObject("users", previousRelativePath).catch(() => undefined);
     }
-
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { avatarRelativePath: relativePath, avatarMimeType: mime, avatarSizeBytes: file.size },
-    });
-    if (tenantId != null && delta !== 0) await adjustTenantStorageBytes(this.prisma, tenantId, delta);
-    return { ok: true, hasAvatar: true };
+    return result;
   }
 
   async getMyAvatarMeta(userId: string, tenantId: string | null): Promise<{ mimeType: string; storageKey: string }> {
