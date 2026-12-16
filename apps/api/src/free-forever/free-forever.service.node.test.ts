@@ -7,7 +7,7 @@ import { FREE_FOREVER_LIMITS } from "./free-forever.plan";
 
 type Row = Record<string, unknown>;
 
-function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: number; appts?: number; basePlanMods?: Record<string, boolean>; storageBytesUsed?: bigint }) {
+function fakes(opts: { flagOn: boolean; enrolment?: Row | null; patients?: number; appts?: number; basePlanMods?: Record<string, unknown>; storageBytesUsed?: bigint }) {
   const enrolments: Row[] = opts.enrolment ? [{ tenantId: "t1", ...opts.enrolment }] : [];
   const intents: Row[] = [];
   const apptWheres: unknown[] = [];
@@ -198,5 +198,34 @@ describe("S02 Free Forever storage measurement", () => {
     const st = await f.svc.status(f.owner);
     assert.deepEqual(st.unmeasured, []);
     assert.equal(st.resources.find((r) => r.resource === "storage_mb")?.used, 0);
+  });
+});
+
+describe("S02 Free Forever storage cap (byte exact)", () => {
+  const MB = 1024 * 1024;
+  it("allows exactly 250 MB and refuses one byte beyond", async () => {
+    const below = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(250 * MB - 1), basePlanMods: { storage_mb: 250 } });
+    await below.svc.assertCanStoreBytes("t1", 1);
+    await assert.rejects(() => below.svc.assertCanStoreBytes("t1", 2), FreeForeverLimitException);
+  });
+  it("refuses any byte once the cap is reached", async () => {
+    const at = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(250 * MB), basePlanMods: { storage_mb: 250 } });
+    await assert.rejects(() => at.svc.assertCanStoreBytes("t1", 1), FreeForeverLimitException);
+  });
+  it("flag off or no storage limit does not enforce", async () => {
+    const off = fakes({ flagOn: false, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(999 * MB), basePlanMods: { storage_mb: 250 } });
+    await off.svc.assertCanStoreBytes("t1", 10);
+    const unlimited = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: BigInt(999 * MB) });
+    await unlimited.svc.assertCanStoreBytes("t1", 10);
+  });
+  it("a tx call takes the tenant quota lock and reads usage through that tx", async () => {
+    const f = fakes({ flagOn: true, enrolment: { status: "ACTIVE" }, storageBytesUsed: 0n, basePlanMods: { storage_mb: 250 } });
+    const locks: unknown[] = [];
+    const tx = {
+      $executeRaw: async (_strings: TemplateStringsArray, ...values: unknown[]) => { locks.push(values[0]); return 0; },
+      tenant: { findFirst: async () => ({ storageBytesUsed: BigInt(250 * MB) }) },
+    };
+    await assert.rejects(() => f.svc.assertCanStoreBytes("t1", 1, { tx: tx as never }), FreeForeverLimitException);
+    assert.equal(locks[0], "free-forever:t1");
   });
 });

@@ -879,23 +879,35 @@ export class PatientsService {
     const docId = randomUUID();
     const base = path.basename(file.originalname || "document").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "document";
     const relativePath = `${tenantId}/${patientId}/docs/${docId}-${base}`;
+    await this.freeForever?.assertCanStoreBytes(tenantId, file.size);
     await this.uploads.put("patients", relativePath, file.buffer, mime);
 
-    const row = await this.prisma.patientDocument.create({
-      data: {
-        id: docId,
-        tenantId,
-        patientId,
-        description: desc,
-        originalFileName: file.originalname || base,
-        mimeType: mime,
-        sizeBytes: file.size,
-        relativePath,
-        originalSizeBytes: file.size,
-        processingStatus: "NONE",
-      },
-    });
-    await adjustTenantStorageBytes(this.prisma, tenantId, file.size);
+    const row = await this.prisma
+      .$transaction(async (tx) => {
+        // S02: the byte count and the insert are one unit under the tenant quota lock; a concurrent upload
+        // cannot both pass the last byte of the 250 MB cap.
+        await this.freeForever?.assertCanStoreBytes(tenantId, file.size, { tx });
+        const created = await tx.patientDocument.create({
+          data: {
+            id: docId,
+            tenantId,
+            patientId,
+            description: desc,
+            originalFileName: file.originalname || base,
+            mimeType: mime,
+            sizeBytes: file.size,
+            relativePath,
+            originalSizeBytes: file.size,
+            processingStatus: "NONE",
+          },
+        });
+        await adjustTenantStorageBytes(tx, tenantId, file.size);
+        return created;
+      })
+      .catch(async (e) => {
+        await this.uploads.deleteObject("patients", relativePath).catch(() => undefined);
+        throw e;
+      });
     void this.documentProcessing.enqueueProcessDocument(tenantId, "PatientDocument", row.id);
     return this.mapDoc(row);
   }
