@@ -96,6 +96,33 @@ export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
     if (!decision.allowed) throw new FreeForeverLimitException({ resource, used: decision.used, limit: decision.limit });
   }
 
+  /**
+   * S02: byte-exact Free Forever storage cap. Call inside the transaction that consumes the bytes so the
+   * count and the write are one unit (same tenant quota lock as patients and appointments).
+   */
+  async assertCanStoreBytes(
+    tenantId: string,
+    bytes: number,
+    opts: { tx?: Prisma.TransactionClient } = {},
+  ): Promise<void> {
+    if (!Number.isFinite(bytes) || bytes <= 0) return;
+    if (!(await this.isActive(tenantId))) return;
+    if (opts.tx) await lockTenantQuota(opts.tx, tenantId);
+    const limitMb = await this.entitlements.getLimit(tenantId, "storage_mb");
+    if (limitMb == null) return;
+    const db = opts.tx ?? this.prisma;
+    const row = await db.tenant.findFirst({ where: { id: tenantId }, select: { storageBytesUsed: true } });
+    const used = Number(row?.storageBytesUsed ?? 0);
+    const limitBytes = limitMb * 1024 * 1024;
+    if (used + bytes > limitBytes) {
+      throw new FreeForeverLimitException({
+        resource: "storage_mb",
+        used: Math.ceil(used / (1024 * 1024)),
+        limit: limitMb,
+      });
+    }
+  }
+
   private requireManager(user: JwtUser): string {
     if (!user.tenantId) throw new ForbiddenException("Organisation context required");
     if (!user.isTenantOwner && !hasAnyRole(user, MANAGERS)) throw new ForbiddenException("Only an organisation owner or admin can change the plan");

@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient, Prisma } from "@prisma/client";
 
 /**
  * Tenant storage byte gauge (Phase 2 precursor).
@@ -6,7 +6,7 @@ import type { PrismaClient } from "@prisma/client";
  * Never logs paths or file contents.
  */
 export async function adjustTenantStorageBytes(
-  prisma: PrismaClient,
+  prisma: PrismaClient | Prisma.TransactionClient,
   tenantId: string,
   deltaBytes: number,
 ): Promise<void> {
