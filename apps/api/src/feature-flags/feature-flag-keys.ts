@@ -353,6 +353,18 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "ترفض كل عيادة أي دفعة أكبر من الرصيد المستحق؛ وتغيير السياسة يرد 403 FEATURE_DISABLED",
   }),
   clinic({
+    key: "clinic.period_adjustments_v1",
+    scopes: GMO,
+    class: "Commercial",
+    dependsOn: [],
+    descriptionEn:
+      "V5 accounting periods: a correction to a closed clinic day is posted to the open day as a dated adjustment that references the original; closed days are never reopened or changed",
+    descriptionAr:
+      "الفترات المحاسبية V5: يُسجَّل تصحيح يخص يوماً مغلقاً في اليوم المفتوح كتسوية مؤرَّخة تشير إلى القيد الأصلي؛ ولا يُعاد فتح الأيام المغلقة ولا تُعدَّل",
+    whenOffEn: "Adjustment endpoints answer 403 FEATURE_DISABLED; daily close behaves as before (reopen with a reason)",
+    whenOffAr: "تردّ واجهات التسويات 403 FEATURE_DISABLED؛ ويعمل الإقفال اليومي كما كان (إعادة الفتح بسبب)",
+  }),
+  clinic({
     key: "clinic.migration_hub_v1",
     scopes: GM,
     class: "Commercial",

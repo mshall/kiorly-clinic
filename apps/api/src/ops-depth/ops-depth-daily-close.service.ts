@@ -1,11 +1,13 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Optional } from "@nestjs/common";
 import { DateTime } from "luxon";
 import { BookingSource, RevenueStatus, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { effectiveRoles } from "../common/effective-roles";
 import { AuditService } from "../audit/audit.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
+import { lockKey } from "../billing/patient-money";
 import { PrismaService } from "../prisma/prisma.service";
+import { OpsDepthPeriodAdjustmentService, PERIOD_ADJUSTMENT_FLAG, periodLockKey } from "./ops-depth-period-adjustment.service";
 import type { CloseRecord, ExportRow } from "./daily-close.core";
 import { attemptClose, ledgerToExportRows, reopenAndClose } from "./daily-close-session.core";
 import { revenueRowsToLedger, visitRowsToFacts, type RevenueLedgerRow } from "./revenue-ledger.adapter";
@@ -20,7 +22,12 @@ export class OpsDepthDailyCloseService {
     private readonly prisma: PrismaService,
     private readonly flags: FeatureFlagsService,
     private readonly audit: AuditService,
+    @Optional() private readonly periods?: OpsDepthPeriodAdjustmentService,
   ) {}
+
+  private async periodsOn(tenantId: string): Promise<boolean> {
+    return this.periods ? this.flags.isEnabled(tenantId, PERIOD_ADJUSTMENT_FLAG).catch(() => false) : false;
+  }
 
   private tenantId(user: JwtUser): string {
     if (!user.tenantId) throw new ForbiddenException("Tenant required");
@@ -174,6 +181,8 @@ export class OpsDepthDailyCloseService {
       splitTotals,
       visits: visits.length,
       overpayments: await this.dayOverpayments(tenantId, clinicId, day.slice(0, 10), timezone),
+      /** V5 periods: adjustments dated to this day, and later adjustments that corrected it. Null while clinic.period_adjustments_v1 is OFF. */
+      adjustments: (await this.periodsOn(tenantId)) ? await this.periods!.dayView(tenantId, clinicId, day.slice(0, 10)) : null,
     };
   }
 
@@ -202,26 +211,39 @@ export class OpsDepthDailyCloseService {
       at,
     });
     if (!result.ok) this.failClose(result);
-    const saved = await this.prisma.opsDailyClose.upsert({
-      where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } },
-      create: {
-        tenantId,
-        clinicId,
-        day: dayKey,
-        version: result.record.version,
-        fingerprint: result.record.fingerprint,
-        closedBy: result.record.closedBy,
-        closedAt: result.record.closedAt,
-        history: result.record.history,
-      },
-      update: {
-        version: result.record.version,
-        fingerprint: result.record.fingerprint,
-        closedBy: result.record.closedBy,
-        closedAt: result.record.closedAt,
-        history: result.record.history,
-      },
-    });
+    const periodsOn = await this.periodsOn(tenantId);
+    const adjustmentsBefore = periodsOn ? await this.periods!.dayView(tenantId, clinicId, dayKey) : null;
+    const persist = (db: Pick<PrismaService, "opsDailyClose">) =>
+      db.opsDailyClose.upsert({
+        where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } },
+        create: {
+          tenantId,
+          clinicId,
+          day: dayKey,
+          version: result.record.version,
+          fingerprint: result.record.fingerprint,
+          closedBy: result.record.closedBy,
+          closedAt: result.record.closedAt,
+          history: result.record.history,
+        },
+        update: {
+          version: result.record.version,
+          fingerprint: result.record.fingerprint,
+          closedBy: result.record.closedBy,
+          closedAt: result.record.closedAt,
+          history: result.record.history,
+        },
+      });
+    // With period adjustments ON, closing and posting an adjustment to this day serialize on one lock; an adjustment that landed after the
+    // figures were read would otherwise be dated to a period that is already closed.
+    const saved = periodsOn
+      ? await this.prisma.$transaction(async (tx) => {
+          await lockKey(tx, periodLockKey(clinicId));
+          const now = await this.periods!.countPostedOn(tx, tenantId, clinicId, dayKey);
+          if (now !== adjustmentsBefore!.postedInPeriod.length) throw new ConflictException({ code: "PERIOD_CHANGED_DURING_CLOSE", message: "An adjustment was posted to this day while it was being closed; review and close again" });
+          return persist(tx as unknown as PrismaService);
+        })
+      : await persist(this.prisma);
     if (!result.idempotent) {
       await this.audit.recordEvent({
         tenantId,
@@ -230,16 +252,20 @@ export class OpsDepthDailyCloseService {
         action: prev ? "OPS_DAILY_CLOSE_REOPENED" : "OPS_DAILY_CLOSE",
         resource: "OpsDailyClose",
         resourceId: saved.id,
-        metadata: { day: dayKey, version: saved.version, fingerprint: saved.fingerprint },
+        metadata: { day: dayKey, version: saved.version, fingerprint: saved.fingerprint, ...(adjustmentsBefore ? { adjustmentsInPeriod: adjustmentsBefore.postedInPeriod.map((a) => a.id) } : {}) },
       });
     }
-    return { ok: true as const, idempotent: result.idempotent, record: this.toRecord(saved), overpayments: await this.dayOverpayments(tenantId, clinicId, dayKey, timezone) };
+    return { ok: true as const, idempotent: result.idempotent, record: this.toRecord(saved), adjustments: adjustmentsBefore, overpayments: await this.dayOverpayments(tenantId, clinicId, dayKey, timezone) };
   }
 
   async reopen(user: JwtUser, clinicId: string, day: string, reason: string, exportRows: ExportRow[] | undefined, at = new Date()) {
     this.assertFinance(user);
     const tenantId = this.tenantId(user);
     await this.requireEnabled(tenantId);
+    if (await this.periodsOn(tenantId)) {
+      // A closed period is never rewritten once period adjustments are ON: corrections are dated adjustments in the open period.
+      throw new ConflictException({ code: "PERIOD_CLOSED_USE_ADJUSTMENT", message: "A closed day cannot be reopened; post a dated adjustment to the open period (POST /ops-depth/adjustments)" });
+    }
     const dayKey = day.slice(0, 10);
     const { timezone, currency } = await this.clinicTz(clinicId);
     const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);

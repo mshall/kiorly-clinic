@@ -4575,6 +4575,38 @@ model OpsDailyClose {
   @@index([tenantId, day])
 }
 
+/// V5 period handling (flag clinic.period_adjustments_v1, OFF): a correction to a CLOSED clinic day, posted to the OPEN day as a dated entry that references the original.
+/// The closed day (OpsDailyClose) is never changed. `amount` is signed major units in `currency`; currencies are never added together.
+model FinancialPeriodAdjustment {
+  id                       String   @id @default(cuid())
+  tenantId                 String
+  clinicId                 String
+  currency                 String
+  amount                   Decimal  @db.Decimal(14, 2)
+  /// CORRECTION | REVERSAL | REFUND | FEE_CHANGE | WRITE_OFF | OTHER
+  kind                     String
+  /// The closed day (YYYY-MM-DD, clinic timezone) the original belongs to, and the close version and fingerprint seen when the adjustment was posted.
+  originalDay              String
+  originalCloseVersion     Int
+  originalCloseFingerprint String
+  /// REVENUE_ENTRY | BILLING_PAYMENT
+  originalRefType          String
+  originalRefId            String
+  /// The OPEN day (YYYY-MM-DD, clinic timezone) the adjustment is dated to.
+  postedDay                String
+  reason                   String
+  createdBy                String
+  /// Required Idempotency-Key, hashed with tenant and user; a retry returns the first entry.
+  idempotencyKeyHash       String
+  idempotencyBodyHash      String
+  createdAt                DateTime @default(now())
+
+  @@unique([tenantId, idempotencyKeyHash])
+  @@index([tenantId, clinicId, postedDay])
+  @@index([tenantId, clinicId, originalDay])
+  @@index([originalRefType, originalRefId])
+}
+
 model OpsMigrationPatient {
   id          String   @id @default(cuid())
   tenantId    String
