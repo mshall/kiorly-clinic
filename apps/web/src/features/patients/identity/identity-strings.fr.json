@@ -1,0 +1,224 @@
+{
+  "fmtOnly": "Vérification du format uniquement, non vérifié par les autorités.",
+  "match": {
+    "title": "Patients existants possibles",
+    "hint": "Vérifié pendant la saisie. Une correspondance est une indication que vous devez confirmer, jamais une fusion automatique.",
+    "checking": "Vérification en cours...",
+    "none": "Aucun patient similaire trouvé.",
+    "insufficient": "Saisissez un numéro de téléphone, un numéro d'identité nationale, ou un nom avec la date de naissance pour rechercher un patient existant.",
+    "error": "La vérification est indisponible. Vous pouvez poursuivre l'enregistrement.",
+    "outcome": {
+      "VERIFIED_EXISTING": "Même numéro d'identité nationale",
+      "POSSIBLE_MATCH": "Correspondance possible",
+      "CONFLICT": "Informations contradictoires",
+      "NO_MATCH": "Aucune correspondance",
+      "INSUFFICIENT_INFO": "Informations insuffisantes"
+    },
+    "score": "similarité {{value}}",
+    "mrn": "MRN",
+    "birthYear": "né(e) en {{year}}",
+    "use": "Utiliser ce patient",
+    "different": "Il s'agit d'une autre personne",
+    "differentDone": "Marqué comme une autre personne",
+    "sharedPhoneNote": "Ce numéro de téléphone est partagé avec un autre dossier. L'enregistrement créera un patient distinct et signalera la paire pour examen des doublons.",
+    "reason": {
+      "nationalId": "Numéro d'identité nationale",
+      "passport": "Passeport",
+      "externalId": "Identifiant externe",
+      "mrn": "MRN",
+      "name": "Nom",
+      "dob": "Date de naissance",
+      "sex": "Sexe",
+      "mobile": "Téléphone",
+      "approxAge": "Âge approximatif"
+    },
+    "result": {
+      "agree": "concorde",
+      "disagree": "diffère",
+      "partial": "concorde en partie",
+      "missing": "manquant"
+    }
+  },
+  "nid": {
+    "decoded": "Lu à partir du numéro",
+    "birth": "Date de naissance {{date}}",
+    "sex": {
+      "male": "masculin",
+      "female": "féminin"
+    },
+    "gov": "Gouvernorat : {{name}}",
+    "apply": "Appliquer la date de naissance",
+    "applied": "Date de naissance appliquée",
+    "invalid": "Ce numéro d'identité nationale n'a pas un format valide.",
+    "needs14": "Un numéro d'identité nationale comporte 14 chiffres.",
+    "dobMismatch": "La date de naissance saisie diffère de celle du numéro d'identité nationale.",
+    "sexMismatch": "Le sexe sélectionné diffère de celui du numéro d'identité nationale.",
+    "acknowledge": "J'ai vérifié : enregistrer quand même"
+  },
+  "age": {
+    "approx": "Âge approximatif : environ {{years}} ans (conservé séparément ; jamais converti en date de naissance)"
+  },
+  "insurance": {
+    "title": "Carte d'assurance (facultatif)",
+    "hint": "Prenez une photo de la carte d'assurance du patient pour lire l'assureur, l'identifiant de membre, le numéro de police et la date d'expiration.",
+    "upload": "Téléverser une photo de la carte",
+    "retake": "Reprendre la photo de la carte",
+    "nothing": "Rien n'a pu être lu sur cette photo. Prenez-en une nouvelle ou saisissez les valeurs.",
+    "banner": "Numérisé à partir de la carte, non vérifié. Comparez chaque valeur à la carte avant de vous y fier.",
+    "insurer": "Assureur",
+    "memberId": "Identifiant de membre",
+    "policyNo": "Numéro de police",
+    "expiry": "Expiration",
+    "notChecked": "Rien n'a été vérifié auprès de l'assureur. Cela ne confirme ni la couverture ni l'éligibilité, et rien n'est enregistré dans le dossier.",
+    "recogniser": {
+      "retake": "La photo de la carte n'était pas assez nette. Prenez-en une nouvelle ou saisissez les valeurs.",
+      "unavailable": "La lecture automatique n'est pas disponible pour le moment. Saisissez les valeurs si nécessaire."
+    }
+  },
+  "fill": {
+    "button": "Remplir à partir d'un texte",
+    "title": "Remplir à partir d'un texte",
+    "hint": "Collez ce que le patient a dit ou le texte lu sur une carte d'identité. Les valeurs ne remplissent le formulaire qu'à titre de BROUILLON : vérifiez chaque champ en surbrillance avant d'enregistrer. Rien n'est enregistré à partir d'ici.",
+    "tabVoice": "Paroles prononcées",
+    "tabId": "Texte de la carte d'identité",
+    "placeholderVoice": "Collez la transcription ici",
+    "placeholderId": "Collez les lignes lues sur la carte d'identité, une par ligne",
+    "run": "Lire le texte",
+    "running": "Lecture en cours...",
+    "uploadVoice": "Téléverser un enregistrement",
+    "uploadId": "Téléverser une photo de la pièce d'identité",
+    "uploadHint": "Facultatif. Le fichier est lu puis supprimé, jamais enregistré.",
+    "side": "Côté de la carte",
+    "sideFront": "Recto",
+    "sideBack": "Verso",
+    "recogniser": {
+      "retake": "La photo ou l'enregistrement n'était pas assez clair. Prenez-en un nouveau ou remplissez le formulaire manuellement.",
+      "unavailable": "La lecture automatique n'est pas disponible pour le moment. Collez le texte ou remplissez le formulaire manuellement."
+    },
+    "notAvailable": "Cette aide est désactivée pour votre organisation.",
+    "applied": "Brouillon appliqué. Vérifiez les champs en surbrillance.",
+    "nothing": "Rien n'a pu être lu dans ce texte.",
+    "banner": "Brouillon issu d'un texte : les champs en surbrillance sont incertains. Vérifiez chaque champ avec le patient avant d'enregistrer.",
+    "uncertain": "Vérifiez cette valeur",
+    "reviewed": "J'ai passé en revue chaque valeur de ce brouillon avec le patient",
+    "reviewNeeded": "Confirmez que vous avez passé le brouillon en revue avant d'enregistrer.",
+    "source": {
+      "VOICE_TRANSCRIPT_UNCONFIRMED": "Issu de paroles, non confirmé",
+      "OCR_UNCONFIRMED": "Issu du texte d'une pièce d'identité, non confirmé"
+    }
+  },
+  "sharedPhone": {
+    "confirmTitle": "Une autre personne avec ce numéro de téléphone ?",
+    "confirm": "Oui, une autre personne (téléphone partagé)",
+    "confirmed": "Enregistré comme une autre personne sur un téléphone partagé.",
+    "hint": "S'il s'agit d'un membre de la famille qui partage le numéro, vous pouvez l'enregistrer séparément. La paire est signalée pour examen des doublons."
+  },
+  "inbox": {
+    "title": "Demandes d'inscription",
+    "subtitle": "Patients qui se sont inscrits eux-mêmes par QR code ou par lien. Rien n'est enregistré dans un dossier patient tant que vous n'acceptez pas une demande.",
+    "link": "Demandes d'inscription",
+    "linkHint": "{{count}} en attente",
+    "empty": "Aucune demande en attente.",
+    "code": "Code",
+    "branch": "Site",
+    "received": "Reçue",
+    "fields": {
+      "nameAr": "Nom (arabe)",
+      "nameEn": "Nom (anglais)",
+      "phone": "Téléphone",
+      "nationalId": "Numéro d'identité nationale",
+      "dob": "Date de naissance",
+      "sex": "Sexe",
+      "locality": "Zone",
+      "email": "E-mail"
+    },
+    "check": "Rechercher des patients existants",
+    "candidates": "Patients existants possibles",
+    "linkTo": "Lier à ce patient",
+    "linkHelp": "Lie la demande au dossier existant. Rien n'est modifié ni fusionné dans ce dossier.",
+    "registerNew": "Enregistrer comme nouveau patient",
+    "reject": "Rejeter",
+    "rejectConfirm": "Rejeter cette demande ? Les informations saisies par le patient sont supprimées.",
+    "accepted": "Demande acceptée.",
+    "rejected": "Demande rejetée.",
+    "createTitle": "Enregistrer un nouveau patient à partir de la demande",
+    "createHint": "Vérifiez et complétez les informations, puis enregistrez. Les contrôles d'enregistrement habituels s'appliquent.",
+    "save": "Enregistrer le patient",
+    "sharedPhoneBlocked": "Un autre dossier utilise déjà ce numéro de téléphone : {{name}} ({{mrn}}).",
+    "filter": {
+      "PENDING_REVIEW": "En attente",
+      "ACCEPTED": "Acceptées",
+      "REJECTED": "Rejetées",
+      "EXPIRED": "Expirées"
+    },
+    "scrubbed": "Informations supprimées après examen.",
+    "male": "Masculin",
+    "female": "Féminin",
+    "loadError": "Impossible de charger les demandes."
+  },
+  "links": {
+    "title": "Auto-inscription des patients",
+    "hint": "Les patients scannent un QR code ou ouvrent un lien et saisissent leurs informations. La réception examine chaque demande avant que quoi que ce soit ne soit enregistré.",
+    "createBranch": "Créer un QR code de site",
+    "branch": "Site",
+    "createSession": "Lien à usage unique (15 minutes)",
+    "empty": "Aucun lien pour le moment.",
+    "kind": {
+      "BRANCH_PERMANENT": "QR code de site",
+      "SESSION": "Lien à usage unique"
+    },
+    "status": {
+      "ACTIVE": "Actif",
+      "REVOKED": "Révoqué",
+      "USED": "Utilisé",
+      "EXPIRED": "Expiré",
+      "KEY_RETIRED": "Clé retirée"
+    },
+    "show": "Afficher le QR code",
+    "revoke": "Révoquer",
+    "revokeConfirm": "Révoquer ce lien ? Il cesse de fonctionner immédiatement.",
+    "copy": "Copier le lien",
+    "copied": "Lien copié.",
+    "close": "Fermer",
+    "scan": "Les patients scannent ce code avec l'appareil photo du téléphone.",
+    "created": "Lien créé.",
+    "revoked": "Lien révoqué.",
+    "disabled": "L'auto-inscription est désactivée pour votre organisation.",
+    "qrFallback": "Image du QR code indisponible : partagez plutôt ce lien.",
+    "expires": "Expire {{when}}"
+  },
+  "reg": {
+    "title": "Enregistrez vos informations",
+    "subtitle": "Renseignez vos informations. La réception de la clinique les vérifiera avant que quoi que ce soit ne soit enregistré.",
+    "branch": "{{clinic}} - {{branch}}",
+    "nameAr": "Nom complet en arabe",
+    "nameEn": "Nom complet en anglais",
+    "phone": "Téléphone mobile",
+    "nationalId": "Numéro d'identité nationale (facultatif)",
+    "dob": "Date de naissance (facultatif)",
+    "sex": "Sexe (facultatif)",
+    "male": "Masculin",
+    "female": "Féminin",
+    "locality": "Zone (facultatif)",
+    "email": "E-mail (facultatif)",
+    "nameRequired": "Veuillez saisir votre nom en arabe ou en anglais.",
+    "phoneRequired": "Veuillez saisir votre téléphone mobile.",
+    "consentRequired": "Veuillez accepter l'avis de confidentialité pour continuer.",
+    "submit": "Envoyer mes informations",
+    "sending": "Envoi en cours...",
+    "thanks": "Merci",
+    "codeLabel": "Votre code",
+    "codeHelp": "Communiquez ce code à la réception. Le personnel vérifiera vos informations avant que quoi que ce soit ne soit enregistré dans votre dossier.",
+    "unavailable": "Ce lien n'est pas disponible. Veuillez demander un nouveau code à la réception.",
+    "disabled": "L'auto-inscription n'est pas disponible dans cette clinique pour le moment. Veuillez vous adresser à la réception.",
+    "tooMany": "Trop de tentatives. Veuillez patienter une minute et réessayer.",
+    "error": "Une erreur s'est produite. Veuillez réessayer.",
+    "loading": "Chargement en cours...",
+    "consent": {
+      "label": "J'ai lu l'avis de confidentialité et j'accepte que la clinique utilise ces informations pour préparer mon inscription.",
+      "noticeTitle": "Avis de confidentialité",
+      "notice": "[Formulation juridique en attente : l'avis de confidentialité de l'auto-inscription sera fourni par le conseil juridique avant le lancement.]",
+      "version": "Version de l'avis {{version}}"
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "headline": "Touchez plus de patients avec Kiorly",
+  "intro": "Votre activité continue de fonctionner exactement comme aujourd’hui. Kiorly est un moyen facultatif pour que de nouveaux patients vous trouvent et prennent rendez-vous.",
+  "benefitsTitle": "Ce que vous obtenez",
+  "benefits": {
+    "search": {
+      "title": "Visible dans la recherche Kiorly",
+      "body": "Les patients recherchent sur Kiorly, voient vos créneaux libres en temps réel et réservent un horaire réellement disponible."
+    },
+    "deposits": {
+      "title": "Acomptes facultatifs",
+      "body": "Vous pouvez demander un acompte lors de la réservation afin de protéger votre temps."
+    },
+    "reviews": {
+      "title": "Avis de visites vérifiées",
+      "body": "Seuls les patients venus à un rendez-vous peuvent vous évaluer, et vous pouvez répondre."
+    },
+    "calendar": {
+      "title": "Même agenda, sans double saisie",
+      "body": "Les réservations de la place de marché Kiorly arrivent dans votre agenda de rendez-vous habituel, avec tout le reste."
+    },
+    "whatsapp": {
+      "title": "Réservation WhatsApp facultative",
+      "body": "Les patients peuvent aussi réserver par WhatsApp lorsque vous l’activez."
+    },
+    "option_CLINIC": {
+      "title": "Téléconsultations facultatives",
+      "body": "Proposez des téléconsultations aux patients qui ne peuvent pas se déplacer."
+    },
+    "option_NURSE": {
+      "title": "Visites à domicile facultatives",
+      "body": "Les patients peuvent réserver une visite à leur domicile avec votre équipe."
+    }
+  },
+  "howTitle": "Comment ça marche",
+  "how": {
+    "prepare": {
+      "title": "Se préparer",
+      "body": "Terminez la liste de contrôle ci-dessous : médecins vérifiés, consultations réservables avec tarifs, disponibilités et profil complet."
+    },
+    "request": {
+      "title": "Demander la mise en ligne",
+      "body": "Acceptez les conditions de la place de marché et envoyez votre demande."
+    },
+    "review": {
+      "title": "Examen par Kiorly",
+      "body": "L’équipe Kiorly examine votre demande. Vous pouvez voir l’état ici."
+    },
+    "live": {
+      "title": "Mise en ligne",
+      "body": "Vos médecins apparaissent dans la recherche Kiorly et les patients peuvent prendre rendez-vous."
+    }
+  },
+  "readinessTitle": "Votre préparation",
+  "readinessProgress": "{{done}} étapes sur {{total}} déjà terminées",
+  "readinessDone": "Terminé",
+  "readinessMissing": "Reste à faire",
+  "feeTitle": "Frais",
+  "fee": "Kiorly facture {{fee}} pour chaque nouveau patient qui réserve via Kiorly et vient au rendez-vous. Il s’agit du tarif publié pour votre marché ; vous voyez et acceptez les conditions exactes avant toute mise en ligne.",
+  "feeUnconfigured": "Les frais sont confirmés par l’équipe Kiorly avant votre mise en ligne. Vous les verrez et les accepterez avant toute publication.",
+  "reassureTitle": "Vous gardez le contrôle",
+  "reassure": {
+    "optional": "La connexion est facultative. Votre activité fonctionne pleinement sans elle.",
+    "reversible": "Elle est réversible : vous pouvez suspendre votre référencement à tout moment.",
+    "data": "Vous conservez vos données et votre mode de connexion. Rien n’est déplacé ni copié ailleurs.",
+    "choose": "Vous choisissez les médecins et les sites qui apparaissent sur Kiorly."
+  },
+  "start": "Commencer la connexion",
+  "continue": "Poursuivre la connexion",
+  "talk": "Nous contacter",
+  "talkTitle": "Parler à l’équipe Kiorly",
+  "talkIntro": "Laissez vos coordonnées et une personne de Kiorly vous contactera au moment que vous choisissez. Rien n’est modifié dans votre compte.",
+  "form": {
+    "name": "Votre nom",
+    "role": "Votre fonction",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "time": "Meilleur moment pour vous contacter",
+    "note": "Tout ce que vous souhaitez nous communiquer (facultatif)",
+    "consent": "J’accepte que Kiorly me contacte au sujet de la connexion de mon organisation.",
+    "send": "Envoyer",
+    "cancel": "Annuler",
+    "contactHint": "Indiquez un numéro de téléphone ou un e-mail (ou les deux).",
+    "sent": "Merci. L’équipe Kiorly vous contactera.",
+    "sentAgain": "Nous avons déjà votre demande. Envoyez-la à nouveau pour mettre à jour vos coordonnées.",
+    "times": {
+      "MORNING": "Matin",
+      "AFTERNOON": "Après-midi",
+      "EVENING": "Soir",
+      "ANYTIME": "À tout moment"
+    }
+  },
+  "errors": {
+    "CONSENT_REQUIRED": "Veuillez accepter d’être contacté.",
+    "CONTACT_REQUIRED": "Indiquez un numéro de téléphone ou un e-mail.",
+    "INVALID_FIELD": "Veuillez vérifier le champ en surbrillance.",
+    "KIOREX_UNREACHABLE": "Impossible de joindre Kiorly. Rien n’a été envoyé. Réessayez.",
+    "KIOREX_BUSY": "Trop de demandes. Réessayez dans quelques minutes.",
+    "KIOREX_REJECTED_REQUEST": "Kiorly n’a pas pu accepter la demande. Réessayez plus tard.",
+    "KIOREX_NOT_CONFIGURED": "Cette installation n’est pas connectée à Kiorly.",
+    "generic": "Une erreur s’est produite. Rien n’a été envoyé."
+  },
+  "homeCard": {
+    "title": "Se connecter à Kiorly",
+    "body": "Facultatif : permettez aux nouveaux patients de vous trouver et de réserver sur Kiorly. Votre activité continue de fonctionner comme aujourd’hui.",
+    "open": "En savoir plus",
+    "dismiss": "Masquer cette carte",
+    "show": "Afficher à nouveau la carte Kiorly sur la page d’accueil",
+    "shown": "La carte s’affichera de nouveau sur votre page d’accueil."
+  }
+}

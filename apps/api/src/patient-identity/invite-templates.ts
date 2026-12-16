@@ -1,4 +1,5 @@
 import { MessageChannel } from "@prisma/client";
+import { toApiLocale, toLegacyLocale } from "../common/api-locale";
 
 /**
  * Registration invite messages (WhatsApp, SMS, email). The ONLY things a message may carry are the clinic name and the secure link:
@@ -91,5 +92,9 @@ export function assertInviteMessageSafe(message: string, parts: { clinic: string
 }
 
 export function pickLocale(raw: string | undefined | null): InviteLocale {
-  return raw?.toLowerCase().startsWith("en") ? "en" : "ar";
+  // W2-CL-API: a French or Spanish recipient is stored as such, but invite wording exists in ar and en only (outbound messaging is T2/T3 and
+  // not translated yet): fr and es get the approved English source, never Arabic by accident.
+  if (!raw) return "ar";
+  const id = toApiLocale(raw);
+  return id ? toLegacyLocale(id) : raw.toLowerCase().startsWith("en") ? "en" : "ar";
 }

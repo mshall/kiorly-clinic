@@ -1,0 +1,130 @@
+{
+  "title": "Centre de pilotage",
+  "open": "Ouvrir le centre de pilotage",
+  "loading": "Chargement en cours…",
+  "unavailable": "Le centre de pilotage n’est pas disponible.",
+  "oldest": "Plus ancien : {{date}}",
+  "go": "Ouvrir",
+  "services": "Principaux services par montant facturé",
+  "times": "{{count}} lignes",
+  "retention": "Fidélisation des patients",
+  "retentionText": "{{lapsed}} patients sur {{cohort}} vus il y a 90 à 180 jours ne sont pas revenus et n’ont aucun rendez-vous programmé.",
+  "subtitle": "Du {{from}} au {{to}}, d’après vos enregistrements. Ne constitue pas des comptes légaux.",
+  "queue": "À traiter aujourd’hui",
+  "noQueue": "Rien n’est en attente.",
+  "actions": "Constats et actions",
+  "findings": "Constats sur cette période : {{count}}",
+  "record": "Enregistrer les constats comme actions",
+  "notAvailable": "Non disponible",
+  "nature": {
+    "ACTUAL": "Réel",
+    "ESTIMATED": "Estimé : certains enregistrements sont manquants"
+  },
+  "estimated": "Estimé {{amount}}",
+  "realised": "Vérifié {{amount}}",
+  "recommendation": "Ce qu’il convient de faire",
+  "observed": "Montant observé après le changement",
+  "dismiss": "Écarter",
+  "dismissReason": "Examiné, aucune action nécessaire",
+  "notChecked": "Non vérifié (aucune donnée) : {{list}}",
+  "rules": {
+    "UNBILLED_SERVICE": "Service réalisé mais non facturé",
+    "PRICE_MISMATCH": "Le prix facturé diffère du tarif",
+    "DISCOUNT_EXCESS": "Remise supérieure à la limite",
+    "UNMATCHED_COLLECTION": "Somme reçue mais non rapprochée",
+    "REFUND_DUPLICATE": "Remboursement répété ou supérieur au paiement",
+    "CLAIM_LATE": "Demande de remboursement d’assurance hors délai",
+    "SUPPLIER_PRICE_RISE": "Hausse du prix unitaire fournisseur",
+    "INVENTORY_LOSS": "Perte de stock",
+    "SERVICE_UNPROFITABLE": "Service facturé en dessous de son coût direct",
+    "RESOURCE_UNDERUSED": "Ressource utilisée bien en dessous de sa capacité"
+  },
+  "status": {
+    "DETECTED": "Détecté",
+    "INVESTIGATING": "En cours d’examen",
+    "ANALYZED": "Analysé",
+    "RECOMMENDED": "En attente d’approbation",
+    "APPROVED": "Approuvé",
+    "ASSIGNED": "Attribué",
+    "EXECUTING": "En cours",
+    "EXECUTED": "Terminé, non mesuré",
+    "MEASURED": "Mesuré, non vérifié",
+    "VERIFIED": "Vérifié",
+    "DISMISSED": "Écarté",
+    "COMPENSATED": "Annulé"
+  },
+  "next": {
+    "DETECTED": "Examiner",
+    "INVESTIGATING": "Confirmer l’analyse",
+    "ANALYZED": "Recommander",
+    "RECOMMENDED": "Approuver",
+    "APPROVED": "Me l’attribuer",
+    "ASSIGNED": "Démarrer",
+    "EXECUTING": "Marquer comme terminé",
+    "EXECUTED": "Enregistrer le résultat",
+    "MEASURED": "Vérifier"
+  },
+  "briefing": "Synthèse",
+  "daily": "Hier",
+  "weekly": "7 derniers jours",
+  "notSent": "Aperçu uniquement. Rien n’est envoyé.",
+  "recheck": "Revérifier les enregistrements",
+  "outcome": {
+    "STILL_DETECTED": "Les enregistrements le montrent toujours.",
+    "NOT_DETECTED": "Les enregistrements ne le montrent plus. Cela ne prouve pas que de l’argent a été récupéré.",
+    "NOT_CHECKED": "Cette vérification est impossible : les données nécessaires ne sont pas disponibles."
+  },
+  "cost": {
+    "label": "Coût direct de {{name}}",
+    "placeholder": "Coût",
+    "save": "Enregistrer",
+    "unknown": "Coût non saisi",
+    "margin": "{{amount}} après coût direct",
+    "note": "La rémunération des médecins, les salles et les frais généraux ne sont pas inclus ; il ne s’agit donc pas du bénéfice."
+  },
+  "scenario": {
+    "title": "Ce qui changerait",
+    "run": "Estimer",
+    "now": "Marge mensuelle actuelle",
+    "after": "Marge mensuelle après changement",
+    "difference": "Écart",
+    "change": {
+      "NO_SHOW": "Moins d’absences aux rendez-vous",
+      "PRICE": "Nouveau prix",
+      "SUPPLIER_COST": "Variation du coût fournisseur"
+    },
+    "value": {
+      "NO_SHOW": "Taux d’absence aux rendez-vous (%)",
+      "PRICE": "Nouveau prix moyen",
+      "SUPPLIER_COST": "Variation du coût (%)"
+    },
+    "capacityUnits": "Consultations possibles par mois",
+    "variableCost": "Coût par consultation",
+    "fixedCost": "Coûts fixes par mois",
+    "missing": "Données insuffisantes pour estimer. Ajoutez : {{list}}",
+    "input": {
+      "priceMinor": "un prix moyen (aucune facture au cours des 30 derniers jours)",
+      "demandUnits": "des réservations (aucune au cours des 30 derniers jours)",
+      "capacityUnits": "le nombre de consultations possibles",
+      "noShowBps": "un taux d’absence aux rendez-vous (aucune consultation terminée)",
+      "variableCostPerUnitMinor": "le coût par consultation",
+      "fixedCostMinor": "les coûts fixes"
+    },
+    "note": "Estimation pour un mois, et non une prévision. Rien n’est modifié."
+  },
+  "errors": {
+    "generic": "L’étape n’a pas pu être enregistrée.",
+    "MAKER_CANNOT_CHECK": "Une autre personne doit approuver cette étape.",
+    "VERSION_CONFLICT": "Quelqu’un d’autre l’a modifié. Rechargez la page et réessayez.",
+    "NOT_ASSIGNEE": "Seule la personne désignée peut effectuer cette action.",
+    "EXECUTOR_CANNOT_VERIFY": "La personne qui a effectué le travail ne peut pas le vérifier.",
+    "EVIDENCE_REQUIRED": "Une preuve est requise."
+  },
+  "codes": {
+    "CRITICAL_RESULTS_UNACKNOWLEDGED": "Valeurs critiques de laboratoire non prises en compte",
+    "VISIT_NOTES_UNSIGNED": "Notes de consultation non signées après 48 heures",
+    "CLAIM_DENIALS_OPEN": "Refus d’assurance en cours",
+    "PREAUTHORISATIONS_PENDING": "Autorisations préalables en attente",
+    "WAITLIST_PATIENTS_WAITING": "Patients sur la liste d’attente"
+  }
+}

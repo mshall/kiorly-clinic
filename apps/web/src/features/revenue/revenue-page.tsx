@@ -273,7 +273,7 @@ export function RevenuePage() {
       if (rfClinic.trim() && !columnFilterIncludes(clinicDisplayName(r, i18n.language), rfClinic)) return false;
       if (
         rfCategory.trim() &&
-        !columnFilterIncludes(formatRevenueLedgerCategory(r.category, t, r.description), rfCategory)
+        !columnFilterIncludes(formatRevenueLedgerCategory(r.category, t, r.description, (r as { paymentKind?: string | null }).paymentKind), rfCategory)
       ) {
         return false;
       }
@@ -628,7 +628,7 @@ export function RevenuePage() {
                   {receivableRows.map((r) => (
                     <tr key={r.id} className="border-t border-border">
                       <td className="px-3 py-2">{clinicDisplayName(r, i18n.language)}</td>
-                      <td className="px-3 py-2">{formatRevenueLedgerCategory(r.category, t, r.description)}</td>
+                      <td className="px-3 py-2">{formatRevenueLedgerCategory(r.category, t, r.description, (r as { paymentKind?: string | null }).paymentKind)}</td>
                       <td className="px-3 py-2 ltr-nums">{money(r.netAmount, r.currency)}</td>
                       <td className="px-3 py-2">{formatRevenueStatus(r.status, t)}</td>
                       <td className="px-3 py-2 text-muted-foreground">{r.description ?? "—"}</td>
@@ -802,7 +802,7 @@ export function RevenuePage() {
                             {clinicDisplayName(r, i18n.language)}
                           </td>
                           <td className="px-3 py-2">
-                            {formatRevenueLedgerCategory(r.category, t, r.description)}
+                            {formatRevenueLedgerCategory(r.category, t, r.description, (r as { paymentKind?: string | null }).paymentKind)}
                           </td>
                           <td className="px-3 py-2 ltr-nums">{money(r.netAmount, r.currency)}</td>
                           <td className="px-3 py-2 ltr-nums text-xs text-muted-foreground">
@@ -982,7 +982,7 @@ export function RevenuePage() {
               <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
                 <dt className="min-w-28 shrink-0 text-muted-foreground">{t("revenue.category")}</dt>
                 <dd className="font-medium">
-                  {formatRevenueLedgerCategory(detail.category, t, detail.description)}
+                  {formatRevenueLedgerCategory(detail.category, t, detail.description, (detail as { paymentKind?: string | null }).paymentKind)}
                 </dd>
               </div>
               <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">

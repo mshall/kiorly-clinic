@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useComprehensionHold } from "@/lib/use-comprehension-hold";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { apiGet, apiPut } from "@/lib/http";
@@ -18,6 +19,7 @@ type Props = { patientId: string };
 
 export function PatientMessagingConsentCard({ patientId }: Props) {
   const { t } = useTranslation();
+  const hold = useComprehensionHold(); // fr/es drafts: consent wording is the approved English source, so granting is held (W2-CL-WEB)
   const role = useAuthStore((s) => s.user?.role);
   const navTabKeys = useAuthStore((s) => s.user?.navTabKeys);
   const navTabAccessModes = useAuthStore((s) => s.user?.navTabAccessModes);
@@ -82,7 +84,8 @@ export function PatientMessagingConsentCard({ patientId }: Props) {
                 type="checkbox"
                 className="h-4 w-4 rounded border border-input"
                 checked={row.granted}
-                disabled={!canEdit || save.isPending}
+                disabled={!canEdit || save.isPending || hold}
+                title={hold ? t("lang.comprehensionHold") : undefined}
                 onChange={(e) => toggle(row.channel, row.purpose, e.target.checked)}
               />
             </div>

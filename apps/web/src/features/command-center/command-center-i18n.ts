@@ -1,4 +1,4 @@
-import i18n from "@/lib/i18n";
+import i18n, { registerLatinCatalogue } from "@/lib/i18n";
 
 export const commandCenterEn = {
   title: "Command center",
@@ -112,3 +112,6 @@ export const commandCenterAr: typeof commandCenterEn = {
 
 i18n.addResourceBundle("en", "translation", { commandCenter: commandCenterEn }, true, true);
 i18n.addResourceBundle("ar", "translation", { commandCenter: commandCenterAr }, true, true);
+
+/** French and Spanish (W2-CL-WEB, MACHINE_DRAFT): lazy chunks, loaded only when that language is active; T3 keys are held back (lib/i18n-critical.ts). */
+registerLatinCatalogue("commandCenter", { fr: () => import("./command-center-i18n.fr.json"), es: () => import("./command-center-i18n.es.json") });
