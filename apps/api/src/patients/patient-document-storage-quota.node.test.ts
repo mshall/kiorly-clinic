@@ -115,3 +115,12 @@ describe("S02 user avatar storage accounting", () => {
     assert.match(a, /avatarSizeBytes: file\.size/);
   });
 });
+
+describe("S02 front-desk transfer receipt storage accounting", () => {
+  it("collectVisitBalance checks the quota, carries sizeBytes and adjusts the gauge after posting", () => {
+    const f = readFileSync(join(__dirname, "../front-desk/front-desk.service.ts"), "utf8");
+    assert.match(f, /await this\.freeForever\?\.assertCanStoreBytes\(tenantId, receiptFile\.size\);/);
+    assert.match(f, /sizeBytes: receiptFile\.size/);
+    assert.match(f, /adjustTenantStorageBytes\(this\.prisma, tenantId, transferReceipt\.sizeBytes \?\? 0\)/);
+  });
+});

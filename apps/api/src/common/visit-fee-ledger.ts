@@ -313,6 +313,7 @@ export type TransferReceiptUpload = {
   relativePath: string;
   mimeType: string;
   originalFileName: string;
+  sizeBytes?: number;
 };
 
 export async function collectEncounterVisitFeeBalance(
@@ -369,6 +370,7 @@ export async function collectEncounterVisitFeeBalance(
             transferReceiptPath: params.transferReceipt.relativePath,
             transferReceiptMimeType: params.transferReceipt.mimeType,
             transferReceiptFileName: params.transferReceipt.originalFileName,
+            transferReceiptSizeBytes: params.transferReceipt.sizeBytes ?? null,
           }
         : {}),
     },

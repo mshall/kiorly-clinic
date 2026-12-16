@@ -27,6 +27,7 @@ import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { ConsentPolicyService } from "../compliance/consent-policy.service";
 import type { CheckInConsentCaptureDto } from "./dto/check-in-consent.dto";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 import { basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import { TrialEngineService } from "../subscriptions/trial-engine.service";
@@ -54,6 +55,7 @@ export class FrontDeskService {
     private readonly commissionCharges: CommissionChargeService,
     private readonly deposits: DepositSettlementService,
     @Optional() private readonly mobilePush?: MobilePushService,
+    @Optional() private readonly freeForever?: import("../free-forever/free-forever.service").FreeForeverService,
   ) {}
 
   quickSearch(tenantId: string, user: JwtUser, q: string) {
@@ -453,7 +455,7 @@ export class FrontDeskService {
     }
 
     let transferReceipt:
-      | { relativePath: string; mimeType: string; originalFileName: string }
+      | { relativePath: string; mimeType: string; originalFileName: string; sizeBytes: number }
       | undefined;
     if (receiptFile?.buffer?.length) {
       const mime = receiptFile.mimetype?.trim() || "application/octet-stream";
@@ -463,8 +465,9 @@ export class FrontDeskService {
       const base =
         basename(receiptFile.originalname || "receipt").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "receipt";
       const relativePath = `${tenantId}/${encounterId}/${randomUUID()}-${base}`;
+      await this.freeForever?.assertCanStoreBytes(tenantId, receiptFile.size);
       await this.uploads.put("revenue", relativePath, receiptFile.buffer, mime);
-      transferReceipt = { relativePath, mimeType: mime, originalFileName: base };
+      transferReceipt = { relativePath, mimeType: mime, originalFileName: base, sizeBytes: receiptFile.size };
     }
 
     const clinic = await this.prisma.clinic.findFirst({
@@ -484,8 +487,8 @@ export class FrontDeskService {
     }
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const result = await collectEncounterVisitFeeBalance(tx, {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const posted = await collectEncounterVisitFeeBalance(tx, {
           tenantId,
           encounterId,
           collection,
@@ -495,7 +498,7 @@ export class FrontDeskService {
           transferReceipt: transferReceipt ?? null,
         });
         return {
-          ...result,
+          ...posted,
           currency: receivable.currency,
           encounterId,
           collectedByUserId: user.userId,
@@ -504,6 +507,8 @@ export class FrontDeskService {
             : undefined,
         };
       });
+      if (transferReceipt) await adjustTenantStorageBytes(this.prisma, tenantId, transferReceipt.sizeBytes ?? 0);
+      return result;
     } catch (err) {
       if (transferReceipt) {
         await this.uploads.deleteObject("revenue", transferReceipt.relativePath).catch(() => undefined);
