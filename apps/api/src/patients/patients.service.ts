@@ -34,6 +34,7 @@ import { NidVerificationService } from "../provider-host/nid-verification.servic
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
 import { DocumentProcessingService } from "../storage/processing/document-processing.service";
 import { adjustTenantStorageBytes } from "../storage/processing/storage-usage";
+import { sha256Hex } from "../free-forever/storage-dedupe.core";
 import { PatientAllergyDto } from "../common/dto/patient-allergy.dto";
 import { normalizePatientAllergyInputs } from "../common/patient-allergies";
 import type { CreatePatientDto } from "./dto/create-patient.dto";
@@ -903,6 +904,8 @@ export class PatientsService {
         // S02: the byte count and the insert are one unit under the tenant quota lock; a concurrent upload
         // cannot both pass the last byte of the 250 MB cap.
         await this.freeForever?.assertCanStoreBytes(tenantId, file.size, { tx });
+        // S02 groundwork: record the content hash at attach time so future dedupe can compare checksums.
+        const sha256 = sha256Hex(file.buffer);
         const created = await tx.patientDocument.create({
           data: {
             id: docId,
@@ -912,6 +915,7 @@ export class PatientsService {
             originalFileName: file.originalname || base,
             mimeType: mime,
             sizeBytes: file.size,
+            sha256,
             relativePath,
             originalSizeBytes: file.size,
             processingStatus: "NONE",
