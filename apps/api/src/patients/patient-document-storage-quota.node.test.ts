@@ -124,3 +124,12 @@ describe("S02 front-desk transfer receipt storage accounting", () => {
     assert.match(f, /adjustTenantStorageBytes\(this\.prisma, tenantId, transferReceipt\.sizeBytes \?\? 0\)/);
   });
 });
+
+describe("S02 marketplace provider photo storage accounting", () => {
+  it("uploadPhoto charges the byte delta and stores photoSizeBytes in profileJson", () => {
+    const m = readFileSync(join(__dirname, "../marketplace/marketplace-provider-profile.service.ts"), "utf8");
+    assert.match(m, /const delta = file\.size - \(prev\.photoSizeBytes \?\? 0\);/);
+    assert.match(m, /if \(delta > 0\) await this\.freeForever\?\.assertCanStoreBytes\(row\.tenantId, delta\);/);
+    assert.match(m, /photoSizeBytes: file\.size/);
+  });
+});
