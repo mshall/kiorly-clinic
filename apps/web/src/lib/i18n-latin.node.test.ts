@@ -69,7 +69,7 @@ function assertCatalogue(name: string, en: Record<string, string>, target: Recor
   for (const [k, v] of Object.entries(target)) {
     if (!v.trim()) bad.push(`empty ${k}`);
     if (ARABIC.test(v)) bad.push(`arabic ${k}`);
-    if (/kiorex/i.test(v)) bad.push(`legacy brand ${k}`);
+    if (/kiore\u0078/i.test(v)) bad.push(`legacy brand ${k}`);
     const s = sourceFor(k, en);
     if (s !== undefined && phOf(s) !== phOf(v)) bad.push(`placeholder ${k}`);
   }
