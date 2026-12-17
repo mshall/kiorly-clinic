@@ -20,6 +20,46 @@ import {
 const EXPORT_TTL_HOURS = 72;
 const RETENTION_DAYS = 30;
 
+/** EX-01: rows read per cursor page while building an export. There is no row cap — every page is appended. */
+const EXPORT_PAGE_SIZE = 1000;
+
+/**
+ * EX-03/EX-15: `TenantExportJob` and its `downloadTokenHash` column are shared by the SC-05 tenant/patient
+ * exports and the admin org-backup exports. Each download endpoint may only redeem tokens minted for its own
+ * scope family.
+ */
+const TENANT_EXPORT_SCOPES = ["TENANT", "PATIENT"] as const;
+
+type ExportPageArgs = {
+  take: number;
+  orderBy: { id: "asc" };
+  cursor?: { id: string };
+  skip?: number;
+};
+
+/**
+ * Read every matching row using cursor pagination ordered by id (Prisma `cursor` + `skip: 1`).
+ * Stops only after a short page, so a tenant larger than one page is exported in full instead of being
+ * silently cut off at the first page.
+ */
+async function collectAllPages<T extends { id: string }>(
+  fetchPage: (args: ExportPageArgs) => Promise<T[]>,
+  pageSize: number = EXPORT_PAGE_SIZE,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const page = await fetchPage({
+      take: pageSize,
+      orderBy: { id: "asc" },
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+    cursor = page[page.length - 1]!.id;
+  }
+}
+
 /** Organisation export CSV on the shared engines csvWriter (no BOM, LF lines, as before). Values keep their String() text; a spreadsheet formula is neutralised. */
 export function toCsv(rows: Record<string, unknown>[]): string {
   if (rows.length === 0) return "empty\n";
@@ -85,7 +125,11 @@ export class TenantExportService {
 
   async downloadByToken(token: string) {
     const hash = createHash("sha256").update(token).digest("hex");
-    const job = await this.prisma.tenantExportJob.findFirst({ where: { downloadTokenHash: hash } });
+    // EX-03/EX-15: never redeem an admin org-backup token (ORG_SQL/ORG_DOCUMENTS/ORG_FULL/ORG_IMPORT) on the
+    // public SC-05 export endpoint, even though both families share TenantExportJob.downloadTokenHash.
+    const job = await this.prisma.tenantExportJob.findFirst({
+      where: { downloadTokenHash: hash, scope: { in: [...TENANT_EXPORT_SCOPES] } },
+    });
     if (!job || job.status !== "READY" || !job.artifactPath) {
       throw new NotFoundException("Export link invalid or expired");
     }
@@ -94,6 +138,24 @@ export class TenantExportService {
     }
     const { readFile } = await import("fs/promises");
     const body = await readFile(job.artifactPath);
+    // EX-03: tokens are reusable until expiry, so every successful download leaves its own audit row. The
+    // requester (who minted the link) is the actor when that user still exists; a deleted requester falls
+    // back to a null actor (the FK is nullable) with metadata.actor = "token" rather than failing the download.
+    const requester = await this.prisma.user.findUnique({ where: { id: job.requestedBy }, select: { id: true } });
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId: job.tenantId,
+        actorId: requester ? job.requestedBy : null,
+        action: "tenant_export.downloaded",
+        resource: "TenantExportJob",
+        resourceId: job.id,
+        metadata: {
+          scope: job.scope,
+          ...(job.patientId ? { patientId: job.patientId } : {}),
+          ...(requester ? {} : { actor: "token" }),
+        },
+      },
+    });
     return { body, filename: `kiorly-export-${job.id}.zip.txt`, contentType: "text/plain; charset=utf-8" };
   }
 
@@ -123,45 +185,52 @@ export class TenantExportService {
   private async runJob(jobId: string) {
     const job = await this.prisma.tenantExportJob.findUniqueOrThrow({ where: { id: jobId } });
     try {
-      const patients = await this.prisma.patient.findMany({
-        where: {
-          tenantId: job.tenantId,
-          deletedAt: null,
-          ...(job.patientId ? { id: job.patientId } : {}),
-        },
-        take: 5000,
-        select: {
-          id: true,
-          mrn: true,
-          firstNameEn: true,
-          lastNameEn: true,
-          phone: true,
-          createdAt: true,
-        },
-      });
-      const encounters = await this.prisma.encounter.findMany({
-        where: {
-          tenantId: job.tenantId,
-          ...(job.patientId ? { patientId: job.patientId } : {}),
-        },
-        take: 5000,
-        select: { id: true, patientId: true, status: true, finalizedAt: true, createdAt: true },
-      });
-      const invoices = await this.prisma.invoice.findMany({
-        where: {
-          tenantId: job.tenantId,
-          ...(job.patientId ? { patientId: job.patientId } : {}),
-        },
-        take: 5000,
-        select: {
-          id: true,
-          patientId: true,
-          invoiceNumber: true,
-          currency: true,
-          createdAt: true,
-          patientName: true,
-        },
-      });
+      // EX-01: every matching row, page by page (no `take: 5000` cap), so the artifact and rowCounts are complete.
+      const patients = await collectAllPages((page) =>
+        this.prisma.patient.findMany({
+          where: {
+            tenantId: job.tenantId,
+            deletedAt: null,
+            ...(job.patientId ? { id: job.patientId } : {}),
+          },
+          ...page,
+          select: {
+            id: true,
+            mrn: true,
+            firstNameEn: true,
+            lastNameEn: true,
+            phone: true,
+            createdAt: true,
+          },
+        }),
+      );
+      const encounters = await collectAllPages((page) =>
+        this.prisma.encounter.findMany({
+          where: {
+            tenantId: job.tenantId,
+            ...(job.patientId ? { patientId: job.patientId } : {}),
+          },
+          ...page,
+          select: { id: true, patientId: true, status: true, finalizedAt: true, createdAt: true },
+        }),
+      );
+      const invoices = await collectAllPages((page) =>
+        this.prisma.invoice.findMany({
+          where: {
+            tenantId: job.tenantId,
+            ...(job.patientId ? { patientId: job.patientId } : {}),
+          },
+          ...page,
+          select: {
+            id: true,
+            patientId: true,
+            invoiceNumber: true,
+            currency: true,
+            createdAt: true,
+            patientName: true,
+          },
+        }),
+      );
 
       const parts = [
         "# patients.csv\n" + toCsv(patients as unknown as Record<string, unknown>[]),
