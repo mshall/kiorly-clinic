@@ -1,6 +1,6 @@
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, Post, Put, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";
@@ -9,6 +9,8 @@ import { FeatureGuard } from "../feature-flags/feature.guard";
 import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
 import { PASSPORT_PORTAL_FLAG } from "./passport-portal.constants";
 import { IssueCheckinCodeDto, RecordInviteDto, RedeemCheckinCodeDto, UpsertPortalDto } from "./passport-portal.dto";
+import { entitlementMatrix } from "./portal-entitlements.core";
+import { vcard } from "./portal-extras.core";
 import { PassportPortalService } from "./passport-portal.service";
 
 /** Staff side of the Passport front door: check-in codes, branded portal draft, activation invitations, inbox. Every action needs clinic.passport_portal_v1 (OFF => 403 FEATURE_DISABLED). */
@@ -64,6 +66,12 @@ export class PassportPortalController {
     return this.svc.setPortalStatus(requireTenantId(u), u, "UNPUBLISHED");
   }
 
+  @Get("entitlements")
+  @ApiOperation({ summary: "Prepared (not enforced, nothing charged) free vs configurable portal feature matrix" })
+  entitlements() {
+    return { enforced: false, features: entitlementMatrix() };
+  }
+
   @Post("invites")
   @HttpCode(200)
   @ApiOperation({ summary: "Decide and record an optional activation invitation at a touchpoint (nothing is sent; never blocks the service)" })
@@ -92,6 +100,28 @@ export class PublicPassportPortalController {
     res.setHeader("X-Robots-Tag", p ? "index, follow" : "noindex, nofollow");
     res.setHeader("Cache-Control", p ? "public, max-age=60" : "no-store");
     if (!p) throw new NotFoundException();
+    return p;
+  }
+
+  @Get(":slug/card.vcf")
+  @ApiOperation({ summary: "Public: digital card (vCard) for a published portal" })
+  async card(@Param("slug") slug: string, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const p = (await this.svc.publicPortal(String(slug).toLowerCase())) as { displayName: string; contact: string | null; slug: string } | null;
+    if (!p) { res.setHeader("Cache-Control", "no-store"); throw new NotFoundException(); }
+    res.setHeader("Content-Type", "text/vcard; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${p.slug}.vcf"`);
+    return vcard({ displayName: p.displayName, phone: p.contact, url: `${req.protocol}://${req.get("host")}/p/${p.slug}` });
+  }
+
+  @Get(":slug/widget")
+  @ApiOperation({ summary: "Public: widget data, only for an origin the organisation registered (otherwise 404, no CORS header)" })
+  async widget(@Param("slug") slug: string, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const origin = req.get("origin");
+    const p = await this.svc.widgetFor(String(slug).toLowerCase(), origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Cache-Control", "no-store");
+    if (!p || !origin) throw new NotFoundException();
+    res.setHeader("Access-Control-Allow-Origin", origin);
     return p;
   }
 }

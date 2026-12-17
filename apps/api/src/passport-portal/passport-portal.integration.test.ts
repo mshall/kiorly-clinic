@@ -97,8 +97,30 @@ describe("ps-03 Passport front door", () => {
     const off = new PassportPortalService(prisma as unknown as PrismaService, { isEnabled: async () => false } as never);
     const on = new PassportPortalService(prisma as unknown as PrismaService, { isEnabled: async () => true } as never);
     assert.equal(await off.publicPortal(slug), null);
-    assert.equal(((await on.publicPortal(slug)) as { displayName: string }).displayName, "Flagged");
+    assert.equal(((await on.publicPortal(slug)) as unknown as { displayName: string }).displayName, "Flagged");
     await svc.setPortalStatus(b.tenantId, staff(b), "UNPUBLISHED");
+  });
+
+  it("portal extras: physicians, own branches, social, booking and widget origin restriction; nothing from another organisation", async () => {
+    const slug = `extras-${suffix}`;
+    await svc.upsertPortal(a.tenantId, staff(a), {
+      slug, displayName: "Extras", services: [{ name: "Visit", priceMinor: 100, currency: "EGP" }], physicians: [{ name: "Dr A", specialty: "ENT", clinicianId: a.doctor.row.id }],
+      locationClinicIds: [a.clinicId], social: { whatsapp: "+201001234567", instagram: "https://instagram.com/x" }, booking: { enabled: true, url: "https://book.example.test/a" },
+      returnHosts: ["book.example.test"], allowedWidgetOrigins: ["https://clinic.example.test"],
+    });
+    await svc.setPortalStatus(a.tenantId, staff(a), "PUBLISHED");
+    const pub = (await svc.publicPortal(slug)) as unknown as { physicians: Record<string, unknown>[]; locations: { id: string }[]; social: { whatsapp: string }; booking: { url: string }; card: { path: string } };
+    assert.deepEqual(Object.keys(pub.physicians[0]!).sort(), ["name", "specialty"]);
+    assert.equal(pub.locations[0]!.id, a.clinicId); assert.equal(pub.social.whatsapp, "https://wa.me/201001234567"); assert.equal(pub.booking.url, "https://book.example.test/a");
+    assert.ok(pub.card.path.endsWith("card.vcf"));
+    assert.ok(await svc.widgetFor(slug, "https://clinic.example.test"));
+    assert.equal(await svc.widgetFor(slug, "https://evil.example.test"), null);
+    assert.equal(await svc.widgetFor(slug, undefined), null);
+    await assert.rejects(() => svc.upsertPortal(a.tenantId, staff(a), { slug, displayName: "x", locationClinicIds: [b.clinicId] }), BadRequestException);
+    await assert.rejects(() => svc.upsertPortal(a.tenantId, staff(a), { slug, displayName: "x", social: { instagram: "https://evil.test/x" } }), BadRequestException);
+    await assert.rejects(() => svc.upsertPortal(a.tenantId, staff(a), { slug, displayName: "x", booking: { enabled: true, url: "https://evil.test/a" } }), BadRequestException);
+    await svc.setPortalStatus(a.tenantId, staff(a), "UNPUBLISHED");
+    assert.equal(await svc.widgetFor(slug, "https://clinic.example.test"), null);
   });
 
   it("publishing needs a name and at least one public service", async () => {

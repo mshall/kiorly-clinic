@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { asPortalLocale, isRtl, PORTAL_LOCALES, PORTAL_STRINGS, safeColor, safeLogoSrc, telHref } from "./portal-strings";
+import { asPortalLocale, isRtl, PORTAL_LOCALES, PORTAL_STRINGS, safeBookingHref, safeColor, safeHttpsUrl, safeLogoSrc, telHref } from "./portal-strings";
 
 describe("public portal strings and guards", () => {
   it("every locale has every key, non-empty, and no locale copies English by accident except proper nouns", () => {
@@ -11,6 +11,10 @@ describe("public portal strings and guards", () => {
     }
     assert.notEqual(PORTAL_STRINGS.ar.services, PORTAL_STRINGS.en.services);
     assert.notEqual(PORTAL_STRINGS.fr.loading, PORTAL_STRINGS.en.loading);
+  });
+  it("booking, map and social URLs: https or same-site path only", () => {
+    assert.equal(safeBookingHref("/book/x"), "/book/x"); assert.equal(safeBookingHref("//evil.test"), null); assert.equal(safeBookingHref("javascript:alert(1)"), null);
+    assert.equal(safeBookingHref("https://b.test/x"), "https://b.test/x"); assert.equal(safeHttpsUrl("http://b.test"), null);
   });
   it("direction and locale fallback", () => {
     assert.equal(isRtl("ar"), true); assert.equal(isRtl("fr"), false);

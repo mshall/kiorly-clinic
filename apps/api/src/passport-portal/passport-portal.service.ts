@@ -3,11 +3,13 @@ import { PassportInboxState, PassportPortalStatus, UserRole } from "@prisma/clie
 import type { JwtUser } from "../auth/jwt-user";
 import { hasAnyRole } from "../common/effective-roles";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
+import { SlotService } from "../scheduling/slot.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { facilityCode, hashPersonalCode, newPersonalCode, PERSONAL_CODE_TTL_MS, verifyPersonalCode } from "./checkin-code.core";
 import { canTransition, decideDelivery, INBOX_KINDS, lockScreenText, type InboxKind, type QuietHours } from "./inbox.core";
 import { asLocale, PASSPORT_PORTAL_FLAG } from "./passport-portal.constants";
-import { isHexColor, publicProjection, validateSlug, type PortalRow } from "./portal-profile.core";
+import { normaliseBooking, normalisePhysicians, normaliseSocial, publicSocial, type BookingSettings, type Physician, type SocialLinks } from "./portal-extras.core";
+import { isHexColor, publicProjection, widgetOriginAllowed, validateSlug, type PortalRow } from "./portal-profile.core";
 import { decideInvite, isTouchpoint, sanitiseSource, type InviteHistory } from "./touchpoints.core";
 
 const FRONT_DESK: UserRole[] = [UserRole.RECEPTIONIST, UserRole.CALL_CENTER, UserRole.CLINIC_ADMIN, UserRole.BRANCH_MANAGER, UserRole.GROUP_ADMIN, UserRole.GROUP_SUPERVISOR];
@@ -22,7 +24,7 @@ const pepper = (): string => `${secret()}|personal`;
  */
 @Injectable()
 export class PassportPortalService {
-  constructor(private readonly prisma: PrismaService, private readonly flags?: FeatureFlagsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly flags?: FeatureFlagsService, private readonly slots?: SlotService) {}
 
   private assertRole(user: JwtUser, roles: UserRole[]): void {
     if (!user.isTenantOwner && !hasAnyRole(user, roles)) throw new ForbiddenException("Not allowed");
@@ -70,7 +72,7 @@ export class PassportPortalService {
   }
 
   /** Create or update the DRAFT. A first call provisions an unpublished draft; edits to a PUBLISHED portal keep it published (the edit is live, so publish is the gate for the first time only). */
-  async upsertPortal(tenantId: string, user: JwtUser, input: { slug: string; displayName: string; primaryColor?: string; logoAssetPath?: string | null; hours?: string | null; directions?: string | null; publicContact?: string | null; services?: { name: string; priceMinor: number | null; currency: string }[]; allowedWidgetOrigins?: string[]; returnHosts?: string[] }) {
+  async upsertPortal(tenantId: string, user: JwtUser, input: { slug: string; displayName: string; primaryColor?: string; logoAssetPath?: string | null; hours?: string | null; directions?: string | null; publicContact?: string | null; services?: { name: string; priceMinor: number | null; currency: string }[]; allowedWidgetOrigins?: string[]; returnHosts?: string[]; physicians?: unknown; locationClinicIds?: string[]; social?: unknown; booking?: unknown }) {
     this.assertRole(user, PORTAL_ADMIN);
     const slug = String(input.slug ?? "").toLowerCase();
     const v = validateSlug(slug);
@@ -80,8 +82,18 @@ export class PassportPortalService {
     for (const o of input.allowedWidgetOrigins ?? []) if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(o)) throw new BadRequestException({ code: "PORTAL_ORIGIN_INVALID", message: "Origins must be https origins" });
     const taken = await this.prisma.passportPortalProfile.findUnique({ where: { slug }, select: { tenantId: true } });
     if (taken && taken.tenantId !== tenantId) throw new ConflictException({ code: "PORTAL_SLUG_TAKEN", message: "Slug unavailable" });
+    const extra: { physicians?: object; locationClinicIds?: string[]; social?: object; booking?: object } = {};
+    if (input.physicians !== undefined) { const r = normalisePhysicians(input.physicians); if (!r.ok) throw new BadRequestException({ code: "PORTAL_PHYSICIANS_INVALID", message: r.reason }); extra.physicians = r.value; }
+    if (input.social !== undefined) { const r = normaliseSocial(input.social); if (!r.ok) throw new BadRequestException({ code: "PORTAL_SOCIAL_INVALID", message: r.reason }); extra.social = r.value; }
+    if (input.booking !== undefined) { const r = normaliseBooking(input.booking, input.returnHosts ?? []); if (!r.ok) throw new BadRequestException({ code: "PORTAL_BOOKING_INVALID", message: r.reason }); extra.booking = r.value; }
+    if (input.locationClinicIds !== undefined) {
+      const ids = [...new Set(input.locationClinicIds)].slice(0, 50);
+      const own = await this.prisma.clinic.count({ where: { tenantId, id: { in: ids } } });
+      if (own !== ids.length) throw new BadRequestException({ code: "PORTAL_LOCATION_INVALID", message: "Unknown branch" });
+      extra.locationClinicIds = ids;
+    }
     const data = {
-      slug, displayName: input.displayName, primaryColor: input.primaryColor ?? "#4338CA", logoAssetPath: input.logoAssetPath ?? null, hours: input.hours ?? null,
+      ...extra, slug, displayName: input.displayName, primaryColor: input.primaryColor ?? "#4338CA", logoAssetPath: input.logoAssetPath ?? null, hours: input.hours ?? null,
       directions: input.directions ?? null, publicContact: input.publicContact ?? null, services: (input.services ?? []) as object, allowedWidgetOrigins: input.allowedWidgetOrigins ?? [], returnHosts: input.returnHosts ?? [],
     };
     return this.prisma.passportPortalProfile.upsert({ where: { tenantId }, create: { tenantId, ...data }, update: data });
@@ -101,7 +113,36 @@ export class PassportPortalService {
     if (!p) return null;
     // flag OFF for the owning organisation: same 404 as an unknown slug (nothing about the portal leaks)
     if (this.flags && !(await this.flags.isEnabled(p.tenantId, PASSPORT_PORTAL_FLAG))) return null;
-    return publicProjection({ ...p, services: p.services as PortalRow["services"], status: p.status });
+    const base = publicProjection({ ...p, services: p.services as PortalRow["services"], status: p.status });
+    if (!base) return null;
+    const booking = (p.booking ?? {}) as BookingSettings;
+    const physicians = (p.physicians as Physician[]).map((x) => ({ name: x.name, specialty: x.specialty }));
+    const clinics = p.locationClinicIds.length ? await this.prisma.clinic.findMany({ where: { tenantId: p.tenantId, id: { in: p.locationClinicIds } }, select: { id: true, nameEn: true, nameAr: true, city: true, addressEn: true, addressAr: true, locationUrl: true, phone: true } }) : [];
+    return {
+      ...base, physicians,
+      locations: clinics.map((c) => ({ id: c.id, nameEn: c.nameEn, nameAr: c.nameAr, city: c.city, addressEn: c.addressEn, addressAr: c.addressAr, mapUrl: /^https:\/\//.test(c.locationUrl ?? "") ? c.locationUrl : null, phone: c.phone })),
+      social: publicSocial((p.social ?? {}) as SocialLinks),
+      booking: booking.enabled && booking.url ? { url: booking.url } : null,
+      availability: booking.enabled ? await this.nextSlots(p.tenantId, booking) : null,
+      card: { path: `/api/v1/public/portal/${p.slug}/card.vcf` },
+    };
+  }
+
+  /** Next three open start times (no patient data) within 14 days; null when the source is not configured or the lookup fails. */
+  private async nextSlots(tenantId: string, b: BookingSettings): Promise<{ startsAt: string }[] | null> {
+    if (!this.slots || !b.clinicId || !b.clinicianId || !b.typeId) return null;
+    try {
+      const from = new Date();
+      const r = await this.slots.getSlots({ tenantId, clinicId: b.clinicId, clinicianId: b.clinicianId, typeId: b.typeId, from, to: new Date(from.getTime() + 14 * 86_400_000), channel: "INTERNAL" as never });
+      return r.slots.slice(0, 3).map((x) => ({ startsAt: x.startsAt }));
+    } catch { return null; }
+  }
+
+  /** Widget data for an embedding site: allowed only for an origin the organisation registered (exact match). */
+  async widgetFor(slug: string, origin: string | undefined) {
+    const p = await this.prisma.passportPortalProfile.findUnique({ where: { slug }, select: { allowedWidgetOrigins: true, status: true } });
+    if (!p || p.status !== "PUBLISHED" || !origin || !widgetOriginAllowed(origin, p.allowedWidgetOrigins)) return null;
+    return this.publicPortal(slug);
   }
 
   // ---- inbox ----------------------------------------------------------------------------------------------------------------------------------------
