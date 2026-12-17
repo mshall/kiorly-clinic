@@ -1,4 +1,4 @@
-# V2 status (generated 2026-12-17T20:56:08.276Z)
+# V2 status (generated 2026-12-17T20:56:21.955Z)
 
 Rows: 159 (124 from the skeleton). PLANNED 95, FIXTURE_TESTED 37, MERGED 21, UNVERIFIED 2, REVIEW_PENDING 1, BUILT 2, DEFERRED 1.
 

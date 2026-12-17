@@ -1,4 +1,4 @@
-# V2 status board (generated 2026-12-17T20:56:08.512Z)
+# V2 status board (generated 2026-12-17T20:56:22.195Z)
 
 Overall V2: **13.2%** (21/159 rows at MERGED or higher). rows-weighted over the whole V2 manifest; only MERGED, DEPLOYED_TEST or VERIFIED_TEST count.
 
@@ -16,7 +16,7 @@ A status older than 3 hours is flagged STALE. "derived" means the agent has no S
 | g6 | 0% (derived) | 0/40 | no timestamp | STALE | missing |
 | g7 | 0% (derived) | 0/12 | no timestamp | no file | n/a |
 | g8 | 88% | 21/24 | 2026-12-17T20:55Z (0.0 h ago) | fresh | STATUS_BLOCK v1 |
-| cc-flag-ux | n/a | n/a | no timestamp | no file | n/a |
+| cc-flag-ux | n/a | n/a | no timestamp | STALE | STATUS_BLOCK v1 |
 
 ## g1
 
@@ -81,4 +81,15 @@ No progress file yet.
 
 ## cc-flag-ux
 
-No progress file yet.
+**DONE**
+- none reported
+
+**IN PROGRESS**
+- none reported
+
+**PENDING**
+- none reported
+
+**BLOCKED**
+- none reported
+
