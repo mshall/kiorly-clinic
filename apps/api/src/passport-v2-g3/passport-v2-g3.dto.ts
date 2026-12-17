@@ -24,7 +24,6 @@ export class IssueQrDto {
   @ApiPropertyOptional({ description: "Recipient the code is bound to (phone, email or account ref). Stored only as a keyed digest." }) @IsOptional() @IsString() @MaxLength(120) recipient?: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(60) @Max(90 * 86400) ttlSeconds?: number;
 }
-export class QrSecretDto { @ApiProperty() @IsString() @MaxLength(80) secret!: string }
 export class RedeemQrDto {
   @ApiProperty() @IsString() @MaxLength(80) secret!: string;
   @ApiProperty({ enum: QR_TYPES }) @IsIn([...QR_TYPES]) expectedType!: (typeof QR_TYPES)[number];

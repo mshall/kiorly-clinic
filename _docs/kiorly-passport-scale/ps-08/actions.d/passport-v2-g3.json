@@ -1,0 +1,368 @@
+{
+ "module": "passport-v2-g3",
+ "note": "V2 g3 owns these entries; change them in the same PR as any route change.",
+ "actions": [
+  {
+   "id": "POST /passport-v2/receipts",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; the receipt is a frozen snapshot, a reprint collects nothing and grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "receipts: idempotent issue"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "reprint is labelled, is not a payment request"
+    }
+   ],
+   "guidance": "v2-receipts"
+  },
+  {
+   "id": "GET /passport-v2/receipts/:id",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; the receipt is a frozen snapshot, a reprint collects nothing and grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "receipts: idempotent issue"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "reprint is labelled, is not a payment request"
+    }
+   ],
+   "guidance": "v2-receipts"
+  },
+  {
+   "id": "POST /passport-v2/receipts/:id/render",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; the receipt is a frozen snapshot, a reprint collects nothing and grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "receipts: idempotent issue"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "reprint is labelled, is not a payment request"
+    }
+   ],
+   "guidance": "v2-receipts"
+  },
+  {
+   "id": "POST /passport-v2/receipt-prints/:printId",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; the receipt is a frozen snapshot, a reprint collects nothing and grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "receipts: idempotent issue"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "reprint is labelled, is not a payment request"
+    }
+   ],
+   "guidance": "v2-receipts"
+  },
+  {
+   "id": "GET /passport-v2/qr/policies",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role for issue and revoke; redemption needs a confirmed explicit action, the expected type, tenant and recipient binding",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "claim QR: crawlers get the neutral answer"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "checks: wrong type, wrong tenant"
+    }
+   ],
+   "guidance": "v2-qr-codes"
+  },
+  {
+   "id": "POST /passport-v2/qr/issue",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role for issue and revoke; redemption needs a confirmed explicit action, the expected type, tenant and recipient binding",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "claim QR: crawlers get the neutral answer"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "checks: wrong type, wrong tenant"
+    }
+   ],
+   "guidance": "v2-qr-codes"
+  },
+  {
+   "id": "POST /passport-v2/qr/redeem",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role for issue and revoke; redemption needs a confirmed explicit action, the expected type, tenant and recipient binding",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "claim QR: crawlers get the neutral answer"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "checks: wrong type, wrong tenant"
+    }
+   ],
+   "guidance": "v2-qr-codes"
+  },
+  {
+   "id": "POST /passport-v2/qr/:id/revoke",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role for issue and revoke; redemption needs a confirmed explicit action, the expected type, tenant and recipient binding",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "claim QR: crawlers get the neutral answer"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "checks: wrong type, wrong tenant"
+    }
+   ],
+   "guidance": "v2-qr-codes"
+  },
+  {
+   "id": "GET /passport-v2/cards/:patientId",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; non-clinical card kinds only",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.node.test.ts",
+     "title": "shared device keeps title, status and units only"
+    }
+   ],
+   "guidance": "v2-cards"
+  },
+  {
+   "id": "POST /passport-v2/packages",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "GET /passport-v2/entitlements/:id",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "GET /passport-v2/entitlements/:id/reconcile",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/:id/hold",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/:id/redeem",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/:id/holds/:holdId/release",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/:id/reverse",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/:id/freeze",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/:id/resume",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/:id/payment-notice",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/:id/refund-notice",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "POST /passport-v2/entitlements/expire-holds",
+   "flag": "clinic.passport_v2_commerce_v1",
+   "scope": "staff with a billing role in the same organisation; units move only under a row lock with an idempotency key, cash is never held",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "ten sessions: three redeemed and two held"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "two branches race for the last unit"
+    }
+   ],
+   "guidance": "v2-packages"
+  },
+  {
+   "id": "GET /public/passport-v2/qr/preview",
+   "flag": null,
+   "scope": null,
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g3/passport-v2-g3.integration.test.ts",
+     "title": "claim QR: crawlers get the neutral answer"
+    }
+   ],
+   "guidance": "v2-qr-codes",
+   "public": true,
+   "justification": "Public, side-effect free QR preview: the secret travels in a header, link preview agents and unknown or expired codes get one neutral answer, nothing is consumed and no patient data is reachable."
+  }
+ ]
+}

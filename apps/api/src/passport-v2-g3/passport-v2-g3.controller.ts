@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Query, Res, StreamableFile, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Query, Res, StreamableFile, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { CurrentUser } from "../auth/current-user.decorator";
@@ -10,7 +10,7 @@ import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
 import { CardsService } from "./cards.service";
 import { EntitlementService } from "./entitlement.service";
 import { PASSPORT_V2_COMMERCE_FLAG } from "./passport-v2-g3.constants";
-import { CardsQueryDto, DefinitionDto, IssueQrDto, IssueReceiptDto, PaymentNoticeDto, PrintOutcomeDto, QrSecretDto, RedeemQrDto, RefundNoticeDto, RenderReceiptDto, SellDto, UnitsMoveDto, UseUnitsDto } from "./passport-v2-g3.dto";
+import { CardsQueryDto, DefinitionDto, IssueQrDto, IssueReceiptDto, PaymentNoticeDto, PrintOutcomeDto, RedeemQrDto, RefundNoticeDto, RenderReceiptDto, SellDto, UnitsMoveDto, UseUnitsDto } from "./passport-v2-g3.dto";
 import { QrService } from "./qr.service";
 import { QR_REGISTRY } from "./qr-policy.core";
 import { ReceiptService } from "./receipt.service";
@@ -65,15 +65,16 @@ export class PassportV2G3Controller {
   @Post("entitlements/expire-holds") @HttpCode(200) expire(@CurrentUser() u: JwtUser) { return this.ents.expireHolds(requireTenantId(u), u); }
 }
 
-/** Public, no auth, no side effect: what a scanner may learn before a person acts. Posted (not GET) so the secret never lands in a URL, access log or Referer. */
+/** Public, no auth, no side effect: what a scanner may learn before a person acts. The secret is sent in a header (never the URL), so it never lands in an access log or Referer. */
 @ApiTags("passport-v2")
 @Controller("public/passport-v2")
 export class PublicQrController {
   constructor(private readonly qr: QrService) {}
-  @Post("qr/preview") @HttpCode(200) @Header("Cache-Control", "no-store") @Header("Referrer-Policy", "no-referrer") @Header("X-Robots-Tag", "noindex, nofollow")
-  @ApiOperation({ summary: "Preview a QR without redeeming it. Link preview agents and unknown codes get the same neutral answer." })
-  preview(@Body() b: QrSecretDto, @Headers("user-agent") ua?: string, @Headers("purpose") purpose?: string, @Headers("sec-purpose") sp?: string) {
-    if (!b?.secret) throw new BadRequestException();
-    return this.qr.preview(b.secret, { userAgent: ua, purpose: purpose ?? sp });
+  @Get("qr/preview") @HttpCode(200) @Header("Cache-Control", "no-store") @Header("Referrer-Policy", "no-referrer") @Header("X-Robots-Tag", "noindex, nofollow")
+  @ApiOperation({ summary: "Preview a QR without redeeming it. The secret travels in the x-qr-secret header, never in the URL. Link preview agents and unknown codes get the same neutral answer." })
+  preview(@Headers("x-qr-secret") secret?: string, @Headers("user-agent") ua?: string, @Headers("purpose") purpose?: string, @Headers("sec-purpose") sp?: string) {
+    if (!secret) return { ok: false, code: "QR_NOT_AVAILABLE" };
+    return this.qr.preview(secret, { userAgent: ua, purpose: purpose ?? sp });
   }
+}
 }

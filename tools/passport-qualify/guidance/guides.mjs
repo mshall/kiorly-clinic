@@ -4,6 +4,7 @@ export const REVIEW = { ar: 'REVIEW_STATUS: HUMAN_REVIEW_PENDING (Arabic wording
 const H = { ar: ['من يستخدمه', 'الخطوات', 'عند الرفض أو عدم التوفر', 'كيف تستعيد المسار'], en: ['Who uses it', 'Steps', 'When it is refused or unavailable', 'How to recover'], fr: ['Qui l\'utilise', 'Étapes', 'En cas de refus ou d\'indisponibilité', 'Comment reprendre'], es: ['Quién lo usa', 'Pasos', 'Si se rechaza o no está disponible', 'Cómo recuperarse'] };
 export const HEADINGS = H;
 
+import { GUIDES_V2_G3 } from './guides-v2-g3.mjs';
 export const GUIDES = {
   'portal-draft': {
     ar: { title: 'إعداد صفحة المنشأة ونشرها', who: 'مدير المنشأة', steps: ['افتح "صفحة المنشأة" وأنشئ مسودة بالاسم والشعار واللون.', 'أضف خدمة عامة واحدة على الأقل مع السعر أو "السعر عند الطلب".', 'اضغط "نشر" عندما تكون جاهزًا. يمكنك "إلغاء النشر" في أي وقت.'], denied: 'إذا ظهر "الميزة غير مفعّلة" فالبوابة غير مفعّلة لمؤسستك بعد. لا تظهر المسودة لأي زائر.', recover: 'تواصل مع دعم Kiorly لتفعيل البوابة. لن تفقد أي بيانات.' },
@@ -81,6 +82,7 @@ Object.assign(GUIDES, {
     fr: { title: 'Exporter vos données', who: 'Le patient ou son délégué autorisé', steps: ['Choisissez les éléments, la période et l\'émetteur, puis créez un export chiffré ; le code d\'accès n\'est affiché qu\'une fois.', 'Téléchargez par parties ; en cas de coupure, la reprise se fait à partir du décalage et l\'empreinte est vérifiée.', 'Le lot comprend un manifeste de ce qui est inclus, de ce qui est exclu et pourquoi, et des limites.'], denied: 'Les formats non pris en charge (comme FHIR et DICOM) ne sont pas revendiqués et figurent comme lacunes. Si votre autorité prend fin avant la construction, l\'export est annulé.', recover: 'Si le consentement est retiré après la construction, le lot est effacé. Créez un nouvel export au besoin.' },
     es: { title: 'Exportar sus datos', who: 'El paciente o su delegado autorizado', steps: ['Elija elementos, intervalo de fechas y emisor y cree una exportación cifrada; la clave se muestra una sola vez.', 'Descargue por partes; si se corta la conexión se reanuda desde el desplazamiento y se verifica la huella.', 'El paquete incluye un manifiesto de lo incluido, lo excluido y por qué, y los límites.'], denied: 'Los formatos no admitidos (como FHIR y DICOM) no se prometen y figuran como lagunas. Si su autoridad termina antes de la construcción, la exportación se cancela.', recover: 'Si se retira el consentimiento tras la construcción, el paquete se borra. Cree una nueva exportación cuando lo necesite.' },
   },
+  ...GUIDES_V2_G3,
 });
 
 export function render(group, locale) {

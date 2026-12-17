@@ -122,6 +122,46 @@
    "supportPath": "Interrupted download resumes; unsupported formats listed as gaps",
    "optionalCommercialModule": true,
    "separatelySwitchableBy": "clinic.passport_consent_v1"
+  },
+  {
+   "group": "v2-receipts",
+   "owner": "V2 g3",
+   "userOutcome": "A patient gets one correct receipt on paper, phone or PDF, with refunds shown separately",
+   "audience": "Reception, cashier, patient",
+   "costEstimate": "ESTIMATE: 1.5 engineering weeks built; ~0 run cost (render on demand)",
+   "supportPath": "Kiorly support runbook SUP-RECEIPTS (reprint, interrupted print, claim re-issue)",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_v2_commerce_v1"
+  },
+  {
+   "group": "v2-qr-codes",
+   "owner": "V2 g3",
+   "userOutcome": "Every QR does one declared thing and cannot be burned by a link preview",
+   "audience": "Clinic admin, reception",
+   "costEstimate": "ESTIMATE: 1 engineering week built; ~0 run cost",
+   "supportPath": "Kiorly support runbook SUP-QR (revoke, re-issue, not-available answers)",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_v2_commerce_v1"
+  },
+  {
+   "group": "v2-cards",
+   "owner": "V2 g3",
+   "userOutcome": "A patient or receptionist sees valid passes, appointments, receipts and package units in one place",
+   "audience": "Reception, patient",
+   "costEstimate": "ESTIMATE: 0.5 engineering weeks built (API only); UI not built",
+   "supportPath": "Kiorly support runbook SUP-CARDS (stale or expired card)",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_v2_commerce_v1"
+  },
+  {
+   "group": "v2-packages",
+   "owner": "V2 g3",
+   "userOutcome": "A clinic sells multi-session packages locally and never double-spends the last session",
+   "audience": "Reception, clinic admin",
+   "costEstimate": "ESTIMATE: 2 engineering weeks built; ~0 run cost",
+   "supportPath": "Kiorly support runbook SUP-PACKAGES (reconcile, refund notice, hold release)",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_v2_commerce_v1"
   }
  ],
  "excludedCapabilities": [
