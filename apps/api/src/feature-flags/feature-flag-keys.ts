@@ -405,8 +405,10 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   clinic({
     key: "platform.i18n_fr",
     scopes: GMO,
-    class: "Module",
+    class: "Launch-locked",
     dependsOn: [],
+    launchLocked: true,
+    gate: "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
     descriptionEn: "French interface language (KIORLY_I18N_FR_ES): shows French in the language menu of Clinic, Nurse and Physio. The text is MACHINE_DRAFT; clinical, consent, billing and legal wording stays in approved English or Arabic until a native reviewer approves it",
     descriptionAr: "لغة الواجهة الفرنسية (KIORLY_I18N_FR_ES): تظهر الفرنسية في قائمة اللغات في كيورلي كلينك والتمريض والعلاج الطبيعي. النص مسودة آلية؛ وتبقى الصياغات السريرية والموافقات والفوترة والقانونية بالإنجليزية أو العربية المعتمدة إلى أن يعتمدها مراجع أصلي",
     whenOffEn: "French is not offered: the language menu shows Arabic and English only and a stored French preference falls back to English",
@@ -415,8 +417,10 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   clinic({
     key: "platform.i18n_es",
     scopes: GMO,
-    class: "Module",
+    class: "Launch-locked",
     dependsOn: [],
+    launchLocked: true,
+    gate: "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
     descriptionEn: "Spanish interface language (KIORLY_I18N_FR_ES): shows Spanish in the language menu of Clinic, Nurse and Physio. The text is MACHINE_DRAFT; clinical, consent, billing and legal wording stays in approved English or Arabic until a native reviewer approves it",
     descriptionAr: "لغة الواجهة الإسبانية (KIORLY_I18N_FR_ES): تظهر الإسبانية في قائمة اللغات في كيورلي كلينك والتمريض والعلاج الطبيعي. النص مسودة آلية؛ وتبقى الصياغات السريرية والموافقات والفوترة والقانونية بالإنجليزية أو العربية المعتمدة إلى أن يعتمدها مراجع أصلي",
     whenOffEn: "Spanish is not offered: the language menu shows Arabic and English only and a stored Spanish preference falls back to English",
