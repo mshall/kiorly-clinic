@@ -321,7 +321,14 @@ export class MarketplaceOidcService {
         include: { user: { select: { tenantId: true } } },
       });
       if (link) {
-        revoked = (await this.prisma.userSession.updateMany({ where: { userId: link.userId, revokedAt: null }, data: { revokedAt } })).count;
+        // Subject-wide logout (all sessions of the user) also drops every Web Push subscription of that
+        // user, atomically with the session revocation (S22): PushSubscription is not scoped to a
+        // session, so none of them can belong to a live session once every session is revoked.
+        const [revokedSessions] = await this.prisma.$transaction([
+          this.prisma.userSession.updateMany({ where: { userId: link.userId, revokedAt: null }, data: { revokedAt } }),
+          this.prisma.pushSubscription.deleteMany({ where: { userId: link.userId } }),
+        ]);
+        revoked = revokedSessions.count;
         if (subjectDeleted) {
           await this.prisma.kiorexIdentityLink.delete({ where: { userId: link.userId } });
           await this.auditLink(link.user.tenantId, link.userId, "KIOREX_IDENTITY_SUBJECT_DELETED", { subject: sub });
