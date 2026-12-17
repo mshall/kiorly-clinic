@@ -69,7 +69,7 @@ export class PassportIdentityService {
   }
 
   /** Writes every claim whose state changed (including rivals pushed to review), plus notification intents and revocation orders as events. */
-  private async persist(tenantId: string, h: Hydrated, claimantByClaim: Map<string, string>, actorRef: string, extra: { claimId: string; kind: string; detail?: Prisma.InputJsonValue }[] = []): Promise<void> {
+  private async persist(tenantId: string, h: Hydrated, claimantByClaim: Map<string, string>, actorRef: string, extra: { claimId: string; kind: string; detail?: Prisma.InputJsonValue }[] = [], idempotencyKey?: string): Promise<void> {
     const ops: Prisma.PrismaPromise<unknown>[] = [];
     for (const row of h.eng.claims.values()) {
       const mapping = row.recordMappingRef;
@@ -79,7 +79,7 @@ export class PassportIdentityService {
       if (before === fp) continue;
       const data = { status: row.status, reviewReason: row.reviewReason ?? null, linkRef: row.linkRef ? `link_${row.claimId}` : null, patientId, reviewVoters: [] as string[] };
       if (before === undefined) {
-        ops.push(this.prisma.passportClaim.create({ data: { id: row.claimId, tenantId, claimantRef: row.input.claimantPersonRef, method: row.input.method, claimantAssurance: row.input.claimantAssurance, ...data } }));
+        ops.push(this.prisma.passportClaim.create({ data: { id: row.claimId, tenantId, claimantRef: row.input.claimantPersonRef, method: row.input.method, claimantAssurance: row.input.claimantAssurance, ...(idempotencyKey ? { idempotencyKey } : {}), ...data } }));
       } else ops.push(this.prisma.passportClaim.update({ where: { id: row.claimId }, data }));
       ops.push(this.prisma.passportClaimEvent.create({ data: { tenantId, claimId: row.claimId, kind: "STATUS", actorRef, detail: { status: row.status, reason: row.reviewReason ?? null, note: row.history[row.history.length - 1]?.note ?? null } } }));
     }
@@ -100,15 +100,25 @@ export class PassportIdentityService {
   async submitClaim(tenantId: string, user: JwtUser, dto: SubmitClaimDto, now = new Date()) {
     this.assertRole(user, FRONT_DESK);
     if (!isKupid(dto.claimantRef)) throw new BadRequestException("claimantRef must be an opaque person reference");
+    const key = dto.idempotencyKey;
+    if (key) {
+      const prior = await this.prisma.passportClaim.findFirst({ where: { tenantId, idempotencyKey: key }, select: { id: true, claimantRef: true } });
+      if (prior) {
+        if (prior.claimantRef !== dto.claimantRef) throw new ConflictException("IDEMPOTENCY_KEY_REUSED");
+        return { received: true as const, claimId: prior.id, message: "CLAIM_RECEIVED" as const };
+      }
+    }
     const claimId = `clm_${randomUUID().replace(/-/g, "")}`;
     const neutral = { received: true as const, claimId, message: "CLAIM_RECEIVED" as const };
     const since = new Date(now.getTime() - CLAIM_WINDOW_SECONDS * 1000);
     const recent = await this.prisma.passportClaim.count({ where: { tenantId, claimantRef: dto.claimantRef, createdAt: { gte: since } } });
     if (recent >= CLAIM_MAX_ATTEMPTS) {
-      await this.prisma.$transaction([
-        this.prisma.passportClaim.create({ data: { id: claimId, tenantId, claimantRef: dto.claimantRef, method: dto.method, claimantAssurance: dto.claimantAssurance, status: "THROTTLED", reviewVoters: [] } }),
-        this.prisma.passportClaimEvent.create({ data: { tenantId, claimId, kind: "STATUS", actorRef: user.userId, detail: { status: "THROTTLED", note: "rate_limit" } } }),
-      ]);
+      try {
+        await this.prisma.$transaction([
+          this.prisma.passportClaim.create({ data: { id: claimId, tenantId, claimantRef: dto.claimantRef, method: dto.method, claimantAssurance: dto.claimantAssurance, status: "THROTTLED", reviewVoters: [], ...(key ? { idempotencyKey: key } : {}) } }),
+          this.prisma.passportClaimEvent.create({ data: { tenantId, claimId, kind: "STATUS", actorRef: user.userId, detail: { status: "THROTTLED", note: "rate_limit" } } }),
+        ]);
+      } catch (e) { return this.raceWinner(tenantId, key, e, neutral); }
       return neutral;
     }
     const p = dto.presented;
@@ -116,15 +126,40 @@ export class PassportIdentityService {
     if (p.nationalId) or.push({ nationalId: p.nationalId });
     if (p.mobile) or.push({ phone: p.mobile });
     if (p.localNumber) or.push({ mrn: p.localNumber });
-    const candidates = or.length ? await this.prisma.patient.findMany({ where: { tenantId, deletedAt: null, OR: or }, select: { id: true }, take: 25 }) : [];
+    const candidates = or.length ? await this.prisma.patient.findMany({ where: { tenantId, deletedAt: null, OR: or }, select: { id: true, mrn: true, nationalId: true, phone: true, dob: true }, take: 25 }) : [];
+    const candidatesById = new Map(candidates.map((c) => [c.id, c]));
     const patientIds = candidates.map((c) => c.id);
     const open = patientIds.length ? await this.prisma.passportClaim.findMany({ where: { tenantId, patientId: { in: patientIds }, status: { in: ACTIVE } } }) : [];
     const h = await this.hydrate(tenantId, open, patientIds, now);
     try {
       h.eng.submitClaim({ claimId, claimantPersonRef: dto.claimantRef, claimantAssurance: dto.claimantAssurance, method: dto.method, market: PASSPORT_MARKET, orgRef: tenantId, possessionVerified: dto.possessionVerified, documentVerified: dto.documentVerified, presented: { localNumber: p.localNumber, nationalId: p.nationalId, mobile: p.mobile, dob: p.dob }, now });
     } catch (e) { this.fail(e); }
-    await this.persist(tenantId, h, new Map(), user.userId);
+    // F-01: a national id alone must never reveal masked details. A confirmable claim needs a second independent factor that matches the record.
+    const row = h.eng.claims.get(claimId);
+    if (row?.status === "CONFIRMABLE" && row.recordMappingRef) {
+      const pid = h.patientByRef.get(row.recordMappingRef);
+      const rec = candidatesById.get(pid ?? "");
+      if (!rec || this.matchingFactors(p, rec) < 2) {
+        row.status = "UNDER_REVIEW";
+        row.reviewReason = "WEAK_MATCH";
+        row.history.push({ at: now.toISOString(), status: "UNDER_REVIEW", note: "single_factor" });
+      }
+    }
+    try { await this.persist(tenantId, h, new Map(), user.userId, [], key); } catch (e) { return this.raceWinner(tenantId, key, e, neutral); }
     return neutral;
+  }
+
+  /** Independent factors the claimant presented that equal the stored record (possession of an invite never counts). */
+  private matchingFactors(p: SubmitClaimDto["presented"], rec: { mrn: string; nationalId: string | null; phone: string; dob: Date | null }): number {
+    return Number(!!p.nationalId && p.nationalId === rec.nationalId) + Number(!!p.mobile && p.mobile === rec.phone) + Number(!!p.dob && p.dob === isoDay(rec.dob)) + Number(!!p.localNumber && p.localNumber === rec.mrn);
+  }
+
+  /** Two concurrent retries with the same key: the unique index let one win; answer with the winner's claim. */
+  private async raceWinner(tenantId: string, key: string | undefined, e: unknown, neutral: { received: true; claimId: string; message: "CLAIM_RECEIVED" }) {
+    if (!key || !(e instanceof Prisma.PrismaClientKnownRequestError) || e.code !== "P2002") throw e;
+    const prior = await this.prisma.passportClaim.findFirst({ where: { tenantId, idempotencyKey: key }, select: { id: true } });
+    if (!prior) throw e;
+    return { ...neutral, claimId: prior.id };
   }
 
   private async load(tenantId: string, claimId: string) {
