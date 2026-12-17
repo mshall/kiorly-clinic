@@ -78,6 +78,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   "patient-crm": "engagement",
   "passport-portal": "engagement",
   "passport-identity": "clinical",
+  "passport-consent": "clinical",
   "patient-onboarding": "clinical",
   receptionist: "clinical",
   appointments: "clinical",

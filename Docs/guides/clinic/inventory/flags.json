@@ -1542,6 +1542,20 @@
   "whenOffEn": "Passport identity actions answer 403 FEATURE_DISABLED"
  },
  {
+  "key": "clinic.passport_consent_v1",
+  "product": "kiorly-clinic",
+  "class": "Launch-locked",
+  "scopes": [
+   "global",
+   "market",
+   "org"
+  ],
+  "launchLocked": true,
+  "gate": "Founder: PASSPORT_SCALE_01 family workspace, Health Vault, portability export, consent center and QR sharing; OFF until enabled per organisation through the super-admin gate with MFA step-up",
+  "dependsOn": [],
+  "whenOffEn": "Family, vault, export and consent-center actions answer 403 FEATURE_DISABLED"
+ },
+ {
   "key": "clinic.patient_crm_v1",
   "product": "kiorly-clinic",
   "class": "Launch-locked",
