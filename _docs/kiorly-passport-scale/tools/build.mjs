@@ -11,6 +11,8 @@ for (const s of SECTIONS) s.rows.forEach((text, i) => rows.push({ id: `P${s.n}-R
 DELIVERY.rows.forEach((text, i) => rows.push({ id: `PDL-R${String(i + 1).padStart(3, '0')}`, section: 'DL', owner: DELIVERY.owner, repo: 'cross-repo', requirement: text, predecessor: [], status: 'PLANNED', evidence: null, rollback: 'Revert the affected TEST increment only', next_action: 'ps-08 to coordinate after component merges', note: '' }));
 
 // aggregate sibling progress (latest line per id wins; unknown ids/statuses are reported, never applied)
+// co-owners: sessions started later that extend a section across more repositories (reported rows are not flagged)
+const COOWNERS = { '08': ['ps-09'] };
 const problems = [];
 const byId = new Map(rows.map((r) => [r.id, r]));
 for (const f of fs.readdirSync(DIR).filter((x) => /^PROGRESS_ps-\d\d\.md$/.test(x)).sort()) {
@@ -21,7 +23,7 @@ for (const f of fs.readdirSync(DIR).filter((x) => /^PROGRESS_ps-\d\d\.md$/.test(
     const r = byId.get(m[1]);
     if (!r) return problems.push(`${f}:${n + 1} unknown row ${m[1]}`);
     if (!STATUSES.includes(m[2])) return problems.push(`${f}:${n + 1} invalid status ${m[2]}`);
-    if (r.owner !== author && author !== 'ps-01') problems.push(`${f}:${n + 1} ${author} reported a row owned by ${r.owner} (applied anyway, flagged)`);
+    if (r.owner !== author && author !== 'ps-01' && !(COOWNERS[r.section] || []).includes(author)) problems.push(`${f}:${n + 1} ${author} reported a row owned by ${r.owner} (applied anyway, flagged)`);
     r.status = m[2]; r.evidence = m[3].trim() || null; r.note = m[4].trim(); r.reported_by = author;
   });
 }

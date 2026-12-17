@@ -22,6 +22,8 @@ Owner: session ps-01. Sibling sessions never edit `MANIFEST.json`; they write on
 | ps-07 | 22, 23, 24, 27 supply intelligence, launch readiness, waitlist, growth |
 | ps-08 | 26, 28, 29, 30 and the delivery block: one patient app and locales, acceptance, scope, launch waves, release |
 
+ps-09 (branded public page for Pharmacy, Laboratory, Radiology, Dental) co-owns section 08 rows with ps-03; its reports on section 08 rows are accepted without a warning.
+
 Section 12 (connected care timeline) was not assigned in the brief; ps-01 placed it with ps-03 because the private portal navigation renders it. Tell ps-01 if another owner fits better.
 
 ## How a session reports a row

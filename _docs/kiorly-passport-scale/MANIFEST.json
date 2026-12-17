@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T11:17:46.777Z",
+ "generated_at": "2026-12-17T12:17:52.352Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -38,10 +38,10 @@
  },
  "status_counts": {
   "MERGED": 19,
-  "PLANNED": 83,
-  "FIXTURE_TESTED": 12,
-  "RUNNING": 15,
-  "DEPLOYED_TEST": 9,
+  "PLANNED": 82,
+  "FIXTURE_TESTED": 13,
+  "RUNNING": 14,
+  "DEPLOYED_TEST": 10,
   "BLOCKED": 1
  },
  "aggregation_warnings": [],
@@ -939,11 +939,11 @@
     "B11"
    ],
    "status": "DEPLOYED_TEST",
-   "evidence": "`PassportPortalProfile` DRAFT by default, slug rules (format, reserved words, double hyphen, one owner per slug), colour and logo validation, `safeReturnUrl`; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
+   "evidence": "Pharmacy PR 45 merge df7be427, Lab PR 35 merge f547e20c, Radiology PR 38 merge 0d91719f, Dental PR 42 merge f2a6d09f; Clinic PR 299 merge 49c00801",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. custom domain ownership checks are ABSENT (slug route only)",
-   "reported_by": "ps-03"
+   "note": "all five provider types: DRAFT-default profile and slug/brand validation deployed to kx-test with flags OFF. Custom domain ownership ABSENT everywhere; no staff UI for editing the profile in the four verticals (API only); no published synthetic page hosted-verified",
+   "reported_by": "ps-09"
   },
   {
    "id": "P08-R002",
@@ -955,12 +955,12 @@
     "B03",
     "B11"
    ],
-   "status": "RUNNING",
-   "evidence": "public projection plus `/p/:slug` page showing brand, services with price, hours, directions, contact; flag-OFF returns the same 404 (integration test)",
+   "status": "DEPLOYED_TEST",
+   "evidence": "same PRs as P08-R001",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: partial. Physicians, locations, availability not in projection",
-   "reported_by": "ps-03"
+   "note": "public projection (services with prices, hours, directions, contact) and /p/:slug in four locales on all five types. Physicians, availability, offers and insurance absent. FIXTURE_TESTED only for the published page",
+   "reported_by": "ps-09"
   },
   {
    "id": "P08-R003",
@@ -990,11 +990,11 @@
     "B11"
    ],
    "status": "DEPLOYED_TEST",
-   "evidence": "draft, unpublished, unknown slug and flag-OFF all answer the same 404; page sets `robots` noindex unless published; PR https://github.com/mshall/kiorly-clinic/pull/300 merge 962a4af4; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50034626102 (head 78ccd358 includes it, smoke OK)",
+   "evidence": "same PRs; hosted unknown-slug 404 with noindex observed on Lab, Radiology and Dental and Pharmacy (build id df7be427 confirmed)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: built. Sitemap not touched",
-   "reported_by": "ps-03"
+   "note": "draft, unpublished, unknown and flag-OFF share one 404 (fixture-proven on every vertical); hosted proof is unknown-slug and default-OFF only",
+   "reported_by": "ps-09"
   },
   {
    "id": "P08-R005",
@@ -1007,11 +1007,11 @@
     "B11"
    ],
    "status": "RUNNING",
-   "evidence": "`/p/:slug` shows a print-ready QR (slug + `s=qr` source only) and a tel: call button only for plain phone numbers; `widgetOriginAllowed` BUILT",
+   "evidence": "same PRs",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: partial. Embedded widget endpoint, WhatsApp/social links, digital card absent",
-   "reported_by": "ps-03"
+   "note": "print QR with slug and source label only on all five types; embedded widget endpoint, booking button, WhatsApp/social links and digital card ABSENT",
+   "reported_by": "ps-09"
   },
   {
    "id": "P08-R006",
@@ -1023,11 +1023,11 @@
     "B03",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": "none yet",
+   "status": "FIXTURE_TESTED",
+   "evidence": "`portal-entitlements.core.ts`: 10 free features, 6 configurable (widget, advanced branding, remove powered-by, custom domain, engagement, integrations); `GET /passport-portal/entitlements` returns it with `enforced:false`",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: absent. entitlement matrix for free and paid portal features not prepared",
+   "note": "classification: prepared only. Nothing is charged or metered; no live repricing",
    "reported_by": "ps-03"
   },
   {
