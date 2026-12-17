@@ -1514,6 +1514,20 @@
   "whenOffEn": "Structure and policy writes answer 403; legacy Tenant→Clinic tree unchanged"
  },
  {
+  "key": "clinic.passport_portal_v1",
+  "product": "kiorly-clinic",
+  "class": "Launch-locked",
+  "scopes": [
+   "global",
+   "market",
+   "org"
+  ],
+  "launchLocked": true,
+  "gate": "Founder: PASSPORT_SCALE_01 front door (branded portal draft, check-in codes, patient inbox, activation invitations); OFF until enabled per organisation through the super-admin gate with MFA step-up",
+  "dependsOn": [],
+  "whenOffEn": "Passport front door actions answer 403 FEATURE_DISABLED; the public portal route answers 404"
+ },
+ {
   "key": "clinic.patient_crm_v1",
   "product": "kiorly-clinic",
   "class": "Launch-locked",

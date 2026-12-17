@@ -70,6 +70,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "admin/admin.controller.ts": { kind: "open" },
   "workflow-automation/workflow-automation.controller.ts": { kind: "open" }, // v5.1 durable workflows: flag OFF, 403 while off; main was red without this entry
   "enterprise-org/enterprise-org.controller.ts": { kind: "gated", entitlement: "enterprise_org" },
+  "passport-portal/passport-portal.controller.ts": { kind: "open" }, // clinic.passport_portal_v1 (launch-locked, OFF) on every action; role checks in the service. The public route only serves PUBLISHED portals
   "patient-crm/patient-crm.controller.ts": { kind: "gated", entitlement: "enterprise_org" }, // clinic.patient_crm_v1 + Enterprise plan; read-only segment counts
   "admin/data-explorer/admin-data-explorer.controller.ts": { kind: "gated", entitlement: "mod_data_explorer" },
   /** Token download only (no JWT); token proves access to a READY org backup artifact. */

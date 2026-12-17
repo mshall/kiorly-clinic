@@ -9827,3 +9827,100 @@ model FreeForeverUpgradeIntent {
 
   @@index([tenantId, status])
 }
+
+// ---- PASSPORT_SCALE_01 (ps-03): branded portal, check-in codes, patient inbox, activation touchpoints. Additive; scalar ids only, no relation fields on existing models. ----
+enum PassportPortalStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+}
+
+enum PassportInboxState {
+  QUEUED
+  DELIVERED
+  READ
+  ACTION_COMPLETED
+  EXPIRED
+  FAILED
+}
+
+enum PassportInviteOutcome {
+  SENT
+  DECLINED
+  ACCEPTED
+  EXPIRED
+}
+
+/// One branded portal per tenant. Created as an unpublished DRAFT; the public projection exists only while PUBLISHED.
+model PassportPortalProfile {
+  id                   String               @id @default(cuid())
+  tenantId             String               @unique
+  slug                 String               @unique
+  status               PassportPortalStatus @default(DRAFT)
+  displayName          String
+  primaryColor         String               @default("#4338CA")
+  logoAssetPath        String?
+  poweredBy            Boolean              @default(true)
+  services             Json                 @default("[]")
+  hours                String?
+  directions           String?
+  publicContact        String?
+  allowedWidgetOrigins String[]
+  returnHosts          String[]
+  publishedAt          DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+}
+
+/// Short-lived single-use personal check-in code. Only the SHA-256 is stored.
+model PassportCheckinCode {
+  id              String    @id @default(cuid())
+  tenantId        String
+  clinicId        String
+  appointmentId   String
+  codeHash        String    @unique
+  expiresAt       DateTime
+  usedAt          DateTime?
+  revokedAt       DateTime?
+  createdByUserId String
+  createdAt       DateTime  @default(now())
+
+  @@index([tenantId, appointmentId])
+}
+
+/// Patient inbox item. Payload holds non-medical references only; the lock-screen text is generated, never stored.
+model PassportInboxItem {
+  id                String             @id @default(cuid())
+  tenantId          String
+  patientId         String
+  kind              String
+  state             PassportInboxState @default(QUEUED)
+  dedupeKey         String
+  locale            String             @default("ar")
+  urgent            Boolean            @default(false)
+  payload           Json               @default("{}")
+  actions           Json               @default("[]")
+  snoozedUntil      DateTime?
+  expiresAt         DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  actionCompletedAt DateTime?
+  createdAt         DateTime           @default(now())
+
+  @@unique([tenantId, patientId, dedupeKey])
+  @@index([tenantId, patientId, createdAt])
+}
+
+/// An optional activation invitation attempt. Source holds campaign, channel, branch and locale only: no medical content.
+model PassportTouchpointInvite {
+  id         String                @id @default(cuid())
+  tenantId   String
+  patientId  String
+  touchpoint String
+  channel    String
+  outcome    PassportInviteOutcome @default(SENT)
+  source     Json                  @default("{}")
+  createdAt  DateTime              @default(now())
+
+  @@index([tenantId, patientId, createdAt])
+}
