@@ -123,6 +123,40 @@ export class TenantExportService {
     return this.publicJob(job);
   }
 
+  /**
+   * EX-03 / D-95: an owner can revoke a SC-05 export download link before its 72h expiry. Clearing
+   * `downloadTokenHash` makes `downloadByToken` return 404 immediately, while the artifact, status and
+   * row counts stay as they are (the job history is kept; only the bearer link is withdrawn).
+   * Revoking an already-revoked (or never-minted) link is idempotent: it returns the job's public state and
+   * writes no duplicate audit row. Only TENANT/PATIENT jobs are reachable here; admin ORG_* jobs stay 404.
+   */
+  async revokeDownloadLink(tenantId: string, id: string, user: JwtUser) {
+    await this.assertExportAllowed(tenantId, user);
+    const job = await this.prisma.tenantExportJob.findFirst({
+      where: { id, tenantId, scope: { in: [...TENANT_EXPORT_SCOPES] } },
+    });
+    if (!job) throw new NotFoundException("Export not found");
+    if (!job.downloadTokenHash) return this.publicJob(job);
+    const updated = await this.prisma.tenantExportJob.update({
+      where: { id: job.id },
+      data: { downloadTokenHash: null },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId,
+        actorId: user.userId,
+        action: "tenant_export.link_revoked",
+        resource: "TenantExportJob",
+        resourceId: job.id,
+        metadata: {
+          scope: job.scope,
+          ...(job.patientId ? { patientId: job.patientId } : {}),
+        },
+      },
+    });
+    return this.publicJob(updated);
+  }
+
   async downloadByToken(token: string) {
     const hash = createHash("sha256").update(token).digest("hex");
     // EX-03/EX-15: never redeem an admin org-backup token (ORG_SQL/ORG_DOCUMENTS/ORG_FULL/ORG_IMPORT) on the
