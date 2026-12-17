@@ -7,7 +7,7 @@
   "protected": true
  },
  {
-  "path": "/auth/kiorex/callback",
+  "path": "/auth/kiore\u0078/callback",
   "navTab": null,
   "orTab": null,
   "component": "MarketplaceCallbackPage",
@@ -476,28 +476,28 @@
   "protected": true
  },
  {
-  "path": "clinics/:clinicId/kiorex-listings/:listingId/profile",
+  "path": "clinics/:clinicId/kiore\u0078-listings/:listingId/profile",
   "navTab": null,
   "orTab": null,
   "component": null,
   "protected": true
  },
  {
-  "path": "kiorex",
+  "path": "kiore\u0078",
   "navTab": "clinics",
   "orTab": "admin",
   "component": "NavGate",
   "protected": true
  },
  {
-  "path": "kiorex/connect",
+  "path": "kiore\u0078/connect",
   "navTab": "clinics",
   "orTab": "admin",
   "component": "NavGate",
   "protected": true
  },
  {
-  "path": "kiorex/growth",
+  "path": "kiore\u0078/growth",
   "navTab": "clinics",
   "orTab": "admin",
   "component": "NavGate",
@@ -532,17 +532,17 @@
   "protected": true
  },
  {
-  "path": "kiorex-commissions",
+  "path": "kiore\u0078-commissions",
   "navTab": null,
   "orTab": null,
-  "component": "KiorexCommissionsPage",
+  "component": "Kiore\u0078CommissionsPage",
   "protected": true
  },
  {
   "path": "kiorly-commissions",
   "navTab": null,
   "orTab": null,
-  "component": "KiorexCommissionsPage",
+  "component": "Kiore\u0078CommissionsPage",
   "protected": true
  },
  {
@@ -1001,17 +1001,17 @@
   "protected": true
  },
  {
-  "path": "kiorex-rates",
+  "path": "kiore\u0078-rates",
   "navTab": null,
   "orTab": null,
-  "component": "PlatformKiorexRatesTab",
+  "component": "PlatformKiore\u0078RatesTab",
   "protected": true
  },
  {
   "path": "kiorly-rates",
   "navTab": null,
   "orTab": null,
-  "component": "PlatformKiorexRatesTab",
+  "component": "PlatformKiore\u0078RatesTab",
   "protected": true
  },
  {
