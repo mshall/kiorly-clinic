@@ -1,0 +1,1 @@
+{ "note": "Append a row when a V2 PR merges; update label/workflow_run/build_id after the TEST deploy is read back. g8 never invents rows.", "rows": [] }
