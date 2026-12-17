@@ -45,3 +45,5 @@ UI for all five sections, Patient 360 service and routes, relationship and chang
 
 ## Checkpoint
 Resume: `cd /Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g2-clinic && git fetch && git merge origin/main` then regenerate generated files (`npm run openapi:export -w apps/api`), `node --import tsx --test src/passport-v2-g2/*.node.test.ts`, open PR with `[skip ci]` in the squash title.
+
+CI: PR 319 pushed without the skip token to get a real run (18 Dec).
