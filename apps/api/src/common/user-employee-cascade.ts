@@ -160,11 +160,32 @@ export async function deactivateUserAccount(
     where: { id: userId },
     data: { deactivatedAt: new Date() },
   });
+  await revokeUserSessionsAndPushSubscriptions(tx, userId);
 
   const emp = await tx.employee.findFirst({ where: { tenantId, userId } });
   if (emp && !emp.deletedAt) {
     await applyEmployeeDeactivation(tx, emp.id, resignationDate);
   }
+}
+
+/**
+ * S22: a deactivated account must not keep credentialed state. Auth guards already deny the next
+ * request, but live UserSession rows would still allow refresh-token use (rotateRefresh does not
+ * check deactivatedAt) and PushSubscription rows would keep delivering notifications to the
+ * deactivated user's browsers. Runs inside the caller's transaction, so deactivation + cleanup are
+ * atomic. Reactivation needs no compensation: login/re-enable creates fresh sessions (and the
+ * client re-subscribes to push on its next opt-in).
+ */
+async function revokeUserSessionsAndPushSubscriptions(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  const now = new Date();
+  await tx.userSession.updateMany({
+    where: { userId, revokedAt: null },
+    data: { revokedAt: now },
+  });
+  await tx.pushSubscription.deleteMany({ where: { userId } });
 }
 
 export async function reactivateUserAccount(
@@ -363,6 +384,7 @@ export async function deactivateUserForEmployee(
       data: { deactivatedAt: new Date() },
     });
   }
+  await revokeUserSessionsAndPushSubscriptions(tx, userId);
   const emp = await tx.employee.findFirst({ where: { tenantId, userId } });
   if (emp && !emp.deletedAt && emp.recordStatus === EmployeeRecordStatus.ACTIVE) {
     await applyEmployeeDeactivation(tx, emp.id, resignationDate);
