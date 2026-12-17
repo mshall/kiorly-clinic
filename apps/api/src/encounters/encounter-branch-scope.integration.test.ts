@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
-import { ForbiddenException } from "@nestjs/common";
+import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { EncounterDocumentKind, EncounterStatus, Prisma, UserRole } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
@@ -29,6 +29,7 @@ type SeededEncounter = Prisma.EncounterGetPayload<{
 }>;
 
 const uploadLog: string[] = [];
+const carePlanCalls: Array<{ tenantId: string; encounterId: string }> = [];
 function makeService(): EncountersService {
   const uploads = {
     put: async (_bucket: string, key: string) => {
@@ -48,13 +49,19 @@ function makeService(): EncountersService {
     prismaSvc,
     {} as never,
     {} as never,
-    {} as never,
+    { isEnabled: async () => false } as never,
     new DrugCatalogService(prismaSvc),
     new RxSafetyCheckService(prismaSvc),
     new AuditService(prismaSvc),
     uploads as never,
     {} as never,
-    { shareAfterSignOff: async () => null } as never,
+    {
+      shareAfterSignOff: async () => null,
+      suggestCarePlan: async (tenantId: string, encounterId: string) => {
+        carePlanCalls.push({ tenantId, encounterId });
+        return { suggested: true };
+      },
+    } as never,
     { emitStatusChange: async () => undefined } as never,
     { enqueueProcessDocument: async () => undefined } as never,
   );
@@ -364,5 +371,112 @@ describe("W115 encounter subresources enforce clinic branch scope", () => {
     assert.equal(finalized.status, EncounterStatus.FINALIZED);
     const amended = await svc.amend(w.tenantId, groupAdmin, groupFinalB.id, "Group admin correction");
     assert.equal(amended.status, EncounterStatus.AMENDED);
+  });
+
+  // ---- W118: create + suggestCarePlan honor the same clinic branch scope ----
+
+  for (const key of ["CLINIC_ADMIN", "BRANCH_MANAGER"] as const) {
+    it(`${key} scoped to clinic A cannot create an encounter in clinic B, and can create in clinic A`, async () => {
+      const { viewer } = scoped[key]!;
+      const beforeB = await prisma.encounter.count({ where: { tenantId: w.tenantId, clinicId: clinicB } });
+      await denied(
+        svc.create(w.tenantId, viewer, {
+          clinicId: clinicB,
+          patientId: w.patient.id,
+          clinicianId: w.clinician.row.id,
+          visitType: "Office visit",
+        }),
+        "create in clinic B",
+      );
+      assert.equal(
+        await prisma.encounter.count({ where: { tenantId: w.tenantId, clinicId: clinicB } }),
+        beforeB,
+        "no encounter row was created in clinic B",
+      );
+
+      const created = await svc.create(w.tenantId, viewer, {
+        clinicId: clinicA,
+        patientId: w.patient.id,
+        clinicianId: w.clinician.row.id,
+        visitType: "Office visit",
+      });
+      assert.equal(created.clinicId, clinicA, "encounter is created in the assigned clinic");
+      assert.equal(created.status, EncounterStatus.DRAFT);
+      const persisted = await prisma.encounter.findUniqueOrThrow({ where: { id: created.id } });
+      assert.equal(persisted.clinicId, clinicA);
+      assert.equal(persisted.tenantId, w.tenantId);
+      assert.equal(persisted.patientId, w.patient.id);
+    });
+  }
+
+  it("a CLINIC_ADMIN with no clinic assignment cannot create an encounter in any clinic (deny by default)", async () => {
+    const before = await prisma.encounter.count({ where: { tenantId: w.tenantId } });
+    for (const clinicId of [clinicA, clinicB]) {
+      await denied(
+        svc.create(w.tenantId, adminNoScope, {
+          clinicId,
+          patientId: w.patient.id,
+          clinicianId: w.clinician.row.id,
+          visitType: "Office visit",
+        }),
+        `no-scope create in ${clinicId === clinicA ? "clinic A" : "clinic B"}`,
+      );
+    }
+    assert.equal(
+      await prisma.encounter.count({ where: { tenantId: w.tenantId } }),
+      before,
+      "no encounter row was created for a zero-scope admin",
+    );
+  });
+
+  it("GROUP_ADMIN (not clinic-scoped) can still create an encounter in clinic B", async () => {
+    const created = await svc.create(w.tenantId, groupAdmin, {
+      clinicId: clinicB,
+      patientId: w.patient.id,
+      clinicianId: w.clinician.row.id,
+      visitType: "Office visit",
+    });
+    assert.equal(created.clinicId, clinicB);
+    assert.equal(created.status, EncounterStatus.DRAFT);
+    const persisted = await prisma.encounter.findUniqueOrThrow({ where: { id: created.id } });
+    assert.equal(persisted.clinicId, clinicB);
+  });
+
+  it("suggestCarePlan refuses clinic-scoped roles on an out-of-scope encounter before delegating to record share", async () => {
+    const callsBefore = carePlanCalls.length;
+    for (const key of ["CLINIC_ADMIN", "BRANCH_MANAGER"] as const) {
+      const { viewer, finalB } = scoped[key]!;
+      await denied(svc.suggestCarePlan(w.tenantId, finalB.id, viewer), `${key} suggestCarePlan on clinic B`);
+    }
+    assert.equal(
+      carePlanCalls.length,
+      callsBefore,
+      "record-share suggestCarePlan was never called for an out-of-scope encounter",
+    );
+  });
+
+  it("suggestCarePlan delegates for clinic A scoped roles, GROUP_ADMIN, and callers without a viewer", async () => {
+    const callsBefore = carePlanCalls.length;
+    for (const key of ["CLINIC_ADMIN", "BRANCH_MANAGER"] as const) {
+      const { viewer, finalA } = scoped[key]!;
+      assert.deepEqual(await svc.suggestCarePlan(w.tenantId, finalA.id, viewer), { suggested: true });
+    }
+    assert.deepEqual(await svc.suggestCarePlan(w.tenantId, groupFinalB.id, groupAdmin), { suggested: true });
+    // Old signature (no viewer) stays backward compatible for internal callers.
+    assert.deepEqual(await svc.suggestCarePlan(w.tenantId, scoped.CLINIC_ADMIN!.finalB.id), { suggested: true });
+    assert.deepEqual(carePlanCalls.slice(callsBefore), [
+      { tenantId: w.tenantId, encounterId: scoped.CLINIC_ADMIN!.finalA.id },
+      { tenantId: w.tenantId, encounterId: scoped.BRANCH_MANAGER!.finalA.id },
+      { tenantId: w.tenantId, encounterId: groupFinalB.id },
+      { tenantId: w.tenantId, encounterId: scoped.CLINIC_ADMIN!.finalB.id },
+    ]);
+  });
+
+  it("suggestCarePlan returns 404 when the encounter does not exist in the tenant", async () => {
+    await assert.rejects(svc.suggestCarePlan(w.tenantId, randomUUID(), adminA), (e: unknown) => {
+      assert.ok(e instanceof NotFoundException, `expected NotFoundException, got ${(e as Error)?.message ?? String(e)}`);
+      assert.equal((e as NotFoundException).message, "Encounter not found");
+      return true;
+    });
   });
 });
