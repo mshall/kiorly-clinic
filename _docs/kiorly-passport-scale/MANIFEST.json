@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T10:47:44.115Z",
+ "generated_at": "2026-12-17T11:17:46.777Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -39,9 +39,9 @@
  "status_counts": {
   "MERGED": 19,
   "PLANNED": 83,
-  "FIXTURE_TESTED": 13,
+  "FIXTURE_TESTED": 12,
   "RUNNING": 15,
-  "DEPLOYED_TEST": 8,
+  "DEPLOYED_TEST": 9,
   "BLOCKED": 1
  },
  "aggregation_warnings": [],
@@ -989,8 +989,8 @@
     "B03",
     "B11"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "draft, unpublished, unknown slug and flag-OFF all answer the same 404; page sets `robots` noindex unless published",
+   "status": "DEPLOYED_TEST",
+   "evidence": "draft, unpublished, unknown slug and flag-OFF all answer the same 404; page sets `robots` noindex unless published; PR https://github.com/mshall/kiorly-clinic/pull/300 merge 962a4af4; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50034626102 (head 78ccd358 includes it, smoke OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "classification: built. Sitemap not touched",
