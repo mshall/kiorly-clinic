@@ -1,0 +1,458 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.reception.handle-possible-duplicate",
+ "module": "patients",
+ "edition": "clinic",
+ "personas": [
+  "receptionist",
+  "callCenter",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "consent",
+ "predicate": {
+  "tab": "patients",
+  "level": "edit",
+  "note": "Merging charts is NOT a reception action: only GROUP_ADMIN, CLINIC_ADMIN and BRANCH_MANAGER can open Duplicate patients and merge (server check assertCanManageDuplicates)."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/patients",
+ "deepLink": "/patients",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تتعامل مع احتمال تكرار مريض؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "المرضى"
+    },
+    {
+     "key": "patients.newPatient",
+     "text": "تسجيل مريض"
+    },
+    {
+     "key": "patients.wizardStepContact",
+     "text": "التواصل والعيادة"
+    },
+    {
+     "key": "pid.match.title",
+     "text": "مرضى محتمل وجودهم مسبقاً"
+    },
+    {
+     "key": "pid.match.use",
+     "text": "استخدام هذا المريض"
+    },
+    {
+     "key": "patients.phoneConflictTitle",
+     "text": "رقم الهاتف مسجّل مسبقاً"
+    },
+    {
+     "key": "patients.viewExistingPatient",
+     "text": "عرض المريض"
+    },
+    {
+     "key": "patients.phoneConflictChangeNumber",
+     "text": "تغيير رقم الهاتف"
+    },
+    {
+     "key": "pid.match.different",
+     "text": "هذا شخص مختلف"
+    },
+    {
+     "key": "pid.sharedPhone.confirm",
+     "text": "نعم، شخص مختلف (هاتف مشترك)"
+    },
+    {
+     "key": "patients.duplicatesTitle",
+     "text": "مرضى مكررون"
+    },
+    {
+     "key": "pid.sharedPhone.confirmed",
+     "text": "سيتم الحفظ كشخص مختلف على هاتف مشترك."
+    },
+    {
+     "key": "patients.wizardBack",
+     "text": "رجوع"
+    },
+    {
+     "key": "patients.phoneConflictDescription",
+     "text": "يوجد مريض في هذه المؤسسة يستخدم رقم الهاتف نفسه. لا يمكن إنشاء مريض آخر بنفس الرقم. استخدم الملف الحالي أو أدخل رقماً مختلفاً."
+    },
+    {
+     "key": "patients.profileIncompleteBadge",
+     "text": "غير مكتمل — أكمل قبل تسجيل الوصول"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "بص على لوحة **مرضى محتمل وجودهم مسبقاً**: بتعرض الاسم والـ MRN وسنة الميلاد ونسبة التشابه. هي اقتراح منك تؤكده، مش دمج تلقائي.",
+     "shot": "clinic.reception.register-patient.3"
+    },
+    {
+     "id": "s2",
+     "text": "اسأل المريض وراجع بياناته. لو هو نفس الشخص، اضغط **استخدام هذا المريض** واكمل الحجز على الملف الموجود.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لو ظهرت نافذة **رقم الهاتف مسجّل مسبقاً**، اختار **عرض المريض** عشان تفتح الملف الموجود، أو **تغيير رقم الهاتف** لو الرقم اتكتب غلط.",
+     "shot": "clinic.reception.handle-duplicate.1"
+    },
+    {
+     "id": "s4",
+     "text": "لو الشخص مختلف فعلاً (مثلاً فرد من العيلة بنفس الرقم)، اضغط **هذا شخص مختلف** أو **نعم، شخص مختلف (هاتف مشترك)**. هيتسجّل ملف منفصل ومتعلّم للمراجعة.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "لو مش متأكد، ما تكمّلش التسجيل؛ اطلب من مدير الفرع يراجع.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I handle a possible duplicate patient?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Patients"
+    },
+    {
+     "key": "patients.newPatient",
+     "text": "Register patient"
+    },
+    {
+     "key": "patients.wizardStepContact",
+     "text": "Contact & clinic"
+    },
+    {
+     "key": "pid.match.title",
+     "text": "Possible existing patients"
+    },
+    {
+     "key": "pid.match.use",
+     "text": "Use this patient"
+    },
+    {
+     "key": "patients.phoneConflictTitle",
+     "text": "Phone number already registered"
+    },
+    {
+     "key": "patients.viewExistingPatient",
+     "text": "View patient"
+    },
+    {
+     "key": "patients.phoneConflictChangeNumber",
+     "text": "Change phone number"
+    },
+    {
+     "key": "pid.match.different",
+     "text": "This is a different person"
+    },
+    {
+     "key": "pid.sharedPhone.confirm",
+     "text": "Yes, a different person (shared phone)"
+    },
+    {
+     "key": "patients.duplicatesTitle",
+     "text": "Duplicate patients"
+    },
+    {
+     "key": "pid.sharedPhone.confirmed",
+     "text": "Saved as a different person on a shared phone."
+    },
+    {
+     "key": "patients.wizardBack",
+     "text": "Back"
+    },
+    {
+     "key": "patients.phoneConflictDescription",
+     "text": "A patient in this organization already uses this phone number. You cannot create another patient with the same phone. Use the existing chart or enter a different number."
+    },
+    {
+     "key": "patients.profileIncompleteBadge",
+     "text": "Incomplete — finish before check-in"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Read the **Possible existing patients** panel: name, MRN, birth year and similarity. It is a hint for you to confirm, never an automatic merge.",
+     "shot": "clinic.reception.register-patient.3"
+    },
+    {
+     "id": "s2",
+     "text": "Check with the patient. If it is the same person, select **Use this patient** and continue on the existing chart.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "If the **Phone number already registered** window appears, select **View patient** to open the existing chart, or **Change phone number** if the number was mistyped.",
+     "shot": "clinic.reception.handle-duplicate.1"
+    },
+    {
+     "id": "s4",
+     "text": "If it is genuinely a different person (for example a family member sharing the number), select **This is a different person** or **Yes, a different person (shared phone)**. A separate chart is created and the pair is flagged for review.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "If you are not sure, do not finish registering; ask a branch manager to review.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment gérer un possible doublon de patient ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "pid.match.title",
+    "pid.match.use",
+    "pid.match.different",
+    "pid.sharedPhone.confirm",
+    "pid.sharedPhone.confirmed"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Patients"
+    },
+    {
+     "key": "patients.newPatient",
+     "text": "Enregistrer un patient"
+    },
+    {
+     "key": "patients.wizardStepContact",
+     "text": "Contact et clinique"
+    },
+    {
+     "key": "pid.match.title",
+     "text": "Possible existing patients"
+    },
+    {
+     "key": "pid.match.use",
+     "text": "Use this patient"
+    },
+    {
+     "key": "patients.phoneConflictTitle",
+     "text": "Numéro de téléphone déjà enregistré"
+    },
+    {
+     "key": "patients.viewExistingPatient",
+     "text": "Afficher le patient"
+    },
+    {
+     "key": "patients.phoneConflictChangeNumber",
+     "text": "Modifier le numéro de téléphone"
+    },
+    {
+     "key": "pid.match.different",
+     "text": "This is a different person"
+    },
+    {
+     "key": "pid.sharedPhone.confirm",
+     "text": "Yes, a different person (shared phone)"
+    },
+    {
+     "key": "patients.duplicatesTitle",
+     "text": "Patients en double"
+    },
+    {
+     "key": "pid.sharedPhone.confirmed",
+     "text": "Saved as a different person on a shared phone."
+    },
+    {
+     "key": "patients.wizardBack",
+     "text": "Retour"
+    },
+    {
+     "key": "patients.phoneConflictDescription",
+     "text": "Un patient de cette organisation utilise déjà ce numéro de téléphone. Vous ne pouvez pas créer un autre patient avec le même numéro. Utilisez le dossier existant ou saisissez un autre numéro."
+    },
+    {
+     "key": "patients.profileIncompleteBadge",
+     "text": "Incomplet — à terminer avant l’enregistrement de l’arrivée"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Lisez le panneau **Possible existing patients** : nom, MRN, année de naissance et similarité. C'est une indication à confirmer, jamais une fusion automatique.",
+     "shot": "clinic.reception.register-patient.3"
+    },
+    {
+     "id": "s2",
+     "text": "Vérifiez auprès du patient. S'il s'agit de la même personne, sélectionnez **Use this patient** et continuez sur le dossier existant.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Si la fenêtre **Numéro de téléphone déjà enregistré** apparaît, sélectionnez **Afficher le patient** pour ouvrir le dossier existant, ou **Modifier le numéro de téléphone** si le numéro est erroné.",
+     "shot": "clinic.reception.handle-duplicate.1"
+    },
+    {
+     "id": "s4",
+     "text": "S'il s'agit réellement d'une autre personne (par exemple un proche partageant le numéro), sélectionnez **This is a different person** ou **Yes, a different person (shared phone)**. Un dossier distinct est créé et la paire est signalée.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "En cas de doute, ne terminez pas l'enregistrement ; demandez à un responsable de site de vérifier.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo gestiono un posible paciente duplicado?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "pid.match.title",
+    "pid.match.use",
+    "pid.match.different",
+    "pid.sharedPhone.confirm",
+    "pid.sharedPhone.confirmed"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Pacientes"
+    },
+    {
+     "key": "patients.newPatient",
+     "text": "Registrar paciente"
+    },
+    {
+     "key": "patients.wizardStepContact",
+     "text": "Contacto y clínica"
+    },
+    {
+     "key": "pid.match.title",
+     "text": "Possible existing patients"
+    },
+    {
+     "key": "pid.match.use",
+     "text": "Use this patient"
+    },
+    {
+     "key": "patients.phoneConflictTitle",
+     "text": "Número de teléfono ya registrado"
+    },
+    {
+     "key": "patients.viewExistingPatient",
+     "text": "Ver paciente"
+    },
+    {
+     "key": "patients.phoneConflictChangeNumber",
+     "text": "Cambiar número de teléfono"
+    },
+    {
+     "key": "pid.match.different",
+     "text": "This is a different person"
+    },
+    {
+     "key": "pid.sharedPhone.confirm",
+     "text": "Yes, a different person (shared phone)"
+    },
+    {
+     "key": "patients.duplicatesTitle",
+     "text": "Pacientes duplicados"
+    },
+    {
+     "key": "pid.sharedPhone.confirmed",
+     "text": "Saved as a different person on a shared phone."
+    },
+    {
+     "key": "patients.wizardBack",
+     "text": "Atrás"
+    },
+    {
+     "key": "patients.phoneConflictDescription",
+     "text": "Un paciente de esta organización ya usa este número de teléfono. No puede crear otro paciente con el mismo teléfono. Use la historia existente o ingrese un número distinto."
+    },
+    {
+     "key": "patients.profileIncompleteBadge",
+     "text": "Incompleto — terminar antes de registrar la llegada"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Lea el panel **Possible existing patients**: nombre, MRN, año de nacimiento y similitud. Es una pista que usted confirma, nunca una fusión automática.",
+     "shot": "clinic.reception.register-patient.3"
+    },
+    {
+     "id": "s2",
+     "text": "Confirme con el paciente. Si es la misma persona, seleccione **Use this patient** y continúe con la historia existente.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Si aparece la ventana **Número de teléfono ya registrado**, seleccione **Ver paciente** para abrir la historia existente, o **Cambiar número de teléfono** si el número estaba mal escrito.",
+     "shot": "clinic.reception.handle-duplicate.1"
+    },
+    {
+     "id": "s4",
+     "text": "Si es realmente otra persona (por ejemplo un familiar que comparte el número), seleccione **This is a different person** o **Yes, a different person (shared phone)**. Se crea una historia separada y el par queda marcado para revisión.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "Si no está seguro, no termine el registro; pida a un responsable de sede que lo revise.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "patients.phoneConflictChangeNumber",
+  "patients.phoneConflictTitle",
+  "patients.viewExistingPatient",
+  "pid.match.different",
+  "pid.match.title",
+  "pid.match.use",
+  "pid.sharedPhone.confirm"
+ ],
+ "allLabelKeys": [
+  "patients.duplicatesTitle",
+  "patients.phoneConflictChangeNumber",
+  "patients.phoneConflictDescription",
+  "patients.phoneConflictTitle",
+  "patients.profileIncompleteBadge",
+  "patients.viewExistingPatient",
+  "patients.wizardBack",
+  "pid.match.different",
+  "pid.match.title",
+  "pid.match.use",
+  "pid.sharedPhone.confirm",
+  "pid.sharedPhone.confirmed"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "s5"
+ ],
+ "screenshots": [
+  "clinic.reception.register-patient.3",
+  "clinic.reception.handle-duplicate.1"
+ ]
+}

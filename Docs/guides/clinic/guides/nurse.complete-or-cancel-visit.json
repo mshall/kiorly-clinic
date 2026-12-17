@@ -1,0 +1,457 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.complete-or-cancel-visit",
+ "module": "nurse",
+ "edition": "nurse-agency",
+ "personas": [
+  "nurse",
+  "homeCareCoordinator",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "scope": "home_visits.perform",
+  "roles": [
+   "PHYSICIAN"
+  ],
+  "note": "Finishing is done by the assigned nurse; cancelling a single visit uses the Visits detail (Appointments tab Edit Access); ending a care plan is a plan action."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "flag",
+   "key": "nurse.edition"
+  },
+  {
+   "type": "flag",
+   "key": "nurse.care_plans"
+  }
+ ],
+ "device": [
+  "phone",
+  "tablet",
+  "desktop"
+ ],
+ "route": "/home-visits/today",
+ "deepLink": "/home-visits/today",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تنهي زيارة أو تلغيها؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "اليوم"
+    },
+    {
+     "key": "nav.appointments",
+     "text": "الزيارات"
+    },
+    {
+     "key": "nurse.nav.carePlans",
+     "text": "خطط الرعاية"
+    },
+    {
+     "key": "nurse.visit.statusSigned",
+     "text": "موقّع …"
+    },
+    {
+     "key": "homeVisits.finished",
+     "text": "انتهيت"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "ملغى"
+    },
+    {
+     "key": "appointments.cancelReason",
+     "text": "سبب الإلغاء (يظهر للمريض)"
+    },
+    {
+     "key": "common.save",
+     "text": "حفظ"
+    },
+    {
+     "key": "nurse.carePlans.end",
+     "text": "إنهاء الخطة"
+    },
+    {
+     "key": "nurse.carePlans.endReason",
+     "text": "السبب"
+    },
+    {
+     "key": "nurse.carePlans.dischargeNote",
+     "text": "ملاحظة الخروج"
+    },
+    {
+     "key": "homeVisits.leaveUnsafe",
+     "text": "مغادرة الزيارة - غير آمن"
+    },
+    {
+     "key": "homeVisits.state.FINISHED",
+     "text": "انتهت"
+    },
+    {
+     "key": "homeVisits.state.CANCELLED",
+     "text": "ملغاة"
+    },
+    {
+     "key": "nurse.carePlans.pause",
+     "text": "إيقاف مؤقت"
+    },
+    {
+     "key": "nurse.carePlans.resume",
+     "text": "استئناف"
+    },
+    {
+     "key": "homeVisits.failed",
+     "text": "تعذر إتمام الإجراء."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "للإنهاء: من **اليوم** اضغط **انتهيت**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "لإلغاء زيارة واحدة: افتحها من **الزيارات**، اختار **ملغى** واكتب السبب في **سبب الإلغاء (يظهر للمريض)** واضغط **حفظ**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لإنهاء خطة رعاية: افتحها من **خطط الرعاية** واضغط **إنهاء الخطة**، اختار **السبب**، واكتب **ملاحظة الخروج** عند الطلب.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I complete or cancel a visit?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Today"
+    },
+    {
+     "key": "nav.appointments",
+     "text": "Visits"
+    },
+    {
+     "key": "nurse.nav.carePlans",
+     "text": "Care plans"
+    },
+    {
+     "key": "nurse.visit.statusSigned",
+     "text": "Signed …"
+    },
+    {
+     "key": "homeVisits.finished",
+     "text": "Finished"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Cancelled"
+    },
+    {
+     "key": "appointments.cancelReason",
+     "text": "Reason for cancelling (shown to the patient)"
+    },
+    {
+     "key": "common.save",
+     "text": "Save"
+    },
+    {
+     "key": "nurse.carePlans.end",
+     "text": "End plan"
+    },
+    {
+     "key": "nurse.carePlans.endReason",
+     "text": "Reason"
+    },
+    {
+     "key": "nurse.carePlans.dischargeNote",
+     "text": "Discharge note"
+    },
+    {
+     "key": "homeVisits.leaveUnsafe",
+     "text": "Leave visit - unsafe"
+    },
+    {
+     "key": "homeVisits.state.FINISHED",
+     "text": "Finished"
+    },
+    {
+     "key": "homeVisits.state.CANCELLED",
+     "text": "Cancelled"
+    },
+    {
+     "key": "nurse.carePlans.pause",
+     "text": "Pause"
+    },
+    {
+     "key": "nurse.carePlans.resume",
+     "text": "Resume"
+    },
+    {
+     "key": "homeVisits.failed",
+     "text": "The action could not be completed."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "To complete: from **Today** select **Finished**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "To cancel a single visit: open it from **Visits**, choose **Cancelled**, write the reason in **Reason for cancelling (shown to the patient)** and select **Save**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "To end a care plan: open it from **Care plans**, select **End plan**, choose the **Reason** and write the **Discharge note** when asked.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment terminer ou annuler une visite ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [
+    "nurse.carePlans.dischargeNote"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Aujourd’hui"
+    },
+    {
+     "key": "nav.appointments",
+     "text": "Visites"
+    },
+    {
+     "key": "nurse.nav.carePlans",
+     "text": "Plans de soins"
+    },
+    {
+     "key": "nurse.visit.statusSigned",
+     "text": "Signé …"
+    },
+    {
+     "key": "homeVisits.finished",
+     "text": "Terminé"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Annulé"
+    },
+    {
+     "key": "appointments.cancelReason",
+     "text": "Motif de l’annulation (visible par le patient)"
+    },
+    {
+     "key": "common.save",
+     "text": "Enregistrer"
+    },
+    {
+     "key": "nurse.carePlans.end",
+     "text": "Terminer le plan"
+    },
+    {
+     "key": "nurse.carePlans.endReason",
+     "text": "Motif"
+    },
+    {
+     "key": "nurse.carePlans.dischargeNote",
+     "text": "Discharge note"
+    },
+    {
+     "key": "homeVisits.leaveUnsafe",
+     "text": "Quitter la visite - situation dangereuse"
+    },
+    {
+     "key": "homeVisits.state.FINISHED",
+     "text": "Terminée"
+    },
+    {
+     "key": "homeVisits.state.CANCELLED",
+     "text": "Annulée"
+    },
+    {
+     "key": "nurse.carePlans.pause",
+     "text": "Mettre en pause"
+    },
+    {
+     "key": "nurse.carePlans.resume",
+     "text": "Reprendre"
+    },
+    {
+     "key": "homeVisits.failed",
+     "text": "L’action n’a pas pu être effectuée."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Pour terminer : depuis **Aujourd’hui**, sélectionnez **Terminé**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Pour annuler une seule visite : ouvrez-la depuis **Visites**, choisissez **Annulé**, écrivez le motif dans **Motif de l’annulation (visible par le patient)** et sélectionnez **Enregistrer**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Pour terminer un plan de soins : ouvrez-le depuis **Plans de soins**, sélectionnez **Terminer le plan**, choisissez le **Motif** et rédigez la **Discharge note** si demandé.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo completo o cancelo una visita?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [
+    "nurse.carePlans.dischargeNote"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Hoy"
+    },
+    {
+     "key": "nav.appointments",
+     "text": "Visitas"
+    },
+    {
+     "key": "nurse.nav.carePlans",
+     "text": "Planes de cuidados"
+    },
+    {
+     "key": "nurse.visit.statusSigned",
+     "text": "Firmado …"
+    },
+    {
+     "key": "homeVisits.finished",
+     "text": "Finalizada"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Cancelada"
+    },
+    {
+     "key": "appointments.cancelReason",
+     "text": "Motivo de la cancelación (visible para el paciente)"
+    },
+    {
+     "key": "common.save",
+     "text": "Guardar"
+    },
+    {
+     "key": "nurse.carePlans.end",
+     "text": "Finalizar el plan"
+    },
+    {
+     "key": "nurse.carePlans.endReason",
+     "text": "Motivo"
+    },
+    {
+     "key": "nurse.carePlans.dischargeNote",
+     "text": "Discharge note"
+    },
+    {
+     "key": "homeVisits.leaveUnsafe",
+     "text": "Abandonar la visita - situación insegura"
+    },
+    {
+     "key": "homeVisits.state.FINISHED",
+     "text": "Finalizada"
+    },
+    {
+     "key": "homeVisits.state.CANCELLED",
+     "text": "Cancelada"
+    },
+    {
+     "key": "nurse.carePlans.pause",
+     "text": "Pausar"
+    },
+    {
+     "key": "nurse.carePlans.resume",
+     "text": "Reanudar"
+    },
+    {
+     "key": "homeVisits.failed",
+     "text": "No se pudo completar la acción."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Para completar: desde **Hoy** seleccione **Finalizada**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Para cancelar una visita: ábrala desde **Visitas**, elija **Cancelada**, escriba el motivo en **Motivo de la cancelación (visible para el paciente)** y seleccione **Guardar**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Para terminar un plan de cuidados: ábralo desde **Planes de cuidados**, seleccione **Finalizar el plan**, elija el **Motivo** y escriba la **Discharge note** cuando se pida.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "appointments.cancelReason",
+  "appointments.statusCancelled",
+  "common.save",
+  "homeVisits.finished",
+  "nav.appointments",
+  "nurse.carePlans.dischargeNote",
+  "nurse.carePlans.end",
+  "nurse.carePlans.endReason",
+  "nurse.nav.carePlans",
+  "nurse.nav.today"
+ ],
+ "allLabelKeys": [
+  "appointments.cancelReason",
+  "appointments.statusCancelled",
+  "common.save",
+  "homeVisits.failed",
+  "homeVisits.finished",
+  "homeVisits.leaveUnsafe",
+  "homeVisits.state.CANCELLED",
+  "homeVisits.state.FINISHED",
+  "nav.appointments",
+  "nurse.carePlans.dischargeNote",
+  "nurse.carePlans.end",
+  "nurse.carePlans.endReason",
+  "nurse.carePlans.pause",
+  "nurse.carePlans.resume",
+  "nurse.nav.carePlans",
+  "nurse.nav.today",
+  "nurse.visit.statusSigned"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "screenshots": []
+}

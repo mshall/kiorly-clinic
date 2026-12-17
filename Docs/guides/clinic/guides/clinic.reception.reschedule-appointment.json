@@ -1,0 +1,539 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.reception.reschedule-appointment",
+ "module": "appointments",
+ "edition": "clinic",
+ "personas": [
+  "receptionist",
+  "callCenter",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "note": "Edit Access on Appointments (all roles that have the tab can mutate; View Access is read-only; delete needs Full Access)."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/appointments/:id",
+ "deepLink": "/appointments/<appointmentId>",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تغيّر موعد مريض؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "موعد"
+    },
+    {
+     "key": "appointments.statusCompleted",
+     "text": "مكتمل"
+    },
+    {
+     "key": "appointments.patientMrn",
+     "text": "رقم الملف"
+    },
+    {
+     "key": "appointments.showSearch",
+     "text": "بحث المواعيد"
+    },
+    {
+     "key": "appointments.editSection",
+     "text": "التفاصيل"
+    },
+    {
+     "key": "appointments.starts",
+     "text": "البداية"
+    },
+    {
+     "key": "appointments.ends",
+     "text": "النهاية"
+    },
+    {
+     "key": "appointments.clinician",
+     "text": "الطبيب"
+    },
+    {
+     "key": "appointments.statusScheduled",
+     "text": "مجدول"
+    },
+    {
+     "key": "appointments.statusConfirmed",
+     "text": "مؤكد"
+    },
+    {
+     "key": "common.save",
+     "text": "حفظ"
+    },
+    {
+     "key": "appointments.overlapConfirmTitle",
+     "text": "الفترة محجوزة مسبقاً"
+    },
+    {
+     "key": "appointments.overlapConfirmAction",
+     "text": "احجز في هذا الوقت"
+    },
+    {
+     "key": "common.cancel",
+     "text": "إلغاء"
+    },
+    {
+     "key": "appointments.readOnlyHint",
+     "text": "هذا الموعد مكتمل ولا يمكن تعديله."
+    },
+    {
+     "key": "kiorexTab.policy.patientRescheduleMinHours",
+     "text": "يمكن للمريض إعادة الجدولة حتى (ساعات قبل الموعد)"
+    },
+    {
+     "key": "appointments.saveSuccess",
+     "text": "تم حفظ الموعد."
+    },
+    {
+     "key": "appointments.endAfterStart",
+     "text": "وقت الانتهاء يجب أن يكون بعد وقت البداية."
+    },
+    {
+     "key": "appointments.errorStartRequired",
+     "text": "تاريخ/وقت البداية مطلوب."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "في **المواعيد** دوّر على الموعد (بالـ **رقم الملف** أو من **بحث المواعيد**) وافتحه.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "في بطاقة **التفاصيل** غيّر **البداية** (التاريخ والوقت). لو محتاج غيّر **النهاية**، أو **الطبيب** لو الدكتور اتغيّر.",
+     "shot": "clinic.reception.reschedule.1"
+    },
+    {
+     "id": "s3",
+     "text": "سيب الحالة **مجدول** أو **مؤكد** زي ما هي.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "اضغط **حفظ**.",
+     "shot": "clinic.reception.reschedule.2"
+    },
+    {
+     "id": "s5",
+     "text": "لو ظهرت **الفترة محجوزة مسبقاً**، اختار **احجز في هذا الوقت** لو مقصود، أو **إلغاء** وجرّب وقت تاني.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I reschedule a patient's appointment?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Appointment"
+    },
+    {
+     "key": "appointments.statusCompleted",
+     "text": "Completed"
+    },
+    {
+     "key": "appointments.patientMrn",
+     "text": "Patient MRN"
+    },
+    {
+     "key": "appointments.showSearch",
+     "text": "Search appointments"
+    },
+    {
+     "key": "appointments.editSection",
+     "text": "Details"
+    },
+    {
+     "key": "appointments.starts",
+     "text": "Starts"
+    },
+    {
+     "key": "appointments.ends",
+     "text": "Ends"
+    },
+    {
+     "key": "appointments.clinician",
+     "text": "Doctor"
+    },
+    {
+     "key": "appointments.statusScheduled",
+     "text": "Scheduled"
+    },
+    {
+     "key": "appointments.statusConfirmed",
+     "text": "Confirmed"
+    },
+    {
+     "key": "common.save",
+     "text": "Save"
+    },
+    {
+     "key": "appointments.overlapConfirmTitle",
+     "text": "Time slot already booked"
+    },
+    {
+     "key": "appointments.overlapConfirmAction",
+     "text": "Book at this time"
+    },
+    {
+     "key": "common.cancel",
+     "text": "Cancel"
+    },
+    {
+     "key": "appointments.readOnlyHint",
+     "text": "This appointment is completed and cannot be edited."
+    },
+    {
+     "key": "kiorexTab.policy.patientRescheduleMinHours",
+     "text": "Patients can reschedule up to (hours before)"
+    },
+    {
+     "key": "appointments.saveSuccess",
+     "text": "Appointment saved."
+    },
+    {
+     "key": "appointments.endAfterStart",
+     "text": "End time must be after start time."
+    },
+    {
+     "key": "appointments.errorStartRequired",
+     "text": "Start date/time is required."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "In **Appointments** find the appointment (by **Patient MRN** or with **Search appointments**) and open it.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "In the **Details** card change **Starts** (date and time). If needed change **Ends**, or the **Doctor** if the doctor changes.",
+     "shot": "clinic.reception.reschedule.1"
+    },
+    {
+     "id": "s3",
+     "text": "Leave the status as **Scheduled** or **Confirmed**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Select **Save**.",
+     "shot": "clinic.reception.reschedule.2"
+    },
+    {
+     "id": "s5",
+     "text": "If **Time slot already booked** appears, choose **Book at this time** if intended, or **Cancel** and try another time.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment reporter le rendez-vous d'un patient ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "appointments.statusCompleted",
+     "text": "Terminé"
+    },
+    {
+     "key": "appointments.patientMrn",
+     "text": "MRN du patient"
+    },
+    {
+     "key": "appointments.showSearch",
+     "text": "Rechercher des rendez-vous"
+    },
+    {
+     "key": "appointments.editSection",
+     "text": "Détails"
+    },
+    {
+     "key": "appointments.starts",
+     "text": "Début"
+    },
+    {
+     "key": "appointments.ends",
+     "text": "Fin"
+    },
+    {
+     "key": "appointments.clinician",
+     "text": "Médecin"
+    },
+    {
+     "key": "appointments.statusScheduled",
+     "text": "Planifié"
+    },
+    {
+     "key": "appointments.statusConfirmed",
+     "text": "Confirmé"
+    },
+    {
+     "key": "common.save",
+     "text": "Enregistrer"
+    },
+    {
+     "key": "appointments.overlapConfirmTitle",
+     "text": "Créneau déjà réservé"
+    },
+    {
+     "key": "appointments.overlapConfirmAction",
+     "text": "Réserver à cette heure"
+    },
+    {
+     "key": "common.cancel",
+     "text": "Annuler"
+    },
+    {
+     "key": "appointments.readOnlyHint",
+     "text": "Ce rendez-vous est terminé et ne peut pas être modifié."
+    },
+    {
+     "key": "kiorexTab.policy.patientRescheduleMinHours",
+     "text": "Les patients peuvent déplacer leur rendez-vous jusqu'à (heures avant)"
+    },
+    {
+     "key": "appointments.saveSuccess",
+     "text": "Rendez-vous enregistré."
+    },
+    {
+     "key": "appointments.endAfterStart",
+     "text": "L’heure de fin doit être postérieure à l’heure de début."
+    },
+    {
+     "key": "appointments.errorStartRequired",
+     "text": "La date et l’heure de début sont obligatoires."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Dans **Rendez-vous**, trouvez le rendez-vous (par **MRN du patient** ou avec **Rechercher des rendez-vous**) et ouvrez-le.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Dans la carte **Détails**, modifiez **Début** (date et heure). Si besoin, modifiez **Fin**, ou le **Médecin** si le médecin change.",
+     "shot": "clinic.reception.reschedule.1"
+    },
+    {
+     "id": "s3",
+     "text": "Laissez le statut sur **Planifié** ou **Confirmé**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Sélectionnez **Enregistrer**.",
+     "shot": "clinic.reception.reschedule.2"
+    },
+    {
+     "id": "s5",
+     "text": "Si **Créneau déjà réservé** apparaît, choisissez **Réserver à cette heure** si voulu, ou **Annuler** et essayez une autre heure.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo reprogramo la cita de un paciente?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Cita"
+    },
+    {
+     "key": "appointments.statusCompleted",
+     "text": "Completada"
+    },
+    {
+     "key": "appointments.patientMrn",
+     "text": "MRN del paciente"
+    },
+    {
+     "key": "appointments.showSearch",
+     "text": "Buscar citas"
+    },
+    {
+     "key": "appointments.editSection",
+     "text": "Detalles"
+    },
+    {
+     "key": "appointments.starts",
+     "text": "Inicio"
+    },
+    {
+     "key": "appointments.ends",
+     "text": "Fin"
+    },
+    {
+     "key": "appointments.clinician",
+     "text": "Médico"
+    },
+    {
+     "key": "appointments.statusScheduled",
+     "text": "Programada"
+    },
+    {
+     "key": "appointments.statusConfirmed",
+     "text": "Confirmada"
+    },
+    {
+     "key": "common.save",
+     "text": "Guardar"
+    },
+    {
+     "key": "appointments.overlapConfirmTitle",
+     "text": "Franja horaria ya reservada"
+    },
+    {
+     "key": "appointments.overlapConfirmAction",
+     "text": "Reservar a esta hora"
+    },
+    {
+     "key": "common.cancel",
+     "text": "Cancelar"
+    },
+    {
+     "key": "appointments.readOnlyHint",
+     "text": "Esta cita está completada y no se puede editar."
+    },
+    {
+     "key": "kiorexTab.policy.patientRescheduleMinHours",
+     "text": "Los pacientes pueden cambiar la cita hasta (horas antes)"
+    },
+    {
+     "key": "appointments.saveSuccess",
+     "text": "Cita guardada."
+    },
+    {
+     "key": "appointments.endAfterStart",
+     "text": "La hora de fin debe ser posterior a la hora de inicio."
+    },
+    {
+     "key": "appointments.errorStartRequired",
+     "text": "La fecha y hora de inicio son obligatorias."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "En **Citas** busque la cita (por **MRN del paciente** o con **Buscar citas**) y ábrala.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "En la tarjeta **Detalles** cambie **Inicio** (fecha y hora). Si hace falta, cambie **Fin** o el **Médico** si cambia el médico.",
+     "shot": "clinic.reception.reschedule.1"
+    },
+    {
+     "id": "s3",
+     "text": "Deje el estado en **Programada** o **Confirmada**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Seleccione **Guardar**.",
+     "shot": "clinic.reception.reschedule.2"
+    },
+    {
+     "id": "s5",
+     "text": "Si aparece **Franja horaria ya reservada**, elija **Reservar a esta hora** si es intencionado, o **Cancelar** y pruebe otra hora.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "appointments.clinician",
+  "appointments.editSection",
+  "appointments.ends",
+  "appointments.overlapConfirmAction",
+  "appointments.overlapConfirmTitle",
+  "appointments.patientMrn",
+  "appointments.showSearch",
+  "appointments.starts",
+  "appointments.statusConfirmed",
+  "appointments.statusScheduled",
+  "common.cancel",
+  "common.save",
+  "nav.appointments"
+ ],
+ "allLabelKeys": [
+  "appointments.clinician",
+  "appointments.editSection",
+  "appointments.endAfterStart",
+  "appointments.ends",
+  "appointments.errorStartRequired",
+  "appointments.overlapConfirmAction",
+  "appointments.overlapConfirmTitle",
+  "appointments.patientMrn",
+  "appointments.readOnlyHint",
+  "appointments.saveSuccess",
+  "appointments.showSearch",
+  "appointments.starts",
+  "appointments.statusCompleted",
+  "appointments.statusConfirmed",
+  "appointments.statusScheduled",
+  "common.cancel",
+  "common.save",
+  "kiorexTab.policy.patientRescheduleMinHours",
+  "nav.appointments"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "s5"
+ ],
+ "screenshots": [
+  "clinic.reception.reschedule.1",
+  "clinic.reception.reschedule.2"
+ ]
+}

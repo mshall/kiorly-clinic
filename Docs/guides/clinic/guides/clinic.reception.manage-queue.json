@@ -1,0 +1,415 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.reception.manage-queue",
+ "module": "front-desk",
+ "edition": "clinic",
+ "personas": [
+  "receptionist",
+  "callCenter",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "note": "Edit Access on Appointments."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/front-desk/board",
+ "deepLink": "/front-desk/board",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تدير طابور الانتظار؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "لوحة الاستقبال"
+    },
+    {
+     "key": "frontDesk.waitingQueue",
+     "text": "قائمة الانتظار"
+    },
+    {
+     "key": "frontDesk.inExamQueue",
+     "text": "في غرف الفحص"
+    },
+    {
+     "key": "frontDesk.rooms",
+     "text": "الغرف"
+    },
+    {
+     "key": "frontDesk.callTicket",
+     "text": "نداء"
+    },
+    {
+     "key": "frontDesk.startVisit",
+     "text": "بدء الزيارة"
+    },
+    {
+     "key": "frontDesk.skipTicket",
+     "text": "تخطي"
+    },
+    {
+     "key": "frontDesk.stageSkipped",
+     "text": "تم التخطي (غير موجود)"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "فتح الزيارة"
+    },
+    {
+     "key": "frontDesk.visitStarted",
+     "text": "بدأت الزيارة — تم تعيين الغرفة."
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "التراجع عن تسجيل الوصول"
+    },
+    {
+     "key": "frontDesk.noWaiting",
+     "text": "لا يوجد مرضى في الانتظار."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **لوحة الاستقبال**. هتشوف **قائمة الانتظار** و**في غرف الفحص** و**الغرف**.",
+     "shot": "clinic.reception.manage-queue.1"
+    },
+    {
+     "id": "s2",
+     "text": "للمريض اللي دوره، اضغط **نداء**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لما يوصل الغرفة اضغط **بدء الزيارة** — الغرفة بتتخصص تلقائي.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "لو النداء ما حدّش رد، اضغط **تخطي** (بيظهر **تم التخطي (غير موجود)**).",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "للدكتور: **فتح الزيارة** بيفتح الزيارة.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I run the waiting queue?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Front desk board"
+    },
+    {
+     "key": "frontDesk.waitingQueue",
+     "text": "Waiting"
+    },
+    {
+     "key": "frontDesk.inExamQueue",
+     "text": "In exam rooms"
+    },
+    {
+     "key": "frontDesk.rooms",
+     "text": "Rooms"
+    },
+    {
+     "key": "frontDesk.callTicket",
+     "text": "Call"
+    },
+    {
+     "key": "frontDesk.startVisit",
+     "text": "Start visit"
+    },
+    {
+     "key": "frontDesk.skipTicket",
+     "text": "Skip"
+    },
+    {
+     "key": "frontDesk.stageSkipped",
+     "text": "Skipped (not present)"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Open encounter"
+    },
+    {
+     "key": "frontDesk.visitStarted",
+     "text": "Visit started — exam room assigned."
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Undo check-in"
+    },
+    {
+     "key": "frontDesk.noWaiting",
+     "text": "No patients in the waiting queue."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Front desk board**. You see **Waiting**, **In exam rooms** and **Rooms**.",
+     "shot": "clinic.reception.manage-queue.1"
+    },
+    {
+     "id": "s2",
+     "text": "For the patient whose turn it is, select **Call**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "When the patient is ready select **Start visit**; a room is assigned automatically.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "If nobody answers the call, select **Skip** (shown as **Skipped (not present)**).",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "**Open encounter** opens the visit for the doctor.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment gérer la file d'attente ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Tableau de l'accueil"
+    },
+    {
+     "key": "frontDesk.waitingQueue",
+     "text": "En attente"
+    },
+    {
+     "key": "frontDesk.inExamQueue",
+     "text": "Dans les salles d'examen"
+    },
+    {
+     "key": "frontDesk.rooms",
+     "text": "Salles"
+    },
+    {
+     "key": "frontDesk.callTicket",
+     "text": "Appeler"
+    },
+    {
+     "key": "frontDesk.startVisit",
+     "text": "Commencer la visite"
+    },
+    {
+     "key": "frontDesk.skipTicket",
+     "text": "Ignorer"
+    },
+    {
+     "key": "frontDesk.stageSkipped",
+     "text": "Ignoré (absent)"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Ouvrir la consultation"
+    },
+    {
+     "key": "frontDesk.visitStarted",
+     "text": "Visite commencée — salle d'examen attribuée."
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Annuler l'enregistrement de l'arrivée"
+    },
+    {
+     "key": "frontDesk.noWaiting",
+     "text": "Aucun patient dans la file d'attente."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Tableau de l'accueil**. Vous voyez **En attente**, **Dans les salles d'examen** et **Salles**.",
+     "shot": "clinic.reception.manage-queue.1"
+    },
+    {
+     "id": "s2",
+     "text": "Pour le patient dont c'est le tour, sélectionnez **Appeler**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Quand le patient est prêt, sélectionnez **Commencer la visite** ; une salle est attribuée automatiquement.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si personne ne répond à l'appel, sélectionnez **Ignorer** (affiché **Ignoré (absent)**).",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "**Ouvrir la consultation** ouvre la visite pour le médecin.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo gestiono la cola de espera?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Tablero de recepción"
+    },
+    {
+     "key": "frontDesk.waitingQueue",
+     "text": "En espera"
+    },
+    {
+     "key": "frontDesk.inExamQueue",
+     "text": "En las salas de examen"
+    },
+    {
+     "key": "frontDesk.rooms",
+     "text": "Salas"
+    },
+    {
+     "key": "frontDesk.callTicket",
+     "text": "Llamar"
+    },
+    {
+     "key": "frontDesk.startVisit",
+     "text": "Iniciar visita"
+    },
+    {
+     "key": "frontDesk.skipTicket",
+     "text": "Omitir"
+    },
+    {
+     "key": "frontDesk.stageSkipped",
+     "text": "Omitido (no presente)"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Abrir atención"
+    },
+    {
+     "key": "frontDesk.visitStarted",
+     "text": "Visita iniciada — sala de examen asignada."
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Deshacer el registro de llegada"
+    },
+    {
+     "key": "frontDesk.noWaiting",
+     "text": "No hay pacientes en la cola de espera."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Tablero de recepción**. Verá **En espera**, **En las salas de examen** y **Salas**.",
+     "shot": "clinic.reception.manage-queue.1"
+    },
+    {
+     "id": "s2",
+     "text": "Para el paciente al que le toca, seleccione **Llamar**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Cuando el paciente esté listo seleccione **Iniciar visita**; se asigna una sala automáticamente.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si nadie responde a la llamada, seleccione **Omitir** (se muestra **Omitido (no presente)**).",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "**Abrir atención** abre la visita para el médico.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "frontDesk.callTicket",
+  "frontDesk.inExamQueue",
+  "frontDesk.openEncounter",
+  "frontDesk.rooms",
+  "frontDesk.skipTicket",
+  "frontDesk.stageSkipped",
+  "frontDesk.startVisit",
+  "frontDesk.waitingQueue",
+  "nav.frontDeskBoard"
+ ],
+ "allLabelKeys": [
+  "frontDesk.callTicket",
+  "frontDesk.inExamQueue",
+  "frontDesk.noWaiting",
+  "frontDesk.openEncounter",
+  "frontDesk.rooms",
+  "frontDesk.skipTicket",
+  "frontDesk.stageSkipped",
+  "frontDesk.startVisit",
+  "frontDesk.undoCheckIn",
+  "frontDesk.visitStarted",
+  "frontDesk.waitingQueue",
+  "nav.frontDeskBoard"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "s5"
+ ],
+ "screenshots": [
+  "clinic.reception.manage-queue.1"
+ ]
+}

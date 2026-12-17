@@ -1,0 +1,2306 @@
+{
+ "schema": "kfb-clinic-screenshot-manifest/1",
+ "product": "kiorly-clinic",
+ "shots": [
+  {
+   "id": "clinic.nursing.record-observations.1.ar",
+   "guideShot": "clinic.nursing.record-observations.1",
+   "locale": "ar",
+   "role": "nurse",
+   "route": "/encounters/:id",
+   "title": "Vitals card on a finalized visit (read-only state; no draft visit existed in the synthetic seed for this role)",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.nursing.record-observations.1.ar.png",
+   "annotatedPreview": "screenshots/clinic.nursing.record-observations.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "encounters.vitals",
+     "bbox": {
+      "x": 45,
+      "y": 270,
+      "w": 1110,
+      "h": 20
+     },
+     "text": "العلامات الحيوية"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.nursing.record-observations.1.en",
+   "guideShot": "clinic.nursing.record-observations.1",
+   "locale": "en",
+   "role": "nurse",
+   "route": "/encounters/:id",
+   "title": "Vitals card on a finalized visit (read-only state; no draft visit existed in the synthetic seed for this role)",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.nursing.record-observations.1.en.png",
+   "annotatedPreview": "screenshots/clinic.nursing.record-observations.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "encounters.vitals",
+     "bbox": {
+      "x": 285,
+      "y": 264,
+      "w": 1110,
+      "h": 20
+     },
+     "text": "Vitals"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.nursing.record-observations.1.es",
+   "guideShot": "clinic.nursing.record-observations.1",
+   "locale": "es",
+   "role": "nurse",
+   "route": "/encounters/:id",
+   "title": "Vitals card on a finalized visit (read-only state; no draft visit existed in the synthetic seed for this role)",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.nursing.record-observations.1.es.png",
+   "annotatedPreview": "screenshots/clinic.nursing.record-observations.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "encounters.vitals",
+     "bbox": {
+      "x": 285,
+      "y": 310,
+      "w": 1110,
+      "h": 20
+     },
+     "text": "Vitals"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.nursing.record-observations.1.fr",
+   "guideShot": "clinic.nursing.record-observations.1",
+   "locale": "fr",
+   "role": "nurse",
+   "route": "/encounters/:id",
+   "title": "Vitals card on a finalized visit (read-only state; no draft visit existed in the synthetic seed for this role)",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.nursing.record-observations.1.fr.png",
+   "annotatedPreview": "screenshots/clinic.nursing.record-observations.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "encounters.vitals",
+     "bbox": {
+      "x": 285,
+      "y": 310,
+      "w": 1110,
+      "h": 20
+     },
+     "text": "Vitals"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.book-appointment.1.ar",
+   "guideShot": "clinic.reception.book-appointment.1",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/appointments",
+   "title": "Appointments list",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.book-appointment.1.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.book-appointment.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.showBook",
+     "bbox": {
+      "x": 944,
+      "y": 277,
+      "w": 112,
+      "h": 40
+     },
+     "text": "حجز موعد"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.book-appointment.1.en",
+   "guideShot": "clinic.reception.book-appointment.1",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/appointments",
+   "title": "Appointments list",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.book-appointment.1.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.book-appointment.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.showBook",
+     "bbox": {
+      "x": 448,
+      "y": 272,
+      "w": 197,
+      "h": 40
+     },
+     "text": "Book an appointment"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.book-appointment.1.es",
+   "guideShot": "clinic.reception.book-appointment.1",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/appointments",
+   "title": "Appointments list",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.book-appointment.1.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.book-appointment.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.showBook",
+     "bbox": {
+      "x": 388,
+      "y": 339,
+      "w": 171,
+      "h": 40
+     },
+     "text": "Reservar una cita"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.book-appointment.1.fr",
+   "guideShot": "clinic.reception.book-appointment.1",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/appointments",
+   "title": "Appointments list",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.book-appointment.1.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.book-appointment.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.showBook",
+     "bbox": {
+      "x": 497,
+      "y": 339,
+      "w": 195,
+      "h": 40
+     },
+     "text": "Prendre rendez-vous"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.book-appointment.2.ar",
+   "guideShot": "clinic.reception.book-appointment.2",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/appointments (New appointment)",
+   "title": "Step 1 People and clinic",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.book-appointment.2.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.book-appointment.2.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.existingPatient",
+     "bbox": {
+      "x": 935,
+      "y": 476,
+      "w": 96,
+      "h": 32
+     },
+     "text": "مريض مسجّل"
+    },
+    {
+     "n": 2,
+     "labelKey": "appointments.newPatientBooking",
+     "bbox": {
+      "x": 784,
+      "y": 476,
+      "w": 143,
+      "h": 32
+     },
+     "text": "مريض جديد (زيارة أولى)"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.book-appointment.2.en",
+   "guideShot": "clinic.reception.book-appointment.2",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/appointments (New appointment)",
+   "title": "Step 1 People and clinic",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.book-appointment.2.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.book-appointment.2.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.existingPatient",
+     "bbox": {
+      "x": 409,
+      "y": 476,
+      "w": 114,
+      "h": 32
+     },
+     "text": "Existing patient"
+    },
+    {
+     "n": 2,
+     "labelKey": "appointments.newPatientBooking",
+     "bbox": {
+      "x": 531,
+      "y": 476,
+      "w": 159,
+      "h": 32
+     },
+     "text": "New patient (first visit)"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.book-appointment.2.es",
+   "guideShot": "clinic.reception.book-appointment.2",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/appointments (New appointment)",
+   "title": "Step 1 People and clinic",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.book-appointment.2.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.book-appointment.2.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.existingPatient",
+     "bbox": {
+      "x": 409,
+      "y": 486,
+      "w": 131,
+      "h": 32
+     },
+     "text": "Paciente existente"
+    },
+    {
+     "n": 2,
+     "labelKey": "appointments.newPatientBooking",
+     "bbox": {
+      "x": 548,
+      "y": 486,
+      "w": 225,
+      "h": 32
+     },
+     "text": "Paciente nuevo (primera consulta)"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.book-appointment.2.fr",
+   "guideShot": "clinic.reception.book-appointment.2",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/appointments (New appointment)",
+   "title": "Step 1 People and clinic",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.book-appointment.2.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.book-appointment.2.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.existingPatient",
+     "bbox": {
+      "x": 409,
+      "y": 486,
+      "w": 114,
+      "h": 32
+     },
+     "text": "Patient existant"
+    },
+    {
+     "n": 2,
+     "labelKey": "appointments.newPatientBooking",
+     "bbox": {
+      "x": 531,
+      "y": 486,
+      "w": 261,
+      "h": 32
+     },
+     "text": "Nouveau patient (première consultation)"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.check-in.1.ar",
+   "guideShot": "clinic.reception.check-in.1",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Appointment detail with quick check-in card",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.check-in.1.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.check-in.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.quickCheckIn",
+     "bbox": {
+      "x": 45,
+      "y": 341,
+      "w": 1110,
+      "h": 20
+     },
+     "text": "تسجيل وصول سريع"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.check-in.1.en",
+   "guideShot": "clinic.reception.check-in.1",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Appointment detail with quick check-in card",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.check-in.1.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.check-in.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.quickCheckIn",
+     "bbox": {
+      "x": 285,
+      "y": 336,
+      "w": 1110,
+      "h": 20
+     },
+     "text": "Quick check-in"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.check-in.1.es",
+   "guideShot": "clinic.reception.check-in.1",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Appointment detail with quick check-in card",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.check-in.1.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.check-in.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.quickCheckIn",
+     "bbox": {
+      "x": 285,
+      "y": 382,
+      "w": 1110,
+      "h": 20
+     },
+     "text": "Registro rápido de llegada"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.check-in.1.fr",
+   "guideShot": "clinic.reception.check-in.1",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Appointment detail with quick check-in card",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.check-in.1.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.check-in.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.quickCheckIn",
+     "bbox": {
+      "x": 285,
+      "y": 382,
+      "w": 1110,
+      "h": 20
+     },
+     "text": "Enregistrement rapide de l'arrivée"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.check-in.2.ar",
+   "guideShot": "clinic.reception.check-in.2",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Check-in button",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.check-in.2.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.check-in.2.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.checkInButton",
+     "bbox": {
+      "x": 915,
+      "y": 430,
+      "w": 241,
+      "h": 40
+     },
+     "text": "تسجيل الوصول وطباعة التذكرة"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.check-in.2.en",
+   "guideShot": "clinic.reception.check-in.2",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Check-in button",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.check-in.2.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.check-in.2.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.checkInButton",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 196,
+      "h": 40
+     },
+     "text": "Check in & print ticket"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.check-in.2.es",
+   "guideShot": "clinic.reception.check-in.2",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Check-in button",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.check-in.2.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.check-in.2.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.checkInButton",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 315,
+      "h": 40
+     },
+     "text": "Registrar la llegada e imprimir el turno"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.check-in.2.fr",
+   "guideShot": "clinic.reception.check-in.2",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Check-in button",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.check-in.2.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.check-in.2.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.checkInButton",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 331,
+      "h": 40
+     },
+     "text": "Enregistrer l'arrivée et imprimer le ticket"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.handle-duplicate.1.ar",
+   "guideShot": "clinic.reception.handle-duplicate.1",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/patients (phone conflict)",
+   "title": "Phone number already registered",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.handle-duplicate.1.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.handle-duplicate.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.phoneConflictTitle",
+     "selector": "[data-testid=patient-phone-conflict-dialog]",
+     "bbox": {
+      "x": 496,
+      "y": 234,
+      "w": 448,
+      "h": 432
+     },
+     "text": "رقم الهاتف مسجّل مسبقاً يوجد مريض في هذه المؤسسة يستخدم رقم الهاتف نفسه. لا يمكن"
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.viewExistingPatient",
+     "bbox": {
+      "x": 521,
+      "y": 613,
+      "w": 114,
+      "h": 40
+     },
+     "text": "عرض المريض"
+    },
+    {
+     "n": 3,
+     "labelKey": "patients.phoneConflictChangeNumber",
+     "bbox": {
+      "x": 643,
+      "y": 613,
+      "w": 131,
+      "h": 40
+     },
+     "text": "تغيير رقم الهاتف"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.handle-duplicate.1.en",
+   "guideShot": "clinic.reception.handle-duplicate.1",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/patients (phone conflict)",
+   "title": "Phone number already registered",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.handle-duplicate.1.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.handle-duplicate.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.phoneConflictTitle",
+     "selector": "[data-testid=patient-phone-conflict-dialog]",
+     "bbox": {
+      "x": 496,
+      "y": 224,
+      "w": 448,
+      "h": 452
+     },
+     "text": "Phone number already registered A patient in this organization already uses this"
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.viewExistingPatient",
+     "bbox": {
+      "x": 805,
+      "y": 623,
+      "w": 114,
+      "h": 40
+     },
+     "text": "View patient"
+    },
+    {
+     "n": 3,
+     "labelKey": "patients.phoneConflictChangeNumber",
+     "bbox": {
+      "x": 612,
+      "y": 623,
+      "w": 185,
+      "h": 40
+     },
+     "text": "Change phone number"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.handle-duplicate.1.es",
+   "guideShot": "clinic.reception.handle-duplicate.1",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/patients (phone conflict)",
+   "title": "Phone number already registered",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.handle-duplicate.1.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.handle-duplicate.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.phoneConflictTitle",
+     "selector": "[data-testid=patient-phone-conflict-dialog]",
+     "bbox": {
+      "x": 496,
+      "y": 224,
+      "w": 448,
+      "h": 452
+     },
+     "text": "Número de teléfono ya registrado Un paciente de esta organización ya usa este nú"
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.viewExistingPatient",
+     "bbox": {
+      "x": 804,
+      "y": 623,
+      "w": 115,
+      "h": 40
+     },
+     "text": "Ver paciente"
+    },
+    {
+     "n": 3,
+     "labelKey": "patients.phoneConflictChangeNumber",
+     "bbox": {
+      "x": 574,
+      "y": 623,
+      "w": 222,
+      "h": 40
+     },
+     "text": "Cambiar número de teléfono"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.handle-duplicate.1.fr",
+   "guideShot": "clinic.reception.handle-duplicate.1",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/patients (phone conflict)",
+   "title": "Phone number already registered",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.handle-duplicate.1.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.handle-duplicate.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.phoneConflictTitle",
+     "selector": "[data-testid=patient-phone-conflict-dialog]",
+     "bbox": {
+      "x": 496,
+      "y": 224,
+      "w": 448,
+      "h": 452
+     },
+     "text": "Numéro de téléphone déjà enregistré Un patient de cette organisation utilise déj"
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.viewExistingPatient",
+     "bbox": {
+      "x": 777,
+      "y": 623,
+      "w": 151,
+      "h": 40
+     },
+     "text": "Afficher le patient"
+    },
+    {
+     "n": 3,
+     "labelKey": "patients.phoneConflictChangeNumber",
+     "bbox": {
+      "x": 521,
+      "y": 623,
+      "w": 248,
+      "h": 40
+     },
+     "text": "Modifier le numéro de téléphone"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.handle-duplicate.2.ar",
+   "guideShot": "clinic.reception.handle-duplicate.2",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/patients/duplicates",
+   "title": "Duplicate patients",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.handle-duplicate.2.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.handle-duplicate.2.ar.annotated.png",
+   "callouts": [
+    {
+     "n": null,
+     "missing": true,
+     "labelKey": "patients.duplicatesTitle"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.handle-duplicate.2.en",
+   "guideShot": "clinic.reception.handle-duplicate.2",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/patients/duplicates",
+   "title": "Duplicate patients",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.handle-duplicate.2.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.handle-duplicate.2.en.annotated.png",
+   "callouts": [
+    {
+     "n": null,
+     "missing": true,
+     "labelKey": "patients.duplicatesTitle"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.handle-duplicate.2.es",
+   "guideShot": "clinic.reception.handle-duplicate.2",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/patients/duplicates",
+   "title": "Duplicate patients",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.handle-duplicate.2.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.handle-duplicate.2.es.annotated.png",
+   "callouts": [
+    {
+     "n": null,
+     "missing": true,
+     "labelKey": "patients.duplicatesTitle"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.handle-duplicate.2.fr",
+   "guideShot": "clinic.reception.handle-duplicate.2",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/patients/duplicates",
+   "title": "Duplicate patients",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.handle-duplicate.2.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.handle-duplicate.2.fr.annotated.png",
+   "callouts": [
+    {
+     "n": null,
+     "missing": true,
+     "labelKey": "patients.duplicatesTitle"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.manage-queue.1.ar",
+   "guideShot": "clinic.reception.manage-queue.1",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/front-desk/board",
+   "title": "Front desk board",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.manage-queue.1.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.manage-queue.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.waitingQueue",
+     "bbox": {
+      "x": 913,
+      "y": 300,
+      "w": 247,
+      "h": 20
+     },
+     "text": "قائمة الانتظار"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.manage-queue.1.en",
+   "guideShot": "clinic.reception.manage-queue.1",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/front-desk/board",
+   "title": "Front desk board",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.manage-queue.1.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.manage-queue.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.waitingQueue",
+     "bbox": {
+      "x": 264,
+      "y": 185,
+      "w": 736,
+      "h": 20
+     },
+     "text": "Check-in → waiting → call → start visit (auto room) → finalize encounter frees t"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.manage-queue.1.es",
+   "guideShot": "clinic.reception.manage-queue.1",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/front-desk/board",
+   "title": "Front desk board",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.manage-queue.1.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.manage-queue.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.waitingQueue",
+     "bbox": {
+      "x": 280,
+      "y": 346,
+      "w": 247,
+      "h": 20
+     },
+     "text": "En espera"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.manage-queue.1.fr",
+   "guideShot": "clinic.reception.manage-queue.1",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/front-desk/board",
+   "title": "Front desk board",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.manage-queue.1.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.manage-queue.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "frontDesk.waitingQueue",
+     "bbox": {
+      "x": 280,
+      "y": 346,
+      "w": 247,
+      "h": 20
+     },
+     "text": "En attente"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.1.ar",
+   "guideShot": "clinic.reception.register-patient.1",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/patients",
+   "title": "Patients list",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.1.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.newPatient",
+     "bbox": {
+      "x": 24,
+      "y": 139,
+      "w": 141,
+      "h": 40
+     },
+     "text": "تسجيل مريض"
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.searchPlaceholder",
+     "bbox": {
+      "x": 45,
+      "y": 269,
+      "w": 1110,
+      "h": 40
+     },
+     "text": ""
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.1.en",
+   "guideShot": "clinic.reception.register-patient.1",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/patients",
+   "title": "Patients list",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.1.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.newPatient",
+     "bbox": {
+      "x": 674,
+      "y": 171,
+      "w": 162,
+      "h": 40
+     },
+     "text": "Register patient"
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.searchPlaceholder",
+     "bbox": {
+      "x": 285,
+      "y": 300,
+      "w": 1110,
+      "h": 40
+     },
+     "text": ""
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.1.es",
+   "guideShot": "clinic.reception.register-patient.1",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/patients",
+   "title": "Patients list",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.1.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.newPatient",
+     "bbox": {
+      "x": 1044,
+      "y": 217,
+      "w": 178,
+      "h": 40
+     },
+     "text": "Registrar paciente"
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.searchPlaceholder",
+     "bbox": {
+      "x": 285,
+      "y": 346,
+      "w": 1110,
+      "h": 40
+     },
+     "text": ""
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.1.fr",
+   "guideShot": "clinic.reception.register-patient.1",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/patients",
+   "title": "Patients list",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.1.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.newPatient",
+     "bbox": {
+      "x": 707,
+      "y": 217,
+      "w": 200,
+      "h": 40
+     },
+     "text": "Enregistrer un patient"
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.searchPlaceholder",
+     "bbox": {
+      "x": 285,
+      "y": 346,
+      "w": 1110,
+      "h": 40
+     },
+     "text": ""
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.2.ar",
+   "guideShot": "clinic.reception.register-patient.2",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/patients (Register patient)",
+   "title": "Step 1 Identity",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.2.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.2.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.firstNameEn",
+     "selector": "[data-testid=register-firstNameEn]",
+     "bbox": {
+      "x": 726,
+      "y": 498,
+      "w": 288,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.firstNameAr",
+     "selector": "[data-testid=register-firstNameAr]",
+     "bbox": {
+      "x": 726,
+      "y": 663,
+      "w": 288,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 3,
+     "labelKey": "patients.gender",
+     "selector": "[data-testid=register-gender]",
+     "bbox": {
+      "x": 426,
+      "y": 811,
+      "w": 288,
+      "h": 44
+     },
+     "text": "ذكر أنثى"
+    },
+    {
+     "n": 4,
+     "labelKey": "patients.wizardNext",
+     "selector": "[data-testid=create-wizard-continue]",
+     "bbox": {
+      "x": 405,
+      "y": 757,
+      "w": 95,
+      "h": 40
+     },
+     "text": "متابعة"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.2.en",
+   "guideShot": "clinic.reception.register-patient.2",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/patients (Register patient)",
+   "title": "Step 1 Identity",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.2.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.2.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.firstNameEn",
+     "selector": "[data-testid=register-firstNameEn]",
+     "bbox": {
+      "x": 426,
+      "y": 497,
+      "w": 288,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.firstNameAr",
+     "selector": "[data-testid=register-firstNameAr]",
+     "bbox": {
+      "x": 426,
+      "y": 661,
+      "w": 288,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 3,
+     "labelKey": "patients.gender",
+     "selector": "[data-testid=register-gender]",
+     "bbox": {
+      "x": 726,
+      "y": 807,
+      "w": 288,
+      "h": 44
+     },
+     "text": "Male Female"
+    },
+    {
+     "n": 4,
+     "labelKey": "patients.wizardNext",
+     "selector": "[data-testid=create-wizard-continue]",
+     "bbox": {
+      "x": 919,
+      "y": 757,
+      "w": 116,
+      "h": 40
+     },
+     "text": "Continue"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.2.es",
+   "guideShot": "clinic.reception.register-patient.2",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/patients (Register patient)",
+   "title": "Step 1 Identity",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.2.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.2.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.firstNameEn",
+     "selector": "[data-testid=register-firstNameEn]",
+     "bbox": {
+      "x": 426,
+      "y": 517,
+      "w": 288,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.firstNameAr",
+     "selector": "[data-testid=register-firstNameAr]",
+     "bbox": {
+      "x": 426,
+      "y": 681,
+      "w": 288,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 3,
+     "labelKey": "patients.gender",
+     "selector": "[data-testid=register-gender]",
+     "bbox": {
+      "x": 726,
+      "y": 827,
+      "w": 288,
+      "h": 44
+     },
+     "text": "Masculino Femenino"
+    },
+    {
+     "n": 4,
+     "labelKey": "patients.wizardNext",
+     "selector": "[data-testid=create-wizard-continue]",
+     "bbox": {
+      "x": 914,
+      "y": 757,
+      "w": 121,
+      "h": 40
+     },
+     "text": "Continuar"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.2.fr",
+   "guideShot": "clinic.reception.register-patient.2",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/patients (Register patient)",
+   "title": "Step 1 Identity",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.2.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.2.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.firstNameEn",
+     "selector": "[data-testid=register-firstNameEn]",
+     "bbox": {
+      "x": 426,
+      "y": 526,
+      "w": 288,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "patients.firstNameAr",
+     "selector": "[data-testid=register-firstNameAr]",
+     "bbox": {
+      "x": 426,
+      "y": 690,
+      "w": 288,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 3,
+     "labelKey": "patients.gender",
+     "selector": "[data-testid=register-gender]",
+     "bbox": {
+      "x": 726,
+      "y": 836,
+      "w": 288,
+      "h": 44
+     },
+     "text": "Homme Femme"
+    },
+    {
+     "n": 4,
+     "labelKey": "patients.wizardNext",
+     "selector": "[data-testid=create-wizard-continue]",
+     "bbox": {
+      "x": 913,
+      "y": 757,
+      "w": 122,
+      "h": 40
+     },
+     "text": "Continuer"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.3.ar",
+   "guideShot": "clinic.reception.register-patient.3",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/patients (Register patient)",
+   "title": "Step 2 phone and possible existing patients",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.3.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.3.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.phone",
+     "selector": "#kx-af-7",
+     "bbox": {
+      "x": 426,
+      "y": 498,
+      "w": 588,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "pid.match.title",
+     "selector": "[data-testid=identity-match-panel]",
+     "bbox": {
+      "x": 409,
+      "y": 179,
+      "w": 622,
+      "h": 236
+     },
+     "text": "مرضى محتمل وجودهم مسبقاً يتم الفحص أثناء الكتابة. التطابق مجرد تلميح لتؤكده أنت،"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.3.en",
+   "guideShot": "clinic.reception.register-patient.3",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/patients (Register patient)",
+   "title": "Step 2 phone and possible existing patients",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.3.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.3.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.phone",
+     "selector": "#kx-af-7",
+     "bbox": {
+      "x": 426,
+      "y": 497,
+      "w": 588,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "pid.match.title",
+     "selector": "[data-testid=identity-match-panel]",
+     "bbox": {
+      "x": 409,
+      "y": 148,
+      "w": 622,
+      "h": 268
+     },
+     "text": "Possible existing patients Checked while you type. A match is a hint for you to "
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.3.es",
+   "guideShot": "clinic.reception.register-patient.3",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/patients (Register patient)",
+   "title": "Step 2 phone and possible existing patients",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.3.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.3.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.phone",
+     "selector": "#kx-af-7",
+     "bbox": {
+      "x": 426,
+      "y": 517,
+      "w": 588,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "pid.match.title",
+     "selector": "[data-testid=identity-match-panel]",
+     "bbox": {
+      "x": 409,
+      "y": 168,
+      "w": 622,
+      "h": 268
+     },
+     "text": "Possible existing patients Checked while you type. A match is a hint for you to "
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.register-patient.3.fr",
+   "guideShot": "clinic.reception.register-patient.3",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/patients (Register patient)",
+   "title": "Step 2 phone and possible existing patients",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.register-patient.3.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.register-patient.3.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "patients.phone",
+     "selector": "#kx-af-7",
+     "bbox": {
+      "x": 426,
+      "y": 526,
+      "w": 588,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "pid.match.title",
+     "selector": "[data-testid=identity-match-panel]",
+     "bbox": {
+      "x": 409,
+      "y": 177,
+      "w": 622,
+      "h": 268
+     },
+     "text": "Possible existing patients Checked while you type. A match is a hint for you to "
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.reschedule.1.ar",
+   "guideShot": "clinic.reception.reschedule.1",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Appointment detail: Starts and Ends",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.reschedule.1.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.reschedule.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.starts",
+     "bbox": {
+      "x": 886,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "appointments.ends",
+     "bbox": {
+      "x": 323,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": null,
+     "offscreen": true,
+     "labelKey": "common.save"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.reschedule.1.en",
+   "guideShot": "clinic.reception.reschedule.1",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Appointment detail: Starts and Ends",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.reschedule.1.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.reschedule.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.starts",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "appointments.ends",
+     "bbox": {
+      "x": 848,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": null,
+     "offscreen": true,
+     "labelKey": "common.save"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.reschedule.1.es",
+   "guideShot": "clinic.reception.reschedule.1",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Appointment detail: Starts and Ends",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.reschedule.1.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.reschedule.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.starts",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "appointments.ends",
+     "bbox": {
+      "x": 848,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": null,
+     "offscreen": true,
+     "labelKey": "common.save"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.reschedule.1.fr",
+   "guideShot": "clinic.reception.reschedule.1",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "Appointment detail: Starts and Ends",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.reschedule.1.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.reschedule.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.starts",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": 2,
+     "labelKey": "appointments.ends",
+     "bbox": {
+      "x": 848,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": null,
+     "offscreen": true,
+     "labelKey": "common.save"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.reschedule.2.ar",
+   "guideShot": "clinic.reception.reschedule.2",
+   "locale": "ar",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "New Starts time entered, not yet saved",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.reschedule.2.ar.png",
+   "annotatedPreview": "screenshots/clinic.reception.reschedule.2.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.starts",
+     "bbox": {
+      "x": 886,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": null,
+     "offscreen": true,
+     "labelKey": "common.save"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.reschedule.2.en",
+   "guideShot": "clinic.reception.reschedule.2",
+   "locale": "en",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "New Starts time entered, not yet saved",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.reschedule.2.en.png",
+   "annotatedPreview": "screenshots/clinic.reception.reschedule.2.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.starts",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": null,
+     "offscreen": true,
+     "labelKey": "common.save"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.reschedule.2.es",
+   "guideShot": "clinic.reception.reschedule.2",
+   "locale": "es",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "New Starts time entered, not yet saved",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.reschedule.2.es.png",
+   "annotatedPreview": "screenshots/clinic.reception.reschedule.2.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.starts",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": null,
+     "offscreen": true,
+     "labelKey": "common.save"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "clinic.reception.reschedule.2.fr",
+   "guideShot": "clinic.reception.reschedule.2",
+   "locale": "fr",
+   "role": "receptionist",
+   "route": "/appointments/:id",
+   "title": "New Starts time entered, not yet saved",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/clinic.reception.reschedule.2.fr.png",
+   "annotatedPreview": "screenshots/clinic.reception.reschedule.2.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "appointments.starts",
+     "bbox": {
+      "x": 285,
+      "y": 430,
+      "w": 270,
+      "h": 40
+     },
+     "text": ""
+    },
+    {
+     "n": null,
+     "offscreen": true,
+     "labelKey": "common.save"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "nurse.coordinator.assign-visit.1.ar",
+   "guideShot": "nurse.coordinator.assign-visit.1",
+   "locale": "ar",
+   "role": "homeCareCoordinator",
+   "route": "/nurse/dispatch",
+   "title": "Dispatch",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/nurse.coordinator.assign-visit.1.ar.png",
+   "annotatedPreview": "screenshots/nurse.coordinator.assign-visit.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "nurse.dispatch.visits",
+     "bbox": {
+      "x": 912,
+      "y": 351,
+      "w": 68,
+      "h": 44
+     },
+     "text": "الزيارات"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "nurse.coordinator.assign-visit.1.en",
+   "guideShot": "nurse.coordinator.assign-visit.1",
+   "locale": "en",
+   "role": "homeCareCoordinator",
+   "route": "/nurse/dispatch",
+   "title": "Dispatch",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/nurse.coordinator.assign-visit.1.en.png",
+   "annotatedPreview": "screenshots/nurse.coordinator.assign-visit.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "nurse.dispatch.visits",
+     "bbox": {
+      "x": 460,
+      "y": 346,
+      "w": 60,
+      "h": 44
+     },
+     "text": "Visits"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "nurse.coordinator.assign-visit.1.es",
+   "guideShot": "nurse.coordinator.assign-visit.1",
+   "locale": "es",
+   "role": "homeCareCoordinator",
+   "route": "/nurse/dispatch",
+   "title": "Dispatch",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/nurse.coordinator.assign-visit.1.es.png",
+   "annotatedPreview": "screenshots/nurse.coordinator.assign-visit.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "nurse.dispatch.visits",
+     "bbox": {
+      "x": 460,
+      "y": 392,
+      "w": 68,
+      "h": 44
+     },
+     "text": "Visitas"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "nurse.coordinator.assign-visit.1.fr",
+   "guideShot": "nurse.coordinator.assign-visit.1",
+   "locale": "fr",
+   "role": "homeCareCoordinator",
+   "route": "/nurse/dispatch",
+   "title": "Dispatch",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/nurse.coordinator.assign-visit.1.fr.png",
+   "annotatedPreview": "screenshots/nurse.coordinator.assign-visit.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "nurse.dispatch.visits",
+     "bbox": {
+      "x": 460,
+      "y": 392,
+      "w": 68,
+      "h": 44
+     },
+     "text": "Visites"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "nurse.today-route-check-in.1.ar",
+   "guideShot": "nurse.today-route-check-in.1",
+   "locale": "ar",
+   "role": "nurse",
+   "route": "/home-visits/today",
+   "title": "Today route",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/nurse.today-route-check-in.1.ar.png",
+   "annotatedPreview": "screenshots/nurse.today-route-check-in.1.ar.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "kx2.nextUp",
+     "bbox": {
+      "x": 297,
+      "y": 424,
+      "w": 606,
+      "h": 16
+     },
+     "text": "التالي"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "nurse.today-route-check-in.1.en",
+   "guideShot": "nurse.today-route-check-in.1",
+   "locale": "en",
+   "role": "nurse",
+   "route": "/home-visits/today",
+   "title": "Today route",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/nurse.today-route-check-in.1.en.png",
+   "annotatedPreview": "screenshots/nurse.today-route-check-in.1.en.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "kx2.nextUp",
+     "bbox": {
+      "x": 537,
+      "y": 419,
+      "w": 606,
+      "h": 16
+     },
+     "text": "Next up"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "nurse.today-route-check-in.1.es",
+   "guideShot": "nurse.today-route-check-in.1",
+   "locale": "es",
+   "role": "nurse",
+   "route": "/home-visits/today",
+   "title": "Today route",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/nurse.today-route-check-in.1.es.png",
+   "annotatedPreview": "screenshots/nurse.today-route-check-in.1.es.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "kx2.nextUp",
+     "bbox": {
+      "x": 537,
+      "y": 442,
+      "w": 606,
+      "h": 16
+     },
+     "text": "A continuación"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  },
+  {
+   "id": "nurse.today-route-check-in.1.fr",
+   "guideShot": "nurse.today-route-check-in.1",
+   "locale": "fr",
+   "role": "nurse",
+   "route": "/home-visits/today",
+   "title": "Today route",
+   "device": "desktop",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "file": "screenshots/nurse.today-route-check-in.1.fr.png",
+   "annotatedPreview": "screenshots/nurse.today-route-check-in.1.fr.annotated.png",
+   "callouts": [
+    {
+     "n": 1,
+     "labelKey": "kx2.nextUp",
+     "bbox": {
+      "x": 537,
+      "y": 442,
+      "w": 606,
+      "h": 16
+     },
+     "text": "À venir"
+    }
+   ],
+   "privacyFindings": [],
+   "synthetic": true,
+   "capturedAt": "2026-12-17"
+  }
+ ]
+}

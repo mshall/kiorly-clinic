@@ -1,0 +1,387 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.coordinator.assign-visit",
+ "module": "nurse",
+ "edition": "nurse-agency",
+ "personas": [
+  "homeCareCoordinator",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "roles": [
+   "RECEPTIONIST",
+   "CLINIC_ADMIN",
+   "GROUP_ADMIN"
+  ],
+  "entitlement": "nurse_agency",
+  "note": "Agency dispatcher (RECEPTIONIST) or agency owner (CLINIC_ADMIN); plan entitlement nurse_agency."
+ },
+ "plan": {
+  "entitlement": "nurse_agency"
+ },
+ "gates": [
+  {
+   "type": "flag",
+   "key": "nurse.edition"
+  },
+  {
+   "type": "flag",
+   "key": "clinic.home_visits"
+  }
+ ],
+ "device": [
+  "desktop",
+  "tablet"
+ ],
+ "route": "/nurse/dispatch",
+ "deepLink": "/nurse/dispatch",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي توزّع زيارة منزلية على ممرضة؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.dispatch",
+     "text": "التوزيع"
+    },
+    {
+     "key": "nurse.dispatch.visits",
+     "text": "الزيارات"
+    },
+    {
+     "key": "nurse.dispatch.roster",
+     "text": "الفريق"
+    },
+    {
+     "key": "nurse.dispatch.unassigned",
+     "text": "غير معيّنة"
+    },
+    {
+     "key": "nurse.dispatch.assign",
+     "text": "تعيين"
+    },
+    {
+     "key": "nurse.dispatch.reassign",
+     "text": "إعادة تعيين"
+    },
+    {
+     "key": "nurse.common.nurse",
+     "text": "الممرض/ة"
+    },
+    {
+     "key": "nurse.dispatch.suggested",
+     "text": "مقترح"
+    },
+    {
+     "key": "nurse.dispatch.confirmAssign",
+     "text": "تأكيد التعيين"
+    },
+    {
+     "key": "nurse.dispatch.notDispatchable",
+     "text": "لا يمكن تعيينهم"
+    },
+    {
+     "key": "nurse.dispatch.assigned",
+     "text": "تم تعيين الزيارة."
+    },
+    {
+     "key": "nurse.errors.HOME_VISIT_NOT_REASSIGNABLE",
+     "text": "لا يمكن إعادة تعيين زيارة بدأت بالفعل."
+    },
+    {
+     "key": "nurse.dispatch.noRoster",
+     "text": "لا يوجد ممرضون أو مساعدون في الفريق بعد."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **التوزيع** وتبويب **الزيارات**.",
+     "shot": "nurse.coordinator.assign-visit.1"
+    },
+    {
+     "id": "s2",
+     "text": "للزيارة (**غير معيّنة**) اضغط **تعيين**، أو **إعادة تعيين** لو متوزعة قبل كده.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "اختار **الممرض/ة** (الأولوية للي عليها علامة **مقترح**)، وبعدين **تأكيد التعيين**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I assign a home visit to a nurse?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.dispatch",
+     "text": "Dispatch"
+    },
+    {
+     "key": "nurse.dispatch.visits",
+     "text": "Visits"
+    },
+    {
+     "key": "nurse.dispatch.roster",
+     "text": "Roster"
+    },
+    {
+     "key": "nurse.dispatch.unassigned",
+     "text": "Unassigned"
+    },
+    {
+     "key": "nurse.dispatch.assign",
+     "text": "Assign"
+    },
+    {
+     "key": "nurse.dispatch.reassign",
+     "text": "Reassign"
+    },
+    {
+     "key": "nurse.common.nurse",
+     "text": "Nurse"
+    },
+    {
+     "key": "nurse.dispatch.suggested",
+     "text": "Suggested"
+    },
+    {
+     "key": "nurse.dispatch.confirmAssign",
+     "text": "Confirm assignment"
+    },
+    {
+     "key": "nurse.dispatch.notDispatchable",
+     "text": "Cannot be assigned"
+    },
+    {
+     "key": "nurse.dispatch.assigned",
+     "text": "Visit assigned."
+    },
+    {
+     "key": "nurse.errors.HOME_VISIT_NOT_REASSIGNABLE",
+     "text": "A visit that has already started cannot be reassigned."
+    },
+    {
+     "key": "nurse.dispatch.noRoster",
+     "text": "No nurses or aides in the roster yet."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Dispatch** and the **Visits** tab.",
+     "shot": "nurse.coordinator.assign-visit.1"
+    },
+    {
+     "id": "s2",
+     "text": "For the visit (**Unassigned**) select **Assign**, or **Reassign** if already assigned.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Choose the **Nurse** (those marked **Suggested** first), then **Confirm assignment**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment affecter une visite à domicile à un infirmier ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.dispatch",
+     "text": "Répartition"
+    },
+    {
+     "key": "nurse.dispatch.visits",
+     "text": "Visites"
+    },
+    {
+     "key": "nurse.dispatch.roster",
+     "text": "Effectif"
+    },
+    {
+     "key": "nurse.dispatch.unassigned",
+     "text": "Non affectée"
+    },
+    {
+     "key": "nurse.dispatch.assign",
+     "text": "Affecter"
+    },
+    {
+     "key": "nurse.dispatch.reassign",
+     "text": "Réaffecter"
+    },
+    {
+     "key": "nurse.common.nurse",
+     "text": "Infirmier / infirmière"
+    },
+    {
+     "key": "nurse.dispatch.suggested",
+     "text": "Suggéré"
+    },
+    {
+     "key": "nurse.dispatch.confirmAssign",
+     "text": "Confirmer l’affectation"
+    },
+    {
+     "key": "nurse.dispatch.notDispatchable",
+     "text": "Affectation impossible"
+    },
+    {
+     "key": "nurse.dispatch.assigned",
+     "text": "Visite affectée."
+    },
+    {
+     "key": "nurse.errors.HOME_VISIT_NOT_REASSIGNABLE",
+     "text": "Une visite déjà commencée ne peut pas être réaffectée."
+    },
+    {
+     "key": "nurse.dispatch.noRoster",
+     "text": "Aucun infirmier / infirmière ni aide-soignant dans l’effectif pour le moment."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Répartition** et l'onglet **Visites**.",
+     "shot": "nurse.coordinator.assign-visit.1"
+    },
+    {
+     "id": "s2",
+     "text": "Pour la visite (**Non affectée**), sélectionnez **Affecter**, ou **Réaffecter** si déjà affectée.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Choisissez l'**Infirmier / infirmière** (ceux marqués **Suggéré** d'abord), puis **Confirmer l’affectation**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo asigno una visita a domicilio a un enfermero/a?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.dispatch",
+     "text": "Despacho"
+    },
+    {
+     "key": "nurse.dispatch.visits",
+     "text": "Visitas"
+    },
+    {
+     "key": "nurse.dispatch.roster",
+     "text": "Personal"
+    },
+    {
+     "key": "nurse.dispatch.unassigned",
+     "text": "Sin asignar"
+    },
+    {
+     "key": "nurse.dispatch.assign",
+     "text": "Asignar"
+    },
+    {
+     "key": "nurse.dispatch.reassign",
+     "text": "Reasignar"
+    },
+    {
+     "key": "nurse.common.nurse",
+     "text": "Enfermero / enfermera"
+    },
+    {
+     "key": "nurse.dispatch.suggested",
+     "text": "Sugerido"
+    },
+    {
+     "key": "nurse.dispatch.confirmAssign",
+     "text": "Confirmar la asignación"
+    },
+    {
+     "key": "nurse.dispatch.notDispatchable",
+     "text": "No se puede asignar"
+    },
+    {
+     "key": "nurse.dispatch.assigned",
+     "text": "Visita asignada."
+    },
+    {
+     "key": "nurse.errors.HOME_VISIT_NOT_REASSIGNABLE",
+     "text": "Una visita que ya comenzó no se puede reasignar."
+    },
+    {
+     "key": "nurse.dispatch.noRoster",
+     "text": "Aún no hay enfermeros / enfermeras ni auxiliares en el personal."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Despacho** y la pestaña **Visitas**.",
+     "shot": "nurse.coordinator.assign-visit.1"
+    },
+    {
+     "id": "s2",
+     "text": "Para la visita (**Sin asignar**) seleccione **Asignar**, o **Reasignar** si ya está asignada.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Elija el/la **Enfermero / enfermera** (primero los marcados **Sugerido**) y luego **Confirmar la asignación**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "nurse.common.nurse",
+  "nurse.dispatch.assign",
+  "nurse.dispatch.confirmAssign",
+  "nurse.dispatch.reassign",
+  "nurse.dispatch.suggested",
+  "nurse.dispatch.unassigned",
+  "nurse.dispatch.visits",
+  "nurse.nav.dispatch"
+ ],
+ "allLabelKeys": [
+  "nurse.common.nurse",
+  "nurse.dispatch.assign",
+  "nurse.dispatch.assigned",
+  "nurse.dispatch.confirmAssign",
+  "nurse.dispatch.noRoster",
+  "nurse.dispatch.notDispatchable",
+  "nurse.dispatch.reassign",
+  "nurse.dispatch.roster",
+  "nurse.dispatch.suggested",
+  "nurse.dispatch.unassigned",
+  "nurse.dispatch.visits",
+  "nurse.errors.HOME_VISIT_NOT_REASSIGNABLE",
+  "nurse.nav.dispatch"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "screenshots": [
+  "nurse.coordinator.assign-visit.1"
+ ]
+}

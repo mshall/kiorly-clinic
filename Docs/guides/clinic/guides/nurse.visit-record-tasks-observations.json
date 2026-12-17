@@ -1,0 +1,554 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.visit-record-tasks-observations",
+ "module": "nurse",
+ "edition": "nurse-solo",
+ "personas": [
+  "nurse"
+ ],
+ "riskTier": "clinical",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "scope": "encounter.template.nursing",
+  "roles": [
+   "PHYSICIAN"
+  ],
+  "note": "Nurse-edition field nurses sign in as PHYSICIAN with the nurse profession; the server enforces scope of practice (home_visits.perform), verification status and the nurse.* flags. Nothing in the web UI is the safety gate."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "flag",
+   "key": "nurse.edition"
+  },
+  {
+   "type": "flag",
+   "key": "nurse.care_plans"
+  }
+ ],
+ "device": [
+  "phone",
+  "tablet",
+  "desktop"
+ ],
+ "route": "/nurse/visits/:appointmentId",
+ "deepLink": "/nurse/visits/<appointmentId>",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تسجّل المهام والمؤشرات في سجل الزيارة؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "اليوم"
+    },
+    {
+     "key": "nurse.visit.title",
+     "text": "سجل الزيارة"
+    },
+    {
+     "key": "nurse.visit.open",
+     "text": "سجل الزيارة"
+    },
+    {
+     "key": "homeVisits.arrived",
+     "text": "وصلت"
+    },
+    {
+     "key": "nurse.visit.checklist",
+     "text": "المهام المنفذة"
+    },
+    {
+     "key": "nurse.visit.newTask",
+     "text": "مهمة جديدة"
+    },
+    {
+     "key": "nurse.common.add",
+     "text": "إضافة"
+    },
+    {
+     "key": "nurse.vitals.title",
+     "text": "العلامات الحيوية"
+    },
+    {
+     "key": "nurse.vitals.record",
+     "text": "تسجيل العلامات الحيوية"
+    },
+    {
+     "key": "nurse.vitals.placeholderRanges",
+     "text": "النطاقات الطبيعية مؤقتة إلى أن يعتمدها المسؤول الطبي."
+    },
+    {
+     "key": "nurse.visit.notes",
+     "text": "ملاحظات التمريض"
+    },
+    {
+     "key": "nurse.visit.medicationFreeTextHint",
+     "text": "سجل الأدوية المنظم غير مفتوح بعد. اكتب الدواء والجرعة والطريق والوقت."
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "حفظ"
+    },
+    {
+     "key": "nurse.visit.sign",
+     "text": "توقيع وقفل"
+    },
+    {
+     "key": "nurse.visit.sendFamily",
+     "text": "إرسال تحديث للأسرة (واتساب)"
+    },
+    {
+     "key": "nurse.visit.afterSignHelp",
+     "text": "لا يصف الممرضون الأدوية. السجل مقفل؛ أنهِ الزيارة من شاشة اليوم."
+    },
+    {
+     "key": "nurse.visit.saved",
+     "text": "تم حفظ سجل الزيارة."
+    },
+    {
+     "key": "nurse.visit.signed",
+     "text": "تم توقيع سجل الزيارة وقفله."
+    },
+    {
+     "key": "nurse.visit.signBlocked",
+     "text": "توجد قيمة حرجة بدون إجراء مسجّل. سجّله أعلاه قبل التوقيع."
+    },
+    {
+     "key": "nurse.escalation.title",
+     "text": "قيمة حرجة"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "في **المهام المنفذة** أضف مهمة بـ **مهمة جديدة** ثم **إضافة**، وعلّم اللي خلصته.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "في **العلامات الحيوية** اضغط **تسجيل العلامات الحيوية** واكتب القيم. (**النطاقات الطبيعية مؤقتة إلى أن يعتمدها المسؤول الطبي.**)",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "اكتب **ملاحظات التمريض**. الدوا اللي اتدّى: **سجل الأدوية المنظم غير مفتوح بعد. اكتب الدواء والجرعة والطريق والوقت.**",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "اضغط **حفظ**، وبعدين **توقيع وقفل**. لو فيه قيمة حرجة لازم تسجّل الإجراء الأول.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "لو في موافقة، **إرسال تحديث للأسرة (واتساب)**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I record tasks and observations in the visit record?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Today"
+    },
+    {
+     "key": "nurse.visit.title",
+     "text": "Visit record"
+    },
+    {
+     "key": "nurse.visit.open",
+     "text": "Visit record"
+    },
+    {
+     "key": "homeVisits.arrived",
+     "text": "Arrived"
+    },
+    {
+     "key": "nurse.visit.checklist",
+     "text": "Tasks done"
+    },
+    {
+     "key": "nurse.visit.newTask",
+     "text": "New task"
+    },
+    {
+     "key": "nurse.common.add",
+     "text": "Add"
+    },
+    {
+     "key": "nurse.vitals.title",
+     "text": "Vitals"
+    },
+    {
+     "key": "nurse.vitals.record",
+     "text": "Record vitals"
+    },
+    {
+     "key": "nurse.vitals.placeholderRanges",
+     "text": "Normal ranges are a placeholder until the medical officer signs them off."
+    },
+    {
+     "key": "nurse.visit.notes",
+     "text": "Nursing notes"
+    },
+    {
+     "key": "nurse.visit.medicationFreeTextHint",
+     "text": "The structured medication record is not open yet. Write medicine, dose, route and time."
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Save"
+    },
+    {
+     "key": "nurse.visit.sign",
+     "text": "Sign and lock"
+    },
+    {
+     "key": "nurse.visit.sendFamily",
+     "text": "Send family update (WhatsApp)"
+    },
+    {
+     "key": "nurse.visit.afterSignHelp",
+     "text": "Nurses never prescribe. The record is locked; finish the visit from the Today screen."
+    },
+    {
+     "key": "nurse.visit.saved",
+     "text": "Visit record saved."
+    },
+    {
+     "key": "nurse.visit.signed",
+     "text": "Visit record signed and locked."
+    },
+    {
+     "key": "nurse.visit.signBlocked",
+     "text": "A critical value has no action logged. Log it above before signing."
+    },
+    {
+     "key": "nurse.escalation.title",
+     "text": "Critical value"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Under **Tasks done** add a task with **New task** then **Add**, and tick the ones you finished.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Under **Vitals** select **Record vitals** and enter the values. (**Normal ranges are a placeholder until the medical officer signs them off.**)",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Write the **Nursing notes**. For medicine given: **The structured medication record is not open yet. Write medicine, dose, route and time.**",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Select **Save**, then **Sign and lock**. A critical value needs its action logged first.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "Where consent exists, use **Send family update (WhatsApp)**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment consigner tâches et observations dans le dossier de visite ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "nurse.vitals.title",
+    "nurse.vitals.record",
+    "nurse.vitals.placeholderRanges",
+    "nurse.visit.medicationFreeTextHint"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Aujourd’hui"
+    },
+    {
+     "key": "nurse.visit.title",
+     "text": "Dossier de visite"
+    },
+    {
+     "key": "nurse.visit.open",
+     "text": "Dossier de visite"
+    },
+    {
+     "key": "homeVisits.arrived",
+     "text": "Arrivé"
+    },
+    {
+     "key": "nurse.visit.checklist",
+     "text": "Tâches effectuées"
+    },
+    {
+     "key": "nurse.visit.newTask",
+     "text": "Nouvelle tâche"
+    },
+    {
+     "key": "nurse.common.add",
+     "text": "Ajouter"
+    },
+    {
+     "key": "nurse.vitals.title",
+     "text": "Vitals"
+    },
+    {
+     "key": "nurse.vitals.record",
+     "text": "Record vitals"
+    },
+    {
+     "key": "nurse.vitals.placeholderRanges",
+     "text": "Normal ranges are a placeholder until the medical officer signs them off."
+    },
+    {
+     "key": "nurse.visit.notes",
+     "text": "Notes infirmières"
+    },
+    {
+     "key": "nurse.visit.medicationFreeTextHint",
+     "text": "The structured medication record is not open yet. Write medicine, dose, route and time."
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Enregistrer"
+    },
+    {
+     "key": "nurse.visit.sign",
+     "text": "Signer et verrouiller"
+    },
+    {
+     "key": "nurse.visit.sendFamily",
+     "text": "Envoyer un message à la famille (WhatsApp)"
+    },
+    {
+     "key": "nurse.visit.afterSignHelp",
+     "text": "Le personnel infirmier ne prescrit jamais. Le dossier est verrouillé ; terminez la visite depuis l’écran Aujourd’hui."
+    },
+    {
+     "key": "nurse.visit.saved",
+     "text": "Dossier de visite enregistré."
+    },
+    {
+     "key": "nurse.visit.signed",
+     "text": "Dossier de visite signé et verrouillé."
+    },
+    {
+     "key": "nurse.visit.signBlocked",
+     "text": "Aucune action n’est consignée pour une valeur critique. Consignez-la ci-dessus avant de signer."
+    },
+    {
+     "key": "nurse.escalation.title",
+     "text": "Valeur critique"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Sous **Tâches effectuées**, ajoutez une tâche avec **Nouvelle tâche** puis **Ajouter**, et cochez celles terminées.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Sous **Vitals**, sélectionnez **Record vitals** et saisissez les valeurs. (**Normal ranges are a placeholder until the medical officer signs them off.**)",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Rédigez les **Notes infirmières**. Pour un médicament administré : **The structured medication record is not open yet. Write medicine, dose, route and time.**",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Sélectionnez **Enregistrer**, puis **Signer et verrouiller**. Une valeur critique exige d'abord l'action consignée.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "Si le consentement existe, utilisez **Envoyer un message à la famille (WhatsApp)**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo registro tareas y observaciones en el registro de visita?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "nurse.vitals.title",
+    "nurse.vitals.record",
+    "nurse.vitals.placeholderRanges",
+    "nurse.visit.medicationFreeTextHint"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Hoy"
+    },
+    {
+     "key": "nurse.visit.title",
+     "text": "Registro de la visita"
+    },
+    {
+     "key": "nurse.visit.open",
+     "text": "Registro de la visita"
+    },
+    {
+     "key": "homeVisits.arrived",
+     "text": "Llegué"
+    },
+    {
+     "key": "nurse.visit.checklist",
+     "text": "Tareas realizadas"
+    },
+    {
+     "key": "nurse.visit.newTask",
+     "text": "Nueva tarea"
+    },
+    {
+     "key": "nurse.common.add",
+     "text": "Agregar"
+    },
+    {
+     "key": "nurse.vitals.title",
+     "text": "Vitals"
+    },
+    {
+     "key": "nurse.vitals.record",
+     "text": "Record vitals"
+    },
+    {
+     "key": "nurse.vitals.placeholderRanges",
+     "text": "Normal ranges are a placeholder until the medical officer signs them off."
+    },
+    {
+     "key": "nurse.visit.notes",
+     "text": "Notas de enfermería"
+    },
+    {
+     "key": "nurse.visit.medicationFreeTextHint",
+     "text": "The structured medication record is not open yet. Write medicine, dose, route and time."
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Guardar"
+    },
+    {
+     "key": "nurse.visit.sign",
+     "text": "Firmar y bloquear"
+    },
+    {
+     "key": "nurse.visit.sendFamily",
+     "text": "Enviar mensaje a la familia (WhatsApp)"
+    },
+    {
+     "key": "nurse.visit.afterSignHelp",
+     "text": "El personal de enfermería nunca receta. El registro está bloqueado; finalice la visita desde la pantalla Hoy."
+    },
+    {
+     "key": "nurse.visit.saved",
+     "text": "Registro de la visita guardado."
+    },
+    {
+     "key": "nurse.visit.signed",
+     "text": "Registro de la visita firmado y bloqueado."
+    },
+    {
+     "key": "nurse.visit.signBlocked",
+     "text": "Un valor crítico no tiene ninguna acción registrada. Regístrela arriba antes de firmar."
+    },
+    {
+     "key": "nurse.escalation.title",
+     "text": "Valor crítico"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "En **Tareas realizadas** añada una tarea con **Nueva tarea** y **Agregar**, y marque las terminadas.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "En **Vitals** seleccione **Record vitals** y escriba los valores. (**Normal ranges are a placeholder until the medical officer signs them off.**)",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Escriba las **Notas de enfermería**. Para un medicamento administrado: **The structured medication record is not open yet. Write medicine, dose, route and time.**",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Seleccione **Guardar** y luego **Firmar y bloquear**. Un valor crítico requiere registrar antes la acción.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "Si hay consentimiento, use **Enviar mensaje a la familia (WhatsApp)**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "nurse.common.add",
+  "nurse.common.save",
+  "nurse.visit.checklist",
+  "nurse.visit.medicationFreeTextHint",
+  "nurse.visit.newTask",
+  "nurse.visit.notes",
+  "nurse.visit.sendFamily",
+  "nurse.visit.sign",
+  "nurse.vitals.placeholderRanges",
+  "nurse.vitals.record",
+  "nurse.vitals.title"
+ ],
+ "allLabelKeys": [
+  "homeVisits.arrived",
+  "nurse.common.add",
+  "nurse.common.save",
+  "nurse.escalation.title",
+  "nurse.nav.today",
+  "nurse.visit.afterSignHelp",
+  "nurse.visit.checklist",
+  "nurse.visit.medicationFreeTextHint",
+  "nurse.visit.newTask",
+  "nurse.visit.notes",
+  "nurse.visit.open",
+  "nurse.visit.saved",
+  "nurse.visit.sendFamily",
+  "nurse.visit.sign",
+  "nurse.visit.signBlocked",
+  "nurse.visit.signed",
+  "nurse.vitals.placeholderRanges",
+  "nurse.vitals.record",
+  "nurse.vitals.title"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "s5"
+ ],
+ "screenshots": []
+}

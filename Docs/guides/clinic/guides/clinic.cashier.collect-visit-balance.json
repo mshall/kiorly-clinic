@@ -1,0 +1,357 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.cashier.collect-visit-balance",
+ "module": "front-desk",
+ "edition": "clinic",
+ "personas": [
+  "cashier",
+  "receptionist",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "financial",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "roles": [
+   "GROUP_ADMIN",
+   "CLINIC_ADMIN",
+   "FINANCE_OFFICER",
+   "BRANCH_MANAGER",
+   "RECEPTIONIST",
+   "CLINIC_ASSISTANT"
+  ],
+  "entitlement": "mod_invoices",
+  "note": "Server: canHandlePatientMoney (money-desk roles or tenant owner). Cash drawer also needs plan entitlement mod_invoices."
+ },
+ "plan": {
+  "entitlement": "mod_invoices"
+ },
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/appointments/:id",
+ "deepLink": "/appointments/<appointmentId>",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تحصّل باقي حساب الزيارة؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "موعد"
+    },
+    {
+     "key": "frontDesk.visitFlow",
+     "text": "مسار الزيارة"
+    },
+    {
+     "key": "frontDesk.visitBalanceDue",
+     "text": "رصيد الزيارة المستحق"
+    },
+    {
+     "key": "visitCollection.method",
+     "text": "طريقة الدفع"
+    },
+    {
+     "key": "visitCollection.transactionId",
+     "text": "رقم المعاملة"
+    },
+    {
+     "key": "frontDesk.transferReceipt",
+     "text": "إيصال الدفع"
+    },
+    {
+     "key": "frontDesk.collectBalance",
+     "text": "تحصيل الرصيد"
+    },
+    {
+     "key": "splitPayment.open",
+     "text": "دفع مقسّم"
+    },
+    {
+     "key": "frontDesk.balanceCollected",
+     "text": "تم تحصيل رصيد الزيارة"
+    },
+    {
+     "key": "cashDrawer.notAllowed",
+     "text": "دورك لا يسمح بالتعامل مع درج النقدية."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح الموعد وشوف **مسار الزيارة** و**رصيد الزيارة المستحق**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "اختار **طريقة الدفع** واكتب **رقم المعاملة** لو تحويل، وارفع **إيصال الدفع**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "اضغط **تحصيل الرصيد**. لو الدفع مقسوم على أكتر من طريقة اضغط **دفع مقسّم**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I collect a visit balance?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Appointment"
+    },
+    {
+     "key": "frontDesk.visitFlow",
+     "text": "Visit flow"
+    },
+    {
+     "key": "frontDesk.visitBalanceDue",
+     "text": "Visit balance due"
+    },
+    {
+     "key": "visitCollection.method",
+     "text": "Payment method"
+    },
+    {
+     "key": "visitCollection.transactionId",
+     "text": "Transaction ID"
+    },
+    {
+     "key": "frontDesk.transferReceipt",
+     "text": "Payment receipt"
+    },
+    {
+     "key": "frontDesk.collectBalance",
+     "text": "Collect balance"
+    },
+    {
+     "key": "splitPayment.open",
+     "text": "Split payment"
+    },
+    {
+     "key": "frontDesk.balanceCollected",
+     "text": "Visit balance collected"
+    },
+    {
+     "key": "cashDrawer.notAllowed",
+     "text": "Your role cannot handle the cash drawer."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open the appointment and find **Visit flow** and **Visit balance due**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Choose the **Payment method**; for a transfer enter the **Transaction ID** and upload the **Payment receipt**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Select **Collect balance**. If the payment is split across methods use **Split payment**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment encaisser le solde d'une visite ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "frontDesk.visitBalanceDue",
+    "frontDesk.transferReceipt",
+    "frontDesk.collectBalance",
+    "splitPayment.open",
+    "frontDesk.balanceCollected"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "frontDesk.visitFlow",
+     "text": "Parcours de la visite"
+    },
+    {
+     "key": "frontDesk.visitBalanceDue",
+     "text": "Visit balance due"
+    },
+    {
+     "key": "visitCollection.method",
+     "text": "Mode de paiement"
+    },
+    {
+     "key": "visitCollection.transactionId",
+     "text": "Identifiant de transaction"
+    },
+    {
+     "key": "frontDesk.transferReceipt",
+     "text": "Payment receipt"
+    },
+    {
+     "key": "frontDesk.collectBalance",
+     "text": "Collect balance"
+    },
+    {
+     "key": "splitPayment.open",
+     "text": "Split payment"
+    },
+    {
+     "key": "frontDesk.balanceCollected",
+     "text": "Visit balance collected"
+    },
+    {
+     "key": "cashDrawer.notAllowed",
+     "text": "Votre rôle ne permet pas de gérer la caisse."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez le rendez-vous et repérez **Parcours de la visite** et **Visit balance due**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Choisissez le **Mode de paiement** ; pour un virement, saisissez le **Identifiant de transaction** et téléversez le **Payment receipt**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Sélectionnez **Collect balance**. Si le paiement est réparti, utilisez **Split payment**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo cobro el saldo de una visita?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "frontDesk.visitBalanceDue",
+    "frontDesk.transferReceipt",
+    "frontDesk.collectBalance",
+    "splitPayment.open",
+    "frontDesk.balanceCollected"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Cita"
+    },
+    {
+     "key": "frontDesk.visitFlow",
+     "text": "Flujo de la visita"
+    },
+    {
+     "key": "frontDesk.visitBalanceDue",
+     "text": "Visit balance due"
+    },
+    {
+     "key": "visitCollection.method",
+     "text": "Método de pago"
+    },
+    {
+     "key": "visitCollection.transactionId",
+     "text": "ID de transacción"
+    },
+    {
+     "key": "frontDesk.transferReceipt",
+     "text": "Payment receipt"
+    },
+    {
+     "key": "frontDesk.collectBalance",
+     "text": "Collect balance"
+    },
+    {
+     "key": "splitPayment.open",
+     "text": "Split payment"
+    },
+    {
+     "key": "frontDesk.balanceCollected",
+     "text": "Visit balance collected"
+    },
+    {
+     "key": "cashDrawer.notAllowed",
+     "text": "Su rol no puede manejar la caja."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra la cita y localice **Flujo de la visita** y **Visit balance due**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Elija el **Método de pago**; si es transferencia escriba el **ID de transacción** y suba el **Payment receipt**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Seleccione **Collect balance**. Si el pago se divide entre métodos use **Split payment**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "frontDesk.collectBalance",
+  "frontDesk.transferReceipt",
+  "frontDesk.visitBalanceDue",
+  "frontDesk.visitFlow",
+  "splitPayment.open",
+  "visitCollection.method",
+  "visitCollection.transactionId"
+ ],
+ "allLabelKeys": [
+  "cashDrawer.notAllowed",
+  "frontDesk.balanceCollected",
+  "frontDesk.collectBalance",
+  "frontDesk.transferReceipt",
+  "frontDesk.visitBalanceDue",
+  "frontDesk.visitFlow",
+  "splitPayment.open",
+  "visitCollection.method",
+  "visitCollection.transactionId"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "screenshots": []
+}

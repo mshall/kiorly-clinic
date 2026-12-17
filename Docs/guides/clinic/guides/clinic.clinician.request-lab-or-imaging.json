@@ -1,0 +1,526 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.clinician.request-lab-or-imaging",
+ "module": "lab-orders",
+ "edition": "clinic",
+ "personas": [
+  "physician"
+ ],
+ "riskTier": "clinical",
+ "predicate": {
+  "tab": "encounters",
+  "level": "edit",
+  "scope": "orders.lab_radiology",
+  "note": "Verified clinician only; electronic lab orders are checked server-side (scope orders.lab_radiology)."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "scope",
+   "key": "orders.lab_radiology"
+  }
+ ],
+ "device": [
+  "desktop",
+  "tablet"
+ ],
+ "route": "/encounters/:id",
+ "deepLink": "/encounters/<encounterId>",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تطلب تحاليل أو أشعة للمريض؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "الزيارات"
+    },
+    {
+     "key": "clinicalOrders.title",
+     "text": "طلبات التحاليل والأشعة"
+    },
+    {
+     "key": "labOrders.navLabel",
+     "text": "طلبات التحاليل"
+    },
+    {
+     "key": "clinicalOrders.kind",
+     "text": "نوع الطلب"
+    },
+    {
+     "key": "clinicalOrders.kindLab",
+     "text": "تحاليل"
+    },
+    {
+     "key": "clinicalOrders.kindImaging",
+     "text": "أشعة"
+    },
+    {
+     "key": "clinicalOrders.add",
+     "text": "إضافة طلب"
+    },
+    {
+     "key": "labOrders.newOrder",
+     "text": "طلب تحاليل إلكتروني جديد"
+    },
+    {
+     "key": "labOrders.composer.search",
+     "text": "ابحث في دليل التحاليل"
+    },
+    {
+     "key": "labOrders.composer.priority",
+     "text": "الأولوية"
+    },
+    {
+     "key": "labOrders.composer.collection",
+     "text": "طريقة السحب"
+    },
+    {
+     "key": "labOrders.composer.saveIssue",
+     "text": "إصدار الطلب للمعمل"
+    },
+    {
+     "key": "labOrders.composer.saveDraft",
+     "text": "حفظ كمسودة"
+    },
+    {
+     "key": "labOrders.composer.duplicateTitle",
+     "text": "لدى هذا المريض طلب مفتوح بالفعل للتحاليل التالية:"
+    },
+    {
+     "key": "labOrders.composer.duplicateConfirm",
+     "text": "إصدار الطلب على أي حال"
+    },
+    {
+     "key": "labOrders.composer.restrictedTitle",
+     "text": "هذه التحاليل تحتاج تفويضًا إضافيًا ولا يمكن طلبها إلكترونيًا:"
+    },
+    {
+     "key": "labOrders.composer.issued",
+     "text": "تم إصدار الطلب (النسخة … )"
+    },
+    {
+     "key": "clinicalOrders.created",
+     "text": "تم إنشاء الطلب"
+    },
+    {
+     "key": "labOrders.composer.noTests",
+     "text": "أضف تحليلًا واحدًا على الأقل."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "في **طلبات التحاليل والأشعة** اختار **نوع الطلب**: **تحاليل** أو **أشعة**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "اكتب اسم التحليل أو الدراسة واضغط **إضافة طلب**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لتحليل إلكتروني رسمي افتح **طلب تحاليل إلكتروني جديد**: دوّر في **ابحث في دليل التحاليل**، حدّد **الأولوية** و**طريقة السحب**، وبعدين **إصدار الطلب للمعمل** (أو **حفظ كمسودة**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "لو ظهر تنبيه **لدى هذا المريض طلب مفتوح بالفعل للتحاليل التالية:** راجع قبل ما تضغط **إصدار الطلب على أي حال**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I request lab tests or imaging for a patient?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Encounters"
+    },
+    {
+     "key": "clinicalOrders.title",
+     "text": "Lab & imaging orders"
+    },
+    {
+     "key": "labOrders.navLabel",
+     "text": "Lab orders"
+    },
+    {
+     "key": "clinicalOrders.kind",
+     "text": "Order type"
+    },
+    {
+     "key": "clinicalOrders.kindLab",
+     "text": "Lab"
+    },
+    {
+     "key": "clinicalOrders.kindImaging",
+     "text": "Imaging"
+    },
+    {
+     "key": "clinicalOrders.add",
+     "text": "Add order"
+    },
+    {
+     "key": "labOrders.newOrder",
+     "text": "New electronic lab order"
+    },
+    {
+     "key": "labOrders.composer.search",
+     "text": "Search the test catalogue"
+    },
+    {
+     "key": "labOrders.composer.priority",
+     "text": "Priority"
+    },
+    {
+     "key": "labOrders.composer.collection",
+     "text": "Collection"
+    },
+    {
+     "key": "labOrders.composer.saveIssue",
+     "text": "Issue to laboratory"
+    },
+    {
+     "key": "labOrders.composer.saveDraft",
+     "text": "Save as draft"
+    },
+    {
+     "key": "labOrders.composer.duplicateTitle",
+     "text": "This patient already has an open order for:"
+    },
+    {
+     "key": "labOrders.composer.duplicateConfirm",
+     "text": "Issue anyway"
+    },
+    {
+     "key": "labOrders.composer.restrictedTitle",
+     "text": "These tests need extra authorisation and cannot be ordered electronically:"
+    },
+    {
+     "key": "labOrders.composer.issued",
+     "text": "Order issued (version … )"
+    },
+    {
+     "key": "clinicalOrders.created",
+     "text": "Order created"
+    },
+    {
+     "key": "labOrders.composer.noTests",
+     "text": "Add at least one test."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "In **Lab & imaging orders** choose the **Order type**: **Lab** or **Imaging**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Type the test or study name and select **Add order**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "For a formal electronic lab order open **New electronic lab order**: search with **Search the test catalogue**, set **Priority** and **Collection**, then **Issue to laboratory** (or **Save as draft**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "If **This patient already has an open order for:** appears, review before selecting **Issue anyway**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment demander des analyses ou une imagerie ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "labOrders.navLabel",
+    "labOrders.newOrder",
+    "labOrders.composer.search",
+    "labOrders.composer.priority",
+    "labOrders.composer.collection",
+    "labOrders.composer.saveIssue",
+    "labOrders.composer.saveDraft",
+    "labOrders.composer.duplicateTitle",
+    "labOrders.composer.duplicateConfirm",
+    "labOrders.composer.restrictedTitle",
+    "labOrders.composer.issued",
+    "labOrders.composer.noTests"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Consultations"
+    },
+    {
+     "key": "clinicalOrders.title",
+     "text": "Demandes d'analyses et d'imagerie"
+    },
+    {
+     "key": "labOrders.navLabel",
+     "text": "Lab orders"
+    },
+    {
+     "key": "clinicalOrders.kind",
+     "text": "Type de demande"
+    },
+    {
+     "key": "clinicalOrders.kindLab",
+     "text": "Laboratoire"
+    },
+    {
+     "key": "clinicalOrders.kindImaging",
+     "text": "Imagerie"
+    },
+    {
+     "key": "clinicalOrders.add",
+     "text": "Ajouter une demande"
+    },
+    {
+     "key": "labOrders.newOrder",
+     "text": "New electronic lab order"
+    },
+    {
+     "key": "labOrders.composer.search",
+     "text": "Search the test catalogue"
+    },
+    {
+     "key": "labOrders.composer.priority",
+     "text": "Priority"
+    },
+    {
+     "key": "labOrders.composer.collection",
+     "text": "Collection"
+    },
+    {
+     "key": "labOrders.composer.saveIssue",
+     "text": "Issue to laboratory"
+    },
+    {
+     "key": "labOrders.composer.saveDraft",
+     "text": "Save as draft"
+    },
+    {
+     "key": "labOrders.composer.duplicateTitle",
+     "text": "This patient already has an open order for:"
+    },
+    {
+     "key": "labOrders.composer.duplicateConfirm",
+     "text": "Issue anyway"
+    },
+    {
+     "key": "labOrders.composer.restrictedTitle",
+     "text": "These tests need extra authorisation and cannot be ordered electronically:"
+    },
+    {
+     "key": "labOrders.composer.issued",
+     "text": "Order issued (version … )"
+    },
+    {
+     "key": "clinicalOrders.created",
+     "text": "Demande créée"
+    },
+    {
+     "key": "labOrders.composer.noTests",
+     "text": "Add at least one test."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Dans **Demandes d'analyses et d'imagerie**, choisissez le **Type de demande** : **Laboratoire** ou **Imagerie**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Saisissez le nom de l'analyse ou de l'étude et sélectionnez **Ajouter une demande**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Pour une demande électronique formelle, ouvrez **New electronic lab order** : cherchez avec **Search the test catalogue**, définissez **Priority** et **Collection**, puis **Issue to laboratory** (ou **Save as draft**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si **This patient already has an open order for:** apparaît, vérifiez avant de sélectionner **Issue anyway**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo solicito análisis o imágenes para un paciente?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "labOrders.navLabel",
+    "labOrders.newOrder",
+    "labOrders.composer.search",
+    "labOrders.composer.priority",
+    "labOrders.composer.collection",
+    "labOrders.composer.saveIssue",
+    "labOrders.composer.saveDraft",
+    "labOrders.composer.duplicateTitle",
+    "labOrders.composer.duplicateConfirm",
+    "labOrders.composer.restrictedTitle",
+    "labOrders.composer.issued",
+    "labOrders.composer.noTests"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Atenciones"
+    },
+    {
+     "key": "clinicalOrders.title",
+     "text": "Órdenes de laboratorio e imagen"
+    },
+    {
+     "key": "labOrders.navLabel",
+     "text": "Lab orders"
+    },
+    {
+     "key": "clinicalOrders.kind",
+     "text": "Tipo de orden"
+    },
+    {
+     "key": "clinicalOrders.kindLab",
+     "text": "Laboratorio"
+    },
+    {
+     "key": "clinicalOrders.kindImaging",
+     "text": "Imagen"
+    },
+    {
+     "key": "clinicalOrders.add",
+     "text": "Agregar orden"
+    },
+    {
+     "key": "labOrders.newOrder",
+     "text": "New electronic lab order"
+    },
+    {
+     "key": "labOrders.composer.search",
+     "text": "Search the test catalogue"
+    },
+    {
+     "key": "labOrders.composer.priority",
+     "text": "Priority"
+    },
+    {
+     "key": "labOrders.composer.collection",
+     "text": "Collection"
+    },
+    {
+     "key": "labOrders.composer.saveIssue",
+     "text": "Issue to laboratory"
+    },
+    {
+     "key": "labOrders.composer.saveDraft",
+     "text": "Save as draft"
+    },
+    {
+     "key": "labOrders.composer.duplicateTitle",
+     "text": "This patient already has an open order for:"
+    },
+    {
+     "key": "labOrders.composer.duplicateConfirm",
+     "text": "Issue anyway"
+    },
+    {
+     "key": "labOrders.composer.restrictedTitle",
+     "text": "These tests need extra authorisation and cannot be ordered electronically:"
+    },
+    {
+     "key": "labOrders.composer.issued",
+     "text": "Order issued (version … )"
+    },
+    {
+     "key": "clinicalOrders.created",
+     "text": "Orden creada"
+    },
+    {
+     "key": "labOrders.composer.noTests",
+     "text": "Add at least one test."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "En **Órdenes de laboratorio e imagen** elija el **Tipo de orden**: **Laboratorio** o **Imagen**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Escriba el nombre de la prueba o estudio y seleccione **Agregar orden**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Para una orden electrónica formal abra **New electronic lab order**: busque con **Search the test catalogue**, fije **Priority** y **Collection**, y luego **Issue to laboratory** (o **Save as draft**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si aparece **This patient already has an open order for:**, revise antes de seleccionar **Issue anyway**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "clinicalOrders.add",
+  "clinicalOrders.kind",
+  "clinicalOrders.kindImaging",
+  "clinicalOrders.kindLab",
+  "clinicalOrders.title",
+  "labOrders.composer.collection",
+  "labOrders.composer.duplicateConfirm",
+  "labOrders.composer.duplicateTitle",
+  "labOrders.composer.priority",
+  "labOrders.composer.saveDraft",
+  "labOrders.composer.saveIssue",
+  "labOrders.composer.search",
+  "labOrders.newOrder"
+ ],
+ "allLabelKeys": [
+  "clinicalOrders.add",
+  "clinicalOrders.created",
+  "clinicalOrders.kind",
+  "clinicalOrders.kindImaging",
+  "clinicalOrders.kindLab",
+  "clinicalOrders.title",
+  "labOrders.composer.collection",
+  "labOrders.composer.duplicateConfirm",
+  "labOrders.composer.duplicateTitle",
+  "labOrders.composer.issued",
+  "labOrders.composer.noTests",
+  "labOrders.composer.priority",
+  "labOrders.composer.restrictedTitle",
+  "labOrders.composer.saveDraft",
+  "labOrders.composer.saveIssue",
+  "labOrders.composer.search",
+  "labOrders.navLabel",
+  "labOrders.newOrder"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": []
+}

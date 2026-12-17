@@ -1,0 +1,377 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.reception.no-show-and-interrupted-visit",
+ "module": "appointments",
+ "edition": "clinic",
+ "personas": [
+  "receptionist",
+  "callCenter",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "note": "Edit Access on Appointments."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/appointments/:id",
+ "deepLink": "/appointments/<appointmentId>",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "لو المريض ما جاش أو مشي في نص الزيارة؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "موعد"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "لوحة الاستقبال"
+    },
+    {
+     "key": "appointments.statusCompleted",
+     "text": "مكتمل"
+    },
+    {
+     "key": "frontDesk.skipTicket",
+     "text": "تخطي"
+    },
+    {
+     "key": "frontDesk.stageSkipped",
+     "text": "تم التخطي (غير موجود)"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "ملغى"
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "التراجع عن تسجيل الوصول"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "مسودة"
+    },
+    {
+     "key": "encounters.finalize",
+     "text": "اعتماد الزيارة"
+    },
+    {
+     "key": "appointments.completeBlockedTitle",
+     "text": "أنهِ الزيارة أولاً"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "المريض اتسجّل وصوله ومحدّش رد لما نديت: في **لوحة الاستقبال** اضغط **تخطي** (يظهر **تم التخطي (غير موجود)**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "المريض ما وصلش وعايز ميعاد تاني: اتبع دليل تغيير الموعد.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "المريض مش هيجي خالص: افتح الموعد، اختار **ملغى** واحفظ بسبب واضح.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "المريض مشي قبل بداية الكشف: افتح الموعد واضغط **التراجع عن تسجيل الوصول**. تنبيه: ده بيمسح التذكرة ومسودة الزيارة المرتبطة، فما تستخدمهوش لو الدكتور بدأ يكتب في الزيارة.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "المريض مشي بعد ما الكشف بدأ: سيب الزيارة **مسودة** وبلّغ الدكتور؛ هو اللي يقفلها (**اعتماد الزيارة**).",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "What if a patient does not arrive, or leaves mid-visit?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Appointment"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Front desk board"
+    },
+    {
+     "key": "appointments.statusCompleted",
+     "text": "Completed"
+    },
+    {
+     "key": "frontDesk.skipTicket",
+     "text": "Skip"
+    },
+    {
+     "key": "frontDesk.stageSkipped",
+     "text": "Skipped (not present)"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Cancelled"
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Undo check-in"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Draft"
+    },
+    {
+     "key": "encounters.finalize",
+     "text": "Finalize encounter"
+    },
+    {
+     "key": "appointments.completeBlockedTitle",
+     "text": "Finalize the visit first"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "The patient is checked in but does not answer the call: on **Front desk board** select **Skip** (shown as **Skipped (not present)**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "The patient did not arrive and wants another time: follow the reschedule guide.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "The patient will not come at all: open the appointment, choose **Cancelled** and save with a clear reason.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "The patient left before the exam started: open the appointment and select **Undo check-in**. Warning: this deletes the queue ticket and the linked draft encounter, so do not use it once the doctor has started documenting.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "The patient left after the exam began: leave the encounter as **Draft** and tell the doctor; only the doctor finalizes it (**Finalize encounter**).",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Que faire si un patient ne vient pas ou part en cours de visite ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Tableau de l'accueil"
+    },
+    {
+     "key": "appointments.statusCompleted",
+     "text": "Terminé"
+    },
+    {
+     "key": "frontDesk.skipTicket",
+     "text": "Ignorer"
+    },
+    {
+     "key": "frontDesk.stageSkipped",
+     "text": "Ignoré (absent)"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Annulé"
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Annuler l'enregistrement de l'arrivée"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Brouillon"
+    },
+    {
+     "key": "encounters.finalize",
+     "text": "Finaliser la rencontre"
+    },
+    {
+     "key": "appointments.completeBlockedTitle",
+     "text": "Finalisez d’abord la consultation"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Le patient est enregistré mais ne répond pas : sur **Tableau de l'accueil**, sélectionnez **Ignorer** (affiché **Ignoré (absent)**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Le patient n'est pas venu et veut un autre créneau : suivez le guide de report.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Le patient ne viendra pas : ouvrez le rendez-vous, choisissez **Annulé** et enregistrez avec un motif clair.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Le patient est parti avant l'examen : ouvrez le rendez-vous et sélectionnez **Annuler l'enregistrement de l'arrivée**. Attention : cela supprime le ticket et la visite brouillon liée ; ne l'utilisez pas si le médecin a commencé à documenter.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "Le patient est parti après le début de l'examen : laissez la visite en **Brouillon** et prévenez le médecin ; lui seul la finalise (**Finaliser la rencontre**).",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Qué hago si un paciente no llega o se va a mitad de la visita?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Cita"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Tablero de recepción"
+    },
+    {
+     "key": "appointments.statusCompleted",
+     "text": "Completada"
+    },
+    {
+     "key": "frontDesk.skipTicket",
+     "text": "Omitir"
+    },
+    {
+     "key": "frontDesk.stageSkipped",
+     "text": "Omitido (no presente)"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Cancelada"
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Deshacer el registro de llegada"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Borrador"
+    },
+    {
+     "key": "encounters.finalize",
+     "text": "Finalizar encuentro"
+    },
+    {
+     "key": "appointments.completeBlockedTitle",
+     "text": "Finalice primero la consulta"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "El paciente tiene la llegada registrada pero no responde: en **Tablero de recepción** seleccione **Omitir** (se muestra **Omitido (no presente)**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "El paciente no llegó y quiere otra hora: siga la guía de reprogramación.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "El paciente no vendrá: abra la cita, elija **Cancelada** y guarde con un motivo claro.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "El paciente se fue antes de la exploración: abra la cita y seleccione **Deshacer el registro de llegada**. Aviso: borra el ticket y la visita en borrador vinculada; no lo use si el médico ya empezó a documentar.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "El paciente se fue tras empezar la exploración: deje la visita en **Borrador** y avise al médico; solo él la finaliza (**Finalizar encuentro**).",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "appointments.statusCancelled",
+  "encounters.finalize",
+  "encounters.statusDraft",
+  "frontDesk.skipTicket",
+  "frontDesk.stageSkipped",
+  "frontDesk.undoCheckIn",
+  "nav.frontDeskBoard"
+ ],
+ "allLabelKeys": [
+  "appointments.completeBlockedTitle",
+  "appointments.statusCancelled",
+  "appointments.statusCompleted",
+  "encounters.finalize",
+  "encounters.statusDraft",
+  "frontDesk.skipTicket",
+  "frontDesk.stageSkipped",
+  "frontDesk.undoCheckIn",
+  "nav.appointments",
+  "nav.frontDeskBoard"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "s5"
+ ],
+ "screenshots": []
+}

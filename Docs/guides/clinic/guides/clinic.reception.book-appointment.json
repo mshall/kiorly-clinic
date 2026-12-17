@@ -1,0 +1,657 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.reception.book-appointment",
+ "module": "appointments",
+ "edition": "clinic",
+ "personas": [
+  "receptionist",
+  "callCenter",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "note": "Edit Access on Appointments (all roles that have the tab can mutate; View Access is read-only; delete needs Full Access)."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/appointments",
+ "deepLink": "/appointments",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تحجز موعد لمريض؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "appointments.showBook",
+     "text": "حجز موعد"
+    },
+    {
+     "key": "appointments.wizardStepPeople",
+     "text": "الأشخاص والعيادة"
+    },
+    {
+     "key": "appointments.clinic",
+     "text": "العيادة"
+    },
+    {
+     "key": "appointments.existingPatient",
+     "text": "مريض مسجّل"
+    },
+    {
+     "key": "appointments.newPatientBooking",
+     "text": "مريض جديد (زيارة أولى)"
+    },
+    {
+     "key": "appointments.clinician",
+     "text": "الطبيب"
+    },
+    {
+     "key": "appointments.pickPhysician",
+     "text": "اختر طبيبًا…"
+    },
+    {
+     "key": "appointments.wizardNext",
+     "text": "متابعة"
+    },
+    {
+     "key": "appointments.wizardStepSchedule",
+     "text": "الجدول والنوع"
+    },
+    {
+     "key": "appointments.starts",
+     "text": "البداية"
+    },
+    {
+     "key": "encounters.visitType",
+     "text": "نوع الزيارة"
+    },
+    {
+     "key": "appointments.ends",
+     "text": "النهاية"
+    },
+    {
+     "key": "appointments.wizardStepConfirm",
+     "text": "الرسوم والتأكيد"
+    },
+    {
+     "key": "appointments.wizardReview",
+     "text": "ملخص الحجز"
+    },
+    {
+     "key": "appointments.scheduledFee",
+     "text": "الرسوم المجدولة ( … )"
+    },
+    {
+     "key": "appointments.create",
+     "text": "إنشاء"
+    },
+    {
+     "key": "appointments.overlapConfirmTitle",
+     "text": "الفترة محجوزة مسبقاً"
+    },
+    {
+     "key": "appointments.overlapConfirmAction",
+     "text": "احجز في هذا الوقت"
+    },
+    {
+     "key": "common.cancel",
+     "text": "إلغاء"
+    },
+    {
+     "key": "appointments.provisionalBookingHint",
+     "text": "احجز بالاسم ورقم الهاتف فقط. أكمل ملف المريض قبل تسجيل الوصول أو بدء زيارة أو إكمال الموعد. حالات عدم الحضور لا تحتاج ملفاً كاملاً. أرقام الهاتف فريدة — إذا كان الرقم مسجّلاً ستظهر بيانات المريض الحالي."
+    },
+    {
+     "key": "appointments.bookedOk",
+     "text": "تم إنشاء الموعد."
+    },
+    {
+     "key": "appointments.list",
+     "text": "القائمة"
+    },
+    {
+     "key": "appointments.afterClosingWarning",
+     "text": "هذا الموعد بعد وقت إغلاق العيادة ( … ). يمكنك الحجز، لكن تأكد أن ذلك مقصود."
+    },
+    {
+     "key": "appointments.noPhysicians",
+     "text": "لا أطباء."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **المواعيد** واضغط **حجز موعد**.",
+     "shot": "clinic.reception.book-appointment.1"
+    },
+    {
+     "id": "s2",
+     "text": "في خطوة **الأشخاص والعيادة** اختار **العيادة**، وبعدين **مريض مسجّل** وابحث بالاسم أو MRN واختار الصف. لو أول زيارة اختار **مريض جديد (زيارة أولى)** واكتب الاسم والموبايل.",
+     "shot": "clinic.reception.book-appointment.2"
+    },
+    {
+     "id": "s3",
+     "text": "اختار **الطبيب** (**اختر طبيبًا…**) واضغط **متابعة**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "في خطوة **الجدول والنوع** حدّد **البداية** (التاريخ والوقت) واختار **نوع الزيارة**. سيب **النهاية** فاضي عشان يتحسب تلقائي، واضغط **متابعة**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "في خطوة **الرسوم والتأكيد** راجع **ملخص الحجز** (والـ **الرسوم المجدولة ( … )** لو ظاهر لصلاحيتك) واضغط **إنشاء**.",
+     "shot": null
+    },
+    {
+     "id": "s6",
+     "text": "لو ظهرت نافذة **الفترة محجوزة مسبقاً**، اختار **احجز في هذا الوقت** بس لو القصد حجز في نفس الوقت، وإلا اضغط **إلغاء** وغيّر الوقت.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I book an appointment for a patient?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "appointments.showBook",
+     "text": "Book an appointment"
+    },
+    {
+     "key": "appointments.wizardStepPeople",
+     "text": "People & clinic"
+    },
+    {
+     "key": "appointments.clinic",
+     "text": "Clinic"
+    },
+    {
+     "key": "appointments.existingPatient",
+     "text": "Existing patient"
+    },
+    {
+     "key": "appointments.newPatientBooking",
+     "text": "New patient (first visit)"
+    },
+    {
+     "key": "appointments.clinician",
+     "text": "Doctor"
+    },
+    {
+     "key": "appointments.pickPhysician",
+     "text": "Select doctor…"
+    },
+    {
+     "key": "appointments.wizardNext",
+     "text": "Continue"
+    },
+    {
+     "key": "appointments.wizardStepSchedule",
+     "text": "Schedule & type"
+    },
+    {
+     "key": "appointments.starts",
+     "text": "Starts"
+    },
+    {
+     "key": "encounters.visitType",
+     "text": "Visit type"
+    },
+    {
+     "key": "appointments.ends",
+     "text": "Ends"
+    },
+    {
+     "key": "appointments.wizardStepConfirm",
+     "text": "Fee & confirm"
+    },
+    {
+     "key": "appointments.wizardReview",
+     "text": "Booking summary"
+    },
+    {
+     "key": "appointments.scheduledFee",
+     "text": "Scheduled fee ( … )"
+    },
+    {
+     "key": "appointments.create",
+     "text": "Create"
+    },
+    {
+     "key": "appointments.overlapConfirmTitle",
+     "text": "Time slot already booked"
+    },
+    {
+     "key": "appointments.overlapConfirmAction",
+     "text": "Book at this time"
+    },
+    {
+     "key": "common.cancel",
+     "text": "Cancel"
+    },
+    {
+     "key": "appointments.provisionalBookingHint",
+     "text": "Book with name and phone only. Finish the patient profile before check-in, starting an encounter, or marking the visit complete. No-shows never require a full chart. Phone numbers are unique — if this phone is already registered, you will see the existing patient."
+    },
+    {
+     "key": "appointments.bookedOk",
+     "text": "Appointment created."
+    },
+    {
+     "key": "appointments.list",
+     "text": "Upcoming & recent"
+    },
+    {
+     "key": "appointments.afterClosingWarning",
+     "text": "This appointment is after the clinic closing time ( … ). You can still book it, but please confirm this is intentional."
+    },
+    {
+     "key": "appointments.noPhysicians",
+     "text": "No physicians found."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Appointments** and select **Book an appointment**.",
+     "shot": "clinic.reception.book-appointment.1"
+    },
+    {
+     "id": "s2",
+     "text": "In the **People & clinic** step choose the **Clinic**, then **Existing patient**: search by name or MRN and choose the row. For a first visit choose **New patient (first visit)** and enter name and phone.",
+     "shot": "clinic.reception.book-appointment.2"
+    },
+    {
+     "id": "s3",
+     "text": "Choose the **Doctor** (**Select doctor…**) and select **Continue**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "In the **Schedule & type** step set **Starts** (date and time) and choose **Visit type**. Leave **Ends** as prefilled unless the visit length differs, then select **Continue**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "In the **Fee & confirm** step check **Booking summary** (and **Scheduled fee ( … )** if it is shown for your role), then select **Create**.",
+     "shot": null
+    },
+    {
+     "id": "s6",
+     "text": "If the **Time slot already booked** window appears, select **Book at this time** only if booking at the same time is intended; otherwise select **Cancel** and change the time.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment réserver un rendez-vous pour un patient ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [
+    "appointments.scheduledFee"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "appointments.showBook",
+     "text": "Prendre rendez-vous"
+    },
+    {
+     "key": "appointments.wizardStepPeople",
+     "text": "Personnes et clinique"
+    },
+    {
+     "key": "appointments.clinic",
+     "text": "Clinique"
+    },
+    {
+     "key": "appointments.existingPatient",
+     "text": "Patient existant"
+    },
+    {
+     "key": "appointments.newPatientBooking",
+     "text": "Nouveau patient (première consultation)"
+    },
+    {
+     "key": "appointments.clinician",
+     "text": "Médecin"
+    },
+    {
+     "key": "appointments.pickPhysician",
+     "text": "Sélectionner un médecin…"
+    },
+    {
+     "key": "appointments.wizardNext",
+     "text": "Continuer"
+    },
+    {
+     "key": "appointments.wizardStepSchedule",
+     "text": "Planning et type"
+    },
+    {
+     "key": "appointments.starts",
+     "text": "Début"
+    },
+    {
+     "key": "encounters.visitType",
+     "text": "Type de consultation"
+    },
+    {
+     "key": "appointments.ends",
+     "text": "Fin"
+    },
+    {
+     "key": "appointments.wizardStepConfirm",
+     "text": "Tarif et confirmation"
+    },
+    {
+     "key": "appointments.wizardReview",
+     "text": "Récapitulatif de la réservation"
+    },
+    {
+     "key": "appointments.scheduledFee",
+     "text": "Scheduled fee ( … )"
+    },
+    {
+     "key": "appointments.create",
+     "text": "Créer"
+    },
+    {
+     "key": "appointments.overlapConfirmTitle",
+     "text": "Créneau déjà réservé"
+    },
+    {
+     "key": "appointments.overlapConfirmAction",
+     "text": "Réserver à cette heure"
+    },
+    {
+     "key": "common.cancel",
+     "text": "Annuler"
+    },
+    {
+     "key": "appointments.provisionalBookingHint",
+     "text": "Réservez avec le nom et le téléphone uniquement. Terminez le profil du patient avant l’enregistrement de l’arrivée, le démarrage d’une rencontre ou la clôture de la consultation. Les absences au rendez-vous n’exigent jamais un dossier complet. Les numéros de téléphone sont uniques — si ce numéro est déjà enregistré, le patient existant s’affichera."
+    },
+    {
+     "key": "appointments.bookedOk",
+     "text": "Rendez-vous créé."
+    },
+    {
+     "key": "appointments.list",
+     "text": "À venir et récents"
+    },
+    {
+     "key": "appointments.afterClosingWarning",
+     "text": "Ce rendez-vous est après l’heure de fermeture de la clinique ( … ). Vous pouvez quand même le réserver, mais confirmez que c’est voulu."
+    },
+    {
+     "key": "appointments.noPhysicians",
+     "text": "Aucun médecin trouvé."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Rendez-vous** et sélectionnez **Prendre rendez-vous**.",
+     "shot": "clinic.reception.book-appointment.1"
+    },
+    {
+     "id": "s2",
+     "text": "À l'étape **Personnes et clinique**, choisissez la **Clinique**, puis **Patient existant** : cherchez par nom ou MRN et choisissez la ligne. Pour une première visite, choisissez **Nouveau patient (première consultation)** et saisissez nom et téléphone.",
+     "shot": "clinic.reception.book-appointment.2"
+    },
+    {
+     "id": "s3",
+     "text": "Choisissez le **Médecin** (**Sélectionner un médecin…**) et sélectionnez **Continuer**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "À l'étape **Planning et type**, définissez **Début** (date et heure) et choisissez **Type de consultation**. Laissez **Fin** prérempli sauf si la durée diffère, puis sélectionnez **Continuer**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "À l'étape **Tarif et confirmation**, vérifiez **Récapitulatif de la réservation** (et **Scheduled fee ( … )** si affiché pour votre rôle), puis sélectionnez **Créer**.",
+     "shot": null
+    },
+    {
+     "id": "s6",
+     "text": "Si la fenêtre **Créneau déjà réservé** apparaît, sélectionnez **Réserver à cette heure** uniquement si la réservation simultanée est voulue ; sinon sélectionnez **Annuler** et changez l'heure.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo reservo una cita para un paciente?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [
+    "appointments.scheduledFee"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "appointments.showBook",
+     "text": "Reservar una cita"
+    },
+    {
+     "key": "appointments.wizardStepPeople",
+     "text": "Personas y clínica"
+    },
+    {
+     "key": "appointments.clinic",
+     "text": "Clínica"
+    },
+    {
+     "key": "appointments.existingPatient",
+     "text": "Paciente existente"
+    },
+    {
+     "key": "appointments.newPatientBooking",
+     "text": "Paciente nuevo (primera consulta)"
+    },
+    {
+     "key": "appointments.clinician",
+     "text": "Médico"
+    },
+    {
+     "key": "appointments.pickPhysician",
+     "text": "Seleccionar médico…"
+    },
+    {
+     "key": "appointments.wizardNext",
+     "text": "Continuar"
+    },
+    {
+     "key": "appointments.wizardStepSchedule",
+     "text": "Horario y tipo"
+    },
+    {
+     "key": "appointments.starts",
+     "text": "Inicio"
+    },
+    {
+     "key": "encounters.visitType",
+     "text": "Tipo de consulta"
+    },
+    {
+     "key": "appointments.ends",
+     "text": "Fin"
+    },
+    {
+     "key": "appointments.wizardStepConfirm",
+     "text": "Tarifa y confirmación"
+    },
+    {
+     "key": "appointments.wizardReview",
+     "text": "Resumen de la reserva"
+    },
+    {
+     "key": "appointments.scheduledFee",
+     "text": "Scheduled fee ( … )"
+    },
+    {
+     "key": "appointments.create",
+     "text": "Crear"
+    },
+    {
+     "key": "appointments.overlapConfirmTitle",
+     "text": "Franja horaria ya reservada"
+    },
+    {
+     "key": "appointments.overlapConfirmAction",
+     "text": "Reservar a esta hora"
+    },
+    {
+     "key": "common.cancel",
+     "text": "Cancelar"
+    },
+    {
+     "key": "appointments.provisionalBookingHint",
+     "text": "Reserve solo con el nombre y el teléfono. Termine el perfil del paciente antes de registrar la llegada, iniciar un encuentro o marcar la consulta como completada. Las inasistencias nunca requieren una historia completa. Los números de teléfono son únicos — si este teléfono ya está registrado, verá al paciente existente."
+    },
+    {
+     "key": "appointments.bookedOk",
+     "text": "Cita creada."
+    },
+    {
+     "key": "appointments.list",
+     "text": "Próximas y recientes"
+    },
+    {
+     "key": "appointments.afterClosingWarning",
+     "text": "Esta cita es posterior a la hora de cierre de la clínica ( … ). Aún puede reservarla, pero confirme que es intencional."
+    },
+    {
+     "key": "appointments.noPhysicians",
+     "text": "No se encontraron médicos."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Citas** y seleccione **Reservar una cita**.",
+     "shot": "clinic.reception.book-appointment.1"
+    },
+    {
+     "id": "s2",
+     "text": "En el paso **Personas y clínica** elija la **Clínica**, luego **Paciente existente**: busque por nombre o MRN y elija la fila. Para una primera visita elija **Paciente nuevo (primera consulta)** y escriba nombre y teléfono.",
+     "shot": "clinic.reception.book-appointment.2"
+    },
+    {
+     "id": "s3",
+     "text": "Elija el **Médico** (**Seleccionar médico…**) y seleccione **Continuar**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "En el paso **Horario y tipo** fije **Inicio** (fecha y hora) y elija **Tipo de consulta**. Deje **Fin** rellenado salvo que la duración sea distinta y seleccione **Continuar**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "En el paso **Tarifa y confirmación** revise **Resumen de la reserva** (y **Scheduled fee ( … )** si se muestra para su rol) y seleccione **Crear**.",
+     "shot": null
+    },
+    {
+     "id": "s6",
+     "text": "Si aparece la ventana **Franja horaria ya reservada**, seleccione **Reservar a esta hora** solo si reservar a la misma hora es intencionado; si no, seleccione **Cancelar** y cambie la hora.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "appointments.clinic",
+  "appointments.clinician",
+  "appointments.create",
+  "appointments.ends",
+  "appointments.existingPatient",
+  "appointments.newPatientBooking",
+  "appointments.overlapConfirmAction",
+  "appointments.overlapConfirmTitle",
+  "appointments.pickPhysician",
+  "appointments.scheduledFee",
+  "appointments.showBook",
+  "appointments.starts",
+  "appointments.wizardNext",
+  "appointments.wizardReview",
+  "appointments.wizardStepConfirm",
+  "appointments.wizardStepPeople",
+  "appointments.wizardStepSchedule",
+  "common.cancel",
+  "encounters.visitType",
+  "nav.appointments"
+ ],
+ "allLabelKeys": [
+  "appointments.afterClosingWarning",
+  "appointments.bookedOk",
+  "appointments.clinic",
+  "appointments.clinician",
+  "appointments.create",
+  "appointments.ends",
+  "appointments.existingPatient",
+  "appointments.list",
+  "appointments.newPatientBooking",
+  "appointments.noPhysicians",
+  "appointments.overlapConfirmAction",
+  "appointments.overlapConfirmTitle",
+  "appointments.pickPhysician",
+  "appointments.provisionalBookingHint",
+  "appointments.scheduledFee",
+  "appointments.showBook",
+  "appointments.starts",
+  "appointments.wizardNext",
+  "appointments.wizardReview",
+  "appointments.wizardStepConfirm",
+  "appointments.wizardStepPeople",
+  "appointments.wizardStepSchedule",
+  "common.cancel",
+  "encounters.visitType",
+  "nav.appointments"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "s5",
+  "s6"
+ ],
+ "screenshots": [
+  "clinic.reception.book-appointment.1",
+  "clinic.reception.book-appointment.2"
+ ]
+}

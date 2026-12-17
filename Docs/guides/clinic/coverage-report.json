@@ -1,0 +1,2452 @@
+{
+ "schema": "kfb-clinic-coverage/1",
+ "guides": 26,
+ "locales": [
+  "ar",
+  "en",
+  "fr",
+  "es"
+ ],
+ "tally": {
+  "web-article|ar": {
+   "COVERED": 26,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 0,
+   "JUSTIFIED_NA": 0
+  },
+  "web-screenshots|ar": {
+   "COVERED": 10,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 16,
+   "JUSTIFIED_NA": 0
+  },
+  "native-mobile|ar": {
+   "COVERED": 0,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 9,
+   "JUSTIFIED_NA": 17
+  },
+  "web-article|en": {
+   "COVERED": 26,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 0,
+   "JUSTIFIED_NA": 0
+  },
+  "web-screenshots|en": {
+   "COVERED": 10,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 16,
+   "JUSTIFIED_NA": 0
+  },
+  "native-mobile|en": {
+   "COVERED": 0,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 9,
+   "JUSTIFIED_NA": 17
+  },
+  "web-article|fr": {
+   "COVERED": 26,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 0,
+   "JUSTIFIED_NA": 0
+  },
+  "web-screenshots|fr": {
+   "COVERED": 10,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 16,
+   "JUSTIFIED_NA": 0
+  },
+  "native-mobile|fr": {
+   "COVERED": 0,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 9,
+   "JUSTIFIED_NA": 17
+  },
+  "web-article|es": {
+   "COVERED": 26,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 0,
+   "JUSTIFIED_NA": 0
+  },
+  "web-screenshots|es": {
+   "COVERED": 10,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 16,
+   "JUSTIFIED_NA": 0
+  },
+  "native-mobile|es": {
+   "COVERED": 0,
+   "PARTIAL": 0,
+   "FAILED": 0,
+   "BLOCKED": 9,
+   "JUSTIFIED_NA": 17
+  }
+ },
+ "captureRunsFailed": 0,
+ "shotsCaptured": 60,
+ "rows": [
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 3,
+   "captured": 3,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 3,
+   "captured": 3,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 3,
+   "captured": 3,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 3,
+   "captured": 3,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 2,
+   "captured": 2,
+   "missing": []
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "JUSTIFIED_NA",
+   "reason": "web-only staff workflow"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "COVERED",
+   "expected": 1,
+   "captured": 1,
+   "missing": []
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "ar",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "ar",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "ar",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "en",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "en",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "en",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "fr",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "fr",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "fr",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "es",
+   "surface": "web-article",
+   "status": "COVERED"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "es",
+   "surface": "web-screenshots",
+   "status": "BLOCKED",
+   "expected": 0,
+   "captured": 0,
+   "missing": [],
+   "reason": "no screenshot scripted in wave 1 (not justified N/A); text and label tokens are verified against shipped catalogues"
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "locale": "es",
+   "surface": "native-mobile",
+   "status": "BLOCKED",
+   "reason": "native nurse app is not in this repository and no installable build was available; web PWA used, never resized as a substitute"
+  }
+ ]
+}

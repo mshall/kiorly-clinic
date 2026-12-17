@@ -1,0 +1,487 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.cashier.cash-drawer-shift",
+ "module": "front-desk",
+ "edition": "clinic",
+ "personas": [
+  "cashier",
+  "receptionist",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "financial",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "roles": [
+   "GROUP_ADMIN",
+   "CLINIC_ADMIN",
+   "FINANCE_OFFICER",
+   "BRANCH_MANAGER",
+   "RECEPTIONIST",
+   "CLINIC_ASSISTANT"
+  ],
+  "entitlement": "mod_invoices",
+  "note": "Server: canHandlePatientMoney (money-desk roles or tenant owner). Cash drawer also needs plan entitlement mod_invoices."
+ },
+ "plan": {
+  "entitlement": "mod_invoices"
+ },
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet"
+ ],
+ "route": "/front-desk/cash-drawer",
+ "deepLink": "/front-desk/cash-drawer",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تفتح وتقفل وردية الدُرج النقدي؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "لوحة الاستقبال"
+    },
+    {
+     "key": "cashDrawer.title",
+     "text": "درج النقدية"
+    },
+    {
+     "key": "frontDesk.tools",
+     "text": "أدوات الاستقبال"
+    },
+    {
+     "key": "cashDrawer.clinic",
+     "text": "العيادة"
+    },
+    {
+     "key": "cashDrawer.float",
+     "text": "الرصيد الافتتاحي"
+    },
+    {
+     "key": "cashDrawer.open",
+     "text": "فتح الوردية"
+    },
+    {
+     "key": "cashDrawer.countedCash",
+     "text": "النقدية المعدودة"
+    },
+    {
+     "key": "cashDrawer.countedCard",
+     "text": "إجمالي إيصالات البطاقات"
+    },
+    {
+     "key": "cashDrawer.noteRequiredLabel",
+     "text": "لماذا يختلف العدّ؟ (مطلوب)"
+    },
+    {
+     "key": "cashDrawer.close",
+     "text": "إغلاق الوردية"
+    },
+    {
+     "key": "cashDrawer.printThermal",
+     "text": "طابعة الإيصالات"
+    },
+    {
+     "key": "cashDrawer.printA4",
+     "text": "A4"
+    },
+    {
+     "key": "cashDrawer.flagged",
+     "text": "الفرق أكبر من الحد المسموح — طُلب من المالك مراجعته."
+    },
+    {
+     "key": "cashDrawer.balanced",
+     "text": "الدرج مطابق."
+    },
+    {
+     "key": "cashDrawer.smallVariance",
+     "text": "تم تسجيل فرق بسيط مع ملاحظتك."
+    },
+    {
+     "key": "cashDrawer.history",
+     "text": "الورديات المغلقة"
+    },
+    {
+     "key": "cashDrawer.noteRequired",
+     "text": "العدّ لا يطابق الدرج — أضف ملاحظة للإغلاق."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "اختار **العيادة** واكتب **الرصيد الافتتاحي** واضغط **فتح الوردية**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "آخر اليوم عدّ الدُرج: اكتب **النقدية المعدودة** و**إجمالي إيصالات البطاقات**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لو العدّ مختلف اكتب السبب في **لماذا يختلف العدّ؟ (مطلوب)**، واضغط **إغلاق الوردية**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "اطبع تقرير Z: **طابعة الإيصالات** أو **A4**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I open and close a cash drawer shift?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Front desk board"
+    },
+    {
+     "key": "cashDrawer.title",
+     "text": "Cash drawer"
+    },
+    {
+     "key": "frontDesk.tools",
+     "text": "Front desk tools"
+    },
+    {
+     "key": "cashDrawer.clinic",
+     "text": "Clinic"
+    },
+    {
+     "key": "cashDrawer.float",
+     "text": "Opening float"
+    },
+    {
+     "key": "cashDrawer.open",
+     "text": "Open shift"
+    },
+    {
+     "key": "cashDrawer.countedCash",
+     "text": "Counted cash"
+    },
+    {
+     "key": "cashDrawer.countedCard",
+     "text": "Card slips total"
+    },
+    {
+     "key": "cashDrawer.noteRequiredLabel",
+     "text": "Why does the count differ? (required)"
+    },
+    {
+     "key": "cashDrawer.close",
+     "text": "Close shift"
+    },
+    {
+     "key": "cashDrawer.printThermal",
+     "text": "Receipt printer"
+    },
+    {
+     "key": "cashDrawer.printA4",
+     "text": "A4"
+    },
+    {
+     "key": "cashDrawer.flagged",
+     "text": "The variance is above the limit — the owner has been asked to review it."
+    },
+    {
+     "key": "cashDrawer.balanced",
+     "text": "The drawer balances."
+    },
+    {
+     "key": "cashDrawer.smallVariance",
+     "text": "Small variance recorded with your note."
+    },
+    {
+     "key": "cashDrawer.history",
+     "text": "Closed shifts"
+    },
+    {
+     "key": "cashDrawer.noteRequired",
+     "text": "The count does not match the drawer — add a note to close."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Choose the **Clinic**, enter the **Opening float** and select **Open shift**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "At the end of the day count the drawer: enter **Counted cash** and **Card slips total**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "If the count differs, write the reason in **Why does the count differ? (required)**, then select **Close shift**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Print the Z-report: **Receipt printer** or **A4**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment ouvrir et clôturer un poste de caisse ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Tableau de l'accueil"
+    },
+    {
+     "key": "cashDrawer.title",
+     "text": "Caisse"
+    },
+    {
+     "key": "frontDesk.tools",
+     "text": "Outils de l'accueil"
+    },
+    {
+     "key": "cashDrawer.clinic",
+     "text": "Clinique"
+    },
+    {
+     "key": "cashDrawer.float",
+     "text": "Fonds de caisse initial"
+    },
+    {
+     "key": "cashDrawer.open",
+     "text": "Ouvrir la session"
+    },
+    {
+     "key": "cashDrawer.countedCash",
+     "text": "Espèces comptées"
+    },
+    {
+     "key": "cashDrawer.countedCard",
+     "text": "Total des tickets de carte"
+    },
+    {
+     "key": "cashDrawer.noteRequiredLabel",
+     "text": "Pourquoi le comptage diffère-t-il ? (obligatoire)"
+    },
+    {
+     "key": "cashDrawer.close",
+     "text": "Clôturer la session"
+    },
+    {
+     "key": "cashDrawer.printThermal",
+     "text": "Imprimante de reçus"
+    },
+    {
+     "key": "cashDrawer.printA4",
+     "text": "A4"
+    },
+    {
+     "key": "cashDrawer.flagged",
+     "text": "L’écart dépasse la limite — le propriétaire a été invité à le vérifier."
+    },
+    {
+     "key": "cashDrawer.balanced",
+     "text": "La caisse est équilibrée."
+    },
+    {
+     "key": "cashDrawer.smallVariance",
+     "text": "Petit écart enregistré avec votre note."
+    },
+    {
+     "key": "cashDrawer.history",
+     "text": "Sessions clôturées"
+    },
+    {
+     "key": "cashDrawer.noteRequired",
+     "text": "Le comptage ne correspond pas à la caisse — ajoutez une note pour clôturer."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Choisissez la **Clinique**, saisissez le **Fonds de caisse initial** et sélectionnez **Ouvrir la session**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "En fin de journée, comptez le tiroir : saisissez **Espèces comptées** et **Total des tickets de carte**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Si le comptage diffère, écrivez la raison dans **Pourquoi le comptage diffère-t-il ? (obligatoire)**, puis sélectionnez **Clôturer la session**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Imprimez le rapport Z : **Imprimante de reçus** ou **A4**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo abro y cierro un turno de caja?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Tablero de recepción"
+    },
+    {
+     "key": "cashDrawer.title",
+     "text": "Caja"
+    },
+    {
+     "key": "frontDesk.tools",
+     "text": "Herramientas de recepción"
+    },
+    {
+     "key": "cashDrawer.clinic",
+     "text": "Clínica"
+    },
+    {
+     "key": "cashDrawer.float",
+     "text": "Fondo inicial"
+    },
+    {
+     "key": "cashDrawer.open",
+     "text": "Abrir turno"
+    },
+    {
+     "key": "cashDrawer.countedCash",
+     "text": "Efectivo contado"
+    },
+    {
+     "key": "cashDrawer.countedCard",
+     "text": "Total de comprobantes de tarjeta"
+    },
+    {
+     "key": "cashDrawer.noteRequiredLabel",
+     "text": "¿Por qué difiere el conteo? (obligatorio)"
+    },
+    {
+     "key": "cashDrawer.close",
+     "text": "Cerrar turno"
+    },
+    {
+     "key": "cashDrawer.printThermal",
+     "text": "Impresora de recibos"
+    },
+    {
+     "key": "cashDrawer.printA4",
+     "text": "A4"
+    },
+    {
+     "key": "cashDrawer.flagged",
+     "text": "La diferencia supera el límite — se pidió al propietario que la revise."
+    },
+    {
+     "key": "cashDrawer.balanced",
+     "text": "La caja cuadra."
+    },
+    {
+     "key": "cashDrawer.smallVariance",
+     "text": "Diferencia pequeña registrada con su nota."
+    },
+    {
+     "key": "cashDrawer.history",
+     "text": "Turnos cerrados"
+    },
+    {
+     "key": "cashDrawer.noteRequired",
+     "text": "El conteo no coincide con la caja — agregue una nota para cerrar."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Elija la **Clínica**, escriba el **Fondo inicial** y seleccione **Abrir turno**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Al final del día cuente el cajón: escriba **Efectivo contado** y **Total de comprobantes de tarjeta**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Si el recuento difiere, escriba el motivo en **¿Por qué difiere el conteo? (obligatorio)** y seleccione **Cerrar turno**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Imprima el informe Z: **Impresora de recibos** o **A4**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "cashDrawer.clinic",
+  "cashDrawer.close",
+  "cashDrawer.countedCard",
+  "cashDrawer.countedCash",
+  "cashDrawer.float",
+  "cashDrawer.noteRequiredLabel",
+  "cashDrawer.open",
+  "cashDrawer.printA4",
+  "cashDrawer.printThermal"
+ ],
+ "allLabelKeys": [
+  "cashDrawer.balanced",
+  "cashDrawer.clinic",
+  "cashDrawer.close",
+  "cashDrawer.countedCard",
+  "cashDrawer.countedCash",
+  "cashDrawer.flagged",
+  "cashDrawer.float",
+  "cashDrawer.history",
+  "cashDrawer.noteRequired",
+  "cashDrawer.noteRequiredLabel",
+  "cashDrawer.open",
+  "cashDrawer.printA4",
+  "cashDrawer.printThermal",
+  "cashDrawer.smallVariance",
+  "cashDrawer.title",
+  "frontDesk.tools",
+  "nav.frontDeskBoard"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": []
+}

@@ -1,0 +1,583 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.escalate-and-safety-contact",
+ "module": "nurse",
+ "edition": "nurse-solo",
+ "personas": [
+  "nurse",
+  "homeCareCoordinator"
+ ],
+ "riskTier": "clinical",
+ "predicate": {
+  "tab": "profile",
+  "level": "view",
+  "note": "Safety is always available (ADR-025: a safety control, never plan- or flag-gated)."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "phone",
+  "tablet",
+  "desktop"
+ ],
+ "route": "/nurse/safety",
+ "deepLink": "/nurse/safety",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تتصرف مع قيمة حرجة أو موقف غير آمن؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.safety",
+     "text": "السلامة"
+    },
+    {
+     "key": "nurse.escalation.call123",
+     "text": "اتصل بـ 123 (الإسعاف)"
+    },
+    {
+     "key": "nurse.safety.contactTitle",
+     "text": "جهة اتصال السلامة"
+    },
+    {
+     "key": "nurse.safety.contactName",
+     "text": "اسم جهة الاتصال"
+    },
+    {
+     "key": "nurse.safety.contactPhone",
+     "text": "هاتف جهة الاتصال"
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "حفظ"
+    },
+    {
+     "key": "nurse.escalation.title",
+     "text": "قيمة حرجة"
+    },
+    {
+     "key": "nurse.escalation.action",
+     "text": "الإجراء المتخذ"
+    },
+    {
+     "key": "nurse.escalation.actions.CALLED_DOCTOR",
+     "text": "اتصلت بالطبيب"
+    },
+    {
+     "key": "nurse.escalation.log",
+     "text": "تسجيل الإجراء"
+    },
+    {
+     "key": "homeVisits.sos",
+     "text": "طوارئ"
+    },
+    {
+     "key": "homeVisits.leaveUnsafe",
+     "text": "مغادرة الزيارة - غير آمن"
+    },
+    {
+     "key": "homeVisits.confirmLeave",
+     "text": "غادر ونبّه جهة الاتصال"
+    },
+    {
+     "key": "nurse.safety.alertsTitle",
+     "text": "تنبيهات السلامة"
+    },
+    {
+     "key": "nurse.safety.ack",
+     "text": "إقرار"
+    },
+    {
+     "key": "nurse.safety.resolve",
+     "text": "إغلاق"
+    },
+    {
+     "key": "nurse.safety.contactMissing",
+     "text": "لم يتم تحديد جهة اتصال للسلامة. أضف واحدة: بدونها لا يوجد من يتلقى تنبيهات السلامة."
+    },
+    {
+     "key": "nurse.escalation.logged",
+     "text": "تم تسجيل الإجراء."
+    },
+    {
+     "key": "nurse.safety.contactSaved",
+     "text": "تم حفظ جهة اتصال السلامة."
+    },
+    {
+     "key": "nurse.safety.abortDone",
+     "text": "غادرت الزيارة بأمان. لا تُحسب غيابًا ولا عقوبة عليها. تم تنبيه جهة اتصال السلامة."
+    },
+    {
+     "key": "homeVisits.unsafeHelp",
+     "text": "ينهي هذا الزيارة دون أي عقوبة ولا يُسجَّل أبدًا كعدم حضور. سيتم تنبيه جهة الاتصال للسلامة."
+    },
+    {
+     "key": "homeVisits.sosNotDelivered",
+     "text": "تعذر تسليم نداء الطوارئ - اطلب المساعدة الآن."
+    },
+    {
+     "key": "nurse.safety.ambulance",
+     "text": "الإسعاف"
+    },
+    {
+     "key": "nurse.safety.police",
+     "text": "الشرطة"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "حدّد جهة اتصال الأمان من **جهة اتصال السلامة**: **اسم جهة الاتصال** و**هاتف جهة الاتصال** ثم **حفظ**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "قيمة حرجة في سجل الزيارة: في **قيمة حرجة** اختار **الإجراء المتخذ** (مثلاً **اتصلت بالطبيب**) واضغط **تسجيل الإجراء**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لو حسيت بخطر: اضغط **طوارئ** (بيبعت موقعك لجهة الاتصال). للخروج الآمن: **مغادرة الزيارة - غير آمن** ثم **غادر ونبّه جهة الاتصال**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "المنسّق يتابع التنبيهات من **تنبيهات السلامة** بـ **إقرار** ثم **إغلاق**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I escalate a critical value or an unsafe situation?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.safety",
+     "text": "Safety"
+    },
+    {
+     "key": "nurse.escalation.call123",
+     "text": "Call 123 (ambulance)"
+    },
+    {
+     "key": "nurse.safety.contactTitle",
+     "text": "Safety contact"
+    },
+    {
+     "key": "nurse.safety.contactName",
+     "text": "Contact name"
+    },
+    {
+     "key": "nurse.safety.contactPhone",
+     "text": "Contact phone"
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Save"
+    },
+    {
+     "key": "nurse.escalation.title",
+     "text": "Critical value"
+    },
+    {
+     "key": "nurse.escalation.action",
+     "text": "Action taken"
+    },
+    {
+     "key": "nurse.escalation.actions.CALLED_DOCTOR",
+     "text": "Called the doctor"
+    },
+    {
+     "key": "nurse.escalation.log",
+     "text": "Log action"
+    },
+    {
+     "key": "homeVisits.sos",
+     "text": "SOS"
+    },
+    {
+     "key": "homeVisits.leaveUnsafe",
+     "text": "Leave visit - unsafe"
+    },
+    {
+     "key": "homeVisits.confirmLeave",
+     "text": "Leave and alert safety contact"
+    },
+    {
+     "key": "nurse.safety.alertsTitle",
+     "text": "Safety alerts"
+    },
+    {
+     "key": "nurse.safety.ack",
+     "text": "Acknowledge"
+    },
+    {
+     "key": "nurse.safety.resolve",
+     "text": "Resolve"
+    },
+    {
+     "key": "nurse.safety.contactMissing",
+     "text": "No safety contact is set. Add one: without it, safety alerts have nowhere to go."
+    },
+    {
+     "key": "nurse.escalation.logged",
+     "text": "Action logged."
+    },
+    {
+     "key": "nurse.safety.contactSaved",
+     "text": "Safety contact saved."
+    },
+    {
+     "key": "nurse.safety.abortDone",
+     "text": "You left the visit safely. It is not a no-show and carries no penalty. Your safety contact was alerted."
+    },
+    {
+     "key": "homeVisits.unsafeHelp",
+     "text": "This ends the visit with no penalty and is never recorded as a no-show. Your safety contact is alerted."
+    },
+    {
+     "key": "homeVisits.sosNotDelivered",
+     "text": "SOS could not be delivered - call for help now."
+    },
+    {
+     "key": "nurse.safety.ambulance",
+     "text": "Ambulance"
+    },
+    {
+     "key": "nurse.safety.police",
+     "text": "Police"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Set your safety contact under **Safety contact**: **Contact name** and **Contact phone**, then **Save**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "A critical value in the visit record: under **Critical value** choose the **Action taken** (for example **Called the doctor**) and select **Log action**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "If you feel in danger select **SOS** (sends your location to your contact). To leave safely: **Leave visit - unsafe** then **Leave and alert safety contact**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "The coordinator follows alerts under **Safety alerts** with **Acknowledge** then **Resolve**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment gérer une valeur critique ou une situation dangereuse ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.safety",
+     "text": "Sécurité"
+    },
+    {
+     "key": "nurse.escalation.call123",
+     "text": "Appeler le 123 (ambulance)"
+    },
+    {
+     "key": "nurse.safety.contactTitle",
+     "text": "Contact de sécurité"
+    },
+    {
+     "key": "nurse.safety.contactName",
+     "text": "Nom du contact"
+    },
+    {
+     "key": "nurse.safety.contactPhone",
+     "text": "Téléphone du contact"
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Enregistrer"
+    },
+    {
+     "key": "nurse.escalation.title",
+     "text": "Valeur critique"
+    },
+    {
+     "key": "nurse.escalation.action",
+     "text": "Action menée"
+    },
+    {
+     "key": "nurse.escalation.actions.CALLED_DOCTOR",
+     "text": "Médecin appelé"
+    },
+    {
+     "key": "nurse.escalation.log",
+     "text": "Consigner l’action"
+    },
+    {
+     "key": "homeVisits.sos",
+     "text": "SOS"
+    },
+    {
+     "key": "homeVisits.leaveUnsafe",
+     "text": "Quitter la visite - situation dangereuse"
+    },
+    {
+     "key": "homeVisits.confirmLeave",
+     "text": "Quitter et alerter le contact de sécurité"
+    },
+    {
+     "key": "nurse.safety.alertsTitle",
+     "text": "Alertes de sécurité"
+    },
+    {
+     "key": "nurse.safety.ack",
+     "text": "Prendre en compte"
+    },
+    {
+     "key": "nurse.safety.resolve",
+     "text": "Résoudre"
+    },
+    {
+     "key": "nurse.safety.contactMissing",
+     "text": "Aucun contact de sécurité n’est défini. Ajoutez-en un : sans contact, les alertes de sécurité n’ont pas de destinataire."
+    },
+    {
+     "key": "nurse.escalation.logged",
+     "text": "Action consignée."
+    },
+    {
+     "key": "nurse.safety.contactSaved",
+     "text": "Contact de sécurité enregistré."
+    },
+    {
+     "key": "nurse.safety.abortDone",
+     "text": "Vous avez quitté la visite en sécurité. Il ne s’agit pas d’une absence et aucune pénalité n’est appliquée. Votre contact de sécurité a été alerté."
+    },
+    {
+     "key": "homeVisits.unsafeHelp",
+     "text": "Cela met fin à la visite sans pénalité et n’est jamais enregistré comme une absence au rendez-vous. Votre contact de sécurité est alerté."
+    },
+    {
+     "key": "homeVisits.sosNotDelivered",
+     "text": "Le SOS n’a pas pu être envoyé - appelez les secours maintenant."
+    },
+    {
+     "key": "nurse.safety.ambulance",
+     "text": "Ambulance"
+    },
+    {
+     "key": "nurse.safety.police",
+     "text": "Police"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Définissez votre contact de sécurité sous **Contact de sécurité** : **Nom du contact** et **Téléphone du contact**, puis **Enregistrer**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Valeur critique dans le dossier de visite : sous **Valeur critique**, choisissez l'**Action menée** (par exemple **Médecin appelé**) et sélectionnez **Consigner l’action**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "En cas de danger, sélectionnez **SOS** (envoie votre position à votre contact). Pour partir en sécurité : **Quitter la visite - situation dangereuse** puis **Quitter et alerter le contact de sécurité**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Le coordinateur suit les alertes sous **Alertes de sécurité** avec **Prendre en compte** puis **Résoudre**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo escalo un valor crítico o una situación insegura?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.safety",
+     "text": "Seguridad"
+    },
+    {
+     "key": "nurse.escalation.call123",
+     "text": "Llamar al 123 (ambulancia)"
+    },
+    {
+     "key": "nurse.safety.contactTitle",
+     "text": "Contacto de seguridad"
+    },
+    {
+     "key": "nurse.safety.contactName",
+     "text": "Nombre del contacto"
+    },
+    {
+     "key": "nurse.safety.contactPhone",
+     "text": "Teléfono del contacto"
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Guardar"
+    },
+    {
+     "key": "nurse.escalation.title",
+     "text": "Valor crítico"
+    },
+    {
+     "key": "nurse.escalation.action",
+     "text": "Acción realizada"
+    },
+    {
+     "key": "nurse.escalation.actions.CALLED_DOCTOR",
+     "text": "Se llamó al médico"
+    },
+    {
+     "key": "nurse.escalation.log",
+     "text": "Registrar la acción"
+    },
+    {
+     "key": "homeVisits.sos",
+     "text": "SOS"
+    },
+    {
+     "key": "homeVisits.leaveUnsafe",
+     "text": "Abandonar la visita - situación insegura"
+    },
+    {
+     "key": "homeVisits.confirmLeave",
+     "text": "Abandonar y avisar al contacto de seguridad"
+    },
+    {
+     "key": "nurse.safety.alertsTitle",
+     "text": "Alertas de seguridad"
+    },
+    {
+     "key": "nurse.safety.ack",
+     "text": "Dar por recibida"
+    },
+    {
+     "key": "nurse.safety.resolve",
+     "text": "Resolver"
+    },
+    {
+     "key": "nurse.safety.contactMissing",
+     "text": "No hay ningún contacto de seguridad definido. Agregue uno: sin él, las alertas de seguridad no tienen destinatario."
+    },
+    {
+     "key": "nurse.escalation.logged",
+     "text": "Acción registrada."
+    },
+    {
+     "key": "nurse.safety.contactSaved",
+     "text": "Contacto de seguridad guardado."
+    },
+    {
+     "key": "nurse.safety.abortDone",
+     "text": "Salió de la visita de forma segura. No cuenta como inasistencia y no tiene penalización. Se alertó a su contacto de seguridad."
+    },
+    {
+     "key": "homeVisits.unsafeHelp",
+     "text": "Esto finaliza la visita sin penalización y nunca se registra como inasistencia a la cita. Se avisa a su contacto de seguridad."
+    },
+    {
+     "key": "homeVisits.sosNotDelivered",
+     "text": "No se pudo entregar el SOS - pida ayuda ahora."
+    },
+    {
+     "key": "nurse.safety.ambulance",
+     "text": "Ambulancia"
+    },
+    {
+     "key": "nurse.safety.police",
+     "text": "Policía"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Defina su contacto de seguridad en **Contacto de seguridad**: **Nombre del contacto** y **Teléfono del contacto** y luego **Guardar**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Valor crítico en el registro de visita: en **Valor crítico** elija la **Acción realizada** (por ejemplo **Se llamó al médico**) y seleccione **Registrar la acción**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Si se siente en peligro seleccione **SOS** (envía su ubicación a su contacto). Para salir con seguridad: **Abandonar la visita - situación insegura** y luego **Abandonar y avisar al contacto de seguridad**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "El coordinador sigue las alertas en **Alertas de seguridad** con **Dar por recibida** y luego **Resolver**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "homeVisits.confirmLeave",
+  "homeVisits.leaveUnsafe",
+  "homeVisits.sos",
+  "nurse.common.save",
+  "nurse.escalation.action",
+  "nurse.escalation.actions.CALLED_DOCTOR",
+  "nurse.escalation.log",
+  "nurse.escalation.title",
+  "nurse.safety.ack",
+  "nurse.safety.alertsTitle",
+  "nurse.safety.contactName",
+  "nurse.safety.contactPhone",
+  "nurse.safety.contactTitle",
+  "nurse.safety.resolve"
+ ],
+ "allLabelKeys": [
+  "homeVisits.confirmLeave",
+  "homeVisits.leaveUnsafe",
+  "homeVisits.sos",
+  "homeVisits.sosNotDelivered",
+  "homeVisits.unsafeHelp",
+  "nurse.common.save",
+  "nurse.escalation.action",
+  "nurse.escalation.actions.CALLED_DOCTOR",
+  "nurse.escalation.call123",
+  "nurse.escalation.log",
+  "nurse.escalation.logged",
+  "nurse.escalation.title",
+  "nurse.nav.safety",
+  "nurse.safety.abortDone",
+  "nurse.safety.ack",
+  "nurse.safety.alertsTitle",
+  "nurse.safety.ambulance",
+  "nurse.safety.contactMissing",
+  "nurse.safety.contactName",
+  "nurse.safety.contactPhone",
+  "nurse.safety.contactSaved",
+  "nurse.safety.contactTitle",
+  "nurse.safety.police",
+  "nurse.safety.resolve"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": []
+}

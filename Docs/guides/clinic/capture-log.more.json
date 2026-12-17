@@ -1,0 +1,102 @@
+[
+ {
+  "id": "reception-checkin",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "reception-queue",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "nursing-vitals",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "nurse-dispatch",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "nurse-today",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "reception-checkin",
+  "locale": "en",
+  "status": "covered"
+ },
+ {
+  "id": "reception-queue",
+  "locale": "en",
+  "status": "covered"
+ },
+ {
+  "id": "nursing-vitals",
+  "locale": "en",
+  "status": "covered"
+ },
+ {
+  "id": "nurse-dispatch",
+  "locale": "en",
+  "status": "covered"
+ },
+ {
+  "id": "nurse-today",
+  "locale": "en",
+  "status": "covered"
+ },
+ {
+  "id": "reception-checkin",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "reception-queue",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "nursing-vitals",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "nurse-dispatch",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "nurse-today",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "reception-checkin",
+  "locale": "es",
+  "status": "covered"
+ },
+ {
+  "id": "reception-queue",
+  "locale": "es",
+  "status": "covered"
+ },
+ {
+  "id": "nursing-vitals",
+  "locale": "es",
+  "status": "covered"
+ },
+ {
+  "id": "nurse-dispatch",
+  "locale": "es",
+  "status": "covered"
+ },
+ {
+  "id": "nurse-today",
+  "locale": "es",
+  "status": "covered"
+ }
+]

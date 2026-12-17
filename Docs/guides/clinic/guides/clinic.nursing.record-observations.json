@@ -1,0 +1,407 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.nursing.record-observations",
+ "module": "encounters",
+ "edition": "clinic",
+ "personas": [
+  "nurse",
+  "physician",
+  "branchManager"
+ ],
+ "riskTier": "clinical",
+ "predicate": {
+  "tab": "encounters",
+  "level": "edit",
+  "scope": "vitals.record",
+  "note": "Facility nurse = UserRole NURSE with Encounters tab at Edit Access; physicians can only open their own encounters. Scope of practice vitals.record is enforced by the server."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "scope",
+   "key": "vitals.record"
+  }
+ ],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/encounters/:id",
+ "deepLink": "/encounters/<encounterId>",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تسجّل مؤشرات المريض الحيوية وتسلّم للدكتور؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "الزيارات"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "فتح الزيارة"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "مسودة"
+    },
+    {
+     "key": "encounters.vitals",
+     "text": "العلامات الحيوية"
+    },
+    {
+     "key": "encounters.bpSys",
+     "text": "ضغط انقباضي"
+    },
+    {
+     "key": "encounters.bpDia",
+     "text": "ضغط انبساطي"
+    },
+    {
+     "key": "encounters.hr",
+     "text": "نبض القلب (ضربة/د)"
+    },
+    {
+     "key": "encounters.spo2",
+     "text": "SpO₂ (%)"
+    },
+    {
+     "key": "encounters.tempC",
+     "text": "درجة الحرارة (°م)"
+    },
+    {
+     "key": "encounters.weightKg",
+     "text": "الوزن (كغ)"
+    },
+    {
+     "key": "encounters.heightCm",
+     "text": "الطول (سم)"
+    },
+    {
+     "key": "encounters.saveVitals",
+     "text": "حفظ العلامات"
+    },
+    {
+     "key": "encounters.readOnly",
+     "text": "معتمدة — للقراءة فقط."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح الزيارة من **الزيارات**.",
+     "shot": "clinic.nursing.record-observations.1"
+    },
+    {
+     "id": "s2",
+     "text": "في بطاقة **العلامات الحيوية** اكتب **ضغط انقباضي** و**ضغط انبساطي** و**نبض القلب (ضربة/د)** و**SpO₂ (%)** و**درجة الحرارة (°م)**، ولو مطلوب **الوزن (كغ)** و**الطول (سم)**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "اضغط **حفظ العلامات**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "لو قيمة مقلقة، بلّغ الدكتور فوراً بنفسك؛ النظام مش بيدّي نصيحة علاجية.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I record a patient's vitals and hand over to the doctor?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Encounters"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Open encounter"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Draft"
+    },
+    {
+     "key": "encounters.vitals",
+     "text": "Vitals"
+    },
+    {
+     "key": "encounters.bpSys",
+     "text": "BP systolic"
+    },
+    {
+     "key": "encounters.bpDia",
+     "text": "BP diastolic"
+    },
+    {
+     "key": "encounters.hr",
+     "text": "Heart rate (bpm)"
+    },
+    {
+     "key": "encounters.spo2",
+     "text": "SpO₂ (%)"
+    },
+    {
+     "key": "encounters.tempC",
+     "text": "Temp (°C)"
+    },
+    {
+     "key": "encounters.weightKg",
+     "text": "Weight (kg)"
+    },
+    {
+     "key": "encounters.heightCm",
+     "text": "Height (cm)"
+    },
+    {
+     "key": "encounters.saveVitals",
+     "text": "Save vitals"
+    },
+    {
+     "key": "encounters.readOnly",
+     "text": "Finalized — read only."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open the visit from **Encounters**.",
+     "shot": "clinic.nursing.record-observations.1"
+    },
+    {
+     "id": "s2",
+     "text": "In the **Vitals** card enter **BP systolic**, **BP diastolic**, **Heart rate (bpm)**, **SpO₂ (%)** and **Temp (°C)**, plus **Weight (kg)** and **Height (cm)** if needed.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Select **Save vitals**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "If a value worries you, tell the doctor in person straight away; the system gives no treatment advice.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment enregistrer les constantes d'un patient et transmettre au médecin ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "encounters.vitals",
+    "encounters.saveVitals"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Consultations"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Ouvrir la consultation"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Brouillon"
+    },
+    {
+     "key": "encounters.vitals",
+     "text": "Vitals"
+    },
+    {
+     "key": "encounters.bpSys",
+     "text": "Tension systolique"
+    },
+    {
+     "key": "encounters.bpDia",
+     "text": "Tension diastolique"
+    },
+    {
+     "key": "encounters.hr",
+     "text": "Fréquence cardiaque (bpm)"
+    },
+    {
+     "key": "encounters.spo2",
+     "text": "SpO₂ (%)"
+    },
+    {
+     "key": "encounters.tempC",
+     "text": "Temp. (°C)"
+    },
+    {
+     "key": "encounters.weightKg",
+     "text": "Poids (kg)"
+    },
+    {
+     "key": "encounters.heightCm",
+     "text": "Taille (cm)"
+    },
+    {
+     "key": "encounters.saveVitals",
+     "text": "Save vitals"
+    },
+    {
+     "key": "encounters.readOnly",
+     "text": "Finalisée — lecture seule."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez la visite depuis **Consultations**.",
+     "shot": "clinic.nursing.record-observations.1"
+    },
+    {
+     "id": "s2",
+     "text": "Dans la carte **Vitals**, saisissez **Tension systolique**, **Tension diastolique**, **Fréquence cardiaque (bpm)**, **SpO₂ (%)** et **Temp. (°C)**, ainsi que **Poids (kg)** et **Taille (cm)** si nécessaire.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Sélectionnez **Save vitals**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si une valeur vous inquiète, prévenez le médecin immédiatement ; le système ne donne aucun conseil thérapeutique.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo registro las constantes de un paciente y paso el relevo al médico?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "encounters.vitals",
+    "encounters.saveVitals"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Atenciones"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Abrir atención"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Borrador"
+    },
+    {
+     "key": "encounters.vitals",
+     "text": "Vitals"
+    },
+    {
+     "key": "encounters.bpSys",
+     "text": "Presión sistólica"
+    },
+    {
+     "key": "encounters.bpDia",
+     "text": "Presión diastólica"
+    },
+    {
+     "key": "encounters.hr",
+     "text": "Frecuencia cardíaca (lpm)"
+    },
+    {
+     "key": "encounters.spo2",
+     "text": "SpO₂ (%)"
+    },
+    {
+     "key": "encounters.tempC",
+     "text": "Temp. (°C)"
+    },
+    {
+     "key": "encounters.weightKg",
+     "text": "Peso (kg)"
+    },
+    {
+     "key": "encounters.heightCm",
+     "text": "Talla (cm)"
+    },
+    {
+     "key": "encounters.saveVitals",
+     "text": "Save vitals"
+    },
+    {
+     "key": "encounters.readOnly",
+     "text": "Finalizado — solo lectura."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra la visita desde **Atenciones**.",
+     "shot": "clinic.nursing.record-observations.1"
+    },
+    {
+     "id": "s2",
+     "text": "En la tarjeta **Vitals** escriba **Presión sistólica**, **Presión diastólica**, **Frecuencia cardíaca (lpm)**, **SpO₂ (%)** y **Temp. (°C)**, y **Peso (kg)** y **Talla (cm)** si hace falta.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Seleccione **Save vitals**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si un valor le preocupa, avise al médico en persona de inmediato; el sistema no da consejos de tratamiento.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "encounters.bpDia",
+  "encounters.bpSys",
+  "encounters.heightCm",
+  "encounters.hr",
+  "encounters.saveVitals",
+  "encounters.spo2",
+  "encounters.tempC",
+  "encounters.vitals",
+  "encounters.weightKg",
+  "nav.encounters"
+ ],
+ "allLabelKeys": [
+  "encounters.bpDia",
+  "encounters.bpSys",
+  "encounters.heightCm",
+  "encounters.hr",
+  "encounters.readOnly",
+  "encounters.saveVitals",
+  "encounters.spo2",
+  "encounters.statusDraft",
+  "encounters.tempC",
+  "encounters.vitals",
+  "encounters.weightKg",
+  "frontDesk.openEncounter",
+  "nav.encounters"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": [
+  "clinic.nursing.record-observations.1"
+ ]
+}

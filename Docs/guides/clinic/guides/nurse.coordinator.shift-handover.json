@@ -1,0 +1,331 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.coordinator.shift-handover",
+ "module": "nurse",
+ "edition": "nurse-solo",
+ "personas": [
+  "nurse",
+  "homeCareCoordinator"
+ ],
+ "riskTier": "clinical",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "scope": "home_visits.perform",
+  "roles": [
+   "PHYSICIAN"
+  ],
+  "note": "Nurse-edition field nurses sign in as PHYSICIAN with the nurse profession; the server enforces scope of practice (home_visits.perform), verification status and the nurse.* flags. Nothing in the web UI is the safety gate."
+ },
+ "plan": {
+  "entitlement": "nurse_private_duty_shifts"
+ },
+ "gates": [
+  {
+   "type": "flag",
+   "key": "nurse.edition"
+  },
+  {
+   "type": "flag",
+   "key": "nurse.private_duty_shifts"
+  }
+ ],
+ "device": [
+  "phone",
+  "tablet",
+  "desktop"
+ ],
+ "route": "/nurse/shifts",
+ "deepLink": "/nurse/shifts",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تسجّل بداية الوردية وتسلّم للممرضة اللي بعدك؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.shifts",
+     "text": "المناوبات"
+    },
+    {
+     "key": "nurse.shifts.new",
+     "text": "حجز مناوبة"
+    },
+    {
+     "key": "nurse.shifts.checkIn",
+     "text": "تسجيل الحضور"
+    },
+    {
+     "key": "nurse.shifts.checkOut",
+     "text": "تسجيل الانصراف"
+    },
+    {
+     "key": "nurse.shifts.handover",
+     "text": "ملاحظة التسليم"
+    },
+    {
+     "key": "nurse.shifts.handoverHint",
+     "text": "ما يحتاج الممرض التالي لمعرفته."
+    },
+    {
+     "key": "nurse.shifts.handoverTo",
+     "text": "التسليم إلى"
+    },
+    {
+     "key": "nurse.shifts.checkedIn",
+     "text": "تم تسجيل الحضور."
+    },
+    {
+     "key": "nurse.shifts.checkedOut",
+     "text": "تم الانصراف. تم حفظ التسليم."
+    },
+    {
+     "key": "homeVisits.needLocation",
+     "text": "اسمح بالوصول إلى الموقع للمتابعة."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **المناوبات** واضغط **تسجيل الحضور** لما توصل.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "آخر الوردية اضغط **تسجيل الانصراف**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "اكتب **ملاحظة التسليم** (**ما يحتاج الممرض التالي لمعرفته.**) واختار **التسليم إلى** لو معروفة.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I check in to a shift and hand over to the next nurse?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.shifts",
+     "text": "Shifts"
+    },
+    {
+     "key": "nurse.shifts.new",
+     "text": "Book a shift"
+    },
+    {
+     "key": "nurse.shifts.checkIn",
+     "text": "Check in"
+    },
+    {
+     "key": "nurse.shifts.checkOut",
+     "text": "Check out"
+    },
+    {
+     "key": "nurse.shifts.handover",
+     "text": "Handover note"
+    },
+    {
+     "key": "nurse.shifts.handoverHint",
+     "text": "What the next nurse needs to know."
+    },
+    {
+     "key": "nurse.shifts.handoverTo",
+     "text": "Hand over to"
+    },
+    {
+     "key": "nurse.shifts.checkedIn",
+     "text": "Checked in."
+    },
+    {
+     "key": "nurse.shifts.checkedOut",
+     "text": "Checked out. Handover saved."
+    },
+    {
+     "key": "homeVisits.needLocation",
+     "text": "Allow location access to continue."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Shifts** and select **Check in** on arrival.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "At the end of the shift select **Check out**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Write the **Handover note** (**What the next nurse needs to know.**) and choose **Hand over to** if known.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment pointer un poste et transmettre à l'infirmier suivant ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.shifts",
+     "text": "Gardes"
+    },
+    {
+     "key": "nurse.shifts.new",
+     "text": "Réserver une garde"
+    },
+    {
+     "key": "nurse.shifts.checkIn",
+     "text": "Enregistrer l’arrivée"
+    },
+    {
+     "key": "nurse.shifts.checkOut",
+     "text": "Enregistrer le départ"
+    },
+    {
+     "key": "nurse.shifts.handover",
+     "text": "Note de transmission"
+    },
+    {
+     "key": "nurse.shifts.handoverHint",
+     "text": "Ce que l’infirmier / l’infirmière suivant(e) doit savoir."
+    },
+    {
+     "key": "nurse.shifts.handoverTo",
+     "text": "Transmettre à"
+    },
+    {
+     "key": "nurse.shifts.checkedIn",
+     "text": "Arrivée enregistrée."
+    },
+    {
+     "key": "nurse.shifts.checkedOut",
+     "text": "Départ enregistré. Transmission enregistrée."
+    },
+    {
+     "key": "homeVisits.needLocation",
+     "text": "Autorisez l’accès à la localisation pour continuer."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Gardes** et sélectionnez **Enregistrer l’arrivée** à l'arrivée.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "À la fin du poste, sélectionnez **Enregistrer le départ**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Rédigez la **Note de transmission** (**Ce que l’infirmier / l’infirmière suivant(e) doit savoir.**) et choisissez **Transmettre à** si connu.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo registro el inicio de turno y paso el relevo al siguiente?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.shifts",
+     "text": "Turnos"
+    },
+    {
+     "key": "nurse.shifts.new",
+     "text": "Reservar un turno"
+    },
+    {
+     "key": "nurse.shifts.checkIn",
+     "text": "Registrar la llegada"
+    },
+    {
+     "key": "nurse.shifts.checkOut",
+     "text": "Registrar la salida"
+    },
+    {
+     "key": "nurse.shifts.handover",
+     "text": "Nota de entrega de turno"
+    },
+    {
+     "key": "nurse.shifts.handoverHint",
+     "text": "Lo que el siguiente enfermero / la siguiente enfermera necesita saber."
+    },
+    {
+     "key": "nurse.shifts.handoverTo",
+     "text": "Entregar a"
+    },
+    {
+     "key": "nurse.shifts.checkedIn",
+     "text": "Llegada registrada."
+    },
+    {
+     "key": "nurse.shifts.checkedOut",
+     "text": "Salida registrada. Entrega de turno guardada."
+    },
+    {
+     "key": "homeVisits.needLocation",
+     "text": "Permita el acceso a la ubicación para continuar."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Turnos** y seleccione **Registrar la llegada** al llegar.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Al final del turno seleccione **Registrar la salida**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Escriba la **Nota de entrega de turno** (**Lo que el siguiente enfermero / la siguiente enfermera necesita saber.**) y elija **Entregar a** si lo conoce.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "nurse.nav.shifts",
+  "nurse.shifts.checkIn",
+  "nurse.shifts.checkOut",
+  "nurse.shifts.handover",
+  "nurse.shifts.handoverHint",
+  "nurse.shifts.handoverTo"
+ ],
+ "allLabelKeys": [
+  "homeVisits.needLocation",
+  "nurse.nav.shifts",
+  "nurse.shifts.checkIn",
+  "nurse.shifts.checkOut",
+  "nurse.shifts.checkedIn",
+  "nurse.shifts.checkedOut",
+  "nurse.shifts.handover",
+  "nurse.shifts.handoverHint",
+  "nurse.shifts.handoverTo",
+  "nurse.shifts.new"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "screenshots": []
+}

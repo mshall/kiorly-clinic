@@ -1,0 +1,733 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.reception.find-or-register-patient",
+ "module": "patients",
+ "edition": "clinic",
+ "personas": [
+  "receptionist",
+  "callCenter",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "patients",
+  "level": "edit",
+  "note": "Registering is allowed to any signed-in staff member with the Patients tab; editing an existing chart needs Edit Access on Patients."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/patients",
+ "deepLink": "/patients",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تدوّر على مريض أو تسجّل مريض جديد بأمان؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "المرضى"
+    },
+    {
+     "key": "frontDesk.searchPatients",
+     "text": "البحث عن مريض"
+    },
+    {
+     "key": "patients.search",
+     "text": "بحث سريع"
+    },
+    {
+     "key": "patients.searchPlaceholder",
+     "text": "اسم، معرف المريض، رقم ملف، هاتف، هوية وطنية…"
+    },
+    {
+     "key": "patients.empty",
+     "text": "لا يوجد مرضى مطابقون لبحثك."
+    },
+    {
+     "key": "patients.newPatient",
+     "text": "تسجيل مريض"
+    },
+    {
+     "key": "patients.wizardStepIdentity",
+     "text": "الهوية"
+    },
+    {
+     "key": "patients.firstNameEn",
+     "text": "الاسم الأول (إنجليزي)"
+    },
+    {
+     "key": "patients.lastNameEn",
+     "text": "اسم العائلة (إنجليزي)"
+    },
+    {
+     "key": "patients.firstNameAr",
+     "text": "الاسم الأول (عربي)"
+    },
+    {
+     "key": "patients.lastNameAr",
+     "text": "اسم العائلة (عربي)"
+    },
+    {
+     "key": "patients.genderM",
+     "text": "ذكر"
+    },
+    {
+     "key": "patients.genderF",
+     "text": "أنثى"
+    },
+    {
+     "key": "patients.wizardNext",
+     "text": "متابعة"
+    },
+    {
+     "key": "patients.wizardStepContact",
+     "text": "التواصل والعيادة"
+    },
+    {
+     "key": "patients.phone",
+     "text": "الهاتف"
+    },
+    {
+     "key": "pid.match.title",
+     "text": "مرضى محتمل وجودهم مسبقاً"
+    },
+    {
+     "key": "patients.wizardStepContext",
+     "text": "السياق والتأكيد"
+    },
+    {
+     "key": "patients.howDidTheyFindUs",
+     "text": "كيف وجدونا؟"
+    },
+    {
+     "key": "patients.submitRegister",
+     "text": "إنشاء المريض"
+    },
+    {
+     "key": "ob.offline.saved",
+     "text": "حُفظ على هذا الجهاز. سيُسجَّل عند عودة الاتصال."
+    },
+    {
+     "key": "patients.createSuccess",
+     "text": "تم تسجيل المريض."
+    },
+    {
+     "key": "patients.editPatient",
+     "text": "تعديل المريض"
+    },
+    {
+     "key": "patients.deletePatient",
+     "text": "حذف المريض"
+    },
+    {
+     "key": "patients.errorPhoneRequired",
+     "text": "رقم الهاتف مطلوب."
+    },
+    {
+     "key": "patients.loadError",
+     "text": "تعذر تحميل قائمة المرضى. تحقق من الاتصال وحاول مرة أخرى."
+    },
+    {
+     "key": "common.retry",
+     "text": "إعادة المحاولة"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **المرضى** من القائمة الجانبية.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "اكتب في خانة **بحث سريع** الاسم أو رقم الموبايل أو الرقم القومي أو الـ MRN (التلميح: **اسم، معرف المريض، رقم ملف، هاتف، هوية وطنية…**).",
+     "shot": "clinic.reception.register-patient.1"
+    },
+    {
+     "id": "s3",
+     "text": "لو ظهر المريض، افتح ملفه واستخدمه. ما تسجّلوش تاني.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "لو ظهرت الرسالة **لا يوجد مرضى مطابقون لبحثك.**، اضغط **تسجيل مريض**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "في خطوة **الهوية** اكتب **الاسم الأول (إنجليزي)** و**اسم العائلة (إنجليزي)** و**الاسم الأول (عربي)** و**اسم العائلة (عربي)**، واختار **ذكر** أو **أنثى**، وبعدين اضغط **متابعة**.",
+     "shot": "clinic.reception.register-patient.2"
+    },
+    {
+     "id": "s6",
+     "text": "في خطوة **التواصل والعيادة** اكتب **الهاتف**. استنى لحد ما يخلّص **مرضى محتمل وجودهم مسبقاً** فحص.",
+     "shot": "clinic.reception.register-patient.3"
+    },
+    {
+     "id": "s7",
+     "text": "لو ظهر مريض شبه الاسم أو الرقم، وقّف وتابع دليل «إزاي تتعامل مع احتمال تكرار مريض؟». لو مفيش، اضغط **متابعة**.",
+     "shot": null
+    },
+    {
+     "id": "s8",
+     "text": "في خطوة **السياق والتأكيد** اختار إجابة في **كيف وجدونا؟** (مطلوبة)، وبعدين اضغط **إنشاء المريض**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I find a patient, or register a new one safely?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Patients"
+    },
+    {
+     "key": "frontDesk.searchPatients",
+     "text": "Find patient"
+    },
+    {
+     "key": "patients.search",
+     "text": "Quick search"
+    },
+    {
+     "key": "patients.searchPlaceholder",
+     "text": "Name, patient ID, MRN, phone, national ID…"
+    },
+    {
+     "key": "patients.empty",
+     "text": "No patients match your search."
+    },
+    {
+     "key": "patients.newPatient",
+     "text": "Register patient"
+    },
+    {
+     "key": "patients.wizardStepIdentity",
+     "text": "Identity"
+    },
+    {
+     "key": "patients.firstNameEn",
+     "text": "First name (English)"
+    },
+    {
+     "key": "patients.lastNameEn",
+     "text": "Last name (English)"
+    },
+    {
+     "key": "patients.firstNameAr",
+     "text": "First name (Arabic)"
+    },
+    {
+     "key": "patients.lastNameAr",
+     "text": "Last name (Arabic)"
+    },
+    {
+     "key": "patients.genderM",
+     "text": "Male"
+    },
+    {
+     "key": "patients.genderF",
+     "text": "Female"
+    },
+    {
+     "key": "patients.wizardNext",
+     "text": "Continue"
+    },
+    {
+     "key": "patients.wizardStepContact",
+     "text": "Contact & clinic"
+    },
+    {
+     "key": "patients.phone",
+     "text": "Phone"
+    },
+    {
+     "key": "pid.match.title",
+     "text": "Possible existing patients"
+    },
+    {
+     "key": "patients.wizardStepContext",
+     "text": "Context & confirm"
+    },
+    {
+     "key": "patients.howDidTheyFindUs",
+     "text": "How did they find us?"
+    },
+    {
+     "key": "patients.submitRegister",
+     "text": "Create patient"
+    },
+    {
+     "key": "ob.offline.saved",
+     "text": "Saved on this device. It will register when the connection returns."
+    },
+    {
+     "key": "patients.createSuccess",
+     "text": "Patient registered."
+    },
+    {
+     "key": "patients.editPatient",
+     "text": "Edit patient"
+    },
+    {
+     "key": "patients.deletePatient",
+     "text": "Delete patient"
+    },
+    {
+     "key": "patients.errorPhoneRequired",
+     "text": "Phone is required."
+    },
+    {
+     "key": "patients.loadError",
+     "text": "The patient list could not be loaded. Check your connection and try again."
+    },
+    {
+     "key": "common.retry",
+     "text": "Retry"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Patients** from the sidebar.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Type the name, phone, national ID or MRN in **Quick search** (hint: **Name, patient ID, MRN, phone, national ID…**).",
+     "shot": "clinic.reception.register-patient.1"
+    },
+    {
+     "id": "s3",
+     "text": "If the patient appears, open the chart and use it. Do not register again.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "If you see **No patients match your search.**, select **Register patient**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "In the **Identity** step enter **First name (English)**, **Last name (English)**, **First name (Arabic)** and **Last name (Arabic)**, choose **Male** or **Female**, then select **Continue**.",
+     "shot": "clinic.reception.register-patient.2"
+    },
+    {
+     "id": "s6",
+     "text": "In the **Contact & clinic** step type the **Phone**. Wait for **Possible existing patients** to finish checking.",
+     "shot": "clinic.reception.register-patient.3"
+    },
+    {
+     "id": "s7",
+     "text": "If a similar patient appears, stop and follow the duplicate guide. If none appears, select **Continue**.",
+     "shot": null
+    },
+    {
+     "id": "s8",
+     "text": "In the **Context & confirm** step answer **How did they find us?** (required), then select **Create patient**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment trouver un patient ou en enregistrer un nouveau en toute sécurité ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [
+    "pid.match.title"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Patients"
+    },
+    {
+     "key": "frontDesk.searchPatients",
+     "text": "Trouver un patient"
+    },
+    {
+     "key": "patients.search",
+     "text": "Recherche rapide"
+    },
+    {
+     "key": "patients.searchPlaceholder",
+     "text": "Nom, identifiant patient, MRN, téléphone, pièce d’identité…"
+    },
+    {
+     "key": "patients.empty",
+     "text": "Aucun patient ne correspond à votre recherche."
+    },
+    {
+     "key": "patients.newPatient",
+     "text": "Enregistrer un patient"
+    },
+    {
+     "key": "patients.wizardStepIdentity",
+     "text": "Identité"
+    },
+    {
+     "key": "patients.firstNameEn",
+     "text": "Prénom (anglais)"
+    },
+    {
+     "key": "patients.lastNameEn",
+     "text": "Nom de famille (anglais)"
+    },
+    {
+     "key": "patients.firstNameAr",
+     "text": "Prénom (arabe)"
+    },
+    {
+     "key": "patients.lastNameAr",
+     "text": "Nom de famille (arabe)"
+    },
+    {
+     "key": "patients.genderM",
+     "text": "Homme"
+    },
+    {
+     "key": "patients.genderF",
+     "text": "Femme"
+    },
+    {
+     "key": "patients.wizardNext",
+     "text": "Continuer"
+    },
+    {
+     "key": "patients.wizardStepContact",
+     "text": "Contact et clinique"
+    },
+    {
+     "key": "patients.phone",
+     "text": "Téléphone"
+    },
+    {
+     "key": "pid.match.title",
+     "text": "Possible existing patients"
+    },
+    {
+     "key": "patients.wizardStepContext",
+     "text": "Contexte et confirmation"
+    },
+    {
+     "key": "patients.howDidTheyFindUs",
+     "text": "Comment nous ont-ils trouvés ?"
+    },
+    {
+     "key": "patients.submitRegister",
+     "text": "Créer le patient"
+    },
+    {
+     "key": "ob.offline.saved",
+     "text": "Enregistré sur cet appareil. L’inscription sera effectuée dès le retour de la connexion."
+    },
+    {
+     "key": "patients.createSuccess",
+     "text": "Patient enregistré."
+    },
+    {
+     "key": "patients.editPatient",
+     "text": "Modifier le patient"
+    },
+    {
+     "key": "patients.deletePatient",
+     "text": "Supprimer le patient"
+    },
+    {
+     "key": "patients.errorPhoneRequired",
+     "text": "Le téléphone est obligatoire."
+    },
+    {
+     "key": "patients.loadError",
+     "text": "La liste des patients n’a pas pu être chargée. Vérifiez votre connexion et réessayez."
+    },
+    {
+     "key": "common.retry",
+     "text": "Réessayer"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Patients** dans la barre latérale.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Saisissez le nom, le téléphone, la pièce d'identité ou le MRN dans **Recherche rapide** (indication : **Nom, identifiant patient, MRN, téléphone, pièce d’identité…**).",
+     "shot": "clinic.reception.register-patient.1"
+    },
+    {
+     "id": "s3",
+     "text": "Si le patient apparaît, ouvrez son dossier et utilisez-le. Ne l'enregistrez pas à nouveau.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si vous voyez **Aucun patient ne correspond à votre recherche.**, sélectionnez **Enregistrer un patient**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "À l'étape **Identité**, saisissez **Prénom (anglais)**, **Nom de famille (anglais)**, **Prénom (arabe)** et **Nom de famille (arabe)**, choisissez **Homme** ou **Femme**, puis sélectionnez **Continuer**.",
+     "shot": "clinic.reception.register-patient.2"
+    },
+    {
+     "id": "s6",
+     "text": "À l'étape **Contact et clinique**, saisissez le **Téléphone**. Attendez la fin de la vérification **Possible existing patients**.",
+     "shot": "clinic.reception.register-patient.3"
+    },
+    {
+     "id": "s7",
+     "text": "Si un patient similaire apparaît, arrêtez-vous et suivez le guide sur les doublons. Sinon, sélectionnez **Continuer**.",
+     "shot": null
+    },
+    {
+     "id": "s8",
+     "text": "À l'étape **Contexte et confirmation**, répondez à **Comment nous ont-ils trouvés ?** (obligatoire), puis sélectionnez **Créer le patient**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo busco a un paciente o registro uno nuevo con seguridad?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [
+    "pid.match.title"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Pacientes"
+    },
+    {
+     "key": "frontDesk.searchPatients",
+     "text": "Buscar paciente"
+    },
+    {
+     "key": "patients.search",
+     "text": "Búsqueda rápida"
+    },
+    {
+     "key": "patients.searchPlaceholder",
+     "text": "Nombre, identificador del paciente, MRN, teléfono, documento de identidad…"
+    },
+    {
+     "key": "patients.empty",
+     "text": "Ningún paciente coincide con su búsqueda."
+    },
+    {
+     "key": "patients.newPatient",
+     "text": "Registrar paciente"
+    },
+    {
+     "key": "patients.wizardStepIdentity",
+     "text": "Identidad"
+    },
+    {
+     "key": "patients.firstNameEn",
+     "text": "Nombre (inglés)"
+    },
+    {
+     "key": "patients.lastNameEn",
+     "text": "Apellido (inglés)"
+    },
+    {
+     "key": "patients.firstNameAr",
+     "text": "Nombre (árabe)"
+    },
+    {
+     "key": "patients.lastNameAr",
+     "text": "Apellido (árabe)"
+    },
+    {
+     "key": "patients.genderM",
+     "text": "Masculino"
+    },
+    {
+     "key": "patients.genderF",
+     "text": "Femenino"
+    },
+    {
+     "key": "patients.wizardNext",
+     "text": "Continuar"
+    },
+    {
+     "key": "patients.wizardStepContact",
+     "text": "Contacto y clínica"
+    },
+    {
+     "key": "patients.phone",
+     "text": "Teléfono"
+    },
+    {
+     "key": "pid.match.title",
+     "text": "Possible existing patients"
+    },
+    {
+     "key": "patients.wizardStepContext",
+     "text": "Contexto y confirmación"
+    },
+    {
+     "key": "patients.howDidTheyFindUs",
+     "text": "¿Cómo nos encontraron?"
+    },
+    {
+     "key": "patients.submitRegister",
+     "text": "Crear paciente"
+    },
+    {
+     "key": "ob.offline.saved",
+     "text": "Guardado en este dispositivo. Se registrará cuando vuelva la conexión."
+    },
+    {
+     "key": "patients.createSuccess",
+     "text": "Paciente registrado."
+    },
+    {
+     "key": "patients.editPatient",
+     "text": "Editar paciente"
+    },
+    {
+     "key": "patients.deletePatient",
+     "text": "Eliminar paciente"
+    },
+    {
+     "key": "patients.errorPhoneRequired",
+     "text": "El teléfono es obligatorio."
+    },
+    {
+     "key": "patients.loadError",
+     "text": "No se pudo cargar la lista de pacientes. Revise su conexión e inténtelo de nuevo."
+    },
+    {
+     "key": "common.retry",
+     "text": "Intentar de nuevo"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Pacientes** en la barra lateral.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Escriba el nombre, teléfono, documento de identidad o MRN en **Búsqueda rápida** (pista: **Nombre, identificador del paciente, MRN, teléfono, documento de identidad…**).",
+     "shot": "clinic.reception.register-patient.1"
+    },
+    {
+     "id": "s3",
+     "text": "Si el paciente aparece, abra su historia y úsela. No lo registre de nuevo.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si ve **Ningún paciente coincide con su búsqueda.**, seleccione **Registrar paciente**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "En el paso **Identidad** escriba **Nombre (inglés)**, **Apellido (inglés)**, **Nombre (árabe)** y **Apellido (árabe)**, elija **Masculino** o **Femenino** y seleccione **Continuar**.",
+     "shot": "clinic.reception.register-patient.2"
+    },
+    {
+     "id": "s6",
+     "text": "En el paso **Contacto y clínica** escriba el **Teléfono**. Espere a que termine la comprobación **Possible existing patients**.",
+     "shot": "clinic.reception.register-patient.3"
+    },
+    {
+     "id": "s7",
+     "text": "Si aparece un paciente similar, deténgase y siga la guía de duplicados. Si no aparece ninguno, seleccione **Continuar**.",
+     "shot": null
+    },
+    {
+     "id": "s8",
+     "text": "En el paso **Contexto y confirmación** responda **¿Cómo nos encontraron?** (obligatorio) y seleccione **Crear paciente**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "nav.patients",
+  "patients.empty",
+  "patients.firstNameAr",
+  "patients.firstNameEn",
+  "patients.genderF",
+  "patients.genderM",
+  "patients.howDidTheyFindUs",
+  "patients.lastNameAr",
+  "patients.lastNameEn",
+  "patients.newPatient",
+  "patients.phone",
+  "patients.search",
+  "patients.searchPlaceholder",
+  "patients.submitRegister",
+  "patients.wizardNext",
+  "patients.wizardStepContact",
+  "patients.wizardStepContext",
+  "patients.wizardStepIdentity",
+  "pid.match.title"
+ ],
+ "allLabelKeys": [
+  "common.retry",
+  "frontDesk.searchPatients",
+  "nav.patients",
+  "ob.offline.saved",
+  "patients.createSuccess",
+  "patients.deletePatient",
+  "patients.editPatient",
+  "patients.empty",
+  "patients.errorPhoneRequired",
+  "patients.firstNameAr",
+  "patients.firstNameEn",
+  "patients.genderF",
+  "patients.genderM",
+  "patients.howDidTheyFindUs",
+  "patients.lastNameAr",
+  "patients.lastNameEn",
+  "patients.loadError",
+  "patients.newPatient",
+  "patients.phone",
+  "patients.search",
+  "patients.searchPlaceholder",
+  "patients.submitRegister",
+  "patients.wizardNext",
+  "patients.wizardStepContact",
+  "patients.wizardStepContext",
+  "patients.wizardStepIdentity",
+  "pid.match.title"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "s5",
+  "s6",
+  "s7",
+  "s8"
+ ],
+ "screenshots": [
+  "clinic.reception.register-patient.1",
+  "clinic.reception.register-patient.2",
+  "clinic.reception.register-patient.3"
+ ]
+}

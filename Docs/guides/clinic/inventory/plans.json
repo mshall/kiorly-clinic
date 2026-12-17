@@ -1,0 +1,994 @@
+{
+ "navTabEntitlement": {
+  "operations": "mod_operations",
+  "expenses": "mod_expenses",
+  "revenue": "mod_revenue",
+  "hr": "mod_hr",
+  "reports": "mod_reports",
+  "doctor_revenue": "mod_revenue"
+ },
+ "navPresets": {
+  "LITE": [
+   "dashboard",
+   "appointments",
+   "patients",
+   "encounters",
+   "revenue",
+   "admin",
+   "customer_support",
+   "profile"
+  ],
+  "PRO": [
+   "dashboard",
+   "appointments",
+   "patients",
+   "encounters",
+   "revenue",
+   "admin",
+   "customer_support",
+   "profile",
+   "reports",
+   "clinics",
+   "expenses",
+   "hr"
+  ],
+  "CLINIC": [
+   "dashboard",
+   "appointments",
+   "patients",
+   "encounters",
+   "revenue",
+   "admin",
+   "customer_support",
+   "profile",
+   "reports",
+   "clinics",
+   "expenses",
+   "operations",
+   "hr"
+  ],
+  "NURSE_LITE": [
+   "dashboard",
+   "appointments",
+   "patients",
+   "encounters",
+   "revenue",
+   "admin",
+   "customer_support",
+   "profile"
+  ],
+  "NURSE_PRO": [
+   "dashboard",
+   "appointments",
+   "patients",
+   "encounters",
+   "revenue",
+   "reports",
+   "admin",
+   "customer_support",
+   "profile"
+  ],
+  "NURSE_AGENCY": [
+   "dashboard",
+   "appointments",
+   "patients",
+   "encounters",
+   "revenue",
+   "reports",
+   "hr",
+   "admin",
+   "customer_support",
+   "profile"
+  ],
+  "ENTERPRISE": [
+   "dashboard",
+   "patients",
+   "encounters",
+   "appointments",
+   "operations",
+   "clinics",
+   "expenses",
+   "revenue",
+   "hr",
+   "reports",
+   "customer_support",
+   "admin",
+   "doctor_revenue",
+   "profile"
+  ]
+ },
+ "minPlan": {
+  "mod_clinical": "LITE",
+  "mod_front_desk": "LITE",
+  "mod_operations": "CLINIC",
+  "mod_invoices": "LITE",
+  "mod_revenue": "LITE",
+  "mod_expenses": "PRO",
+  "mod_hr": "PRO",
+  "mod_payroll": "CLINIC",
+  "mod_reports": "LITE",
+  "mod_messaging": "PRO",
+  "mod_integrations": "CLINIC",
+  "mod_data_explorer": "CLINIC",
+  "ai_assistant": "PRO",
+  "ai_scribe": "PRO",
+  "deposits": "LITE",
+  "telehealth_video": "LITE",
+  "multi_branch": "CLINIC",
+  "whatsapp_reminders": "PRO",
+  "card_payments": "LITE",
+  "instapay": "LITE",
+  "fawry": "LITE",
+  "dedicated_support": "ENTERPRISE",
+  "enterprise_org": "ENTERPRISE",
+  "pack_dental": "PRO",
+  "pack_aesthetics": "PRO",
+  "pack_physio": "LITE",
+  "home_route_view": "PRO",
+  "home_dispatch": "CLINIC",
+  "nurse_family_updates": "NURSE_PRO",
+  "nurse_private_duty_shifts": "NURSE_PRO",
+  "nurse_lab_samples": "NURSE_PRO",
+  "nurse_agency": "NURSE_AGENCY",
+  "mobile_staff_app": "LITE",
+  "max_clinicians": "PRO",
+  "max_branches": "CLINIC",
+  "max_assistant_seats": "PRO"
+ },
+ "matrix": {
+  "LITE": {
+   "max_clinicians": 1,
+   "max_branches": 1,
+   "max_assistant_seats": 2,
+   "mod_clinical": true,
+   "mod_front_desk": true,
+   "mod_operations": false,
+   "mod_invoices": true,
+   "mod_revenue": true,
+   "mod_expenses": false,
+   "mod_hr": false,
+   "mod_payroll": false,
+   "mod_reports": true,
+   "mod_messaging": false,
+   "mod_integrations": false,
+   "mod_data_explorer": false,
+   "ai_assistant": false,
+   "ai_scribe": false,
+   "deposits": true,
+   "telehealth_video": true,
+   "multi_branch": false,
+   "enterprise_org": false,
+   "whatsapp_reminders": false,
+   "card_payments": true,
+   "instapay": true,
+   "fawry": true,
+   "dedicated_support": false,
+   "pack_dental": false,
+   "pack_aesthetics": false,
+   "pack_physio": false,
+   "home_route_view": false,
+   "home_dispatch": false,
+   "nurse_family_updates": false,
+   "nurse_private_duty_shifts": false,
+   "nurse_lab_samples": false,
+   "nurse_agency": false,
+   "mobile_staff_app": true
+  },
+  "PRO": {
+   "max_clinicians": 5,
+   "max_branches": 1,
+   "max_assistant_seats": 10,
+   "mod_clinical": true,
+   "mod_front_desk": true,
+   "mod_operations": false,
+   "mod_invoices": true,
+   "mod_revenue": true,
+   "mod_expenses": true,
+   "mod_hr": true,
+   "mod_payroll": false,
+   "mod_reports": true,
+   "mod_messaging": true,
+   "mod_integrations": false,
+   "mod_data_explorer": false,
+   "ai_assistant": true,
+   "ai_scribe": false,
+   "deposits": true,
+   "telehealth_video": true,
+   "multi_branch": false,
+   "enterprise_org": false,
+   "whatsapp_reminders": true,
+   "card_payments": true,
+   "instapay": true,
+   "fawry": true,
+   "dedicated_support": false,
+   "pack_dental": false,
+   "pack_aesthetics": false,
+   "pack_physio": false,
+   "home_route_view": true,
+   "home_dispatch": false,
+   "nurse_family_updates": false,
+   "nurse_private_duty_shifts": false,
+   "nurse_lab_samples": false,
+   "nurse_agency": false,
+   "mobile_staff_app": true
+  },
+  "CLINIC": {
+   "max_clinicians": 10,
+   "max_branches": 2,
+   "max_assistant_seats": 20,
+   "mod_clinical": true,
+   "mod_front_desk": true,
+   "mod_operations": true,
+   "mod_invoices": true,
+   "mod_revenue": true,
+   "mod_expenses": true,
+   "mod_hr": true,
+   "mod_payroll": true,
+   "mod_reports": true,
+   "mod_messaging": true,
+   "mod_integrations": true,
+   "mod_data_explorer": true,
+   "ai_assistant": true,
+   "ai_scribe": true,
+   "deposits": true,
+   "telehealth_video": true,
+   "multi_branch": true,
+   "enterprise_org": false,
+   "whatsapp_reminders": true,
+   "card_payments": true,
+   "instapay": true,
+   "fawry": true,
+   "dedicated_support": false,
+   "pack_dental": false,
+   "pack_aesthetics": false,
+   "pack_physio": false,
+   "home_route_view": true,
+   "home_dispatch": true,
+   "nurse_family_updates": false,
+   "nurse_private_duty_shifts": false,
+   "nurse_lab_samples": false,
+   "nurse_agency": false,
+   "mobile_staff_app": true
+  },
+  "ENTERPRISE": {
+   "max_clinicians": -1,
+   "max_branches": -1,
+   "max_assistant_seats": -1,
+   "mod_clinical": true,
+   "mod_front_desk": true,
+   "mod_operations": true,
+   "mod_invoices": true,
+   "mod_revenue": true,
+   "mod_expenses": true,
+   "mod_hr": true,
+   "mod_payroll": true,
+   "mod_reports": true,
+   "mod_messaging": true,
+   "mod_integrations": true,
+   "mod_data_explorer": true,
+   "ai_assistant": true,
+   "ai_scribe": true,
+   "deposits": true,
+   "telehealth_video": true,
+   "multi_branch": true,
+   "enterprise_org": true,
+   "whatsapp_reminders": true,
+   "card_payments": true,
+   "instapay": true,
+   "fawry": true,
+   "dedicated_support": true,
+   "pack_dental": false,
+   "pack_aesthetics": false,
+   "pack_physio": true,
+   "home_route_view": true,
+   "home_dispatch": true,
+   "nurse_family_updates": true,
+   "nurse_private_duty_shifts": true,
+   "nurse_lab_samples": true,
+   "nurse_agency": true,
+   "mobile_staff_app": true
+  },
+  "NURSE_LITE": {
+   "max_clinicians": 1,
+   "max_branches": 1,
+   "max_assistant_seats": 2,
+   "mod_clinical": true,
+   "mod_front_desk": true,
+   "mod_operations": false,
+   "mod_invoices": true,
+   "mod_revenue": true,
+   "mod_expenses": false,
+   "mod_hr": false,
+   "mod_payroll": false,
+   "mod_reports": true,
+   "mod_messaging": false,
+   "mod_integrations": false,
+   "mod_data_explorer": false,
+   "ai_assistant": false,
+   "ai_scribe": false,
+   "deposits": true,
+   "telehealth_video": true,
+   "multi_branch": false,
+   "enterprise_org": false,
+   "whatsapp_reminders": false,
+   "card_payments": false,
+   "instapay": false,
+   "fawry": false,
+   "dedicated_support": false,
+   "pack_dental": false,
+   "pack_aesthetics": false,
+   "pack_physio": false,
+   "home_route_view": false,
+   "home_dispatch": false,
+   "nurse_family_updates": false,
+   "nurse_private_duty_shifts": false,
+   "nurse_lab_samples": false,
+   "nurse_agency": false,
+   "mobile_staff_app": false
+  },
+  "NURSE_PRO": {
+   "max_clinicians": 1,
+   "max_branches": 1,
+   "max_assistant_seats": 2,
+   "mod_clinical": true,
+   "mod_front_desk": true,
+   "mod_operations": false,
+   "mod_invoices": true,
+   "mod_revenue": true,
+   "mod_expenses": false,
+   "mod_hr": false,
+   "mod_payroll": false,
+   "mod_reports": true,
+   "mod_messaging": true,
+   "mod_integrations": false,
+   "mod_data_explorer": false,
+   "ai_assistant": false,
+   "ai_scribe": false,
+   "deposits": true,
+   "telehealth_video": true,
+   "multi_branch": false,
+   "enterprise_org": false,
+   "whatsapp_reminders": true,
+   "card_payments": true,
+   "instapay": true,
+   "fawry": true,
+   "dedicated_support": false,
+   "pack_dental": false,
+   "pack_aesthetics": false,
+   "pack_physio": false,
+   "home_route_view": true,
+   "home_dispatch": false,
+   "nurse_family_updates": true,
+   "nurse_private_duty_shifts": true,
+   "nurse_lab_samples": true,
+   "nurse_agency": false,
+   "mobile_staff_app": true
+  },
+  "NURSE_AGENCY": {
+   "max_clinicians": 10,
+   "max_branches": 5,
+   "max_assistant_seats": 30,
+   "mod_clinical": true,
+   "mod_front_desk": true,
+   "mod_operations": false,
+   "mod_invoices": true,
+   "mod_revenue": true,
+   "mod_expenses": true,
+   "mod_hr": true,
+   "mod_payroll": true,
+   "mod_reports": true,
+   "mod_messaging": true,
+   "mod_integrations": false,
+   "mod_data_explorer": false,
+   "ai_assistant": false,
+   "ai_scribe": false,
+   "deposits": true,
+   "telehealth_video": true,
+   "multi_branch": true,
+   "enterprise_org": false,
+   "whatsapp_reminders": true,
+   "card_payments": true,
+   "instapay": true,
+   "fawry": true,
+   "dedicated_support": false,
+   "pack_dental": false,
+   "pack_aesthetics": false,
+   "pack_physio": false,
+   "home_route_view": true,
+   "home_dispatch": true,
+   "nurse_family_updates": true,
+   "nurse_private_duty_shifts": true,
+   "nurse_lab_samples": true,
+   "nurse_agency": true,
+   "mobile_staff_app": true
+  }
+ },
+ "controllerPolicies": {
+  "admin/platform-admin.controller.ts": {
+   "kind": "platform"
+  },
+  "mobile/mobile.controller.ts": {
+   "kind": "open"
+  },
+  "mobile/growth-marketing-mobile.controller.ts": {
+   "kind": "open"
+  },
+  "growth/provider-marketing/provider-marketing.controller.ts": {
+   "kind": "open"
+  },
+  "credits/credits.controller.ts": {
+   "kind": "open"
+  },
+  "marketplace/marketplace-provider-verification.controller.ts": {
+   "kind": "webhook"
+  },
+  "mobile/growth-mobile.controller.ts": {
+   "kind": "open"
+  },
+  "admin/admin.controller.ts": {
+   "kind": "open"
+  },
+  "workflow-automation/workflow-automation.controller.ts": {
+   "kind": "open"
+  },
+  "enterprise-org/enterprise-org.controller.ts": {
+   "kind": "gated",
+   "entitlement": "enterprise_org"
+  },
+  "patient-crm/patient-crm.controller.ts": {
+   "kind": "gated",
+   "entitlement": "enterprise_org"
+  },
+  "admin/data-explorer/admin-data-explorer.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_data_explorer"
+  },
+  "admin/data-explorer/org-backup-download.controller.ts": {
+   "kind": "open"
+  },
+  "appointments/appointments.controller.ts": {
+   "kind": "open"
+  },
+  "appointments/deposit-links.controller.ts": {
+   "kind": "gated",
+   "entitlement": "deposits"
+  },
+  "appointments/public-deposit-link.controller.ts": {
+   "kind": "open"
+  },
+  "assistant/assistant.controller.ts": {
+   "kind": "gated",
+   "entitlement": "ai_assistant"
+  },
+  "auth/auth.controller.ts": {
+   "kind": "open"
+  },
+  "auth/kiorly-oidc.controller.ts": {
+   "kind": "open"
+  },
+  "billing/billing.controller.ts": {
+   "kind": "open"
+  },
+  "ops-depth/ops-depth.controller.ts": {
+   "kind": "open"
+  },
+  "business-growth/business-growth.controller.ts": {
+   "kind": "open"
+  },
+  "migration-hub/migration-hub.controller.ts": {
+   "kind": "open"
+  },
+  "free-forever/free-forever.controller.ts": {
+   "kind": "open"
+  },
+  "enterprise-mpi/enterprise-mpi.controller.ts": {
+   "kind": "open"
+  },
+  "enterprise-interop/enterprise-interop.controller.ts": {
+   "kind": "open"
+  },
+  "appointments/recall-queue.controller.ts": {
+   "kind": "open"
+  },
+  "billing/patient-money.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_invoices"
+  },
+  "billing/cashier-shifts.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_invoices"
+  },
+  "billing/split-payments.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_invoices"
+  },
+  "kiorly/commission-collections.controller.ts": {
+   "kind": "open"
+  },
+  "billing/pay/pay-collections.controller.ts": {
+   "kind": "open"
+  },
+  "provider-host/insurance-provider.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_invoices"
+  },
+  "billing/claims.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_invoices"
+  },
+  "revenue-share/revenue-share.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_revenue"
+  },
+  "dev-inbox/dev-inbox.controller.ts": {
+   "kind": "open"
+  },
+  "feature-flags/feature-flags.controller.ts": {
+   "kind": "open"
+  },
+  "scope-of-practice/scope-of-practice.controller.ts": {
+   "kind": "open"
+  },
+  "feature-flags/kiorly-flag-webhook.controller.ts": {
+   "kind": "webhook"
+  },
+  "comms-hub/comms-hub.controller.ts": {
+   "kind": "webhook"
+  },
+  "growth/growth-referral.controller.ts": {
+   "kind": "open"
+  },
+  "growth/provider-links/provider-links.controller.ts": {
+   "kind": "open"
+  },
+  "growth/b2b/b2b-referral.controller.ts": {
+   "kind": "open"
+  },
+  "growth/b2b/b2b-mobile.controller.ts": {
+   "kind": "open"
+  },
+  "growth/provider-links/public-link.controller.ts": {
+   "kind": "open"
+  },
+  "billing-platform/kiorly-invoices.controller.ts": {
+   "kind": "open"
+  },
+  "billing-platform/kiorly-billing-payments.controller.ts": {
+   "kind": "open"
+  },
+  "billing-platform/kiorly-payments-webhook.controller.ts": {
+   "kind": "webhook"
+  },
+  "billing-platform/settlement.controller.ts": {
+   "kind": "open"
+  },
+  "billing-platform/kiorly-progress.controller.ts": {
+   "kind": "open"
+  },
+  "billing-platform/monthly-statement.controller.ts": {
+   "kind": "open"
+  },
+  "billing-platform/pay-booking-matrix.controller.ts": {
+   "kind": "open"
+  },
+  "clinic-ai/clinic-ai.controller.ts": {
+   "kind": "mixed",
+   "entitlement": "ai_scribe",
+   "minDecorators": 4
+  },
+  "clinical/clinical.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_clinical"
+  },
+  "health-twin/health-twin.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_clinical"
+  },
+  "clinical/rx-share.controller.ts": {
+   "kind": "open"
+  },
+  "clinical/rx-jwks.controller.ts": {
+   "kind": "open"
+  },
+  "clinical/erx-notices.controller.ts": {
+   "kind": "open"
+  },
+  "clinical/care-pathway/care-pathway.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_clinical"
+  },
+  "fhir/fhir.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_clinical"
+  },
+  "clinical/lab-orders.controller.ts": {
+   "kind": "mixed",
+   "entitlement": "mod_clinical",
+   "minDecorators": 1
+  },
+  "clinical/radiology-referrals.controller.ts": {
+   "kind": "mixed",
+   "entitlement": "mod_clinical",
+   "minDecorators": 1
+  },
+  "cohorts/public-cohorts.controller.ts": {
+   "kind": "open"
+  },
+  "clinician-verification/clinician-verification.controller.ts": {
+   "kind": "open"
+  },
+  "clinician-verification/profession.controller.ts": {
+   "kind": "open"
+  },
+  "clinical/physio.controller.ts": {
+   "kind": "mixed",
+   "entitlement": "pack_physio",
+   "minDecorators": 1
+  },
+  "clinical/physio-wc.controller.ts": {
+   "kind": "open"
+  },
+  "clinician-verification/platform-verifications.controller.ts": {
+   "kind": "platform"
+  },
+  "clinics/clinics.controller.ts": {
+   "kind": "open"
+  },
+  "compliance/compliance.controller.ts": {
+   "kind": "open"
+  },
+  "exports/exports.controller.ts": {
+   "kind": "open"
+  },
+  "dashboard/dashboard.controller.ts": {
+   "kind": "open"
+  },
+  "encounters/encounters.controller.ts": {
+   "kind": "open"
+  },
+  "expenses/expenses.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_expenses"
+  },
+  "agency-requests/agency-requests.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_front_desk"
+  },
+  "front-desk/front-desk.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_front_desk"
+  },
+  "receptionist/desk-assist.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_front_desk"
+  },
+  "health/health.controller.ts": {
+   "kind": "open"
+  },
+  "org-settings/operating-settings.controller.ts": {
+   "kind": "open"
+  },
+  "hr/hr.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_hr"
+  },
+  "integrations/integration-admin.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_integrations"
+  },
+  "integrations/integration-webhooks-admin.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_integrations"
+  },
+  "integrations/integrations-appointments.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_integrations"
+  },
+  "integrations/integrations-operations.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_integrations"
+  },
+  "invoices/invoices.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_invoices"
+  },
+  "legal/legal.controller.ts": {
+   "kind": "open"
+  },
+  "legal/public-legal.controller.ts": {
+   "kind": "open"
+  },
+  "markets/markets.controller.ts": {
+   "kind": "platform"
+  },
+  "markets/tenant-market.controller.ts": {
+   "kind": "open"
+  },
+  "messaging/installment-reminders.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_invoices"
+  },
+  "messaging/digests.controller.ts": {
+   "kind": "open"
+  },
+  "push/push.controller.ts": {
+   "kind": "open"
+  },
+  "messaging/messaging.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_messaging"
+  },
+  "messaging/whatsapp-ai-receptionist.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_messaging"
+  },
+  "onboarding/onboarding.controller.ts": {
+   "kind": "open"
+  },
+  "onboarding/imports/imports.controller.ts": {
+   "kind": "open"
+  },
+  "users/invitations/invitations.controller.ts": {
+   "kind": "open"
+  },
+  "sales-reps/sales-reps.controller.ts": {
+   "kind": "open"
+  },
+  "audit/audit-integrity.controller.ts": {
+   "kind": "open"
+  },
+  "financial-intelligence/command-center.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_reports"
+  },
+  "clinical/inbound-events.controller.ts": {
+   "kind": "open"
+  },
+  "observability/slo/slo.controller.ts": {
+   "kind": "open"
+  },
+  "messaging/whatsapp-webhook.controller.ts": {
+   "kind": "webhook"
+  },
+  "messaging/email-bounce.controller.ts": {
+   "kind": "webhook"
+  },
+  "messaging/providers/provider-webhooks.controller.ts": {
+   "kind": "webhook"
+  },
+  "messaging/public-appointment-reschedule.controller.ts": {
+   "kind": "open"
+  },
+  "operations/operations.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_operations"
+  },
+  "patients/patients.controller.ts": {
+   "kind": "open"
+  },
+  "patients/acquisition-invite.controller.ts": {
+   "kind": "open"
+  },
+  "patient-identity/identity.controller.ts": {
+   "kind": "open"
+  },
+  "patient-identity/registration.controller.ts": {
+   "kind": "open"
+  },
+  "patient-identity/public-registration.controller.ts": {
+   "kind": "open"
+  },
+  "patient-onboarding/emergency.controller.ts": {
+   "kind": "open"
+  },
+  "patient-onboarding/kiosk.controller.ts": {
+   "kind": "open"
+  },
+  "patient-onboarding/kiosk-public.controller.ts": {
+   "kind": "open"
+  },
+  "patient-onboarding/offline-drafts.controller.ts": {
+   "kind": "open"
+  },
+  "patient-onboarding/passport.controller.ts": {
+   "kind": "open"
+  },
+  "patient-identity/registration-invites.controller.ts": {
+   "kind": "open"
+  },
+  "patient-identity/onboarding-analytics.controller.ts": {
+   "kind": "open"
+  },
+  "patient-identity/patient-relationships.controller.ts": {
+   "kind": "open"
+  },
+  "plans/platform-plans.controller.ts": {
+   "kind": "platform"
+  },
+  "subscriptions/platform-subscriptions.controller.ts": {
+   "kind": "platform"
+  },
+  "billing-platform/kiorly-pay-refunds.controller.ts": {
+   "kind": "platform"
+  },
+  "plans/public-plans.controller.ts": {
+   "kind": "open"
+  },
+  "kiorly/platform-kiorly-rates.controller.ts": {
+   "kind": "platform"
+  },
+  "kiorly/platform-commission-disputes.controller.ts": {
+   "kind": "platform"
+  },
+  "kiorly/public-kiorly-fees.controller.ts": {
+   "kind": "open"
+  },
+  "kiorly/kiorly-billing-charges.controller.ts": {
+   "kind": "open"
+  },
+  "kiorly/commission-decisions.controller.ts": {
+   "kind": "open"
+  },
+  "marketplace/marketplace.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/marketplace-lab-events.controller.ts": {
+   "kind": "webhook"
+  },
+  "promotions/promotions.controller.ts": {
+   "kind": "open"
+  },
+  "promotions/promotions-marketplace.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/marketplace-referral-links.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/marketplace-staff-phone-match.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/kiorly-import.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/kiorly-connection.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/kiorly-admin-markets.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/kiorly-admin-plans.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/billing-projection.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/adoption-signals.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/kiorly-connect.controller.ts": {
+   "kind": "open"
+  },
+  "marketplace/kiorly-front-door.controller.ts": {
+   "kind": "open"
+  },
+  "home-visits/home-visits.controller.ts": {
+   "kind": "open"
+  },
+  "home-visits/home-visit-internal.controller.ts": {
+   "kind": "webhook"
+  },
+  "telehealth/telehealth.controller.ts": {
+   "kind": "open"
+  },
+  "telehealth/telehealth-public.controller.ts": {
+   "kind": "open"
+  },
+  "telehealth/telehealth-internal.controller.ts": {
+   "kind": "webhook"
+  },
+  "nurse/nurse-edition.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/nurse-clinical.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/visit-plans.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/nurse-mar.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/nurse-lab.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/nurse-agency.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/nurse-workforce.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/nurse-wc.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/clinic-wc.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/clinic-insurance-v2.controller.ts": {
+   "kind": "open"
+  },
+  "compliance/retention.controller.ts": {
+   "kind": "open"
+  },
+  "reports/accountant-export.controller.ts": {
+   "kind": "open"
+  },
+  "patients/patient-profile.controller.ts": {
+   "kind": "open"
+  },
+  "scheduling/branch-hours.controller.ts": {
+   "kind": "open"
+  },
+  "scheduling/prearrival.controller.ts": {
+   "kind": "open"
+  },
+  "nurse/vertical-v1.controller.ts": {
+   "kind": "webhook"
+  },
+  "marketplace/marketplace-org.controller.ts": {
+   "kind": "open"
+  },
+  "marketplace/marketplace-listings-profile.controller.ts": {
+   "kind": "open"
+  },
+  "marketplace/kiorly-settings.controller.ts": {
+   "kind": "open"
+  },
+  "marketplace/public-booking-page.controller.ts": {
+   "kind": "open"
+  },
+  "marketplace/record-share-clinic.controller.ts": {
+   "kind": "open"
+  },
+  "reports/reports.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_reports"
+  },
+  "revenue/revenue.controller.ts": {
+   "kind": "gated",
+   "entitlement": "mod_revenue"
+  },
+  "scheduling/scheduling.controller.ts": {
+   "kind": "open"
+  },
+  "signup/public-signup.controller.ts": {
+   "kind": "open"
+  },
+  "support/support.controller.ts": {
+   "kind": "open"
+  },
+  "user-clinic-privilege-grants/user-clinic-privilege-grants.controller.ts": {
+   "kind": "open"
+  },
+  "user-money-visibility/user-money-visibility.controller.ts": {
+   "kind": "open"
+  },
+  "user-nav-tabs/tenant-role-nav-tabs.controller.ts": {
+   "kind": "open"
+  },
+  "user-nav-tabs/user-nav-tabs.controller.ts": {
+   "kind": "open"
+  },
+  "users/users.controller.ts": {
+   "kind": "open"
+  },
+  "users/dashboard-layout.controller.ts": {
+   "kind": "open"
+  },
+  "users/user-preferences.controller.ts": {
+   "kind": "open"
+  },
+  "usage/usage.controller.ts": {
+   "kind": "open"
+  }
+ }
+}
