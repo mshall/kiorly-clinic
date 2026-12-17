@@ -1,13 +1,13 @@
-# Status (generated 2026-12-17T08:48:23.957Z)
+# Status (generated 2026-12-17T09:17:42.806Z)
 
-Rows: 139. MERGED 1, PLANNED 138.
+Rows: 139. MERGED 12, PLANNED 107, FIXTURE_TESTED 17, BUILT 2, BLOCKED 1.
 
 | Section | Title | Owner | Rows | Done (MERGED+) | Blocked |
 |---|---|---|---|---|---|
 | 01 | Product boundaries | ps-01 | 4 | 1 | 0 |
-| 02 | Lifecycle | ps-02 | 5 | 0 | 0 |
-| 03 | Claim existing profile | ps-02 | 8 | 0 | 0 |
-| 04 | Stable identifiers | ps-02 | 6 | 0 | 0 |
+| 02 | Lifecycle | ps-02 | 5 | 5 | 0 |
+| 03 | Claim existing profile | ps-02 | 8 | 1 | 0 |
+| 04 | Stable identifiers | ps-02 | 6 | 5 | 0 |
 | 05 | Registration and reception | ps-03 | 8 | 0 | 0 |
 | 06 | Activation touchpoints | ps-03 | 6 | 0 | 0 |
 | 07 | No-install access | ps-03 | 4 | 0 | 0 |
@@ -18,7 +18,7 @@ Rows: 139. MERGED 1, PLANNED 138.
 | 12 | Connected care timeline | ps-03 | 3 | 0 | 0 |
 | 13 | Cross-provider service requests | ps-05 | 5 | 0 | 0 |
 | 14 | Patient-led provider connection | ps-05 | 4 | 0 | 0 |
-| 15 | Financial center | ps-06 | 4 | 0 | 0 |
+| 15 | Financial center | ps-06 | 4 | 0 | 1 |
 | 16 | Insurance readiness | ps-06 | 4 | 0 | 0 |
 | 17 | Family workspace | ps-04 | 4 | 0 | 0 |
 | 18 | Trust | ps-05 | 4 | 0 | 0 |
