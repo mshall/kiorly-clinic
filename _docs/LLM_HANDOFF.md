@@ -34,7 +34,7 @@ Two or more AI agents now work on Kiorly at the same time (Claude sessions for P
 | Claude V2 g3 | Receipts, QR registry, cards, packages (07, 08, 14, 15) | `passport-v2-g3/` | `passport/v2-g3*` | 20271218300000+ | RUNNING |
 | Claude V2 g4 | Service catalog, provider identity, personas, transitions (09-12) | `passport-v2-g4/` | `passport/v2-g4*` | 20271218400000+ | RUNNING |
 | Claude V2 g5 | Referrals, resources, anonymous journey, Shadow Mode (13, 16, 17, 18) | `passport-v2-g5/`, extends `passport-care`, `passport-scale` | `passport/v2-g5*` | 20271218500000+ | RUNNING |
-| Claude V2 g6 | Geography, search readiness (19, 20) | `passport-v2-g6/` | `passport/v2-g6*` | 20271218600000+ | RUNNING |
+| Claude V2 g6 | Geography, search readiness (19, 20) | `passport-v2-g6/` | `passport/v2-g6*` | 20271218600000+ | RUNNING: marketplace PR #341 (b794f2b2) FIXTURE_TESTED, CI pending. Next: `gh pr checks 341 --repo mshall/kiorly-marketplace`, merge, Deploy to kx-test, hosted journey. Worktrees `_wt/v2-g6`, `_wt/v2-g6-clinic` |
 | Claude V2 g7 | Connectivity, ops console, economics, growth toolkit (22-25) | `passport-v2-g7/`, Control Center Passport queues | `passport/v2-g7*` | 20271218700000+ | RUNNING |
 | Claude V2 g8 | Qualification, synthetic suite, V2 manifest and handover (27, 28) | `tools/passport-qualify/`, `_docs/kiorly-passport-scale/v2/` | `passport/v2-g8*` | 20271218800000+ | RUNNING: tooling+docs built on `passport/v2-g8-clinic` (PR pending); next: `npm run passport:v2:manifest && npm run passport:v2:qualify` after g1..g7 merge |
 | Claude flag-sync | Catalogue-to-DB flag definition sync and drift guard (marketplace control-plane) | marketplace `apps/api/src/control-plane/` | `fix/flag-*` | n/a | RUNNING |
@@ -201,6 +201,7 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 - Evidence: FIXTURE_TESTED / BUILT / LOCAL_E2E_TESTED (full continuous xp); flags OFF; enablement NO-GO.
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
+- 18 Dec 2026 (Claude V2 g6): Passport V2 s19 geography and s20 search readiness BUILT and FIXTURE_TESTED in marketplace PR #341 (51 unit + 19 integration on private Postgres, not hosted); new `Pv2G6*` tables, env switches default OFF, no registry flag; Arabic/fr/es wording and sponsorship labels REVIEW_PENDING; rows in `_docs/kiorly-passport-scale/v2/PROGRESS_g6.md`, report in `v2/g6/`. [skip ci]
 
 - 2026-12-18 (Claude V2 g8): V2 sections 27 and 28 tooling and docs built (`tools/passport-qualify/v2/`, `_docs/kiorly-passport-scale/v2/`): seeded datasets 10k to 10m with preflight abort, suite A-G and six-entry matrix FIXTURE_TESTED locally, V2 manifest aggregator (read-only over PROGRESS_g*.md), P2 specs, Arabic handover draft; product and hosted layers UNVERIFIED, PR pending [skip ci].
 
