@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -22,7 +22,7 @@ export class PassportIdentityController {
   @Post("claims")
   @HttpCode(200)
   @ApiOperation({ summary: "Submit a claim on an existing local profile. Always answers the same neutral body, whatever the outcome" })
-  submit(@CurrentUser() u: JwtUser, @Body() b: SubmitClaimDto): Promise<unknown> { return this.svc.submitClaim(requireTenantId(u), u, b); }
+  submit(@CurrentUser() u: JwtUser, @Body() b: SubmitClaimDto, @Headers("idempotency-key") key?: string): Promise<unknown> { return this.svc.submitClaim(requireTenantId(u), u, key && !b.idempotencyKey ? { ...b, idempotencyKey: key } : b); }
 
   @Get("claims/:id/confirmation")
   @ApiOperation({ summary: "Masked minimal confirmation, only for the claimant and only while confirmable" })

@@ -181,4 +181,38 @@ describe("ps-02 Passport identity: claim and recovery", () => {
     assert.equal(out.status, "DENIED");
     assert.ok(out.notes!.includes("closed_without_transfer"));
   });
+  it("F-01: a national id alone never reveals masked details; a second matching factor does", async () => {
+    await mk(a, `A-F01a-${suffix}`, NID(31), "01031313131", "1985-05-05");
+    await mk(a, `A-F01b-${suffix}`, NID(33), "01033333333", "1985-05-05");
+    await mk(a, `A-F01c-${suffix}`, NID(34), "01034343434", "1985-05-05");
+    const solo = await svc.submitClaim(a.tenantId, desk(a), { claimantRef: person(), claimantAssurance: "IA3", method: "INVITATION", possessionVerified: true, presented: present({ nationalId: NID(31) }) });
+    const wrongSecond = await svc.submitClaim(a.tenantId, desk(a), { claimantRef: person(), claimantAssurance: "IA3", method: "INVITATION", possessionVerified: true, presented: present({ nationalId: NID(33), dob: "1999-09-09" }) });
+    const both = await svc.submitClaim(a.tenantId, desk(a), { claimantRef: person(), claimantAssurance: "IA3", method: "INVITATION", possessionVerified: true, presented: present({ nationalId: NID(34), dob: "1985-05-05" }) });
+    for (const r of [solo, wrongSecond]) {
+      const row = await prisma.passportClaim.findUniqueOrThrow({ where: { id: r.claimId } });
+      assert.equal(row.status, "UNDER_REVIEW");
+      await assert.rejects(svc.getConfirmation(a.tenantId, desk(a), r.claimId, row.claimantRef), /not found/i);
+    }
+    const ok = await prisma.passportClaim.findUniqueOrThrow({ where: { id: both.claimId } });
+    assert.equal(ok.status, "CONFIRMABLE");
+    const c = (await svc.getConfirmation(a.tenantId, desk(a), both.claimId, ok.claimantRef)) as { maskedName: string };
+    assert.ok(c.maskedName);
+  });
+
+  it("F-02: a retried submit with the same idempotency key returns the first claim and stores one", async () => {
+    await mk(a, `A-F02-${suffix}`, NID(32), "01032323232", "1980-02-02");
+    const who = person();
+    const dto = { claimantRef: who, claimantAssurance: "IA3" as const, method: "INVITATION" as const, possessionVerified: true, idempotencyKey: `retry-key-${suffix}`, presented: present({ nationalId: NID(32), dob: "1980-02-02" }) };
+    const first = await svc.submitClaim(a.tenantId, desk(a), dto);
+    const retry = await svc.submitClaim(a.tenantId, desk(a), dto);
+    const [par1, par2] = await Promise.all([svc.submitClaim(a.tenantId, desk(a), { ...dto, idempotencyKey: `par-key-${suffix}` }), svc.submitClaim(a.tenantId, desk(a), { ...dto, idempotencyKey: `par-key-${suffix}` })]);
+    assert.equal(retry.claimId, first.claimId);
+    assert.equal(par1.claimId, par2.claimId);
+    assert.equal(await prisma.passportClaim.count({ where: { tenantId: a.tenantId, claimantRef: who } }), 2);
+    await assert.rejects(svc.submitClaim(a.tenantId, desk(a), { ...dto, claimantRef: person() }), /IDEMPOTENCY_KEY_REUSED/);
+    const noKey = { ...dto, idempotencyKey: undefined };
+    const x = await svc.submitClaim(a.tenantId, desk(a), noKey);
+    const y = await svc.submitClaim(a.tenantId, desk(a), noKey);
+    assert.notEqual(x.claimId, y.claimId);
+  });
 });

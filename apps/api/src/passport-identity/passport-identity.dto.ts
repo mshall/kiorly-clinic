@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from "class-validator";
+import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
 
 export const CLAIM_METHOD_VALUES = ["INVITATION", "VISIT_QR", "INVOICE_LINK", "RECEPTION_CODE", "PORTAL_REQUEST", "MANUAL_REVIEW"] as const;
 export const ASSURANCE_VALUES = ["IA0", "IA1", "IA2", "IA3", "IA4"] as const;
@@ -19,6 +19,7 @@ export class SubmitClaimDto {
   @ApiProperty({ enum: CLAIM_METHOD_VALUES }) @IsIn(CLAIM_METHOD_VALUES as unknown as string[]) method!: (typeof CLAIM_METHOD_VALUES)[number];
   @ApiProperty({ description: "The claimant proved possession of the invitation, QR, link or code. Never counted as a knowledge factor." }) @IsBoolean() possessionVerified!: boolean;
   @ApiPropertyOptional({ description: "Staff verified an identity document (needed for sensitive records)" }) @IsOptional() @IsBoolean() documentVerified?: boolean;
+  @ApiPropertyOptional({ description: "Retry key. A retried submit with the same key returns the first claim and stores nothing new." }) @IsOptional() @IsString() @MinLength(8) @MaxLength(80) idempotencyKey?: string;
   @ApiProperty({ type: PresentedFactorsDto }) @ValidateNested() @Type(() => PresentedFactorsDto) presented!: PresentedFactorsDto;
 }
 

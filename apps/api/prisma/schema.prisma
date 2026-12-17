@@ -9942,11 +9942,14 @@ model PassportClaim {
   reviewReason   String?
   linkRef        String?
   claimantAssurance String
+  /// Caller-supplied retry key. A retried submit with the same key returns the first claim instead of storing a second one.
+  idempotencyKey String?
   /// Review votes, safe-channel notification intents and revocation orders live in PassportClaimEvent; this column holds reviewer user ids that already voted.
   reviewVoters   String[]
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  @@unique([tenantId, idempotencyKey])
   @@index([tenantId, patientId, status])
   @@index([tenantId, claimantRef, createdAt])
 }
