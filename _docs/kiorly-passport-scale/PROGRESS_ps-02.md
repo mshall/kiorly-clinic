@@ -46,3 +46,11 @@ P21-R004 | FIXTURE_TESTED | recovery.ts + EmpiRegistry.unmerge | frozen account,
 - Hosted claim journey with the flag ON on AWS: UNVERIFIED, needs the founder-gated enablement or an approved synthetic organisation.
 - Real device, SIM-swap signals and delivery channels are unverified (synthetic sinks only).
 - Human review of the evidence thresholds (which factors suffice, cooling period length) is pending; they are policy values in code.
+
+## Qualification fixes F-01 / F-02 (17 Dec 2026)
+| Item | Status | Evidence |
+|---|---|---|
+| F-01 national id alone no longer reveals masked details; CONFIRMABLE needs a second matching factor, otherwise UNDER_REVIEW (WEAK_MATCH) and confirmation answers 404 | DEPLOYED (flag OFF), FIXTURE_TESTED | Clinic PR 312, squash `2e038d88`; integration test on real Postgres 12/12 |
+| F-02 optional idempotencyKey (body or Idempotency-Key header), unique per tenant; retry returns first claim; other claimant 409; concurrent retries resolve to one claim | DEPLOYED (flag OFF), FIXTURE_TESTED | additive migration 20271217160000 (1 nullable column, 1 unique index); same PR |
+| Deploy | DEPLOYED | Deploy to AWS scope api run 50091113400 success; smoke OK (health+db, login, assistant context, admin users); POST claims unauthenticated 401. Web build id unchanged (api scope): a0b6716f89e9 |
+| Hosted claim journey with flag ON | UNVERIFIED | needs founder-gated enablement |
