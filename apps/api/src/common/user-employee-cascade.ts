@@ -169,12 +169,12 @@ export async function deactivateUserAccount(
 }
 
 /**
- * S22: a deactivated account must not keep credentialed state. Auth guards already deny the next
- * request, but live UserSession rows would still allow refresh-token use (rotateRefresh does not
- * check deactivatedAt) and PushSubscription rows would keep delivering notifications to the
- * deactivated user's browsers. Runs inside the caller's transaction, so deactivation + cleanup are
- * atomic. Reactivation needs no compensation: login/re-enable creates fresh sessions (and the
- * client re-subscribes to push on its next opt-in).
+ * S22: a deactivated or archived account must not keep credentialed state. Auth guards already deny
+ * the next request, but live UserSession rows would still allow refresh-token use (rotateRefresh
+ * does not check deactivatedAt/deletedAt) and PushSubscription rows would keep delivering
+ * notifications to the account's browsers. Runs inside the caller's transaction, so the lifecycle
+ * change + cleanup are atomic. Reactivation/restore needs no compensation: login/re-enable creates
+ * fresh sessions (and the client re-subscribes to push on its next opt-in).
  */
 async function revokeUserSessionsAndPushSubscriptions(
   tx: Prisma.TransactionClient,
@@ -237,12 +237,20 @@ export async function softDeleteUserLinkedToEmployee(
   actorUserId?: string,
 ): Promise<void> {
   const user = await tx.user.findFirst({ where: { id: userId, tenantId } });
-  if (!user || user.deletedAt) return;
+  if (!user) return;
+  if (user.deletedAt) {
+    // S22: an already-archived account must still not keep residual live sessions or push
+    // subscriptions (e.g. rows archived before this cleanup existed). Re-sweeping is idempotent;
+    // skip the re-archive assertion/update because the row is already archived.
+    await revokeUserSessionsAndPushSubscriptions(tx, userId);
+    return;
+  }
   await assertTenantUserDeletable(tx, userId, { actorUserId, allowClinicalRecords: true });
   await tx.user.update({
     where: { id: userId },
     data: { deletedAt: new Date(), deactivatedAt: null },
   });
+  await revokeUserSessionsAndPushSubscriptions(tx, userId);
 }
 
 /** Soft-archive a tenant user and linked employee (reversible). */
@@ -262,6 +270,7 @@ export async function softDeleteTenantUser(
     where: { id: userId },
     data: { deletedAt: now, deactivatedAt: null },
   });
+  await revokeUserSessionsAndPushSubscriptions(tx, userId);
   await softDeleteEmployeeForUser(tx, tenantId, userId);
 }
 
