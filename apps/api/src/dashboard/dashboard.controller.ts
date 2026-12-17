@@ -36,4 +36,20 @@ export class DashboardController {
   trend(@CurrentUser() user: JwtUser, @Query("days") days?: string, @Query("clinicId") clinicId?: string) {
     return this.dashboard.trend(requireTenantId(user), user.role, days, clinicId);
   }
+
+  @Get("money-position")
+  @ApiOperation({
+    summary:
+      "Owner finance summary from the revenue ledger: billed, collected, outstanding and refunded kept separate (role- and branch-scoped, one currency)",
+  })
+  @ApiOkResponse({ description: "MoneyPosition plus period (from/to/timeZone), source and definitions" })
+  moneyPosition(
+    @CurrentUser() user: JwtUser,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+    @Query("clinicId") clinicId?: string,
+    @Query("currency") currency?: string,
+  ) {
+    return this.dashboard.moneyPosition(requireTenantId(user), user, { from, to, clinicId, currency });
+  }
 }
