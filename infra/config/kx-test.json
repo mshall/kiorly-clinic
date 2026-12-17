@@ -2,7 +2,7 @@
   "_generated": "node _docs/registry/emit-clinic-config.mjs --env test (do not edit by hand; no secret values, references only)",
   "environment": "kx-test",
   "_unresolved_hosts": {
-    "KIORLY_WIDGET_BASE_URL": "book.test.kiorly.com has no DNS record and no CDN distribution yet (needs a tofu apply by the founder, then a platform WIDGET_HOST release); value is still the planned legacy host"
+    "KIORLY_WIDGET_BASE_URL": "book.test.kiorly.com has no DNS record until the founder applies the test OpenTofu stack (api_host_aliases kiorex.widget) and the platform release sets WIDGET_HOST"
   },
   "env": {
     "APP_WEB_URL": "https://clinics.test.kiorly.com",
@@ -13,7 +13,7 @@
     "KIORLY_OIDC_ISSUER": "https://passport.test.kiorly.com",
     "KIORLY_OUTBOX_WEBHOOK_URL": "https://api.test.kiorly.com/api/v1/webhooks/kiorly",
     "KIORLY_PATIENT_WEB_URL": "https://test.kiorly.com",
-    "KIORLY_WIDGET_BASE_URL": "https://book.test.kiorex.com",
+    "KIORLY_WIDGET_BASE_URL": "https://book.test.kiorly.com",
     "WEB_BASE_URL": "https://clinics.test.kiorly.com",
     "WEB_PUBLIC_ORIGIN": "https://clinics.test.kiorly.com"
   },
