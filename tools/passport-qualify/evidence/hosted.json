@@ -1,0 +1,110 @@
+{
+  "generatedAt": "2026-12-17T15:03:57.330Z",
+  "targets": {
+    "clinic": "https://clinics.test.kiorly.com",
+    "marketplaceWeb": "https://test.kiorly.com",
+    "marketplaceAdmin": "https://admin.test.kiorly.com",
+    "marketplaceApi": "https://api.test.kiorly.com",
+    "lab": "https://labs.test.kiorly.com",
+    "pharmacy": "https://pharmacies.test.kiorly.com"
+  },
+  "probes": [
+    {
+      "id": "H01.clinic.build-id",
+      "status": "PASS",
+      "evidence": "https://clinics.test.kiorly.com/build-id.json",
+      "note": "buildId a0b6716f89e9cc2df1d35c6dd65db69bf14625bb built 2026-12-17T12:22:32.962Z",
+      "at": "2026-12-17T15:03:52.506Z",
+      "buildId": "a0b6716f89e9cc2df1d35c6dd65db69bf14625bb"
+    },
+    {
+      "id": "H02.clinic.health",
+      "status": "PASS",
+      "evidence": "https://clinics.test.kiorly.com/api/v1/health/ready",
+      "note": "HTTP 200 {\"status\":\"ok\",\"database\":\"ok\"}",
+      "at": "2026-12-17T15:03:53.013Z"
+    },
+    {
+      "id": "H03.clinic.portal-unknown-slug",
+      "status": "PASS",
+      "evidence": "https://clinics.test.kiorly.com/api/v1/public/portal/{slug}",
+      "note": "404 identical bytes, noindex, no-store: true",
+      "at": "2026-12-17T15:03:53.382Z"
+    },
+    {
+      "id": "H04.clinic.portal-staff-route-auth",
+      "status": "PASS",
+      "evidence": "POST https://clinics.test.kiorly.com/api/v1/passport-portal/checkin-codes (no token)",
+      "note": "staff route: HTTP 401 (expected 401: route registered and authentication required)",
+      "at": "2026-12-17T15:03:53.537Z"
+    },
+    {
+      "id": "H05.clinic.identity-route-auth",
+      "status": "PASS",
+      "evidence": "POST https://clinics.test.kiorly.com/api/v1/passport-identity/claims (no token)",
+      "note": "claim route: HTTP 401 (expected 401: route registered and authentication required)",
+      "at": "2026-12-17T15:03:53.734Z"
+    },
+    {
+      "id": "H06.marketplace.build-and-ready",
+      "status": "PASS",
+      "evidence": "https://test.kiorly.com/build-id.json",
+      "note": "web 80fae59ab78f6306c9615e4feae60e0e39b87e97, admin 80fae59ab78f6306c9615e4feae60e0e39b87e97, api health HTTP 200",
+      "at": "2026-12-17T15:03:55.307Z",
+      "buildIds": {
+        "web": "80fae59ab78f6306c9615e4feae60e0e39b87e97",
+        "admin": "80fae59ab78f6306c9615e4feae60e0e39b87e97"
+      }
+    },
+    {
+      "id": "H07.verticals.build-id",
+      "status": "PASS",
+      "evidence": "https://labs.test.kiorly.com/build-id.json",
+      "note": "lab f547e20c17e9cf08f32740a5a20c7f45961b7d6c, pharmacy df7be427aaf558281a9f25a222a7260147fc2e9e",
+      "at": "2026-12-17T15:03:56.366Z",
+      "buildIds": {
+        "lab": "f547e20c17e9cf08f32740a5a20c7f45961b7d6c",
+        "pharmacy": "df7be427aaf558281a9f25a222a7260147fc2e9e"
+      }
+    },
+    {
+      "id": "H08.tls-hsts",
+      "status": "PASS",
+      "evidence": "https://clinics.test.kiorly.com/",
+      "note": "TLS handshake succeeded (fetch over https); strict-transport-security: max-age=31536000",
+      "at": "2026-12-17T15:03:56.565Z"
+    },
+    {
+      "id": "H09.locale.ar",
+      "status": "PASS",
+      "evidence": "https://test.kiorly.com/ar",
+      "note": "lang=ar dir=rtl",
+      "at": "2026-12-17T15:03:56.779Z"
+    },
+    {
+      "id": "H09.locale.en",
+      "status": "PASS",
+      "evidence": "https://test.kiorly.com/en",
+      "note": "lang=en dir=ltr",
+      "at": "2026-12-17T15:03:56.929Z"
+    },
+    {
+      "id": "H09.locale.fr",
+      "status": "BLOCKED",
+      "evidence": "https://test.kiorly.com/fr",
+      "note": "serves lang=ar dir=rtl, expected lang=fr dir=ltr",
+      "at": "2026-12-17T15:03:57.208Z",
+      "unblock": "Founder records the MFA step-up gate for platform.i18n_fr and platform.i18n_es and sets SITE_SERVED_LOCALES to include fr and es on the TEST marketplace; then rerun hosted-verify",
+      "needsFounderGate": true
+    },
+    {
+      "id": "H09.locale.es",
+      "status": "BLOCKED",
+      "evidence": "https://test.kiorly.com/es",
+      "note": "serves lang=ar dir=rtl, expected lang=es dir=ltr",
+      "at": "2026-12-17T15:03:57.330Z",
+      "unblock": "Founder records the MFA step-up gate for platform.i18n_fr and platform.i18n_es and sets SITE_SERVED_LOCALES to include fr and es on the TEST marketplace; then rerun hosted-verify",
+      "needsFounderGate": true
+    }
+  ]
+}

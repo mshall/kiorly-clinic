@@ -1,0 +1,12 @@
+{
+  "capturedAt": "2026-12-17",
+  "capturedWith": "in-app browser, desktop viewport, script tools/passport-qualify/browser-locale-probe.js (read-only: clicks the language buttons)",
+  "url": "https://clinics.test.kiorly.com/p/ps08-never-exists",
+  "state": "unknown slug (the neutral not-available state; no published synthetic portal exists because the flag is OFF)",
+  "buttons": ["ar", "en", "fr", "es"],
+  "ar": { "htmlLang": "ar", "htmlDir": "rtl", "computedDirection": "rtl", "text": "تخطَّ إلى المحتوى العربية English Français Español هذه الصفحة غير متاحة.", "minTarget": 44, "skipLink": true },
+  "en": { "htmlLang": "en", "htmlDir": "ltr", "computedDirection": "ltr", "text": "Skip to content العربية English Français Español This page is not available.", "minTarget": 44, "skipLink": true },
+  "fr": { "htmlLang": "fr", "htmlDir": "ltr", "computedDirection": "ltr", "text": "Aller au contenu العربية English Français Español Cette page n'est pas disponible.", "minTarget": 44, "skipLink": true },
+  "es": { "htmlLang": "es", "htmlDir": "ltr", "computedDirection": "ltr", "text": "Saltar al contenido العربية English Français Español Esta página no está disponible.", "minTarget": 44, "skipLink": true },
+  "robots": "noindex,nofollow"
+}

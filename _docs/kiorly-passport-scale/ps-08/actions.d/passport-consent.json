@@ -1,0 +1,682 @@
+{
+ "module": "passport-consent",
+ "note": "Prepared by ps-08 from the ps-04 PR 310 controller so merging that module does not break the gate. ps-04 owns these entries from now on: change them in the same PR as any route change.",
+ "actions": [
+  {
+   "id": "POST /passport-consent/family/delegations",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the person asking, the verifying reviewer or the holder; relationship alone grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "nothing is granted by the relationship"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "relationship alone grants nothing and unverified authority is refused"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/delegations/:id/verify",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the person asking, the verifying reviewer or the holder; relationship alone grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "nothing is granted by the relationship"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "relationship alone grants nothing and unverified authority is refused"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/delegations/:id/revoke",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the person asking, the verifying reviewer or the holder; relationship alone grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "nothing is granted by the relationship"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "relationship alone grants nothing and unverified authority is refused"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/delegations/:id/withdraw",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the person asking, the verifying reviewer or the holder; relationship alone grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "nothing is granted by the relationship"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "relationship alone grants nothing and unverified authority is refused"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/delegations/:id/change-guardian",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the person asking, the verifying reviewer or the holder; relationship alone grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "nothing is granted by the relationship"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "relationship alone grants nothing and unverified authority is refused"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/delegations/:id/reverify",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the person asking, the verifying reviewer or the holder; relationship alone grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "nothing is granted by the relationship"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "relationship alone grants nothing and unverified authority is refused"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/subjects/:id/dispute",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "guardian or reviewer; dispute suspends every guardian",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "dispute suspends every guardian at once"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/subjects/:id/dispute/resolve",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "guardian or reviewer; dispute suspends every guardian",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "dispute suspends every guardian at once"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "GET /passport-consent/family/subjects/:id/delegations",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the person asking, the verifying reviewer or the holder; relationship alone grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "nothing is granted by the relationship"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "relationship alone grants nothing and unverified authority is refused"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "GET /passport-consent/family/delegations",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the person asking, the verifying reviewer or the holder; relationship alone grants nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "nothing is granted by the relationship"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "relationship alone grants nothing and unverified authority is refused"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/age-transitions/run",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "clinic administrator job",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "age transition: guardian authority stops at majority"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/context/switch",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the signed-in person or assisted staff; explicit context only",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "explicit context switch, sibling isolation and a stale tab"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "permission validation and explicit context switch"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "GET /passport-consent/family/context",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the signed-in person or assisted staff; explicit context only",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "explicit context switch, sibling isolation and a stale tab"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "permission validation and explicit context switch"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/family/context/end",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the signed-in person or assisted staff; explicit context only",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "explicit context switch, sibling isolation and a stale tab"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "permission validation and explicit context switch"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "GET /passport-consent/family/calendar",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the signed-in person or assisted staff; explicit context only",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "explicit context switch, sibling isolation and a stale tab"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "permission validation and explicit context switch"
+    }
+   ],
+   "guidance": "family"
+  },
+  {
+   "id": "POST /passport-consent/requests",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "GET /passport-consent/requests/:id",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "GET /passport-consent/subjects/:id/requests",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "POST /passport-consent/requests/:id/decision",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "POST /passport-consent/evaluate",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "server-side decision for every channel; deny by default",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "another organisation, a revoked, an expired and a consumed grant all deny"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "POST /passport-consent/grants/:id/revoke",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "POST /passport-consent/subjects/:id/withdraw-all",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "GET /passport-consent/subjects/:id/grants",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "GET /passport-consent/subjects/:id/history",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "GET /passport-consent/subjects/:id/receipts",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "GET /passport-consent/subjects/:id/epoch",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or authorised delegate; requester facility and role recorded; nothing preselected",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "reference journey: demographics approved, one report granted temporarily to a clinician"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "allows exactly the granted resource, action, purpose, facility and role"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "POST /passport-consent/challenges",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "issuer with a live session; recipient bound; one-time redemption",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "concurrent redemption gives exactly one grant"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "redemption checks status, expiry, recipient and version"
+    }
+   ],
+   "guidance": "qr-share"
+  },
+  {
+   "id": "POST /passport-consent/challenges/redeem",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "issuer with a live session; recipient bound; one-time redemption",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "concurrent redemption gives exactly one grant"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "redemption checks status, expiry, recipient and version"
+    }
+   ],
+   "guidance": "qr-share"
+  },
+  {
+   "id": "POST /passport-consent/maintenance/identity-orders",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "clinic administrator maintenance",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "stale report, recipient verification, expiry and cleanup"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "POST /passport-consent/maintenance/cleanup",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "clinic administrator maintenance",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "stale report, recipient verification, expiry and cleanup"
+    }
+   ],
+   "guidance": "consent"
+  },
+  {
+   "id": "POST /passport-consent/vault/uploads",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient, a delegate with the scope, or provider staff for issued evidence",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "uploads: clean accepted with integrity check"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "accepts a clean pdf, png and jpeg"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "POST /passport-consent/vault/issue",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient, a delegate with the scope, or provider staff for issued evidence",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "uploads: clean accepted with integrity check"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "accepts a clean pdf, png and jpeg"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "GET /passport-consent/vault/subjects/:id/items",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient, a delegate with the scope, or provider staff for issued evidence",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "uploads: clean accepted with integrity check"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "accepts a clean pdf, png and jpeg"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "GET /passport-consent/vault/items/:id/content",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient, a delegate with the scope, or provider staff for issued evidence",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "uploads: clean accepted with integrity check"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "accepts a clean pdf, png and jpeg"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "POST /passport-consent/vault/items/:id/staff-read",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "staff read only through consent on every channel and a tenant boundary",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "staff read goes through consent on every channel and a tenant boundary"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "POST /passport-consent/vault/requests",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient, a delegate with the scope, or provider staff for issued evidence",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "uploads: clean accepted with integrity check"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "accepts a clean pdf, png and jpeg"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "GET /passport-consent/vault/requests/open",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient, a delegate with the scope, or provider staff for issued evidence",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "uploads: clean accepted with integrity check"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "accepts a clean pdf, png and jpeg"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "POST /passport-consent/vault/requests/:id/resolve",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient, a delegate with the scope, or provider staff for issued evidence",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "uploads: clean accepted with integrity check"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "accepts a clean pdf, png and jpeg"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "POST /passport-consent/vault/items/:id/replace",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient, a delegate with the scope, or provider staff for issued evidence",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "uploads: clean accepted with integrity check"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "accepts a clean pdf, png and jpeg"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "POST /passport-consent/vault/emergency-card",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "optional, minimised; invisible until a qualified reviewer approves",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "emergency card is optional, minimized and invisible until a qualified reviewer approves"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "emergency card is minimized and never displayable before review"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "POST /passport-consent/vault/emergency-card/:id/review",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "optional, minimised; invisible until a qualified reviewer approves",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "emergency card is optional, minimized and invisible until a qualified reviewer approves"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "emergency card is minimized and never displayable before review"
+    }
+   ],
+   "guidance": "vault"
+  },
+  {
+   "id": "POST /passport-consent/vault/exports",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or an authorised delegate; encrypted, resumable, history kept",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "unsupported formats are refused with the documented gaps"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "bundle encryption: round trip, wrong passcode and tampering fail"
+    }
+   ],
+   "guidance": "vault-export"
+  },
+  {
+   "id": "GET /passport-consent/vault/exports/:id",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or an authorised delegate; encrypted, resumable, history kept",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "unsupported formats are refused with the documented gaps"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "bundle encryption: round trip, wrong passcode and tampering fail"
+    }
+   ],
+   "guidance": "vault-export"
+  },
+  {
+   "id": "GET /passport-consent/vault/exports/:id/download",
+   "flag": "clinic.passport_consent_v1",
+   "scope": "the patient or an authorised delegate; encrypted, resumable, history kept",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.integration.test.ts",
+     "title": "unsupported formats are refused with the documented gaps"
+    },
+    {
+     "file": "apps/api/src/passport-consent/passport-consent.node.test.ts",
+     "title": "bundle encryption: round trip, wrong passcode and tampering fail"
+    }
+   ],
+   "guidance": "vault-export"
+  }
+ ]
+}

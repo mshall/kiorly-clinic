@@ -1,0 +1,817 @@
+{
+  "generatedAt": "2026-12-17T15:09:15.315Z",
+  "engineSource": "vendor/kiorly-patient-identity-0.6.0.tgz",
+  "journeys": [
+    {
+      "id": "J01",
+      "title": "Walk-in registered without a smartphone; historical records imported with zero activations",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J01.import",
+          "title": "Historical import creates local records only",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "lib/truth-tables.mjs ACCESS_TABLE IMPORTER row",
+            "note": "importer may import, never activate or link"
+          },
+          "ENGINE": {
+            "status": "PASS",
+            "evidence": "ClaimEngine.importHistoricalRecords via vendor/kiorly-patient-identity-0.6.0.tgz",
+            "note": "{\"sourceRecords\":3,\"imported\":3,\"rejectedRows\":0,\"duplicateGroups\":0,\"recordsInDuplicateGroups\":0,\"sharedMobileRecords\":0,\"orphanAttachments\":1,\"attachmentsKept\":1,\"accountsActivated\":0,\"marketingAudiencesCreated\":0,\"personsLinked\":0}"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "Migration Hub receiver wired to the Clinic: merged (P03-R001:MERGED) but not exercised end to end by this harness (flag OFF or no synthetic tenant)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "hosted import: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "J01.walkin",
+          "title": "Walk-in with no mobile gets a local record, no account, no marketing audience",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "truth table",
+            "note": "activation denied for importer"
+          },
+          "ENGINE": {
+            "status": "PASS",
+            "evidence": "20,000-row import reconciliation via vendor/kiorly-patient-identity-0.6.0.tgz",
+            "note": "sourceRecords=20000 imported=20000"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "walk-in registration: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "walk-in registration: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "J02",
+      "title": "Patient claims the correct record and views a released report",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J02.claim",
+          "title": "Claim with sufficient evidence, neutral response, masked confirmation, affirmative link",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "claim policy claim-1",
+            "note": "neutral response, affirmative confirmation"
+          },
+          "ENGINE": {
+            "status": "PASS",
+            "evidence": "ClaimEngine submit/confirm via vendor/kiorly-patient-identity-0.6.0.tgz",
+            "note": "{\"links\":1,\"status\":\"LINKED\"}"
+          },
+          "PRODUCT": {
+            "status": "BLOCKED",
+            "evidence": null,
+            "note": "needs founder gate: clinic.passport_identity_v1. Claim API answers 403 FEATURE_DISABLED while OFF.",
+            "unblock": "Register the key in the marketplace flag catalogue (step 0), then the founder records the MFA step-up gate: PUT /api/v1/admin/flags/clinic.passport_identity_v1/gate, then the organisation value for a synthetic TEST organisation; then rerun journeys.mjs with a synthetic tenant login"
+          },
+          "HOSTED": {
+            "status": "PASS",
+            "evidence": "POST https://clinics.test.kiorly.com/api/v1/passport-identity/claims (no token) @ 2026-12-17T15:03:53.734Z",
+            "note": "claim route: HTTP 401 (expected 401: route registered and authentication required)"
+          },
+          "status": "BLOCKED"
+        },
+        {
+          "id": "J02.view",
+          "title": "Released report is visible to the claimant only after release",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "truth table",
+            "note": "allowed after release, denied before"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "report release is a Clinic/Vault behaviour, not an engine behaviour"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "Health Vault released-report view: owner ps-04 has not reported it merged (P19-R001:NO_ROW P19-R002:NO_ROW)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "released report view: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "id": "J03",
+      "title": "Direct booking and sandbox invoice with discovery disabled",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J03.book",
+          "title": "Direct booking works when discovery is OFF",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "launch table",
+            "note": "direct allowed, discovery denied"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "booking is a Clinic/Care behaviour"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "unified booking: owner ps-05 has not reported it merged (P10-R001:NO_ROW P10-R002:NO_ROW)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "direct booking: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "J03.invoice",
+          "title": "Sandbox invoice paid; payer sees amounts, not clinical content",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "truth table",
+            "note": "payer pays, never views report"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "payments are Kiorly Pay (marketplace repo); see fee truth-table spec in kiorly-marketplace"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "ps-06 PR 331 merged (finance read model, fixture and integration tested); not exercised from the patient journey; NearPay adapter BLOCKED"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "sandbox invoice: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "J04",
+      "title": "Second clinic requests demographics and one report; partial approval; temporary clinician grant; reception never sees the report",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J04.partial",
+          "title": "Demographics approved, report not approved",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "truth table + grantFacts",
+            "note": "partial approval"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "consent engine is the ps-04 module"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "consent center and scoped grants: owner ps-04 has not reported it merged (P20-R001:NO_ROW P20-R002:NO_ROW)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "consent request: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "J04.temp",
+          "title": "Explicit temporary view of the report for a named clinician; expires on time",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "truth table",
+            "note": "inside window only, named grantee only"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "consent engine is the ps-04 module"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "temporary clinician grant: owner ps-04 has not reported it merged (P20-R003:NO_ROW)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "temporary grant: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "J04.reception",
+          "title": "Reception never sees the report even when a grant exists for someone else",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "truth table",
+            "note": "reception denied with every fact present"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "role enforcement is product code"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "report access enforcement per role: owner ps-04 has not reported it merged (P20-R001:NO_ROW P19-R001:NO_ROW)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "reception denied state: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "J05",
+      "title": "Revoke and verify everywhere",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J05.revoke",
+          "title": "Revoked grant denies every consumer; link removal orders all six downstream surfaces",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "truth table",
+            "note": "revoked is denied"
+          },
+          "ENGINE": {
+            "status": "PASS",
+            "evidence": "ClaimEngine.unlink via vendor/kiorly-patient-identity-0.6.0.tgz",
+            "note": "revocation order lists 6 surfaces; retry refused; notices carry no PHI"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "Clinic PR 301 persists claims and emits revocation orders; consumers (SHARES, DOWNLOADS, CACHES, EXPORTS) are not wired yet per PROGRESS_ps-02; verify-everywhere cannot pass"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "revoke and verify everywhere: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "J06",
+      "title": "Discovery enabled for one synthetic district; patient joins voluntarily; lab booked against live TEST capacity; return to original clinic",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J06.district",
+          "title": "One-district discovery with opt-in and slot truth",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "launch table",
+            "note": "inside the district only"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "marketplace behaviour"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "discovery, readiness engine and live-capacity booking: owner ps-05/ps-07 has not reported it merged (P10-R001:NO_ROW P23-R001:NO_ROW)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "discovery for one district: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "J06.result",
+          "title": "Result received and patient returns to the original clinic with no second registration",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "lib/truth-tables.mjs",
+            "note": "owner-specified; no new account required"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "cross-product flow"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "activation without repeat registration: owner ps-05 has not reported it merged (P25-R001:NO_ROW)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "result and return: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "J07",
+      "title": "Pause discovery; both providers still work; existing bookings remain supported",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J07.pause",
+          "title": "Paused and rolled-back states keep direct care and existing-booking support",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "launch table",
+            "note": "pause denies new discovery booking only"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "marketplace behaviour"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "launch simulator (launch-sim.mjs) covers in-flight bookings on a model; the product pause switch is owned by ps-07 and not merged"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "pause discovery: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "J08",
+      "title": "Dependent (child) managed by guardian",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J08.dependent",
+          "title": "Guardian acts only within explicit scopes; revoked/expired/other patient refused",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "lib/truth-tables.mjs DELEGATE rows cross-checked with canActFor",
+            "note": "viewer is not payer"
+          },
+          "ENGINE": {
+            "status": "PASS",
+            "evidence": "canActFor/isMinorForCountry via vendor/kiorly-patient-identity-0.6.0.tgz",
+            "note": "{\"bookOk\":true,\"viewDenied\":false,\"wrongPatientRel\":true,\"revoked\":\"REVOKED\",\"expired\":\"SCOPE_EXPIRED\",\"minorAt\":true,\"adultAt\":false}"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "family workspace: owner ps-04 has not reported it merged (P17-R001:NO_ROW)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "dependent journey: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "J09",
+      "title": "Wrong identity",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J09.wrong",
+          "title": "Wrong or missing evidence gets the same neutral answer, no confirmation, no link",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "claim policy claim-1",
+            "note": "neutral response independent of outcome"
+          },
+          "ENGINE": {
+            "status": "PASS",
+            "evidence": "ClaimEngine.submitClaim via vendor/kiorly-patient-identity-0.6.0.tgz",
+            "note": "[\"REJECTED\",\"CONFIRMABLE\",\"REJECTED\"]"
+          },
+          "PRODUCT": {
+            "status": "BLOCKED",
+            "evidence": null,
+            "note": "needs founder gate: clinic.passport_identity_v1.",
+            "unblock": "Register the key in the marketplace flag catalogue (step 0), then the founder records the MFA step-up gate: PUT /api/v1/admin/flags/clinic.passport_identity_v1/gate, then the organisation value for a synthetic TEST organisation; then rerun journeys.mjs with a synthetic tenant login"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "wrong identity claim: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "BLOCKED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "id": "J10",
+      "title": "Refusal",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J10.refusal",
+          "title": "Declining the confirmation never links; another person cannot confirm",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "claim policy claim-1",
+            "note": "affirmative confirmation required"
+          },
+          "ENGINE": {
+            "status": "PASS",
+            "evidence": "ClaimEngine.confirmLink via vendor/kiorly-patient-identity-0.6.0.tgz",
+            "note": "{\"status\":\"WITHDRAWN\"}"
+          },
+          "PRODUCT": {
+            "status": "BLOCKED",
+            "evidence": null,
+            "note": "needs founder gate: clinic.passport_identity_v1.",
+            "unblock": "Register the key in the marketplace flag catalogue (step 0), then the founder records the MFA step-up gate: PUT /api/v1/admin/flags/clinic.passport_identity_v1/gate, then the organisation value for a synthetic TEST organisation; then rerun journeys.mjs with a synthetic tenant login"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "refusal: no synthetic TEST tenant login is available to this session and the launch-locked flag is OFF; run after the founder gate with an approved synthetic organisation"
+          },
+          "status": "BLOCKED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "id": "J11",
+      "title": "Low connectivity and interrupted operations",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J11.retry",
+          "title": "A retried confirmation never creates a second link; a reused claim id is refused",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "claim policy claim-1",
+            "note": "idempotent confirmation"
+          },
+          "ENGINE": {
+            "status": "PASS",
+            "evidence": "ClaimEngine retry via vendor/kiorly-patient-identity-0.6.0.tgz",
+            "note": "engine: confirm retry creates one link and re-using a claim id throws CLAIM_ID_REUSED. OBSERVATION F-02: the Clinic service generates its own claim id per request, so a retried POST after a dropped response stores a second claim for the same person (engine keeps both CONFIRMABLE, no self-competition); there is no client idempotency key on the HTTP layer"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "network-drop behaviour needs a throttled-network run against the portal UI (ps-03 UI not complete)"
+          },
+          "HOSTED": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "weak-connection run: no device, screen reader or native build run exists; never reported as pass"
+          },
+          "status": "UNVERIFIED"
+        }
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "J12",
+      "title": "Four locales, RTL and accessibility",
+      "locales": [
+        "ar",
+        "en",
+        "fr",
+        "es"
+      ],
+      "steps": [
+        {
+          "id": "J12.ar",
+          "title": "Locale ar: strings complete, direction, review label, hosted page",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "apps/web/src/features/passport-portal/portal-strings.ts (21 keys)",
+            "note": "key parity with ar"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "presentation concern"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "ar: native-speaker review of Passport strings recorded as pending; not claimed"
+          },
+          "HOSTED": {
+            "status": "PASS",
+            "evidence": "https://test.kiorly.com/ar @ 2026-12-17T15:03:56.779Z",
+            "note": "lang=ar dir=rtl"
+          },
+          "UI": {
+            "status": "PASS",
+            "evidence": "evidence/browser-locale.json (ar)",
+            "note": "hosted /p/<unknown> in the in-app browser: lang, dir, computed direction, 44px targets, skip link; unknown-slug state only"
+          },
+          "DEVICE": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "screen reader, text zoom, focus order and contrast for ar: no device, screen reader or native build run exists; never reported as pass"
+          },
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "J12.en",
+          "title": "Locale en: strings complete, direction, review label, hosted page",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "apps/web/src/features/passport-portal/portal-strings.ts (21 keys)",
+            "note": "key parity with ar"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "presentation concern"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "en: native-speaker review of Passport strings recorded as pending; not claimed"
+          },
+          "HOSTED": {
+            "status": "PASS",
+            "evidence": "https://test.kiorly.com/en @ 2026-12-17T15:03:56.929Z",
+            "note": "lang=en dir=ltr"
+          },
+          "UI": {
+            "status": "PASS",
+            "evidence": "evidence/browser-locale.json (en)",
+            "note": "hosted /p/<unknown> in the in-app browser: lang, dir, computed direction, 44px targets, skip link; unknown-slug state only"
+          },
+          "DEVICE": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "screen reader, text zoom, focus order and contrast for en: no device, screen reader or native build run exists; never reported as pass"
+          },
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "J12.fr",
+          "title": "Locale fr: strings complete, direction, review label, hosted page",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "apps/web/src/features/passport-portal/portal-strings.ts (21 keys)",
+            "note": "key parity with ar"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "presentation concern"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "MACHINE_DRAFT: translation not reviewed by a native speaker (label is in the source file header); human review pending"
+          },
+          "HOSTED": {
+            "status": "BLOCKED",
+            "evidence": null,
+            "note": "serves lang=ar dir=rtl, expected lang=fr dir=ltr",
+            "unblock": "Founder records the MFA step-up gate for platform.i18n_fr and platform.i18n_es and sets SITE_SERVED_LOCALES to include fr and es on the TEST marketplace; then rerun hosted-verify"
+          },
+          "UI": {
+            "status": "PASS",
+            "evidence": "evidence/browser-locale.json (fr)",
+            "note": "hosted /p/<unknown> in the in-app browser: lang, dir, computed direction, 44px targets, skip link; unknown-slug state only"
+          },
+          "DEVICE": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "screen reader, text zoom, focus order and contrast for fr: no device, screen reader or native build run exists; never reported as pass"
+          },
+          "status": "BLOCKED"
+        },
+        {
+          "id": "J12.es",
+          "title": "Locale es: strings complete, direction, review label, hosted page",
+          "MODEL": {
+            "status": "PASS",
+            "evidence": "apps/web/src/features/passport-portal/portal-strings.ts (21 keys)",
+            "note": "key parity with ar"
+          },
+          "ENGINE": {
+            "status": "NOT_APPLICABLE",
+            "evidence": null,
+            "note": "presentation concern"
+          },
+          "PRODUCT": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "MACHINE_DRAFT: translation not reviewed by a native speaker (label is in the source file header); human review pending"
+          },
+          "HOSTED": {
+            "status": "BLOCKED",
+            "evidence": null,
+            "note": "serves lang=ar dir=rtl, expected lang=es dir=ltr",
+            "unblock": "Founder records the MFA step-up gate for platform.i18n_fr and platform.i18n_es and sets SITE_SERVED_LOCALES to include fr and es on the TEST marketplace; then rerun hosted-verify"
+          },
+          "UI": {
+            "status": "PASS",
+            "evidence": "evidence/browser-locale.json (es)",
+            "note": "hosted /p/<unknown> in the in-app browser: lang, dir, computed direction, 44px targets, skip link; unknown-slug state only"
+          },
+          "DEVICE": {
+            "status": "UNVERIFIED",
+            "evidence": null,
+            "note": "screen reader, text zoom, focus order and contrast for es: no device, screen reader or native build run exists; never reported as pass"
+          },
+          "status": "BLOCKED"
+        }
+      ],
+      "status": "BLOCKED"
+    }
+  ],
+  "summary": {
+    "journeys": 12,
+    "steps": 21,
+    "stepStatus": {
+      "PASS": 0,
+      "FAIL": 0,
+      "UNVERIFIED": 16,
+      "BLOCKED": 5,
+      "NOT_APPLICABLE": 0
+    },
+    "layers": {
+      "MODEL": {
+        "PASS": 21,
+        "FAIL": 0,
+        "UNVERIFIED": 0,
+        "BLOCKED": 0,
+        "NOT_APPLICABLE": 0
+      },
+      "ENGINE": {
+        "PASS": 8,
+        "FAIL": 0,
+        "UNVERIFIED": 0,
+        "BLOCKED": 0,
+        "NOT_APPLICABLE": 13
+      },
+      "PRODUCT": {
+        "PASS": 0,
+        "FAIL": 0,
+        "UNVERIFIED": 18,
+        "BLOCKED": 3,
+        "NOT_APPLICABLE": 0
+      },
+      "HOSTED": {
+        "PASS": 3,
+        "FAIL": 0,
+        "UNVERIFIED": 16,
+        "BLOCKED": 2,
+        "NOT_APPLICABLE": 0
+      },
+      "UI": {
+        "PASS": 4,
+        "FAIL": 0,
+        "UNVERIFIED": 0,
+        "BLOCKED": 0,
+        "NOT_APPLICABLE": 0
+      },
+      "DEVICE": {
+        "PASS": 0,
+        "FAIL": 0,
+        "UNVERIFIED": 4,
+        "BLOCKED": 0,
+        "NOT_APPLICABLE": 0
+      }
+    },
+    "perLocale": {
+      "ar": {
+        "PASS": 0,
+        "FAIL": 0,
+        "UNVERIFIED": 15,
+        "BLOCKED": 3,
+        "NOT_APPLICABLE": 0
+      },
+      "en": {
+        "PASS": 0,
+        "FAIL": 0,
+        "UNVERIFIED": 15,
+        "BLOCKED": 3,
+        "NOT_APPLICABLE": 0
+      },
+      "fr": {
+        "PASS": 0,
+        "FAIL": 0,
+        "UNVERIFIED": 14,
+        "BLOCKED": 4,
+        "NOT_APPLICABLE": 0
+      },
+      "es": {
+        "PASS": 0,
+        "FAIL": 0,
+        "UNVERIFIED": 14,
+        "BLOCKED": 4,
+        "NOT_APPLICABLE": 0
+      }
+    }
+  }
+}

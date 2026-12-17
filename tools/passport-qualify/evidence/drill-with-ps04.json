@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-17T15:08:53.316Z",
+  "container": "ps08-drill-796a01",
+  "synthetic": true,
+  "durationMs": 40982,
+  "ok": true,
+  "checks": [
+    {
+      "name": "disk headroom >= 8 GB",
+      "ok": true,
+      "detail": "21 GB available"
+    },
+    {
+      "name": "migration set found",
+      "ok": true,
+      "detail": "293 migrations, 4 Passport: 20271217100000 20271217120000 20271217140000 20271217160400"
+    },
+    {
+      "name": "no non-Passport migration is newer than the first Passport migration (so N-1 is a clean prefix)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "N-1 schema applied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "synthetic seed: 1 tenant, 25 patients",
+      "ok": true,
+      "detail": "Tenant:1:9298ed271958647aeb1d8c300b2dc901 Patient:25:020a24275c6084d3af31d530a61"
+    },
+    {
+      "name": "old client works on N-1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "expand applied: Passport tables exist",
+      "ok": true,
+      "detail": "19 tables"
+    },
+    {
+      "name": "expand is backward compatible: old rows byte-identical",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "expand is backward compatible: old client still inserts and reads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "synthetic Passport rows written",
+      "ok": true,
+      "detail": "6 rows"
+    },
+    {
+      "name": "rollback: none of the 18 tables created by the Passport migrations remains",
+      "ok": true,
+      "detail": "PassportPortalProfile,PassportCheckinCode,PassportInboxItem,PassportTouchpointInvite,PassportClaim,PassportClaimEvent,PassportRecoveryCase,PassportAccountSecurity,PassportDelegation,PassportContextSession,PassportConsentSubject,PassportConsentRequest,PassportConsentGrant,PassportShareChallenge,PassportConsentEvent,PassportVaultItem,PassportVaultRequest,PassportExportJob"
+    },
+    {
+      "name": "rollback: old tables byte-identical to the pre-expand checksum",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "rollback: old client still works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "rollback is repeatable and fast",
+      "ok": true,
+      "detail": "175 ms"
+    },
+    {
+      "name": "roll forward after rollback works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pg_dump custom format",
+      "ok": true,
+      "detail": "1219866 bytes"
+    },
+    {
+      "name": "pg_restore completed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restore: every table row count identical (388 tables)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restore: Passport and Patient rows byte-identical (md5)",
+      "ok": true,
+      "detail": "0955eef7d19da2d4dbb828f08d92480b/020a24275c6084d3af31d530a6110d35"
+    },
+    {
+      "name": "restore: unique and foreign keys intact (constraint count equal)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restore time measured (synthetic, small)",
+      "ok": true,
+      "detail": "dump+restore 5207 ms"
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+ "schema": 1,
+ "country": "AE",
+ "name": "United Arab Emirates",
+ "label": "COUNTRY PACK: reference candidates for human and legal verification. Not legal advice. Never activates anything.",
+ "engineConfigRef": {
+  "package": "@kiorly/patient-identity",
+  "country": "AE",
+  "configVersion": "2026-12-12.1",
+  "adapterStatus": "scaffold"
+ },
+ "hosting": {
+  "provider": "AWS (UAE region)",
+  "mode": "PLAN_ONLY",
+  "note": "Plan only. No foreign cloud deployment. Emulated on the existing AWS TEST account with synthetic data.",
+  "testEmulation": {
+   "cloud": "AWS TEST (existing)",
+   "syntheticOnly": true,
+   "switch": "marketContext(pack) in tools/passport-qualify/market-packs.mjs"
+  }
+ },
+ "policy": {
+  "language": {
+   "value": {
+    "default": "ar-AE",
+    "supported": [
+     "ar",
+     "en",
+     "fr",
+     "es"
+    ],
+    "needsHumanReview": [
+     "ar",
+     "fr",
+     "es"
+    ]
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "native-speaker review of the listed locales"
+   }
+  },
+  "currency": {
+   "value": "AED",
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "finance owner to confirm settlement currency"
+   }
+  },
+  "minorUnits": {
+   "value": 2,
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "finance owner to acknowledge"
+   }
+  },
+  "timeZones": {
+   "value": [
+    "Asia/Dubai"
+   ],
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "operations to confirm daylight-saving handling for the launch year"
+   }
+  },
+  "holidays": {
+   "value": {
+    "calendar": "gregorian and hijri",
+    "source": "official yearly announcements",
+    "yearlyUpdate": true
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "local operations to supply the verified yearly list"
+   }
+  },
+  "weekend": {
+   "value": [
+    "Saturday",
+    "Sunday"
+   ],
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "operations to confirm per provider"
+   }
+  },
+  "localIdentifiers": {
+   "value": {
+    "national": "Emirates ID",
+    "passport": "supported",
+    "verification": "none configured"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "legal and identity owner: whether registry verification is permitted and through which channel"
+   }
+  },
+  "guardianRules": {
+   "value": {
+    "ageOfMajority": "UNRESOLVED"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "counsel to confirm guardian and minor consent rules"
+   }
+  },
+  "insurance": {
+   "value": {
+    "candidates": [
+     "mandatory health insurance schemes by emirate"
+    ],
+    "kiorlyAdministersInsurance": false
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "insurance partnerships owner and counsel"
+   }
+  },
+  "providerLicensing": {
+   "value": {
+    "candidates": [
+     "Dubai Health Authority",
+     "Department of Health Abu Dhabi",
+     "Ministry of Health and Prevention"
+    ]
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "counsel and provider-onboarding owner to name the verification source"
+   }
+  },
+  "consentRetention": {
+   "value": {
+    "candidates": [
+     "Federal Decree-Law 45 of 2021 (personal data)",
+     "Federal Law 2 of 2019 (health data, with data-location rules)"
+    ],
+    "retention": "not decided"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "counsel: consent form, retention periods, cross-border rules"
+   }
+  },
+  "accessibility": {
+   "value": {
+    "standard": "WCAG 2.2 AA target",
+    "rtl": "required for Arabic",
+    "textZoom": "200 percent",
+    "reducedMotion": "respected"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "accessibility owner to accept the target and the audit method"
+   }
+  },
+  "invoiceTax": {
+   "value": {
+    "vat": "to be confirmed",
+    "eInvoicing": "to be confirmed",
+    "kiorlyFilesTaxes": false
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "finance and tax counsel"
+   }
+  },
+  "paymentAdapters": {
+   "value": {
+    "sandbox": [
+     "Kiorly Pay sandbox"
+    ],
+    "pending": [
+     "local PSP not selected"
+    ]
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "pay-infra owner: approved SDK and sandbox"
+   }
+  },
+  "communicationChannels": {
+   "value": {
+    "channels": [
+     "SMS",
+     "WhatsApp",
+     "email",
+     "push"
+    ],
+    "sender": "platform MessagingHub only",
+    "testMode": "synthetic sinks, no real message"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "messaging owner: approved sender ids and templates"
+   }
+  },
+  "domain": {
+   "value": {
+    "primary": "to be decided"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "founder: domain and certificate ownership for production"
+   }
+  },
+  "dataLocation": {
+   "value": {
+    "residency": "UAE",
+    "provider": "AWS UAE region (plan only)"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "counsel: residency obligations; founder: provider contract"
+   }
+  },
+  "backups": {
+   "value": {
+    "strategy": "in-country encrypted backups, restore drill every release",
+    "rpoHours": 24,
+    "rtoHours": 8
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "operations owner to accept RPO and RTO"
+   }
+  },
+  "supportHours": {
+   "value": {
+    "days": [
+     "Monday",
+     "Tuesday",
+     "Wednesday",
+     "Thursday",
+     "Friday"
+    ],
+    "hours": "09:00-18:00",
+    "timeZone": "Asia/Dubai",
+    "languages": [
+     "ar",
+     "en"
+    ]
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "support owner and staffing plan"
+   }
+  }
+ }
+}
