@@ -23,8 +23,13 @@ after(() => server.close());
 const on = () => { process.env.NODE_ENV = "test"; process.env.KIORLY_OIDC_ISSUER = issuer; delete process.env.KIORLY_OIDC_ACCEPT_BEARER; };
 
 type Row = Record<string, unknown>;
-function svc(opts: { links?: Row[]; employees?: Row[]; user?: Row | null } = {}) {
-  const links = opts.links ?? []; const audits: unknown[] = []; const created: Row[] = [];
+function svc(opts: { links?: Row[]; employees?: Row[]; user?: Row | null; sessions?: Row[] } = {}) {
+  const links = opts.links ?? []; const audits: unknown[] = []; const created: Row[] = []; const sessions = opts.sessions ?? [];
+  const matches = (row: Row, where: Row): boolean =>
+    Object.entries(where).every(([k, v]) => {
+      if (v && typeof v === "object" && !(v instanceof Date) && "not" in (v as Row)) return row[k] !== (v as { not: unknown }).not;
+      return row[k] === v;
+    });
   const prisma = {
     kiorexIdentityLink: {
       findUnique: async ({ where }: { where: { issuer_subject: { subject: string } } }) => links.find((l) => l.subject === where.issuer_subject.subject) ?? null,
@@ -32,8 +37,23 @@ function svc(opts: { links?: Row[]; employees?: Row[]; user?: Row | null } = {})
     },
     employee: { findMany: async ({ where }: { where: { phone: { in: string[] } } }) => (opts.employees ?? []).filter((e) => where.phone.in.includes(e.phone as string)) },
     user: { findFirst: async () => (opts.user === undefined ? { id: "u1", tenantId: "t1", email: "a@b.c", role: "RECEPTIONIST", additionalRoles: [], isTenantOwner: false, mfaEnabled: false } : opts.user) },
+    userSession: {
+      findFirst: async ({ where }: { where: Row }) => sessions.find((r) => matches(r, where)) ?? null,
+      create: async ({ data }: { data: Row }) => {
+        if (sessions.some((r) => r.id === data.id)) { const e = new Error("Unique constraint failed") as Error & { code?: string }; e.code = "P2002"; throw e; }
+        const row: Row = { revokedAt: null, kiorexSid: null, createdAt: new Date(), lastSeenAt: new Date(), ...data };
+        sessions.push(row);
+        return row;
+      },
+      update: async ({ where, data }: { where: Row; data: Row }) => {
+        const row = sessions.find((r) => r.id === where.id);
+        if (!row) throw new Error("Session row not found");
+        Object.assign(row, data);
+        return row;
+      },
+    },
   };
-  return { s: new MarketplaceBearerService(prisma as never, { recordEvent: async (e: unknown) => { audits.push(e); } } as never), audits, created };
+  return { s: new MarketplaceBearerService(prisma as never, { recordEvent: async (e: unknown) => { audits.push(e); } } as never), audits, created, sessions };
 }
 const emp = (over: Row = {}) => ({ userId: "u1", phone: "+201000002001", user: { tenantId: "t1" }, ...over });
 
@@ -94,5 +114,83 @@ describe("Passport bearer authentication", () => {
   it("a deactivated or deleted user is refused", async () => {
     on();
     await assert.rejects(svc({ links: [{ subject: "SUB-1", userId: "u1" }], user: null }).s.authenticate(await sign({})));
+  });
+});
+
+describe("Passport bearer session revocation (S22)", () => {
+  const T1 = 1_760_000_000; // Passport auth_time (seconds) of the first staff-app login
+  const is401 = (e: { getStatus?: () => number }) => e.getStatus?.() === 401;
+  const revokeAll = (sessions: Row[], userId = "u1") => {
+    for (const r of sessions) if (r.userId === userId && !r.revokedAt) r.revokedAt = new Date();
+  };
+
+  it("binds a staff-app Passport login to a local session: revoke-all refuses its bearer token, a fresh login works again", async () => {
+    on();
+    const { s, sessions } = svc({ links: [{ subject: "SUB-1", userId: "u1" }] });
+    const first = await sign({ auth_time: T1 });
+    const u = await s.authenticate(first);
+    assert.equal(sessions.length, 1);
+    assert.equal(u.sessionId, sessions[0]!.id);
+    assert.equal(sessions[0]!.revokedAt, null);
+    // the staff-app client has no back-channel logout URI, so its access tokens carry no sid: the binding is auth_time-based
+    assert.equal(sessions[0]!.kiorexSid, null);
+    // a refreshed access token of the same Passport login (same auth_time, new jti) reuses the binding
+    const refreshed = await sign({ auth_time: T1, jti: "at-2" });
+    assert.equal((await s.authenticate(refreshed)).sessionId, u.sessionId);
+    assert.equal(sessions.length, 1);
+    // POST /auth/sessions/revoke-all → AuthSessionService.revokeAllSessions(userId)
+    revokeAll(sessions);
+    await assert.rejects(s.authenticate(first), is401);
+    await assert.rejects(s.authenticate(refreshed), is401);
+    // a new Passport login (new auth_time) signs the user back in without resurrecting the revoked binding
+    const relogin = await sign({ auth_time: T1 + 60 });
+    assert.equal((await s.authenticate(relogin)).userId, "u1");
+    assert.equal(sessions.length, 2);
+    await assert.rejects(s.authenticate(first), is401);
+  });
+
+  it("refuses only the revoked Passport login; another device's login keeps working", async () => {
+    on();
+    const { s, sessions } = svc({ links: [{ subject: "SUB-1", userId: "u1" }] });
+    const a = await sign({ auth_time: T1, jti: "a" });
+    const b = await sign({ auth_time: T1 + 120, jti: "b" });
+    await s.authenticate(a);
+    await s.authenticate(b);
+    assert.equal(sessions.length, 2);
+    const aSessionId = (await s.authenticate(a)).sessionId;
+    const rowA = sessions.find((r) => r.id === aSessionId)!;
+    rowA.revokedAt = new Date();
+    await assert.rejects(s.authenticate(a), is401);
+    assert.equal((await s.authenticate(b)).userId, "u1");
+  });
+
+  it("honours sid revocation (back-channel logout): a token bound to a revoked Passport sid is refused", async () => {
+    on();
+    const { s, sessions } = svc({ links: [{ subject: "SUB-1", userId: "u1" }] });
+    const t = await sign({ sid: "sid-A", auth_time: T1 });
+    await s.authenticate(t);
+    assert.equal(sessions.length, 1);
+    assert.equal(sessions[0]!.kiorexSid, "sid-A");
+    // MarketplaceOidcService.backchannelLogout: userSession.updateMany({ where: { kiorexSid: sid, revokedAt: null }, data: { revokedAt } })
+    for (const r of sessions) if (r.kiorexSid === "sid-A") r.revokedAt = new Date();
+    await assert.rejects(s.authenticate(t), is401);
+    // an existing revoked row with that sid is honoured even before any local bearer binding exists
+    const { s: s2, sessions: sessions2 } = svc({
+      links: [{ subject: "SUB-1", userId: "u1" }],
+      sessions: [{ id: "some-other-session", userId: "u1", kiorexSid: "sid-A", revokedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) }],
+    });
+    await assert.rejects(s2.authenticate(await sign({ sid: "sid-A", auth_time: T1 })), is401);
+    assert.equal(sessions2.length, 1);
+  });
+
+  it("keeps tokens without auth_time/sid working but still binds them to the user so revoke-all applies", async () => {
+    on();
+    const { s, sessions } = svc({ links: [{ subject: "SUB-1", userId: "u1" }] });
+    const t = await sign({});
+    assert.equal((await s.authenticate(t)).userId, "u1");
+    assert.equal(sessions.length, 1);
+    assert.equal(sessions[0]!.kiorexSid, null);
+    revokeAll(sessions);
+    await assert.rejects(s.authenticate(await sign({})), is401);
   });
 });
