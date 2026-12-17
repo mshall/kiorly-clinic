@@ -25,7 +25,7 @@ P07-R004 | PLANNED | none yet | classification: absent. needs the portal UI firs
 P08-R001 | DEPLOYED_TEST | `PassportPortalProfile` DRAFT by default, slug rules (format, reserved words, double hyphen, one owner per slug), colour and logo validation, `safeReturnUrl`; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886 | classification: built, fixture tested, deployed with flag OFF, not hosted-verified. custom domain ownership checks are ABSENT (slug route only)
 P08-R002 | RUNNING | public projection plus `/p/:slug` page showing brand, services with price, hours, directions, contact; flag-OFF returns the same 404 (integration test) | classification: partial. Physicians, locations, availability not in projection
 P08-R003 | PLANNED | none yet | classification: absent. the private patient area (visits, prescriptions, reports, invoices, family) depends on patient sessions from ps-02 and consent from ps-04
-P08-R004 | FIXTURE_TESTED | draft, unpublished, unknown slug and flag-OFF all answer the same 404; page sets `robots` noindex unless published | classification: built. Sitemap not touched
+P08-R004 | DEPLOYED_TEST | draft, unpublished, unknown slug and flag-OFF all answer the same 404; page sets `robots` noindex unless published; PR https://github.com/mshall/kiorly-clinic/pull/300 merge 962a4af4; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50034626102 (head 78ccd358 includes it, smoke OK) | classification: built. Sitemap not touched
 P08-R005 | RUNNING | `/p/:slug` shows a print-ready QR (slug + `s=qr` source only) and a tel: call button only for plain phone numbers; `widgetOriginAllowed` BUILT | classification: partial. Embedded widget endpoint, WhatsApp/social links, digital card absent
 P08-R006 | PLANNED | none yet | classification: absent. entitlement matrix for free and paid portal features not prepared
 P11-R001 | RUNNING | 13 kinds, storage, dedupe, listing as the clinic sees it | classification: partial. the patient-facing inbox needs a patient session (ps-02/ps-04); no real delivery channel
@@ -44,3 +44,7 @@ P11-R004 | RUNNING | wrong family subject refused, promotion opt-out, duplicate,
 2. Patient web portal pages and the public `/p/:slug` page (no UI was built here).
 3. Open dependencies: ps-02 patient sessions and claim, ps-04 consent for the private area.
 4. Merge on green CI with `[skip ci]`, then `Deploy to AWS` (scope api) and smoke; flag stays OFF.
+
+
+## Slice 2 (17 Dec)
+Public page `/p/:slug` and flag-OFF 404 on the public API route are deployed to the test host with the flag OFF. Hosted check: `/p/unknown` serves the SPA shell (200) and `/api/v1/public/portal/unknown` answers 404. Not checked with a published synthetic portal on the host (flag cannot be turned on without the founder gate). Evidence: PR https://github.com/mshall/kiorly-clinic/pull/300 merge 962a4af4; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50034626102 (head 78ccd358 includes it, smoke OK).
