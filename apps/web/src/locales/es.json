@@ -3461,6 +3461,7 @@
       "title": "Fichas de médicos en Kiorly"
     },
     "passport": {
+      "unavailable": "El inicio de sesión con Kiorly Passport no está disponible temporalmente. Inicie sesión con su contraseña.",
       "backToLogin": "Volver al inicio de sesión",
       "backToProfile": "Volver al perfil",
       "confirmPassword": "Confirme su contraseña de Kiorly",

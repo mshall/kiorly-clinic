@@ -3461,6 +3461,7 @@
       "title": "Fiches des médecins sur Kiorly"
     },
     "passport": {
+      "unavailable": "La connexion avec Kiorly Passport est temporairement indisponible. Connectez-vous avec votre mot de passe.",
       "backToLogin": "Retour à la connexion",
       "backToProfile": "Retour au profil",
       "confirmPassword": "Confirmez votre mot de passe Kiorly",

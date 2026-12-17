@@ -13,6 +13,7 @@ import { resolvePostLoginPath } from "@/lib/nav-policy";
 import { useAuthStore } from "@/stores/auth-store";
 import { useMarketplaceConfig } from "@/features/auth/use-kiorly-config";
 import { rememberSignInMethod } from "@/lib/sign-in-method";
+import { isPassportUnavailable } from "@/features/auth/passport-start-error";
 
 type Session = { accessToken: string; refreshToken?: string; user: Parameters<ReturnType<typeof useAuthStore.getState>["setSession"]>[1] };
 type CallbackResult =
@@ -38,7 +39,8 @@ export function MarketplacePassportButton() {
   const { t } = useTranslation();
   const { data } = useMarketplaceConfig();
   const [busy, setBusy] = useState(false);
-  if (!data?.enabled) return null;
+  const [down, setDown] = useState(false);
+  if (!data?.enabled || down) return null;
   return (
     <Button
       type="button"
@@ -54,7 +56,10 @@ export function MarketplacePassportButton() {
           await startMarketplacePassportSignIn();
         } catch (e) {
           setBusy(false);
-          toast.error(e instanceof Error ? e.message : t("kiorex.passport.failed"));
+          if (isPassportUnavailable(e)) {
+            setDown(true);
+            toast.error(t("kiorex.passport.unavailable"));
+          } else toast.error(e instanceof Error ? e.message : t("kiorex.passport.failed"));
         }
       }}
     >
