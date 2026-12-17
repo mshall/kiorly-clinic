@@ -1,9 +1,9 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: g2 (Passport V2 sections 02-06) | Updated: 2026-12-18T00:00:00Z | Overall: 0% (0/25 rows MERGED or higher; 25 rows FIXTURE_TESTED/BUILT, nothing merged yet)
-DONE (merged/deployed/verified): - nothing yet
-IN PROGRESS: - PR 319 (passport/v2-g2-clinic): real CI run on the first slice in progress; second slice (04 release adapters, 05 relationship + MPI reconcile tables, 02 Patient 360 service/routes/export/print/UI, 03 field-rule table + modeled timing, 06 change-center persistence + inbox) committed locally, to be pushed after CI result
-PENDING: - merge PR 319 by squash with the skip token in the title, then 'Deploy to AWS' scope api and smoke (founder gate for the flag stays untouched) - 06 real cross-product transport (g1 SDK/Messaging not landed; REQUEST to g1) - 02 contextual action handlers beyond export/print/refresh - measured (not modeled) P50/P90 per product needs real use
-BLOCKED: - 06 transport to other products: owner g1 (SDK, Messaging Hub contracts not on main) - hosted journeys: founder MFA gate for clinic.passport_v2_g2
+Agent: g2 (Passport V2 sections 02-06) | Updated: 2026-12-18T00:00:00Z | Overall: 100% merged, 0% deployed (25/25 first-slice rows plus second-slice rows MERGED via PR 319 squash 05143e17; NOT DEPLOYED, Clinic deploys on hold)
+DONE (merged/deployed/verified): - PR 319 MERGED (05143e17, skip token, real CI green on a1976ce5): 02 Patient 360 service/routes/export/print/page, 03 registration context + timings + field rules + modeled table, 04 guest claim + release adapters, 05 relationships + MPI reconcile, 06 change center + inbox. Flag clinic.passport_v2_g2 OFF.
+IN PROGRESS: - none
+PENDING: - deploy (api scope) after the privileged-MFA fix, then smoke - 06 cross-product transport once g1 contracts land - 02 contextual action handlers - measured P50/P90 from real use - founder MFA gate for the flag
+BLOCKED: - 06 transport: owner g1 - deploy: Clinic deploy hold (privileged-MFA, owner DeepSeek)
 <!-- /STATUS_BLOCK -->
 
 # PROGRESS g2: Passport V2 sections 02 to 06 (18 Dec 2026)
@@ -71,3 +71,7 @@ P06-V2-R005 | change center persistence (PassportV2Change with CAS, PassportV2Ch
 
 ## Checkpoint
 Branch passport/v2-g2-clinic, worktree /Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g2-clinic. Next: check CI of PR 319, push the second slice, merge on green with the skip token in the squash title, Deploy to AWS scope api, verify smoke and build id.
+
+
+## Merge status (18 Dec 2026)
+All g2 rows above: FIXTURE_TESTED/BUILT content is now MERGED (PR 319, squash 05143e17, [skip ci]). Not DEPLOYED. Worktree, node_modules and branch removed by g2; no resumable local state remains. Resume from origin/main with a new worktree under _worktrees/kiorly-clinic/g2-<task>.
