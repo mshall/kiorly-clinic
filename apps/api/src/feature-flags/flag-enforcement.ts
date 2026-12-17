@@ -176,6 +176,7 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   "clinic.ops_depth_v4": { kind: "service", files: ["ops-depth/ops-depth-daily-close.service.ts", "ops-depth/ops-depth.controller.ts", "ops-depth/ops-depth-migration.service.ts", "ops-depth/ops-depth-recovery.service.ts", "ops-depth/ops-depth-referral.service.ts", "appointments/recall-queue.controller.ts"] },
   "clinic.passport_identity_v1": { kind: "controller", files: ["passport-identity/passport-identity.controller.ts"] },
   "clinic.passport_portal_v1": { kind: "controller", files: ["passport-portal/passport-portal.controller.ts"] },
+  "clinic.passport_consent_v1": { kind: "controller", files: ["passport-consent/passport-consent.controller.ts"] },
   "clinic.patient_crm_v1": { kind: "service", files: ["patient-crm/patient-crm.controller.ts", "patient-crm/patient-crm.service.ts"] },
   "clinic.business_growth_v1": {
     kind: "controller",

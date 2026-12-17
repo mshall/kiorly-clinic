@@ -9994,3 +9994,226 @@ model PassportAccountSecurity {
 
   @@unique([tenantId, accountRef])
 }
+
+// ---- PASSPORT_SCALE_01 (ps-04): family workspace, Health Vault, export, consent center and QR sharing. Additive only; no change to existing tables. ----
+
+/// A person who may act for another person's separate record. The relationship type alone grants nothing: permissions are explicit, verified and time-limited.
+model PassportDelegation {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  holderAccountRef    String
+  subjectPatientId    String
+  relationship        String
+  temporary           Boolean   @default(false)
+  permissions         String[]
+  viewScopes          String[]
+  authorityKind       String?
+  authorityVerifiedBy String?
+  authorityVerifiedAt DateTime?
+  status              String
+  statusReason        String?
+  validFrom           DateTime
+  expiresAt           DateTime?
+  reverifiedAt        DateTime?
+  createdBy           String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([tenantId, holderAccountRef, status])
+  @@index([tenantId, subjectPatientId, status])
+}
+
+/// The server-side family context of one client session. A request that names a different subject than this row is refused (stale tab).
+model PassportContextSession {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  accountRef           String
+  sessionId            String
+  activeSubjectPatientId String?
+  switchedAt           DateTime @default(now())
+  endedAt              DateTime?
+
+  @@unique([tenantId, accountRef, sessionId])
+}
+
+/// Per-patient consent epoch: bumped by every revocation, withdrawal or delegation change so caches and open challenges can be invalidated cheaply.
+model PassportConsentSubject {
+  id         String   @id @default(cuid())
+  tenantId   String
+  patientId  String
+  epoch      Int      @default(0)
+  updatedAt  DateTime @updatedAt
+
+  @@unique([tenantId, patientId])
+}
+
+model PassportConsentRequest {
+  id               String    @id @default(cuid())
+  tenantId         String
+  subjectPatientId String
+  requesterUserId  String
+  requesterName    String
+  requesterRole    String
+  facilityId       String?
+  facilityName     String
+  purpose          String
+  items            Json
+  durations        String[]
+  visitRef         String?
+  visitEndsAt      DateTime?
+  impact           String?
+  status           String
+  expiresAt        DateTime
+  decidedAt        DateTime?
+  decidedBy        String?
+  createdAt        DateTime  @default(now())
+
+  @@index([tenantId, subjectPatientId, status])
+  @@index([tenantId, requesterUserId, createdAt])
+}
+
+model PassportConsentGrant {
+  id               String    @id @default(cuid())
+  tenantId         String
+  subjectPatientId String
+  requestId        String?
+  granteeUserId    String
+  granteeRole      String
+  facilityId       String?
+  purpose          String
+  legalBasis       String
+  items            Json
+  duration         String
+  visitRef         String?
+  expiresAt        DateTime?
+  usedKeys         String[]
+  status           String
+  grantedByAccountRef String
+  assistedBy       String?
+  receiptHash      String
+  createdAt        DateTime  @default(now())
+  revokedAt        DateTime?
+  revokedBy        String?
+  revokeReason     String?
+
+  @@index([tenantId, subjectPatientId, granteeUserId, status])
+  @@index([tenantId, status, expiresAt])
+}
+
+/// QR challenge. `tokenHash` is a keyed hash of the secret; the secret itself is shown once and never stored or logged.
+model PassportShareChallenge {
+  id               String    @id
+  tenantId         String
+  subjectPatientId String
+  tokenHash        String    @unique
+  grantorAccountRef String
+  sessionDigest    String
+  recipientUserId  String
+  purpose          String
+  items            Json
+  duration         String
+  visitRef         String?
+  visitEndsAt      DateTime?
+  subjectVersion   Int
+  expiresAt        DateTime
+  status           String
+  redeemedAt       DateTime?
+  grantId          String?
+  createdAt        DateTime  @default(now())
+
+  @@index([tenantId, subjectPatientId, status])
+}
+
+/// Append-only access history, consent receipts, revocation orders. Never holds a raw token, file content or field value.
+model PassportConsentEvent {
+  id               String   @id @default(cuid())
+  tenantId         String
+  subjectPatientId String?
+  kind             String
+  outcome          String?
+  grantId          String?
+  actorRef         String?
+  channel          String?
+  resource         String?
+  action           String?
+  reason           String?
+  detail           Json     @default("{}")
+  createdAt        DateTime @default(now())
+
+  @@index([tenantId, subjectPatientId, createdAt])
+  @@index([tenantId, actorRef, kind, createdAt])
+  @@index([tenantId, kind, createdAt])
+}
+
+model PassportVaultItem {
+  id               String   @id @default(cuid())
+  tenantId         String
+  subjectPatientId String
+  rootId           String
+  version          Int      @default(1)
+  supersedesId     String?
+  category         String
+  title            String
+  origin           String
+  sourceSystem     String
+  issuerName       String?
+  issuerOrgId      String?
+  uploadedByAccountRef String?
+  documentDate     String?
+  status           String
+  quarantineReasons String[]
+  correctionNote   String?
+  reviewStatus     String   @default("NONE")
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  content          Bytes?
+  structured       Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([tenantId, subjectPatientId, status, category])
+  @@index([tenantId, rootId, version])
+}
+
+model PassportVaultRequest {
+  id               String    @id @default(cuid())
+  tenantId         String
+  subjectPatientId String
+  itemId           String?
+  kind             String
+  category         String?
+  requestedByAccountRef String
+  note             String
+  status           String
+  resolutionNote   String?
+  resolvedBy       String?
+  resolvedAt       DateTime?
+  resultItemId     String?
+  createdAt        DateTime  @default(now())
+
+  @@index([tenantId, subjectPatientId, status])
+}
+
+model PassportExportJob {
+  id               String    @id @default(cuid())
+  tenantId         String
+  subjectPatientId String
+  requestedByAccountRef String
+  recipientUserId  String?
+  selection        Json
+  formats          String[]
+  status           String
+  manifest         Json?
+  bundle           Bytes?
+  bundleSha256     String?
+  subjectVersion   Int
+  downloads        Int       @default(0)
+  failureReason    String?
+  expiresAt        DateTime
+  readyAt          DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([tenantId, subjectPatientId, status])
+  @@index([tenantId, status, expiresAt])
+}
