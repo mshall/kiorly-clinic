@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T15:47:46.601Z",
+ "generated_at": "2026-12-17T16:17:49.726Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -38,9 +38,9 @@
  },
  "status_counts": {
   "MERGED": 19,
-  "PLANNED": 67,
-  "FIXTURE_TESTED": 27,
-  "RUNNING": 14,
+  "PLANNED": 50,
+  "FIXTURE_TESTED": 38,
+  "RUNNING": 20,
   "DEPLOYED_TEST": 11,
   "BLOCKED": 1
  },
@@ -2147,11 +2147,12 @@
     "B04",
     "B18"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "tools/passport-qualify (harness checks the surface list); no second app exists",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. The progressive-exposure behaviour (Home, My Providers ... then Discover) is not built by anyone yet; owner of the build: ps-03 (portal) and ps-05 (discovery). ps-08 only qualifies it.",
+   "reported_by": "ps-08"
   },
   {
    "id": "P26-R002",
@@ -2163,11 +2164,12 @@
     "B04",
     "B18"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "28 task guides ar/en/fr/es in `_docs/kiorly-passport-scale/ps-08/guidance/` (drift-checked), portal strings key parity (web node test), hosted Clinic portal page in 4 locales (`evidence/browser-locale.json`)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "fr and es are MACHINE_DRAFT and labelled; messages, receipts and PDFs are not covered; marketplace fr/es pages still serve Arabic until the founder gate (BLOCKED)",
+   "reported_by": "ps-08"
   },
   {
    "id": "P26-R003",
@@ -2179,11 +2181,12 @@
     "B04",
     "B18"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "RTL, lang, 44 px targets and skip link observed on the hosted Clinic portal page in the in-app browser; DEVICE layer UNVERIFIED",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "no screen reader, text zoom, contrast audit, native build or weak-connection run; no synthetic screenshots yet",
+   "reported_by": "ps-08"
   },
   {
    "id": "P27-R001",
@@ -2275,11 +2278,12 @@
     "B27",
     "B31"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`tools/passport-qualify/acceptance.mjs` (15 rows, 12 P0 + 3 P1, 7 cases each, captures UI/API/state/audit/downstream)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "framework executed; 0 rows ACCEPTED; each row lists its owner surface and merge state",
+   "reported_by": "ps-08"
   },
   {
    "id": "P28-R002",
@@ -2291,11 +2295,12 @@
     "B27",
     "B31"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "17 of 105 cases PASS from executed evidence (engine and hermetic node tests); 82 UNVERIFIED with the reason per case",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "positive/refused/revoked/wrong-person/retry covered for identity and QR; consent, Vault, booking, catalog, listing drafts, relationships have no merged surface to test",
+   "reported_by": "ps-08"
   },
   {
    "id": "P29-R001",
@@ -2306,11 +2311,12 @@
    "predecessor": [
     "B29"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`check-scope.mjs`, `scope-register.json`, 3 tests",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "excluded-capability patterns scan actions, register entries and Passport flag lines",
+   "reported_by": "ps-08"
   },
   {
    "id": "P29-R002",
@@ -2321,11 +2327,12 @@
    "predecessor": [
     "B29"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`scope-register.json` (7 groups: owner, outcome, cost ESTIMATE, support path, separate switch)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "cost figures are estimates by the building sessions, not approved",
+   "reported_by": "ps-08"
   },
   {
    "id": "P30-R001",
@@ -2337,11 +2344,12 @@
     "B30",
     "B21"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`launch-sim.mjs waveReadiness` Wave A: NOT_READY (computed from rows and acceptance)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "standalone independence per vertical: portal deployed on all five types, product journeys UNVERIFIED",
+   "reported_by": "ps-08"
   },
   {
    "id": "P30-R002",
@@ -2353,11 +2361,12 @@
     "B30",
     "B21"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Wave B computed NOT_READY; non-participating providers/off-platform fulfilment allowed in every launch state (truth table)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "user comprehension and support evidence are human gates, not started",
+   "reported_by": "ps-08"
   },
   {
    "id": "P30-R003",
@@ -2369,11 +2378,12 @@
     "B30",
     "B21"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`simulateRollback`: 60 in-flight bookings, 8 invariants, 4 seeds x PAUSED/ROLLED_BACK pass (no booking or money lost, refunds exact once)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "model only; real slot truth, support capacity, refund readiness, provider agreement are not verified",
+   "reported_by": "ps-08"
   },
   {
    "id": "P30-R004",
@@ -2385,11 +2395,12 @@
     "B30",
     "B21"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "cohort model reproduces 2,340 provider-months, 87,750 activations, 17,550 opt-ins; conservative/expected/peak scenarios; restore drill done",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "pre-registered thresholds and the accountable go/no-go owner are founder decisions (NEEDS_FOUNDER_DECISION); no real volumes exist",
+   "reported_by": "ps-08"
   },
   {
    "id": "P30-R005",
@@ -2401,11 +2412,12 @@
     "B30",
     "B21"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`packs/eg.json` (Huawei Cairo plan only), `ae.json` (AWS plan only), `sa.json` (provider pending); 19 dimensions each; activation REFUSED for all; emulated market contexts tested",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "hosted emulation on AWS TEST not run; every decision PROPOSED, none verified by a local human",
+   "reported_by": "ps-08"
   },
   {
    "id": "P30-R006",
@@ -2417,11 +2429,12 @@
     "B30",
     "B21"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`reconcile.mjs` (7 hard-stop codes, plan with no destructive step, hand-calculated ledger tests)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "incident owner NEEDS_FOUNDER_DECISION",
+   "reported_by": "ps-08"
   },
   {
    "id": "PDL-R001",
@@ -2430,11 +2443,12 @@
    "repo": "cross-repo",
    "requirement": "Expand-compatible schema changes with tested rollback; contract tests for claim, link, grant, revoke, release, view, import, booking, payment, publication, region gates",
    "predecessor": [],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "contract tests: claim, link, revoke, import (engine), grant/viewer/payer/importer and launch/channel (truth tables, MODEL), booking source vs fee (real calculator, marketplace), region gate (packs), schema expand and rollback (drill)",
    "rollback": "Revert the affected TEST increment only",
    "next_action": "ps-08 to coordinate after component merges",
-   "note": ""
+   "note": "publication, release and view contracts have no merged product surface to test; old-client check is on schema only",
+   "reported_by": "ps-08"
   },
   {
    "id": "PDL-R002",
@@ -2443,11 +2457,12 @@
    "repo": "cross-repo",
    "requirement": "CI fails if an active action lacks scoped authorization, tests or required localized guidance",
    "predecessor": [],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`check-actions.mjs` over 29 active actions, wired into `ci-test-reusable.yml`; 6 negative tests (new route, removed guard, no tests, missing locale guide, stale entry, public without justification)",
    "rollback": "Revert the affected TEST increment only",
    "next_action": "ps-08 to coordinate after component merges",
-   "note": ""
+   "note": "becomes MERGED when the PR merges",
+   "reported_by": "ps-08"
   },
   {
    "id": "PDL-R003",
@@ -2456,11 +2471,12 @@
    "repo": "cross-repo",
    "requirement": "Component PRs on final revisions, eligible merges, deploy only via existing authorized AWS TEST workflows; verify build IDs, effective flags and hosted role journeys after final combination",
    "predecessor": [],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "PR and deploy evidence below; hosted role journeys BLOCKED by gates",
    "rollback": "Revert the affected TEST increment only",
    "next_action": "ps-08 to coordinate after component merges",
-   "note": ""
+   "note": "final cross-repo re-run pending other sessions",
+   "reported_by": "ps-08"
   },
   {
    "id": "PDL-R004",
@@ -2469,11 +2485,12 @@
    "repo": "cross-repo",
    "requirement": "Deliverables: traceability matrix, crosswalk, diagrams, access matrices, per-locale evidence, reconciliation pack, launch simulator, market packs, runbooks, rollback drill, cohort model, owner decisions, Egyptian Arabic handover",
    "predecessor": [],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "ACCESS_MATRICES, EVIDENCE_INDEX, RELEASE_MANIFEST, ARCHITECTURE, RUNBOOKS, PLANS, FINDINGS, scope register, cohort model, launch simulator, market packs, rollback drill, Egyptian Arabic handover (all in ps-08/)",
    "rollback": "Revert the affected TEST increment only",
    "next_action": "ps-08 to coordinate after component merges",
-   "note": ""
+   "note": "pilot kit, UX timing report, hardware matrix, migration certificates and payment reconciliation pack from real runs are not produced: they need devices, humans or real runs",
+   "reported_by": "ps-08"
   }
  ]
 }

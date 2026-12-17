@@ -1,6 +1,6 @@
-# Status (generated 2026-12-17T15:47:46.601Z)
+# Status (generated 2026-12-17T16:17:49.726Z)
 
-Rows: 139. MERGED 19, PLANNED 67, FIXTURE_TESTED 27, RUNNING 14, DEPLOYED_TEST 11, BLOCKED 1.
+Rows: 139. MERGED 19, PLANNED 50, FIXTURE_TESTED 38, RUNNING 20, DEPLOYED_TEST 11, BLOCKED 1.
 
 | Section | Title | Owner | Rows | Done (MERGED+) | Blocked |
 |---|---|---|---|---|---|
