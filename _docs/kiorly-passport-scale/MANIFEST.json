@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T16:17:49.726Z",
+ "generated_at": "2026-12-17T16:47:45.549Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -37,11 +37,11 @@
   "DL": 4
  },
  "status_counts": {
-  "MERGED": 19,
-  "PLANNED": 50,
-  "FIXTURE_TESTED": 38,
+  "MERGED": 45,
+  "PLANNED": 24,
+  "FIXTURE_TESTED": 23,
   "RUNNING": 20,
-  "DEPLOYED_TEST": 11,
+  "DEPLOYED_TEST": 26,
   "BLOCKED": 1
  },
  "aggregation_warnings": [],
@@ -1040,11 +1040,12 @@
     "B11",
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335; listing-core, listing.service, integration \"listing journey\")",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "private versioned projections for PROVIDER, BRANCH and PRACTITIONER subjects; publishable allow-list only, licence documents and numbers refused at write and absent from every projection. API only, no provider UI; Clinic does not yet push source snapshots",
+   "reported_by": "ps-05"
   },
   {
    "id": "P09-R002",
@@ -1056,11 +1057,12 @@
     "B11",
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"validation, diff, material change\" and integration journey",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "preview, field errors with path and code, comparison with the source snapshot, stale warnings (source changed, calendar stale, listing old), resubmission, explicit agreement per version, approver different from submitter, publication log, pause and unpublish; a material edit resets an unpublished version to DRAFT and a live version is never edited in place (the edit is a new version)",
+   "reported_by": "ps-05"
   },
   {
    "id": "P09-R003",
@@ -1072,11 +1074,12 @@
     "B11",
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"readiness formula\" with hand-calculated partial credit (9, 11.25, 2.5)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "weights 15/20/15/10/15/5/5/10/5 in `readiness-v1`, per-check contributions and fixes, missing-data explanation; alternate rubric needs an approver and can never exclude verification or policies. The publish threshold of 70 is a parameter I chose and the founder has not confirmed",
+   "reported_by": "ps-05"
   },
   {
    "id": "P09-R004",
@@ -1088,11 +1091,12 @@
     "B11",
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"hard gates hold even at 100\" (six cases), integration \"unverified providers cannot publish at score 100\", safety hold and lapsed verification hide a live listing",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "gates: verification, licence, terms version, per-version consent, operational safety, re-evaluated at publish and on every public read. The terms text and its version label are placeholders pending legal review",
+   "reported_by": "ps-05"
   },
   {
    "id": "P09-R005",
@@ -1104,11 +1108,12 @@
     "B11",
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"nothing is public from a draft\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "no automatic listing: publishing is a separate, consented, approved step; draft, paused, unpublished and unknown are the same 404; public read needs `kiorly.marketplace`",
+   "reported_by": "ps-05"
   },
   {
    "id": "P10-R001",
@@ -1120,11 +1125,12 @@
     "B05",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"capacity 3 admits exactly three of eight concurrent requests across different channels\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "one ledger for portal, mobile, WhatsApp, website, walk-in, referral, follow-up, campaign, integration, marketplace. Clinic reception and Clinic calendar do not write into it yet (absent); that is the main gap of this row",
+   "reported_by": "ps-05"
   },
   {
    "id": "P10-R002",
@@ -1136,11 +1142,12 @@
     "B05",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"DST and time zones\", \"holds, callbacks, idempotency\", integration waitlist and multi-resource tests",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "resources (clinician, branch, chair, room, machine, pool, home visit), capacity, prep time, home-visit travel buffer, holidays (passed as dates, no holiday calendar store), IANA zone and DST (gap skipped, ambiguous resolves to first), 10 minute holds, waitlist offers as real holds",
+   "reported_by": "ps-05"
   },
   {
    "id": "P10-R003",
@@ -1152,11 +1159,12 @@
     "B05",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration idempotency, cancel, reschedule, calendar sync",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "atomic commit, idempotent create/reschedule/cancel, original slot kept until the replacement commits, alternates on loss, honest PENDING and EXTERNAL_CONFLICT states. Reconciliation against a real external calendar vendor ABSENT (snapshot route only)",
+   "reported_by": "ps-05"
   },
   {
    "id": "P10-R004",
@@ -1168,11 +1176,12 @@
     "B05",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration cases: last-slot race (10 concurrent, 1 wins), expired hold during payment, late callback (cancelled and replayed), stale external calendar, DST (New York spring forward), listing pause",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "all six named cases pass on Postgres; payment itself is not moved or verified here (the callback is the outcome reported by Kiorly Pay)",
+   "reported_by": "ps-05"
   },
   {
    "id": "P10-R005",
@@ -1184,11 +1193,12 @@
     "B05",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"origin and commission basis are immutable in the database\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "origin, assisting channel, agreement version and commission basis cannot be updated (trigger), overrides are audited rows with actor and reason, direct visits cannot become marketplace, enrolment never rewrites history, default direct is zero",
+   "reported_by": "ps-05"
   },
   {
    "id": "P11-R001",
@@ -1308,11 +1318,12 @@
    "predecessor": [
     "B28"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit and integration \"service request\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "lab, imaging, nursing, specialist follow-up, dental, prescription kinds; patient-carried route (download, scoped share, external fulfilment, upload) works without the Marketplace. Actual file upload/download plumbing is not part of this module (the route returns the minimum payload and the options)",
+   "reported_by": "ps-05"
   },
   {
    "id": "P13-R002",
@@ -1323,11 +1334,12 @@
    "predecessor": [
     "B28"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"comparison\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "comparison on price, proximity (distance is null until the listing carries coordinates against the patient), earliest time, insurance and home availability only after an active marketplace standing; patient chooses the sort, no paid position, sponsored labelled",
+   "reported_by": "ps-05"
   },
   {
    "id": "P13-R003",
@@ -1338,11 +1350,12 @@
    "predecessor": [
     "B28"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit state machine and integration history",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "all eleven states, actor rules, expiry, optimistic version check, event history",
+   "reported_by": "ps-05"
   },
   {
    "id": "P13-R004",
@@ -1353,11 +1366,12 @@
    "predecessor": [
     "B28"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit and integration \"minimum payload\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "per-kind allow-list, forbidden unrelated record keys, recipient sees only the current-recipient minimum payload without the patient reference, financial reference is an opaque id. Recipient verification is the signed partner organisation",
+   "reported_by": "ps-05"
   },
   {
    "id": "P13-R005",
@@ -1368,11 +1382,12 @@
    "predecessor": [
     "B28"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"rerouting, refusal, duplicate fulfilment, non-participating, revocation\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "all five named cases pass",
+   "reported_by": "ps-05"
   },
   {
    "id": "P14-R001",
@@ -1383,11 +1398,12 @@
    "predecessor": [
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"invite my doctor over HTTP\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "invite doctor, suggest provider, connection request, results request, PIN-verified external viewing, optional claim to a review queue. Document delivery to the recipient is not wired (the view returns an empty document list); no recipient UI",
+   "reported_by": "ps-05"
   },
   {
    "id": "P14-R002",
@@ -1398,11 +1414,12 @@
    "predecessor": [
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"one contact per call\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "no subscription needed to open, no directory, arrays/bulk/incentive fields refused, no clinical detail in the invitation, daily limit, Kiorly sends nothing",
+   "reported_by": "ps-05"
   },
   {
    "id": "P14-R003",
@@ -1413,11 +1430,12 @@
    "predecessor": [
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "optional Business signup is only a pointer in the view; the Business signup itself is not part of this module",
+   "reported_by": "ps-05"
   },
   {
    "id": "P14-R004",
@@ -1428,11 +1446,12 @@
    "predecessor": [
     "B12"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "impersonation (claimant must be the invited contact, review by a different person), forwarded link (needs the PIN, lockout after five), revoked grant ends viewing at once, duplicate invitation returns the existing one",
+   "reported_by": "ps-05"
   },
   {
    "id": "P15-R001",
@@ -1575,11 +1594,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "passport-consent.node.test.ts (family), passport-consent.integration.test.ts \"family workspace\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "passport-consent.node.test.ts (family), passport-consent.integration.test.ts \"family workspace\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "separate Patient record per person, explicit context switch (stale tab gets 409 CONTEXT_MISMATCH with the current subject), shared calendar (time and place only), delegation expiry, view scopes for documents, expenses, payments, follow-up, contacts and calendar. Partial: expenses, payments, follow-up and contacts are authorised here but the data itself is served by the financial center (ps-06) and other modules; documents are the Vault. No UI",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). separate Patient record per person, explicit context switch (stale tab gets 409 CONTEXT_MISMATCH with the current subject), shared calendar (time and place only), delegation expiry, view scopes for documents, expenses, payments, follow-up, contacts and calendar. Partial: expenses, payments, follow-up and contacts are authorised here but the data itself is served by the financial center (ps-06) and other modules; documents are the Vault. No UI",
    "reported_by": "ps-04"
   },
   {
@@ -1591,11 +1610,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "family.core.ts, integration \"nothing is granted by the relationship\" and \"payer-only holder\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "family.core.ts, integration \"nothing is granted by the relationship\" and \"payer-only holder\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "PARENT, LEGAL_GUARDIAN, CAREGIVER, SPOUSE, CHILD, REPRESENTATIVE (temporary proxy needs 1 to 90 days); book, pay, view, upload, share, manage are separate; request starts PENDING_VERIFICATION, a different reviewer verifies the authority document; several guardians per person",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). PARENT, LEGAL_GUARDIAN, CAREGIVER, SPOUSE, CHILD, REPRESENTATIVE (temporary proxy needs 1 to 90 days); book, pay, view, upload, share, manage are separate; request starts PENDING_VERIFICATION, a different reviewer verifies the authority document; several guardians per person",
    "reported_by": "ps-04"
   },
   {
@@ -1607,11 +1626,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "integration \"dispute suspends...\", \"age transition...\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "integration \"dispute suspends...\", \"age transition...\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "dispute suspends all guardians, reviewer keeps named ones (re-verification), guardian change, holder withdrawal, age of majority via the library (EG 18) with idempotent job and live check. Per-market policy tables beyond the library's country adapters are ABSENT; the age-transition job has no scheduler (endpoint only)",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). dispute suspends all guardians, reviewer keeps named ones (re-verification), guardian change, holder withdrawal, age of majority via the library (EG 18) with idempotent job and live check. Per-market policy tables beyond the library's country adapters are ABSENT; the age-transition job has no scheduler (endpoint only)",
    "reported_by": "ps-04"
   },
   {
@@ -1623,11 +1642,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "integration family tests",
+   "status": "DEPLOYED_TEST",
+   "evidence": "integration family tests; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "payer-only account, expired proxy during a streamed download (stops at the next chunk), sibling isolation, revoke resets every client session and tab context. Concurrent real browser tabs UNVERIFIED (server-side context and epoch only)",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). payer-only account, expired proxy during a streamed download (stops at the next chunk), sibling isolation, revoke resets every client session and tab context. Concurrent real browser tabs UNVERIFIED (server-side context and epoch only)",
    "reported_by": "ps-04"
   },
   {
@@ -1639,11 +1658,12 @@
    "predecessor": [
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"trust indicators\" and integration \"trust\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "nine operational metrics with numerator, denominator, window and minimum denominator 10; internal by default, public only on provider opt-in; clinical inference refused by name. Only slot reliability, provider cancellation, wait accuracy and response are fed automatically from bookings; the other five accept signed observations only",
+   "reported_by": "ps-05"
   },
   {
    "id": "P18-R002",
@@ -1654,11 +1674,12 @@
    "predecessor": [
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"reviews\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "verified completed visits only, one per visit, moderation, appeal, withdrawal, safe provider response; private feedback cannot become public (service and database trigger)",
+   "reported_by": "ps-05"
   },
   {
    "id": "P18-R003",
@@ -1669,11 +1690,12 @@
    "predecessor": [
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "sponsored content carries the SPONSORED label in projections and comparisons; there is no sponsored placement product in this module",
+   "reported_by": "ps-05"
   },
   {
    "id": "P18-R004",
@@ -1684,11 +1706,12 @@
    "predecessor": [
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "canceled booking, duplicate review, accidental disclosure (held for moderation, author told)",
+   "reported_by": "ps-05"
   },
   {
    "id": "P19-R001",
@@ -1699,11 +1722,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "vault.core.ts, integration \"Health Vault\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "vault.core.ts, integration \"Health Vault\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "13 categories with origin, source, issuer, subject, date, status, version chain, correction note. Partial: only provider-issued and patient items live in the Vault; nothing is auto-populated from existing clinic records yet",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). 13 categories with origin, source, issuer, subject, date, status, version chain, correction note. Partial: only provider-issued and patient items live in the Vault; nothing is auto-populated from existing clinic records yet",
    "reported_by": "ps-04"
   },
   {
@@ -1715,11 +1738,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "vault.core.ts, integration \"uploads\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "vault.core.ts, integration \"uploads\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "patient upload versus provider-issued evidence (evidence grade), release and correction requests, quarantine (active PDF content, type mismatch, script markup, AV test signature; unsafe bytes are not retained), rejects executables and wrong types, 5 MB limit, SHA-256 claimed-hash and read-time integrity check, protected preview headers, emergency card minimized and hidden until a qualified reviewer approves. A real antivirus engine is NOT wired: screening is heuristic",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). patient upload versus provider-issued evidence (evidence grade), release and correction requests, quarantine (active PDF content, type mismatch, script markup, AV test signature; unsafe bytes are not retained), rejects executables and wrong types, 5 MB limit, SHA-256 claimed-hash and read-time integrity check, protected preview headers, emergency card minimized and hidden until a qualified reviewer approves. A real antivirus engine is NOT wired: screening is heuristic",
    "reported_by": "ps-04"
   },
   {
@@ -1731,11 +1754,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "export.core.ts, integration \"portability export\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "export.core.ts, integration \"portability export\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "selection by items, date range, issuer, all eligible; formats ORIGINAL_FILES and STRUCTURED_JSON (kiorly.vault-export/1). PDF_SUMMARY, FHIR_R4 and DICOM are refused with a documented gap list (no validated mapping, no renderer, no DICOM objects); never claimed",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). selection by items, date range, issuer, all eligible; formats ORIGINAL_FILES and STRUCTURED_JSON (kiorly.vault-export/1). PDF_SUMMARY, FHIR_R4 and DICOM are refused with a documented gap list (no validated mapping, no renderer, no DICOM objects); never claimed",
    "reported_by": "ps-04"
   },
   {
@@ -1747,11 +1770,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "integration \"portability export\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "integration \"portability export\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "export job, manifest (included, excluded with reason, gaps, limits in en/ar), AES-256-GCM bundle under a scrypt key from a one-time passcode (never stored or logged), recipient verification, resumable range download, access history, expiry (default 24 h, max 168 h), cleanup endpoint. Bundle bytes are kept in Postgres in TEST; object storage binding and a cleanup scheduler are ABSENT",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). export job, manifest (included, excluded with reason, gaps, limits in en/ar), AES-256-GCM bundle under a scrypt key from a one-time passcode (never stored or logged), recipient verification, resumable range download, access history, expiry (default 24 h, max 168 h), cleanup endpoint. Bundle bytes are kept in Postgres in TEST; object storage binding and a cleanup scheduler are ABSENT",
    "reported_by": "ps-04"
   },
   {
@@ -1763,11 +1786,11 @@
    "predecessor": [
     "B16"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "integration",
+   "status": "DEPLOYED_TEST",
+   "evidence": "integration; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "consent change during export (authority gone before build, withdrawal after build wipes the bundle), interrupted download resumed with matching hash, stale report refused unless accepted, unsupported format",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). consent change during export (authority gone before build, withdrawal after build wipes the bundle), interrupted download resumed with matching hash, stale report refused unless accepted, unsupported format",
    "reported_by": "ps-04"
   },
   {
@@ -1780,11 +1803,11 @@
     "B16",
     "B22"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "consent-engine.core.ts, integration reference journey",
+   "status": "DEPLOYED_TEST",
+   "evidence": "consent-engine.core.ts, integration reference journey; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "request shows requester, facility, role, purpose, fields, actions, duration choices and impact in English and Arabic with nothing preselected; approve selected items and actions, deny; ONE_TIME, VISIT_BOUND, 1 h, 24 h, 7 d, ONGOING (care and family access only); view, download, import, sync separate. Arabic wording is API text only, no UI",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). request shows requester, facility, role, purpose, fields, actions, duration choices and impact in English and Arabic with nothing preselected; approve selected items and actions, deny; ONE_TIME, VISIT_BOUND, 1 h, 24 h, 7 d, ONGOING (care and family access only); view, download, import, sync separate. Arabic wording is API text only, no UI",
    "reported_by": "ps-04"
   },
   {
@@ -1797,11 +1820,11 @@
     "B16",
     "B22"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "share-challenge.core.ts, integration \"QR challenges\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "share-challenge.core.ts, integration \"QR challenges\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "opaque kqc_ secret (no clinical id), keyed hash stored, 30 to 300 s TTL, bound to recipient, the issuing live session, purpose, items and consent epoch; atomic one-time redemption (two concurrent redeems give one grant), replay and forwarding give the same neutral 400, 5 failures lock the redeemer (429), issue limit 10 per hour per patient; the raw secret is asserted absent from every stored row",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). opaque kqc_ secret (no clinical id), keyed hash stored, 30 to 300 s TTL, bound to recipient, the issuing live session, purpose, items and consent epoch; atomic one-time redemption (two concurrent redeems give one grant), replay and forwarding give the same neutral 400, 5 failures lock the redeemer (429), issue limit 10 per hour per patient; the raw secret is asserted absent from every stored row",
    "reported_by": "ps-04"
   },
   {
@@ -1814,11 +1837,11 @@
     "B16",
     "B22"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "integration reference journey, \"ONE_TIME\", \"staff transfer\", \"tenant isolation\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "integration reference journey, \"ONE_TIME\", \"staff transfer\", \"tenant isolation\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "one server decision with role ceiling, relationship (named grantee), resource, tenant, purpose, legal basis, status, time, facility and policy, on API, IMAGE, JOB and EXPORT channels; reception is refused at request time and at evaluation. Existing EMR routes are not yet rerouted through it (see above)",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). one server decision with role ceiling, relationship (named grantee), resource, tenant, purpose, legal basis, status, time, facility and policy, on API, IMAGE, JOB and EXPORT channels; reception is refused at request time and at evaluation. Existing EMR routes are not yet rerouted through it (see above)",
    "reported_by": "ps-04"
   },
   {
@@ -1831,11 +1854,11 @@
     "B16",
     "B22"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "integration reference journey",
+   "status": "DEPLOYED_TEST",
+   "evidence": "integration reference journey; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "access history (allow and deny, no values), consent receipts with a content hash, revoke and withdraw-all close challenges, cancel and wipe exports, bump the epoch, and write a REVOCATION_ORDER with the six surfaces; the retained-copy limits are in every receipt and manifest (en and ar). Revocation of an already downloaded copy is impossible and says so",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). access history (allow and deny, no values), consent receipts with a content hash, revoke and withdraw-all close challenges, cancel and wipe exports, bump the epoch, and write a REVOCATION_ORDER with the six surfaces; the retained-copy limits are in every receipt and manifest (en and ar). Revocation of an already downloaded copy is impossible and says so",
    "reported_by": "ps-04"
   },
   {
@@ -1848,11 +1871,11 @@
     "B16",
     "B22"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "integration \"partial approval... optional-purpose rules\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "integration \"partial approval... optional-purpose rules\"; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "nine distinct purposes; optional ones (marketing, offers, waitlist, marketplace) never reach clinical or financial data and carry name and contact only; declining never affects care; they stay closed (409 MARKET_REVIEW_PENDING) until `PASSPORT_MARKET_DATA_USE_REVIEWED` lists the market: the per-market data-use review is a hard launch dependency and is not done",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). nine distinct purposes; optional ones (marketing, offers, waitlist, marketplace) never reach clinical or financial data and carry name and contact only; declining never affects care; they stay closed (409 MARKET_REVIEW_PENDING) until `PASSPORT_MARKET_DATA_USE_REVIEWED` lists the market: the per-market data-use review is a hard launch dependency and is not done",
    "reported_by": "ps-04"
   },
   {
@@ -1865,11 +1888,11 @@
     "B16",
     "B22"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "integration",
+   "status": "DEPLOYED_TEST",
+   "evidence": "integration; PR https://github.com/mshall/kiorly-clinic/pull/310 merge 5c3443b9; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50091113400 (success, contains 5c3443b9, smoke ready/login OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "concurrent redemption, forwarding, partial approval, volume limits (30 requests per hour, 3 pending per requester and patient), staff transfer (facility and role), revocation across two client sessions",
+   "note": "built, fixture tested, deployed with flag OFF, NOT hosted-verified (launch-locked flag; routes answer 401 unauthenticated, unknown path 404). concurrent redemption, forwarding, partial approval, volume limits (30 requests per hour, 3 pending per requester and patient), staff transfer (facility and role), revocation across two client sessions",
    "reported_by": "ps-04"
   },
   {
@@ -2099,11 +2122,12 @@
     "B12",
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit and integration \"activation\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "existing session (authenticated route), purpose-limited reuse of approved fields, only missing fields asked, explicit current terms, separate communication choices, opt-out keeps local care and bookings. Revalidation of delegations for the new purpose is not built (no delegation store in this module)",
+   "reported_by": "ps-05"
   },
   {
    "id": "P25-R002",
@@ -2115,11 +2139,12 @@
     "B12",
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"per event\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "per-event relationship origin (provider, marketplace, patient-initiated cross-provider) is recorded on completion; provider review of public projection, schedule, prices and policies is the listing flow; contract and commission review has no contract store (see design decisions)",
+   "reported_by": "ps-05"
   },
   {
    "id": "P25-R003",
@@ -2131,11 +2156,12 @@
     "B12",
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit and integration",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "prior customer via a new channel keeps direct history, terms upgrade and declined terms stop marketplace use only, no competitor on a provider page or confirmation",
+   "reported_by": "ps-05"
   },
   {
    "id": "P26-R001",
