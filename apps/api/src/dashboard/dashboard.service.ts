@@ -13,6 +13,7 @@ import { PayrollExpensesService } from "../payroll/payroll-expenses.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { canViewDashboardFinancialKpis, canViewDashboardHrKpis } from "./dashboard-kpi-policy";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
+import { bucketByDay, clampDays, trendDates } from "./dashboard-trend";
 import { singleCurrencyTotal } from "../common/single-currency";
 
 export interface GroupOverviewKpis {
@@ -211,6 +212,43 @@ export class DashboardService {
       // Never add EGP to AED: a scalar exists only when every posted row is one currency (null otherwise).
       collected: singleCurrencyTotal(collectedByCurrency, (r) => r.amount),
       collectedByCurrency,
+    };
+  }
+
+  /**
+   * Visits (finalized encounters) and collected money per clinic-zone day for the last `days` days and the same number before: the dashboard chart.
+   * A read of existing records only. Sample patients are excluded, a quiet day is a real zero, money appears only for roles that may see it and only
+   * when every posted row in the window is one currency (never adds EGP to AED).
+   */
+  async trend(tenantId: string, viewerRole: UserRole | undefined, daysRaw?: string, clinicId?: string, now = new Date()) {
+    const days = clampDays(daysRaw);
+    const zone = await clinicDayZone(this.prisma, tenantId, clinicId);
+    const dates = trendDates(zone, days, now);
+    const since = clinicDay(zone, dates[0]!).start;
+    const showFinancial = viewerRole == null || canViewDashboardFinancialKpis(viewerRole);
+    const [enc, rev] = await Promise.all([
+      this.prisma.encounter.findMany({
+        where: { tenantId, status: EncounterStatus.FINALIZED, finalizedAt: { gte: since }, patient: { isSample: false }, ...(clinicId ? { clinicId } : {}) },
+        select: { finalizedAt: true },
+      }),
+      showFinancial
+        ? this.prisma.revenueEntry.findMany({
+            where: { tenantId, status: RevenueStatus.POSTED, postedAt: { gte: since }, ...(clinicId ? { clinicId } : {}) },
+            select: { postedAt: true, netAmount: true, currency: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const visits = bucketByDay(dates, zone, enc.map((e) => ({ at: e.finalizedAt!, value: 1 })));
+    const currencies = [...new Set(rev.map((r) => r.currency))];
+    const money = showFinancial && currencies.length === 1 ? bucketByDay(dates, zone, rev.map((r) => ({ at: r.postedAt, value: Number(r.netAmount) }))) : null;
+    return {
+      days,
+      labels: dates.slice(days),
+      visits: visits.slice(days),
+      previousVisits: visits.slice(0, days),
+      collected: money ? money.slice(days) : null,
+      previousCollected: money ? money.slice(0, days) : null,
+      currency: money ? currencies[0]! : null,
     };
   }
 

@@ -26,12 +26,17 @@ with_health_twin() {
   test -d apps/web/dist/health-twin/models
 }
 
+# Licensed Twinlit visuals (private package, pinned). Without access the dashboard simply keeps its own cards.
+fetch_premium() { if [ -f scripts/fetch-premium.sh ]; then bash scripts/fetch-premium.sh apps/web/dist || true; fi; }
+
 if [[ "${HEALTH_TWIN:-}" == "1" ]]; then
   if with_health_twin; then
     echo "OK  web build includes Health Twin 3D ${VERSION}"
+    fetch_premium
     exit 0
   fi
   echo "::warning::Health Twin 3D could not be built in; deploying the web app without it."
   rm -rf "$DEST"
 fi
 VITE_HEALTH_TWIN= npm run build -w web
+fetch_premium

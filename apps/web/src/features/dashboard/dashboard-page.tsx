@@ -19,6 +19,7 @@ import { formatMultiCurrencyAmounts } from "@/lib/money-display";
 import { localeForLanguage } from "@/lib/locale-display";
 import { OnboardingChecklistCard } from "@/features/dashboard/onboarding-checklist-card";
 import { MarketplaceHomeCard } from "@/features/kiorly/kiorly-home-card";
+import { TwinlitPanel } from "@/features/dashboard/TwinlitPanel";
 import { CommandCenterCard } from "@/features/command-center/command-center-card";
 
 type Tone = "good" | "warn" | "bad";
@@ -156,6 +157,8 @@ export function DashboardPage() {
           <span className="text-xs font-normal text-muted-foreground ltr-nums">{todayDateLabel}</span>
         </h2>
       ) : null}
+
+      <TwinlitPanel snap={today} />
 
       <Dashboard
         registry={dashboardRegistry}
