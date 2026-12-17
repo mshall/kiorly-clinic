@@ -255,7 +255,12 @@ export async function createTenantDocumentsArchive(
   uploads: UploadBlobStorage,
   tenantId: string,
   requestedTables: string[] | undefined,
-  opts: { allowFeatureFlags: boolean; finalize?: boolean },
+  opts: {
+    allowFeatureFlags: boolean;
+    finalize?: boolean;
+    /** EX-06: called with the completed manifest (counts only are safe to audit — never file paths or names). */
+    onManifest?: (manifest: TenantDocumentManifest) => void;
+  },
 ): Promise<ZipArchive> {
   const { entries, selectedEntities } = await collectTenantDocumentEntries(prisma, tenantId, requestedTables, opts);
   const manifest: TenantDocumentManifest = {
@@ -295,6 +300,7 @@ export async function createTenantDocumentsArchive(
   }
 
   archive.append(JSON.stringify(manifest, null, 2), { name: "manifest.json" });
+  opts.onManifest?.(manifest);
   if (opts.finalize !== false) {
     void archive.finalize();
   }

@@ -167,6 +167,15 @@ describe("EX-03/EX-15 export token scope isolation + download audit", () => {
     // The org job itself is still reachable on the JWT path.
     const artifact = await orgSvc.downloadJob(admin, orgJob);
     assert.equal(artifact.artifactPath, orgArtifact);
+    // S22 EX-06/EX-15: the authenticated JWT download writes the same org.export.downloaded event as the
+    // token path (attributed to the requesting user, with via:"jwt"); the refused tenant job wrote none.
+    const jwtRows = await prisma.auditLog.findMany({
+      where: { action: "org.export.downloaded", resourceId: orgJob, tenantId },
+    });
+    assert.equal(jwtRows.length, 1);
+    assert.equal(jwtRows[0]!.resource, "TenantExportJob");
+    assert.equal(jwtRows[0]!.actorId, ownerId);
+    assert.deepEqual(jwtRows[0]!.metadata, { scope: "ORG_FULL", via: "jwt" });
     // getJob must not have rotated the SC-05 job's token hash.
     const after = await prisma.tenantExportJob.findUniqueOrThrow({ where: { id: tenantJob }, select: { downloadTokenHash: true } });
     assert.equal(after.downloadTokenHash, sha256(tenantToken), "SC-05 token hash untouched by org-backup paths");
@@ -232,12 +241,15 @@ describe("EX-03/EX-15 export token scope isolation + download audit", () => {
       where: { action: "org.export.downloaded", resourceId: { in: jobIds } },
       orderBy: { createdAt: "asc" },
     });
-    assert.equal(rows.length, 3);
-    assert.ok(rows.every((r) => r.resource === "TenantExportJob" && r.tenantId === tenantId && r.actorId === ownerId));
+    // The earlier authenticated JWT download also wrote a row for jobIds[2]; token downloads carry no `via`.
+    const tokenRows = rows.filter((r) => (r.metadata as { via?: string } | null)?.via !== "jwt");
+    assert.equal(tokenRows.length, 3);
+    assert.equal(rows.length, 4, "3 token downloads + 1 authenticated JWT download");
+    assert.ok(tokenRows.every((r) => r.resource === "TenantExportJob" && r.tenantId === tenantId && r.actorId === ownerId));
     assert.deepEqual(
-      rows.filter((r) => r.resourceId === jobIds[2]!).map((r) => r.metadata),
+      tokenRows.filter((r) => r.resourceId === jobIds[2]!).map((r) => r.metadata),
       [{ scope: "ORG_FULL" }, { scope: "ORG_FULL" }],
     );
-    assert.deepEqual(rows.find((r) => r.resourceId === jobIds[3]!)!.metadata, { scope: "ORG_SQL" });
+    assert.deepEqual(tokenRows.find((r) => r.resourceId === jobIds[3]!)!.metadata, { scope: "ORG_SQL" });
   });
 });
