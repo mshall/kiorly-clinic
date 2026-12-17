@@ -10220,3 +10220,41 @@ model PassportExportJob {
   @@index([tenantId, subjectPatientId, status])
   @@index([tenantId, status, expiresAt])
 }
+
+// ==== PASSPORT V2 g2 (sections 03, 04): additive, flag clinic.passport_v2_g2 (launch-locked, OFF) ====
+/// Guest conversion claim record. Source-bound minimal reference only (kind, source type and id); no medical content. `version` is the optimistic lock that makes simultaneous claims resolve to one winner.
+model PassportV2GuestClaim {
+  id          String   @id
+  tenantId    String
+  assetKind   String
+  sourceType  String
+  sourceId    String
+  state       String
+  version     Int      @default(1)
+  claimantRef String?
+  expiresAt   DateTime
+  history     Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, state])
+  @@index([tenantId, sourceType, sourceId])
+}
+
+/// One registration timing sample (section 03). No patient identifiers: a random session id, product, cohort and durations only.
+model PassportV2RegTiming {
+  id             String   @id @default(cuid())
+  tenantId       String
+  sessionId      String
+  product        String
+  cohort         String
+  outcome        String
+  totalMs        Int?
+  verificationMs Int      @default(0)
+  blocker        String?
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, sessionId])
+  @@index([tenantId, product, cohort, createdAt])
+}
+// ==== end PASSPORT V2 g2 ====

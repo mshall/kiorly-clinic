@@ -47,3 +47,8 @@ Dental, Radiology and the Clinic manifests already declare the keys locally; the
 ## Synthetic TEST portals and hosted checks: not run
 
 Blocked by the flags above (every staff publish route answers 403 FEATURE_DISABLED while the flag is OFF). Also no legitimate test login was found for the hosted verticals: ps-09 records "no dev login exists on kx-test" for the verticals, and the Clinic host holds the live pilot organisation, so no login was attempted there. Last hosted evidence (from the progress files, not re-run): unknown slug and flag-OFF answer a byte-identical 404 with `noindex, nofollow` and `no-store` on Pharmacy, Lab, Radiology and Dental; Clinic `/p/unknown` serves the SPA shell and `/api/v1/public/portal/unknown` answers 404. The 200 with `index, follow` check for a PUBLISHED synthetic page is UNVERIFIED on every product.
+
+## V2 g2 (18 Dec 2026)
+| Flag | Class | Needs | Note |
+|---|---|---|---|
+| `clinic.passport_v2_g2` | Launch-locked, OFF | Founder gate per organisation with MFA step-up | Guest conversion claims and registration timing samples. Not flipped. No FlagDefinition insert migration was added: the Clinic repo has no FlagDefinition table (flag definitions live in the catalogue file and the unmanaged-default-on set). |

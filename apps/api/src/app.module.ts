@@ -90,6 +90,7 @@ import { OperatingSettingsModule } from "./org-settings/operating-settings.modul
 import { EnterpriseOrgModule } from "./enterprise-org/enterprise-org.module";
 import { PassportConsentModule } from "./passport-consent/passport-consent.module";
 import { PassportIdentityModule } from "./passport-identity/passport-identity.module";
+import { PassportV2G2Module } from "./passport-v2-g2/passport-v2-g2.module";
 import { PassportPortalModule } from "./passport-portal/passport-portal.module";
 import { PatientCrmModule } from "./patient-crm/patient-crm.module";
 
@@ -158,6 +159,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     EnterpriseOrgModule,
     PassportPortalModule,
     PassportIdentityModule,
+    PassportV2G2Module,
     PassportConsentModule,
     PatientCrmModule,
     NurseModule,
