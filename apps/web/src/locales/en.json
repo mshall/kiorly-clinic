@@ -675,6 +675,7 @@
       "edit": "Edit profile"
     },
     "passport": {
+      "unavailable": "Sign in with Kiorly Passport is temporarily unavailable. Please sign in with your password.",
       "signIn": "Sign in with Kiorly Passport",
       "title": "Kiorly Passport",
       "failed": "Kiorly Passport sign-in failed.",
