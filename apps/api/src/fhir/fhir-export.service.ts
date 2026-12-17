@@ -5,7 +5,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { fetchPatientListClinicScopeIds } from "../common/clinic-scope";
 import { hasAnyRoleInSet } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
-import { toBundle } from "./fhir-r4.mapper";
+import { toBundle, type EncounterRow } from "./fhir-r4.mapper";
 
 /**
  * E12: read-only FHIR R4 export of one patient. OFF unless FHIR_EXPORT_ENABLED=true (endpoint answers 404). Reads only; every export is audited.
@@ -13,6 +13,15 @@ import { toBundle } from "./fhir-r4.mapper";
  */
 export const fhirExportEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.FHIR_EXPORT_ENABLED === "true";
 const ROLES: ReadonlySet<UserRole> = new Set([UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN, UserRole.BRANCH_MANAGER, UserRole.PHYSICIAN]);
+/** Encounters are read in bounded pages (createdAt asc, id asc; cursor on the unique id) and the export must cover ALL of them, not the first N. */
+export const FHIR_ENCOUNTER_PAGE_SIZE = 500;
+/** `encounterId: { in: [...] }` is chunked so a patient with very many encounters never builds an unbounded IN list. */
+export const FHIR_ENCOUNTER_ID_CHUNK_SIZE = 500;
+const chunk = <T>(items: T[], size: number): T[][] => {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+};
 
 @Injectable()
 export class FhirExportService {
@@ -30,13 +39,29 @@ export class FhirExportService {
       const visitOk = homeOk || (scopeIds.length > 0 && !!(await this.prisma.encounter.findFirst({ where: { tenantId, patientId, clinicId: { in: scopeIds } }, select: { id: true } })));
       if (!visitOk) throw new NotFoundException("Patient not found");
     }
-    const encounters = await this.prisma.encounter.findMany({ where: { tenantId, patientId, status: { in: ["FINALIZED", "AMENDED"] } }, orderBy: { createdAt: "asc" }, take: 1000 });
+    // The export must be complete: page through every FINALIZED/AMENDED encounter instead of silently truncating at 1000.
+    const encounters: EncounterRow[] = [];
+    let cursorId: string | undefined;
+    for (;;) {
+      const page = await this.prisma.encounter.findMany({
+        where: { tenantId, patientId, status: { in: ["FINALIZED", "AMENDED"] } },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: FHIR_ENCOUNTER_PAGE_SIZE,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      });
+      encounters.push(...page);
+      if (page.length < FHIR_ENCOUNTER_PAGE_SIZE) break;
+      cursorId = page[page.length - 1]!.id;
+    }
     const ids = encounters.map((e) => e.id);
-    const [allergies, diagnoses, medications] = await Promise.all([
+    const idChunks = chunk(ids, FHIR_ENCOUNTER_ID_CHUNK_SIZE);
+    const [allergies, diagnosisPages, medicationPages] = await Promise.all([
       this.prisma.patientAllergy.findMany({ where: { tenantId, patientId } }),
-      this.prisma.diagnosis.findMany({ where: { tenantId, encounterId: { in: ids } } }),
-      this.prisma.encounterMedication.findMany({ where: { tenantId, encounterId: { in: ids } } }),
+      Promise.all(idChunks.map((chunkIds) => this.prisma.diagnosis.findMany({ where: { tenantId, encounterId: { in: chunkIds } } }))),
+      Promise.all(idChunks.map((chunkIds) => this.prisma.encounterMedication.findMany({ where: { tenantId, encounterId: { in: chunkIds } } }))),
     ]);
+    const diagnoses = diagnosisPages.flat();
+    const medications = medicationPages.flat();
     const bundle = toBundle({ patient, allergies, encounters, diagnoses, medications });
     await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: null, action: "FHIR_EXPORT", resource: "Patient", resourceId: patientId, metadata: { resources: bundle.total } });
     return bundle;

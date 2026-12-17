@@ -93,6 +93,7 @@ export class OrgBackupService {
       fileName: string | null;
       contentType: string | null;
       expiresAt: Date | null;
+      artifactPath: string | null;
       completedAt: Date | null;
       rowCounts: unknown;
       error: string | null;
@@ -100,7 +101,10 @@ export class OrgBackupService {
     opts?: { downloadToken?: string | null },
   ) {
     const token = opts?.downloadToken ?? this.downloadTokens.get(job.id) ?? null;
-    const ready = job.status === "READY";
+    // EX-09: a READY job whose artifact expired or was cleaned (artifactPath cleared by the cleanup
+    // scheduler) must not advertise a download path/token — there is nothing left to download.
+    const ready =
+      job.status === "READY" && Boolean(job.artifactPath) && !(job.expiresAt && job.expiresAt.getTime() < Date.now());
     return {
       id: job.id,
       scope: job.scope,
@@ -147,8 +151,18 @@ export class OrgBackupService {
   }
 
   /** Remint token after process restart so READY jobs remain downloadable via token URL. */
-  private async ensureDownloadToken(job: { id: string; status: string; downloadTokenHash: string | null }) {
+  private async ensureDownloadToken(job: {
+    id: string;
+    status: string;
+    downloadTokenHash: string | null;
+    artifactPath: string | null;
+    expiresAt: Date | null;
+  }) {
     if (job.status !== "READY") return null;
+    // EX-09: never remint a token (or re-write downloadTokenHash) for an expired/cleaned artifact: the
+    // cleanup scheduler nulls artifactPath + downloadTokenHash, and getJob/listRecentJobs must not revive it.
+    if (!job.artifactPath) return null;
+    if (job.expiresAt && job.expiresAt.getTime() < Date.now()) return null;
     const existing = this.downloadTokens.get(job.id);
     if (existing) return existing;
     const { token, hash } = this.mintDownloadToken(job.id);
