@@ -30,4 +30,10 @@ export class DashboardController {
   today(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId?: string) {
     return this.dashboard.clinicToday(requireTenantId(user), clinicId);
   }
+
+  @Get("trend")
+  @ApiOperation({ summary: "Visits and collected money per clinic day, last N days and the N before (read-only, real records)" })
+  trend(@CurrentUser() user: JwtUser, @Query("days") days?: string, @Query("clinicId") clinicId?: string) {
+    return this.dashboard.trend(requireTenantId(user), user.role, days, clinicId);
+  }
 }

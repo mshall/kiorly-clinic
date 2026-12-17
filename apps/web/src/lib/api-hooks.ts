@@ -57,7 +57,7 @@ export function encounterLedgerFromTo(from: string, to: string): { from: string;
 }
 
 /** Avoid firing authenticated API calls before persisted auth has rehydrated (prevents naked `/api` requests). */
-function useHasAuthToken(): boolean {
+export function useHasAuthToken(): boolean {
   return useAuthStore((s) => Boolean(s.accessToken));
 }
 
