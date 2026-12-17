@@ -1,6 +1,6 @@
-# V2 status (generated 2026-12-17T20:37:20.804Z)
+# V2 status (generated 2026-12-17T20:38:38.567Z)
 
-Rows: 124 (124 from the skeleton). PLANNED 100, FIXTURE_TESTED 11, UNVERIFIED 2, BUILT 10, REVIEW_PENDING 1.
+Rows: 124 (124 from the skeleton). PLANNED 100, MERGED 21, UNVERIFIED 2, REVIEW_PENDING 1.
 
 | Section | Title | Owner | Prio | Rows | Done (MERGED+) | Blocked | Unverified |
 |---|---|---|---|---|---|---|---|
@@ -30,8 +30,8 @@ Rows: 124 (124 from the skeleton). PLANNED 100, FIXTURE_TESTED 11, UNVERIFIED 2,
 | 24 | Acquisition economics | g7 | P1 | 3 | 0 | 0 | 0 |
 | 25 | Provider growth toolkit | g7 | P1 | 3 | 0 | 0 | 0 |
 | 26 | Product integration certification | g1 | P0 | 3 | 0 | 0 | 0 |
-| 27 | Qualification, scale and integrity | g8 | P1 | 14 | 0 | 0 | 2 |
-| 28 | Priorities, release and completion | g8 | META | 10 | 0 | 0 | 0 |
+| 27 | Qualification, scale and integrity | g8 | P1 | 14 | 12 | 0 | 2 |
+| 28 | Priorities, release and completion | g8 | META | 10 | 9 | 0 | 0 |
 
 ## Per group
 
@@ -44,4 +44,4 @@ Rows: 124 (124 from the skeleton). PLANNED 100, FIXTURE_TESTED 11, UNVERIFIED 2,
 | g5 | 14 | 0 |
 | g6 | 5 | 0 |
 | g7 | 12 | 0 |
-| g8 | 24 | 0 |
+| g8 | 24 | 21 |
