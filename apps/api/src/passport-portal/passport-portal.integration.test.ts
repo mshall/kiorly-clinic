@@ -90,6 +90,17 @@ describe("ps-03 Passport front door", () => {
     await assert.rejects(() => svc.upsertPortal(b.tenantId, staff(b), { slug: `ok-${suffix}`, displayName: "x", allowedWidgetOrigins: ["http://insecure.example"] }), BadRequestException);
   });
 
+  it("flag OFF for the organisation: a published portal answers like an unknown slug", async () => {
+    const slug = `flagged-${suffix}`;
+    await svc.upsertPortal(b.tenantId, staff(b), { slug, displayName: "Flagged", services: [{ name: "Visit", priceMinor: 100, currency: "EGP" }] });
+    await svc.setPortalStatus(b.tenantId, staff(b), "PUBLISHED");
+    const off = new PassportPortalService(prisma as unknown as PrismaService, { isEnabled: async () => false } as never);
+    const on = new PassportPortalService(prisma as unknown as PrismaService, { isEnabled: async () => true } as never);
+    assert.equal(await off.publicPortal(slug), null);
+    assert.equal(((await on.publicPortal(slug)) as { displayName: string }).displayName, "Flagged");
+    await svc.setPortalStatus(b.tenantId, staff(b), "UNPUBLISHED");
+  });
+
   it("publishing needs a name and at least one public service", async () => {
     await svc.upsertPortal(b.tenantId, staff(b), { slug: `empty-${suffix}`, displayName: "Empty" });
     await assert.rejects(() => svc.setPortalStatus(b.tenantId, staff(b), "PUBLISHED"), BadRequestException);

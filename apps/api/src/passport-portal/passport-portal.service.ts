@@ -2,10 +2,11 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PassportInboxState, PassportPortalStatus, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { hasAnyRole } from "../common/effective-roles";
+import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { facilityCode, hashPersonalCode, newPersonalCode, PERSONAL_CODE_TTL_MS, verifyPersonalCode } from "./checkin-code.core";
 import { canTransition, decideDelivery, INBOX_KINDS, lockScreenText, type InboxKind, type QuietHours } from "./inbox.core";
-import { asLocale } from "./passport-portal.constants";
+import { asLocale, PASSPORT_PORTAL_FLAG } from "./passport-portal.constants";
 import { isHexColor, publicProjection, validateSlug, type PortalRow } from "./portal-profile.core";
 import { decideInvite, isTouchpoint, sanitiseSource, type InviteHistory } from "./touchpoints.core";
 
@@ -21,7 +22,7 @@ const pepper = (): string => `${secret()}|personal`;
  */
 @Injectable()
 export class PassportPortalService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly flags?: FeatureFlagsService) {}
 
   private assertRole(user: JwtUser, roles: UserRole[]): void {
     if (!user.isTenantOwner && !hasAnyRole(user, roles)) throw new ForbiddenException("Not allowed");
@@ -98,6 +99,8 @@ export class PassportPortalService {
   async publicPortal(slug: string) {
     const p = await this.prisma.passportPortalProfile.findUnique({ where: { slug } });
     if (!p) return null;
+    // flag OFF for the owning organisation: same 404 as an unknown slug (nothing about the portal leaks)
+    if (this.flags && !(await this.flags.isEnabled(p.tenantId, PASSPORT_PORTAL_FLAG))) return null;
     return publicProjection({ ...p, services: p.services as PortalRow["services"], status: p.status });
   }
 
