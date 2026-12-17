@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T12:17:52.352Z",
+ "generated_at": "2026-12-17T12:47:45.028Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -39,9 +39,9 @@
  "status_counts": {
   "MERGED": 19,
   "PLANNED": 82,
-  "FIXTURE_TESTED": 13,
+  "FIXTURE_TESTED": 12,
   "RUNNING": 14,
-  "DEPLOYED_TEST": 10,
+  "DEPLOYED_TEST": 11,
   "BLOCKED": 1
  },
  "aggregation_warnings": [],
@@ -1023,8 +1023,8 @@
     "B03",
     "B11"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "`portal-entitlements.core.ts`: 10 free features, 6 configurable (widget, advanced branding, remove powered-by, custom domain, engagement, integrations); `GET /passport-portal/entitlements` returns it with `enforced:false`",
+   "status": "DEPLOYED_TEST",
+   "evidence": "`portal-entitlements.core.ts`: 10 free features, 6 configurable (widget, advanced branding, remove powered-by, custom domain, engagement, integrations); `GET /passport-portal/entitlements` returns it with `enforced:false`; PR https://github.com/mshall/kiorly-clinic/pull/303 merge a0b6716f; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50048147746 (success, smoke OK)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "classification: prepared only. Nothing is charged or metered; no live repricing",

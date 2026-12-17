@@ -1,6 +1,6 @@
-# Status (generated 2026-12-17T12:17:52.352Z)
+# Status (generated 2026-12-17T12:47:45.028Z)
 
-Rows: 139. MERGED 19, PLANNED 82, FIXTURE_TESTED 13, RUNNING 14, DEPLOYED_TEST 10, BLOCKED 1.
+Rows: 139. MERGED 19, PLANNED 82, FIXTURE_TESTED 12, RUNNING 14, DEPLOYED_TEST 11, BLOCKED 1.
 
 | Section | Title | Owner | Rows | Done (MERGED+) | Blocked |
 |---|---|---|---|---|---|
@@ -11,7 +11,7 @@ Rows: 139. MERGED 19, PLANNED 82, FIXTURE_TESTED 13, RUNNING 14, DEPLOYED_TEST 1
 | 05 | Registration and reception | ps-03 | 8 | 1 | 0 |
 | 06 | Activation touchpoints | ps-03 | 6 | 5 | 0 |
 | 07 | No-install access | ps-03 | 4 | 0 | 0 |
-| 08 | Branded provider portal | ps-03 | 6 | 3 | 0 |
+| 08 | Branded provider portal | ps-03 | 6 | 4 | 0 |
 | 09 | Marketplace listing drafts | ps-05 | 5 | 0 | 0 |
 | 10 | Unified booking | ps-05 | 5 | 0 | 0 |
 | 11 | Patient inbox | ps-03 | 4 | 1 | 0 |
