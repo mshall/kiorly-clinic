@@ -79,6 +79,8 @@ test('progress parser: short and full atomic forms, demotion without evidence, o
   const full = parseProgressLine('| P05-V2-R003 | P05-R001 | actor | pre | risk | exp | exist | delta | src | dep | T1 | persisted | actual | pr#12 | g2 | revert | MERGED |');
   assert.equal(full.status, 'MERGED'); assert.equal(full.evidence, 'pr#12');
   assert.equal(parseProgressLine('P05-V2-R003 | NONSENSE | x').status, null);
+  const paren = parseProgressLine('| P19-V2-R007 | p | a | pre | r | e | x | d | s | dep | T | persisted | actual | pr#9 | g6 | revert | FIXTURE_TESTED (scheduler DEFERRED) |');
+  assert.equal(paren.status, 'FIXTURE_TESTED'); assert.match(paren.note, /scheduler DEFERRED/);
   const dir = mkdtempSync(join(tmpdir(), 'v2b-')); writeFileSync(join(dir, 'PROGRESS_g2.md'), 'P02-V2-R001 | MERGED |\nP05-V2-R001 | BUILT | a.ts | ok\nP99-V2-R001 | BUILT | x\nP05-V2-R900 | BUILT | extra\n'); writeFileSync(join(dir, 'PROGRESS_g1.md'), 'P05-V2-R002 | FIXTURE_TESTED | t.ts | wrong owner\n');
   const { manifest } = build({ dir, write: false });
   const r = (id) => manifest.rows.find((x) => x.id === id);
