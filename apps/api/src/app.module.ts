@@ -88,6 +88,7 @@ import { ProviderMarketingModule } from "./growth/provider-marketing/provider-ma
 import { PushModule } from "./push/push.module";
 import { OperatingSettingsModule } from "./org-settings/operating-settings.module";
 import { EnterpriseOrgModule } from "./enterprise-org/enterprise-org.module";
+import { PassportPortalModule } from "./passport-portal/passport-portal.module";
 import { PatientCrmModule } from "./patient-crm/patient-crm.module";
 
 @Module({
@@ -153,6 +154,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     TelehealthModule,
     OperatingSettingsModule,
     EnterpriseOrgModule,
+    PassportPortalModule,
     PatientCrmModule,
     NurseModule,
     ProvidersModule,
