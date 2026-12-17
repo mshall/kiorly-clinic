@@ -17,6 +17,7 @@ import { SubscriptionStatus } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import type { PrismaService } from "../prisma/prisma.service";
 import { OrgBackupService } from "../admin/data-explorer/org-backup.service";
+import { ExportsController } from "./exports.controller";
 import { TenantExportService } from "./tenant-export.service";
 
 type Row = Record<string, any>;
@@ -386,6 +387,163 @@ describe("EX-03 / EX-15 download token scope isolation and audit", () => {
     await assert.rejects(() => orgSvc.downloadByToken("nope"), (e: { getStatus?: () => number }) => e.getStatus?.() === 404);
     await assert.rejects(() => orgSvc.downloadByToken(""), (e: { getStatus?: () => number }) => e.getStatus?.() === 404);
     assert.equal(fake.audits.length, before, "no audit row for invalid tokens");
+  });
+
+  after(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe("D-95 / EX-03 owner revokes an SC-05 export download link", () => {
+  const tenantId = "tenant-revoke";
+  const otherTenant = "tenant-revoke-other";
+  const staff = (role: string): JwtUser =>
+    ({ userId: "user-staff", tenantId, email: "staff@example.test", role, isTenantOwner: false }) as unknown as JwtUser;
+  let dir = "";
+  let artifactPath = "";
+  const tenantToken = "revoke-tenant-token";
+  const patientToken = "revoke-patient-token";
+  const orgToken = "revoke-org-token";
+  const fake = new FakePrisma();
+  const svc = new TenantExportService(asPrisma(fake));
+  const orgSvc = new OrgBackupService(asPrisma(fake), {} as never);
+  const revokeRows = () => fake.audits.filter((a) => a.action === "tenant_export.link_revoked");
+  const downloadRows = () => fake.audits.filter((a) => a.action === "tenant_export.downloaded");
+
+  it("prepares READY TENANT/PATIENT/ORG_* jobs with tokens and a PENDING job without one", async () => {
+    dir = await mkdtemp(join(tmpdir(), "w129-exports-"));
+    artifactPath = join(dir, "export.txt");
+    await writeFile(artifactPath, "# patients.csv\nid\np1\n", "utf8");
+    fake.subscriptions.set(tenantId, { status: SubscriptionStatus.ACTIVE });
+    fake.subscriptions.set(otherTenant, { status: SubscriptionStatus.ACTIVE });
+    fake.users.set("user-owner", { id: "user-owner" });
+    const base = {
+      tenantId,
+      status: "READY",
+      progress: 100,
+      patientId: null,
+      artifactPath,
+      expiresAt: new Date(Date.now() + 3600_000),
+      rowCounts: { patients: 1, encounters: 0, invoices: 0 },
+      requestedBy: "user-owner",
+      error: null,
+      completedAt: new Date(),
+    };
+    fake.jobs.push(
+      { ...base, id: "job-tenant-revoke", scope: "TENANT", downloadTokenHash: sha256(tenantToken) },
+      { ...base, id: "job-patient-revoke", scope: "PATIENT", patientId: "pat-1", downloadTokenHash: sha256(patientToken) },
+      { ...base, id: "job-org-revoke", scope: "ORG_FULL", downloadTokenHash: sha256(orgToken) },
+      { ...base, id: "job-other-tenant-revoke", tenantId: otherTenant, scope: "TENANT" },
+      { ...base, id: "job-pending-revoke", scope: "TENANT", status: "PENDING", downloadTokenHash: null },
+    );
+  });
+
+  it("a non-owner (RECEPTIONIST or CLINIC_ADMIN) cannot revoke: 403 and the link still works", async () => {
+    for (const role of ["RECEPTIONIST", "CLINIC_ADMIN"]) {
+      await assert.rejects(
+        () => svc.revokeDownloadLink(tenantId, "job-tenant-revoke", staff(role)),
+        (e: { getStatus?: () => number; getResponse?: () => unknown }) =>
+          e.getStatus?.() === 403 && (e.getResponse?.() as { code?: string })?.code === "EXPORT_OWNER_ONLY",
+        `${role} must not revoke`,
+      );
+    }
+    assert.equal(revokeRows().length, 0, "a refused revoke writes no audit row");
+    assert.equal(
+      (await fake.tenantExportJob.findUnique({ where: { id: "job-tenant-revoke" } }))!.downloadTokenHash,
+      sha256(tenantToken),
+      "the token hash is untouched after refused revokes",
+    );
+    const file = await svc.downloadByToken(tenantToken);
+    assert.equal(file.body.toString("utf8"), "# patients.csv\nid\np1\n");
+  });
+
+  it("unknown id and another tenant's job are 404 (and leave the other tenant's token intact)", async () => {
+    await assert.rejects(() => svc.revokeDownloadLink(tenantId, "no-such-job", ownerOf(tenantId)), (e: { getStatus?: () => number }) => e.getStatus?.() === 404);
+    await assert.rejects(() => svc.revokeDownloadLink(tenantId, "job-other-tenant-revoke", ownerOf(tenantId)), (e: { getStatus?: () => number }) => e.getStatus?.() === 404);
+    await assert.rejects(() => svc.revokeDownloadLink(otherTenant, "job-other-tenant-revoke", staff("RECEPTIONIST")), (e: { getStatus?: () => number }) => e.getStatus?.() === 403);
+    const other = fake.jobs.find((j) => j.id === "job-other-tenant-revoke")!;
+    assert.equal(other.tenantId, otherTenant);
+    assert.equal(revokeRows().length, 0);
+  });
+
+  it("owner revokes a TENANT link: hash cleared, link 404, artifact/status kept, audit row written", async () => {
+    const job = fake.jobs.find((j) => j.id === "job-tenant-revoke")!;
+    const expiresAt = job.expiresAt as Date;
+    const auditsBefore = fake.audits.length;
+    const result = await svc.revokeDownloadLink(tenantId, "job-tenant-revoke", ownerOf(tenantId));
+    assert.equal(result.id, "job-tenant-revoke");
+    assert.equal(result.scope, "TENANT");
+    assert.equal(result.status, "READY");
+    assert.equal(result.expiresAt, expiresAt.toISOString());
+    assert.deepEqual(result.rowCounts, { patients: 1, encounters: 0, invoices: 0 });
+    assert.ok(!("downloadTokenHash" in result) && !("downloadToken" in result), "no token material is returned");
+
+    const after = fake.jobs.find((j) => j.id === "job-tenant-revoke")!;
+    assert.equal(after.downloadTokenHash, null, "token hash is cleared");
+    assert.equal(after.artifactPath, artifactPath, "artifact is left as is");
+    assert.equal(after.status, "READY", "status is left as is");
+    assert.equal(after.expiresAt, expiresAt, "expiry is left as is");
+
+    assert.equal(fake.audits.length, auditsBefore + 1);
+    const audit = revokeRows()[0]!;
+    assert.equal(audit.action, "tenant_export.link_revoked");
+    assert.equal(audit.resource, "TenantExportJob");
+    assert.equal(audit.resourceId, "job-tenant-revoke");
+    assert.equal(audit.tenantId, tenantId);
+    assert.equal(audit.actorId, "user-owner");
+    assert.deepEqual(audit.metadata, { scope: "TENANT" });
+
+    const downloadsBefore = downloadRows().length;
+    await assert.rejects(() => svc.downloadByToken(tenantToken), (e: { getStatus?: () => number }) => e.getStatus?.() === 404);
+    assert.equal(downloadRows().length, downloadsBefore, "a revoked link writes no download audit row");
+  });
+
+  it("revoking the same link again is idempotent: same public job, 404 download, no duplicate audit row", async () => {
+    const auditsBefore = fake.audits.length;
+    const second = await svc.revokeDownloadLink(tenantId, "job-tenant-revoke", ownerOf(tenantId));
+    assert.equal(second.id, "job-tenant-revoke");
+    assert.equal(second.status, "READY");
+    assert.equal(fake.audits.length, auditsBefore, "no duplicate audit row for an already-revoked link");
+    await assert.rejects(() => svc.downloadByToken(tenantToken), (e: { getStatus?: () => number }) => e.getStatus?.() === 404);
+  });
+
+  it("revoking a PATIENT link audits scope + patientId and stops that token too", async () => {
+    const result = await svc.revokeDownloadLink(tenantId, "job-patient-revoke", ownerOf(tenantId));
+    assert.equal(result.id, "job-patient-revoke");
+    assert.equal(result.scope, "PATIENT");
+    assert.equal(result.patientId, "pat-1");
+    assert.equal(fake.jobs.find((j) => j.id === "job-patient-revoke")!.downloadTokenHash, null);
+    const audit = revokeRows().find((a) => a.resourceId === "job-patient-revoke")!;
+    assert.equal(audit.actorId, "user-owner");
+    assert.deepEqual(audit.metadata, { scope: "PATIENT", patientId: "pat-1" });
+    await assert.rejects(() => svc.downloadByToken(patientToken), (e: { getStatus?: () => number }) => e.getStatus?.() === 404);
+  });
+
+  it("admin ORG_* jobs are outside the SC-05 revoke surface (404) and their token keeps working", async () => {
+    await assert.rejects(() => svc.revokeDownloadLink(tenantId, "job-org-revoke", ownerOf(tenantId)), (e: { getStatus?: () => number }) => e.getStatus?.() === 404);
+    assert.equal(fake.jobs.find((j) => j.id === "job-org-revoke")!.downloadTokenHash, sha256(orgToken));
+    const file = await orgSvc.downloadByToken(orgToken);
+    assert.equal(file.artifactPath, artifactPath);
+    assert.ok(!revokeRows().some((a) => a.resourceId === "job-org-revoke"));
+  });
+
+  it("revoking a job that never had a token (PENDING) is a no-op with no audit row", async () => {
+    const auditsBefore = fake.audits.length;
+    const result = await svc.revokeDownloadLink(tenantId, "job-pending-revoke", ownerOf(tenantId));
+    assert.equal(result.id, "job-pending-revoke");
+    assert.equal(result.status, "PENDING");
+    assert.equal(fake.audits.length, auditsBefore);
+  });
+
+  it("controller POST /exports/:id/revoke delegates with the session tenant, id and user", async () => {
+    const calls: unknown[][] = [];
+    const stub = { revokeDownloadLink: (...args: unknown[]) => (calls.push(args), { id: "job-tenant-revoke", status: "READY" }) };
+    const controller = new ExportsController(stub as never);
+    const user = ownerOf(tenantId);
+    const res = controller.revokeDownloadLink(user, "job-tenant-revoke");
+    assert.deepEqual(res, { id: "job-tenant-revoke", status: "READY" });
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0], [tenantId, "job-tenant-revoke", user]);
   });
 
   after(async () => {
