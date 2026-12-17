@@ -7,6 +7,7 @@ import { mapApiRole } from "@/lib/roles";
 import type { MoneyVisibilityOverrides } from "@/lib/money-visibility-policy";
 import type { DemoRole } from "@/lib/roles";
 import { rememberSignInOrg } from "@/lib/sign-in-default";
+import { purgePhiRuntimeCaches } from "@/lib/phi-runtime-cache";
 
 export type { DemoRole } from "@/lib/roles";
 
@@ -98,6 +99,8 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       user: null,
       setSession: (accessToken, raw, refreshToken) => {
+        // A fresh session must never read API responses cached for the previous user (PHI lives in `kiorly-today-offline`).
+        void purgePhiRuntimeCaches();
         // a sign-out wipe of offline drafts that never finished (reload, closed tab) completes before the next user can queue anything
         try {
           if (localStorage.getItem("kiorly-offline-purge-pending") === "1") void import("@/features/patients/onboarding/offline/offline-store").then((m) => m.resumePendingOfflinePurge()).catch(() => undefined);
@@ -137,6 +140,10 @@ export const useAuthStore = create<AuthState>()(
       signOut: () => {
         revokeServerSession(get().accessToken);
         set({ accessToken: null, refreshToken: null, user: null });
+        // S22 revocation: the service-worker runtime cache holds patient names and appointments (PHI).
+        // Cache Storage is not tied to the token, so a signed-out device must lose it as well.
+        // Best-effort and fire-and-forget: blocked Cache Storage never prevents the local sign-out.
+        void purgePhiRuntimeCaches();
         // Offline registration drafts are encrypted on this device for the signed-in user only: they go with the session.
         // The marker is written synchronously first: if a reload or a closed tab cuts the wipe short, the next app start finishes it.
         try { localStorage.setItem("kiorly-offline-purge-pending", "1"); } catch { /* storage unavailable */ }
@@ -157,7 +164,8 @@ export const useAuthStore = create<AuthState>()(
           headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
         });
         if (res.status === 401) {
-          set({ accessToken: null, user: null });
+          // same revocation path as every other 401: drops tokens, offline drafts and the cached PHI
+          get().signOut();
           return;
         }
         if (!res.ok) return;
