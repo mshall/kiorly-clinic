@@ -19,6 +19,8 @@ const CLIENT = "kiorly-clinic";
 describe("KCV-201 Sign in with Kiorly Passport", () => {
   let userId: string;
   let otherUserId: string;
+  let tenantId: string;
+  let otherTenantId: string;
   let privateKey: CryptoKey;
   let jwks: JWK[];
   let nextClaims: MarketplaceIdentityClaims;
@@ -67,6 +69,13 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
       .sign(privateKey);
   }
 
+  /** A Web Push subscription belonging to `uid` (S22: revoked with the user's sessions on subject-wide logout). */
+  async function seedPush(uid: string, tid: string, tag: string) {
+    return prisma.pushSubscription.create({
+      data: { tenantId: tid, userId: uid, endpoint: `https://push.example.invalid/w87/${tag}/${randomUUID()}`, p256dh: "BSyntheticW87Key", auth: "syntheticW87Auth" },
+    });
+  }
+
   async function startAndState(): Promise<string> {
     const { authorizationUrl } = await svc.startLogin();
     return new URL(authorizationUrl).searchParams.get("state")!;
@@ -80,6 +89,9 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
     const o = await prisma.user.findFirstOrThrow({ where: { email: "admin@drahmedshall.com", deletedAt: null } });
     userId = u.id;
     otherUserId = o.id;
+    assert.ok(u.tenantId && o.tenantId, "seed users must belong to a tenant for push subscriptions");
+    tenantId = u.tenantId;
+    otherTenantId = o.tenantId;
     const kp = await generateKeyPair("RS256");
     privateKey = kp.privateKey as CryptoKey;
     jwks = [{ ...(await exportJWK(kp.publicKey)), kid: "k1", alg: "RS256", use: "sig" }];
@@ -90,12 +102,14 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
     await prisma.kiorexIdentityLink.deleteMany({ where: { userId: { in: [userId, otherUserId] } } });
     await prisma.kiorexOidcTransaction.deleteMany({});
     await prisma.userSession.deleteMany({ where: { kiorexSid: { not: null } } });
+    await prisma.pushSubscription.deleteMany({ where: { userId: { in: [userId, otherUserId] } } });
     mfaFor = new Set();
   });
   after(async () => {
     await prisma.kiorexIdentityLink.deleteMany({ where: { userId: { in: [userId, otherUserId] } } });
     await prisma.kiorexOidcTransaction.deleteMany({});
     await prisma.kiorexLogoutTokenSeen.deleteMany({}); // the replay cache is shared and the test counts it: a second run on the same database must start empty
+    await prisma.pushSubscription.deleteMany({ where: { userId: { in: [userId, otherUserId] } } });
     if (savedIssuer === undefined) delete process.env.KIORLY_OIDC_ISSUER;
     else process.env.KIORLY_OIDC_ISSUER = savedIssuer;
     await prisma.$disconnect();
@@ -194,9 +208,12 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
     await prisma.kiorexIdentityLink.create({ data: { userId, issuer: ISSUER, subject: "kx-sub-bc", linkedVia: "PASSWORD_REAUTH" } });
     const s = await sessions.createSession(userId);
     await prisma.userSession.update({ where: { id: s.sessionId }, data: { kiorexSid: "sid-BC" } });
+    const push = await seedPush(userId, tenantId, "sid-bc");
     const tok = await logoutToken({ sid: "sid-BC", sub: "kx-sub-bc" });
     assert.deepEqual(await svc.backchannelLogout(tok), { revoked: 1 });
     assert.ok((await prisma.userSession.findUniqueOrThrow({ where: { id: s.sessionId } })).revokedAt);
+    // single-session (sid) logout has no session↔endpoint mapping: push subscriptions stay (S22)
+    assert.equal(await prisma.pushSubscription.count({ where: { id: push.id } }), 1);
     await assert.rejects(() => svc.backchannelLogout(tok), /replayed/);
     // a SECOND API instance (own service object, same database) refuses the same token: the replay cache is shared, not per process
     const otherInstance = new MarketplaceOidcService(prismaSvc, {} as never, new AuditService(prismaSvc), { isEnabledForUser: async () => true } as never);
@@ -217,6 +234,8 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
   it("subject.deleted by sub revokes all sessions and removes the link", async () => {
     await prisma.kiorexIdentityLink.create({ data: { userId, issuer: ISSUER, subject: "kx-sub-del", linkedVia: "PASSWORD_REAUTH" } });
     const s = await sessions.createSession(userId);
+    await seedPush(userId, tenantId, "sub-del");
+    const otherPush = await seedPush(otherUserId, otherTenantId, "sub-del-other");
     const tok = await new SignJWT({
       events: {
         "http://schemas.openid.net/event/backchannel-logout": {},
@@ -231,6 +250,23 @@ describe("KCV-201 Sign in with Kiorly Passport", () => {
     assert.ok(r.revoked >= 1);
     assert.ok((await prisma.userSession.findUniqueOrThrow({ where: { id: s.sessionId } })).revokedAt);
     assert.equal(await prisma.kiorexIdentityLink.count({ where: { subject: "kx-sub-del" } }), 0);
+    assert.equal(await prisma.pushSubscription.count({ where: { userId } }), 0, "subject-wide logout must delete the user's push subscriptions");
+    assert.equal(await prisma.pushSubscription.count({ where: { id: otherPush.id } }), 1, "another user's push subscription must stay");
+  });
+
+  it("sub-only back-channel logout revokes all sessions AND deletes the user's push subscriptions", async () => {
+    await prisma.kiorexIdentityLink.create({ data: { userId, issuer: ISSUER, subject: "kx-sub-all", linkedVia: "PASSWORD_REAUTH" } });
+    const s = await sessions.createSession(userId);
+    await seedPush(userId, tenantId, "sub-all-1");
+    await seedPush(userId, tenantId, "sub-all-2");
+    const otherPush = await seedPush(otherUserId, otherTenantId, "sub-all-other");
+    const tok = await logoutToken({ sub: "kx-sub-all" }); // no sid: every session of the user
+    const r = await svc.backchannelLogout(tok);
+    assert.ok(r.revoked >= 1, "revoked still counts revoked sessions");
+    assert.ok((await prisma.userSession.findUniqueOrThrow({ where: { id: s.sessionId } })).revokedAt);
+    assert.equal(await prisma.pushSubscription.count({ where: { userId } }), 0, "subject-wide logout must delete all of that user's push subscriptions");
+    assert.equal(await prisma.pushSubscription.count({ where: { id: otherPush.id } }), 1, "another user's push subscription must stay");
+    assert.equal(await prisma.kiorexIdentityLink.count({ where: { subject: "kx-sub-all" } }), 1, "sub-only logout keeps the link");
   });
 
   describe("verified-phone link (KIORLY_PASSPORT_PHONE_LINK)", () => {
