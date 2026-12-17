@@ -7,3 +7,6 @@
 - This repo: Kiorly Clinic (+ Nurse). A push to `main` deploys to the live pilot unless the message has `[skip ci]`. Prefer GitHub Actions for CI. Test: `npm run typecheck`, `npm run test:unit`, `npm run test:integration -w apps/api` (private DB and ports).
 - Rules: no deploy without authorization, no real credentials or PHI, providers stay mock, never touch Dr Ahmed's live data, additive migrations, evidence labels only (BUILT, FIXTURE_TESTED, DEPLOYED, UNVERIFIED...), fetch and rebase before pushing, never force-push.
 <!-- kiorly-handoff:end -->
+
+## Multi-agent rule (mandatory)
+- Before any work, read `_docs/agent-mailbox/README.md` and `_docs/LLM_HANDOFF.md` section 0b: claim your paths, use your own worktree and migration prefix, talk to other agents through the mailbox (and PR comments), never overwrite or force-push, one deploy at a time.
