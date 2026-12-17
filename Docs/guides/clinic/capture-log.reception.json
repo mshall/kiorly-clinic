@@ -1,0 +1,77 @@
+[
+ {
+  "id": "register-patient",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "handle-duplicate",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "duplicates-page",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "book-appointment",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "reschedule",
+  "locale": "ar",
+  "status": "covered"
+ },
+ {
+  "id": "register-patient",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "handle-duplicate",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "duplicates-page",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "book-appointment",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "reschedule",
+  "locale": "fr",
+  "status": "covered"
+ },
+ {
+  "id": "register-patient",
+  "locale": "es",
+  "status": "covered"
+ },
+ {
+  "id": "handle-duplicate",
+  "locale": "es",
+  "status": "covered"
+ },
+ {
+  "id": "duplicates-page",
+  "locale": "es",
+  "status": "covered"
+ },
+ {
+  "id": "book-appointment",
+  "locale": "es",
+  "status": "covered"
+ },
+ {
+  "id": "reschedule",
+  "locale": "es",
+  "status": "covered"
+ }
+]

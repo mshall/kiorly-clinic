@@ -1,0 +1,426 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.manager.reconcile-the-day",
+ "module": "revenue",
+ "edition": "clinic",
+ "personas": [
+  "branchManager",
+  "owner",
+  "accountant",
+  "auditor"
+ ],
+ "riskTier": "financial",
+ "predicate": {
+  "tab": "revenue",
+  "level": "view",
+  "roles": [
+   "GROUP_ADMIN",
+   "GROUP_SUPERVISOR",
+   "BRANCH_MANAGER",
+   "FINANCE_OFFICER",
+   "CLINIC_ADMIN"
+  ],
+  "note": "Revenue view roles; marking a drawer variance reviewed needs canApproveRefunds (owner, GROUP_ADMIN, CLINIC_ADMIN, FINANCE_OFFICER, BRANCH_MANAGER) and must not be the cashier who closed it."
+ },
+ "plan": {
+  "entitlement": "mod_revenue"
+ },
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet"
+ ],
+ "route": "/revenue",
+ "deepLink": "/revenue",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تراجع حسابات اليوم وتطابق الدُرج؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "cashDrawer.reviewed",
+     "text": "تمت المراجعة"
+    },
+    {
+     "key": "nav.revenue",
+     "text": "الإيرادات"
+    },
+    {
+     "key": "revenue.reportingScope",
+     "text": "نطاق التقارير"
+    },
+    {
+     "key": "revenue.clinicScope",
+     "text": "نطاق العيادة"
+    },
+    {
+     "key": "revenue.totalGross",
+     "text": "إجمالي الإجمالي"
+    },
+    {
+     "key": "revenue.totalNet",
+     "text": "إجمالي الصافي"
+    },
+    {
+     "key": "revenue.outstandingBalances",
+     "text": "أرصدة مستحقة"
+    },
+    {
+     "key": "cashDrawer.title",
+     "text": "درج النقدية"
+    },
+    {
+     "key": "cashDrawer.history",
+     "text": "الورديات المغلقة"
+    },
+    {
+     "key": "cashDrawer.expectedCash",
+     "text": "النقدية المتوقعة"
+    },
+    {
+     "key": "cashDrawer.variance",
+     "text": "الفرق"
+    },
+    {
+     "key": "cashDrawer.needsReview",
+     "text": "يحتاج مراجعة"
+    },
+    {
+     "key": "cashDrawer.reviewPrompt",
+     "text": "ماذا وجدت؟ (مطلوب)"
+    },
+    {
+     "key": "cashDrawer.review",
+     "text": "تأكيد المراجعة"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **الإيرادات** وحدّد **نطاق التقارير**: التاريخ و**نطاق العيادة**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "اقرا **إجمالي الإجمالي** و**إجمالي الصافي** و**أرصدة مستحقة**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "افتح **درج النقدية** وشوف **الورديات المغلقة**: قارن **النقدية المتوقعة** مع **الفرق**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "لأي وردية **يحتاج مراجعة**: اكتب اللي لقيته في **ماذا وجدت؟ (مطلوب)** واضغط **تأكيد المراجعة**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I reconcile the day's takings?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "cashDrawer.reviewed",
+     "text": "Reviewed"
+    },
+    {
+     "key": "nav.revenue",
+     "text": "Revenue"
+    },
+    {
+     "key": "revenue.reportingScope",
+     "text": "Reporting scope"
+    },
+    {
+     "key": "revenue.clinicScope",
+     "text": "Clinic scope"
+    },
+    {
+     "key": "revenue.totalGross",
+     "text": "Total gross"
+    },
+    {
+     "key": "revenue.totalNet",
+     "text": "Total net"
+    },
+    {
+     "key": "revenue.outstandingBalances",
+     "text": "Outstanding balances"
+    },
+    {
+     "key": "cashDrawer.title",
+     "text": "Cash drawer"
+    },
+    {
+     "key": "cashDrawer.history",
+     "text": "Closed shifts"
+    },
+    {
+     "key": "cashDrawer.expectedCash",
+     "text": "Expected cash"
+    },
+    {
+     "key": "cashDrawer.variance",
+     "text": "Variance"
+    },
+    {
+     "key": "cashDrawer.needsReview",
+     "text": "Needs review"
+    },
+    {
+     "key": "cashDrawer.reviewPrompt",
+     "text": "What did you find? (required)"
+    },
+    {
+     "key": "cashDrawer.review",
+     "text": "Mark reviewed"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Revenue** and set the **Reporting scope**: date range and **Clinic scope**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Read **Total gross**, **Total net** and **Outstanding balances**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Open **Cash drawer** and look at **Closed shifts**: compare **Expected cash** with **Variance**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "For any shift marked **Needs review**, write what you found in **What did you find? (required)** and select **Mark reviewed**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment rapprocher les encaissements de la journée ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "revenue.outstandingBalances"
+   ],
+   "labelsUsed": [
+    {
+     "key": "cashDrawer.reviewed",
+     "text": "Vérifié"
+    },
+    {
+     "key": "nav.revenue",
+     "text": "Recettes"
+    },
+    {
+     "key": "revenue.reportingScope",
+     "text": "Périmètre du rapport"
+    },
+    {
+     "key": "revenue.clinicScope",
+     "text": "Périmètre des cliniques"
+    },
+    {
+     "key": "revenue.totalGross",
+     "text": "Total brut"
+    },
+    {
+     "key": "revenue.totalNet",
+     "text": "Total net"
+    },
+    {
+     "key": "revenue.outstandingBalances",
+     "text": "Outstanding balances"
+    },
+    {
+     "key": "cashDrawer.title",
+     "text": "Caisse"
+    },
+    {
+     "key": "cashDrawer.history",
+     "text": "Sessions clôturées"
+    },
+    {
+     "key": "cashDrawer.expectedCash",
+     "text": "Espèces attendues"
+    },
+    {
+     "key": "cashDrawer.variance",
+     "text": "Écart"
+    },
+    {
+     "key": "cashDrawer.needsReview",
+     "text": "À vérifier"
+    },
+    {
+     "key": "cashDrawer.reviewPrompt",
+     "text": "Qu’avez-vous constaté ? (obligatoire)"
+    },
+    {
+     "key": "cashDrawer.review",
+     "text": "Marquer comme vérifié"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Recettes** et définissez **Périmètre du rapport** : période et **Périmètre des cliniques**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Lisez **Total brut**, **Total net** et **Outstanding balances**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Ouvrez **Caisse** et consultez **Sessions clôturées** : comparez **Espèces attendues** et **Écart**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Pour tout poste **À vérifier**, écrivez ce que vous avez trouvé dans **Qu’avez-vous constaté ? (obligatoire)** et sélectionnez **Marquer comme vérifié**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo concilio los cobros del día?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "revenue.outstandingBalances"
+   ],
+   "labelsUsed": [
+    {
+     "key": "cashDrawer.reviewed",
+     "text": "Revisado"
+    },
+    {
+     "key": "nav.revenue",
+     "text": "Ingresos"
+    },
+    {
+     "key": "revenue.reportingScope",
+     "text": "Alcance del informe"
+    },
+    {
+     "key": "revenue.clinicScope",
+     "text": "Alcance de clínicas"
+    },
+    {
+     "key": "revenue.totalGross",
+     "text": "Total bruto"
+    },
+    {
+     "key": "revenue.totalNet",
+     "text": "Total neto"
+    },
+    {
+     "key": "revenue.outstandingBalances",
+     "text": "Outstanding balances"
+    },
+    {
+     "key": "cashDrawer.title",
+     "text": "Caja"
+    },
+    {
+     "key": "cashDrawer.history",
+     "text": "Turnos cerrados"
+    },
+    {
+     "key": "cashDrawer.expectedCash",
+     "text": "Efectivo esperado"
+    },
+    {
+     "key": "cashDrawer.variance",
+     "text": "Diferencia"
+    },
+    {
+     "key": "cashDrawer.needsReview",
+     "text": "Requiere revisión"
+    },
+    {
+     "key": "cashDrawer.reviewPrompt",
+     "text": "¿Qué encontró? (obligatorio)"
+    },
+    {
+     "key": "cashDrawer.review",
+     "text": "Marcar como revisado"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Ingresos** y fije **Alcance del informe**: rango de fechas y **Alcance de clínicas**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Lea **Total bruto**, **Total neto** y **Outstanding balances**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Abra **Caja** y mire **Turnos cerrados**: compare **Efectivo esperado** con **Diferencia**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Para cualquier turno **Requiere revisión**, escriba lo que encontró en **¿Qué encontró? (obligatorio)** y seleccione **Marcar como revisado**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "cashDrawer.expectedCash",
+  "cashDrawer.history",
+  "cashDrawer.needsReview",
+  "cashDrawer.review",
+  "cashDrawer.reviewPrompt",
+  "cashDrawer.title",
+  "cashDrawer.variance",
+  "nav.revenue",
+  "revenue.clinicScope",
+  "revenue.outstandingBalances",
+  "revenue.reportingScope",
+  "revenue.totalGross",
+  "revenue.totalNet"
+ ],
+ "allLabelKeys": [
+  "cashDrawer.expectedCash",
+  "cashDrawer.history",
+  "cashDrawer.needsReview",
+  "cashDrawer.review",
+  "cashDrawer.reviewPrompt",
+  "cashDrawer.reviewed",
+  "cashDrawer.title",
+  "cashDrawer.variance",
+  "nav.revenue",
+  "revenue.clinicScope",
+  "revenue.outstandingBalances",
+  "revenue.reportingScope",
+  "revenue.totalGross",
+  "revenue.totalNet"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": []
+}

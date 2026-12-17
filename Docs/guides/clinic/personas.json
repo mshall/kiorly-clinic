@@ -1,0 +1,334 @@
+{
+ "schema": "kfb-clinic-personas/1",
+ "accessLevels": {
+  "view": "read only",
+  "edit": "view and edit, no delete",
+  "full": "view, edit and delete"
+ },
+ "roleDefaultTabs": {
+  "GROUP_ADMIN": [
+   "admin",
+   "appointments",
+   "clinics",
+   "customer_support",
+   "dashboard",
+   "encounters",
+   "expenses",
+   "hr",
+   "operations",
+   "patients",
+   "profile",
+   "reports",
+   "revenue"
+  ],
+  "GROUP_SUPERVISOR": [
+   "admin",
+   "appointments",
+   "customer_support",
+   "dashboard",
+   "encounters",
+   "expenses",
+   "operations",
+   "patients",
+   "profile",
+   "reports",
+   "revenue"
+  ],
+  "BRANCH_MANAGER": [
+   "admin",
+   "appointments",
+   "clinics",
+   "customer_support",
+   "dashboard",
+   "encounters",
+   "expenses",
+   "hr",
+   "operations",
+   "patients",
+   "profile",
+   "reports",
+   "revenue"
+  ],
+  "CLINIC_ADMIN": [
+   "admin",
+   "appointments",
+   "clinics",
+   "dashboard",
+   "encounters",
+   "expenses",
+   "hr",
+   "operations",
+   "patients",
+   "profile",
+   "reports",
+   "revenue"
+  ],
+  "CLINIC_ASSISTANT": [
+   "appointments",
+   "encounters",
+   "expenses",
+   "operations",
+   "patients",
+   "profile",
+   "revenue"
+  ],
+  "RECEPTIONIST": [
+   "appointments",
+   "encounters",
+   "operations",
+   "patients",
+   "profile"
+  ],
+  "CALL_CENTER": [
+   "appointments",
+   "customer_support",
+   "encounters",
+   "operations",
+   "patients",
+   "profile"
+  ],
+  "PHYSICIAN": [
+   "appointments",
+   "doctor_revenue",
+   "encounters",
+   "operations",
+   "patients",
+   "profile",
+   "reports"
+  ],
+  "NURSE": [
+   "appointments",
+   "encounters",
+   "patients",
+   "profile"
+  ],
+  "FINANCE_OFFICER": [
+   "expenses",
+   "operations",
+   "profile",
+   "reports",
+   "revenue"
+  ],
+  "HR_OFFICER": [
+   "admin",
+   "appointments",
+   "clinics",
+   "customer_support",
+   "dashboard",
+   "encounters",
+   "expenses",
+   "hr",
+   "operations",
+   "patients",
+   "profile",
+   "reports",
+   "revenue"
+  ]
+ },
+ "mutateRoleSets": {
+  "patients": [
+   "BRANCH_MANAGER",
+   "CALL_CENTER",
+   "CLINIC_ADMIN",
+   "CLINIC_ASSISTANT",
+   "GROUP_ADMIN",
+   "GROUP_SUPERVISOR"
+  ],
+  "appointments": [
+   "BRANCH_MANAGER",
+   "CALL_CENTER",
+   "CLINIC_ADMIN",
+   "CLINIC_ASSISTANT",
+   "GROUP_ADMIN",
+   "GROUP_SUPERVISOR",
+   "HR_OFFICER",
+   "NURSE",
+   "PHYSICIAN",
+   "RECEPTIONIST"
+  ],
+  "encounters": [
+   "BRANCH_MANAGER",
+   "CALL_CENTER",
+   "CLINIC_ADMIN",
+   "CLINIC_ASSISTANT",
+   "GROUP_ADMIN",
+   "GROUP_SUPERVISOR",
+   "HR_OFFICER",
+   "NURSE",
+   "PHYSICIAN",
+   "RECEPTIONIST"
+  ],
+  "revenue": [
+   "BRANCH_MANAGER",
+   "CLINIC_ADMIN",
+   "FINANCE_OFFICER",
+   "GROUP_ADMIN",
+   "GROUP_SUPERVISOR"
+  ],
+  "selfRegistration": [
+   "BRANCH_MANAGER",
+   "CALL_CENTER",
+   "CLINIC_ADMIN",
+   "CLINIC_ASSISTANT",
+   "GROUP_ADMIN",
+   "GROUP_SUPERVISOR",
+   "RECEPTIONIST"
+  ],
+  "support": [
+   "BRANCH_MANAGER",
+   "CALL_CENTER",
+   "CLINIC_ADMIN",
+   "GROUP_ADMIN",
+   "GROUP_SUPERVISOR"
+  ]
+ },
+ "personas": [
+  {
+   "id": "owner",
+   "business": {
+    "en": "Owner / group admin",
+    "ar": "المالك / مدير المجموعة",
+    "fr": "Propriétaire / administrateur du groupe",
+    "es": "Propietario / administrador del grupo"
+   },
+   "roles": [
+    "GROUP_ADMIN"
+   ],
+   "note": "isTenantOwner flag; owner does NOT automatically hold every clinical permission: clinical sign-off needs a verified clinician role."
+  },
+  {
+   "id": "branchManager",
+   "business": {
+    "en": "Branch or group manager",
+    "ar": "مدير الفرع أو المجموعة",
+    "fr": "Responsable de site ou de groupe",
+    "es": "Responsable de sede o de grupo"
+   },
+   "roles": [
+    "BRANCH_MANAGER",
+    "GROUP_SUPERVISOR",
+    "CLINIC_ADMIN"
+   ]
+  },
+  {
+   "id": "receptionist",
+   "business": {
+    "en": "Receptionist (front desk)",
+    "ar": "موظف الاستقبال",
+    "fr": "Réceptionniste",
+    "es": "Recepcionista"
+   },
+   "roles": [
+    "RECEPTIONIST",
+    "CLINIC_ASSISTANT"
+   ]
+  },
+  {
+   "id": "callCenter",
+   "business": {
+    "en": "Call center agent",
+    "ar": "موظف مركز الاتصال",
+    "fr": "Agent du centre d'appels",
+    "es": "Agente del centro de llamadas"
+   },
+   "roles": [
+    "CALL_CENTER"
+   ]
+  },
+  {
+   "id": "physician",
+   "business": {
+    "en": "Physician",
+    "ar": "الطبيب",
+    "fr": "Médecin",
+    "es": "Médico"
+   },
+   "roles": [
+    "PHYSICIAN"
+   ],
+   "note": "Also the sign-in role of a solo Nurse-edition nurse (nurse profession); scope of practice is enforced by the server."
+  },
+  {
+   "id": "nurse",
+   "business": {
+    "en": "Nurse (clinic or home care)",
+    "ar": "الممرضة / الممرض",
+    "fr": "Infirmier(ère)",
+    "es": "Enfermero/a"
+   },
+   "roles": [
+    "NURSE",
+    "PHYSICIAN"
+   ],
+   "note": "Facility nurse = UserRole NURSE. Nurse-edition field nurses sign in as PHYSICIAN with nurse profession."
+  },
+  {
+   "id": "homeCareCoordinator",
+   "business": {
+    "en": "Home-care coordinator (dispatcher)",
+    "ar": "منسّق الرعاية المنزلية",
+    "fr": "Coordinateur(trice) des soins à domicile",
+    "es": "Coordinador/a de atención domiciliaria"
+   },
+   "roles": [
+    "RECEPTIONIST",
+    "CLINIC_ADMIN"
+   ],
+   "edition": "NURSE",
+   "note": "Nurse agency: dispatcher signs in as RECEPTIONIST; agency owner is CLINIC_ADMIN. Needs plan entitlement nurse_agency."
+  },
+  {
+   "id": "cashier",
+   "business": {
+    "en": "Cashier (front-desk payments)",
+    "ar": "أمين الصندوق (مدفوعات الاستقبال)",
+    "fr": "Caissier(ère)",
+    "es": "Cajero/a"
+   },
+   "roles": [
+    "RECEPTIONIST",
+    "CLINIC_ASSISTANT",
+    "BRANCH_MANAGER"
+   ],
+   "note": "No separate cashier role exists: front-desk roles see visit fees by default (encounterFinancialsVisibleByRole); the cash drawer sits under the Appointments tab."
+  },
+  {
+   "id": "accountant",
+   "business": {
+    "en": "Accountant / billing",
+    "ar": "المحاسب / الفوترة",
+    "fr": "Comptable / facturation",
+    "es": "Contable / facturación"
+   },
+   "roles": [
+    "FINANCE_OFFICER"
+   ]
+  },
+  {
+   "id": "auditor",
+   "business": {
+    "en": "Auditor (read-only oversight)",
+    "ar": "المراجع (إشراف للقراءة فقط)",
+    "fr": "Auditeur (supervision en lecture seule)",
+    "es": "Auditor (supervisión de solo lectura)"
+   },
+   "roles": [
+    "GROUP_SUPERVISOR"
+   ],
+   "note": "There is no dedicated Auditor role. Closest real configuration: GROUP_SUPERVISOR (org-wide oversight) or any user whose tabs are set to View Access. The audit log is under Admin."
+  },
+  {
+   "id": "restricted",
+   "business": {
+    "en": "Restricted or custom staff",
+    "ar": "موظف بصلاحيات مخصصة",
+    "fr": "Personnel à droits restreints ou personnalisés",
+    "es": "Personal con permisos restringidos o personalizados"
+   },
+   "roles": [
+    "ANY"
+   ],
+   "note": "Per-user tab grants and access levels (View / Edit / Full) and money-visibility overrides narrow or extend the role defaults."
+  }
+ ]
+}

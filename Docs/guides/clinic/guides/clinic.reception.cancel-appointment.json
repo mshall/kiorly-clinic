@@ -1,0 +1,354 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.reception.cancel-appointment",
+ "module": "appointments",
+ "edition": "clinic",
+ "personas": [
+  "receptionist",
+  "callCenter",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "note": "Edit Access on Appointments (all roles that have the tab can mutate; View Access is read-only; delete needs Full Access)."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/appointments/:id",
+ "deepLink": "/appointments/<appointmentId>",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تلغي موعد مريض؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "موعد"
+    },
+    {
+     "key": "appointments.status",
+     "text": "الحالة"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "ملغى"
+    },
+    {
+     "key": "appointments.cancelReason",
+     "text": "سبب الإلغاء (يظهر للمريض)"
+    },
+    {
+     "key": "common.save",
+     "text": "حفظ"
+    },
+    {
+     "key": "appointments.delete",
+     "text": "حذف"
+    },
+    {
+     "key": "appointments.cancelledReason",
+     "text": "ألغاه … : …"
+    },
+    {
+     "key": "appointments.statusScheduled",
+     "text": "مجدول"
+    },
+    {
+     "key": "appointments.statusConfirmed",
+     "text": "مؤكد"
+    },
+    {
+     "key": "appointments.cancelReasonRequired",
+     "text": "اكتب سببًا — سيراه مريض كيورلي."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح الموعد من **المواعيد**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "في **الحالة** اختار **ملغى**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "اكتب السبب في **سبب الإلغاء (يظهر للمريض)** (إجباري لو الحجز من سوق كيورلي).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "اضغط **حفظ**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I cancel a patient's appointment?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Appointment"
+    },
+    {
+     "key": "appointments.status",
+     "text": "Status"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Cancelled"
+    },
+    {
+     "key": "appointments.cancelReason",
+     "text": "Reason for cancelling (shown to the patient)"
+    },
+    {
+     "key": "common.save",
+     "text": "Save"
+    },
+    {
+     "key": "appointments.delete",
+     "text": "Delete"
+    },
+    {
+     "key": "appointments.cancelledReason",
+     "text": "Cancelled by … : …"
+    },
+    {
+     "key": "appointments.statusScheduled",
+     "text": "Scheduled"
+    },
+    {
+     "key": "appointments.statusConfirmed",
+     "text": "Confirmed"
+    },
+    {
+     "key": "appointments.cancelReasonRequired",
+     "text": "Enter a reason — the Kiorly marketplace patient will see it."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open the appointment from **Appointments**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Under **Status** choose **Cancelled**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Enter the reason in **Reason for cancelling (shown to the patient)** (required when the booking came from the Kiorly marketplace).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Select **Save**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment annuler le rendez-vous d'un patient ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "appointments.status",
+     "text": "Statut"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Annulé"
+    },
+    {
+     "key": "appointments.cancelReason",
+     "text": "Motif de l’annulation (visible par le patient)"
+    },
+    {
+     "key": "common.save",
+     "text": "Enregistrer"
+    },
+    {
+     "key": "appointments.delete",
+     "text": "Supprimer"
+    },
+    {
+     "key": "appointments.cancelledReason",
+     "text": "Annulé par … : …"
+    },
+    {
+     "key": "appointments.statusScheduled",
+     "text": "Planifié"
+    },
+    {
+     "key": "appointments.statusConfirmed",
+     "text": "Confirmé"
+    },
+    {
+     "key": "appointments.cancelReasonRequired",
+     "text": "Saisissez un motif — le patient de la place de marché Kiorly le verra."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez le rendez-vous depuis **Rendez-vous**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Sous **Statut**, choisissez **Annulé**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Saisissez le motif dans **Motif de l’annulation (visible par le patient)** (obligatoire si la réservation vient de la place de marché Kiorly).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Sélectionnez **Enregistrer**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo cancelo la cita de un paciente?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Cita"
+    },
+    {
+     "key": "appointments.status",
+     "text": "Estado"
+    },
+    {
+     "key": "appointments.statusCancelled",
+     "text": "Cancelada"
+    },
+    {
+     "key": "appointments.cancelReason",
+     "text": "Motivo de la cancelación (visible para el paciente)"
+    },
+    {
+     "key": "common.save",
+     "text": "Guardar"
+    },
+    {
+     "key": "appointments.delete",
+     "text": "Eliminar"
+    },
+    {
+     "key": "appointments.cancelledReason",
+     "text": "Cancelada por … : …"
+    },
+    {
+     "key": "appointments.statusScheduled",
+     "text": "Programada"
+    },
+    {
+     "key": "appointments.statusConfirmed",
+     "text": "Confirmada"
+    },
+    {
+     "key": "appointments.cancelReasonRequired",
+     "text": "Ingrese un motivo — el paciente del marketplace de Kiorly lo verá."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra la cita desde **Citas**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "En **Estado** elija **Cancelada**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Escriba el motivo en **Motivo de la cancelación (visible para el paciente)** (obligatorio si la reserva viene del marketplace de Kiorly).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Seleccione **Guardar**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "appointments.cancelReason",
+  "appointments.status",
+  "appointments.statusCancelled",
+  "common.save",
+  "nav.appointments"
+ ],
+ "allLabelKeys": [
+  "appointments.cancelReason",
+  "appointments.cancelReasonRequired",
+  "appointments.cancelledReason",
+  "appointments.delete",
+  "appointments.status",
+  "appointments.statusCancelled",
+  "appointments.statusConfirmed",
+  "appointments.statusScheduled",
+  "common.save",
+  "nav.appointments"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": []
+}

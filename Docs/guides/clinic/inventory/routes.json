@@ -1,0 +1,1059 @@
+[
+ {
+  "path": "/login",
+  "navTab": null,
+  "orTab": null,
+  "component": "LoginPage",
+  "protected": true
+ },
+ {
+  "path": "/auth/kiorex/callback",
+  "navTab": null,
+  "orTab": null,
+  "component": "MarketplaceCallbackPage",
+  "protected": true
+ },
+ {
+  "path": "/signup",
+  "navTab": null,
+  "orTab": null,
+  "component": "SignupPage",
+  "protected": true
+ },
+ {
+  "path": "/marketing",
+  "navTab": null,
+  "orTab": null,
+  "component": "MarketingHomePage",
+  "protected": true
+ },
+ {
+  "path": "/pricing",
+  "navTab": null,
+  "orTab": null,
+  "component": "MarketingHomePage",
+  "protected": true
+ },
+ {
+  "path": "/switch",
+  "navTab": null,
+  "orTab": null,
+  "component": "KiorlySwitchLandingPage",
+  "protected": true
+ },
+ {
+  "path": "/migration",
+  "navTab": null,
+  "orTab": null,
+  "component": "MigrationWizardPage",
+  "protected": true
+ },
+ {
+  "path": "/switch/migrate",
+  "navTab": null,
+  "orTab": null,
+  "component": "MigrationWizardPage",
+  "protected": true
+ },
+ {
+  "path": "/legal/:docId",
+  "navTab": null,
+  "orTab": null,
+  "component": "LegalDocumentPage",
+  "protected": true
+ },
+ {
+  "path": "/r/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "AppointmentReschedulePage",
+  "protected": true
+ },
+ {
+  "path": "/v/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PatientJoinPage",
+  "protected": true
+ },
+ {
+  "path": "/pay/l/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PayLinkPublicPage",
+  "protected": true
+ },
+ {
+  "path": "/pay/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "DepositPayPage",
+  "protected": true
+ },
+ {
+  "path": "/b/:slug",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicBookingPage",
+  "protected": true
+ },
+ {
+  "path": "/register/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicRegistrationPage",
+  "protected": true
+ },
+ {
+  "path": "/kiosk",
+  "navTab": null,
+  "orTab": null,
+  "component": "KioskPage",
+  "protected": true
+ },
+ {
+  "path": "/q/:code",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicShortLinkPage",
+  "protected": true
+ },
+ {
+  "path": "/rx/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicRxVerifyPage",
+  "protected": true
+ },
+ {
+  "path": "/lab-order/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicLabOrderVerifyPage",
+  "protected": true
+ },
+ {
+  "path": "/f/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "FamilySummaryPage",
+  "protected": true
+ },
+ {
+  "path": "/outcome/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicOutcomePage",
+  "protected": true
+ },
+ {
+  "path": "/hep/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicHepPage",
+  "protected": true
+ },
+ {
+  "path": "/form/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicFormPage",
+  "protected": true
+ },
+ {
+  "path": "/check-in/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "PublicPrearrivalPage",
+  "protected": true
+ },
+ {
+  "path": "/dev/inbox",
+  "navTab": null,
+  "orTab": null,
+  "component": "DevInboxPage",
+  "protected": true
+ },
+ {
+  "path": "/invite/:token",
+  "navTab": null,
+  "orTab": null,
+  "component": "AcceptInvitationPage",
+  "protected": true
+ },
+ {
+  "path": "/forgot-password",
+  "navTab": null,
+  "orTab": null,
+  "component": "ForgotPasswordPage",
+  "protected": true
+ },
+ {
+  "path": "/reset-password",
+  "navTab": null,
+  "orTab": null,
+  "component": "ResetPasswordPage",
+  "protected": true
+ },
+ {
+  "path": "/telehealth/:sessionId",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "/rep",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "/rep/crm",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "/rep/partners",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "/rep/cs",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "/rep/migration-ops",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "/",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "onboarding",
+  "navTab": null,
+  "orTab": null,
+  "component": "OnboardingPage",
+  "protected": true
+ },
+ {
+  "path": "onboarding/import",
+  "navTab": null,
+  "orTab": null,
+  "component": "ImportWizardPage",
+  "protected": true
+ },
+ {
+  "path": "offline/today",
+  "navTab": null,
+  "orTab": null,
+  "component": "OfflineTodayPage",
+  "protected": true
+ },
+ {
+  "path": "team",
+  "navTab": null,
+  "orTab": null,
+  "component": "TeamPage",
+  "protected": true
+ },
+ {
+  "path": "patients",
+  "navTab": "patients",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "patients/emergency-reconciliation",
+  "navTab": "patients",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "patients/onboarding-analytics",
+  "navTab": "patients",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "patients/registration-requests",
+  "navTab": "patients",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "patients/duplicates",
+  "navTab": "patients",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "patients/:id",
+  "navTab": "patients",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "patients/:id/health-twin",
+  "navTab": "patients",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "encounters",
+  "navTab": "encounters",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "lab-orders",
+  "navTab": "encounters",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": false
+ },
+ {
+  "path": "command-center",
+  "navTab": "reports",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "ops-depth",
+  "navTab": "reports",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "lab-orders/policy",
+  "navTab": "encounters",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": false
+ },
+ {
+  "path": "lab-orders/:id",
+  "navTab": "encounters",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": false
+ },
+ {
+  "path": "encounters/:id",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "clinical/templates",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "encounters/demo",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "appointments",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "appointments/session-plans",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "appointments/:id",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "front-desk/board",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "front-desk/cash-drawer",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "front-desk/installments",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "front-desk/claims",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "messaging/ai-receptionist",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "front-desk/agency-requests",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "front-desk/waiting-room",
+  "navTab": "appointments",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "operations",
+  "navTab": "operations",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "clinics",
+  "navTab": "clinics",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "clinics/:id",
+  "navTab": "clinics",
+  "orTab": "admin",
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "clinics/:clinicId/kiorex-listings/:listingId/profile",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "kiorex",
+  "navTab": "clinics",
+  "orTab": "admin",
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "kiorex/connect",
+  "navTab": "clinics",
+  "orTab": "admin",
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "kiorex/growth",
+  "navTab": "clinics",
+  "orTab": "admin",
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "kiorly",
+  "navTab": "clinics",
+  "orTab": "admin",
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "kiorly/connect",
+  "navTab": "clinics",
+  "orTab": "admin",
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "kiorly/growth",
+  "navTab": "clinics",
+  "orTab": "admin",
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "plan",
+  "navTab": "admin",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "kiorex-commissions",
+  "navTab": null,
+  "orTab": null,
+  "component": "KiorexCommissionsPage",
+  "protected": true
+ },
+ {
+  "path": "kiorly-commissions",
+  "navTab": null,
+  "orTab": null,
+  "component": "KiorexCommissionsPage",
+  "protected": true
+ },
+ {
+  "path": "pay",
+  "navTab": "revenue",
+  "orTab": "admin",
+  "component": "NavGate",
+  "protected": false
+ },
+ {
+  "path": "credit",
+  "navTab": "admin",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "promotions",
+  "navTab": "admin",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "expenses",
+  "navTab": "expenses",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "revenue",
+  "navTab": null,
+  "orTab": null,
+  "component": "RevenueGate",
+  "protected": true
+ },
+ {
+  "path": "clinic-revenue",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "doctor-revenue",
+  "navTab": null,
+  "orTab": null,
+  "component": "DoctorRevenueGate",
+  "protected": true
+ },
+ {
+  "path": "profile",
+  "navTab": null,
+  "orTab": null,
+  "component": "ProfileGate",
+  "protected": true
+ },
+ {
+  "path": "profile/availability",
+  "navTab": null,
+  "orTab": null,
+  "component": "AvailabilitySetupPage",
+  "protected": true
+ },
+ {
+  "path": "home-visits/today",
+  "navTab": null,
+  "orTab": null,
+  "component": "TodayRoutePage",
+  "protected": true
+ },
+ {
+  "path": "nurse/care-plans",
+  "navTab": null,
+  "orTab": null,
+  "component": "CarePlansPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/care-plans/:id",
+  "navTab": null,
+  "orTab": null,
+  "component": "CarePlanDetailPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/visits/:appointmentId",
+  "navTab": null,
+  "orTab": null,
+  "component": "VisitRecordPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/mar",
+  "navTab": null,
+  "orTab": null,
+  "component": "MarIndexPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/mar/:patientId",
+  "navTab": null,
+  "orTab": null,
+  "component": "MarPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/services",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseServicesPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/dispatch",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseDispatchPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/operations",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseOperationsPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/shifts",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseShiftsPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/safety",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseSafetyPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/inbox",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseInboxPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/family",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseFamilyPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/reports",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseReportsPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/onboarding",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseOnboardingPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/lab",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseLabOrdersPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/lab/:orderId",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseLabOrderDetailPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/incidents",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseIncidentsPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/wounds",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseWoundsPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/shift-offers",
+  "navTab": null,
+  "orTab": null,
+  "component": "ShiftOffersPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/checklists",
+  "navTab": null,
+  "orTab": null,
+  "component": "ChecklistTemplatesPage",
+  "protected": true
+ },
+ {
+  "path": "nurse/patients/:patientId/wounds",
+  "navTab": null,
+  "orTab": null,
+  "component": "NurseWoundsPage",
+  "protected": true
+ },
+ {
+  "path": "physio",
+  "navTab": null,
+  "orTab": null,
+  "component": "PhysioWorkspacePage",
+  "protected": true
+ },
+ {
+  "path": "physio/exercises",
+  "navTab": null,
+  "orTab": null,
+  "component": "ExerciseLibraryPage",
+  "protected": true
+ },
+ {
+  "path": "physio/groups",
+  "navTab": null,
+  "orTab": null,
+  "component": "GroupClassesPage",
+  "protected": true
+ },
+ {
+  "path": "quality/feedback",
+  "navTab": null,
+  "orTab": null,
+  "component": "QualityPage",
+  "protected": true
+ },
+ {
+  "path": "quality/licences",
+  "navTab": null,
+  "orTab": null,
+  "component": "CredentialAlertsPage",
+  "protected": true
+ },
+ {
+  "path": "quality/data-requests",
+  "navTab": null,
+  "orTab": null,
+  "component": "DataRequestsPage",
+  "protected": true
+ },
+ {
+  "path": "quality/insurance",
+  "navTab": null,
+  "orTab": null,
+  "component": "InsurancePage",
+  "protected": true
+ },
+ {
+  "path": "quality/forms",
+  "navTab": null,
+  "orTab": null,
+  "component": "FormsPage",
+  "protected": true
+ },
+ {
+  "path": "quality/forms/:templateId/fill",
+  "navTab": null,
+  "orTab": null,
+  "component": "FormFillPage",
+  "protected": true
+ },
+ {
+  "path": "settings/opening-hours",
+  "navTab": null,
+  "orTab": null,
+  "component": "BranchHoursPage",
+  "protected": true
+ },
+ {
+  "path": "settings/operating",
+  "navTab": null,
+  "orTab": null,
+  "component": "OperatingSettingsPage",
+  "protected": true
+ },
+ {
+  "path": "organization/enterprise",
+  "navTab": null,
+  "orTab": null,
+  "component": "EnterpriseOrgPage",
+  "protected": true
+ },
+ {
+  "path": "quality/insurance-plans",
+  "navTab": null,
+  "orTab": null,
+  "component": "InsuranceV2Page",
+  "protected": true
+ },
+ {
+  "path": "quality/retention",
+  "navTab": null,
+  "orTab": null,
+  "component": "RetentionPage",
+  "protected": true
+ },
+ {
+  "path": "physio/plans/:planId/letter",
+  "navTab": null,
+  "orTab": null,
+  "component": "DischargeLetterPage",
+  "protected": true
+ },
+ {
+  "path": "privacy",
+  "navTab": null,
+  "orTab": null,
+  "component": "DataPrivacyPage",
+  "protected": true
+ },
+ {
+  "path": "profile/verification",
+  "navTab": "profile",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "hr",
+  "navTab": "hr",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "hr/employees/:id",
+  "navTab": "hr",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "hr/employees/:id/profile",
+  "navTab": "hr",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "reports",
+  "navTab": "reports",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "reports/ar-aging",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "reports/branch-pl",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "customer-support",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "platform",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ },
+ {
+  "path": "markets",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformMarketsTab",
+  "protected": true
+ },
+ {
+  "path": "organizations",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformOrganizationsTab",
+  "protected": true
+ },
+ {
+  "path": "organizations/:tenantId",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformTenantConsolePage",
+  "protected": true
+ },
+ {
+  "path": "users",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformUsersTab",
+  "protected": true
+ },
+ {
+  "path": "clinics",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformClinicsTab",
+  "protected": true
+ },
+ {
+  "path": "insights",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformInsightsTab",
+  "protected": true
+ },
+ {
+  "path": "drug-datasets",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformDrugDatasetsTab",
+  "protected": true
+ },
+ {
+  "path": "plans",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformPlansTab",
+  "protected": true
+ },
+ {
+  "path": "subscriptions",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformSubscriptionsTab",
+  "protected": true
+ },
+ {
+  "path": "kiorex-rates",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformKiorexRatesTab",
+  "protected": true
+ },
+ {
+  "path": "kiorly-rates",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformKiorexRatesTab",
+  "protected": true
+ },
+ {
+  "path": "verifications",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformVerificationsTab",
+  "protected": true
+ },
+ {
+  "path": "disputes",
+  "navTab": null,
+  "orTab": null,
+  "component": "PlatformCommissionDisputesTab",
+  "protected": true
+ },
+ {
+  "path": "admin",
+  "navTab": "admin",
+  "orTab": null,
+  "component": "NavGate",
+  "protected": true
+ },
+ {
+  "path": "guide",
+  "navTab": null,
+  "orTab": null,
+  "component": "GuideBookPage",
+  "protected": true
+ },
+ {
+  "path": "help",
+  "navTab": null,
+  "orTab": null,
+  "component": "HelpCentrePage",
+  "protected": true
+ },
+ {
+  "path": "*",
+  "navTab": null,
+  "orTab": null,
+  "component": null,
+  "protected": true
+ }
+]

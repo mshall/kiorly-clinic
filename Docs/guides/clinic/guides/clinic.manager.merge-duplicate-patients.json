@@ -1,0 +1,367 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.manager.merge-duplicate-patients",
+ "module": "patients",
+ "edition": "clinic",
+ "personas": [
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "consent",
+ "predicate": {
+  "tab": "patients",
+  "level": "full",
+  "roles": [
+   "GROUP_ADMIN",
+   "CLINIC_ADMIN",
+   "BRANCH_MANAGER"
+  ],
+  "note": "Server: assertCanManageDuplicates."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet"
+ ],
+ "route": "/patients/duplicates",
+ "deepLink": "/patients/duplicates",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تدمج ملفين لنفس المريض؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "المرضى"
+    },
+    {
+     "key": "patients.duplicatesTitle",
+     "text": "مرضى مكررون"
+    },
+    {
+     "key": "patients.duplicatesLink",
+     "text": "مرضى مكررون"
+    },
+    {
+     "key": "patients.duplicatesChartsInGroup",
+     "text": "… ملفات"
+    },
+    {
+     "key": "patients.duplicatesSafeBadge",
+     "text": "آمن للدمج"
+    },
+    {
+     "key": "patients.duplicatesReviewBadge",
+     "text": "راجع الأسماء"
+    },
+    {
+     "key": "patients.duplicatesKeepMerge",
+     "text": "احتفظ · ادمج …"
+    },
+    {
+     "key": "patients.duplicatesMergeOneTitle",
+     "text": "دمج هذين الملفين؟"
+    },
+    {
+     "key": "patients.duplicatesMergeOneAction",
+     "text": "دمج الملفات"
+    },
+    {
+     "key": "patients.duplicatesMergeAllSafe",
+     "text": "دمج كل المجموعات الآمنة"
+    },
+    {
+     "key": "patients.mergeDone",
+     "text": "تم دمج المكرر في هذا الملف."
+    },
+    {
+     "key": "patients.duplicatesEmpty",
+     "text": "لا توجد تكرارات بنفس رقم الهاتف."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **مرضى مكررون** وراجع كل مجموعة (**… ملفات**).",
+     "shot": "clinic.reception.handle-duplicate.2"
+    },
+    {
+     "id": "s2",
+     "text": "افهم العلامات: **آمن للدمج** أو **راجع الأسماء**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "في كل مجموعة اختار الملف اللي هتحتفظ بيه (**احتفظ · ادمج …**) وراجع النافذة **دمج هذين الملفين؟**، وبعدين اضغط **دمج الملفات**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "للمجموعات الآمنة فقط ممكن تستخدم **دمج كل المجموعات الآمنة**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I merge two charts for the same patient?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Patients"
+    },
+    {
+     "key": "patients.duplicatesTitle",
+     "text": "Duplicate patients"
+    },
+    {
+     "key": "patients.duplicatesLink",
+     "text": "Duplicate patients"
+    },
+    {
+     "key": "patients.duplicatesSafeBadge",
+     "text": "Safe to merge"
+    },
+    {
+     "key": "patients.duplicatesReviewBadge",
+     "text": "Review names"
+    },
+    {
+     "key": "patients.duplicatesKeepMerge",
+     "text": "Keep · merge …"
+    },
+    {
+     "key": "patients.duplicatesMergeOneTitle",
+     "text": "Merge these charts?"
+    },
+    {
+     "key": "patients.duplicatesMergeOneAction",
+     "text": "Merge charts"
+    },
+    {
+     "key": "patients.duplicatesMergeAllSafe",
+     "text": "Merge all safe groups"
+    },
+    {
+     "key": "patients.mergeDone",
+     "text": "Duplicate merged into this chart."
+    },
+    {
+     "key": "patients.duplicatesEmpty",
+     "text": "No phone-number duplicates found."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Duplicate patients** and review each group.",
+     "shot": "clinic.reception.handle-duplicate.2"
+    },
+    {
+     "id": "s2",
+     "text": "Read the badges: **Safe to merge** or **Review names**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "In each group choose the chart to keep (**Keep · merge …**), check the **Merge these charts?** window, then select **Merge charts**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "For safe groups only you may use **Merge all safe groups**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment fusionner deux dossiers du même patient ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Patients"
+    },
+    {
+     "key": "patients.duplicatesTitle",
+     "text": "Patients en double"
+    },
+    {
+     "key": "patients.duplicatesLink",
+     "text": "Patients en double"
+    },
+    {
+     "key": "patients.duplicatesSafeBadge",
+     "text": "Fusion sûre"
+    },
+    {
+     "key": "patients.duplicatesReviewBadge",
+     "text": "Vérifier les noms"
+    },
+    {
+     "key": "patients.duplicatesKeepMerge",
+     "text": "Conserver · fusionner …"
+    },
+    {
+     "key": "patients.duplicatesMergeOneTitle",
+     "text": "Fusionner ces dossiers ?"
+    },
+    {
+     "key": "patients.duplicatesMergeOneAction",
+     "text": "Fusionner les dossiers"
+    },
+    {
+     "key": "patients.duplicatesMergeAllSafe",
+     "text": "Fusionner tous les groupes sûrs"
+    },
+    {
+     "key": "patients.mergeDone",
+     "text": "Doublon fusionné dans ce dossier."
+    },
+    {
+     "key": "patients.duplicatesEmpty",
+     "text": "Aucun doublon de numéro de téléphone trouvé."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Patients en double** et examinez chaque groupe.",
+     "shot": "clinic.reception.handle-duplicate.2"
+    },
+    {
+     "id": "s2",
+     "text": "Lisez les badges : **Fusion sûre** ou **Vérifier les noms**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Dans chaque groupe, choisissez le dossier à garder (**Conserver · fusionner …**), vérifiez la fenêtre **Fusionner ces dossiers ?**, puis sélectionnez **Fusionner les dossiers**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Pour les groupes sûrs uniquement, vous pouvez utiliser **Fusionner tous les groupes sûrs**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo fusiono dos historias del mismo paciente?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.patients",
+     "text": "Pacientes"
+    },
+    {
+     "key": "patients.duplicatesTitle",
+     "text": "Pacientes duplicados"
+    },
+    {
+     "key": "patients.duplicatesLink",
+     "text": "Pacientes duplicados"
+    },
+    {
+     "key": "patients.duplicatesSafeBadge",
+     "text": "Combinación segura"
+    },
+    {
+     "key": "patients.duplicatesReviewBadge",
+     "text": "Revisar nombres"
+    },
+    {
+     "key": "patients.duplicatesKeepMerge",
+     "text": "Conservar · combinar …"
+    },
+    {
+     "key": "patients.duplicatesMergeOneTitle",
+     "text": "¿Combinar estas historias?"
+    },
+    {
+     "key": "patients.duplicatesMergeOneAction",
+     "text": "Combinar historias"
+    },
+    {
+     "key": "patients.duplicatesMergeAllSafe",
+     "text": "Combinar todos los grupos seguros"
+    },
+    {
+     "key": "patients.mergeDone",
+     "text": "Duplicado combinado en esta historia."
+    },
+    {
+     "key": "patients.duplicatesEmpty",
+     "text": "No se encontraron duplicados de número de teléfono."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Pacientes duplicados** y revise cada grupo.",
+     "shot": "clinic.reception.handle-duplicate.2"
+    },
+    {
+     "id": "s2",
+     "text": "Lea las etiquetas: **Combinación segura** o **Revisar nombres**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "En cada grupo elija la historia que conserva (**Conservar · combinar …**), revise la ventana **¿Combinar estas historias?** y seleccione **Combinar historias**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Solo para grupos seguros puede usar **Combinar todos los grupos seguros**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "patients.duplicatesChartsInGroup",
+  "patients.duplicatesKeepMerge",
+  "patients.duplicatesMergeAllSafe",
+  "patients.duplicatesMergeOneAction",
+  "patients.duplicatesMergeOneTitle",
+  "patients.duplicatesReviewBadge",
+  "patients.duplicatesSafeBadge",
+  "patients.duplicatesTitle"
+ ],
+ "allLabelKeys": [
+  "nav.patients",
+  "patients.duplicatesChartsInGroup",
+  "patients.duplicatesEmpty",
+  "patients.duplicatesKeepMerge",
+  "patients.duplicatesLink",
+  "patients.duplicatesMergeAllSafe",
+  "patients.duplicatesMergeOneAction",
+  "patients.duplicatesMergeOneTitle",
+  "patients.duplicatesReviewBadge",
+  "patients.duplicatesSafeBadge",
+  "patients.duplicatesTitle",
+  "patients.mergeDone"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": [
+  "clinic.reception.handle-duplicate.2"
+ ]
+}

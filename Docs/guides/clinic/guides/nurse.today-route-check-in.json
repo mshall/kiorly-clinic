@@ -1,0 +1,353 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.today-route-check-in",
+ "module": "home-visits",
+ "edition": "nurse-solo",
+ "personas": [
+  "nurse"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "scope": "home_visits.perform",
+  "roles": [
+   "PHYSICIAN"
+  ],
+  "note": "Nurse-edition field nurses sign in as PHYSICIAN with the nurse profession; the server enforces scope of practice (home_visits.perform), verification status and the nurse.* flags. Nothing in the web UI is the safety gate."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "flag",
+   "key": "nurse.edition"
+  },
+  {
+   "type": "flag",
+   "key": "clinic.home_visits"
+  }
+ ],
+ "device": [
+  "phone",
+  "tablet",
+  "desktop"
+ ],
+ "route": "/home-visits/today",
+ "deepLink": "/home-visits/today",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تبدأ زيارتك وتسجّل وصولك؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "اليوم"
+    },
+    {
+     "key": "kx2.nextUp",
+     "text": "التالي"
+    },
+    {
+     "key": "homeVisits.onMyWay",
+     "text": "في الطريق"
+    },
+    {
+     "key": "homeVisits.navigate",
+     "text": "افتح في الخرائط"
+    },
+    {
+     "key": "homeVisits.arrived",
+     "text": "وصلت"
+    },
+    {
+     "key": "homeVisits.needLocation",
+     "text": "اسمح بالوصول إلى الموقع للمتابعة."
+    },
+    {
+     "key": "nurse.visit.open",
+     "text": "سجل الزيارة"
+    },
+    {
+     "key": "homeVisits.finished",
+     "text": "انتهيت"
+    },
+    {
+     "key": "homeVisits.loadError",
+     "text": "تعذر تحميل زيارات اليوم. زياراتك لم تُلغَ: تحقق من الاتصال وحاول مرة أخرى."
+    },
+    {
+     "key": "homeVisits.arrivedOffSite",
+     "text": "تم تسجيل الوصول على بعد حوالي … م من عنوان الزيارة (تحقق من صحة الموقع)."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **اليوم** وشوف **التالي**.",
+     "shot": "nurse.today-route-check-in.1"
+    },
+    {
+     "id": "s2",
+     "text": "لما تتحرك اضغط **في الطريق**. استخدم **افتح في الخرائط** للخريطة.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لما توصل اضغط **وصلت** (لازم تسمح بالموقع: **اسمح بالوصول إلى الموقع للمتابعة.**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "افتح **سجل الزيارة** وسجّل الزيارة (شوف الدليل الخاص بيها)، وبعد التوقيع اضغط **انتهيت** من شاشة اليوم.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I start my visit and check in on arrival?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Today"
+    },
+    {
+     "key": "kx2.nextUp",
+     "text": "Next up"
+    },
+    {
+     "key": "homeVisits.onMyWay",
+     "text": "On my way"
+    },
+    {
+     "key": "homeVisits.navigate",
+     "text": "Open in maps"
+    },
+    {
+     "key": "homeVisits.arrived",
+     "text": "Arrived"
+    },
+    {
+     "key": "homeVisits.needLocation",
+     "text": "Allow location access to continue."
+    },
+    {
+     "key": "nurse.visit.open",
+     "text": "Visit record"
+    },
+    {
+     "key": "homeVisits.finished",
+     "text": "Finished"
+    },
+    {
+     "key": "homeVisits.loadError",
+     "text": "Today's visits could not be loaded. Your visits are not cancelled: check your connection and try again."
+    },
+    {
+     "key": "homeVisits.arrivedOffSite",
+     "text": "Arrived about … m from the visit address (check the location was right)."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Today** and look at **Next up**.",
+     "shot": "nurse.today-route-check-in.1"
+    },
+    {
+     "id": "s2",
+     "text": "When you leave select **On my way**. Use **Open in maps** for directions.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "On arrival select **Arrived** (location must be allowed: **Allow location access to continue.**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Open the **Visit record** and document the visit (see its guide); after signing select **Finished** from the Today screen.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment démarrer ma visite et enregistrer mon arrivée ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Aujourd’hui"
+    },
+    {
+     "key": "kx2.nextUp",
+     "text": "À venir"
+    },
+    {
+     "key": "homeVisits.onMyWay",
+     "text": "En route"
+    },
+    {
+     "key": "homeVisits.navigate",
+     "text": "Ouvrir dans les cartes"
+    },
+    {
+     "key": "homeVisits.arrived",
+     "text": "Arrivé"
+    },
+    {
+     "key": "homeVisits.needLocation",
+     "text": "Autorisez l’accès à la localisation pour continuer."
+    },
+    {
+     "key": "nurse.visit.open",
+     "text": "Dossier de visite"
+    },
+    {
+     "key": "homeVisits.finished",
+     "text": "Terminé"
+    },
+    {
+     "key": "homeVisits.loadError",
+     "text": "Les visites du jour n’ont pas pu être chargées. Vos visites ne sont pas annulées : vérifiez votre connexion et réessayez."
+    },
+    {
+     "key": "homeVisits.arrivedOffSite",
+     "text": "Arrivée à environ … m de l’adresse de la visite (vérifiez que la position était correcte)."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Aujourd’hui** et regardez **À venir**.",
+     "shot": "nurse.today-route-check-in.1"
+    },
+    {
+     "id": "s2",
+     "text": "En partant, sélectionnez **En route**. Utilisez **Ouvrir dans les cartes** pour l'itinéraire.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "À l'arrivée, sélectionnez **Arrivé** (la localisation doit être autorisée : **Autorisez l’accès à la localisation pour continuer.**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Ouvrez le **Dossier de visite** et documentez la visite (voir son guide) ; après signature, sélectionnez **Terminé** depuis l'écran Aujourd'hui.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo inicio mi visita y registro mi llegada?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.today",
+     "text": "Hoy"
+    },
+    {
+     "key": "kx2.nextUp",
+     "text": "A continuación"
+    },
+    {
+     "key": "homeVisits.onMyWay",
+     "text": "En camino"
+    },
+    {
+     "key": "homeVisits.navigate",
+     "text": "Abrir en mapas"
+    },
+    {
+     "key": "homeVisits.arrived",
+     "text": "Llegué"
+    },
+    {
+     "key": "homeVisits.needLocation",
+     "text": "Permita el acceso a la ubicación para continuar."
+    },
+    {
+     "key": "nurse.visit.open",
+     "text": "Registro de la visita"
+    },
+    {
+     "key": "homeVisits.finished",
+     "text": "Finalizada"
+    },
+    {
+     "key": "homeVisits.loadError",
+     "text": "No se pudieron cargar las visitas de hoy. Sus visitas no están canceladas: compruebe su conexión e intente de nuevo."
+    },
+    {
+     "key": "homeVisits.arrivedOffSite",
+     "text": "Llegada a unos … m de la dirección de la visita (compruebe que la ubicación era correcta)."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Hoy** y mire **A continuación**.",
+     "shot": "nurse.today-route-check-in.1"
+    },
+    {
+     "id": "s2",
+     "text": "Al salir seleccione **En camino**. Use **Abrir en mapas** para la ruta.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Al llegar seleccione **Llegué** (debe permitir la ubicación: **Permita el acceso a la ubicación para continuar.**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Abra el **Registro de la visita** y documente la visita (vea su guía); tras firmar seleccione **Finalizada** en la pantalla Hoy.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "homeVisits.arrived",
+  "homeVisits.finished",
+  "homeVisits.navigate",
+  "homeVisits.needLocation",
+  "homeVisits.onMyWay",
+  "kx2.nextUp",
+  "nurse.nav.today",
+  "nurse.visit.open"
+ ],
+ "allLabelKeys": [
+  "homeVisits.arrived",
+  "homeVisits.arrivedOffSite",
+  "homeVisits.finished",
+  "homeVisits.loadError",
+  "homeVisits.navigate",
+  "homeVisits.needLocation",
+  "homeVisits.onMyWay",
+  "kx2.nextUp",
+  "nurse.nav.today",
+  "nurse.visit.open"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": [
+  "nurse.today-route-check-in.1"
+ ]
+}

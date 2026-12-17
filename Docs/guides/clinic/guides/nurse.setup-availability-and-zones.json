@@ -1,0 +1,465 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.setup-availability-and-zones",
+ "module": "nurse",
+ "edition": "nurse-solo",
+ "personas": [
+  "nurse",
+  "homeCareCoordinator"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "scope": "home_visits.perform",
+  "roles": [
+   "PHYSICIAN"
+  ],
+  "note": "Nurse-edition field nurses sign in as PHYSICIAN with the nurse profession; the server enforces scope of practice (home_visits.perform), verification status and the nurse.* flags. Nothing in the web UI is the safety gate."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "flag",
+   "key": "nurse.edition"
+  }
+ ],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/nurse/onboarding",
+ "deepLink": "/nurse/onboarding",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تحدد مواعيد شغلك ومناطق التغطية؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.onboarding",
+     "text": "الإعداد"
+    },
+    {
+     "key": "nurse.nav.dispatch",
+     "text": "التوزيع"
+    },
+    {
+     "key": "nurse.dispatch.roster",
+     "text": "الفريق"
+    },
+    {
+     "key": "nurse.dispatch.manage",
+     "text": "إدارة"
+    },
+    {
+     "key": "nurse.onboarding.title",
+     "text": "إعداد ممارستك"
+    },
+    {
+     "key": "nurse.availability.title",
+     "text": "أوقات العمل الأسبوعية"
+    },
+    {
+     "key": "nurse.availability.from",
+     "text": "من"
+    },
+    {
+     "key": "nurse.availability.to",
+     "text": "إلى"
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "حفظ"
+    },
+    {
+     "key": "nurse.zones.title",
+     "text": "مناطق التغطية"
+    },
+    {
+     "key": "nurse.zones.districts",
+     "text": "الأحياء"
+    },
+    {
+     "key": "nurse.zones.hint",
+     "text": "مفصولة بفاصلة، مثال: nasr-city, heliopolis"
+    },
+    {
+     "key": "nurse.zones.cap",
+     "text": "أقصى عدد زيارات يوميًا (اختياري)"
+    },
+    {
+     "key": "nurse.dispatch.availabilityFor",
+     "text": "أوقات العمل: …"
+    },
+    {
+     "key": "nurse.dispatch.zonesFor",
+     "text": "مناطق التغطية: …"
+    },
+    {
+     "key": "nurse.availability.saved",
+     "text": "تم حفظ أوقات العمل."
+    },
+    {
+     "key": "nurse.zones.saved",
+     "text": "تم حفظ المناطق."
+    },
+    {
+     "key": "nurse.availability.invalid",
+     "text": "يجب أن يكون وقت النهاية بعد البداية."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح **الإعداد** (**إعداد ممارستك**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "في **أوقات العمل الأسبوعية** حدّد **من** و**إلى** لكل يوم واضغط **حفظ**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "في **مناطق التغطية** اكتب **الأحياء** مفصولة بفاصلة (**مفصولة بفاصلة، مثال: nasr-city, heliopolis**) واختياري **أقصى عدد زيارات يوميًا (اختياري)**، واضغط **حفظ**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I set my working hours and coverage zones?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.onboarding",
+     "text": "Set-up"
+    },
+    {
+     "key": "nurse.nav.dispatch",
+     "text": "Dispatch"
+    },
+    {
+     "key": "nurse.dispatch.roster",
+     "text": "Roster"
+    },
+    {
+     "key": "nurse.dispatch.manage",
+     "text": "Manage"
+    },
+    {
+     "key": "nurse.onboarding.title",
+     "text": "Set up your practice"
+    },
+    {
+     "key": "nurse.availability.title",
+     "text": "Weekly availability"
+    },
+    {
+     "key": "nurse.availability.from",
+     "text": "From"
+    },
+    {
+     "key": "nurse.availability.to",
+     "text": "To"
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Save"
+    },
+    {
+     "key": "nurse.zones.title",
+     "text": "Coverage zones"
+    },
+    {
+     "key": "nurse.zones.districts",
+     "text": "Districts"
+    },
+    {
+     "key": "nurse.zones.hint",
+     "text": "Comma separated, e.g. nasr-city, heliopolis"
+    },
+    {
+     "key": "nurse.zones.cap",
+     "text": "Max visits per day (optional)"
+    },
+    {
+     "key": "nurse.dispatch.availabilityFor",
+     "text": "Availability: …"
+    },
+    {
+     "key": "nurse.dispatch.zonesFor",
+     "text": "Coverage zones: …"
+    },
+    {
+     "key": "nurse.availability.saved",
+     "text": "Availability saved."
+    },
+    {
+     "key": "nurse.zones.saved",
+     "text": "Zones saved."
+    },
+    {
+     "key": "nurse.availability.invalid",
+     "text": "End time must be after start time."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open **Set-up** (**Set up your practice**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "In **Weekly availability** set **From** and **To** for each day and select **Save**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "In **Coverage zones** enter the **Districts** separated by commas (**Comma separated, e.g. nasr-city, heliopolis**), optionally **Max visits per day (optional)**, and select **Save**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment définir mes horaires et mes zones de couverture ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.onboarding",
+     "text": "Mise en route"
+    },
+    {
+     "key": "nurse.nav.dispatch",
+     "text": "Répartition"
+    },
+    {
+     "key": "nurse.dispatch.roster",
+     "text": "Effectif"
+    },
+    {
+     "key": "nurse.dispatch.manage",
+     "text": "Gérer"
+    },
+    {
+     "key": "nurse.onboarding.title",
+     "text": "Configurer votre activité"
+    },
+    {
+     "key": "nurse.availability.title",
+     "text": "Disponibilité hebdomadaire"
+    },
+    {
+     "key": "nurse.availability.from",
+     "text": "De"
+    },
+    {
+     "key": "nurse.availability.to",
+     "text": "À"
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Enregistrer"
+    },
+    {
+     "key": "nurse.zones.title",
+     "text": "Zones de couverture"
+    },
+    {
+     "key": "nurse.zones.districts",
+     "text": "Districts"
+    },
+    {
+     "key": "nurse.zones.hint",
+     "text": "Séparés par des virgules, par ex. nasr-city, heliopolis"
+    },
+    {
+     "key": "nurse.zones.cap",
+     "text": "Nombre max. de visites par jour (facultatif)"
+    },
+    {
+     "key": "nurse.dispatch.availabilityFor",
+     "text": "Disponibilité : …"
+    },
+    {
+     "key": "nurse.dispatch.zonesFor",
+     "text": "Zones de couverture : …"
+    },
+    {
+     "key": "nurse.availability.saved",
+     "text": "Disponibilité enregistrée."
+    },
+    {
+     "key": "nurse.zones.saved",
+     "text": "Zones enregistrées."
+    },
+    {
+     "key": "nurse.availability.invalid",
+     "text": "L’heure de fin doit être postérieure à l’heure de début."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez **Mise en route** (**Configurer votre activité**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Dans **Disponibilité hebdomadaire**, définissez **De** et **À** pour chaque jour et sélectionnez **Enregistrer**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Dans **Zones de couverture**, saisissez les **Districts** séparés par des virgules (**Séparés par des virgules, par ex. nasr-city, heliopolis**), éventuellement **Nombre max. de visites par jour (facultatif)**, et sélectionnez **Enregistrer**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo defino mi horario y mis zonas de cobertura?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.onboarding",
+     "text": "Configuración inicial"
+    },
+    {
+     "key": "nurse.nav.dispatch",
+     "text": "Despacho"
+    },
+    {
+     "key": "nurse.dispatch.roster",
+     "text": "Personal"
+    },
+    {
+     "key": "nurse.dispatch.manage",
+     "text": "Gestionar"
+    },
+    {
+     "key": "nurse.onboarding.title",
+     "text": "Configurar su actividad"
+    },
+    {
+     "key": "nurse.availability.title",
+     "text": "Disponibilidad semanal"
+    },
+    {
+     "key": "nurse.availability.from",
+     "text": "Desde"
+    },
+    {
+     "key": "nurse.availability.to",
+     "text": "Hasta"
+    },
+    {
+     "key": "nurse.common.save",
+     "text": "Guardar"
+    },
+    {
+     "key": "nurse.zones.title",
+     "text": "Zonas de cobertura"
+    },
+    {
+     "key": "nurse.zones.districts",
+     "text": "Distritos"
+    },
+    {
+     "key": "nurse.zones.hint",
+     "text": "Separados por comas, p. ej., nasr-city, heliopolis"
+    },
+    {
+     "key": "nurse.zones.cap",
+     "text": "Máx. de visitas por día (opcional)"
+    },
+    {
+     "key": "nurse.dispatch.availabilityFor",
+     "text": "Disponibilidad: …"
+    },
+    {
+     "key": "nurse.dispatch.zonesFor",
+     "text": "Zonas de cobertura: …"
+    },
+    {
+     "key": "nurse.availability.saved",
+     "text": "Disponibilidad guardada."
+    },
+    {
+     "key": "nurse.zones.saved",
+     "text": "Zonas guardadas."
+    },
+    {
+     "key": "nurse.availability.invalid",
+     "text": "La hora de fin debe ser posterior a la hora de inicio."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra **Configuración inicial** (**Configurar su actividad**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "En **Disponibilidad semanal** fije **Desde** y **Hasta** para cada día y seleccione **Guardar**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "En **Zonas de cobertura** escriba los **Distritos** separados por comas (**Separados por comas, p. ej., nasr-city, heliopolis**), opcionalmente **Máx. de visitas por día (opcional)**, y seleccione **Guardar**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "nurse.availability.from",
+  "nurse.availability.title",
+  "nurse.availability.to",
+  "nurse.common.save",
+  "nurse.nav.onboarding",
+  "nurse.onboarding.title",
+  "nurse.zones.cap",
+  "nurse.zones.districts",
+  "nurse.zones.hint",
+  "nurse.zones.title"
+ ],
+ "allLabelKeys": [
+  "nurse.availability.from",
+  "nurse.availability.invalid",
+  "nurse.availability.saved",
+  "nurse.availability.title",
+  "nurse.availability.to",
+  "nurse.common.save",
+  "nurse.dispatch.availabilityFor",
+  "nurse.dispatch.manage",
+  "nurse.dispatch.roster",
+  "nurse.dispatch.zonesFor",
+  "nurse.nav.dispatch",
+  "nurse.nav.onboarding",
+  "nurse.onboarding.title",
+  "nurse.zones.cap",
+  "nurse.zones.districts",
+  "nurse.zones.hint",
+  "nurse.zones.saved",
+  "nurse.zones.title"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "screenshots": []
+}

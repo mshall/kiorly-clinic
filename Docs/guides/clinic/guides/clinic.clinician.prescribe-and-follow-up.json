@@ -1,0 +1,538 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.clinician.prescribe-and-follow-up",
+ "module": "encounters",
+ "edition": "clinic",
+ "personas": [
+  "physician"
+ ],
+ "riskTier": "clinical",
+ "predicate": {
+  "tab": "encounters",
+  "level": "edit",
+  "scope": "rx.prescribe",
+  "note": "Prescribing requires the rx.prescribe scope and (soon) approved professional verification; nurses never prescribe."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "scope",
+   "key": "rx.prescribe"
+  }
+ ],
+ "device": [
+  "desktop",
+  "tablet"
+ ],
+ "route": "/encounters/:id",
+ "deepLink": "/encounters/<encounterId>",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تكتب وصفة وتحدد متابعة؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "الزيارات"
+    },
+    {
+     "key": "encounters.medications",
+     "text": "الأدوية"
+    },
+    {
+     "key": "erx.prescriberNotVerified",
+     "text": "لا يمكنك توقيع أو إصدار روشتة قبل اعتماد توثيقك المهني. أكمل التوثيق من ملفك الشخصي."
+    },
+    {
+     "key": "encounters.addMed",
+     "text": "إضافة دواء"
+    },
+    {
+     "key": "encounters.drugName",
+     "text": "الدواء"
+    },
+    {
+     "key": "encounters.dosage",
+     "text": "الجرعة"
+    },
+    {
+     "key": "encounters.frequency",
+     "text": "التكرار"
+    },
+    {
+     "key": "encounters.rxQuantity",
+     "text": "الكمية"
+    },
+    {
+     "key": "clinical.rxOverrideReason",
+     "text": "سبب تجاوز السلامة"
+    },
+    {
+     "key": "encounters.generatePrescription",
+     "text": "إنشاء وصفة طبية"
+    },
+    {
+     "key": "encounters.printPrescription",
+     "text": "طباعة الوصفة"
+    },
+    {
+     "key": "encounters.followUpWeeks",
+     "text": "العودة خلال (أسابيع)"
+    },
+    {
+     "key": "encounters.followUpNote",
+     "text": "ملاحظة المتابعة"
+    },
+    {
+     "key": "common.save",
+     "text": "حفظ"
+    },
+    {
+     "key": "encounters.followUpDue",
+     "text": "موعد المتابعة"
+    },
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "encounters.prescriptionGenerated",
+     "text": "تم إنشاء الوصفة وحفظها."
+    },
+    {
+     "key": "common.remove",
+     "text": "إزالة"
+    },
+    {
+     "key": "encounters.confirmNoMedsTitle",
+     "text": "تسجيل عدم صرف أدوية؟"
+    },
+    {
+     "key": "encounters.rxQtyErrQuantity",
+     "text": "يجب أن تكون الكمية عددًا صحيحًا من 1 إلى 100000."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "في **الأدوية** اضغط **إضافة دواء** واكتب **الدواء** و**الجرعة** و**التكرار** و**الكمية**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "لو ظهر تنبيه أمان كبير، لازم تكتب **سبب تجاوز السلامة** بعد ما تراجعه بنفسك.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "اضغط **إنشاء وصفة طبية**. اطبعها بـ **طباعة الوصفة** لو محتاج.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "للمتابعة اكتب **العودة خلال (أسابيع)** و**ملاحظة المتابعة** واضغط **حفظ**. بيظهر **موعد المتابعة**. حجز موعد المتابعة نفسه بيتم من **المواعيد**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I write a prescription and set a follow-up?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Encounters"
+    },
+    {
+     "key": "encounters.medications",
+     "text": "Medications"
+    },
+    {
+     "key": "erx.prescriberNotVerified",
+     "text": "You cannot sign or issue a prescription until your professional verification is approved. Complete verification in your profile."
+    },
+    {
+     "key": "encounters.addMed",
+     "text": "Add medication"
+    },
+    {
+     "key": "encounters.drugName",
+     "text": "Medication"
+    },
+    {
+     "key": "encounters.dosage",
+     "text": "Dosage"
+    },
+    {
+     "key": "encounters.frequency",
+     "text": "Frequency"
+    },
+    {
+     "key": "encounters.rxQuantity",
+     "text": "Quantity"
+    },
+    {
+     "key": "clinical.rxOverrideReason",
+     "text": "Safety override reason"
+    },
+    {
+     "key": "encounters.generatePrescription",
+     "text": "Generate prescription"
+    },
+    {
+     "key": "encounters.printPrescription",
+     "text": "Print prescription"
+    },
+    {
+     "key": "encounters.followUpWeeks",
+     "text": "Return in (weeks)"
+    },
+    {
+     "key": "encounters.followUpNote",
+     "text": "Follow-up note"
+    },
+    {
+     "key": "common.save",
+     "text": "Save"
+    },
+    {
+     "key": "encounters.followUpDue",
+     "text": "Follow-up due"
+    },
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "encounters.prescriptionGenerated",
+     "text": "Prescription generated and saved."
+    },
+    {
+     "key": "common.remove",
+     "text": "Remove"
+    },
+    {
+     "key": "encounters.confirmNoMedsTitle",
+     "text": "Mark no medications prescribed?"
+    },
+    {
+     "key": "encounters.rxQtyErrQuantity",
+     "text": "Quantity must be a whole number from 1 to 100000."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "In **Medications** select **Add medication** and enter **Medication**, **Dosage**, **Frequency** and **Quantity**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "If a major safety alert appears you must enter the **Safety override reason** after reviewing it yourself.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Select **Generate prescription**. Print with **Print prescription** if needed.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "For follow-up enter **Return in (weeks)** and **Follow-up note** and select **Save**. **Follow-up due** is shown. Booking the follow-up visit itself is done in **Appointments**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment rédiger une ordonnance et fixer un suivi ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "encounters.medications",
+    "erx.prescriberNotVerified",
+    "encounters.dosage",
+    "encounters.rxQuantity",
+    "clinical.rxOverrideReason",
+    "encounters.generatePrescription",
+    "encounters.printPrescription",
+    "encounters.prescriptionGenerated",
+    "encounters.rxQtyErrQuantity"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Consultations"
+    },
+    {
+     "key": "encounters.medications",
+     "text": "Medications"
+    },
+    {
+     "key": "erx.prescriberNotVerified",
+     "text": "You cannot sign or issue a prescription until your professional verification is approved. Complete verification in your profile."
+    },
+    {
+     "key": "encounters.addMed",
+     "text": "Ajouter un médicament"
+    },
+    {
+     "key": "encounters.drugName",
+     "text": "Médicament"
+    },
+    {
+     "key": "encounters.dosage",
+     "text": "Dosage"
+    },
+    {
+     "key": "encounters.frequency",
+     "text": "Fréquence"
+    },
+    {
+     "key": "encounters.rxQuantity",
+     "text": "Quantity"
+    },
+    {
+     "key": "clinical.rxOverrideReason",
+     "text": "Safety override reason"
+    },
+    {
+     "key": "encounters.generatePrescription",
+     "text": "Generate prescription"
+    },
+    {
+     "key": "encounters.printPrescription",
+     "text": "Print prescription"
+    },
+    {
+     "key": "encounters.followUpWeeks",
+     "text": "Revenir dans (semaines)"
+    },
+    {
+     "key": "encounters.followUpNote",
+     "text": "Note de suivi"
+    },
+    {
+     "key": "common.save",
+     "text": "Enregistrer"
+    },
+    {
+     "key": "encounters.followUpDue",
+     "text": "Suivi à effectuer"
+    },
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "encounters.prescriptionGenerated",
+     "text": "Prescription generated and saved."
+    },
+    {
+     "key": "common.remove",
+     "text": "Retirer"
+    },
+    {
+     "key": "encounters.confirmNoMedsTitle",
+     "text": "Indiquer qu’aucun médicament n’est prescrit ?"
+    },
+    {
+     "key": "encounters.rxQtyErrQuantity",
+     "text": "Quantity must be a whole number from 1 to 100000."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Dans **Medications**, sélectionnez **Ajouter un médicament** et saisissez **Médicament**, **Dosage**, **Fréquence** et **Quantity**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Si une alerte de sécurité majeure apparaît, vous devez saisir le **Safety override reason** après l'avoir examinée vous-même.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Sélectionnez **Generate prescription**. Imprimez avec **Print prescription** si besoin.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Pour le suivi, saisissez **Revenir dans (semaines)** et **Note de suivi** puis sélectionnez **Enregistrer**. **Suivi à effectuer** s'affiche. La réservation de la visite de suivi se fait dans **Rendez-vous**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo escribo una receta y fijo un seguimiento?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "encounters.medications",
+    "erx.prescriberNotVerified",
+    "encounters.dosage",
+    "encounters.rxQuantity",
+    "clinical.rxOverrideReason",
+    "encounters.generatePrescription",
+    "encounters.printPrescription",
+    "encounters.prescriptionGenerated",
+    "encounters.rxQtyErrQuantity"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Atenciones"
+    },
+    {
+     "key": "encounters.medications",
+     "text": "Medications"
+    },
+    {
+     "key": "erx.prescriberNotVerified",
+     "text": "You cannot sign or issue a prescription until your professional verification is approved. Complete verification in your profile."
+    },
+    {
+     "key": "encounters.addMed",
+     "text": "Agregar medicamento"
+    },
+    {
+     "key": "encounters.drugName",
+     "text": "Medicamento"
+    },
+    {
+     "key": "encounters.dosage",
+     "text": "Dosage"
+    },
+    {
+     "key": "encounters.frequency",
+     "text": "Frecuencia"
+    },
+    {
+     "key": "encounters.rxQuantity",
+     "text": "Quantity"
+    },
+    {
+     "key": "clinical.rxOverrideReason",
+     "text": "Safety override reason"
+    },
+    {
+     "key": "encounters.generatePrescription",
+     "text": "Generate prescription"
+    },
+    {
+     "key": "encounters.printPrescription",
+     "text": "Print prescription"
+    },
+    {
+     "key": "encounters.followUpWeeks",
+     "text": "Volver en (semanas)"
+    },
+    {
+     "key": "encounters.followUpNote",
+     "text": "Nota de seguimiento"
+    },
+    {
+     "key": "common.save",
+     "text": "Guardar"
+    },
+    {
+     "key": "encounters.followUpDue",
+     "text": "Seguimiento pendiente"
+    },
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "encounters.prescriptionGenerated",
+     "text": "Prescription generated and saved."
+    },
+    {
+     "key": "common.remove",
+     "text": "Quitar"
+    },
+    {
+     "key": "encounters.confirmNoMedsTitle",
+     "text": "¿Marcar que no se prescribieron medicamentos?"
+    },
+    {
+     "key": "encounters.rxQtyErrQuantity",
+     "text": "Quantity must be a whole number from 1 to 100000."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "En **Medications** seleccione **Agregar medicamento** y escriba **Medicamento**, **Dosage**, **Frecuencia** y **Quantity**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Si aparece una alerta de seguridad grave debe escribir el **Safety override reason** tras revisarla usted mismo.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Seleccione **Generate prescription**. Imprima con **Print prescription** si hace falta.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Para el seguimiento escriba **Volver en (semanas)** y **Nota de seguimiento** y seleccione **Guardar**. Se muestra **Seguimiento pendiente**. La reserva de la visita de seguimiento se hace en **Citas**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "clinical.rxOverrideReason",
+  "common.save",
+  "encounters.addMed",
+  "encounters.dosage",
+  "encounters.drugName",
+  "encounters.followUpDue",
+  "encounters.followUpNote",
+  "encounters.followUpWeeks",
+  "encounters.frequency",
+  "encounters.generatePrescription",
+  "encounters.medications",
+  "encounters.printPrescription",
+  "encounters.rxQuantity",
+  "nav.appointments"
+ ],
+ "allLabelKeys": [
+  "clinical.rxOverrideReason",
+  "common.remove",
+  "common.save",
+  "encounters.addMed",
+  "encounters.confirmNoMedsTitle",
+  "encounters.dosage",
+  "encounters.drugName",
+  "encounters.followUpDue",
+  "encounters.followUpNote",
+  "encounters.followUpWeeks",
+  "encounters.frequency",
+  "encounters.generatePrescription",
+  "encounters.medications",
+  "encounters.prescriptionGenerated",
+  "encounters.printPrescription",
+  "encounters.rxQtyErrQuantity",
+  "encounters.rxQuantity",
+  "erx.prescriberNotVerified",
+  "nav.appointments"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": []
+}

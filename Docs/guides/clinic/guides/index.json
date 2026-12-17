@@ -1,0 +1,470 @@
+{
+ "schema": "kfb-clinic-guide-index/1",
+ "sourceVersion": "07f952e3",
+ "count": 26,
+ "guides": [
+  {
+   "guideId": "clinic.nursing.record-observations",
+   "module": "encounters",
+   "edition": "clinic",
+   "personas": [
+    "nurse",
+    "physician",
+    "branchManager"
+   ],
+   "riskTier": "clinical",
+   "route": "/encounters/:id",
+   "titles": {
+    "ar": "إزاي تسجّل مؤشرات المريض الحيوية وتسلّم للدكتور؟",
+    "en": "How do I record a patient's vitals and hand over to the doctor?",
+    "fr": "Comment enregistrer les constantes d'un patient et transmettre au médecin ?",
+    "es": "¿Cómo registro las constantes de un paciente y paso el relevo al médico?"
+   }
+  },
+  {
+   "guideId": "clinic.clinician.write-encounter-notes",
+   "module": "encounters",
+   "edition": "clinic",
+   "personas": [
+    "physician",
+    "branchManager"
+   ],
+   "riskTier": "clinical",
+   "route": "/encounters/:id",
+   "titles": {
+    "ar": "إزاي تفتح زيارة وتكتب الملاحظات الطبية؟",
+    "en": "How do I open an encounter and write the clinical notes?",
+    "fr": "Comment ouvrir une visite et rédiger les notes cliniques ?",
+    "es": "¿Cómo abro una visita y escribo las notas clínicas?"
+   }
+  },
+  {
+   "guideId": "clinic.clinician.request-lab-or-imaging",
+   "module": "lab-orders",
+   "edition": "clinic",
+   "personas": [
+    "physician"
+   ],
+   "riskTier": "clinical",
+   "route": "/encounters/:id",
+   "titles": {
+    "ar": "إزاي تطلب تحاليل أو أشعة للمريض؟",
+    "en": "How do I request lab tests or imaging for a patient?",
+    "fr": "Comment demander des analyses ou une imagerie ?",
+    "es": "¿Cómo solicito análisis o imágenes para un paciente?"
+   }
+  },
+  {
+   "guideId": "clinic.clinician.prescribe-and-follow-up",
+   "module": "encounters",
+   "edition": "clinic",
+   "personas": [
+    "physician"
+   ],
+   "riskTier": "clinical",
+   "route": "/encounters/:id",
+   "titles": {
+    "ar": "إزاي تكتب وصفة وتحدد متابعة؟",
+    "en": "How do I write a prescription and set a follow-up?",
+    "fr": "Comment rédiger une ordonnance et fixer un suivi ?",
+    "es": "¿Cómo escribo una receta y fijo un seguimiento?"
+   }
+  },
+  {
+   "guideId": "clinic.clinician.sign-and-correct",
+   "module": "encounters",
+   "edition": "clinic",
+   "personas": [
+    "physician"
+   ],
+   "riskTier": "clinical",
+   "route": "/encounters/:id",
+   "titles": {
+    "ar": "إزاي توقّع الزيارة وتصحّحها بعد التوقيع؟",
+    "en": "How do I sign an encounter and correct it afterwards?",
+    "fr": "Comment signer une visite et la corriger ensuite ?",
+    "es": "¿Cómo firmo una visita y la corrijo después?"
+   }
+  },
+  {
+   "guideId": "clinic.reception.check-in-patient",
+   "module": "front-desk",
+   "edition": "clinic",
+   "personas": [
+    "receptionist",
+    "cashier",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "financial",
+   "route": "/appointments/:id",
+   "titles": {
+    "ar": "إزاي تسجّل وصول مريض (تشيك إن)؟",
+    "en": "How do I check a patient in?",
+    "fr": "Comment enregistrer l'arrivée d'un patient ?",
+    "es": "¿Cómo registro la llegada de un paciente?"
+   }
+  },
+  {
+   "guideId": "clinic.reception.manage-queue",
+   "module": "front-desk",
+   "edition": "clinic",
+   "personas": [
+    "receptionist",
+    "callCenter",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/front-desk/board",
+   "titles": {
+    "ar": "إزاي تدير طابور الانتظار؟",
+    "en": "How do I run the waiting queue?",
+    "fr": "Comment gérer la file d'attente ?",
+    "es": "¿Cómo gestiono la cola de espera?"
+   }
+  },
+  {
+   "guideId": "clinic.reception.no-show-and-interrupted-visit",
+   "module": "appointments",
+   "edition": "clinic",
+   "personas": [
+    "receptionist",
+    "callCenter",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/appointments/:id",
+   "titles": {
+    "ar": "لو المريض ما جاش أو مشي في نص الزيارة؟",
+    "en": "What if a patient does not arrive, or leaves mid-visit?",
+    "fr": "Que faire si un patient ne vient pas ou part en cours de visite ?",
+    "es": "¿Qué hago si un paciente no llega o se va a mitad de la visita?"
+   }
+  },
+  {
+   "guideId": "clinic.cashier.collect-visit-balance",
+   "module": "front-desk",
+   "edition": "clinic",
+   "personas": [
+    "cashier",
+    "receptionist",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "financial",
+   "route": "/appointments/:id",
+   "titles": {
+    "ar": "إزاي تحصّل باقي حساب الزيارة؟",
+    "en": "How do I collect a visit balance?",
+    "fr": "Comment encaisser le solde d'une visite ?",
+    "es": "¿Cómo cobro el saldo de una visita?"
+   }
+  },
+  {
+   "guideId": "clinic.cashier.cash-drawer-shift",
+   "module": "front-desk",
+   "edition": "clinic",
+   "personas": [
+    "cashier",
+    "receptionist",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "financial",
+   "route": "/front-desk/cash-drawer",
+   "titles": {
+    "ar": "إزاي تفتح وتقفل وردية الدُرج النقدي؟",
+    "en": "How do I open and close a cash drawer shift?",
+    "fr": "Comment ouvrir et clôturer un poste de caisse ?",
+    "es": "¿Cómo abro y cierro un turno de caja?"
+   }
+  },
+  {
+   "guideId": "clinic.manager.reconcile-the-day",
+   "module": "revenue",
+   "edition": "clinic",
+   "personas": [
+    "branchManager",
+    "owner",
+    "accountant",
+    "auditor"
+   ],
+   "riskTier": "financial",
+   "route": "/revenue",
+   "titles": {
+    "ar": "إزاي تراجع حسابات اليوم وتطابق الدُرج؟",
+    "en": "How do I reconcile the day's takings?",
+    "fr": "Comment rapprocher les encaissements de la journée ?",
+    "es": "¿Cómo concilio los cobros del día?"
+   }
+  },
+  {
+   "guideId": "clinic.manager.merge-duplicate-patients",
+   "module": "patients",
+   "edition": "clinic",
+   "personas": [
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "consent",
+   "route": "/patients/duplicates",
+   "titles": {
+    "ar": "إزاي تدمج ملفين لنفس المريض؟",
+    "en": "How do I merge two charts for the same patient?",
+    "fr": "Comment fusionner deux dossiers du même patient ?",
+    "es": "¿Cómo fusiono dos historias del mismo paciente?"
+   }
+  },
+  {
+   "guideId": "nurse.setup-availability-and-zones",
+   "module": "nurse",
+   "edition": "nurse-solo",
+   "personas": [
+    "nurse",
+    "homeCareCoordinator"
+   ],
+   "riskTier": "standard",
+   "route": "/nurse/onboarding",
+   "titles": {
+    "ar": "إزاي تحدد مواعيد شغلك ومناطق التغطية؟",
+    "en": "How do I set my working hours and coverage zones?",
+    "fr": "Comment définir mes horaires et mes zones de couverture ?",
+    "es": "¿Cómo defino mi horario y mis zonas de cobertura?"
+   }
+  },
+  {
+   "guideId": "nurse.coordinator.assign-visit",
+   "module": "nurse",
+   "edition": "nurse-agency",
+   "personas": [
+    "homeCareCoordinator",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/nurse/dispatch",
+   "titles": {
+    "ar": "إزاي توزّع زيارة منزلية على ممرضة؟",
+    "en": "How do I assign a home visit to a nurse?",
+    "fr": "Comment affecter une visite à domicile à un infirmier ?",
+    "es": "¿Cómo asigno una visita a domicilio a un enfermero/a?"
+   }
+  },
+  {
+   "guideId": "nurse.accept-requests-and-shifts",
+   "module": "nurse",
+   "edition": "nurse-agency",
+   "personas": [
+    "nurse",
+    "homeCareCoordinator",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/nurse/inbox",
+   "titles": {
+    "ar": "إزاي تقبل طلب رعاية أو وردية؟",
+    "en": "How do I accept a care request or an open shift?",
+    "fr": "Comment accepter une demande de soins ou un poste ouvert ?",
+    "es": "¿Cómo acepto una solicitud de cuidados o un turno abierto?"
+   }
+  },
+  {
+   "guideId": "nurse.today-route-check-in",
+   "module": "home-visits",
+   "edition": "nurse-solo",
+   "personas": [
+    "nurse"
+   ],
+   "riskTier": "standard",
+   "route": "/home-visits/today",
+   "titles": {
+    "ar": "إزاي تبدأ زيارتك وتسجّل وصولك؟",
+    "en": "How do I start my visit and check in on arrival?",
+    "fr": "Comment démarrer ma visite et enregistrer mon arrivée ?",
+    "es": "¿Cómo inicio mi visita y registro mi llegada?"
+   }
+  },
+  {
+   "guideId": "nurse.visit-record-tasks-observations",
+   "module": "nurse",
+   "edition": "nurse-solo",
+   "personas": [
+    "nurse"
+   ],
+   "riskTier": "clinical",
+   "route": "/nurse/visits/:appointmentId",
+   "titles": {
+    "ar": "إزاي تسجّل المهام والمؤشرات في سجل الزيارة؟",
+    "en": "How do I record tasks and observations in the visit record?",
+    "fr": "Comment consigner tâches et observations dans le dossier de visite ?",
+    "es": "¿Cómo registro tareas y observaciones en el registro de visita?"
+   }
+  },
+  {
+   "guideId": "nurse.escalate-and-safety-contact",
+   "module": "nurse",
+   "edition": "nurse-solo",
+   "personas": [
+    "nurse",
+    "homeCareCoordinator"
+   ],
+   "riskTier": "clinical",
+   "route": "/nurse/safety",
+   "titles": {
+    "ar": "إزاي تتصرف مع قيمة حرجة أو موقف غير آمن؟",
+    "en": "How do I escalate a critical value or an unsafe situation?",
+    "fr": "Comment gérer une valeur critique ou une situation dangereuse ?",
+    "es": "¿Cómo escalo un valor crítico o una situación insegura?"
+   }
+  },
+  {
+   "guideId": "nurse.coordinator.shift-handover",
+   "module": "nurse",
+   "edition": "nurse-solo",
+   "personas": [
+    "nurse",
+    "homeCareCoordinator"
+   ],
+   "riskTier": "clinical",
+   "route": "/nurse/shifts",
+   "titles": {
+    "ar": "إزاي تسجّل بداية الوردية وتسلّم للممرضة اللي بعدك؟",
+    "en": "How do I check in to a shift and hand over to the next nurse?",
+    "fr": "Comment pointer un poste et transmettre à l'infirmier suivant ?",
+    "es": "¿Cómo registro el inicio de turno y paso el relevo al siguiente?"
+   }
+  },
+  {
+   "guideId": "nurse.complete-or-cancel-visit",
+   "module": "nurse",
+   "edition": "nurse-agency",
+   "personas": [
+    "nurse",
+    "homeCareCoordinator",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/home-visits/today",
+   "titles": {
+    "ar": "إزاي تنهي زيارة أو تلغيها؟",
+    "en": "How do I complete or cancel a visit?",
+    "fr": "Comment terminer ou annuler une visite ?",
+    "es": "¿Cómo completo o cancelo una visita?"
+   }
+  },
+  {
+   "guideId": "nurse.connectivity-loss-and-sync",
+   "module": "pwa",
+   "edition": "nurse-solo",
+   "personas": [
+    "nurse",
+    "receptionist",
+    "homeCareCoordinator"
+   ],
+   "riskTier": "standard",
+   "route": "/offline/today",
+   "titles": {
+    "ar": "إيه اللي يحصل لو النت فصل؟ وإزاي تتعامل مع تعارض المزامنة؟",
+    "en": "What happens if I lose connection, and how do I handle a sync conflict?",
+    "fr": "Que se passe-t-il sans connexion, et comment gérer un conflit de synchronisation ?",
+    "es": "¿Qué pasa si pierdo la conexión y cómo gestiono un conflicto de sincronización?"
+   }
+  },
+  {
+   "guideId": "clinic.reception.find-or-register-patient",
+   "module": "patients",
+   "edition": "clinic",
+   "personas": [
+    "receptionist",
+    "callCenter",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/patients",
+   "titles": {
+    "ar": "إزاي تدوّر على مريض أو تسجّل مريض جديد بأمان؟",
+    "en": "How do I find a patient, or register a new one safely?",
+    "fr": "Comment trouver un patient ou en enregistrer un nouveau en toute sécurité ?",
+    "es": "¿Cómo busco a un paciente o registro uno nuevo con seguridad?"
+   }
+  },
+  {
+   "guideId": "clinic.reception.handle-possible-duplicate",
+   "module": "patients",
+   "edition": "clinic",
+   "personas": [
+    "receptionist",
+    "callCenter",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "consent",
+   "route": "/patients",
+   "titles": {
+    "ar": "إزاي تتعامل مع احتمال تكرار مريض؟",
+    "en": "How do I handle a possible duplicate patient?",
+    "fr": "Comment gérer un possible doublon de patient ?",
+    "es": "¿Cómo gestiono un posible paciente duplicado?"
+   }
+  },
+  {
+   "guideId": "clinic.reception.book-appointment",
+   "module": "appointments",
+   "edition": "clinic",
+   "personas": [
+    "receptionist",
+    "callCenter",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/appointments",
+   "titles": {
+    "ar": "إزاي تحجز موعد لمريض؟",
+    "en": "How do I book an appointment for a patient?",
+    "fr": "Comment réserver un rendez-vous pour un patient ?",
+    "es": "¿Cómo reservo una cita para un paciente?"
+   }
+  },
+  {
+   "guideId": "clinic.reception.reschedule-appointment",
+   "module": "appointments",
+   "edition": "clinic",
+   "personas": [
+    "receptionist",
+    "callCenter",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/appointments/:id",
+   "titles": {
+    "ar": "إزاي تغيّر موعد مريض؟",
+    "en": "How do I reschedule a patient's appointment?",
+    "fr": "Comment reporter le rendez-vous d'un patient ?",
+    "es": "¿Cómo reprogramo la cita de un paciente?"
+   }
+  },
+  {
+   "guideId": "clinic.reception.cancel-appointment",
+   "module": "appointments",
+   "edition": "clinic",
+   "personas": [
+    "receptionist",
+    "callCenter",
+    "branchManager",
+    "owner"
+   ],
+   "riskTier": "standard",
+   "route": "/appointments/:id",
+   "titles": {
+    "ar": "إزاي تلغي موعد مريض؟",
+    "en": "How do I cancel a patient's appointment?",
+    "fr": "Comment annuler le rendez-vous d'un patient ?",
+    "es": "¿Cómo cancelo la cita de un paciente?"
+   }
+  }
+ ]
+}

@@ -1,0 +1,563 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.accept-requests-and-shifts",
+ "module": "nurse",
+ "edition": "nurse-agency",
+ "personas": [
+  "nurse",
+  "homeCareCoordinator",
+  "owner"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "scope": "home_visits.perform",
+  "roles": [
+   "PHYSICIAN"
+  ],
+  "note": "Accepting care-plan requests and taking shifts need a verified licence; the server rejects unverified nurses."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "flag",
+   "key": "nurse.edition"
+  },
+  {
+   "type": "flag",
+   "key": "nurse.shift_offers"
+  },
+  {
+   "type": "flag",
+   "key": "nurse.care_plans"
+  }
+ ],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/nurse/inbox",
+ "deepLink": "/nurse/inbox",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تقبل طلب رعاية أو وردية؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.inbox",
+     "text": "طلبات كيورلي"
+    },
+    {
+     "key": "nurse.nav.shiftOffers",
+     "text": "الورديات المتاحة"
+    },
+    {
+     "key": "nurse.wc.offers.notVerified",
+     "text": "يجب التحقق من ترخيصك قبل أن تتمكن من أخذ الورديات."
+    },
+    {
+     "key": "nurse.inbox.planRequests",
+     "text": "طلبات خطط الرعاية"
+    },
+    {
+     "key": "nurse.inbox.planMeta",
+     "text": "الحي: … · البدء المفضل: …"
+    },
+    {
+     "key": "nurse.inbox.accept",
+     "text": "قبول وتخطيط الزيارات"
+    },
+    {
+     "key": "nurse.carePlans.service",
+     "text": "الخدمة"
+    },
+    {
+     "key": "nurse.carePlans.everyDays",
+     "text": "كل (أيام)"
+    },
+    {
+     "key": "nurse.carePlans.durationDays",
+     "text": "لمدة (أيام)"
+    },
+    {
+     "key": "nurse.carePlans.timeOfDay",
+     "text": "الوقت"
+    },
+    {
+     "key": "nurse.carePlans.startDate",
+     "text": "تاريخ البدء"
+    },
+    {
+     "key": "nurse.inbox.decline",
+     "text": "رفض"
+    },
+    {
+     "key": "nurse.inbox.declineReason",
+     "text": "السبب (اختياري)"
+    },
+    {
+     "key": "nurse.wc.offers.take",
+     "text": "أخذ هذه الوردية"
+    },
+    {
+     "key": "nurse.wc.offers.forYou",
+     "text": "ورديات يمكنك أخذها"
+    },
+    {
+     "key": "nurse.wc.offers.post",
+     "text": "عرض وردية"
+    },
+    {
+     "key": "nurse.wc.offers.postButton",
+     "text": "عرض على الممرضين"
+    },
+    {
+     "key": "nurse.inbox.accepted",
+     "text": "تم قبول الطلب وإنشاء خطة الرعاية."
+    },
+    {
+     "key": "nurse.wc.offers.accepted",
+     "text": "الوردية لك"
+    },
+    {
+     "key": "nurse.carePlans.pause",
+     "text": "إيقاف مؤقت"
+    },
+    {
+     "key": "nurse.carePlans.end",
+     "text": "إنهاء الخطة"
+    },
+    {
+     "key": "nurse.carePlans.endReason",
+     "text": "السبب"
+    },
+    {
+     "key": "nurse.onboarding.openVerification",
+     "text": "فتح التحقق"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "في **طلبات كيورلي** شوف **طلبات خطط الرعاية** (**الحي: … · البدء المفضل: …**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "اضغط **قبول وتخطيط الزيارات**، حدّد **الخدمة** و**كل (أيام)** و**لمدة (أيام)** و**الوقت** و**تاريخ البدء**، وأكّد. أو اضغط **رفض** (السبب اختياري: **السبب (اختياري)**).",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "للورديات: افتح **الورديات المتاحة** واضغط **أخذ هذه الوردية** على وردية من **ورديات يمكنك أخذها**. أول ممرضة موثّقة في المنطقة هي اللي تاخدها.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I accept a care request or an open shift?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.inbox",
+     "text": "Kiorly requests"
+    },
+    {
+     "key": "nurse.nav.shiftOffers",
+     "text": "Open shifts"
+    },
+    {
+     "key": "nurse.wc.offers.notVerified",
+     "text": "Your licence must be verified before you can take shifts."
+    },
+    {
+     "key": "nurse.inbox.planRequests",
+     "text": "Care-plan requests"
+    },
+    {
+     "key": "nurse.inbox.planMeta",
+     "text": "District: … · Preferred start: …"
+    },
+    {
+     "key": "nurse.inbox.accept",
+     "text": "Accept and plan visits"
+    },
+    {
+     "key": "nurse.carePlans.service",
+     "text": "Service"
+    },
+    {
+     "key": "nurse.carePlans.everyDays",
+     "text": "Every (days)"
+    },
+    {
+     "key": "nurse.carePlans.durationDays",
+     "text": "For (days)"
+    },
+    {
+     "key": "nurse.carePlans.timeOfDay",
+     "text": "Time"
+    },
+    {
+     "key": "nurse.carePlans.startDate",
+     "text": "Start date"
+    },
+    {
+     "key": "nurse.inbox.decline",
+     "text": "Decline"
+    },
+    {
+     "key": "nurse.inbox.declineReason",
+     "text": "Reason (optional)"
+    },
+    {
+     "key": "nurse.wc.offers.take",
+     "text": "Take this shift"
+    },
+    {
+     "key": "nurse.wc.offers.forYou",
+     "text": "Shifts you can take"
+    },
+    {
+     "key": "nurse.wc.offers.post",
+     "text": "Offer a shift"
+    },
+    {
+     "key": "nurse.wc.offers.postButton",
+     "text": "Offer to nurses"
+    },
+    {
+     "key": "nurse.inbox.accepted",
+     "text": "Request accepted. The care plan was created."
+    },
+    {
+     "key": "nurse.wc.offers.accepted",
+     "text": "The shift is yours"
+    },
+    {
+     "key": "nurse.carePlans.pause",
+     "text": "Pause"
+    },
+    {
+     "key": "nurse.carePlans.end",
+     "text": "End plan"
+    },
+    {
+     "key": "nurse.carePlans.endReason",
+     "text": "Reason"
+    },
+    {
+     "key": "nurse.onboarding.openVerification",
+     "text": "Open verification"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "In **Kiorly requests** see the **Care-plan requests** (**District: … · Preferred start: …**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Select **Accept and plan visits**, set **Service**, **Every (days)**, **For (days)**, **Time** and **Start date**, then confirm. Or select **Decline** (reason optional: **Reason (optional)**).",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "For shifts open **Open shifts** and select **Take this shift** on a shift under **Shifts you can take**. The first verified nurse in the zone gets it.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment accepter une demande de soins ou un poste ouvert ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.inbox",
+     "text": "Demandes Kiorly"
+    },
+    {
+     "key": "nurse.nav.shiftOffers",
+     "text": "Gardes disponibles"
+    },
+    {
+     "key": "nurse.wc.offers.notVerified",
+     "text": "Votre autorisation d’exercer doit être vérifiée avant de pouvoir prendre des gardes."
+    },
+    {
+     "key": "nurse.inbox.planRequests",
+     "text": "Demandes de plan de soins"
+    },
+    {
+     "key": "nurse.inbox.planMeta",
+     "text": "District : … · Début souhaité : …"
+    },
+    {
+     "key": "nurse.inbox.accept",
+     "text": "Accepter et planifier les visites"
+    },
+    {
+     "key": "nurse.carePlans.service",
+     "text": "Service"
+    },
+    {
+     "key": "nurse.carePlans.everyDays",
+     "text": "Tous les (jours)"
+    },
+    {
+     "key": "nurse.carePlans.durationDays",
+     "text": "Pendant (jours)"
+    },
+    {
+     "key": "nurse.carePlans.timeOfDay",
+     "text": "Heure"
+    },
+    {
+     "key": "nurse.carePlans.startDate",
+     "text": "Date de début"
+    },
+    {
+     "key": "nurse.inbox.decline",
+     "text": "Refuser"
+    },
+    {
+     "key": "nurse.inbox.declineReason",
+     "text": "Motif (facultatif)"
+    },
+    {
+     "key": "nurse.wc.offers.take",
+     "text": "Prendre cette garde"
+    },
+    {
+     "key": "nurse.wc.offers.forYou",
+     "text": "Gardes que vous pouvez prendre"
+    },
+    {
+     "key": "nurse.wc.offers.post",
+     "text": "Proposer une garde"
+    },
+    {
+     "key": "nurse.wc.offers.postButton",
+     "text": "Proposer aux infirmiers / infirmières"
+    },
+    {
+     "key": "nurse.inbox.accepted",
+     "text": "Demande acceptée. Le plan de soins a été créé."
+    },
+    {
+     "key": "nurse.wc.offers.accepted",
+     "text": "La garde vous est attribuée"
+    },
+    {
+     "key": "nurse.carePlans.pause",
+     "text": "Mettre en pause"
+    },
+    {
+     "key": "nurse.carePlans.end",
+     "text": "Terminer le plan"
+    },
+    {
+     "key": "nurse.carePlans.endReason",
+     "text": "Motif"
+    },
+    {
+     "key": "nurse.onboarding.openVerification",
+     "text": "Ouvrir la vérification"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Dans **Demandes Kiorly**, consultez les **Demandes de plan de soins** (**District : … · Début souhaité : …**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Sélectionnez **Accepter et planifier les visites**, définissez **Service**, **Tous les (jours)**, **Pendant (jours)**, **Heure** et **Date de début**, puis confirmez. Ou sélectionnez **Refuser** (motif facultatif : **Motif (facultatif)**).",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Pour les postes, ouvrez **Gardes disponibles** et sélectionnez **Prendre cette garde** sur un poste sous **Gardes que vous pouvez prendre**. Le premier infirmier vérifié de la zone l'obtient.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo acepto una solicitud de cuidados o un turno abierto?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nurse.nav.inbox",
+     "text": "Solicitudes de Kiorly"
+    },
+    {
+     "key": "nurse.nav.shiftOffers",
+     "text": "Turnos disponibles"
+    },
+    {
+     "key": "nurse.wc.offers.notVerified",
+     "text": "Su licencia debe estar verificada antes de que pueda tomar turnos."
+    },
+    {
+     "key": "nurse.inbox.planRequests",
+     "text": "Solicitudes de planes de cuidados"
+    },
+    {
+     "key": "nurse.inbox.planMeta",
+     "text": "Distrito: … · Inicio preferido: …"
+    },
+    {
+     "key": "nurse.inbox.accept",
+     "text": "Aceptar y planificar las visitas"
+    },
+    {
+     "key": "nurse.carePlans.service",
+     "text": "Servicio"
+    },
+    {
+     "key": "nurse.carePlans.everyDays",
+     "text": "Cada (días)"
+    },
+    {
+     "key": "nurse.carePlans.durationDays",
+     "text": "Durante (días)"
+    },
+    {
+     "key": "nurse.carePlans.timeOfDay",
+     "text": "Hora"
+    },
+    {
+     "key": "nurse.carePlans.startDate",
+     "text": "Fecha de inicio"
+    },
+    {
+     "key": "nurse.inbox.decline",
+     "text": "Rechazar"
+    },
+    {
+     "key": "nurse.inbox.declineReason",
+     "text": "Motivo (opcional)"
+    },
+    {
+     "key": "nurse.wc.offers.take",
+     "text": "Tomar este turno"
+    },
+    {
+     "key": "nurse.wc.offers.forYou",
+     "text": "Turnos que puede tomar"
+    },
+    {
+     "key": "nurse.wc.offers.post",
+     "text": "Ofrecer un turno"
+    },
+    {
+     "key": "nurse.wc.offers.postButton",
+     "text": "Ofrecer a enfermeros / enfermeras"
+    },
+    {
+     "key": "nurse.inbox.accepted",
+     "text": "Solicitud aceptada. Se creó el plan de cuidados."
+    },
+    {
+     "key": "nurse.wc.offers.accepted",
+     "text": "El turno es suyo"
+    },
+    {
+     "key": "nurse.carePlans.pause",
+     "text": "Pausar"
+    },
+    {
+     "key": "nurse.carePlans.end",
+     "text": "Finalizar el plan"
+    },
+    {
+     "key": "nurse.carePlans.endReason",
+     "text": "Motivo"
+    },
+    {
+     "key": "nurse.onboarding.openVerification",
+     "text": "Abrir la verificación"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "En **Solicitudes de Kiorly** vea las **Solicitudes de planes de cuidados** (**Distrito: … · Inicio preferido: …**).",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Seleccione **Aceptar y planificar las visitas**, fije **Servicio**, **Cada (días)**, **Durante (días)**, **Hora** y **Fecha de inicio** y confirme. O seleccione **Rechazar** (motivo opcional: **Motivo (opcional)**).",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Para turnos abra **Turnos disponibles** y seleccione **Tomar este turno** en un turno de **Turnos que puede tomar**. El primer personal verificado de la zona lo obtiene.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "nurse.carePlans.durationDays",
+  "nurse.carePlans.everyDays",
+  "nurse.carePlans.service",
+  "nurse.carePlans.startDate",
+  "nurse.carePlans.timeOfDay",
+  "nurse.inbox.accept",
+  "nurse.inbox.decline",
+  "nurse.inbox.declineReason",
+  "nurse.inbox.planMeta",
+  "nurse.inbox.planRequests",
+  "nurse.nav.inbox",
+  "nurse.nav.shiftOffers",
+  "nurse.wc.offers.forYou",
+  "nurse.wc.offers.take"
+ ],
+ "allLabelKeys": [
+  "nurse.carePlans.durationDays",
+  "nurse.carePlans.end",
+  "nurse.carePlans.endReason",
+  "nurse.carePlans.everyDays",
+  "nurse.carePlans.pause",
+  "nurse.carePlans.service",
+  "nurse.carePlans.startDate",
+  "nurse.carePlans.timeOfDay",
+  "nurse.inbox.accept",
+  "nurse.inbox.accepted",
+  "nurse.inbox.decline",
+  "nurse.inbox.declineReason",
+  "nurse.inbox.planMeta",
+  "nurse.inbox.planRequests",
+  "nurse.nav.inbox",
+  "nurse.nav.shiftOffers",
+  "nurse.onboarding.openVerification",
+  "nurse.wc.offers.accepted",
+  "nurse.wc.offers.forYou",
+  "nurse.wc.offers.notVerified",
+  "nurse.wc.offers.post",
+  "nurse.wc.offers.postButton",
+  "nurse.wc.offers.take"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "screenshots": []
+}

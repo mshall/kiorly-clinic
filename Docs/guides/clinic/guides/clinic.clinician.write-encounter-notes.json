@@ -1,0 +1,422 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.clinician.write-encounter-notes",
+ "module": "encounters",
+ "edition": "clinic",
+ "personas": [
+  "physician",
+  "branchManager"
+ ],
+ "riskTier": "clinical",
+ "predicate": {
+  "tab": "encounters",
+  "level": "edit",
+  "note": "Physicians open only encounters assigned to them. Template availability depends on scope of practice."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet"
+ ],
+ "route": "/encounters/:id",
+ "deepLink": "/encounters/<encounterId>",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تفتح زيارة وتكتب الملاحظات الطبية؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "الزيارات"
+    },
+    {
+     "key": "encounters.visitType",
+     "text": "نوع الزيارة"
+    },
+    {
+     "key": "encounters.soap",
+     "text": "SOAP"
+    },
+    {
+     "key": "encounters.chiefComplaint",
+     "text": "الشكوى الرئيسية"
+    },
+    {
+     "key": "encounters.subjective",
+     "text": "الذاتي"
+    },
+    {
+     "key": "encounters.objective",
+     "text": "الموضوعي"
+    },
+    {
+     "key": "encounters.assessment",
+     "text": "التقييم"
+    },
+    {
+     "key": "encounters.planField",
+     "text": "الخطة"
+    },
+    {
+     "key": "common.save",
+     "text": "حفظ"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "مسودة"
+    },
+    {
+     "key": "encounters.editable",
+     "text": "مسودة — يمكنك الحفظ."
+    },
+    {
+     "key": "common.retry",
+     "text": "إعادة المحاولة"
+    },
+    {
+     "key": "encounters.readOnly",
+     "text": "معتمدة — للقراءة فقط."
+    },
+    {
+     "key": "encounters.savedWithStatus",
+     "text": "تم حفظ الزيارة. الحالة: … ."
+    },
+    {
+     "key": "encounters.notFound",
+     "text": "الزيارة غير موجودة."
+    },
+    {
+     "key": "encounters.backList",
+     "text": "العودة للقائمة"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح الزيارة من **الزيارات**. اختار **نوع الزيارة**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "في **SOAP** اكتب **الشكوى الرئيسية** و**الذاتي** و**الموضوعي** و**التقييم** و**الخطة**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "اضغط **حفظ**. الزيارة بتفضل **مسودة** (**مسودة — يمكنك الحفظ.**).",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I open an encounter and write the clinical notes?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Encounters"
+    },
+    {
+     "key": "encounters.visitType",
+     "text": "Visit type"
+    },
+    {
+     "key": "encounters.soap",
+     "text": "SOAP"
+    },
+    {
+     "key": "encounters.chiefComplaint",
+     "text": "Chief complaint"
+    },
+    {
+     "key": "encounters.subjective",
+     "text": "Subjective"
+    },
+    {
+     "key": "encounters.objective",
+     "text": "Objective"
+    },
+    {
+     "key": "encounters.assessment",
+     "text": "Assessment"
+    },
+    {
+     "key": "encounters.planField",
+     "text": "Plan"
+    },
+    {
+     "key": "common.save",
+     "text": "Save"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Draft"
+    },
+    {
+     "key": "encounters.editable",
+     "text": "Draft — you can save changes."
+    },
+    {
+     "key": "common.retry",
+     "text": "Retry"
+    },
+    {
+     "key": "encounters.readOnly",
+     "text": "Finalized — read only."
+    },
+    {
+     "key": "encounters.savedWithStatus",
+     "text": "Encounter saved. Status: … ."
+    },
+    {
+     "key": "encounters.notFound",
+     "text": "Encounter not found."
+    },
+    {
+     "key": "encounters.backList",
+     "text": "Back to list"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open the visit from **Encounters**. Choose the **Visit type**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "In **SOAP** write **Chief complaint**, **Subjective**, **Objective**, **Assessment** and **Plan**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Select **Save**. The visit stays **Draft** (**Draft — you can save changes.**).",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment ouvrir une visite et rédiger les notes cliniques ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Consultations"
+    },
+    {
+     "key": "encounters.visitType",
+     "text": "Type de consultation"
+    },
+    {
+     "key": "encounters.soap",
+     "text": "SOAP"
+    },
+    {
+     "key": "encounters.chiefComplaint",
+     "text": "Motif de consultation"
+    },
+    {
+     "key": "encounters.subjective",
+     "text": "Subjectif"
+    },
+    {
+     "key": "encounters.objective",
+     "text": "Objectif"
+    },
+    {
+     "key": "encounters.assessment",
+     "text": "Évaluation"
+    },
+    {
+     "key": "encounters.planField",
+     "text": "Plan"
+    },
+    {
+     "key": "common.save",
+     "text": "Enregistrer"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Brouillon"
+    },
+    {
+     "key": "encounters.editable",
+     "text": "Brouillon — vous pouvez enregistrer les modifications."
+    },
+    {
+     "key": "common.retry",
+     "text": "Réessayer"
+    },
+    {
+     "key": "encounters.readOnly",
+     "text": "Finalisée — lecture seule."
+    },
+    {
+     "key": "encounters.savedWithStatus",
+     "text": "Rencontre enregistrée. Statut : … ."
+    },
+    {
+     "key": "encounters.notFound",
+     "text": "Rencontre introuvable."
+    },
+    {
+     "key": "encounters.backList",
+     "text": "Retour à la liste"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez la visite depuis **Consultations**. Choisissez le **Type de consultation**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Dans **SOAP**, rédigez **Motif de consultation**, **Subjectif**, **Objectif**, **Évaluation** et **Plan**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Sélectionnez **Enregistrer**. La visite reste **Brouillon** (**Brouillon — vous pouvez enregistrer les modifications.**).",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo abro una visita y escribo las notas clínicas?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.encounters",
+     "text": "Atenciones"
+    },
+    {
+     "key": "encounters.visitType",
+     "text": "Tipo de consulta"
+    },
+    {
+     "key": "encounters.soap",
+     "text": "SOAP"
+    },
+    {
+     "key": "encounters.chiefComplaint",
+     "text": "Motivo de consulta"
+    },
+    {
+     "key": "encounters.subjective",
+     "text": "Subjetivo"
+    },
+    {
+     "key": "encounters.objective",
+     "text": "Objetivo"
+    },
+    {
+     "key": "encounters.assessment",
+     "text": "Evaluación"
+    },
+    {
+     "key": "encounters.planField",
+     "text": "Plan"
+    },
+    {
+     "key": "common.save",
+     "text": "Guardar"
+    },
+    {
+     "key": "encounters.statusDraft",
+     "text": "Borrador"
+    },
+    {
+     "key": "encounters.editable",
+     "text": "Borrador — puede guardar los cambios."
+    },
+    {
+     "key": "common.retry",
+     "text": "Intentar de nuevo"
+    },
+    {
+     "key": "encounters.readOnly",
+     "text": "Finalizado — solo lectura."
+    },
+    {
+     "key": "encounters.savedWithStatus",
+     "text": "Encuentro guardado. Estado: … ."
+    },
+    {
+     "key": "encounters.notFound",
+     "text": "Encuentro no encontrado."
+    },
+    {
+     "key": "encounters.backList",
+     "text": "Volver a la lista"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra la visita desde **Atenciones**. Elija el **Tipo de consulta**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "En **SOAP** escriba **Motivo de consulta**, **Subjetivo**, **Objetivo**, **Evaluación** y **Plan**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Seleccione **Guardar**. La visita sigue **Borrador** (**Borrador — puede guardar los cambios.**).",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "common.save",
+  "encounters.assessment",
+  "encounters.chiefComplaint",
+  "encounters.editable",
+  "encounters.objective",
+  "encounters.planField",
+  "encounters.soap",
+  "encounters.statusDraft",
+  "encounters.subjective",
+  "encounters.visitType",
+  "nav.encounters"
+ ],
+ "allLabelKeys": [
+  "common.retry",
+  "common.save",
+  "encounters.assessment",
+  "encounters.backList",
+  "encounters.chiefComplaint",
+  "encounters.editable",
+  "encounters.notFound",
+  "encounters.objective",
+  "encounters.planField",
+  "encounters.readOnly",
+  "encounters.savedWithStatus",
+  "encounters.soap",
+  "encounters.statusDraft",
+  "encounters.subjective",
+  "encounters.visitType",
+  "nav.encounters"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3"
+ ],
+ "screenshots": []
+}

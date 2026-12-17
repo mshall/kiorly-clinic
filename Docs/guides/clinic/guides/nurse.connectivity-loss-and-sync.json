@@ -1,0 +1,414 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "nurse.connectivity-loss-and-sync",
+ "module": "pwa",
+ "edition": "nurse-solo",
+ "personas": [
+  "nurse",
+  "receptionist",
+  "homeCareCoordinator"
+ ],
+ "riskTier": "standard",
+ "predicate": {
+  "tab": "patients",
+  "level": "edit",
+  "note": "Offline registration drafts are limited by role (ob.offline.notAllowed). The cached Today view is read-only."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "phone",
+  "tablet",
+  "desktop"
+ ],
+ "route": "/offline/today",
+ "deepLink": "/offline/today",
+ "needsNativeReview": false,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إيه اللي يحصل لو النت فصل؟ وإزاي تتعامل مع تعارض المزامنة؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "pwa.offlineTodayTitle",
+     "text": "اليوم (بدون إنترنت)"
+    },
+    {
+     "key": "ob.offline.chip.offline",
+     "text": "دون اتصال"
+    },
+    {
+     "key": "nav.mobileToday",
+     "text": "اليوم"
+    },
+    {
+     "key": "pwa.offlineBanner",
+     "text": "أنت بدون إنترنت — نعرض آخر جدول محفوظ (للقراءة فقط)."
+    },
+    {
+     "key": "ob.offline.saved",
+     "text": "حُفظ على هذا الجهاز. سيُسجَّل عند عودة الاتصال."
+    },
+    {
+     "key": "ob.offline.state.pending",
+     "text": "بانتظار المزامنة"
+    },
+    {
+     "key": "ob.offline.chip.syncing",
+     "text": "جارٍ المزامنة..."
+    },
+    {
+     "key": "ob.offline.syncNow",
+     "text": "زامن الآن"
+    },
+    {
+     "key": "ob.offline.title",
+     "text": "تسجيلات دون اتصال"
+    },
+    {
+     "key": "ob.offline.state.failed",
+     "text": "تعذّرت المزامنة"
+    },
+    {
+     "key": "ob.offline.reason.PATIENT_IDENTITY_CONFLICT",
+     "text": "البيانات تتعارض مع مريض موجود."
+    },
+    {
+     "key": "pwa.offlineReadOnly",
+     "text": "للقراءة فقط بدون إنترنت. التعديلات تُزامَن عند الاتصال."
+    },
+    {
+     "key": "ob.offline.savedNoDocs",
+     "text": "حُفظ على هذا الجهاز. المستندات المرفقة لا تُحفظ دون اتصال: أضفها بعد المزامنة."
+    },
+    {
+     "key": "ob.offline.synced",
+     "text": "تمت مزامنة … تسجيل."
+    },
+    {
+     "key": "ob.offline.notAllowed",
+     "text": "المسودات دون اتصال غير متاحة لدورك."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "لو النت فصل هتشوف **أنت بدون إنترنت — نعرض آخر جدول محفوظ (للقراءة فقط).** وعنوان **اليوم (بدون إنترنت)**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "تسجيل مريض جديد بيتحفظ على الجهاز: **حُفظ على هذا الجهاز. سيُسجَّل عند عودة الاتصال.** (**بانتظار المزامنة**).",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لما النت يرجع بتتزامن تلقائي (**جارٍ المزامنة...**) أو اضغط **زامن الآن** من **تسجيلات دون اتصال**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "لو التسجيل ظهر **تعذّرت المزامنة** بسبب تعارض (**البيانات تتعارض مع مريض موجود.**)، ابحث عن المريض الموجود وكمّل على ملفه بدل ما تكرّر.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "What happens if I lose connection, and how do I handle a sync conflict?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "pwa.offlineTodayTitle",
+     "text": "Today (offline)"
+    },
+    {
+     "key": "ob.offline.chip.offline",
+     "text": "Offline"
+    },
+    {
+     "key": "pwa.offlineBanner",
+     "text": "You are offline — showing the last cached schedule (read-only)."
+    },
+    {
+     "key": "ob.offline.saved",
+     "text": "Saved on this device. It will register when the connection returns."
+    },
+    {
+     "key": "ob.offline.state.pending",
+     "text": "Waiting to sync"
+    },
+    {
+     "key": "ob.offline.chip.syncing",
+     "text": "Syncing..."
+    },
+    {
+     "key": "ob.offline.syncNow",
+     "text": "Sync now"
+    },
+    {
+     "key": "ob.offline.title",
+     "text": "Offline registrations"
+    },
+    {
+     "key": "ob.offline.state.failed",
+     "text": "Could not sync"
+    },
+    {
+     "key": "ob.offline.reason.PATIENT_IDENTITY_CONFLICT",
+     "text": "The details conflict with an existing patient."
+    },
+    {
+     "key": "pwa.offlineReadOnly",
+     "text": "Read-only while offline. Changes sync when you reconnect."
+    },
+    {
+     "key": "ob.offline.savedNoDocs",
+     "text": "Saved on this device. Attached documents are not kept offline: add them to the patient after it syncs."
+    },
+    {
+     "key": "ob.offline.synced",
+     "text": "… offline registrations synced."
+    },
+    {
+     "key": "ob.offline.notAllowed",
+     "text": "Offline drafts are not available for your role."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "When offline you see **You are offline — showing the last cached schedule (read-only).** under the title **Today (offline)**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "A new patient registration is kept on the device: **Saved on this device. It will register when the connection returns.** (**Waiting to sync**).",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "When the connection returns it syncs by itself (**Syncing...**), or select **Sync now** under **Offline registrations**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "If a registration shows **Could not sync** because of a conflict (**The details conflict with an existing patient.**), find the existing patient and continue on that chart instead of repeating.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Que se passe-t-il sans connexion, et comment gérer un conflit de synchronisation ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "pwa.offlineTodayTitle",
+     "text": "Aujourd’hui (hors ligne)"
+    },
+    {
+     "key": "ob.offline.chip.offline",
+     "text": "Hors ligne"
+    },
+    {
+     "key": "pwa.offlineBanner",
+     "text": "Vous êtes hors ligne — affichage du dernier planning en cache (lecture seule)."
+    },
+    {
+     "key": "ob.offline.saved",
+     "text": "Enregistré sur cet appareil. L’inscription sera effectuée dès le retour de la connexion."
+    },
+    {
+     "key": "ob.offline.state.pending",
+     "text": "En attente de synchronisation"
+    },
+    {
+     "key": "ob.offline.chip.syncing",
+     "text": "Synchronisation…"
+    },
+    {
+     "key": "ob.offline.syncNow",
+     "text": "Synchroniser maintenant"
+    },
+    {
+     "key": "ob.offline.title",
+     "text": "Inscriptions hors ligne"
+    },
+    {
+     "key": "ob.offline.state.failed",
+     "text": "Synchronisation impossible"
+    },
+    {
+     "key": "ob.offline.reason.PATIENT_IDENTITY_CONFLICT",
+     "text": "Les informations sont en conflit avec un patient existant."
+    },
+    {
+     "key": "pwa.offlineReadOnly",
+     "text": "Lecture seule hors ligne. Les modifications se synchronisent à la reconnexion."
+    },
+    {
+     "key": "ob.offline.savedNoDocs",
+     "text": "Enregistré sur cet appareil. Les documents joints ne sont pas conservés hors ligne : ajoutez-les au patient après la synchronisation."
+    },
+    {
+     "key": "ob.offline.synced",
+     "text": "… inscriptions hors ligne synchronisées."
+    },
+    {
+     "key": "ob.offline.notAllowed",
+     "text": "Les brouillons hors ligne ne sont pas disponibles pour votre rôle."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Hors ligne, vous voyez **Vous êtes hors ligne — affichage du dernier planning en cache (lecture seule).** sous le titre **Aujourd’hui (hors ligne)**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "L'enregistrement d'un patient est gardé sur l'appareil : **Enregistré sur cet appareil. L’inscription sera effectuée dès le retour de la connexion.** (**En attente de synchronisation**).",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Au retour de la connexion, la synchronisation est automatique (**Synchronisation…**), ou sélectionnez **Synchroniser maintenant** sous **Inscriptions hors ligne**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si un enregistrement affiche **Synchronisation impossible** à cause d'un conflit (**Les informations sont en conflit avec un patient existant.**), retrouvez le patient existant et continuez sur son dossier au lieu de répéter.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Qué pasa si pierdo la conexión y cómo gestiono un conflicto de sincronización?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": false,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "pwa.offlineTodayTitle",
+     "text": "Hoy (sin conexión)"
+    },
+    {
+     "key": "ob.offline.chip.offline",
+     "text": "Sin conexión"
+    },
+    {
+     "key": "pwa.offlineBanner",
+     "text": "Está sin conexión — se muestra la última agenda guardada en caché (solo lectura)."
+    },
+    {
+     "key": "ob.offline.saved",
+     "text": "Guardado en este dispositivo. Se registrará cuando vuelva la conexión."
+    },
+    {
+     "key": "ob.offline.state.pending",
+     "text": "En espera de sincronizar"
+    },
+    {
+     "key": "ob.offline.chip.syncing",
+     "text": "Sincronizando…"
+    },
+    {
+     "key": "ob.offline.syncNow",
+     "text": "Sincronizar ahora"
+    },
+    {
+     "key": "ob.offline.title",
+     "text": "Registros sin conexión"
+    },
+    {
+     "key": "ob.offline.state.failed",
+     "text": "No se pudo sincronizar"
+    },
+    {
+     "key": "ob.offline.reason.PATIENT_IDENTITY_CONFLICT",
+     "text": "Los datos entran en conflicto con un paciente existente."
+    },
+    {
+     "key": "pwa.offlineReadOnly",
+     "text": "Solo lectura sin conexión. Los cambios se sincronizan al reconectarse."
+    },
+    {
+     "key": "ob.offline.savedNoDocs",
+     "text": "Guardado en este dispositivo. Los documentos adjuntos no se conservan sin conexión: agréguelos al paciente después de la sincronización."
+    },
+    {
+     "key": "ob.offline.synced",
+     "text": "… registros sin conexión sincronizados."
+    },
+    {
+     "key": "ob.offline.notAllowed",
+     "text": "Los borradores sin conexión no están disponibles para su rol."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Sin conexión verá **Está sin conexión — se muestra la última agenda guardada en caché (solo lectura).** bajo el título **Hoy (sin conexión)**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "El registro de un paciente se guarda en el dispositivo: **Guardado en este dispositivo. Se registrará cuando vuelva la conexión.** (**En espera de sincronizar**).",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Al volver la conexión se sincroniza sola (**Sincronizando…**), o seleccione **Sincronizar ahora** en **Registros sin conexión**.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Si un registro muestra **No se pudo sincronizar** por un conflicto (**Los datos entran en conflicto con un paciente existente.**), busque al paciente existente y continúe en su historia en vez de repetir.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "ob.offline.chip.syncing",
+  "ob.offline.reason.PATIENT_IDENTITY_CONFLICT",
+  "ob.offline.saved",
+  "ob.offline.state.failed",
+  "ob.offline.state.pending",
+  "ob.offline.syncNow",
+  "ob.offline.title",
+  "pwa.offlineBanner",
+  "pwa.offlineTodayTitle"
+ ],
+ "allLabelKeys": [
+  "nav.mobileToday",
+  "ob.offline.chip.offline",
+  "ob.offline.chip.syncing",
+  "ob.offline.notAllowed",
+  "ob.offline.reason.PATIENT_IDENTITY_CONFLICT",
+  "ob.offline.saved",
+  "ob.offline.savedNoDocs",
+  "ob.offline.state.failed",
+  "ob.offline.state.pending",
+  "ob.offline.syncNow",
+  "ob.offline.synced",
+  "ob.offline.title",
+  "pwa.offlineBanner",
+  "pwa.offlineReadOnly",
+  "pwa.offlineTodayTitle"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": []
+}

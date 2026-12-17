@@ -1,0 +1,449 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.clinician.sign-and-correct",
+ "module": "encounters",
+ "edition": "clinic",
+ "personas": [
+  "physician"
+ ],
+ "riskTier": "clinical",
+ "predicate": {
+  "tab": "encounters",
+  "level": "edit",
+  "scope": "encounter.sign",
+  "note": "Only the assigned clinician can finalize; the assigned clinician, GROUP_SUPERVISOR or GROUP_ADMIN can amend a signed note. Owner is not automatically a signer."
+ },
+ "plan": null,
+ "gates": [
+  {
+   "type": "scope",
+   "key": "encounter.sign"
+  }
+ ],
+ "device": [
+  "desktop",
+  "tablet"
+ ],
+ "route": "/encounters/:id",
+ "deepLink": "/encounters/<encounterId>",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي توقّع الزيارة وتصحّحها بعد التوقيع؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "encounters.statusFinalized",
+     "text": "معتمدة"
+    },
+    {
+     "key": "nav.encounters",
+     "text": "الزيارات"
+    },
+    {
+     "key": "encounters.title",
+     "text": "زيارة"
+    },
+    {
+     "key": "encounters.finalize",
+     "text": "اعتماد الزيارة"
+    },
+    {
+     "key": "encounters.confirmFinalizeTitle",
+     "text": "اعتماد هذه الزيارة؟"
+    },
+    {
+     "key": "encounters.confirmFinalizeAction",
+     "text": "نعم، اعتماد"
+    },
+    {
+     "key": "signoff.locksAt",
+     "text": "قابلة للتعديل حتى … ، ثم تُقفل الملاحظة."
+    },
+    {
+     "key": "signoff.lockedAt",
+     "text": "أُقفلت … — أي تغيير يتطلب تعديلًا موثقًا."
+    },
+    {
+     "key": "signoff.amendTitle",
+     "text": "تعديل ملاحظة موقّعة"
+    },
+    {
+     "key": "signoff.amendConfirm",
+     "text": "إعادة الفتح للتعديل"
+    },
+    {
+     "key": "signoff.resignAction",
+     "text": "توقيع الملاحظة المعدّلة"
+    },
+    {
+     "key": "signoff.amendRxNotice",
+     "text": "لهذه الزيارة روشتة صادرة (النسخة … ). التعديل يستبدلها: يتوقف رمز QR ورابط PDF الحاليان عن التحقق فوراً، وبعد التوقيع من جديد تصدر النسخة … برمز QR جديد."
+    },
+    {
+     "key": "encounters.finalizedWithStatus",
+     "text": "تم اعتماد الزيارة. الحالة: … ."
+    },
+    {
+     "key": "signoff.trailTitle",
+     "text": "سجل التعديلات"
+    },
+    {
+     "key": "erx.prescriberNotVerified",
+     "text": "لا يمكنك توقيع أو إصدار روشتة قبل اعتماد توثيقك المهني. أكمل التوثيق من ملفك الشخصي."
+    },
+    {
+     "key": "nav.profile",
+     "text": "الملف الشخصي"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "راجع الملاحظات والأدوية، وبعدين اضغط **اعتماد الزيارة**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "في نافذة **اعتماد هذه الزيارة؟** اقرا الرسالة واضغط **نعم، اعتماد**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "بعد التوقيع المذكرة بتفضل قابلة للتعديل لفترة قصيرة (**قابلة للتعديل حتى … ، ثم تُقفل الملاحظة.**)، وبعدها تتقفل (**أُقفلت … — أي تغيير يتطلب تعديلًا موثقًا.**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "لتصحيح مذكرة مقفولة افتح **تعديل ملاحظة موقّعة** واكتب السبب واضغط **إعادة الفتح للتعديل**، عدّل، وبعدين **توقيع الملاحظة المعدّلة**.",
+     "shot": null
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I sign an encounter and correct it afterwards?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "encounters.statusFinalized",
+     "text": "Finalized"
+    },
+    {
+     "key": "nav.encounters",
+     "text": "Encounters"
+    },
+    {
+     "key": "encounters.title",
+     "text": "Encounter"
+    },
+    {
+     "key": "encounters.finalize",
+     "text": "Finalize encounter"
+    },
+    {
+     "key": "encounters.confirmFinalizeTitle",
+     "text": "Finalize this encounter?"
+    },
+    {
+     "key": "encounters.confirmFinalizeAction",
+     "text": "Yes, finalize"
+    },
+    {
+     "key": "signoff.locksAt",
+     "text": "Editable until … , then the note locks."
+    },
+    {
+     "key": "signoff.lockedAt",
+     "text": "Locked … — changes need a documented amendment."
+    },
+    {
+     "key": "signoff.amendTitle",
+     "text": "Amend a signed note"
+    },
+    {
+     "key": "signoff.amendConfirm",
+     "text": "Reopen for amendment"
+    },
+    {
+     "key": "signoff.resignAction",
+     "text": "Sign amended note"
+    },
+    {
+     "key": "signoff.amendRxNotice",
+     "text": "This visit has an issued prescription (version … ). Amending supersedes it: its QR code and PDF link stop verifying at once. After you sign again, version … is issued with a new QR code."
+    },
+    {
+     "key": "encounters.finalizedWithStatus",
+     "text": "Encounter finalized. Status: … ."
+    },
+    {
+     "key": "signoff.trailTitle",
+     "text": "Amendment history"
+    },
+    {
+     "key": "erx.prescriberNotVerified",
+     "text": "You cannot sign or issue a prescription until your professional verification is approved. Complete verification in your profile."
+    },
+    {
+     "key": "nav.profile",
+     "text": "Profile"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Review the notes and medications, then select **Finalize encounter**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "In the **Finalize this encounter?** window read the message and select **Yes, finalize**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "After signing the note stays editable for a short window (**Editable until … , then the note locks.**), then locks (**Locked … — changes need a documented amendment.**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "To correct a locked note open **Amend a signed note**, write the reason and select **Reopen for amendment**, make the change, then **Sign amended note**.",
+     "shot": null
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment signer une visite et la corriger ensuite ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "signoff.amendRxNotice",
+    "erx.prescriberNotVerified"
+   ],
+   "labelsUsed": [
+    {
+     "key": "encounters.statusFinalized",
+     "text": "Finalisée"
+    },
+    {
+     "key": "nav.encounters",
+     "text": "Consultations"
+    },
+    {
+     "key": "encounters.title",
+     "text": "Rencontre"
+    },
+    {
+     "key": "encounters.finalize",
+     "text": "Finaliser la rencontre"
+    },
+    {
+     "key": "encounters.confirmFinalizeTitle",
+     "text": "Finaliser cette rencontre ?"
+    },
+    {
+     "key": "encounters.confirmFinalizeAction",
+     "text": "Oui, finaliser"
+    },
+    {
+     "key": "signoff.locksAt",
+     "text": "Modifiable jusqu’au … , puis la note est verrouillée."
+    },
+    {
+     "key": "signoff.lockedAt",
+     "text": "Verrouillé le … — toute modification nécessite un amendement documenté."
+    },
+    {
+     "key": "signoff.amendTitle",
+     "text": "Amender une note signée"
+    },
+    {
+     "key": "signoff.amendConfirm",
+     "text": "Rouvrir pour amendement"
+    },
+    {
+     "key": "signoff.resignAction",
+     "text": "Signer la note amendée"
+    },
+    {
+     "key": "signoff.amendRxNotice",
+     "text": "This visit has an issued prescription (version … ). Amending supersedes it: its QR code and PDF link stop verifying at once. After you sign again, version … is issued with a new QR code."
+    },
+    {
+     "key": "encounters.finalizedWithStatus",
+     "text": "Rencontre finalisée. Statut : … ."
+    },
+    {
+     "key": "signoff.trailTitle",
+     "text": "Historique des amendements"
+    },
+    {
+     "key": "erx.prescriberNotVerified",
+     "text": "You cannot sign or issue a prescription until your professional verification is approved. Complete verification in your profile."
+    },
+    {
+     "key": "nav.profile",
+     "text": "Profil"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Relisez les notes et médicaments, puis sélectionnez **Finaliser la rencontre**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "Dans la fenêtre **Finaliser cette rencontre ?**, lisez le message et sélectionnez **Oui, finaliser**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Après la signature, la note reste modifiable un court instant (**Modifiable jusqu’au … , puis la note est verrouillée.**), puis se verrouille (**Verrouillé le … — toute modification nécessite un amendement documenté.**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Pour corriger une note verrouillée, ouvrez **Amender une note signée**, écrivez le motif et sélectionnez **Rouvrir pour amendement**, modifiez, puis **Signer la note amendée**.",
+     "shot": null
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo firmo una visita y la corrijo después?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "signoff.amendRxNotice",
+    "erx.prescriberNotVerified"
+   ],
+   "labelsUsed": [
+    {
+     "key": "encounters.statusFinalized",
+     "text": "Finalizado"
+    },
+    {
+     "key": "nav.encounters",
+     "text": "Atenciones"
+    },
+    {
+     "key": "encounters.title",
+     "text": "Encuentro"
+    },
+    {
+     "key": "encounters.finalize",
+     "text": "Finalizar encuentro"
+    },
+    {
+     "key": "encounters.confirmFinalizeTitle",
+     "text": "¿Finalizar este encuentro?"
+    },
+    {
+     "key": "encounters.confirmFinalizeAction",
+     "text": "Sí, finalizar"
+    },
+    {
+     "key": "signoff.locksAt",
+     "text": "Se puede editar hasta el … ; después la nota se bloquea."
+    },
+    {
+     "key": "signoff.lockedAt",
+     "text": "Bloqueado el … — los cambios requieren una enmienda documentada."
+    },
+    {
+     "key": "signoff.amendTitle",
+     "text": "Enmendar una nota firmada"
+    },
+    {
+     "key": "signoff.amendConfirm",
+     "text": "Reabrir para enmendar"
+    },
+    {
+     "key": "signoff.resignAction",
+     "text": "Firmar la nota enmendada"
+    },
+    {
+     "key": "signoff.amendRxNotice",
+     "text": "This visit has an issued prescription (version … ). Amending supersedes it: its QR code and PDF link stop verifying at once. After you sign again, version … is issued with a new QR code."
+    },
+    {
+     "key": "encounters.finalizedWithStatus",
+     "text": "Encuentro finalizado. Estado: … ."
+    },
+    {
+     "key": "signoff.trailTitle",
+     "text": "Historial de enmiendas"
+    },
+    {
+     "key": "erx.prescriberNotVerified",
+     "text": "You cannot sign or issue a prescription until your professional verification is approved. Complete verification in your profile."
+    },
+    {
+     "key": "nav.profile",
+     "text": "Perfil"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Revise las notas y medicamentos y seleccione **Finalizar encuentro**.",
+     "shot": null
+    },
+    {
+     "id": "s2",
+     "text": "En la ventana **¿Finalizar este encuentro?** lea el mensaje y seleccione **Sí, finalizar**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Tras firmar, la nota sigue editable un breve plazo (**Se puede editar hasta el … ; después la nota se bloquea.**) y luego se bloquea (**Bloqueado el … — los cambios requieren una enmienda documentada.**).",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Para corregir una nota bloqueada abra **Enmendar una nota firmada**, escriba el motivo y seleccione **Reabrir para enmendar**, haga el cambio y luego **Firmar la nota enmendada**.",
+     "shot": null
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "encounters.confirmFinalizeAction",
+  "encounters.confirmFinalizeTitle",
+  "encounters.finalize",
+  "signoff.amendConfirm",
+  "signoff.amendTitle",
+  "signoff.lockedAt",
+  "signoff.locksAt",
+  "signoff.resignAction"
+ ],
+ "allLabelKeys": [
+  "encounters.confirmFinalizeAction",
+  "encounters.confirmFinalizeTitle",
+  "encounters.finalize",
+  "encounters.finalizedWithStatus",
+  "erx.prescriberNotVerified",
+  "nav.encounters",
+  "nav.profile",
+  "signoff.amendConfirm",
+  "signoff.amendRxNotice",
+  "signoff.amendTitle",
+  "signoff.lockedAt",
+  "signoff.locksAt",
+  "signoff.resignAction",
+  "signoff.trailTitle"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4"
+ ],
+ "screenshots": []
+}

@@ -1,0 +1,580 @@
+{
+ "schema": "kfb-clinic-guide/1",
+ "guideId": "clinic.reception.check-in-patient",
+ "module": "front-desk",
+ "edition": "clinic",
+ "personas": [
+  "receptionist",
+  "cashier",
+  "branchManager",
+  "owner"
+ ],
+ "riskTier": "financial",
+ "predicate": {
+  "tab": "appointments",
+  "level": "edit",
+  "note": "Edit Access on Appointments."
+ },
+ "plan": null,
+ "gates": [],
+ "device": [
+  "desktop",
+  "tablet",
+  "phone"
+ ],
+ "route": "/appointments/:id",
+ "deepLink": "/appointments/<appointmentId>",
+ "needsNativeReview": true,
+ "sourceVersion": "07f952e3",
+ "lastVerifiedResult": "STATIC_CODE_VERIFIED",
+ "locales": {
+  "ar": {
+   "title": "إزاي تسجّل وصول مريض (تشيك إن)؟",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "المواعيد"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "موعد"
+    },
+    {
+     "key": "frontDesk.quickCheckIn",
+     "text": "تسجيل وصول سريع"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "لوحة الاستقبال"
+    },
+    {
+     "key": "patients.profileIncompleteBadge",
+     "text": "غير مكتمل — أكمل قبل تسجيل الوصول"
+    },
+    {
+     "key": "appointments.completePatientProfile",
+     "text": "إكمال ملف المريض"
+    },
+    {
+     "key": "frontDesk.collectPayment",
+     "text": "الدفع اليوم"
+    },
+    {
+     "key": "visitCollection.method",
+     "text": "طريقة الدفع"
+    },
+    {
+     "key": "visitCollection.cash",
+     "text": "نقدًا"
+    },
+    {
+     "key": "visitCollection.instapay",
+     "text": "إنستاباي"
+    },
+    {
+     "key": "visitCollection.fawry",
+     "text": "فوري"
+    },
+    {
+     "key": "visitCollection.transactionId",
+     "text": "رقم المعاملة"
+    },
+    {
+     "key": "frontDesk.preferredExamRoom",
+     "text": "الغرفة المفضلة"
+    },
+    {
+     "key": "frontDesk.autoAssignRoom",
+     "text": "تعيين تلقائي عند بدء الزيارة"
+    },
+    {
+     "key": "frontDesk.checkInButton",
+     "text": "تسجيل الوصول وطباعة التذكرة"
+    },
+    {
+     "key": "frontDesk.visitBalanceTransferDue",
+     "text": "رسوم قناة الدفع — حصّلها برقم المعاملة والإيصال قبل إكمال الزيارة."
+    },
+    {
+     "key": "frontDesk.checkedInTicket",
+     "text": "التذكرة"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "فتح الزيارة"
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "التراجع عن تسجيل الوصول"
+    },
+    {
+     "key": "frontDesk.undoCheckInHint",
+     "text": "يعيد الموعد إلى «مؤكد» ويمسح رقم التذكرة ومسودة الزيارة حتى تعيد بدء مسار الزيارة."
+    },
+    {
+     "key": "frontDesk.transferReceiptRequired",
+     "text": "ارفع إيصال دفع التحويل (PDF أو صورة) لتعليم هذه الرسوم كمحصّلة."
+    },
+    {
+     "key": "frontDesk.transferReceipt",
+     "text": "إيصال الدفع"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "افتح الموعد. هتلاقي بطاقة **تسجيل وصول سريع**.",
+     "shot": "clinic.reception.check-in.1"
+    },
+    {
+     "id": "s2",
+     "text": "لو المريض هيدفع دلوقتي، اكتب المبلغ في **الدفع اليوم** واختار **طريقة الدفع**: **نقدًا** أو **إنستاباي** أو **فوري**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "لو التحويل InstaPay أو Fawry اكتب **رقم المعاملة** من إيصال التحويل.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "اختار **الغرفة المفضلة** أو سيبها **تعيين تلقائي عند بدء الزيارة**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "اضغط **تسجيل الوصول وطباعة التذكرة** (أو Ctrl+Enter).",
+     "shot": "clinic.reception.check-in.2"
+    }
+   ]
+  },
+  "en": {
+   "title": "How do I check a patient in?",
+   "status": "AUTHORED_UNREVIEWED",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Appointments"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Appointment"
+    },
+    {
+     "key": "frontDesk.quickCheckIn",
+     "text": "Quick check-in"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Front desk board"
+    },
+    {
+     "key": "patients.profileIncompleteBadge",
+     "text": "Incomplete — finish before check-in"
+    },
+    {
+     "key": "appointments.completePatientProfile",
+     "text": "Complete patient profile"
+    },
+    {
+     "key": "frontDesk.collectPayment",
+     "text": "Payment today"
+    },
+    {
+     "key": "visitCollection.method",
+     "text": "Payment method"
+    },
+    {
+     "key": "visitCollection.cash",
+     "text": "Cash"
+    },
+    {
+     "key": "visitCollection.instapay",
+     "text": "InstaPay"
+    },
+    {
+     "key": "visitCollection.fawry",
+     "text": "Fawry"
+    },
+    {
+     "key": "visitCollection.transactionId",
+     "text": "Transaction ID"
+    },
+    {
+     "key": "frontDesk.preferredExamRoom",
+     "text": "Preferred exam room"
+    },
+    {
+     "key": "frontDesk.autoAssignRoom",
+     "text": "Auto-assign when visit starts"
+    },
+    {
+     "key": "frontDesk.checkInButton",
+     "text": "Check in & print ticket"
+    },
+    {
+     "key": "frontDesk.visitBalanceTransferDue",
+     "text": "Payment channel fee — collect with transaction ID and receipt before completing the visit."
+    },
+    {
+     "key": "frontDesk.checkedInTicket",
+     "text": "Ticket"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Open encounter"
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Undo check-in"
+    },
+    {
+     "key": "frontDesk.undoCheckInHint",
+     "text": "Returns the appointment to Confirmed and clears the queue ticket and draft encounter so you can restart the visit flow."
+    },
+    {
+     "key": "frontDesk.transferReceiptRequired",
+     "text": "Upload the transfer payment receipt (PDF or image) to mark this fee as collected."
+    },
+    {
+     "key": "frontDesk.transferReceipt",
+     "text": "Payment receipt"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Open the appointment. You will see the **Quick check-in** card.",
+     "shot": "clinic.reception.check-in.1"
+    },
+    {
+     "id": "s2",
+     "text": "If the patient pays now, enter the amount in **Payment today** and choose the **Payment method**: **Cash**, **InstaPay** or **Fawry**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "For InstaPay or Fawry enter the **Transaction ID** from the transfer receipt.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Pick a **Preferred exam room** or leave **Auto-assign when visit starts**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "Select **Check in & print ticket** (or Ctrl+Enter).",
+     "shot": "clinic.reception.check-in.2"
+    }
+   ]
+  },
+  "fr": {
+   "title": "Comment enregistrer l'arrivée d'un patient ?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "frontDesk.collectPayment",
+    "frontDesk.visitBalanceTransferDue",
+    "frontDesk.transferReceiptRequired",
+    "frontDesk.transferReceipt"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Rendez-vous"
+    },
+    {
+     "key": "frontDesk.quickCheckIn",
+     "text": "Enregistrement rapide de l'arrivée"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Tableau de l'accueil"
+    },
+    {
+     "key": "patients.profileIncompleteBadge",
+     "text": "Incomplet — à terminer avant l’enregistrement de l’arrivée"
+    },
+    {
+     "key": "appointments.completePatientProfile",
+     "text": "Compléter le profil du patient"
+    },
+    {
+     "key": "frontDesk.collectPayment",
+     "text": "Payment today"
+    },
+    {
+     "key": "visitCollection.method",
+     "text": "Mode de paiement"
+    },
+    {
+     "key": "visitCollection.cash",
+     "text": "Espèces"
+    },
+    {
+     "key": "visitCollection.instapay",
+     "text": "InstaPay"
+    },
+    {
+     "key": "visitCollection.fawry",
+     "text": "Fawry"
+    },
+    {
+     "key": "visitCollection.transactionId",
+     "text": "Identifiant de transaction"
+    },
+    {
+     "key": "frontDesk.preferredExamRoom",
+     "text": "Salle d'examen préférée"
+    },
+    {
+     "key": "frontDesk.autoAssignRoom",
+     "text": "Attribuer automatiquement au début de la visite"
+    },
+    {
+     "key": "frontDesk.checkInButton",
+     "text": "Enregistrer l'arrivée et imprimer le ticket"
+    },
+    {
+     "key": "frontDesk.visitBalanceTransferDue",
+     "text": "Payment channel fee — collect with transaction ID and receipt before completing the visit."
+    },
+    {
+     "key": "frontDesk.checkedInTicket",
+     "text": "Ticket"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Ouvrir la consultation"
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Annuler l'enregistrement de l'arrivée"
+    },
+    {
+     "key": "frontDesk.undoCheckInHint",
+     "text": "Remet le rendez-vous à l'état Confirmé et supprime le ticket de file d'attente et le brouillon de consultation, pour que vous puissiez reprendre le parcours de la visite."
+    },
+    {
+     "key": "frontDesk.transferReceiptRequired",
+     "text": "Upload the transfer payment receipt (PDF or image) to mark this fee as collected."
+    },
+    {
+     "key": "frontDesk.transferReceipt",
+     "text": "Payment receipt"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Ouvrez le rendez-vous. La carte **Enregistrement rapide de l'arrivée** s'affiche.",
+     "shot": "clinic.reception.check-in.1"
+    },
+    {
+     "id": "s2",
+     "text": "Si le patient paie maintenant, saisissez le montant dans **Payment today** et choisissez le **Mode de paiement** : **Espèces**, **InstaPay** ou **Fawry**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Pour InstaPay ou Fawry, saisissez le **Identifiant de transaction** du reçu de virement.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Choisissez une **Salle d'examen préférée** ou laissez **Attribuer automatiquement au début de la visite**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "Sélectionnez **Enregistrer l'arrivée et imprimer le ticket** (ou Ctrl+Entrée).",
+     "shot": "clinic.reception.check-in.2"
+    }
+   ]
+  },
+  "es": {
+   "title": "¿Cómo registro la llegada de un paciente?",
+   "status": "MACHINE_DRAFT",
+   "needsNativeReview": true,
+   "heldLabelsShownInEnglish": [
+    "frontDesk.collectPayment",
+    "frontDesk.visitBalanceTransferDue",
+    "frontDesk.transferReceiptRequired",
+    "frontDesk.transferReceipt"
+   ],
+   "labelsUsed": [
+    {
+     "key": "nav.appointments",
+     "text": "Citas"
+    },
+    {
+     "key": "appointments.detailTitle",
+     "text": "Cita"
+    },
+    {
+     "key": "frontDesk.quickCheckIn",
+     "text": "Registro rápido de llegada"
+    },
+    {
+     "key": "nav.frontDeskBoard",
+     "text": "Tablero de recepción"
+    },
+    {
+     "key": "patients.profileIncompleteBadge",
+     "text": "Incompleto — terminar antes de registrar la llegada"
+    },
+    {
+     "key": "appointments.completePatientProfile",
+     "text": "Completar el perfil del paciente"
+    },
+    {
+     "key": "frontDesk.collectPayment",
+     "text": "Payment today"
+    },
+    {
+     "key": "visitCollection.method",
+     "text": "Método de pago"
+    },
+    {
+     "key": "visitCollection.cash",
+     "text": "Efectivo"
+    },
+    {
+     "key": "visitCollection.instapay",
+     "text": "InstaPay"
+    },
+    {
+     "key": "visitCollection.fawry",
+     "text": "Fawry"
+    },
+    {
+     "key": "visitCollection.transactionId",
+     "text": "ID de transacción"
+    },
+    {
+     "key": "frontDesk.preferredExamRoom",
+     "text": "Sala de examen preferida"
+    },
+    {
+     "key": "frontDesk.autoAssignRoom",
+     "text": "Asignar automáticamente al iniciar la visita"
+    },
+    {
+     "key": "frontDesk.checkInButton",
+     "text": "Registrar la llegada e imprimir el turno"
+    },
+    {
+     "key": "frontDesk.visitBalanceTransferDue",
+     "text": "Payment channel fee — collect with transaction ID and receipt before completing the visit."
+    },
+    {
+     "key": "frontDesk.checkedInTicket",
+     "text": "Turno"
+    },
+    {
+     "key": "frontDesk.openEncounter",
+     "text": "Abrir atención"
+    },
+    {
+     "key": "frontDesk.undoCheckIn",
+     "text": "Deshacer el registro de llegada"
+    },
+    {
+     "key": "frontDesk.undoCheckInHint",
+     "text": "Devuelve la cita al estado Confirmada y elimina el turno de la cola y el borrador de la atención, para que pueda reiniciar el flujo de la visita."
+    },
+    {
+     "key": "frontDesk.transferReceiptRequired",
+     "text": "Upload the transfer payment receipt (PDF or image) to mark this fee as collected."
+    },
+    {
+     "key": "frontDesk.transferReceipt",
+     "text": "Payment receipt"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1",
+     "text": "Abra la cita. Verá la tarjeta **Registro rápido de llegada**.",
+     "shot": "clinic.reception.check-in.1"
+    },
+    {
+     "id": "s2",
+     "text": "Si el paciente paga ahora, escriba el importe en **Payment today** y elija el **Método de pago**: **Efectivo**, **InstaPay** o **Fawry**.",
+     "shot": null
+    },
+    {
+     "id": "s3",
+     "text": "Para InstaPay o Fawry escriba el **ID de transacción** del recibo de la transferencia.",
+     "shot": null
+    },
+    {
+     "id": "s4",
+     "text": "Elija una **Sala de examen preferida** o deje **Asignar automáticamente al iniciar la visita**.",
+     "shot": null
+    },
+    {
+     "id": "s5",
+     "text": "Seleccione **Registrar la llegada e imprimir el turno** (o Ctrl+Intro).",
+     "shot": "clinic.reception.check-in.2"
+    }
+   ]
+  }
+ },
+ "stepLabelKeys": [
+  "frontDesk.autoAssignRoom",
+  "frontDesk.checkInButton",
+  "frontDesk.collectPayment",
+  "frontDesk.preferredExamRoom",
+  "frontDesk.quickCheckIn",
+  "visitCollection.cash",
+  "visitCollection.fawry",
+  "visitCollection.instapay",
+  "visitCollection.method",
+  "visitCollection.transactionId"
+ ],
+ "allLabelKeys": [
+  "appointments.completePatientProfile",
+  "frontDesk.autoAssignRoom",
+  "frontDesk.checkInButton",
+  "frontDesk.checkedInTicket",
+  "frontDesk.collectPayment",
+  "frontDesk.openEncounter",
+  "frontDesk.preferredExamRoom",
+  "frontDesk.quickCheckIn",
+  "frontDesk.transferReceipt",
+  "frontDesk.transferReceiptRequired",
+  "frontDesk.undoCheckIn",
+  "frontDesk.undoCheckInHint",
+  "frontDesk.visitBalanceTransferDue",
+  "nav.appointments",
+  "nav.frontDeskBoard",
+  "patients.profileIncompleteBadge",
+  "visitCollection.cash",
+  "visitCollection.fawry",
+  "visitCollection.instapay",
+  "visitCollection.method",
+  "visitCollection.transactionId"
+ ],
+ "stepIds": [
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "s5"
+ ],
+ "screenshots": [
+  "clinic.reception.check-in.1",
+  "clinic.reception.check-in.2"
+ ]
+}
