@@ -70,7 +70,8 @@ export function buildReportsRevenueWhere(
 
   if (clinicId?.trim()) {
     where.clinicId = clinicId.trim();
-  } else if (scopeClinicIds?.length) {
+  } else if (scopeClinicIds != null) {
+    // Fail closed: a scoped role with an empty scope sees no rows (null/undefined = unrestricted).
     where.clinicId = { in: scopeClinicIds };
   }
 
@@ -97,7 +98,7 @@ export function buildReportsExpenseWhere(
 
   if (clinicId?.trim()) {
     where.clinicId = clinicId.trim();
-  } else if (scopeClinicIds?.length) {
+  } else if (scopeClinicIds != null) {
     where.clinicId = { in: scopeClinicIds };
   }
 
@@ -121,7 +122,7 @@ export function buildReportsEncounterWhere(
 
   if (clinicId?.trim()) {
     where.clinicId = clinicId.trim();
-  } else if (scopeClinicIds?.length) {
+  } else if (scopeClinicIds != null) {
     where.clinicId = { in: scopeClinicIds };
   }
 

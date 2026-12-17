@@ -106,21 +106,25 @@ export class ReportsController {
     @Query("sortOrder") sortOrder?: string,
   ) {
     await this.assertView(user);
-    return this.reports.patientAcquisitionPatients(requireTenantId(user), {
-      channel: channel ?? "",
-      from,
-      to,
-      search,
-      mrn,
-      name,
-      phone,
-      branch,
-      detail,
-      page,
-      pageSize,
-      sortBy,
-      sortOrder,
-    });
+    return this.reports.patientAcquisitionPatients(
+      requireTenantId(user),
+      {
+        channel: channel ?? "",
+        from,
+        to,
+        search,
+        mrn,
+        name,
+        phone,
+        branch,
+        detail,
+        page,
+        pageSize,
+        sortBy,
+        sortOrder,
+      },
+      user,
+    );
   }
 
   @Get("patient-acquisition")
@@ -128,7 +132,7 @@ export class ReportsController {
   @ApiOkResponse()
   async patientAcquisition(@CurrentUser() user: JwtUser, @Query("from") from?: string, @Query("to") to?: string) {
     await this.assertView(user);
-    return this.reports.patientAcquisitionBreakdown(requireTenantId(user), from, to);
+    return this.reports.patientAcquisitionBreakdown(requireTenantId(user), from, to, user);
   }
 
   @Get("operation-acquisition")

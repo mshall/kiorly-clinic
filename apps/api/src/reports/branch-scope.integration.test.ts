@@ -9,17 +9,24 @@
  *     (`fetchClinicScopeIds` returns null for any role outside CLINIC_SCOPE_ROLES).
  *
  * Covered: patients list/get/search, appointments list/get, encounters list/get, reports
- * (profit-loss, performance, clinic breakdown, monthly series, branch P&L, operations),
- * exports (accountant export is branch-scoped; organisation export is owner/group-admin only).
- *
- * Known gaps observed in current code (asserted as-is below, labelled KNOWN GAP): the
- * patient-acquisition report endpoints take no viewer and stay tenant-wide; see the test
- * comments and the worker report for the other report surfaces that cannot be exercised
- * cheaply here (arAging, payouts — code inspection only).
+ * (profit-loss, performance, clinic breakdown, monthly series, branch P&L, operations,
+ * patient-acquisition breakdown + drill-down, arAging, payouts),
+ * exports (payments + patient-acquisition report exports, accountant export; organisation
+ * export is owner/group-admin only), and fail-closed empty scope (a branch-scoped role with
+ * no ClinicAdminScope row sees no report rows at all).
  */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { AppointmentStatus, EncounterStatus, ExpenseStatus, Prisma, UserRole } from "@prisma/client";
+import {
+  AppointmentStatus,
+  ClaimBatchStatus,
+  ClaimLineStatus,
+  EmploymentType,
+  EncounterStatus,
+  ExpenseStatus,
+  Prisma,
+  UserRole,
+} from "@prisma/client";
 import { AppointmentsService } from "../appointments/appointments.service";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
@@ -31,6 +38,7 @@ import { PatientsService } from "../patients/patients.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AccountantExportService } from "../reports/accountant-export.service";
+import { ReportsExportService } from "../reports/reports-export.service";
 import { ReportsService } from "../reports/reports.service";
 
 const prisma = createPrismaClient();
@@ -67,6 +75,7 @@ const encountersSvc = new EncountersService(
   { enqueueProcessDocument: async () => undefined } as never,
 );
 const reportsSvc = new ReportsService(p, { ensureForRange: async () => undefined } as never);
+const reportsExportSvc = new ReportsExportService(p, reportsSvc, audit);
 const accountantExportSvc = new AccountantExportService(p, audit);
 const tenantExportSvc = new TenantExportService(p);
 
@@ -80,6 +89,7 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
   const stamp = `${Date.now()}`.slice(-9);
   const from = "2027-02-01";
   const to = "2027-02-28";
+  const asOf = "2027-03-01";
   const month = "2027-02";
   const feb = (day: number, hour = 10) => new Date(`2027-02-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00.000Z`);
 
@@ -92,10 +102,20 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
   let enc2 = "";
   let apt1 = "";
   let apt2 = "";
+  let payer1 = "";
+  let payer2 = "";
+  let kp1 = "";
+  let kp2 = "";
+  let kpNull = "";
+  let stmt1 = "";
+  let stmt2 = "";
+  let pay1 = "";
+  let pay2 = "";
   let caA: JwtUser;
   let bmA: JwtUser;
   let caB: JwtUser;
   let bmB: JwtUser;
+  let bmNone: JwtUser;
   let group: JwtUser;
   let reception: JwtUser;
 
@@ -138,12 +158,14 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
       ({ userId: u.id, tenantId, email: u.email, role, additionalRoles: [], isTenantOwner: false }) as JwtUser;
 
     const doc = await mkUser("doc", UserRole.PHYSICIAN);
+    const doc2 = await mkUser("doc2", UserRole.PHYSICIAN);
     const groupRow = await mkUser("group", UserRole.GROUP_ADMIN);
     const recRow = await mkUser("rec", UserRole.RECEPTIONIST);
     const caARow = await mkUser("ca-a", UserRole.CLINIC_ADMIN);
     const bmARow = await mkUser("bm-a", UserRole.BRANCH_MANAGER);
     const caBRow = await mkUser("ca-b", UserRole.CLINIC_ADMIN);
     const bmBRow = await mkUser("bm-b", UserRole.BRANCH_MANAGER);
+    const bmNoneRow = await mkUser("bm-none", UserRole.BRANCH_MANAGER);
     // Branch A admins/managers see c1 only; branch B admins/managers see c2 only.
     await prisma.clinicAdminScope.createMany({
       data: [
@@ -157,8 +179,42 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
     bmA = jwtOf(bmARow, UserRole.BRANCH_MANAGER);
     caB = jwtOf(caBRow, UserRole.CLINIC_ADMIN);
     bmB = jwtOf(bmBRow, UserRole.BRANCH_MANAGER);
+    // BRANCH_MANAGER with no ClinicAdminScope row: must be fail-closed (sees nothing), never tenant-wide.
+    bmNone = jwtOf(bmNoneRow, UserRole.BRANCH_MANAGER);
     group = jwtOf(groupRow, UserRole.GROUP_ADMIN);
     reception = jwtOf(recRow, UserRole.RECEPTIONIST);
+
+    // The payouts report links doctor statements to a branch through the doctor's HR record.
+    await prisma.employee.createMany({
+      data: [
+        {
+          tenantId,
+          clinicId: c1,
+          employeeNumber: `W106-D1-${stamp}`,
+          firstNameEn: "Doc",
+          lastNameEn: "One",
+          phone: "+201000000001",
+          jobTitle: "Physician",
+          employmentType: EmploymentType.FULL_TIME,
+          hireDate: new Date("2027-01-01"),
+          salaryBase: 0,
+          userId: doc.id,
+        },
+        {
+          tenantId,
+          clinicId: c2,
+          employeeNumber: `W106-D2-${stamp}`,
+          firstNameEn: "Doc",
+          lastNameEn: "Two",
+          phone: "+201000000002",
+          jobTitle: "Physician",
+          employmentType: EmploymentType.FULL_TIME,
+          hireDate: new Date("2027-01-01"),
+          salaryBase: 0,
+          userId: doc2.id,
+        },
+      ],
+    });
 
     const mkPatient = async (tag: string, homeBranchId: string, lastEn: string, phone: string) =>
       (
@@ -238,10 +294,79 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
     await prisma.expense.create({
       data: { tenantId, clinicId: c2, category: "RENT", amount: 60, currency: "EGP", incurredAt: feb(15), status: ExpenseStatus.APPROVED },
     });
+
+    // --- AR aging: one open claim line per branch (different payers, so rows reveal the branch) ---
+    const mkPayer = async (tag: string) =>
+      (await prisma.payerCompany.create({ data: { tenantId, nameEn: `W106 payer ${tag} ${stamp}`, nameAr: "جهة" } })).id;
+    payer1 = await mkPayer("one");
+    payer2 = await mkPayer("two");
+    const mkOpenClaim = async (tag: string, clinicId: string, patientId: string, payerId: string, amount: number) => {
+      const inv = await prisma.invoice.create({
+        data: {
+          tenantId,
+          clinicId,
+          patientId,
+          payerCompanyId: payerId,
+          invoiceNumber: `W106-INV-${tag}-${stamp}`,
+          issueDate: feb(10),
+          currency: "EGP",
+          backgroundColor: "#fff",
+          sectionsSnapshot: {},
+          patientName: "Branchprobe",
+          clinicNameEn: "W106 clinic",
+          clinicNameAr: "عيادة",
+          clinicAddressEn: "Street",
+          clinicAddressAr: "شارع",
+          clinicPhone: "+201000000000",
+          clinicEmail: `w106.${tag}.${stamp}@example.com`,
+          clinicLicenseNumber: `W106-${tag}-${stamp}`,
+          vatPercentSnapshot: new Prisma.Decimal(0),
+        },
+      });
+      const batch = await prisma.claimBatch.create({
+        data: {
+          tenantId,
+          payerCompanyId: payerId,
+          periodFrom: new Date("2027-02-01"),
+          periodTo: new Date("2027-02-28"),
+          status: ClaimBatchStatus.SUBMITTED,
+          currency: "EGP",
+          submittedAt: feb(11),
+        },
+      });
+      await prisma.claimLine.create({
+        data: {
+          tenantId,
+          batchId: batch.id,
+          invoiceId: inv.id,
+          patientId,
+          externalRef: inv.invoiceNumber,
+          amountClaimed: new Prisma.Decimal(amount),
+          amountCopay: new Prisma.Decimal(0),
+          status: ClaimLineStatus.SUBMITTED,
+        },
+      });
+    };
+    await mkOpenClaim("A", c1, p1, payer1, 500);
+    await mkOpenClaim("B", c2, p2, payer2, 900);
+
+    // --- payouts: Kiorly payouts per branch (+ one unattributed) and doctors' statements ---
+    kp1 = (await prisma.kiorexPayout.create({ data: { tenantId, clinicId: c1, payoutRef: `W106-KP1-${stamp}`, amount: 40, currency: "EGP", paidAt: feb(16) } })).id;
+    kp2 = (await prisma.kiorexPayout.create({ data: { tenantId, clinicId: c2, payoutRef: `W106-KP2-${stamp}`, amount: 70, currency: "EGP", paidAt: feb(16) } })).id;
+    kpNull = (await prisma.kiorexPayout.create({ data: { tenantId, clinicId: null, payoutRef: `W106-KPN-${stamp}`, amount: 55, currency: "EGP", paidAt: feb(16) } })).id;
+    stmt1 = (await prisma.doctorStatement.create({ data: { tenantId, clinicianId: doc.id, periodKey: "2027-02", currency: "EGP", totalsJson: { netPayable: 200 }, status: "PAID", paidAt: feb(17) } })).id;
+    stmt2 = (await prisma.doctorStatement.create({ data: { tenantId, clinicianId: doc2.id, periodKey: "2027-02", currency: "EGP", totalsJson: { netPayable: 300 }, status: "PAID", paidAt: feb(17) } })).id;
+
+    // --- payments export: one payment per branch ---
+    pay1 = (await prisma.billingPayment.create({ data: { tenantId, clinicId: c1, patientId: p1, totalAmount: new Prisma.Decimal(111), currency: "EGP", createdAt: feb(18, 9) } })).id;
+    pay2 = (await prisma.billingPayment.create({ data: { tenantId, clinicId: c2, patientId: p2, totalAmount: new Prisma.Decimal(222), currency: "EGP", createdAt: feb(18, 10) } })).id;
   });
 
   after(async () => {
     if (tenantId) {
+      // KiorexPayout and DoctorStatement have no tenant relation: clean them up explicitly.
+      await prisma.kiorexPayout.deleteMany({ where: { tenantId } }).catch(() => undefined);
+      await prisma.doctorStatement.deleteMany({ where: { tenantId } }).catch(() => undefined);
       await prisma.auditLog.deleteMany({ where: { tenantId } }).catch(() => undefined);
       await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined);
     }
@@ -373,14 +498,190 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
     assert.ok(groupOwn.filename.includes(c2.slice(-6)));
   });
 
-  it("KNOWN GAP (GM-03): patient-acquisition report endpoints ignore branch scope (no viewer parameter in code)", async () => {
-    // reports.controller.ts calls these without the authenticated user:
-    //   patientAcquisitionBreakdown(requireTenantId(user), from, to)
-    //   patientAcquisitionPatients(requireTenantId(user), { ... })
-    // So a branch-scoped CLINIC_ADMIN / BRANCH_MANAGER requesting this report sees the whole tenant.
-    const breakdown = await reportsSvc.patientAcquisitionBreakdown(tenantId, from, to);
-    assert.equal(breakdown.total, 2, "both branches' patients are counted for a tenant-wide call");
-    const page = await reportsSvc.patientAcquisitionPatients(tenantId, { channel: "UNKNOWN", from, to, page: "1", pageSize: "50" });
-    assert.deepEqual(page.items.map((x: { id: string }) => x.id).sort(), [p1, p2].sort(), "both branches' patients are listed");
+  it("patient acquisition: breakdown and patient drill-down only cover the caller's branch", async () => {
+    const cases: [JwtUser, string, string][] = [
+      [caA, p1, p2],
+      [bmA, p1, p2],
+      [caB, p2, p1],
+      [bmB, p2, p1],
+    ];
+    for (const [u, own, other] of cases) {
+      const breakdown = await reportsSvc.patientAcquisitionBreakdown(tenantId, from, to, u);
+      assert.equal(breakdown.total, 1, `${u.role} acquisition breakdown counts own branch only`);
+      assert.deepEqual(breakdown.items, [{ channel: "UNKNOWN", count: 1, sharePercent: 100 }]);
+
+      const page = await reportsSvc.patientAcquisitionPatients(
+        tenantId,
+        { channel: "UNKNOWN", from, to, page: "1", pageSize: "50" },
+        u,
+      );
+      assert.deepEqual(page.items.map((x: { id: string }) => x.id), [own], `${u.role} acquisition patients list`);
+
+      // A branch-name filter naming the other branch cannot widen the scope.
+      const otherBranchName = other === p2 ? "W106 c2" : "W106 c1";
+      const filtered = await reportsSvc.patientAcquisitionPatients(
+        tenantId,
+        { channel: "UNKNOWN", from, to, branch: otherBranchName, page: "1", pageSize: "50" },
+        u,
+      );
+      assert.deepEqual(filtered.items, [], `${u.role} cannot filter into the other branch`);
+    }
+    for (const u of [group, reception]) {
+      const breakdown = await reportsSvc.patientAcquisitionBreakdown(tenantId, from, to, u);
+      assert.equal(breakdown.total, 2, `${u.role} stays tenant-wide`);
+      const page = await reportsSvc.patientAcquisitionPatients(
+        tenantId,
+        { channel: "UNKNOWN", from, to, page: "1", pageSize: "50" },
+        u,
+      );
+      assert.deepEqual(page.items.map((x: { id: string }) => x.id).sort(), [p1, p2].sort());
+    }
+    // Internal / unauthenticated callers (no viewer) keep their tenant-wide meaning.
+    assert.equal((await reportsSvc.patientAcquisitionBreakdown(tenantId, from, to)).total, 2);
+  });
+
+  it("arAging: open claim lines are scoped through their invoice's branch", async () => {
+    const cases: [JwtUser, string, string, number][] = [
+      [caA, payer1, payer2, 500],
+      [bmA, payer1, payer2, 500],
+      [caB, payer2, payer1, 900],
+      [bmB, payer2, payer1, 900],
+    ];
+    for (const [u, ownPayer, otherPayer, ownTotal] of cases) {
+      const aging = await reportsSvc.arAging(tenantId, asOf, u);
+      assert.deepEqual(aging.rows.map((r) => r.payerCompanyId), [ownPayer], `${u.role} arAging rows`);
+      assert.equal(aging.grandTotal, ownTotal, `${u.role} arAging total`);
+      assert.ok(!aging.rows.some((r) => r.payerCompanyId === otherPayer));
+      assert.equal(aging.reconcilesWithClaimLines, true, `${u.role} reconciles within its scope`);
+      assert.equal(aging.openClaimLineTotal, ownTotal);
+    }
+    for (const u of [group, reception]) {
+      const aging = await reportsSvc.arAging(tenantId, asOf, u);
+      assert.deepEqual(aging.rows.map((r) => r.payerCompanyId).sort(), [payer1, payer2].sort(), `${u.role} sees both branches`);
+      assert.equal(aging.grandTotal, 1400);
+      assert.equal(aging.reconcilesWithClaimLines, true);
+    }
+  });
+
+  it("payouts: Kiorly payouts and doctor statements only cover the caller's branch", async () => {
+    const cases: [JwtUser, string, number, string, number][] = [
+      [caA, kp1, 40, stmt1, 200],
+      [bmA, kp1, 40, stmt1, 200],
+      [caB, kp2, 70, stmt2, 300],
+      [bmB, kp2, 70, stmt2, 300],
+    ];
+    for (const [u, ownKp, ownKpAmount, ownStmt, ownStmtAmount] of cases) {
+      const report = await reportsSvc.payouts(tenantId, from, to, u);
+      assert.deepEqual(report.kiorexPayouts.map((x) => x.id), [ownKp], `${u.role} Kiorly payouts`);
+      assert.ok(!report.kiorexPayouts.some((x) => x.id === kpNull), "unattributed payout is hidden from scoped roles");
+      assert.deepEqual(report.doctorPayouts.map((x) => x.id), [ownStmt], `${u.role} doctor payouts`);
+      assert.equal(report.totals.kiorex, ownKpAmount);
+      assert.equal(report.totals.doctor, ownStmtAmount);
+      assert.equal(report.totals.combined, ownKpAmount + ownStmtAmount);
+    }
+    for (const u of [group, reception]) {
+      const report = await reportsSvc.payouts(tenantId, from, to, u);
+      assert.deepEqual(report.kiorexPayouts.map((x) => x.id).sort(), [kp1, kp2, kpNull].sort(), `${u.role} sees all Kiorly payouts`);
+      assert.deepEqual(report.doctorPayouts.map((x) => x.id).sort(), [stmt1, stmt2].sort(), `${u.role} sees all statements`);
+      assert.equal(report.totals.kiorex, 165);
+      assert.equal(report.totals.doctor, 500);
+      assert.equal(report.totals.combined, 665);
+    }
+  });
+
+  it("exports: payments and patient-acquisition exports honour branch scope; explicit other-branch clinicId is refused", async () => {
+    const cases: [JwtUser, string, string, string, string][] = [
+      [caA, pay1, pay2, c1, c2],
+      [bmA, pay1, pay2, c1, c2],
+      [caB, pay2, pay1, c2, c1],
+      [bmB, pay2, pay1, c2, c1],
+    ];
+    for (const [u, ownPay, otherPay, ownClinic, otherClinic] of cases) {
+      const rows = await reportsExportSvc.buildRows(tenantId, "payments", from, to, undefined, u);
+      assert.deepEqual(rows.map((r) => r.paymentId), [ownPay], `${u.role} payments export rows`);
+      assert.ok(rows.every((r) => r.clinicId === ownClinic), `${u.role} export rows carry own clinic`);
+      assert.ok(!rows.some((r) => r.paymentId === otherPay), `${u.role} export hides other branch payment`);
+      await assert.rejects(
+        () => reportsExportSvc.buildRows(tenantId, "payments", from, to, otherClinic, u),
+        denied,
+        `${u.role} explicit other-branch clinicId must be refused`,
+      );
+
+      const acqRows = await reportsExportSvc.buildRows(tenantId, "patient-acquisition", from, to, undefined, u);
+      assert.deepEqual(acqRows.map((r) => r.count), [1], `${u.role} patient-acquisition export counts own branch only`);
+    }
+    for (const u of [group, reception]) {
+      const rows = await reportsExportSvc.buildRows(tenantId, "payments", from, to, undefined, u);
+      assert.deepEqual(rows.map((r) => r.paymentId).sort(), [pay1, pay2].sort(), `${u.role} payments export is tenant-wide`);
+      const acqRows = await reportsExportSvc.buildRows(tenantId, "patient-acquisition", from, to, undefined, u);
+      assert.deepEqual(acqRows.map((r) => r.count), [2], `${u.role} patient-acquisition export is tenant-wide`);
+    }
+
+    // End-to-end export(): CLINIC_ADMIN passes the default money gate; rows are scoped and an out-of-scope clinicId is refused
+    // before anything is written. (BRANCH_MANAGER's default money-visibility gate is a separate RBAC check.)
+    const ownExport = await reportsExportSvc.export(tenantId, "payments", "xlsx", from, to, undefined, caA);
+    assert.ok(ownExport.rowCount >= 1, "own-branch payments export produces rows");
+    const acqExport = await reportsExportSvc.export(tenantId, "patient-acquisition", "xlsx", from, to, undefined, caA);
+    assert.equal(acqExport.rowCount, 1);
+    const auditBefore = await prisma.auditLog.count({ where: { tenantId, action: "reports.export_downloaded" } });
+    await assert.rejects(
+      () => reportsExportSvc.export(tenantId, "payments", "xlsx", from, to, c2, caA),
+      denied,
+      "export refuses explicit other-branch clinicId",
+    );
+    assert.equal(
+      await prisma.auditLog.count({ where: { tenantId, action: "reports.export_downloaded" } }),
+      auditBefore,
+      "a refused export leaves no audit row",
+    );
+  });
+
+  it("empty scope: a BRANCH_MANAGER with no ClinicAdminScope row sees nothing (fail closed) and non-scoped roles are unaffected", async () => {
+    assert.equal((await reportsSvc.profitLoss(tenantId, from, to, undefined, bmNone)).revenue, 0);
+    assert.equal((await reportsSvc.profitLoss(tenantId, from, to, undefined, bmNone)).expenses, 0);
+    const perf = await reportsSvc.performanceSummary(tenantId, from, to, undefined, bmNone);
+    assert.equal(perf.visits, 0);
+    assert.equal(perf.newPatients, 0);
+    assert.equal(perf.appointmentsCompleted, 0);
+    assert.deepEqual((await reportsSvc.clinicBreakdown(tenantId, from, to, bmNone)).items, []);
+    const monthly = await reportsSvc.monthlySeries(tenantId, from, to, undefined, bmNone);
+    assert.equal(monthly.items.reduce((s, i) => s + i.visits, 0), 0);
+    assert.equal(monthly.items.reduce((s, i) => s + i.newPatients, 0), 0);
+    const opAcq = await reportsSvc.operationAcquisitionRevenue(tenantId, from, to, undefined, undefined, bmNone);
+    assert.equal(opAcq.totalOperations, 0);
+    assert.deepEqual(opAcq.items, []);
+    const encAcq = await reportsSvc.encounterAcquisitionRevenue(tenantId, from, to, undefined, bmNone);
+    assert.equal(encAcq.totalEncounters, 0);
+    assert.deepEqual(encAcq.items, []);
+    const acq = await reportsSvc.patientAcquisitionBreakdown(tenantId, from, to, bmNone);
+    assert.equal(acq.total, 0);
+    assert.deepEqual(acq.items, []);
+    const acqPage = await reportsSvc.patientAcquisitionPatients(
+      tenantId,
+      { channel: "UNKNOWN", from, to, page: "1", pageSize: "50" },
+      bmNone,
+    );
+    assert.deepEqual(acqPage.items, []);
+    assert.equal((await reportsSvc.operationsReport(tenantId, from, to, undefined, bmNone)).appointmentCount, 0);
+    const aging = await reportsSvc.arAging(tenantId, asOf, bmNone);
+    assert.deepEqual(aging.rows, []);
+    assert.equal(aging.grandTotal, 0);
+    assert.equal(aging.openClaimLineTotal, 0);
+    const payouts = await reportsSvc.payouts(tenantId, from, to, bmNone);
+    assert.deepEqual(payouts.kiorexPayouts, []);
+    assert.deepEqual(payouts.doctorPayouts, []);
+    assert.equal(payouts.totals.kiorex, 0);
+    assert.equal(payouts.totals.doctor, 0);
+    assert.equal(payouts.totals.combined, 0);
+    const bpl = await reportsSvc.branchPl(tenantId, from, to, bmNone);
+    assert.deepEqual(bpl.branches, []);
+    assert.equal(bpl.totals.revenue, 0);
+    assert.deepEqual(await reportsExportSvc.buildRows(tenantId, "payments", from, to, undefined, bmNone), []);
+    const acqExport = await reportsExportSvc.buildRows(tenantId, "patient-acquisition", from, to, undefined, bmNone);
+    assert.ok(acqExport.every((r) => r.count === undefined), "empty-scope acquisition export has no patient counts");
+
+    // Non-scoped roles keep the tenant-wide view.
+    assert.equal((await reportsSvc.profitLoss(tenantId, from, to, undefined, group)).revenue, 333);
+    assert.equal((await reportsSvc.branchPl(tenantId, from, to, group)).branches.length, 2);
   });
 });

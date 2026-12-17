@@ -70,7 +70,7 @@ export class ReportsService {
     return fetchClinicScopeIds(this.prisma, tenantId, viewer);
   }
 
-  private assertClinicInScope(clinicId: string, scopeClinicIds: string[] | null): void {
+  assertClinicInScope(clinicId: string, scopeClinicIds: string[] | null): void {
     if (scopeClinicIds == null) return;
     if (!scopeClinicIds.includes(clinicId)) {
       throw new ForbiddenException("This clinic is outside your assigned scope");
@@ -156,7 +156,7 @@ export class ReportsService {
       deletedAt: null,
       isSample: false,
       createdAt: { gte: start, lte: end },
-      ...(clinicId ? { homeBranchId: clinicId } : scopeClinicIds?.length ? { homeBranchId: { in: scopeClinicIds } } : {}),
+      ...(clinicId ? { homeBranchId: clinicId } : scopeClinicIds != null ? { homeBranchId: { in: scopeClinicIds } } : {}),
     };
 
     const appointmentWhere: Prisma.AppointmentWhereInput = {
@@ -164,7 +164,7 @@ export class ReportsService {
       patient: { isSample: false },
       status: AppointmentStatus.COMPLETED,
       startsAt: { gte: start, lte: end },
-      ...(clinicId ? { clinicId } : scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {}),
+      ...(clinicId ? { clinicId } : scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
       ...(viewer && hasRole(viewer, UserRole.PHYSICIAN) ? { clinicianId: viewer.userId } : {}),
     };
 
@@ -182,7 +182,7 @@ export class ReportsService {
     const ratings = await this.prisma.kiorexRating.findMany({
       where: {
         tenantId,
-        ...(clinicId ? { clinicId } : scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {}),
+        ...(clinicId ? { clinicId } : scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
         ...(viewer && hasRole(viewer, UserRole.PHYSICIAN) ? { clinicianId: viewer.userId } : {}),
       },
       select: { averageRating: true, reviewCount: true },
@@ -218,7 +218,7 @@ export class ReportsService {
     const clinics = await this.prisma.clinic.findMany({
       where: {
         tenantId,
-        ...(scopeClinicIds?.length ? { id: { in: scopeClinicIds } } : {}),
+        ...(scopeClinicIds != null ? { id: { in: scopeClinicIds } } : {}),
       },
       select: { id: true, nameEn: true, nameAr: true, defaultCurrency: true },
       orderBy: { nameEn: "asc" },
@@ -228,13 +228,13 @@ export class ReportsService {
       tenantId,
       status: RevenueStatus.POSTED,
       postedAt: { gte: start, lte: end },
-      ...(scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {}),
+      ...(scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
     };
     const expenseWhere: Prisma.ExpenseWhereInput = {
       tenantId,
       status: { in: [ExpenseStatus.APPROVED, ExpenseStatus.PENDING] },
       incurredAt: { gte: start, lte: end },
-      ...(scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {}),
+      ...(scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
     };
 
     const operationRevenueWhere: Prisma.RevenueEntryWhereInput = {
@@ -303,7 +303,7 @@ export class ReportsService {
           status: { in: [EncounterStatus.FINALIZED, EncounterStatus.AMENDED] },
           finalizedAt: { gte: start, lte: end },
           patient: { isSample: false },
-          ...(scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {}),
+          ...(scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
         },
         _count: { _all: true },
       }),
@@ -315,7 +315,7 @@ export class ReportsService {
           isSample: false,
           createdAt: { gte: start, lte: end },
           homeBranchId: { not: null },
-          ...(scopeClinicIds?.length ? { homeBranchId: { in: scopeClinicIds } } : {}),
+          ...(scopeClinicIds != null ? { homeBranchId: { in: scopeClinicIds } } : {}),
         },
         _count: { _all: true },
       }),
@@ -325,7 +325,7 @@ export class ReportsService {
           tenantId,
           status: { in: [OperationStatus.COMPLETED, OperationStatus.DISCHARGED] },
           operationDate: { gte: start, lte: end },
-          ...(scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {}),
+          ...(scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
         },
         _count: { _all: true },
         _sum: { paidAmount: true, totalCost: true },
@@ -337,7 +337,7 @@ export class ReportsService {
           isContract: true,
           status: { in: [OperationStatus.COMPLETED, OperationStatus.DISCHARGED] },
           operationDate: { gte: start, lte: end },
-          ...(scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {}),
+          ...(scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
         },
         _count: { _all: true },
       }),
@@ -512,7 +512,7 @@ export class ReportsService {
         createdAt: { gte: bucketStart, lte: bucketEnd },
         ...(clinicId
           ? { homeBranchId: clinicId }
-          : scopeClinicIds?.length
+          : scopeClinicIds != null
             ? { homeBranchId: { in: scopeClinicIds } }
             : {}),
       };
@@ -594,7 +594,7 @@ export class ReportsService {
       { status: { not: OperationStatus.CANCELLED } },
     ];
     if (clinicId) and.push({ clinicId });
-    else if (scopeClinicIds?.length) and.push({ clinicId: { in: scopeClinicIds } });
+    else if (scopeClinicIds != null) and.push({ clinicId: { in: scopeClinicIds } });
     if (viewer && hasRole(viewer, UserRole.PHYSICIAN)) {
       and.push({ clinicianId: viewer.userId });
     }
@@ -711,7 +711,7 @@ export class ReportsService {
       { patient: { isSample: false, deletedAt: null } },
     ];
     if (clinicId) and.push({ clinicId });
-    else if (scopeClinicIds?.length) and.push({ clinicId: { in: scopeClinicIds } });
+    else if (scopeClinicIds != null) and.push({ clinicId: { in: scopeClinicIds } });
     if (viewer && hasRole(viewer, UserRole.PHYSICIAN)) {
       and.push({ clinicianId: viewer.userId });
     }
@@ -796,9 +796,10 @@ export class ReportsService {
   /**
    * Count new patient registrations by acquisition channel (how they found us) in a date range.
    */
-  async patientAcquisitionBreakdown(tenantId: string, fromStr?: string, toStr?: string) {
+  async patientAcquisitionBreakdown(tenantId: string, fromStr?: string, toStr?: string, viewer?: JwtUser) {
     const zone = await reportingZone(this.prisma, tenantId);
     const { start, end, from: periodFrom, to: periodTo } = resolveLedgerListingRange(fromStr, toStr, zone);
+    const scopeClinicIds = await this.resolveScopeClinicIds(tenantId, viewer);
 
     let patients: { acquisitionChannel: PatientAcquisitionChannel | null }[];
     try {
@@ -808,6 +809,7 @@ export class ReportsService {
           deletedAt: null,
           isSample: false,
           createdAt: { gte: start, lte: end },
+          ...(scopeClinicIds != null ? { homeBranchId: { in: scopeClinicIds } } : {}),
         },
         select: { acquisitionChannel: true },
       });
@@ -853,12 +855,13 @@ export class ReportsService {
     };
   }
 
-  async patientAcquisitionPatients(tenantId: string, q: PatientAcquisitionPatientsQuery) {
+  async patientAcquisitionPatients(tenantId: string, q: PatientAcquisitionPatientsQuery, viewer?: JwtUser) {
     const channel = q.channel?.trim();
     if (!channel) throw new BadRequestException("channel is required");
 
     const zone = await reportingZone(this.prisma, tenantId);
     const { start, end } = resolveLedgerListingRange(q.from, q.to, zone);
+    const scopeClinicIds = await this.resolveScopeClinicIds(tenantId, viewer);
     const and: Prisma.PatientWhereInput[] = [];
 
     if (channel === "UNKNOWN") {
@@ -921,6 +924,7 @@ export class ReportsService {
       deletedAt: null,
       isSample: false,
       createdAt: { gte: start, lte: end },
+      ...(scopeClinicIds != null ? { homeBranchId: { in: scopeClinicIds } } : {}),
       AND: and,
     };
 
@@ -989,7 +993,7 @@ export class ReportsService {
     const scopeClinicIds = await this.resolveScopeClinicIds(tenantId, viewer);
     if (clinicId) this.assertClinicInScope(clinicId, scopeClinicIds);
     const clinicFilter =
-      clinicId ? { clinicId } : scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {};
+      clinicId ? { clinicId } : scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {};
 
     const appointments = await this.prisma.appointment.findMany({
       where: {
@@ -1064,11 +1068,14 @@ export class ReportsService {
     }
     const asOf = asOfStr ? new Date(asOfStr) : new Date();
     if (Number.isNaN(asOf.getTime())) throw new BadRequestException("Invalid asOf date");
+    const scopeClinicIds = await this.resolveScopeClinicIds(tenantId, viewer);
 
     const openLines = await this.prisma.claimLine.findMany({
       where: {
         tenantId,
         status: { in: ["SUBMITTED", "ACCEPTED", "PENDING", "RESUBMITTED"] },
+        // Claim lines carry the branch through their invoice.
+        ...(scopeClinicIds != null ? { invoice: { clinicId: { in: scopeClinicIds } } } : {}),
       },
       include: {
         batch: { select: { payerCompanyId: true, currency: true } },
@@ -1140,12 +1147,34 @@ export class ReportsService {
     }
     const zone = await reportingZone(this.prisma, tenantId);
     const { start, end, from: periodFrom, to: periodTo } = resolveReportingRange(fromStr, toStr, zone);
+    const scopeClinicIds = await this.resolveScopeClinicIds(tenantId, viewer);
     const kiorex = await this.prisma.kiorexPayout.findMany({
-      where: { tenantId, paidAt: { gte: start, lte: end } },
+      where: {
+        tenantId,
+        paidAt: { gte: start, lte: end },
+        ...(scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
+      },
       orderBy: { paidAt: "desc" },
     });
+    // Doctor statements have no clinicId: for a branch-scoped viewer only statements of
+    // clinicians whose active HR record sits in one of their clinics are visible.
+    let scopedClinicianIds: string[] | null = null;
+    if (scopeClinicIds != null) {
+      const employees = await this.prisma.employee.findMany({
+        where: { tenantId, deletedAt: null, clinicId: { in: scopeClinicIds }, userId: { not: null } },
+        select: { userId: true },
+      });
+      scopedClinicianIds = [
+        ...new Set(employees.map((e) => e.userId).filter((id): id is string => Boolean(id))),
+      ];
+    }
     const statements = await this.prisma.doctorStatement.findMany({
-      where: { tenantId, status: "PAID", paidAt: { gte: start, lte: end } },
+      where: {
+        tenantId,
+        status: "PAID",
+        paidAt: { gte: start, lte: end },
+        ...(scopedClinicianIds != null ? { clinicianId: { in: scopedClinicianIds } } : {}),
+      },
       select: {
         id: true,
         clinicianId: true,
@@ -1206,7 +1235,7 @@ export class ReportsService {
     const clinics = await this.prisma.clinic.findMany({
       where: {
         tenantId,
-        ...(scopeClinicIds?.length ? { id: { in: scopeClinicIds } } : {}),
+        ...(scopeClinicIds != null ? { id: { in: scopeClinicIds } } : {}),
       },
       select: { id: true, nameEn: true, nameAr: true, defaultCurrency: true },
       orderBy: { nameEn: "asc" },

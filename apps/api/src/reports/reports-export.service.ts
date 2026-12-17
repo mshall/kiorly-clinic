@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { FinancialVisibilityOverride, Prisma } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
+import { fetchClinicScopeIds } from "../common/clinic-scope";
 import { resolveReportingRange, formatLocalYmd, reportingZone } from "../common/reporting-range";
 import {
   DEFAULT_MONEY_VISIBILITY_OVERRIDES,
@@ -112,7 +113,7 @@ export class ReportsExportService {
         return flattenObjectRows("month", data.items);
       }
       case "patient-acquisition": {
-        const data = await this.reports.patientAcquisitionBreakdown(tenantId, from, to);
+        const data = await this.reports.patientAcquisitionBreakdown(tenantId, from, to, viewer);
         return flattenObjectRows("channel", data.items);
       }
       case "operation-acquisition": {
@@ -174,10 +175,12 @@ export class ReportsExportService {
     const zone = await reportingZone(this.prisma, tenantId);
     const { start, end, to: periodTo } = resolveReportingRange(fromStr, toStr, zone);
     const clinicId = clinicIdStr?.trim() || null;
+    const scopeClinicIds = viewer ? await fetchClinicScopeIds(this.prisma, tenantId, viewer) : null;
+    if (clinicId) this.reports.assertClinicInScope(clinicId, scopeClinicIds);
     const where: Prisma.BillingPaymentWhereInput = {
       tenantId,
       createdAt: { gte: start, lte: end },
-      ...(clinicId ? { clinicId } : {}),
+      ...(clinicId ? { clinicId } : scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
       patient: { isSample: false },
     };
     const payments = await this.prisma.billingPayment.findMany({
@@ -255,7 +258,6 @@ export class ReportsExportService {
         });
       }
     }
-    void viewer;
     return rows;
   }
 
