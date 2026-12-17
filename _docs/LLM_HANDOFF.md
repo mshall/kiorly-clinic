@@ -39,7 +39,7 @@ Two or more AI agents now work on Kiorly at the same time (Claude sessions for P
 | Claude V2 g8 | Qualification, synthetic suite, V2 manifest and handover (27, 28) | `tools/passport-qualify/`, `_docs/kiorly-passport-scale/v2/` | `passport/v2-g8*` | 20271218800000+ | RUNNING: tooling+docs built on `passport/v2-g8-clinic` (PR pending); next: `npm run passport:v2:manifest && npm run passport:v2:qualify` after g1..g7 merge |
 | Claude flag-sync | Catalogue-to-DB flag definition sync and drift guard (marketplace control-plane) | marketplace `apps/api/src/control-plane/` | `fix/flag-*` | n/a | RUNNING |
 | Claude cc-flag-ux | Control Center flags dialogs as selects, approval tickets for gates (marketplace) | marketplace `apps/ops/src/pages/FlagsPage.tsx`, new control-plane approval files, migration `20271218977100` | `cc-flag-ux/*` | 20271218977100 | RUNNING |
-| Second agent — DeepSeek (per founder) | KIORLY_CLOSURE_32 traceability + Clinic hardening (rounds 42–82) | Clinic `apps/api/src/{support,exports,subscriptions,auth,reports}`; workspace `_docs/closure-32/**`, `_docs/v6-acceptance/CLOSURE_REGISTER_V6.md`, `platform/test/closure32-*.test.ts`; DSH Progress plugin in default-workspace (not kiorly repos) | `swarm/*`, `fix/*` | `202712189xxxxx` (not used yet) | RUNNING — workspace `bd965aec`; Clinic PR #317 (MFA ordering) CI pending; manifest 21 MERGED / 2,080 NOT_STARTED |
+| Second agent — DeepSeek (per founder) | KIORLY_CLOSURE_32 traceability + Clinic hardening (rounds 42–83) | Clinic `apps/api/src/{support,exports,subscriptions,auth,reports}`; workspace `_docs/closure-32/**`, `_docs/v6-acceptance/CLOSURE_REGISTER_V6.md`, `platform/test/closure32-*.test.ts`; DSH Progress plugin in default-workspace (not kiorly repos) | `swarm/*`, `fix/*` | `202712189xxxxx` (not used yet) | RUNNING — workspace `cfa61e86`; Clinic #316 `e77a758d` (R028) + #317 `bee12e70` (R012 MFA) merged [skip ci]; manifest 22 MERGED / 2,079 NOT_STARTED (sha `a96eabf5…`); next: founder refresh + ledger §25 (round 84) |
 
 The second agent: please replace the last row with your exact areas, branches and next command, and add anything you expect to touch in the paths above under "Requests between agents".
 
@@ -201,6 +201,8 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 - Evidence: FIXTURE_TESTED / BUILT / LOCAL_E2E_TESTED (full continuous xp); flags OFF; enablement NO-GO.
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
+
+- **18 Dec 2026 — DeepSeek round 80–83: S22-R012 MFA MERGED + concurrent-agent sync.** Clinic #317 `bee12e70` [skip ci] (PrivilegedMfaInterceptor APP_INTERCEPTOR after auth, ordering bug fixed); workspace #307 ledger §24/cp53, #308 negative pass, #309 handoff claim sync (ec38ba82), #310 S22-R012 MERGED (cfa61e86; manifest 22 MERGED / 2,079 NOT_STARTED, sha a96eabf5…, snapshot/scorecard updated); mailbox FYI 8e028288; claim row updated. Tests 48/48. No hosted verification; 96 decisions OPEN.
 
 - 18 Dec 2026 (V2 g5): FIXTURE_TESTED referrals (s13), multi-resource holds (s16), anonymous journey (s17), Shadow Mode (s18) in marketplace PR #343 (`passport/v2-g5`, migration 20271218500000, env switches `PASSPORT_V2_G5_*` default OFF); not merged or deployed yet; rows in `_docs/kiorly-passport-scale/v2/PROGRESS_g5.md`.
 
