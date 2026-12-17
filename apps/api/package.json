@@ -43,7 +43,7 @@
     "@kiorly/contracts": "file:../../vendor/kiorly-contracts-1.88.0.tgz",
     "@kiorly/engines": "file:../../vendor/kiorly-engines-0.26.0.tgz",
     "@kiorly/erx-core": "file:../../vendor/kiorly-erx-core-0.6.0.tgz",
-    "@kiorly/patient-identity": "file:../../vendor/kiorly-patient-identity-0.5.0.tgz",
+    "@kiorly/patient-identity": "file:../../vendor/kiorly-patient-identity-0.6.0.tgz",
     "@kiorly/pay-contract": "file:../../vendor/kiorly-pay-contract-1.4.0.tgz",
     "@kiorly/field-visit": "0.1.0",
     "@kiorly/vertical-framework": "file:../../vendor/kiorly-vertical-framework-1.10.0.tgz",
