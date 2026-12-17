@@ -420,28 +420,28 @@
  {
   "key": "platform.i18n_fr",
   "product": "kiorly-clinic",
-  "class": "Module",
+  "class": "Launch-locked",
   "scopes": [
    "global",
    "market",
    "org"
   ],
-  "launchLocked": false,
-  "gate": null,
+  "launchLocked": true,
+  "gate": "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
   "dependsOn": [],
   "whenOffEn": "French is not offered: the language menu shows Arabic and English only and a stored French preference falls back to English"
  },
  {
   "key": "platform.i18n_es",
   "product": "kiorly-clinic",
-  "class": "Module",
+  "class": "Launch-locked",
   "scopes": [
    "global",
    "market",
    "org"
   ],
-  "launchLocked": false,
-  "gate": null,
+  "launchLocked": true,
+  "gate": "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
   "dependsOn": [],
   "whenOffEn": "Spanish is not offered: the language menu shows Arabic and English only and a stored Spanish preference falls back to English"
  },
