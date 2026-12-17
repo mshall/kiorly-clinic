@@ -34,7 +34,7 @@ import { NidVerificationService } from "../provider-host/nid-verification.servic
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
 import { DocumentProcessingService } from "../storage/processing/document-processing.service";
 import { adjustTenantStorageBytes } from "../storage/processing/storage-usage";
-import { sha256Hex } from "../free-forever/storage-dedupe.core";
+import { sha256Hex } from "../free-forever/free-forever.service";
 import { PatientAllergyDto } from "../common/dto/patient-allergy.dto";
 import { normalizePatientAllergyInputs } from "../common/patient-allergies";
 import type { CreatePatientDto } from "./dto/create-patient.dto";

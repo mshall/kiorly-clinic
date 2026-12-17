@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { sha256Hex } from "../free-forever/storage-dedupe.core";
+import { sha256Hex } from "../free-forever/free-forever.service";
 import { PatientsService } from "./patients.service";
 
 function nodeSha256(data: Buffer | string): string {
@@ -16,8 +16,8 @@ describe("S02 patient-document SHA-256 recording (static wiring)", () => {
   const end = src.indexOf("async getDocumentMeta(", start);
   const attachSrc = start >= 0 && end > start ? src.slice(start, end) : "";
 
-  it("imports sha256Hex from the dedupe core", () => {
-    assert.match(src, /import \{ sha256Hex \} from "\.\.\/free-forever\/storage-dedupe\.core";/);
+  it("imports sha256Hex through the public free-forever service surface", () => {
+    assert.match(src, /import \{ sha256Hex \} from "\.\.\/free-forever\/free-forever\.service";/);
   });
 
   it("computes sha256Hex(file.buffer) inside the attachDocument transaction, before the insert", () => {
