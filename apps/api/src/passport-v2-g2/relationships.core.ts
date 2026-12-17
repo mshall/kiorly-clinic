@@ -24,6 +24,26 @@ export interface Reconciliation { invalidateCachesFor: string[]; rebuildIndexesF
 
 export class RelationshipError extends Error { constructor(public code: "DUPLICATE_LOCAL_NUMBER" | "UNKNOWN" | "SELF_MERGE" | "ALREADY_REVERSED" | "NEWER_MERGE_DEPENDS" | "BAD_TYPE" | "NOT_ACTIVE") { super(code); } }
 
+/**
+ * Pure access decision shared by the in-memory graph and the database-backed service. The relationship must be ACTIVE and in date AND a referenced
+ * grant must be ACTIVE, unexpired, held by the actor, for this subject and cover the scope. Direct edge only: nothing is inherited through a third person.
+ */
+export function decideAccess(rels: readonly Relationship[], grants: readonly Grant[], actor: string, subject: string, scope: string, now: number): { allow: boolean; reason: string; relationshipId?: string } {
+  const edges = rels.filter((r) => r.fromPerson === actor && r.toPerson === subject);
+  if (!edges.length) return { allow: false, reason: "NO_DIRECT_RELATIONSHIP" };
+  let last = "NO_GRANT";
+  for (const r of edges) {
+    if (r.status !== "ACTIVE" || r.effectiveFrom > now || (r.effectiveTo !== null && r.effectiveTo <= now)) { last = "RELATIONSHIP_NOT_ACTIVE"; continue; }
+    if (!r.scope.includes(scope)) { last = "SCOPE_NOT_IN_RELATIONSHIP"; continue; }
+    for (const gid of r.grantRefs) {
+      const g = grants.find((x) => x.id === gid);
+      if (g && g.status === "ACTIVE" && (g.expiresAt === null || g.expiresAt > now) && g.granteePerson === actor && g.subjectPerson === subject && g.scope.includes(scope)) return { allow: true, reason: "GRANT", relationshipId: r.id };
+    }
+    last = "NO_GRANT"; // the relationship exists but is not consent
+  }
+  return { allow: false, reason: last };
+}
+
 export class PersonGraph {
   records = new Map<string, LocalRecord>();
   private numberIndex = new Map<string, string>();
@@ -64,21 +84,9 @@ export class PersonGraph {
    */
   mayAccess(actor: string, subject: string, scope: string): { allow: boolean; reason: string; relationshipId?: string } {
     const now = this.clock();
-    const rels = [...this.relationships.values()].filter((r) => r.fromPerson === actor && r.toPerson === subject);
-    if (!rels.length) return { allow: false, reason: "NO_DIRECT_RELATIONSHIP" };
-    let last = "NO_GRANT";
-    for (const r of rels) {
-      if (r.status !== "ACTIVE" || r.effectiveFrom > now || (r.effectiveTo !== null && r.effectiveTo <= now)) { last = "RELATIONSHIP_NOT_ACTIVE"; continue; }
-      if (!r.scope.includes(scope)) { last = "SCOPE_NOT_IN_RELATIONSHIP"; continue; }
-      for (const gid of r.grantRefs) {
-        const g = this.grants.get(gid);
-        if (g && g.status === "ACTIVE" && (g.expiresAt === null || g.expiresAt > now) && g.granteePerson === actor && g.subjectPerson === subject && g.scope.includes(scope)) {
-          r.lastPermittedInteractionAt = now; return { allow: true, reason: "GRANT", relationshipId: r.id };
-        }
-      }
-      last = "NO_GRANT"; // the relationship exists but is not consent
-    }
-    return { allow: false, reason: last };
+    const d = decideAccess([...this.relationships.values()], [...this.grants.values()], actor, subject, scope, now);
+    if (d.allow && d.relationshipId) { const r = this.relationships.get(d.relationshipId); if (r) r.lastPermittedInteractionAt = now; }
+    return d;
   }
 
   /** Moves the person pointer of the merged-away person's records and relationship edges to the survivor. No record is copied or deleted. */

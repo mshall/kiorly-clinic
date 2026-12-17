@@ -1,0 +1,194 @@
+{
+ "module": "passport-v2-g2",
+ "note": "Owned by V2 g2: change in the same PR as any route change.",
+ "actions": [
+  {
+   "id": "POST /passport-v2-g2/guest-claims",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "guest claim: unsupported source refused"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "claim succeeds once; all outcomes give the same public body"
+    }
+   ],
+   "guidance": "guest-claim"
+  },
+  {
+   "id": "POST /passport-v2-g2/guest-claims/attempt",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "authenticated caller in the tenant; neutral body for every outcome",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "guest claim: unsupported source refused"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "claim succeeds once; all outcomes give the same public body"
+    }
+   ],
+   "guidance": "guest-claim"
+  },
+  {
+   "id": "GET /passport-v2-g2/guest-claims/:id",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "guest claim: unsupported source refused"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "claim succeeds once; all outcomes give the same public body"
+    }
+   ],
+   "guidance": "guest-claim"
+  },
+  {
+   "id": "POST /passport-v2-g2/guest-claims/:id/reverse",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "reviewer roles, a second distinct reviewer in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "reversal needs two reviewers"
+    }
+   ],
+   "guidance": "guest-claim"
+  },
+  {
+   "id": "POST /passport-v2-g2/asset-releases",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "clinician roles in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "guest claim: unsupported source refused"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "claim succeeds once; all outcomes give the same public body"
+    }
+   ],
+   "guidance": "guest-claim"
+  },
+  {
+   "id": "POST /passport-v2-g2/guest-claims/:id/access",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "claimant of that record; one answer for every refusal reason",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "guest claim: unsupported source refused"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "claim succeeds once; all outcomes give the same public body"
+    }
+   ],
+   "guidance": "guest-claim"
+  },
+  {
+   "id": "POST /passport-v2-g2/registration/requirements",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "authenticated staff; returns field names only",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "minimum fields per service"
+    }
+   ],
+   "guidance": "registration-timing"
+  },
+  {
+   "id": "POST /passport-v2-g2/registration/timings",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "registration timings: duplicate session is one sample"
+    }
+   ],
+   "guidance": "registration-timing"
+  },
+  {
+   "id": "GET /passport-v2-g2/registration/timings/report",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "reviewer roles in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "registration timings: duplicate session is one sample"
+    }
+   ],
+   "guidance": "registration-timing"
+  },
+  {
+   "id": "POST /passport-v2-g2/relationships",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights in the tenant; grant references must be real grants about the subject",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "relationships: not consent, not transitive"
+    }
+   ],
+   "guidance": "patient-relationships"
+  },
+  {
+   "id": "GET /passport-v2-g2/relationships/patient/:patientId",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "relationships: not consent, not transitive"
+    }
+   ],
+   "guidance": "patient-relationships"
+  },
+  {
+   "id": "POST /passport-v2-g2/relationships/:id/revoke",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "reviewer roles in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "relationships: not consent, not transitive"
+    }
+   ],
+   "guidance": "patient-relationships"
+  },
+  {
+   "id": "POST /passport-v2-g2/relationships/access",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "authenticated caller in the tenant; relationship and live grant both required",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "relationships: not consent, not transitive"
+    }
+   ],
+   "guidance": "patient-relationships"
+  },
+  {
+   "id": "POST /passport-v2-g2/relationships/reconcile-mpi",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "reviewer roles in the tenant; idempotent per lineage",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "relationships: not consent, not transitive"
+    }
+   ],
+   "guidance": "patient-relationships"
+  }
+ ]
+}

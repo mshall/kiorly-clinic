@@ -6,10 +6,12 @@ import { hasAnyRole } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
 import { CLAIM_ATTEMPTS_PER_HOUR, CLAIM_TTL_HOURS_DEFAULT } from "./passport-v2-g2.constants";
 import type { AttemptGuestClaimDto, IssueGuestClaimDto, RegTimingDto } from "./passport-v2-g2.dto";
-import { attemptClaim, reverseClaim, type AssetStatus, type ClaimRecord, type ClaimState, type AssetKind, type Proof } from "./guest-claim.core";
+import { ADAPTERS, adapterFor, type AssetSubject } from "./asset-release";
+import { attemptClaim, recheckClaimed, reverseClaim, type AssetStatus, type ClaimRecord, type ClaimState, type AssetKind, type Proof } from "./guest-claim.core";
 import { report, requirements, type Cohort, type RegContext, type Timing } from "./registration-context.core";
 
 const FRONT_DESK: UserRole[] = [UserRole.RECEPTIONIST, UserRole.CALL_CENTER, UserRole.CLINIC_ADMIN, UserRole.BRANCH_MANAGER, UserRole.GROUP_ADMIN, UserRole.GROUP_SUPERVISOR];
+const CLINICIANS: UserRole[] = [UserRole.PHYSICIAN, UserRole.NURSE];
 const REVIEWERS: UserRole[] = [UserRole.CLINIC_ADMIN, UserRole.GROUP_ADMIN, UserRole.BRANCH_MANAGER];
 const NEUTRAL_STATUS = 200;
 void NEUTRAL_STATUS;
@@ -27,13 +29,44 @@ export class PassportV2G2Service {
     return { id: r.id, version: r.version, state: r.state as ClaimState, assetKind: r.assetKind as AssetKind, sourceType: r.sourceType, sourceId: r.sourceId, ownerOrg: r.tenantId, claimantRef: r.claimantRef, expiresAt: r.expiresAt.getTime(), history: (r.history as ClaimRecord["history"]) ?? [] };
   }
 
-  /** Live source status. Only INVOICE (administrative kinds) resolves today; a medical asset has no release-status adapter yet, so it is NOT_RELEASED and can never be claimed. */
-  private async resolveAsset(tenantId: string, kind: AssetKind, sourceType: string, sourceId: string): Promise<{ asset: AssetStatus; patient: { dob: Date | null; nationalId: string | null; phone: string; id: string } | null } | null> {
-    if (sourceType !== "INVOICE") return null;
-    const inv = await this.prisma.invoice.findFirst({ where: { id: sourceId, tenantId }, select: { patient: { select: { id: true, dob: true, nationalId: true, phone: true } } } });
-    if (!inv) return null;
-    const medical = kind === "PUBLISHED_REPORT" || kind === "LAB_RESULT" || kind === "TREATMENT_PLAN";
-    return { asset: { releaseStatus: medical ? "NOT_RELEASED" : "RELEASED", financialStatus: "PAID" }, patient: inv.patient };
+  /** Live source status through the release-status adapter for the source type. Unknown source types resolve to null (no such asset). */
+  private async resolveAsset(tenantId: string, kind: AssetKind, sourceType: string, sourceId: string): Promise<{ asset: AssetStatus; patient: AssetSubject } | null> {
+    const ad = adapterFor(sourceType, kind);
+    if (!ad) return null;
+    const r = await ad.resolve(this.prisma, tenantId, kind, sourceId);
+    return r ? { asset: r.asset, patient: r.subject } : null;
+  }
+
+  /** A clinician releases, revokes or withdraws a medical asset. The record is append-only; claimed assets are rechecked straight away. */
+  async setRelease(tenantId: string, u: JwtUser, dto: { sourceType: string; sourceId: string; status: "RELEASED" | "REVOKED" | "WITHDRAWN"; reason?: string }): Promise<{ recheckedClaims: number; disputed: number }> {
+    this.assertRole(u, CLINICIANS);
+    if (!ADAPTERS.some((a) => a.sourceType === dto.sourceType)) throw new BadRequestException("SOURCE_TYPE_NOT_SUPPORTED");
+    await this.prisma.passportV2AssetRelease.create({ data: { tenantId, sourceType: dto.sourceType, sourceId: dto.sourceId, status: dto.status, actorId: u.userId, reason: dto.reason ?? null } });
+    return this.recheckSource(tenantId, dto.sourceType, dto.sourceId);
+  }
+
+  /** Rechecks every claimed record for a source against the live release status. A revoked release or corrected subject sends it to DISPUTED and stops access. */
+  async recheckSource(tenantId: string, sourceType: string, sourceId: string): Promise<{ recheckedClaims: number; disputed: number }> {
+    const rows = await this.prisma.passportV2GuestClaim.findMany({ where: { tenantId, sourceType, sourceId, state: "CLAIMED" } });
+    let disputed = 0;
+    for (const row of rows) {
+      const src = await this.resolveAsset(tenantId, row.assetKind as AssetKind, row.sourceType, row.sourceId);
+      const res = recheckClaimed(this.toRecord(row), src?.asset ?? { releaseStatus: "REVOKED" }, Date.now());
+      if (res.record.version !== row.version) {
+        const w = await this.prisma.passportV2GuestClaim.updateMany({ where: { id: row.id, tenantId, version: row.version }, data: { state: res.record.state, version: res.record.version, history: res.record.history as never } });
+        if (w.count === 1) disputed++;
+      }
+    }
+    return { recheckedClaims: rows.length, disputed };
+  }
+
+  /** Read path for the claimant: access is recomputed from the live source on every call, never cached. */
+  async accessFor(tenantId: string, id: string, claimantRef: string): Promise<{ access: boolean }> {
+    const row = await this.prisma.passportV2GuestClaim.findFirst({ where: { id, tenantId } });
+    if (!row || row.claimantRef !== claimantRef || row.state !== "CLAIMED") return { access: false }; // same answer for every reason
+    await this.recheckSource(tenantId, row.sourceType, row.sourceId);
+    const fresh = await this.prisma.passportV2GuestClaim.findFirst({ where: { id, tenantId }, select: { state: true } });
+    return { access: fresh?.state === "CLAIMED" };
   }
 
   async issue(tenantId: string, u: JwtUser, dto: IssueGuestClaimDto): Promise<{ claimId: string; state: string; expiresAt: string }> {

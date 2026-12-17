@@ -122,6 +122,36 @@
    "supportPath": "Interrupted download resumes; unsupported formats listed as gaps",
    "optionalCommercialModule": true,
    "separatelySwitchableBy": "clinic.passport_consent_v1"
+  },
+  {
+   "group": "guest-claim",
+   "owner": "v2-g2",
+   "optionalCommercialModule": false,
+   "separatelySwitchableBy": "clinic.passport_v2_g2",
+   "userOutcome": "A guest who paid or was treated can later attach the receipt or result to their own account without exposing anyone else",
+   "audience": "Patient, reception, clinician",
+   "costEstimate": "1 engineering week built; ~0 run cost (two small tables)",
+   "supportPath": "Kiorly support runbook SUP-CLAIMS (reverse a mistaken link with two reviewers)"
+  },
+  {
+   "group": "registration-timing",
+   "owner": "v2-g2",
+   "optionalCommercialModule": false,
+   "separatelySwitchableBy": "clinic.passport_v2_g2",
+   "userOutcome": "A facility can see how long registration really takes and where it is blocked",
+   "audience": "Facility administrator",
+   "costEstimate": "0.5 engineering week built; ~0 run cost (anonymous samples)",
+   "supportPath": "Kiorly support runbook SUP-REG-TIMING"
+  },
+  {
+   "group": "patient-relationships",
+   "owner": "v2-g2",
+   "optionalCommercialModule": false,
+   "separatelySwitchableBy": "clinic.passport_v2_g2",
+   "userOutcome": "Family and provider relationships are recorded without ever granting access by themselves, and merges can be reversed",
+   "audience": "Reception, facility administrator",
+   "costEstimate": "1 engineering week built; ~0 run cost",
+   "supportPath": "Kiorly support runbook SUP-MERGE (unmerge and reconcile)"
   }
  ],
  "excludedCapabilities": [

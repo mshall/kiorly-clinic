@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { ASSET_KINDS } from "./guest-claim.core";
 import { CHANNELS, SERVICES } from "./registration-context.core";
 
@@ -37,4 +37,29 @@ export class RegRequirementsDto {
   @ApiProperty({ enum: SERVICES }) @IsIn(SERVICES as unknown as string[]) service!: (typeof SERVICES)[number];
   @ApiProperty({ enum: CHANNELS }) @IsIn(CHANNELS as unknown as string[]) channel!: (typeof CHANNELS)[number];
   @ApiProperty({ enum: ["IA0", "IA1", "IA2", "IA3"] }) @IsIn(["IA0", "IA1", "IA2", "IA3"]) assurance!: "IA0" | "IA1" | "IA2" | "IA3";
+}
+
+export class AssetReleaseDto {
+  @ApiProperty({ enum: ["INVOICE", "APPOINTMENT", "CLINICAL_ORDER", "CARE_PLAN"] }) @IsIn(["INVOICE", "APPOINTMENT", "CLINICAL_ORDER", "CARE_PLAN"]) sourceType!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) sourceId!: string;
+  @ApiProperty({ enum: ["RELEASED", "REVOKED", "WITHDRAWN"] }) @IsIn(["RELEASED", "REVOKED", "WITHDRAWN"]) status!: "RELEASED" | "REVOKED" | "WITHDRAWN";
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+export class ClaimAccessDto { @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) claimantRef!: string }
+
+export class CreateRelationshipDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) fromPatientId!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) toPatientId!: string;
+  @ApiProperty({ enum: ["SELF", "PARENT_OF", "GUARDIAN_OF", "SPOUSE_OF", "CAREGIVER_OF", "PROVIDER_PATIENT", "REFERRER_OF"] }) @IsIn(["SELF", "PARENT_OF", "GUARDIAN_OF", "SPOUSE_OF", "CAREGIVER_OF", "PROVIDER_PATIENT", "REFERRER_OF"]) type!: string;
+  @ApiProperty({ enum: ["PATIENT_DECLARED", "STAFF_REGISTERED", "IMPORTED", "CLAIM", "REFERRAL"] }) @IsIn(["PATIENT_DECLARED", "STAFF_REGISTERED", "IMPORTED", "CLAIM", "REFERRAL"]) origin!: "PATIENT_DECLARED" | "STAFF_REGISTERED" | "IMPORTED" | "CLAIM" | "REFERRAL";
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(120) purpose!: string;
+  @ApiProperty({ type: [String] }) @IsArray() @IsString({ each: true }) scope!: string[];
+  @ApiPropertyOptional({ type: [String], description: "Ids of real consent grants about the subject. A relationship is not consent." }) @IsOptional() @IsArray() @IsString({ each: true }) grantRefs?: string[];
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) effectiveTo?: string;
+}
+export class RevokeRelationshipDto { @ApiProperty() @IsString() @MaxLength(300) reason!: string }
+export class RelationshipAccessDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) actor!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) subject!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(40) scope!: string;
 }
