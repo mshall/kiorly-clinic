@@ -4,9 +4,9 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
-import { RequiresSubscriptionAccess } from "../subscriptions/requires-subscription-access.decorator";
-import { SubscriptionAccessAction } from "../subscriptions/subscription-access-policy";
-import { SubscriptionAccessGuard } from "../subscriptions/subscription-access.guard";
+import { RequiresSubscriptionAccess } from "../subscriptions/requires-subscription-access.decorator.contract";
+import { SubscriptionAccessAction } from "../subscriptions/subscription-access-policy.contract";
+import { SubscriptionAccessGuard } from "../subscriptions/subscription-access.guard.contract";
 import { AccountantExportService } from "./accountant-export.service";
 
 /** CM10 (clinic.accountant_export, OFF): the accountant file for one branch and month. New route only; nothing is sent to any authority (ADR-011). */
