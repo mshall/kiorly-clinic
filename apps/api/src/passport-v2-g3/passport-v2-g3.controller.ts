@@ -77,4 +77,3 @@ export class PublicQrController {
     return this.qr.preview(secret, { userAgent: ua, purpose: purpose ?? sp });
   }
 }
-}
