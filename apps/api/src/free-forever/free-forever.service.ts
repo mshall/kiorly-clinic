@@ -424,3 +424,6 @@ export class FreeForeverService implements EntitlementOverlay, OnModuleInit {
     return this.prisma.freeForeverEnrolment.updateMany({ where: { tenantId, status: "ACTIVE" }, data: { status: "ENDED", endedAt: new Date() } });
   }
 }
+
+// Public surface re-export so other modules (patients) use a module public surface, not a deep core import.
+export { sha256Hex } from "./storage-dedupe.core";
