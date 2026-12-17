@@ -1,6 +1,6 @@
-# V2 status (generated 2026-12-17T20:38:38.567Z)
+# V2 status (generated 2026-12-17T20:56:08.276Z)
 
-Rows: 124 (124 from the skeleton). PLANNED 100, MERGED 21, UNVERIFIED 2, REVIEW_PENDING 1.
+Rows: 159 (124 from the skeleton). PLANNED 95, FIXTURE_TESTED 37, MERGED 21, UNVERIFIED 2, REVIEW_PENDING 1, BUILT 2, DEFERRED 1.
 
 | Section | Title | Owner | Prio | Rows | Done (MERGED+) | Blocked | Unverified |
 |---|---|---|---|---|---|---|---|
@@ -22,8 +22,8 @@ Rows: 124 (124 from the skeleton). PLANNED 100, MERGED 21, UNVERIFIED 2, REVIEW_
 | 16 | Resource availability | g5 | P1 | 3 | 0 | 0 | 0 |
 | 17 | Anonymous journey | g5 | P1 | 3 | 0 | 0 | 0 |
 | 18 | Marketplace Shadow Mode | g5 | P1 | 4 | 0 | 0 | 0 |
-| 19 | Geography | g6 | P1 | 2 | 0 | 0 | 0 |
-| 20 | Search readiness | g6 | P1 | 3 | 0 | 0 | 0 |
+| 19 | Geography | g6 | P1 | 17 | 0 | 0 | 0 |
+| 20 | Search readiness | g6 | P1 | 23 | 0 | 0 | 0 |
 | 21 | Messaging Hub | g1 | P1 | 3 | 0 | 0 | 0 |
 | 22 | Connectivity | g7 | P1 | 3 | 0 | 0 | 0 |
 | 23 | Passport operations console | g7 | P0 | 3 | 0 | 0 | 0 |
@@ -42,6 +42,6 @@ Rows: 124 (124 from the skeleton). PLANNED 100, MERGED 21, UNVERIFIED 2, REVIEW_
 | g3 | 16 | 0 |
 | g4 | 15 | 0 |
 | g5 | 14 | 0 |
-| g6 | 5 | 0 |
+| g6 | 40 | 0 |
 | g7 | 12 | 0 |
 | g8 | 24 | 21 |

@@ -201,6 +201,8 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 - Evidence: FIXTURE_TESTED / BUILT / LOCAL_E2E_TESTED (full continuous xp); flags OFF; enablement NO-GO.
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
+
+- 2026-12-18 (Claude V2 g8): V2 status board added (`npm run passport:v2:board` writes `_docs/kiorly-passport-scale/v2/STATUS_BOARD.md` and `.html` from each agent's STATUS_BLOCK v1, derived percent when absent, STALE after 3 h); aggregator now accepts a status label followed by a parenthetical note [skip ci].
 - 18 Dec 2026 (Claude V2 g6): Passport V2 s19 geography and s20 search readiness BUILT and FIXTURE_TESTED in marketplace PR #341 (51 unit + 19 integration on private Postgres, not hosted); new `Pv2G6*` tables, env switches default OFF, no registry flag; Arabic/fr/es wording and sponsorship labels REVIEW_PENDING; rows in `_docs/kiorly-passport-scale/v2/PROGRESS_g6.md`, report in `v2/g6/`. [skip ci]
 
 - 2026-12-18 (Claude V2 g8): V2 sections 27 and 28 tooling and docs built (`tools/passport-qualify/v2/`, `_docs/kiorly-passport-scale/v2/`): seeded datasets 10k to 10m with preflight abort, suite A-G and six-entry matrix FIXTURE_TESTED locally, V2 manifest aggregator (read-only over PROGRESS_g*.md), P2 specs, Arabic handover draft; product and hosted layers UNVERIFIED, PR pending [skip ci].
