@@ -1,0 +1,1550 @@
+{
+  "generatedAt": "2026-12-17T15:03:58.585Z",
+  "rows": [
+    {
+      "id": "A01",
+      "level": "P0",
+      "title": "Identity",
+      "owner": "ps-02",
+      "flag": "clinic.passport_identity_v1",
+      "surface": "MERGED",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "PASS",
+          "note": "{\"links\":1,\"status\":\"LINKED\"}",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J02.claim/ENGINE: ClaimEngine submit/confirm via vendor/kiorly-patient-identity-0.6.0.tgz"
+            },
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: masked confirmation only for the claimant runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "refused": {
+          "status": "PASS",
+          "note": "{\"status\":\"WITHDRAWN\"}",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J10.refusal/ENGINE: ClaimEngine.confirmLink via vendor/kiorly-patient-identity-0.6.0.tgz"
+            },
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J09.wrong/ENGINE: ClaimEngine.submitClaim via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "PASS",
+          "note": "revocation order lists 6 surfaces; retry refused; notices carry no PHI",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J05.revoke/ENGINE: ClaimEngine.unlink via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: tenant isolation runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: tenant isolation runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "wrong_person": {
+          "status": "PASS",
+          "note": "[\"REJECTED\",\"CONFIRMABLE\",\"REJECTED\"]",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J09.wrong/ENGINE: ClaimEngine.submitClaim via vendor/kiorly-patient-identity-0.6.0.tgz"
+            },
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J10.refusal/ENGINE: ClaimEngine.confirmLink via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "retry": {
+          "status": "PASS",
+          "note": "engine: confirm retry creates one link and re-using a claim id throws CLAIM_ID_REUSED. OBSERVATION F-02: the Clinic service generates its own claim id per request, so a retried POST after a dropped response stores a second claim for the same person (engine keeps both CONFIRMABLE, no self-competition); there is no client idempotency key on the HTTP layer",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J11.retry/ENGINE: ClaimEngine retry via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: recovery: a reassigned SIM runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: recovery: a reassigned SIM runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: masked confirmation runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: masked confirmation runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: never stores raw factors runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: never stores raw factors runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "PASS",
+          "note": "revocation order lists 6 surfaces; retry refused; notices carry no PHI",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J05.revoke/ENGINE: ClaimEngine.unlink via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A02",
+      "level": "P0",
+      "title": "Branded portal",
+      "owner": "ps-03/ps-09",
+      "flag": "clinic.passport_portal_v1",
+      "surface": "MERGED",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "PASS",
+          "note": "executed by acceptance.mjs",
+          "evidence": [
+            {
+              "kind": "node",
+              "status": "PASS",
+              "ref": "apps/api/src/passport-portal/passport-portal.node.test.ts :: public projection is an allow-list and exists only when published; drafts are noindex"
+            },
+            {
+              "kind": "node",
+              "status": "PASS",
+              "ref": "apps/web/src/features/passport-portal/portal-strings.node.test.ts :: every locale has every key, non-empty, and no locale copies English by accident except proper nouns"
+            }
+          ]
+        },
+        "refused": {
+          "status": "PASS",
+          "note": "executed by acceptance.mjs",
+          "evidence": [
+            {
+              "kind": "node",
+              "status": "PASS",
+              "ref": "apps/api/src/passport-portal/passport-portal.node.test.ts :: slugs: format, reserved and double hyphen"
+            },
+            {
+              "kind": "hosted",
+              "status": "PASS",
+              "ref": "https://clinics.test.kiorly.com/api/v1/public/portal/{slug} @ 2026-12-17T15:03:53.382Z"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: unpublish hides it runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: unpublish hides it runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: nothing from another organisation runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: nothing from another organisation runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "wrong_person": {
+          "status": "NOT_APPLICABLE",
+          "note": "a public page names no person",
+          "evidence": []
+        },
+        "retry": {
+          "status": "NOT_APPLICABLE",
+          "note": "publishing is idempotent state, no retry semantics specified",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "NOT_APPLICABLE",
+          "note": "no multi-step transaction in the public read path",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "PASS",
+          "note": "404 identical bytes, noindex, no-store: true",
+          "evidence": [
+            {
+              "kind": "hosted",
+              "status": "PASS",
+              "ref": "https://clinics.test.kiorly.com/api/v1/public/portal/{slug} @ 2026-12-17T15:03:53.382Z"
+            }
+          ]
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: draft has no public face runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: draft has no public face runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A03",
+      "level": "P0",
+      "title": "Historic claim",
+      "owner": "ps-02",
+      "flag": "clinic.passport_identity_v1",
+      "surface": "NOT MERGED (P03-R001:MERGED P03-R008:FIXTURE_TESTED)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "PASS",
+          "note": "{\"sourceRecords\":3,\"imported\":3,\"rejectedRows\":0,\"duplicateGroups\":0,\"recordsInDuplicateGroups\":0,\"sharedMobileRecords\":0,\"orphanAttachments\":1,\"attachmentsKept\":1,\"accountsActivated\":0,\"marketingAudiencesCreated\":0,\"personsLinked\":0}",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J01.import/ENGINE: ClaimEngine.importHistoricalRecords via vendor/kiorly-patient-identity-0.6.0.tgz"
+            },
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J02.claim/ENGINE: ClaimEngine submit/confirm via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "refused": {
+          "status": "PASS",
+          "note": "{\"status\":\"WITHDRAWN\"}",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J10.refusal/ENGINE: ClaimEngine.confirmLink via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "PASS",
+          "note": "revocation order lists 6 surfaces; retry refused; notices carry no PHI",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J05.revoke/ENGINE: ClaimEngine.unlink via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: tenant isolation runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: tenant isolation runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "wrong_person": {
+          "status": "PASS",
+          "note": "[\"REJECTED\",\"CONFIRMABLE\",\"REJECTED\"]",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J09.wrong/ENGINE: ClaimEngine.submitClaim via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "retry": {
+          "status": "PASS",
+          "note": "engine: confirm retry creates one link and re-using a claim id throws CLAIM_ID_REUSED. OBSERVATION F-02: the Clinic service generates its own claim id per request, so a retried POST after a dropped response stores a second claim for the same person (engine keeps both CONFIRMABLE, no self-competition); there is no client idempotency key on the HTTP layer",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J11.retry/ENGINE: ClaimEngine retry via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: throttles the sixth attempt runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: throttles the sixth attempt runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "PASS",
+          "note": "sourceRecords=20000 imported=20000",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J01.walkin/ENGINE: 20,000-row import reconciliation via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "PASS",
+          "note": "revocation order lists 6 surfaces; retry refused; notices carry no PHI",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J05.revoke/ENGINE: ClaimEngine.unlink via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A04",
+      "level": "P0",
+      "title": "QR registration and sharing",
+      "owner": "ps-03/ps-04",
+      "flag": "clinic.passport_portal_v1",
+      "surface": "NOT MERGED (P05-R006:DEPLOYED_TEST P20-R004:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "PASS",
+          "note": "executed by acceptance.mjs",
+          "evidence": [
+            {
+              "kind": "node",
+              "status": "PASS",
+              "ref": "apps/api/src/passport-portal/passport-portal.node.test.ts :: personal code verdicts: ok, expired, used, revoked, wrong branch, and unknown looks like wrong"
+            }
+          ]
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: an expired code is refused runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: an expired code is refused runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: re-issuing revokes the previous code runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: re-issuing revokes the previous code runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "PASS",
+          "note": "executed by acceptance.mjs",
+          "evidence": [
+            {
+              "kind": "node",
+              "status": "PASS",
+              "ref": "apps/api/src/passport-portal/passport-portal.node.test.ts :: personal code verdicts: ok, expired, used, revoked, wrong branch, and unknown looks like wrong"
+            },
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: wrong branch and another organisation runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: another organisation runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: another organisation runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: two concurrent scans give exactly one success runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: two concurrent scans give exactly one success runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "interrupted": {
+          "status": "NOT_APPLICABLE",
+          "note": "QR sharing (ps-04) not merged; scanning is a single request",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: raw code is never stored runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: raw code is never stored runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A05",
+      "level": "P0",
+      "title": "Granular consent",
+      "owner": "ps-04",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P20-R001:NO_ROW P20-R002:NO_ROW P20-R003:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J05.revoke): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J05.revoke): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J04.reception): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J04.reception): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J04.temp): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J04.temp): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": "only the specification model is executed; the consent module is not merged"
+    },
+    {
+      "id": "A06",
+      "level": "P0",
+      "title": "Provider relationships",
+      "owner": "ps-05",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P14-R001:NO_ROW P18-R001:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A07",
+      "level": "P0",
+      "title": "Shared booking",
+      "owner": "ps-05",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P10-R001:NO_ROW P10-R002:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J03.book): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J03.book): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J07.pause): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J07.pause): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A08",
+      "level": "P0",
+      "title": "Service catalog",
+      "owner": "ps-05",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P09-R001:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "NOT_APPLICABLE",
+          "note": "catalogue is not person-scoped",
+          "evidence": []
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A09",
+      "level": "P0",
+      "title": "Listing drafts",
+      "owner": "ps-05",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P09-R002:NO_ROW P09-R003:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "NOT_APPLICABLE",
+          "note": "drafts are provider-scoped",
+          "evidence": []
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A10",
+      "level": "P0",
+      "title": "Vault",
+      "owner": "ps-04",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P19-R001:NO_ROW P19-R002:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J02.view): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J02.view): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J04.reception): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J04.reception): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J05.revoke): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J05.revoke): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A11",
+      "level": "P0",
+      "title": "Financial history",
+      "owner": "ps-06",
+      "flag": "KX_PAY_ORCHESTRATION (existing)",
+      "surface": "MERGED",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: kiorly-marketplace PR 331 6c97e55f :: plan paid 85000 refunded 10000 net 75000; runs in the owner repository CI",
+          "evidence": [
+            {
+              "kind": "external",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: kiorly-marketplace PR 331 6c97e55f :: plan paid 85000 refunded 10000 net 75000; runs in the owner repository CI"
+            },
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J03.invoice): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J03.invoice): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J03.invoice): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: kiorly-marketplace PR 331 :: refund after discovery pause; runs in the owner repository CI",
+          "evidence": [
+            {
+              "kind": "external",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: kiorly-marketplace PR 331 :: refund after discovery pause; runs in the owner repository CI"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: kiorly-marketplace PR 331 :: family payer no clinical access; runs in the owner repository CI",
+          "evidence": [
+            {
+              "kind": "external",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: kiorly-marketplace PR 331 :: family payer no clinical access; runs in the owner repository CI"
+            },
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J03.invoice): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: kiorly-marketplace PR 331 :: duplicate row; runs in the owner repository CI",
+          "evidence": [
+            {
+              "kind": "external",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: kiorly-marketplace PR 331 :: duplicate row; runs in the owner repository CI"
+            }
+          ]
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: kiorly-marketplace PR 331 :: delayed charge, pending; runs in the owner repository CI",
+          "evidence": [
+            {
+              "kind": "external",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: kiorly-marketplace PR 331 :: delayed charge, pending; runs in the owner repository CI"
+            }
+          ]
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: kiorly-marketplace PR 331 :: 9 integration tests on real Postgres 16; runs in the owner repository CI",
+          "evidence": [
+            {
+              "kind": "external",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: kiorly-marketplace PR 331 :: 9 integration tests on real Postgres 16; runs in the owner repository CI"
+            }
+          ]
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": "NearPay adapter BLOCKED (P15-R003): no approved SDK or sandbox"
+    },
+    {
+      "id": "A12",
+      "level": "P0",
+      "title": "Recovery",
+      "owner": "ps-02",
+      "flag": "clinic.passport_identity_v1",
+      "surface": "NOT MERGED (P21-R001:FIXTURE_TESTED P21-R003:FIXTURE_TESTED P21-R004:FIXTURE_TESTED)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: frozen account refuses sharing runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: frozen account refuses sharing runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: a reassigned SIM cannot take over runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: a reassigned SIM cannot take over runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: dispute, freeze and unlink record a revocation order runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: dispute, freeze and unlink record a revocation order runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: tenant isolation runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: tenant isolation runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: a reassigned SIM cannot take over runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: a reassigned SIM cannot take over runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: 72 hours runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: 72 hours runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: revocation order for every surface runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-identity/passport-identity.integration.test.ts :: revocation order for every surface runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A13",
+      "level": "P1",
+      "title": "Family",
+      "owner": "ps-04",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P17-R001:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "PASS",
+          "note": "{\"bookOk\":true,\"viewDenied\":false,\"wrongPatientRel\":true,\"revoked\":\"REVOKED\",\"expired\":\"SCOPE_EXPIRED\",\"minorAt\":true,\"adultAt\":false}",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J08.dependent/ENGINE: canActFor/isMinorForCountry via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "refused": {
+          "status": "PASS",
+          "note": "{\"bookOk\":true,\"viewDenied\":false,\"wrongPatientRel\":true,\"revoked\":\"REVOKED\",\"expired\":\"SCOPE_EXPIRED\",\"minorAt\":true,\"adultAt\":false}",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J08.dependent/ENGINE: canActFor/isMinorForCountry via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "PASS",
+          "note": "{\"bookOk\":true,\"viewDenied\":false,\"wrongPatientRel\":true,\"revoked\":\"REVOKED\",\"expired\":\"SCOPE_EXPIRED\",\"minorAt\":true,\"adultAt\":false}",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "PASS",
+              "ref": "J08.dependent/ENGINE: canActFor/isMinorForCountry via vendor/kiorly-patient-identity-0.6.0.tgz"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J08.dependent): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J08.dependent): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A14",
+      "level": "P1",
+      "title": "Cross-provider requests",
+      "owner": "ps-05",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P13-R001:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "A15",
+      "level": "P1",
+      "title": "Activation and readiness",
+      "owner": "ps-05/ps-07",
+      "flag": "not registered yet",
+      "surface": "NOT MERGED (P25-R001:NO_ROW P23-R001:NO_ROW)",
+      "status": "UNVERIFIED",
+      "cases": {
+        "positive": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J06.district): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J06.district): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "refused": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J06.district): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J06.district): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "revoked": {
+          "status": "UNVERIFIED",
+          "note": "MODEL only (J07.pause): the specification table passes, but no product enforcement evidence exists for this case",
+          "evidence": [
+            {
+              "kind": "journey",
+              "status": "UNVERIFIED",
+              "ref": "MODEL only (J07.pause): the specification table passes, but no product enforcement evidence exists for this case"
+            }
+          ]
+        },
+        "wrong_branch": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "wrong_person": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "retry": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        },
+        "interrupted": {
+          "status": "UNVERIFIED",
+          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
+          "evidence": []
+        }
+      },
+      "captures": {
+        "ui": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "api": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "state": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "audit": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        },
+        "downstream": {
+          "status": "UNVERIFIED",
+          "note": "no capture registered",
+          "evidence": []
+        }
+      },
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+scenario,providerMonths,registrations,uniquePeople,activations,optIns,firstBookings
+brief,2340,234000,175500,87750,17550,0
+conservative,1467,146699,102689,32861,3286,493
+expected,1853.8,185375,139032,62564,12513,3754
+peak,3510,351000,280800,160056,48017,21608

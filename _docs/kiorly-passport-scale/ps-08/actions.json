@@ -1,0 +1,364 @@
+{
+ "schema": 1,
+ "note": "ps-08 action registry. Every active Passport route must be listed (tools/passport-qualify/check-actions.mjs). Owners add their routes here in their own PR; the gate fails a route without scope, tests and ar/en/fr/es guidance.",
+ "actions": [
+  {
+   "id": "GET /passport-portal/facility-code/:clinicId",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "staff of the tenant; opens facility context only",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "the facility code differs by branch"
+    }
+   ],
+   "guidance": "checkin-codes"
+  },
+  {
+   "id": "POST /passport-portal/checkin-codes",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "front-desk rights in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "a role without front-desk rights cannot issue"
+    }
+   ],
+   "guidance": "checkin-codes"
+  },
+  {
+   "id": "POST /passport-portal/checkin-codes/redeem",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "front-desk rights in the tenant, branch bound",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "a personal code works once"
+    },
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "wrong branch and another organisation are refused"
+    }
+   ],
+   "guidance": "checkin-codes"
+  },
+  {
+   "id": "GET /passport-portal/portal",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "administrators of the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "branded portal: a draft has no public face"
+    }
+   ],
+   "guidance": "portal-draft"
+  },
+  {
+   "id": "PUT /passport-portal/portal",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "administrators of the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "publishing needs a name and at least one public service"
+    }
+   ],
+   "guidance": "portal-draft"
+  },
+  {
+   "id": "POST /passport-portal/portal/publish",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "administrators of the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "branded portal: a draft has no public face"
+    }
+   ],
+   "guidance": "portal-draft"
+  },
+  {
+   "id": "POST /passport-portal/portal/unpublish",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "administrators of the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "branded portal: a draft has no public face"
+    }
+   ],
+   "guidance": "portal-draft"
+  },
+  {
+   "id": "GET /passport-portal/entitlements",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "staff of the tenant; read-only matrix, nothing charged",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/portal-extras.node.test.ts",
+     "title": "entitlements: patient-facing and basic portal features are free"
+    }
+   ],
+   "guidance": "portal-draft"
+  },
+  {
+   "id": "POST /passport-portal/invites",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "staff of the tenant; records a decision, sends nothing",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "invitations: sent once"
+    }
+   ],
+   "guidance": "invitations-inbox"
+  },
+  {
+   "id": "GET /passport-portal/inbox/:patientId",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "staff of the tenant; lock-screen wording only",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "inbox: duplicate dedupe key stores once"
+    }
+   ],
+   "guidance": "invitations-inbox"
+  },
+  {
+   "id": "GET /public/portal/:slug",
+   "flag": null,
+   "scope": null,
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "flag OFF for the organisation: a published portal answers like an unknown slug"
+    }
+   ],
+   "guidance": "portal-public",
+   "public": true,
+   "justification": "Public read of a PUBLISHED portal allow-list projection; drafts, unpublished, unknown and flag-OFF share one 404 with noindex and no-store; no patient data is reachable."
+  },
+  {
+   "id": "GET /public/portal/:slug/card.vcf",
+   "flag": null,
+   "scope": null,
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/portal-extras.node.test.ts",
+     "title": "digital card carries the organisation, a plain phone and the page URL only"
+    }
+   ],
+   "guidance": "portal-public",
+   "public": true,
+   "justification": "Public read of a PUBLISHED portal allow-list projection; drafts, unpublished, unknown and flag-OFF share one 404 with noindex and no-store; no patient data is reachable. The card carries organisation name, a plain phone and the page URL only."
+  },
+  {
+   "id": "GET /public/portal/:slug/widget",
+   "flag": null,
+   "scope": null,
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal.integration.test.ts",
+     "title": "portal extras: physicians, own branches, social, booking and widget origin restriction"
+    }
+   ],
+   "guidance": "portal-public",
+   "public": true,
+   "justification": "Public read of a PUBLISHED portal allow-list projection; drafts, unpublished, unknown and flag-OFF share one 404 with noindex and no-store; no patient data is reachable. Answers only for an exact registered origin, otherwise 404 without CORS."
+  },
+  {
+   "id": "POST /passport-identity/claims",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authenticated claimant; neutral body whatever the outcome",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "answers the same neutral body for a correct claim"
+    }
+   ],
+   "guidance": "claim"
+  },
+  {
+   "id": "GET /passport-identity/claims/:id/confirmation",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "the claimant only, while confirmable",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "masked confirmation only for the claimant"
+    }
+   ],
+   "guidance": "claim"
+  },
+  {
+   "id": "POST /passport-identity/claims/:id/confirm",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "the claimant only; affirmative answer required",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "only an affirmative answer links"
+    }
+   ],
+   "guidance": "claim"
+  },
+  {
+   "id": "POST /passport-identity/claims/:id/review",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authorised reviewers; maker-checker",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "the review cannot approve them"
+    }
+   ],
+   "guidance": "claim-review"
+  },
+  {
+   "id": "POST /passport-identity/claims/:id/dispute",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authorised reviewers",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "dispute, freeze and unlink record a revocation order"
+    }
+   ],
+   "guidance": "claim-review"
+  },
+  {
+   "id": "POST /passport-identity/claims/:id/freeze",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authorised reviewers",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "dispute, freeze and unlink record a revocation order"
+    }
+   ],
+   "guidance": "claim-review"
+  },
+  {
+   "id": "POST /passport-identity/claims/:id/unlink",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authorised reviewers",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "dispute, freeze and unlink record a revocation order"
+    }
+   ],
+   "guidance": "claim-review"
+  },
+  {
+   "id": "POST /passport-identity/claims/:id/restore",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authorised reviewers",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "restore needs two different reviewers"
+    }
+   ],
+   "guidance": "claim-review"
+  },
+  {
+   "id": "GET /passport-identity/claims/:id/history",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authorised reviewers; tenant scoped",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "tenant isolation"
+    }
+   ],
+   "guidance": "claim-review"
+  },
+  {
+   "id": "POST /passport-identity/recovery/cases",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authenticated account holder or authorised support",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "recovery: a reassigned SIM cannot take over"
+    }
+   ],
+   "guidance": "recovery"
+  },
+  {
+   "id": "POST /passport-identity/recovery/cases/:id/verify",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authenticated account holder or authorised support",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "recovery: a reassigned SIM cannot take over"
+    }
+   ],
+   "guidance": "recovery"
+  },
+  {
+   "id": "POST /passport-identity/recovery/cases/:id/finish-cooling",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authenticated account holder or authorised support",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "a contact change cools for 72 hours"
+    }
+   ],
+   "guidance": "recovery"
+  },
+  {
+   "id": "POST /passport-identity/recovery/cases/:id/cancel-cooling",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authenticated account holder or authorised support",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "a contact change cools for 72 hours"
+    }
+   ],
+   "guidance": "recovery"
+  },
+  {
+   "id": "POST /passport-identity/recovery/cases/:id/resolve",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authenticated account holder or authorised support",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "recovery: a frozen account refuses sharing"
+    }
+   ],
+   "guidance": "recovery"
+  },
+  {
+   "id": "POST /passport-identity/recovery/freeze",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authenticated account holder or authorised support",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "recovery: a frozen account refuses sharing"
+    }
+   ],
+   "guidance": "recovery"
+  },
+  {
+   "id": "POST /passport-identity/recovery/unfreeze",
+   "flag": "clinic.passport_identity_v1",
+   "scope": "authenticated account holder or authorised support",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-identity/passport-identity.integration.test.ts",
+     "title": "recovery: a frozen account refuses sharing"
+    }
+   ],
+   "guidance": "recovery"
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "schema": 1,
+ "note": "ps-08 scope register (Part A section 29). Every addition needs an accountable owner, a user outcome, a cost estimate and a support path. Costs are ESTIMATES by the building session, not budget approvals. The gate fails an action group with no entry.",
+ "estimateLabel": "ESTIMATE (unreviewed by the founder)",
+ "entries": [
+  {
+   "group": "portal-draft",
+   "owner": "ps-03",
+   "userOutcome": "A clinic can present itself online without a developer",
+   "audience": "Clinic admin",
+   "costEstimate": "2 engineering weeks built; ~0 run cost (static projection)",
+   "supportPath": "Kiorly support runbook SUP-PORTAL (draft, publish, unpublish)",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_portal_v1"
+  },
+  {
+   "group": "portal-public",
+   "owner": "ps-03/ps-09",
+   "userOutcome": "A patient finds hours, prices and booking without an account",
+   "audience": "Any visitor",
+   "costEstimate": "0 extra engineering days (shares the portal-draft build); CDN cost negligible",
+   "supportPath": "Facility phone shown on page; Kiorly support for takedown",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_portal_v1"
+  },
+  {
+   "group": "checkin-codes",
+   "owner": "ps-03",
+   "userOutcome": "Fast, safe arrival check-in without re-registering",
+   "audience": "Reception, patient",
+   "costEstimate": "1 engineering week built; ~0 run cost",
+   "supportPath": "Manual check-in always available; reception runbook",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_portal_v1"
+  },
+  {
+   "group": "invitations-inbox",
+   "owner": "ps-03",
+   "userOutcome": "An optional, polite invitation to activate, never blocking care",
+   "audience": "Reception, admin",
+   "costEstimate": "1 engineering week built; message cost only when a real sender is approved (not in TEST)",
+   "supportPath": "Opt-out and cooldown owned by messaging owner; support macro",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_portal_v1"
+  },
+  {
+   "group": "claim",
+   "owner": "ps-02",
+   "userOutcome": "A patient reaches their own historic record safely",
+   "audience": "Patient",
+   "costEstimate": "3 engineering weeks built; run cost: review minutes per weak match (estimate 5 min)",
+   "supportPath": "Restricted review queue; dispute path in the claim guide",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_identity_v1"
+  },
+  {
+   "group": "claim-review",
+   "owner": "ps-02",
+   "userOutcome": "Wrong links are caught and reversed without losing history",
+   "audience": "Authorised reviewers",
+   "costEstimate": "0 extra engineering days (shares the claim build); reviewer time about 10 minutes per restricted case (estimate)",
+   "supportPath": "Two-person rule; incident owner for wrong-person link",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_identity_v1"
+  },
+  {
+   "group": "recovery",
+   "owner": "ps-02",
+   "userOutcome": "A patient who lost a phone regains access without a takeover risk",
+   "audience": "Patient, facility support",
+   "costEstimate": "2 engineering weeks built; support minutes per case (estimate 15 min)",
+   "supportPath": "Support runbook; manual care continues during cooling",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_identity_v1"
+  }
+ ],
+ "excludedCapabilities": [
+  "social networking",
+  "incentives for medical procedures",
+  "health-data sales",
+  "medical-history targeting",
+  "unrestricted wallets",
+  "blockchain identity",
+  "blanket sharing",
+  "separate apps per clinic or per Passport",
+  "full insurer administration",
+  "speculative microservices",
+  "AI expansion"
+ ],
+ "excludedPatterns": [
+  "social[-_ ]?(feed|network|graph)",
+  "follower",
+  "blockchain",
+  "\\bnft\\b",
+  "sell[-_ ]?(health|patient)[-_ ]?data",
+  "data[-_ ]?broker",
+  "health[-_ ]?data[-_ ]?(sale|marketplace)",
+  "wallet[-_ ]?(unrestricted|open|topup)",
+  "procedure[-_ ]?(incentive|reward|cashback)",
+  "history[-_ ]?target",
+  "blanket[-_ ]?(share|consent|access)",
+  "insurer[-_ ]?admin",
+  "per[-_ ]?clinic[-_ ]?app"
+ ]
+}

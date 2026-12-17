@@ -62,6 +62,13 @@ jobs:
       - name: Block tracked OpenAI API keys in repo
         run: bash scripts/check-no-openai-secrets-in-git.sh
 
+      - name: Passport maintenance gate (scoped authorization, tests, ar/en/fr/es guidance per active action)
+        run: |
+          node tools/passport-qualify/check-actions.mjs
+          node tools/passport-qualify/check-scope.mjs
+          node tools/passport-qualify/guidance/build.mjs --check
+          node --test "tools/passport-qualify/test/*.test.mjs"
+
       - name: Prisma generate
         run: npm run prisma:generate -w api
 

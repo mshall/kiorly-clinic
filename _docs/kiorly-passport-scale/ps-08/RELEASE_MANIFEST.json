@@ -1,0 +1,78 @@
+{
+  "generatedAt": "2026-12-17T15:03:57.330Z",
+  "rule": "read back the running build id and compare with main; a merged PR is not a deployed PR",
+  "repos": [
+    {
+      "repo": "kiorly-clinic",
+      "mainHead": "710ba0b812c36f70e15a18e2f734d14308056ebe",
+      "runningBuild": "a0b6716f89e9cc2df1d35c6dd65db69bf14625bb",
+      "host": "clinics.test.kiorly.com",
+      "runningEqualsMain": false,
+      "note": "main has moved since the running build; compare the commits in between before claiming the new code is deployed"
+    },
+    {
+      "repo": "kiorly-marketplace",
+      "mainHead": "80fae59ab78f6306c9615e4feae60e0e39b87e97",
+      "runningBuild": "80fae59ab78f6306c9615e4feae60e0e39b87e97",
+      "host": "test.kiorly.com",
+      "runningEqualsMain": true,
+      "note": "deployed build equals main HEAD"
+    },
+    {
+      "repo": "kiorly-pharmacy",
+      "mainHead": "df7be427aaf558281a9f25a222a7260147fc2e9e",
+      "runningBuild": "df7be427aaf558281a9f25a222a7260147fc2e9e",
+      "host": "pharmacies.test.kiorly.com",
+      "runningEqualsMain": true,
+      "note": "deployed build equals main HEAD"
+    },
+    {
+      "repo": "kiorly-lab",
+      "mainHead": "f547e20c17e9cf08f32740a5a20c7f45961b7d6c",
+      "runningBuild": "f547e20c17e9cf08f32740a5a20c7f45961b7d6c",
+      "host": "labs.test.kiorly.com",
+      "runningEqualsMain": true,
+      "note": "deployed build equals main HEAD"
+    },
+    {
+      "repo": "kiorly-radiology",
+      "mainHead": "0d91719fe7982b5779519437e26b378f58c866c6",
+      "runningBuild": null,
+      "host": null,
+      "runningEqualsMain": null,
+      "note": "running build not readable without credentials (no build-id.json)"
+    },
+    {
+      "repo": "kiorly-dental",
+      "mainHead": "0f067a7405b8917b51e2ace28d36f3dc7bb16b1f",
+      "runningBuild": null,
+      "host": null,
+      "runningEqualsMain": null,
+      "note": "running build not readable without credentials (no build-id.json)"
+    },
+    {
+      "repo": "kiorly-account",
+      "mainHead": "2ac0b3012f8b6717118e5ca7dc6f833cf9be002a",
+      "runningBuild": null,
+      "host": null,
+      "runningEqualsMain": null,
+      "note": "running build not readable without credentials (no build-id.json)"
+    },
+    {
+      "repo": "kiorly-patient-identity",
+      "mainHead": "b1e1842f8365f11af9de2ccd1dd976993e8eced2",
+      "runningBuild": null,
+      "host": null,
+      "runningEqualsMain": null,
+      "note": "running build not readable without credentials (no build-id.json)"
+    },
+    {
+      "repo": "kiorly-migration-hub",
+      "mainHead": "780bc4f0252a889e15dde9157cf655957a733b5e",
+      "runningBuild": null,
+      "host": null,
+      "runningEqualsMain": null,
+      "note": "running build not readable without credentials (no build-id.json)"
+    }
+  ]
+}

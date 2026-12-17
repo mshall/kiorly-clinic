@@ -14,6 +14,10 @@
   "scripts": {
     "passport:manifest": "node _docs/kiorly-passport-scale/tools/build.mjs",
     "passport:manifest:check": "node _docs/kiorly-passport-scale/tools/check.mjs",
+    "passport:actions:check": "node tools/passport-qualify/check-actions.mjs && node tools/passport-qualify/check-scope.mjs && node tools/passport-qualify/guidance/build.mjs --check",
+    "passport:qualify:test": "node --test \"tools/passport-qualify/test/*.test.mjs\"",
+    "passport:qualify": "node tools/passport-qualify/hosted-verify.mjs; node tools/passport-qualify/journeys.mjs; node tools/passport-qualify/acceptance.mjs; node tools/passport-qualify/launch-sim.mjs",
+    "passport:drill": "node tools/passport-qualify/drills/drill.mjs",
     "db:up": "bash scripts/start-local-postgres.sh",
     "db:down": "bash scripts/stop-local-postgres.sh",
     "db:ensure": "bash scripts/ensure-local-dev-db.sh",

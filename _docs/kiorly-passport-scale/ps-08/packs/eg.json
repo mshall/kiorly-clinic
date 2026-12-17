@@ -1,0 +1,251 @@
+{
+ "schema": 1,
+ "country": "EG",
+ "name": "Egypt",
+ "label": "COUNTRY PACK: reference candidates for human and legal verification. Not legal advice. Never activates anything.",
+ "engineConfigRef": {
+  "package": "@kiorly/patient-identity",
+  "country": "EG",
+  "configVersion": "2026-12-12.1",
+  "adapterStatus": "complete"
+ },
+ "hosting": {
+  "provider": "Huawei Cloud Cairo",
+  "mode": "PLAN_ONLY",
+  "note": "Plan only. Nothing is deployed to Huawei by this programme. Test emulation runs on the existing AWS TEST account with synthetic data.",
+  "testEmulation": {
+   "cloud": "AWS TEST (existing)",
+   "syntheticOnly": true,
+   "switch": "marketContext(pack) in tools/passport-qualify/market-packs.mjs"
+  }
+ },
+ "policy": {
+  "language": {
+   "value": {
+    "default": "ar-EG",
+    "supported": [
+     "ar",
+     "en",
+     "fr",
+     "es"
+    ],
+    "needsHumanReview": [
+     "fr",
+     "es"
+    ]
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "native-speaker review of the listed locales"
+   }
+  },
+  "currency": {
+   "value": "EGP",
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "finance owner to confirm settlement currency"
+   }
+  },
+  "minorUnits": {
+   "value": 2,
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "finance owner to acknowledge"
+   }
+  },
+  "timeZones": {
+   "value": [
+    "Africa/Cairo"
+   ],
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "operations to confirm daylight-saving handling for the launch year"
+   }
+  },
+  "holidays": {
+   "value": {
+    "calendar": "gregorian and hijri",
+    "source": "official yearly announcements",
+    "yearlyUpdate": true
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "local operations to supply the verified yearly list"
+   }
+  },
+  "weekend": {
+   "value": [
+    "Friday",
+    "Saturday"
+   ],
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "operations to confirm per provider"
+   }
+  },
+  "localIdentifiers": {
+   "value": {
+    "national": "14-digit national id (decoded by the engine, format only)",
+    "passport": "supported",
+    "verification": "format-only; no registry lookup"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "legal and identity owner: whether registry verification is permitted and through which channel"
+   }
+  },
+  "guardianRules": {
+   "value": {
+    "ageOfMajority": 18,
+    "source": "engine DEFAULT_AGE_OF_MAJORITY"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "counsel to confirm guardian and minor consent rules"
+   }
+  },
+  "insurance": {
+   "value": {
+    "candidates": [
+     "private insurers",
+     "Universal Health Insurance Authority"
+    ],
+    "kiorlyAdministersInsurance": false
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "insurance partnerships owner and counsel"
+   }
+  },
+  "providerLicensing": {
+   "value": {
+    "candidates": [
+     "Ministry of Health and Population",
+     "professional syndicates"
+    ]
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "counsel and provider-onboarding owner to name the verification source"
+   }
+  },
+  "consentRetention": {
+   "value": {
+    "candidates": [
+     "Personal Data Protection Law No. 151 of 2020"
+    ],
+    "retention": "not decided"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "counsel: consent form, retention periods, cross-border rules"
+   }
+  },
+  "accessibility": {
+   "value": {
+    "standard": "WCAG 2.2 AA target",
+    "rtl": "required for Arabic",
+    "textZoom": "200 percent",
+    "reducedMotion": "respected"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "accessibility owner to accept the target and the audit method"
+   }
+  },
+  "invoiceTax": {
+   "value": {
+    "vat": "to be confirmed",
+    "eInvoicing": "to be confirmed",
+    "kiorlyFilesTaxes": false,
+    "rule": "ADR-011: providers file their own taxes"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "finance and tax counsel"
+   }
+  },
+  "paymentAdapters": {
+   "value": {
+    "sandbox": [
+     "Kiorly Pay sandbox"
+    ],
+    "pending": [
+     "NearPay: no approved SDK or sandbox (P15-R003)"
+    ]
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "pay-infra owner: approved SDK and sandbox"
+   }
+  },
+  "communicationChannels": {
+   "value": {
+    "channels": [
+     "SMS",
+     "WhatsApp",
+     "email",
+     "push"
+    ],
+    "sender": "platform MessagingHub only",
+    "testMode": "synthetic sinks, no real message"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "messaging owner: approved sender ids and templates"
+   }
+  },
+  "domain": {
+   "value": {
+    "primary": "kiorly.com",
+    "hosting": "Huawei Cairo (plan)"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "founder: domain and certificate ownership for production"
+   }
+  },
+  "dataLocation": {
+   "value": {
+    "residency": "Egypt",
+    "provider": "Huawei Cloud Cairo (plan only)"
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "counsel: residency obligations; founder: provider contract"
+   }
+  },
+  "backups": {
+   "value": {
+    "strategy": "in-country encrypted backups, restore drill every release",
+    "rpoHours": 24,
+    "rtoHours": 8
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "operations owner to accept RPO and RTO"
+   }
+  },
+  "supportHours": {
+   "value": {
+    "days": [
+     "Sunday",
+     "Monday",
+     "Tuesday",
+     "Wednesday",
+     "Thursday"
+    ],
+    "hours": "09:00-21:00",
+    "timeZone": "Africa/Cairo",
+    "languages": [
+     "ar",
+     "en"
+    ]
+   },
+   "decision": {
+    "status": "PROPOSED",
+    "needs": "support owner and staffing plan"
+   }
+  }
+ }
+}
