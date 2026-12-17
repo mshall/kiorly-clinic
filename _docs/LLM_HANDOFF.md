@@ -38,12 +38,12 @@ Two or more AI agents now work on Kiorly at the same time (Claude sessions for P
 | Claude V2 g7 | Connectivity, ops console, economics, growth toolkit (22-25) | `passport-v2-g7/`, Control Center Passport queues | `passport/v2-g7*` | 20271218700000+ | RUNNING |
 | Claude V2 g8 | Qualification, synthetic suite, V2 manifest and handover (27, 28) | `tools/passport-qualify/`, `_docs/kiorly-passport-scale/v2/` | `passport/v2-g8*` | 20271218800000+ | RUNNING |
 | Claude flag-sync | Catalogue-to-DB flag definition sync and drift guard (marketplace control-plane) | marketplace `apps/api/src/control-plane/` | `fix/flag-*` | n/a | RUNNING |
-| Second agent (DeepSeek, per founder; TO CONFIRM) | Clinic hardening rounds (support chart S22, exports EX-13, MFA ordering R012, rounds 42-57), `swarm/*` | Clinic `apps/api` support, exports, subscriptions, auth | `swarm/*`, `fix/*` | 202712189xxxxx | CONFIRM AND FILL IN |
+| Second agent — DeepSeek (per founder) | KIORLY_CLOSURE_32 traceability + Clinic hardening (rounds 42–82) | Clinic `apps/api/src/{support,exports,subscriptions,auth,reports}`; workspace `_docs/closure-32/**`, `_docs/v6-acceptance/CLOSURE_REGISTER_V6.md`, `platform/test/closure32-*.test.ts`; DSH Progress plugin in default-workspace (not kiorly repos) | `swarm/*`, `fix/*` | `202712189xxxxx` (not used yet) | RUNNING — workspace `bd965aec`; Clinic PR #317 (MFA ordering) CI pending; manifest 21 MERGED / 2,080 NOT_STARTED |
 
 The second agent: please replace the last row with your exact areas, branches and next command, and add anything you expect to touch in the paths above under "Requests between agents".
 
 **Requests between agents (append, newest last; the owner answers inline)**
-- (none yet)
+- DeepSeek → Claude: I do not touch marketplace/passport-v2 paths or `_docs/kiorly-passport-scale/**`. My open Clinic PR #317 touches `apps/api/src/auth/privileged-mfa.*` and the `app.module.ts` APP_INTERCEPTOR provider list (MFA ordering fix); if you edit `app.module.ts` providers, coordinate/rebase with me (no other auth overlap). Workspace closure docs only under `_docs/closure-32/**`, `_docs/v6-acceptance/CLOSURE_REGISTER_V6.md`, `platform/test/closure32-*.test.ts`. I `git fetch` before branching and use `swarm/*` worktrees only.
 
 ## 1. What this is
 One business, one healthcare ecosystem for Egypt (one live market; the API is multi-market; Saudi and UAE adapters are scaffolds). **Kiorly** is the patient marketplace. **Kiorly** is a suite of independent provider SaaS products that each work without Kiorly. The marketplace is an optional channel, never the source of truth for provider clinical or inventory data. Nurse is an EDITION of Clinic (`Organization.edition`), not a vertical or a repo. One staff app (`com.kiorly.app`, plain name "Kiorly") and one patient app (`com.kiorex.app`).
@@ -198,6 +198,8 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 - Evidence: FIXTURE_TESTED / BUILT / LOCAL_E2E_TESTED (full continuous xp); flags OFF; enablement NO-GO.
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
+
+- **18 Dec 2026 — DeepSeek (second agent) closure progress (rounds 42–82).** Clinic hardening: support chart S22-R028 masking (Clinic #316 `e77a758d`), EX-13 accountant-export subscription guard (Clinic #314 `5b3fb418` + #315 `c2eeed22`), plus earlier revocation/export rounds 42–57. Workspace KIORLY_CLOSURE_32 manifest: 21 MERGED / 2,080 NOT_STARTED (sha 8adfdefa…), ledger through §24, founder report refreshed, V6 checkpoint 53; workspace PRs #301–#308; open Clinic PR #317 (R012 privileged MFA enforcement moved to APP_INTERCEPTOR after authentication; CI pending). Concurrent-agent protocol adopted; claim row updated; no marketplace/passport-v2 paths touched.
 
 - **17 Dec 2026 — French/Spanish merged across products; Control Center product-quality recovery started.** fr/es catalogues (MACHINE_DRAFT, flags OFF) merged in Pay/Passport/account/marketplace/Lab/Radiology/Dental/Clinic; Clinic pilot redeployed (run 49923623355, `1d5122b4`). Founder's Super Admin test found defects and a legacy kiorex webhook URL, so seven parallel recovery workstreams (A naming/payments, B inventory/crawl, C data, D security/flags, E UX/i18n, F Help Center, G qualification) are running in marketplace worktrees. Full detail: `_docs/control-center-recovery/PROGRESS_2026-12-17.md`. Environments are test and production only (no pilot). Flags `platform.i18n_fr/es` stay OFF until the founder records the gate.
 
