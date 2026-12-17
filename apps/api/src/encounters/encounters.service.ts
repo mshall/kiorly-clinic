@@ -418,6 +418,15 @@ export class EncountersService {
     if (viewer && isPhysicianRole(viewer.role) && row.clinicianId !== viewer.userId) {
       throw new ForbiddenException("You can only open encounters assigned to you");
     }
+    if (viewer && hasAnyRoleInSet(viewer, CLINIC_SCOPE_ROLES)) {
+      const scope = await this.prisma.clinicAdminScope.findFirst({
+        where: { tenantId, userId: viewer.userId, clinicId: row.clinicId },
+        select: { id: true },
+      });
+      if (!scope) {
+        throw new ForbiddenException("This encounter is outside your assigned clinics");
+      }
+    }
     await this.applyAutoNoteLockIfDue(tenantId, row.id);
     const fresh = await this.prisma.encounter.findFirst({ where: { id, tenantId }, include: encounterIncludeDef });
     const moneyVis = await this.moneyOverrides(tenantId, viewer);
