@@ -124,7 +124,7 @@ export class EncountersController {
   @ApiOperation({ summary: "Suggest follow-up care at home to the patient (CARE_PLAN_SUGGESTED, consent-gated, idempotent)" })
   async suggestCarePlan(@CurrentUser() user: JwtUser, @Param("id") id: string) {
     await this.assertMutate(user);
-    return this.encounters.suggestCarePlan(requireTenantId(user), id);
+    return this.encounters.suggestCarePlan(requireTenantId(user), id, user);
   }
 
   @Get(":id/documents/:docId/file")
