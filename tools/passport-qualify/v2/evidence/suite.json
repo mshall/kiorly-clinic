@@ -1,0 +1,583 @@
+{
+ "A": {
+  "steps": [
+   {
+    "id": "A1",
+    "desc": "guest pharmacy receipt imported, no account activated",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:importHistoricalRecords",
+      "note": "import creates no activation or marketing audience"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P04-V2-R001:NO_ROW P07-V2-R001:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "A2",
+    "desc": "Passport activation links the receipt after affirmative confirmation",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:ClaimEngine.confirmLink",
+      "note": "one link after confirm"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P04-V2-R002:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "A3",
+    "desc": "lab registration with the same identity reuses the person, separate namespace",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:IdentifierRegistry",
+      "note": "two namespaces, one person"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P03-V2-R002:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "A4",
+    "desc": "released result: clinician with grant reads, reception cannot",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:AuthorityModel.can",
+      "note": "clinician true, reception false"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P02-V2-R004:NO_ROW P08-V2-R001:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "A5",
+    "desc": "revocation removes clinician access",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:AuthorityModel.revoke",
+      "note": "access gone after revoke"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P11-V2-R001:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "A6",
+    "desc": "voluntary Marketplace enrollment without a new registration (Marketplace disabled first: engine has no marketplace dependency)",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine: links unchanged",
+      "note": "no extra registration needed"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P17-V2-R001:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   }
+  ],
+  "status": "UNVERIFIED",
+  "executed_pass": 6,
+  "total": 6
+ },
+ "B": {
+  "steps": [
+   {
+    "id": "B1",
+    "desc": "two sites register concurrently; same number in different tenants stays separate; a duplicate in the same tenant is rejected",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:registerLocalRecord",
+      "note": "distinct namespaces; duplicate in one namespace rejected, not copied"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P05-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "B2",
+    "desc": "one person with 50 local files, no silent copy",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:recordsForPerson",
+      "note": "50 links"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P05-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "B3",
+    "desc": "shared family number alone cannot claim a sensitive record",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:submitClaim phone only",
+      "note": "neutral response {\"received\":true,\"claimId\":\"b-ph\",\"message\":\"CLAIM_RECEIVED\"}"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P04-V2-R001:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "B4",
+    "desc": "incorrect match then unmerge leaves no residual link",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:unlinkLocalRecord",
+      "note": "zero residual links"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P05-V2-R004:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "B5",
+    "desc": "verified recovery rebinds the account without keeping the old binding active",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:rebindAccount",
+      "note": "rebind needs a recovery reference"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P11-V2-R002:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   }
+  ],
+  "status": "UNVERIFIED",
+  "executed_pass": 5,
+  "total": 5
+ },
+ "C": {
+  "steps": [
+   {
+    "id": "C1",
+    "desc": "two guardians hold independent authority; revoking one leaves the other valid",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:canActFor",
+      "note": "independent guardians"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P05-V2-R002:NO_ROW P11-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "C2",
+    "desc": "payer can pay but has no medical access",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:canActFor PAYER",
+      "note": "pay yes, view no"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P11-V2-R004:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "C3",
+    "desc": "lost device and new phone: recovery rebinds the same person with a recovery reference",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:rebindAccount",
+      "note": "same person after recovery"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P11-V2-R002:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   }
+  ],
+  "status": "UNVERIFIED",
+  "executed_pass": 3,
+  "total": 3
+ },
+ "D": {
+  "steps": [
+   {
+    "id": "D1",
+    "desc": "withdrawal during viewing stops the next retrieval",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:retrieve",
+      "note": "next retrieve refused"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P06-V2-R003:NO_ROW P08-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "D2",
+    "desc": "an existing download is not claimed as recalled",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:downloadsRecalled",
+      "note": "statement is false by design"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P08-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "D3",
+    "desc": "expired QR refused; queued delivery rechecks consent; no new view after withdrawal",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:ttl+recheck",
+      "note": "ttl, recheck and no reopen"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P08-V2-R005:NO_ROW P21-V2-R002:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "D4",
+    "desc": "amended result: retrieval returns the current version, history kept",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:versions",
+      "note": "current v2, v1 kept"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P06-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "D5",
+    "desc": "offline resume re-evaluates authority on reconnect (never assumes grant)",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:recheck",
+      "note": "authority recomputed, not cached"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P22-V2-R002:NO_ROW P22-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   }
+  ],
+  "status": "UNVERIFIED",
+  "executed_pass": 5,
+  "total": 5
+ },
+ "E": {
+  "steps": [
+   {
+    "id": "E1",
+    "desc": "clinician departure removes access, keeps authorship, moves no patient list",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:departure",
+      "note": "access gone, history kept"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P12-V2-R001:NO_ROW P12-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "E2",
+    "desc": "facility closure keeps custody; no transfer without patient request",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:transfer",
+      "note": "default deny"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P12-V2-R002:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "E3",
+    "desc": "market move: cross-border transfer needs explicit request AND market policy (none in this work)",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:transfer",
+      "note": "both conditions required; no real transfer executed"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P12-V2-R002:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   }
+  ],
+  "status": "UNVERIFIED",
+  "executed_pass": 3,
+  "total": 3
+ },
+ "F": {
+  "steps": [
+   {
+    "id": "F1",
+    "desc": "ten-session package: 3 redeemed + 2 held gives 5 available, 7 unused including holds",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:Ledger.balances",
+      "note": "{\"total\":10,\"available\":5,\"held\":2,\"redeemed\":3,\"unused\":7}"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P15-V2-R002:NO_ROW P15-V2-R003:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "F2",
+    "desc": "final entitlement race: exactly one winner",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:Ledger.reserve",
+      "note": "one success"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P15-V2-R004:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "F3",
+    "desc": "duplicate payment charges once; repeated refund notification applies once; refund cannot exceed paid; no balance drift",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:Ledger.pay/refund",
+      "note": "paid 5000 refunded 1000"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P15-V2-R004:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "F4",
+    "desc": "refund never reopens redeemed units",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:Ledger.refundable",
+      "note": "redeemed excluded"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P15-V2-R004:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "F5",
+    "desc": "outage during registration then retry creates no duplicate",
+    "layers": {
+     "ENGINE": {
+      "status": "PASS",
+      "evidence": "engine:importHistoricalRecords retry",
+      "note": "records 1"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P03-V2-R005:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "F6",
+    "desc": "language switch while linking and Marketplace pause with outstanding appointments",
+    "layers": {
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P04-V2-R005:NO_ROW P18-V2-R004:NO_ROW"
+     },
+     "HOSTED": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "needs browser run per locale and a Shadow Mode pause run in TEST; not executed by this suite"
+     }
+    },
+    "status": "UNVERIFIED"
+   }
+  ],
+  "status": "UNVERIFIED",
+  "executed_pass": 6,
+  "total": 6
+ },
+ "G": {
+  "steps": [
+   {
+    "id": "G1",
+    "desc": "restore without the authoritative revocation log fails closed (serves nothing)",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:restore",
+      "note": "fail closed"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P27-V2-R005:NO_ROW"
+     },
+     "HOSTED": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "restore drill with private Postgres not run for V2 yet; ps-08 command: npm run passport:drill"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "G2",
+    "desc": "restore with a log older than required also fails closed",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:restore stale log",
+      "note": "fail closed"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P27-V2-R005:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   },
+   {
+    "id": "G3",
+    "desc": "restore with the latest revocations reopens only still-valid grants",
+    "layers": {
+     "MODEL": {
+      "status": "PASS",
+      "evidence": "model:restore reconciled",
+      "note": "withdrawn grant stays revoked"
+     },
+     "PRODUCT": {
+      "status": "UNVERIFIED",
+      "evidence": null,
+      "note": "PRODUCT layer not executed by this suite; owner rows P27-V2-R005:NO_ROW"
+     }
+    },
+    "status": "UNVERIFIED"
+   }
+  ],
+  "status": "UNVERIFIED",
+  "executed_pass": 3,
+  "total": 3
+ }
+}
