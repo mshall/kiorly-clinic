@@ -10,6 +10,11 @@
  *   3. a new UserRole added to the schema fails this suite until it is placed in the golden table (new roles are never silently granted);
  *   4. cross-tenant and tenant-less (platform) principals are denied, as the engine does before reading any policy.
  * Maker-checker (engine condition NOT_SELF) is checked against the real refund approval flow on Postgres.
+ *
+ * GM-16 (additionalRoles): four capabilities are pinned as PRIMARY-ROLE-ONLY — `invoice.generate`,
+ * `operation.admin_edit_completed`, `employee.manage` and `employee.archive`. Their live predicates receive only
+ * `viewer.role`, so an additional role never grants them even though the engine's role-set decision would.
+ * That divergence is intentional here: the tests pin the current Clinic contract; they do not change it.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -47,15 +52,23 @@ const KNOWN_ROLES: UserRole[] = [R.PLATFORM_SUPER_ADMIN, R.GROUP_ADMIN, R.GROUP_
 const principal = (role: UserRole, o: Partial<JwtUser> = {}): JwtUser => ({ userId: "u-" + role, tenantId: "t1", email: role + "@x.test", role, additionalRoles: [], ...o });
 const ok = (f: () => unknown) => { try { f(); return true; } catch (e) { if (e instanceof Error && /Forbidden|Unauthorized|BadRequest|Only|permission/i.test(e.constructor.name + e.message)) return false; throw e; } };
 
-type Cap = { id: string; allowed: UserRole[]; live: (p: JwtUser) => boolean; ownerAllowed?: boolean; note?: string };
+type Cap = {
+  id: string;
+  allowed: UserRole[];
+  live: (p: JwtUser) => boolean;
+  ownerAllowed?: boolean;
+  /** GM-16: evaluated against the primary role only (callers pass `viewer.role`; additionalRoles are ignored). */
+  primaryRoleOnly?: boolean;
+  note?: string;
+};
 const integ = new IntegrationClientService(null as never);
 const audit = new AuditIntegrityService(null as never);
 const dlq = new InboundDeadLetterService(null as never, null as never);
 const CAPS: Cap[] = [
-  { id: "invoice.generate", allowed: [R.GROUP_ADMIN, R.GROUP_SUPERVISOR, R.BRANCH_MANAGER, R.CLINIC_ADMIN, R.CLINIC_ASSISTANT, R.RECEPTIONIST, R.CALL_CENTER, R.PHYSICIAN, R.FINANCE_OFFICER], live: (p) => ok(() => assertCanGenerateInvoice(p.role)), note: "keyed on the primary role only" },
-  { id: "operation.admin_edit_completed", allowed: [R.GROUP_ADMIN, R.CLINIC_ADMIN, R.BRANCH_MANAGER], live: (p) => canAdminEditCompletedOperation(p.role), note: "primary role only" },
-  { id: "employee.manage", allowed: [R.GROUP_ADMIN, R.CLINIC_ADMIN, R.HR_OFFICER, R.BRANCH_MANAGER], live: (p) => roleCanManageEmployees(p.role), note: "primary role only" },
-  { id: "employee.archive", allowed: [R.GROUP_ADMIN, R.CLINIC_ADMIN, R.BRANCH_MANAGER, R.HR_OFFICER], live: (p) => roleCanArchiveEmployees(p.role), note: "primary role only" },
+  { id: "invoice.generate", allowed: [R.GROUP_ADMIN, R.GROUP_SUPERVISOR, R.BRANCH_MANAGER, R.CLINIC_ADMIN, R.CLINIC_ASSISTANT, R.RECEPTIONIST, R.CALL_CENTER, R.PHYSICIAN, R.FINANCE_OFFICER], live: (p) => ok(() => assertCanGenerateInvoice(p.role)), primaryRoleOnly: true, note: "keyed on the primary role only" },
+  { id: "operation.admin_edit_completed", allowed: [R.GROUP_ADMIN, R.CLINIC_ADMIN, R.BRANCH_MANAGER], live: (p) => canAdminEditCompletedOperation(p.role), primaryRoleOnly: true, note: "primary role only" },
+  { id: "employee.manage", allowed: [R.GROUP_ADMIN, R.CLINIC_ADMIN, R.HR_OFFICER, R.BRANCH_MANAGER], live: (p) => roleCanManageEmployees(p.role), primaryRoleOnly: true, note: "primary role only" },
+  { id: "employee.archive", allowed: [R.GROUP_ADMIN, R.CLINIC_ADMIN, R.BRANCH_MANAGER, R.HR_OFFICER], live: (p) => roleCanArchiveEmployees(p.role), primaryRoleOnly: true, note: "primary role only" },
   { id: "org.clinical_delete", allowed: [R.GROUP_ADMIN, R.GROUP_SUPERVISOR, R.CALL_CENTER], live: (p) => ok(() => assertOrgClinicalDeleteRole(p, "appointments")) },
   { id: "money.handle_patient_money", allowed: [R.GROUP_ADMIN, R.CLINIC_ADMIN, R.FINANCE_OFFICER, R.BRANCH_MANAGER, R.RECEPTIONIST, R.CLINIC_ASSISTANT], live: canHandlePatientMoney, ownerAllowed: true },
   { id: "patients.self_registration.manage (G-XP-04 role default; admins revoke per user or role tabs)", allowed: [R.GROUP_ADMIN, R.GROUP_SUPERVISOR, R.CLINIC_ADMIN, R.CLINIC_ASSISTANT, R.BRANCH_MANAGER, R.CALL_CENTER, R.RECEPTIONIST], live: selfRegistrationRoleDefault },
@@ -68,6 +81,8 @@ const CAPS: Cap[] = [
 
 const policiesFor = (c: Cap): Policy[] => [{ id: c.id, effect: "ALLOW", roles: c.allowed.map(String), actions: [c.id], resourceTypes: ["*"], conditions: ["SAME_TENANT"] }];
 const engine = (c: Cap, roles: string[], tenant = "t1", resTenant = "t1") => decide(policiesFor(c), { id: "u", tenantId: tenant, roles, attrs: {} }, c.id, { type: "any", tenantId: resTenant });
+/** GM-16: the complete list of capabilities that deliberately ignore `additionalRoles`. */
+const PRIMARY_ROLE_ONLY_CAPS = ["invoice.generate", "operation.admin_edit_completed", "employee.manage", "employee.archive"];
 
 describe("E02 authorization parity: Clinic roles vs the engine contract", () => {
   it("runs against the shared @kiorly/engines package itself (the vendored copy and its hash pin were retired: no repeated engine code)", () => {
@@ -94,7 +109,7 @@ describe("E02 authorization parity: Clinic roles vs the engine contract", () => 
         const viaAdditional = principal(R.NURSE, { additionalRoles: [extra] });
         const live = cap.live(viaAdditional);
         const eng = engine(cap, [R.NURSE, extra]).allowed;
-        if (cap.note?.includes("primary role only")) assert.equal(live, false, "pinned divergence: this predicate ignores additional roles");
+        if (cap.primaryRoleOnly) assert.equal(live, false, "pinned divergence: this predicate ignores additional roles");
         else assert.equal(live, eng, cap.id + ": additional role");
         const owner = cap.live(principal(R.NURSE, { isTenantOwner: true }));
         assert.equal(owner, Boolean(cap.ownerAllowed), cap.id + ": tenant-owner flag effect is pinned per capability");
@@ -106,6 +121,66 @@ describe("E02 authorization parity: Clinic roles vs the engine contract", () => 
       });
     });
   }
+
+  describe("GM-16 additionalRoles contract (pinned)", () => {
+    it("exactly four capabilities are primary-role-only: invoice.generate, operation.admin_edit_completed, employee.manage, employee.archive", () => {
+      assert.deepEqual(
+        CAPS.filter((c) => c.primaryRoleOnly).map((c) => c.id).sort(),
+        [...PRIMARY_ROLE_ONLY_CAPS].sort(),
+      );
+      assert.deepEqual(
+        CAPS.filter((c) => c.primaryRoleOnly).map((c) => c.id).sort(),
+        ["employee.archive", "employee.manage", "invoice.generate", "operation.admin_edit_completed"],
+      );
+    });
+
+    for (const cap of CAPS) {
+      it(
+        cap.id +
+          ": " +
+          (cap.primaryRoleOnly
+            ? "an additional role NEVER changes the decision (primary role only)"
+            : "an additional role grants the capability (effective roles = engine)") +
+          " for every primary + additional role pair",
+        () => {
+          for (const primary of ALL_ROLES) {
+            for (const extra of ALL_ROLES) {
+              if (extra === primary) continue;
+              const viaAdditional = principal(primary, { additionalRoles: [extra] });
+              const live = cap.live(viaAdditional);
+              const label = cap.id + ": primary=" + primary + " additional=" + extra;
+              if (cap.primaryRoleOnly) {
+                // Only the primary role matters: adding an allowed role as an additional role leaves the answer as it was.
+                assert.equal(live, cap.allowed.includes(primary), label);
+                if (cap.allowed.includes(extra) && !cap.allowed.includes(primary)) {
+                  // Document the intentional Clinic-vs-engine divergence: the engine WOULD grant on the additional role.
+                  assert.equal(engine(cap, [primary, extra]).allowed, true, label + " (engine grants on the additional role)");
+                }
+              } else {
+                assert.equal(live, engine(cap, [primary, extra]).allowed, label);
+                if (cap.allowed.includes(extra)) assert.equal(live, true, label + " (additional role must grant)");
+              }
+            }
+          }
+        },
+      );
+    }
+
+    it("pins the four primary-role-only examples: NURSE + an allowed additional role is denied, the allowed role alone is granted", () => {
+      const examples: Array<[string, UserRole]> = [
+        ["invoice.generate", R.GROUP_ADMIN],
+        ["operation.admin_edit_completed", R.GROUP_ADMIN],
+        ["employee.manage", R.HR_OFFICER],
+        ["employee.archive", R.HR_OFFICER],
+      ];
+      for (const [id, extra] of examples) {
+        const cap = CAPS.find((c) => c.id === id)!;
+        assert.equal(cap.primaryRoleOnly, true, id);
+        assert.equal(cap.live(principal(extra)), true, id + ": allowed primary role");
+        assert.equal(cap.live(principal(R.NURSE, { additionalRoles: [extra] })), false, id + ": additional role does not grant");
+      }
+    });
+  });
 
   it("privileged-MFA enrolment is required for exactly these roles (pinned; every other role signs in without it)", () => {
     const required = ALL_ROLES.filter((r) => roleRequiresMfaEnrollment(r)).sort();
