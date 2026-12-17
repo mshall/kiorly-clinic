@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T09:47:43.605Z",
+ "generated_at": "2026-12-17T10:17:43.713Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -37,33 +37,14 @@
   "DL": 4
  },
  "status_counts": {
-  "MERGED": 12,
-  "PLANNED": 98,
-  "FIXTURE_TESTED": 25,
-  "BUILT": 3,
+  "MERGED": 19,
+  "PLANNED": 84,
+  "FIXTURE_TESTED": 12,
+  "RUNNING": 14,
+  "DEPLOYED_TEST": 9,
   "BLOCKED": 1
  },
- "aggregation_warnings": [
-  "PROGRESS_ps-03.md:7 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:8 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:9 invalid status EXISTING",
-  "PROGRESS_ps-03.md:10 invalid status EXISTING",
-  "PROGRESS_ps-03.md:11 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:13 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:14 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:15 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:21 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:22 invalid status ABSENT",
-  "PROGRESS_ps-03.md:23 invalid status ABSENT",
-  "PROGRESS_ps-03.md:24 invalid status ABSENT",
-  "PROGRESS_ps-03.md:26 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:27 invalid status ABSENT",
-  "PROGRESS_ps-03.md:29 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:30 invalid status ABSENT",
-  "PROGRESS_ps-03.md:31 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:32 invalid status PARTIAL",
-  "PROGRESS_ps-03.md:34 invalid status PARTIAL"
- ],
+ "aggregation_warnings": [],
  "sections": [
   {
    "n": "01",
@@ -668,11 +649,12 @@
    "predecessor": [
     "B05"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "existing patient-identity registration links, invites, kiosk, Passport scan",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. the four entry actions exist as separate flows (registration-links, registration-invites, kiosk, passport); no single reception entry screen was added in this slice",
+   "reported_by": "ps-03"
   },
   {
    "id": "P05-R002",
@@ -683,11 +665,12 @@
    "predecessor": [
     "B05"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "existing invites and offline drafts; deep link helper BUILT (`deepLink`)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. OTP, email verification and passkeys belong to ps-02; NFC and assisted enrolment ABSENT",
+   "reported_by": "ps-03"
   },
   {
    "id": "P05-R003",
@@ -698,11 +681,12 @@
    "predecessor": [
     "B05"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "registration submissions are reviewed by staff and nothing is merged automatically",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: existing, not re-verified here. not re-verified by ps-03",
+   "reported_by": "ps-03"
   },
   {
    "id": "P05-R004",
@@ -713,11 +697,12 @@
    "predecessor": [
     "B05"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "registration-submissions service",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: existing, not re-verified here. preview and side-by-side conflict view not changed here; UNVERIFIED",
+   "reported_by": "ps-03"
   },
   {
    "id": "P05-R005",
@@ -728,11 +713,12 @@
    "predecessor": [
     "B05"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "personal code single use under a concurrent double scan (integration test), expiry, re-issue revokes",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. lost network, accessible fallback and shared device cases are UI work, ABSENT",
+   "reported_by": "ps-03"
   },
   {
    "id": "P05-R006",
@@ -743,11 +729,11 @@
    "predecessor": [
     "B05"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "`checkin-code.core.ts`, `passport-portal.node.test.ts`, integration \"personal code works once\", \"facility code differs by branch\"",
+   "status": "DEPLOYED_TEST",
+   "evidence": "`checkin-code.core.ts`, `passport-portal.node.test.ts`, integration \"personal code works once\", \"facility code differs by branch\"; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "facility code is HMAC of tenant and branch, scope FACILITY_CONTEXT_ONLY; personal code is 8 chars, 10 minutes, SHA-256 stored, unknown and wrong code look identical",
+   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. facility code is HMAC of tenant and branch, scope FACILITY_CONTEXT_ONLY; personal code is 8 chars, 10 minutes, SHA-256 stored, unknown and wrong code look identical",
    "reported_by": "ps-03"
   },
   {
@@ -759,11 +745,12 @@
    "predecessor": [
     "B05"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "redeem returns the appointment reference and branch only",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. wiring redemption into the existing front-desk check-in and the pre-arrival steps (questionnaire, upload, payment, private queue) is NOT done",
+   "reported_by": "ps-03"
   },
   {
    "id": "P05-R008",
@@ -774,11 +761,12 @@
    "predecessor": [
     "B05"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "repeat scan and wrong branch tested",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. the 15 s and 60 s timing targets are UNMEASURED (no human timing)",
+   "reported_by": "ps-03"
   },
   {
    "id": "P06-R001",
@@ -789,11 +777,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "the 16 touchpoints are an enum with a decision and a record (`recordInvite`, `POST /passport-portal/invites`)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. no existing flow calls it yet: reception, queue, prescription, pharmacy receipt and the others still need a call site",
+   "reported_by": "ps-03"
   },
   {
    "id": "P06-R002",
@@ -804,11 +793,11 @@
    "predecessor": [
     "B24"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "`sanitiseSource` allows campaign, channel, branchId, locale only; integration test refuses a `diagnosis` key",
+   "status": "DEPLOYED_TEST",
+   "evidence": "`sanitiseSource` allows campaign, channel, branchId, locale only; integration test refuses a `diagnosis` key; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "an allow-list, not a blocklist",
+   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. an allow-list, not a blocklist",
    "reported_by": "ps-03"
   },
   {
@@ -820,11 +809,11 @@
    "predecessor": [
     "B24"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "cooldown 14 days, 3 attempts, suppression, quiet hours, same-channel duplicate",
+   "status": "DEPLOYED_TEST",
+   "evidence": "cooldown 14 days, 3 attempts, suppression, quiet hours, same-channel duplicate; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "per-patient preferences are passed in by the caller; a stored preference model is not built",
+   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. per-patient preferences are passed in by the caller; a stored preference model is not built",
    "reported_by": "ps-03"
   },
   {
@@ -836,11 +825,11 @@
    "predecessor": [
     "B24"
    ],
-   "status": "BUILT",
-   "evidence": "the decision never blocks: it returns `send:false` with a reason and the calling flow carries on",
+   "status": "DEPLOYED_TEST",
+   "evidence": "the decision never blocks: it returns `send:false` with a reason and the calling flow carries on; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "no call site yet, so nothing can block; asserted by design only",
+   "note": "classification: built, deployed with flag OFF. no call site yet, so nothing can block; asserted by design only",
    "reported_by": "ps-03"
   },
   {
@@ -852,11 +841,11 @@
    "predecessor": [
     "B24"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "inbox kinds: PROMOTION is the only optional kind; opt-out does not block transactional kinds",
+   "status": "DEPLOYED_TEST",
+   "evidence": "inbox kinds: PROMOTION is the only optional kind; opt-out does not block transactional kinds; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "node tests",
+   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. node tests",
    "reported_by": "ps-03"
   },
   {
@@ -868,11 +857,11 @@
    "predecessor": [
     "B24"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "decline blocks across channels for the cooldown; an expired invitation may be re-issued",
+   "status": "DEPLOYED_TEST",
+   "evidence": "decline blocks across channels for the cooldown; an expired invitation may be re-issued; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "node and integration tests",
+   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. node and integration tests",
    "reported_by": "ps-03"
   },
   {
@@ -884,11 +873,12 @@
    "predecessor": [
     "B04"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "PWA module exists in apps/web (`lib/pwa.ts`, `public/pwa`); `deepLink(appScheme, webBase, path)` BUILT",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. no patient web portal pages were built in this slice, so the no-install journey is not demonstrable yet",
+   "reported_by": "ps-03"
   },
   {
    "id": "P07-R002",
@@ -900,10 +890,11 @@
     "B04"
    ],
    "status": "PLANNED",
-   "evidence": null,
+   "evidence": "none yet",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: absent. needs the portal UI first",
+   "reported_by": "ps-03"
   },
   {
    "id": "P07-R003",
@@ -915,10 +906,11 @@
     "B04"
    ],
    "status": "PLANNED",
-   "evidence": null,
+   "evidence": "none yet",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: absent. biometric unlock and cache hygiene need the patient app and portal UI",
+   "reported_by": "ps-03"
   },
   {
    "id": "P07-R004",
@@ -930,10 +922,11 @@
     "B04"
    ],
    "status": "PLANNED",
-   "evidence": null,
+   "evidence": "none yet",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: absent. needs the portal UI first",
+   "reported_by": "ps-03"
   },
   {
    "id": "P08-R001",
@@ -945,11 +938,11 @@
     "B03",
     "B11"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "`PassportPortalProfile` DRAFT by default, slug rules (format, reserved words, double hyphen, one owner per slug), colour and logo validation, `safeReturnUrl`",
+   "status": "DEPLOYED_TEST",
+   "evidence": "`PassportPortalProfile` DRAFT by default, slug rules (format, reserved words, double hyphen, one owner per slug), colour and logo validation, `safeReturnUrl`; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "custom domain ownership checks are ABSENT (slug route only)",
+   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. custom domain ownership checks are ABSENT (slug route only)",
    "reported_by": "ps-03"
   },
   {
@@ -962,11 +955,12 @@
     "B03",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "public projection is an allow-list (name, brand, services with price, hours, directions, contact); only PUBLISHED portals have one",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. physicians, locations, live availability, approved offers and insurance are not in the projection yet",
+   "reported_by": "ps-03"
   },
   {
    "id": "P08-R003",
@@ -979,10 +973,11 @@
     "B11"
    ],
    "status": "PLANNED",
-   "evidence": null,
+   "evidence": "none yet",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: absent. the private patient area (visits, prescriptions, reports, invoices, family) depends on patient sessions from ps-02 and consent from ps-04",
+   "reported_by": "ps-03"
   },
   {
    "id": "P08-R004",
@@ -994,11 +989,11 @@
     "B03",
     "B11"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "draft and unpublished portals answer the same 404 as an unknown slug; `X-Robots-Tag` noindex on 404",
+   "status": "DEPLOYED_TEST",
+   "evidence": "draft and unpublished portals answer the same 404 as an unknown slug; `X-Robots-Tag` noindex on 404; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "sitemap and robots files were not touched; private pages do not exist yet",
+   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. sitemap and robots files were not touched; private pages do not exist yet",
    "reported_by": "ps-03"
   },
   {
@@ -1011,11 +1006,12 @@
     "B03",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "`widgetOriginAllowed` (exact origin match) and `publicQrUrl` (slug, source and branch code only) BUILT",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. no widget endpoint or CORS wiring, no digital card, no print layout",
+   "reported_by": "ps-03"
   },
   {
    "id": "P08-R006",
@@ -1028,10 +1024,11 @@
     "B11"
    ],
    "status": "PLANNED",
-   "evidence": null,
+   "evidence": "none yet",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: absent. entitlement matrix for free and paid portal features not prepared",
+   "reported_by": "ps-03"
   },
   {
    "id": "P09-R001",
@@ -1202,11 +1199,12 @@
    "predecessor": [
     "B25"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "13 kinds, storage, dedupe, listing as the clinic sees it",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. the patient-facing inbox needs a patient session (ps-02/ps-04); no real delivery channel",
+   "reported_by": "ps-03"
   },
   {
    "id": "P11-R002",
@@ -1217,11 +1215,12 @@
    "predecessor": [
     "B25"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "state machine QUEUED, DELIVERED, READ, ACTION_COMPLETED kept apart; snooze, quiet hours across midnight, dedupe, expiry BUILT",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. per-patient language and channel preferences and unsubscribe are caller-supplied, not stored; delivery tracking is states only",
+   "reported_by": "ps-03"
   },
   {
    "id": "P11-R003",
@@ -1232,11 +1231,11 @@
    "predecessor": [
     "B25"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "lock-screen text is generated per kind and locale (ar, en, fr, es) and tested to carry no digits; RESULT_AVAILABLE reads as a generic message",
+   "status": "DEPLOYED_TEST",
+   "evidence": "lock-screen text is generated per kind and locale (ar, en, fr, es) and tested to carry no digits; RESULT_AVAILABLE reads as a generic message; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "fr and es are MACHINE_DRAFT",
+   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. fr and es are MACHINE_DRAFT",
    "reported_by": "ps-03"
   },
   {
@@ -1248,11 +1247,12 @@
    "predecessor": [
     "B25"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "RUNNING",
+   "evidence": "wrong family subject refused, promotion opt-out, duplicate, snooze tested",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "classification: partial. channel failure and retry have no channel to fail yet; expired action tested at item level only",
+   "reported_by": "ps-03"
   },
   {
    "id": "P12-R001",
@@ -1444,8 +1444,8 @@
     "B14",
     "B15"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/6c97e55f97774a81c8e4dff29ba828940c923767",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "plans (quote, deposit, instalments, invoice), seller, payor context, paid/outstanding/pending, receipts, refunds, disputes, family payer view without service",
@@ -1461,8 +1461,8 @@
     "B14",
     "B15"
    ],
-   "status": "BUILT",
-   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/6c97e55f97774a81c8e4dff29ba828940c923767",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "exact instalment split, partial and split allocation, co-branded bilingual invoice PDF; binding a new payment link to an instalment and provider-side plan issuing are not built yet (existing me/payments confirm is reused)",
@@ -1495,8 +1495,8 @@
     "B14",
     "B15"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/6c97e55f97774a81c8e4dff29ba828940c923767",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "delayed charge, pending, duplicate row, refund mismatch, family payer no clinical access, refund after discovery pause, exact reconciliation; invoice-failure path not exercised",
@@ -1511,8 +1511,8 @@
    "predecessor": [
     "B15"
    ],
-   "status": "BUILT",
-   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/6c97e55f97774a81c8e4dff29ba828940c923767",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "coverage per person with insurer, plan, network, dates, approvals, claim references; card media is a reserved opaque key, no capture (OCR vendor gate still founder-owned); contributions not modelled",
@@ -1527,8 +1527,8 @@
    "predecessor": [
     "B15"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/6c97e55f97774a81c8e4dff29ba828940c923767",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "PATIENT_ENTERED / PROVIDER_RECORDED / VERIFIED with source and time, patient route cannot promote, reimbursementPromised is always false; provider and insurer writers not built yet",
@@ -1543,8 +1543,8 @@
    "predecessor": [
     "B15"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/6c97e55f97774a81c8e4dff29ba828940c923767",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "filter is the network name only; not yet wired into the marketplace search request (ps-05 owns search)",
@@ -1559,8 +1559,8 @@
    "predecessor": [
     "B15"
    ],
-   "status": "FIXTURE_TESTED",
-   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
+   "status": "MERGED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/commit/6c97e55f97774a81c8e4dff29ba828940c923767",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
    "note": "expired card, denied coverage, dependant-specific benefits, wrong person",
