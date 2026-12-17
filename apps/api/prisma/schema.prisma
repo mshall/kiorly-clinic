@@ -10305,4 +10305,52 @@ model PassportV2MergeReconcile {
 
   @@unique([tenantId, lineageId, kind])
 }
+/// Admin-editable minimum-field override for a market and service, optionally narrowed by channel and assurance. Floors (clinical identifiers, name) are enforced in code and cannot be removed.
+model PassportV2RegFieldRule {
+  id        String   @id @default(cuid())
+  tenantId  String
+  market    String
+  service   String
+  channel   String   @default("")
+  assurance String   @default("")
+  add       String[]
+  remove    String[]
+  updatedBy String
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, market, service, channel, assurance])
+}
+/// Change center (V2 section 06). `state` is the whole Change (field comparison, review, per-recipient dispositions, history); revision checks use PassportV2ChangeInbox.
+model PassportV2Change {
+  id               String   @id
+  tenantId         String
+  subjectPatientId String
+  field            String
+  status           String
+  state            Json
+  version          Int      @default(1)
+  createdBy        String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([tenantId, subjectPatientId, createdAt])
+  @@index([tenantId, status])
+}
+
+/// What a recipient facility has been sent. Never overwrites the recipient's own record: the recipient reviews and applies. Revision is per (recipient, subject, field) and unique, so two concurrent deliveries cannot both take the same revision.
+model PassportV2ChangeInbox {
+  id          String   @id @default(cuid())
+  tenantId    String
+  recipient   String
+  subjectPatientId String
+  field       String
+  value       String
+  revision    Int
+  changeId    String
+  createdAt   DateTime @default(now())
+
+  @@unique([tenantId, recipient, subjectPatientId, field, revision])
+  @@index([tenantId, recipient, createdAt])
+}
 // ==== end PASSPORT V2 g2 ====

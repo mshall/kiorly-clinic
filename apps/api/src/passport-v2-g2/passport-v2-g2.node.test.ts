@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { allowedActions, buildOverview, can, mayAuthorizeResult, roleGroup, type Fact } from "./patient360.core";
 import { dedupeSubmissions, evaluate, percentile, previewReuse, report, requirements, type Timing } from "./registration-context.core";
 import { attemptClaim, evaluateProof, IllegalTransition, recheckClaimed, reissue, reverseClaim, transition, publicResponse, type ClaimRecord, type ProofContext } from "./guest-claim.core";
+import { modelRun, modeledReport, OverrideRejected, requirementsWithOverrides } from "./registration-model.core";
 import { PersonGraph, RelationshipError } from "./relationships.core";
 import { ChangeCenter, addVersion, compareFields, type Ports, type Recipient } from "./sync-change.core";
 
@@ -255,5 +256,26 @@ describe("V2-06 change center", () => {
     assert.deepEqual(compareFields({ a: "1", b: "2" }, { a: "1", b: "3" }).filter((d) => d.changed).map((d) => d.field), ["b"]);
     let h = addVersion([], "h1", 1, "u"); h = addVersion(h, "h1", 2, "u"); h = addVersion(h, "h2", 3, "u");
     assert.equal(h.length, 2); assert.equal(h[1].supersedes, 1); assert.equal(h[0].contentHash, "h1");
+  });
+});
+
+describe("V2-03 overrides and modeled timing", () => {
+  const base = { market: "EG", channel: "WALK_IN" as const, assurance: "IA1" as const };
+  it("admin overrides add and remove fields, most specific wins, floors cannot be removed", () => {
+    const ctx = { ...base, service: "CLINIC_VISIT" as const };
+    const ov = [{ market: "EG", service: "CLINIC_VISIT" as const, channel: null, assurance: null, add: ["dob" as const], remove: [] }, { market: "EG", service: "CLINIC_VISIT" as const, channel: "WALK_IN", assurance: null, add: [], remove: ["dob" as const] }];
+    assert.deepEqual(requirementsWithOverrides(ctx, ov).required.sort(), ["name", "phone"]);
+    assert.deepEqual(requirementsWithOverrides({ ...ctx, channel: "PHONE" }, ov).required.sort(), ["dob", "name", "phone"]);
+    assert.throws(() => requirementsWithOverrides({ ...base, service: "LAB_ORDER" }, [{ market: "EG", service: "LAB_ORDER", channel: null, assurance: null, add: [], remove: ["specimenId"] }]), OverrideRejected);
+    assert.equal(requirementsWithOverrides(ctx, [{ market: "XX", service: "CLINIC_VISIT", channel: null, assurance: null, add: ["dob"], remove: [] }]).applied, 0);
+  });
+  it("modeled report is labelled MODELED_NOT_MEASURED, reuse makes the returning cohort faster, receipt link has no verification wait", () => {
+    const r = modeledReport(["CLINIC_VISIT", "PHARMACY_SALE", "LAB_ORDER", "DENTAL_PLAN", "RADIOLOGY_STUDY", "NURSING_VISIT"], base);
+    assert.equal(r.label, "MODELED_NOT_MEASURED");
+    assert.equal(r.rows.length, 18);
+    const get = (p: string, c: string) => r.rows.find((x) => x.product === p && x.cohort === c)!;
+    assert.ok(get("CLINIC_VISIT", "EXISTING_UNCOMPLICATED").p50! < get("CLINIC_VISIT", "FIRST_VISIT").p50!);
+    assert.equal(modelRun("PHARMACY_SALE", "RECEIPT_LINK", base).verificationMs, 0);
+    assert.ok(get("CLINIC_VISIT", "EXISTING_UNCOMPLICATED").meetsTarget !== null);
   });
 });

@@ -51,7 +51,7 @@ export class ChangeCenter {
   review(c: Change, by: string, role: "SYSTEM" | "STAFF_IDENTITY" | "PATIENT" | "CLINICIAN", approve: boolean): Change {
     if (c.status !== "AWAITING_REVIEW") return c;
     if (REVIEWER_ROLE[c.review.kind] !== role) { c.history.push({ at: this.p.now(), event: "REVIEW_REFUSED_ROLE", detail: `${role} cannot satisfy ${c.review.kind}` }); return c; }
-    if (by === c.proposedBy && role !== "SYSTEM") { c.history.push({ at: this.p.now(), event: "REVIEW_REFUSED_SELF" }); return c; }
+    if (by === c.proposedBy && (role === "CLINICIAN" || role === "STAFF_IDENTITY")) { c.history.push({ at: this.p.now(), event: "REVIEW_REFUSED_SELF" }); return c; }
     c.review = { ...c.review, done: true, by, byRole: role, at: this.p.now() };
     c.status = approve ? "REVIEWED" : "REJECTED_BY_REVIEW";
     c.history.push({ at: this.p.now(), event: approve ? "REVIEW_APPROVED" : "REVIEW_REJECTED", detail: c.review.kind });

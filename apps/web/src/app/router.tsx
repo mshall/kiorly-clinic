@@ -156,6 +156,7 @@ const AppointmentReschedulePage = lazy(() => import("@/features/appointments/app
 const DepositPayPage = lazy(() => import("@/features/appointments/deposit-pay-page").then((m) => ({ default: m.DepositPayPage })));
 const PayLinkPublicPage = lazy(() => import("@/features/pay/PayLinkPublicPage").then((m) => ({ default: m.PayLinkPublicPage })));
 const PublicBookingPage = lazy(() => import("@/features/kiorly/public-booking-page").then((m) => ({ default: m.PublicBookingPage })));
+const Patient360Page = lazy(() => import("@/features/passport-v2/patient-360-page").then((m) => ({ default: m.Patient360Page })));
 const PassportPortalPage = lazy(() => import("@/features/passport-portal/passport-portal-page").then((m) => ({ default: m.PassportPortalPage })));
 const PublicRegistrationPage = lazy(() => import("@/features/patients/public-registration-page").then((m) => ({ default: m.PublicRegistrationPage })));
 const KioskPage = lazy(() => import("@/features/kiosk/kiosk-page").then((m) => ({ default: m.KioskPage })));
@@ -282,6 +283,7 @@ export const router = createBrowserRouter([
       { path: "patients/onboarding-analytics", element: <NavGate tab="patients">{defer(OnboardingAnalyticsPage)}</NavGate> },
       { path: "patients/registration-requests", element: <NavGate tab="patients">{defer(RegistrationRequestsPage)}</NavGate> },
       { path: "patients/duplicates", element: <NavGate tab="patients">{defer(DuplicatePatientsPage)}</NavGate> },
+      { path: "passport-v2/patient360/:patientId", element: <NavGate tab="patients">{defer(Patient360Page)}</NavGate> },
       { path: "patients/:id", element: <NavGate tab="patients">{defer(PatientDetailPage)}</NavGate> },
       ...(HealthTwinPage ? [{ path: "patients/:id/health-twin", element: <NavGate tab="patients">{defer(HealthTwinPage)}</NavGate> }] : []),
       { path: "encounters", element: <NavGate tab="encounters">{defer(EncountersListPage)}</NavGate> },

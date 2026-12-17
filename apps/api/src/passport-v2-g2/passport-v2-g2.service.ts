@@ -8,9 +8,11 @@ import { CLAIM_ATTEMPTS_PER_HOUR, CLAIM_TTL_HOURS_DEFAULT } from "./passport-v2-
 import type { AttemptGuestClaimDto, IssueGuestClaimDto, RegTimingDto } from "./passport-v2-g2.dto";
 import { ADAPTERS, adapterFor, type AssetSubject } from "./asset-release";
 import { attemptClaim, recheckClaimed, reverseClaim, type AssetStatus, type ClaimRecord, type ClaimState, type AssetKind, type Proof } from "./guest-claim.core";
-import { report, requirements, type Cohort, type RegContext, type Timing } from "./registration-context.core";
+import { report, type Cohort, type RegContext, type Timing } from "./registration-context.core";
+import { modeledReport, OverrideRejected, requirementsWithOverrides, validateOverride, type FieldOverride } from "./registration-model.core";
 
 const FRONT_DESK: UserRole[] = [UserRole.RECEPTIONIST, UserRole.CALL_CENTER, UserRole.CLINIC_ADMIN, UserRole.BRANCH_MANAGER, UserRole.GROUP_ADMIN, UserRole.GROUP_SUPERVISOR];
+const toOverride = (r: { market: string; service: string; channel: string; assurance: string; add: string[]; remove: string[] }): FieldOverride => ({ market: r.market, service: r.service as FieldOverride["service"], channel: r.channel || null, assurance: r.assurance || null, add: r.add as FieldOverride["add"], remove: r.remove as FieldOverride["remove"] });
 const CLINICIANS: UserRole[] = [UserRole.PHYSICIAN, UserRole.NURSE];
 const REVIEWERS: UserRole[] = [UserRole.CLINIC_ADMIN, UserRole.GROUP_ADMIN, UserRole.BRANCH_MANAGER];
 const NEUTRAL_STATUS = 200;
@@ -130,7 +132,21 @@ export class PassportV2G2Service {
   }
 
   // ---- section 03 ---------------------------------------------------------------------------------------------------------------------------
-  requirementsFor(ctx: RegContext): unknown { return requirements(ctx); }
+  async requirementsFor(tenantId: string, ctx: RegContext): Promise<unknown> {
+    const rows = await this.prisma.passportV2RegFieldRule.findMany({ where: { tenantId, market: ctx.market, service: ctx.service } });
+    return requirementsWithOverrides(ctx, rows.map(toOverride));
+  }
+
+  async setFieldRule(tenantId: string, u: JwtUser, d: { market: string; service: RegContext["service"]; channel?: string; assurance?: string; add: string[]; remove: string[] }): Promise<{ id: string }> {
+    this.assertRole(u, REVIEWERS);
+    const o: FieldOverride = { market: d.market, service: d.service, channel: d.channel || null, assurance: d.assurance || null, add: d.add as FieldOverride["add"], remove: d.remove as FieldOverride["remove"] };
+    try { validateOverride(o); } catch (e) { if (e instanceof OverrideRejected) throw new BadRequestException(e.message); throw e; }
+    const r = await this.prisma.passportV2RegFieldRule.upsert({ where: { tenantId_market_service_channel_assurance: { tenantId, market: d.market, service: d.service, channel: d.channel ?? "", assurance: d.assurance ?? "" } }, create: { tenantId, market: d.market, service: d.service, channel: d.channel ?? "", assurance: d.assurance ?? "", add: d.add, remove: d.remove, updatedBy: u.userId }, update: { add: d.add, remove: d.remove, updatedBy: u.userId } });
+    return { id: r.id };
+  }
+  async listFieldRules(tenantId: string, u: JwtUser): Promise<unknown[]> { this.assertRole(u, REVIEWERS); return this.prisma.passportV2RegFieldRule.findMany({ where: { tenantId }, orderBy: [{ market: "asc" }, { service: "asc" }] }); }
+  /** Modeled, never measured: see registration-model.core.ts. */
+  modeled(ctx: Omit<RegContext, "service">): unknown { return modeledReport(["CLINIC_VISIT", "PHARMACY_SALE", "LAB_ORDER", "DENTAL_PLAN", "RADIOLOGY_STUDY", "NURSING_VISIT"], ctx); }
 
   async recordTiming(tenantId: string, u: JwtUser, dto: RegTimingDto): Promise<{ stored: boolean }> {
     this.assertRole(u, FRONT_DESK);

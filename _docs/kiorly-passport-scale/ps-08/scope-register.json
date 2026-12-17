@@ -152,6 +152,26 @@
    "audience": "Reception, facility administrator",
    "costEstimate": "1 engineering week built; ~0 run cost",
    "supportPath": "Kiorly support runbook SUP-MERGE (unmerge and reconcile)"
+  },
+  {
+   "group": "patient-360",
+   "owner": "v2-g2",
+   "optionalCommercialModule": false,
+   "separatelySwitchableBy": "clinic.passport_v2_g2",
+   "userOutcome": "Staff see one overview of a patient limited to their role and facility, and print or export exactly that",
+   "audience": "Clinicians, reception, cashiers, technicians",
+   "costEstimate": "1.5 engineering weeks built; ~0 run cost (reads existing tables)",
+   "supportPath": "Kiorly support runbook SUP-360 (role mismatch, hidden section)"
+  },
+  {
+   "group": "change-center",
+   "owner": "v2-g2",
+   "optionalCommercialModule": false,
+   "separatelySwitchableBy": "clinic.passport_v2_g2",
+   "userOutcome": "A patient's corrected phone, address or insurance reaches only the facilities they chose, with the right review, and never overwrites another facility",
+   "audience": "Reception, clinician, facility administrator",
+   "costEstimate": "2 engineering weeks built; ~0 run cost",
+   "supportPath": "Kiorly support runbook SUP-SYNC (conflicts, blocked deliveries)"
   }
  ],
  "excludedCapabilities": [

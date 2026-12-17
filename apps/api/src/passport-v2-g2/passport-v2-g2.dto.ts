@@ -63,3 +63,33 @@ export class RelationshipAccessDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) subject!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(40) scope!: string;
 }
+
+export class FieldRuleDto {
+  @ApiProperty() @IsString() @MaxLength(8) market!: string;
+  @ApiProperty({ enum: SERVICES }) @IsIn(SERVICES as unknown as string[]) service!: (typeof SERVICES)[number];
+  @ApiPropertyOptional({ enum: CHANNELS }) @IsOptional() @IsIn(CHANNELS as unknown as string[]) channel?: string;
+  @ApiPropertyOptional({ enum: ["IA0", "IA1", "IA2", "IA3"] }) @IsOptional() @IsIn(["IA0", "IA1", "IA2", "IA3"]) assurance?: string;
+  @ApiProperty({ type: [String] }) @IsArray() @IsString({ each: true }) add!: string[];
+  @ApiProperty({ type: [String] }) @IsArray() @IsString({ each: true }) remove!: string[];
+}
+
+export class ProposeChangeDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) subjectPatientId!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(60) field!: string;
+  @ApiProperty({ enum: ["PHONE", "EMAIL", "IDENTITY_NAME", "ADDRESS", "INSURANCE", "ALLERGY", "OTHER_CLINICAL"] }) @IsIn(["PHONE", "EMAIL", "IDENTITY_NAME", "ADDRESS", "INSURANCE", "ALLERGY", "OTHER_CLINICAL"]) fieldClass!: "PHONE" | "EMAIL" | "IDENTITY_NAME" | "ADDRESS" | "INSURANCE" | "ALLERGY" | "OTHER_CLINICAL";
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) newValue!: string;
+  @ApiProperty() @IsInt() @Min(0) baseRevision!: number;
+  @ApiProperty({ description: "Clinic id that holds the source of truth." }) @IsString() @IsNotEmpty() @MaxLength(80) sourceOfTruth!: string;
+  @ApiProperty({ type: [String] }) @IsArray() @IsString({ each: true }) selectedRecipients!: string[];
+  @ApiProperty({ type: [String], description: "Recipients the patient explicitly authorized. Selected but not authorized recipients are dropped." }) @IsArray() @IsString({ each: true }) patientAuthorizedRecipients!: string[];
+}
+export class ReviewChangeDto {
+  @ApiProperty() @IsBoolean() approve!: boolean;
+  @ApiPropertyOptional({ description: "Front-desk assisted confirmation by the patient (address, insurance)." }) @IsOptional() @IsBoolean() patientConfirmed?: boolean;
+  @ApiPropertyOptional({ description: "The new phone or email was re-verified." }) @IsOptional() @IsBoolean() contactReverified?: boolean;
+}
+export class ChangeRecipientDto { @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) recipient!: string }
+export class ResolveConflictDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(80) recipient!: string;
+  @ApiProperty({ enum: ["INCOMING", "RECIPIENT"] }) @IsIn(["INCOMING", "RECIPIENT"]) keep!: "INCOMING" | "RECIPIENT";
+}

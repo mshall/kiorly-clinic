@@ -189,6 +189,174 @@
     }
    ],
    "guidance": "patient-relationships"
+  },
+  {
+   "id": "GET /passport-v2-g2/patient360/:patientId",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "staff of the tenant; clinic must be in the user's scope; sections by role group; audited",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "patient 360: role-aware, same projection"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "receptionist visits are stripped of clinical fields"
+    }
+   ],
+   "guidance": "patient-360"
+  },
+  {
+   "id": "GET /passport-v2-g2/patient360/:patientId/export",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "staff of the tenant; clinic must be in the user's scope; sections by role group; audited",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "patient 360: role-aware, same projection"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "receptionist visits are stripped of clinical fields"
+    }
+   ],
+   "guidance": "patient-360"
+  },
+  {
+   "id": "GET /passport-v2-g2/patient360/:patientId/print",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "staff of the tenant; clinic must be in the user's scope; sections by role group; audited",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "patient 360: role-aware, same projection"
+    },
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.node.test.ts",
+     "title": "receptionist visits are stripped of clinical fields"
+    }
+   ],
+   "guidance": "patient-360"
+  },
+  {
+   "id": "POST /passport-v2-g2/registration/field-rules",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "reviewer roles in the tenant; floors cannot be removed",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "registration field rules: admin edits persist"
+    }
+   ],
+   "guidance": "registration-timing"
+  },
+  {
+   "id": "GET /passport-v2-g2/registration/field-rules",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "reviewer roles in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "registration field rules: admin edits persist"
+    }
+   ],
+   "guidance": "registration-timing"
+  },
+  {
+   "id": "POST /passport-v2-g2/registration/modeled-timing",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "authenticated staff; returns a MODELED table, no patient data",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "registration field rules: admin edits persist"
+    }
+   ],
+   "guidance": "registration-timing"
+  },
+  {
+   "id": "POST /passport-v2-g2/changes",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights; recipients must be clinics of the tenant; only patient-authorized recipients receive",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "change center: eight facilities, three selected"
+    }
+   ],
+   "guidance": "change-center"
+  },
+  {
+   "id": "GET /passport-v2-g2/changes/patient/:patientId",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "change center: eight facilities, three selected"
+    }
+   ],
+   "guidance": "change-center"
+  },
+  {
+   "id": "GET /passport-v2-g2/changes/:id",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "change center: eight facilities, three selected"
+    }
+   ],
+   "guidance": "change-center"
+  },
+  {
+   "id": "POST /passport-v2-g2/changes/:id/review",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "role required by the field class: clinician, identity reviewer, assisted patient confirmation or re-verification",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "change center: eight facilities, three selected"
+    }
+   ],
+   "guidance": "change-center"
+  },
+  {
+   "id": "POST /passport-v2-g2/changes/:id/dispatch",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights; live consent rechecked per recipient",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "change center: eight facilities, three selected"
+    }
+   ],
+   "guidance": "change-center"
+  },
+  {
+   "id": "POST /passport-v2-g2/changes/:id/retry",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "front-desk rights; consent rechecked again",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "change center: eight facilities, three selected"
+    }
+   ],
+   "guidance": "change-center"
+  },
+  {
+   "id": "POST /passport-v2-g2/changes/:id/resolve-conflict",
+   "flag": "clinic.passport_v2_g2",
+   "scope": "administrator roles in the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-v2-g2/passport-v2-g2.integration.test.ts",
+     "title": "change center: eight facilities, three selected"
+    }
+   ],
+   "guidance": "change-center"
   }
  ]
 }
