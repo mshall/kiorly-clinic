@@ -7,9 +7,9 @@ import { UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { DunningService } from "../subscriptions/dunning.service";
-import { REQUIRES_SUBSCRIPTION_ACCESS_KEY } from "../subscriptions/requires-subscription-access.decorator";
-import { SubscriptionAccessAction } from "../subscriptions/subscription-access-policy";
-import { SubscriptionAccessGuard } from "../subscriptions/subscription-access.guard";
+import { REQUIRES_SUBSCRIPTION_ACCESS_KEY } from "../subscriptions/requires-subscription-access.decorator.contract";
+import { SubscriptionAccessAction } from "../subscriptions/subscription-access-policy.contract";
+import { SubscriptionAccessGuard } from "../subscriptions/subscription-access.guard.contract";
 import { AccountantExportController } from "./accountant-export.controller";
 
 const owner: JwtUser = {
