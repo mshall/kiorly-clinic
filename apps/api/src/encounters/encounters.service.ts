@@ -409,6 +409,26 @@ export class EncountersService {
     );
   }
 
+  /**
+   * Branch scope for clinic-scoped roles (CLINIC_ADMIN / BRANCH_MANAGER): these roles may only read or act on an
+   * encounter whose clinic is one of their ClinicAdminScope rows. Other roles are not restricted here (physicians
+   * are handled by assertPhysicianEncounterAccess, group roles see the whole tenant).
+   */
+  private async assertEncounterInBranchScope(
+    tenantId: string,
+    viewer: JwtUser | undefined,
+    clinicId: string,
+  ): Promise<void> {
+    if (!viewer || !hasAnyRoleInSet(viewer, CLINIC_SCOPE_ROLES)) return;
+    const scope = await this.prisma.clinicAdminScope.findFirst({
+      where: { tenantId, userId: viewer.userId, clinicId },
+      select: { id: true },
+    });
+    if (!scope) {
+      throw new ForbiddenException("This encounter is outside your assigned clinics");
+    }
+  }
+
   async getById(tenantId: string, id: string, viewer?: JwtUser): Promise<EncounterDetailDto> {
     const row = await this.prisma.encounter.findFirst({
       where: { id, tenantId },
@@ -418,15 +438,7 @@ export class EncountersService {
     if (viewer && isPhysicianRole(viewer.role) && row.clinicianId !== viewer.userId) {
       throw new ForbiddenException("You can only open encounters assigned to you");
     }
-    if (viewer && hasAnyRoleInSet(viewer, CLINIC_SCOPE_ROLES)) {
-      const scope = await this.prisma.clinicAdminScope.findFirst({
-        where: { tenantId, userId: viewer.userId, clinicId: row.clinicId },
-        select: { id: true },
-      });
-      if (!scope) {
-        throw new ForbiddenException("This encounter is outside your assigned clinics");
-      }
-    }
+    await this.assertEncounterInBranchScope(tenantId, viewer, row.clinicId);
     await this.applyAutoNoteLockIfDue(tenantId, row.id);
     const fresh = await this.prisma.encounter.findFirst({ where: { id, tenantId }, include: encounterIncludeDef });
     const moneyVis = await this.moneyOverrides(tenantId, viewer);
@@ -684,6 +696,7 @@ export class EncountersService {
     const enc = await this.prisma.encounter.findFirst({ where: { id: encounterId, tenantId } });
     if (!enc) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, enc);
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     if (enc.status !== EncounterStatus.FINALIZED) {
       throw new BadRequestException("Only finalized encounters can be amended");
     }
@@ -787,6 +800,7 @@ export class EncountersService {
     const existing = await this.prisma.encounter.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, existing);
+    await this.assertEncounterInBranchScope(tenantId, viewer, existing.clinicId);
     const sent = EncountersService.GUARDED_FIELDS.filter((k) => (dto as Record<string, unknown>)[k] !== undefined);
     const norm = (v: unknown) => (v === null || v === undefined ? "" : typeof v === "object" ? Number(String(v)).toString() : String(v));
     const mine = (k: string) => norm((dto as Record<string, unknown>)[k]);
@@ -822,6 +836,7 @@ export class EncountersService {
     const existing = await this.prisma.encounter.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, existing);
+    await this.assertEncounterInBranchScope(tenantId, viewer, existing.clinicId);
     await this.ensureEditableEncounter(existing);
     const moneyVis = viewer ? await this.moneyOverrides(tenantId, viewer) : DEFAULT_MONEY_VISIBILITY_OVERRIDES;
 
@@ -1017,6 +1032,7 @@ export class EncountersService {
     const enc = await this.prisma.encounter.findFirst({ where: { id: encounterId, tenantId } });
     if (!enc) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, enc);
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     this.ensureEditable(enc.status);
 
     if (dto.isPrimary) {
@@ -1048,6 +1064,7 @@ export class EncountersService {
     const enc = await this.prisma.encounter.findFirst({ where: { id: encounterId, tenantId } });
     if (!enc) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, enc);
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     this.ensureEditable(enc.status);
 
     const res = await this.prisma.diagnosis.deleteMany({
@@ -1065,6 +1082,7 @@ export class EncountersService {
     const enc = await this.prisma.encounter.findFirst({ where: { id: encounterId, tenantId } });
     if (!enc) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, enc);
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     await this.ensureEditableEncounter(enc);
 
     const marketId = await this.drugCatalog.resolveMarketIdForTenant(tenantId);
@@ -1168,6 +1186,7 @@ export class EncountersService {
     const enc = await this.prisma.encounter.findFirst({ where: { id: encounterId, tenantId } });
     if (!enc) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, enc);
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     this.ensureEditable(enc.status);
     const res = await this.prisma.encounterMedication.deleteMany({
       where: { id: medicationId, encounterId, tenantId },
@@ -1186,6 +1205,7 @@ export class EncountersService {
     const enc = await this.prisma.encounter.findFirst({ where: { id: encounterId, tenantId } });
     if (!enc) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, enc);
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     this.assertCanUploadEncounterDocument(kind, enc.status);
     await this.ensureEditableEncounter(enc);
 
@@ -1251,6 +1271,7 @@ export class EncountersService {
     const enc = await this.prisma.encounter.findFirst({ where: { id: encounterId, tenantId } });
     if (!enc) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, enc);
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     const doc = await this.prisma.encounterDocument.findFirst({
       where: { id: documentId, encounterId, tenantId },
     });
@@ -1267,6 +1288,7 @@ export class EncountersService {
     const enc = await this.prisma.encounter.findFirst({ where: { id: encounterId, tenantId } });
     if (!enc) throw new NotFoundException("Encounter not found");
     assertPhysicianEncounterAccess(viewer, enc);
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     this.ensureEditable(enc.status);
 
     const doc = await this.prisma.encounterDocument.findFirst({
@@ -1284,6 +1306,7 @@ export class EncountersService {
       include: { medications: true, documents: true },
     });
     if (!enc) throw new NotFoundException("Encounter not found");
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     if (enc.status === EncounterStatus.FINALIZED) {
       throw new BadRequestException("Already finalized");
     }
@@ -1474,6 +1497,7 @@ export class EncountersService {
       include: { documents: true },
     });
     if (!enc) throw new NotFoundException("Encounter not found");
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     await this.ensureEditableEncounter(enc);
     // Retention floor (10 years): a visit that issued a prescription is part of the record and is not hard deleted inside the floor.
     if (await rxRetentionHold(this.prisma, tenantId, id)) {
