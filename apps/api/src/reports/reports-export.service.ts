@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { FinancialVisibilityOverride, Prisma } from "@prisma/client";
+import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { resolveReportingRange, formatLocalYmd, reportingZone } from "../common/reporting-range";
 import {
@@ -35,6 +36,7 @@ export class ReportsExportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reports: ReportsService,
+    private readonly audit: AuditService,
   ) {}
 
   async assertMoneyVisible(tenantId: string, viewer: JwtUser, key: ReportExportKey): Promise<void> {
@@ -273,24 +275,51 @@ export class ReportsExportService {
     if (viewer) await this.assertMoneyVisible(tenantId, viewer, keyRaw);
     const rows = await this.buildRows(tenantId, keyRaw, from, to, clinicId, viewer);
     const stamp = formatLocalYmd(new Date(), await reportingZone(this.prisma, tenantId));
-    if (format === "pdf") {
-      return {
+    const workbook: ReportExportResult =
+      format === "pdf"
+        ? {
+            key: keyRaw,
+            format,
+            filename: `kiorly-${keyRaw}-${stamp}.pdf`,
+            contentType: "application/pdf",
+            body: buildReportPdf(`Kiorly report: ${keyRaw}`, rows),
+            rowCount: rows.length,
+          }
+        : {
+            key: keyRaw,
+            format: "xlsx",
+            filename: `kiorly-${keyRaw}-${stamp}.xls`,
+            contentType: "application/vnd.ms-excel",
+            body: buildSpreadsheetMl(keyRaw, rows),
+            rowCount: rows.length,
+          };
+    const requestedClinicId = clinicId?.trim() || null;
+    // AuditLog.clinicId is a Clinic foreign key: only attach the filter when it names a clinic of this tenant.
+    const auditClinicId = requestedClinicId
+      ? ((await this.prisma.clinic.findFirst({
+          where: { id: requestedClinicId, tenantId },
+          select: { id: true },
+        }))?.id ?? null)
+      : null;
+    // S12 G9: every successful RP-02 export leaves an audit row; only export envelope fields, never patient rows.
+    await this.audit.recordEvent({
+      tenantId,
+      actorId: viewer?.userId ?? null,
+      clinicId: auditClinicId,
+      action: "reports.export_downloaded",
+      resource: "Report",
+      resourceId: keyRaw,
+      metadata: {
         key: keyRaw,
-        format,
-        filename: `kiorly-${keyRaw}-${stamp}.pdf`,
-        contentType: "application/pdf",
-        body: buildReportPdf(`Kiorly report: ${keyRaw}`, rows),
-        rowCount: rows.length,
-      };
-    }
-    return {
-      key: keyRaw,
-      format: "xlsx",
-      filename: `kiorly-${keyRaw}-${stamp}.xls`,
-      contentType: "application/vnd.ms-excel",
-      body: buildSpreadsheetMl(keyRaw, rows),
-      rowCount: rows.length,
-    };
+        format: workbook.format,
+        from: from?.trim() || null,
+        to: to?.trim() || null,
+        clinicId: requestedClinicId,
+        rowCount: workbook.rowCount,
+        fileName: workbook.filename,
+      },
+    });
+    return workbook;
   }
 
   async getSchedule(tenantId: string) {
