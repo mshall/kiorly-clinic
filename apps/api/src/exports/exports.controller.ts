@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Query, StreamableFile, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, StreamableFile, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -66,6 +66,17 @@ export class ExportsController {
       type: result.contentType,
       disposition: `attachment; filename="${result.filename}"`,
     });
+  }
+
+  @Post(":id/revoke")
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, SubscriptionAccessGuard)
+  @RequiresSubscriptionAccess(SubscriptionAccessAction.EXPORT)
+  @ApiBearerAuth("bearer")
+  @ApiOperation({ summary: "SC-05 — owner revokes an export download link before expiry (EX-03)" })
+  @ApiOkResponse()
+  revokeDownloadLink(@CurrentUser() user: JwtUser, @Param("id") id: string) {
+    return this.exports.revokeDownloadLink(requireTenantId(user), id, user);
   }
 
   @Get(":id")
