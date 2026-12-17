@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T16:47:45.549Z",
+ "generated_at": "2026-12-17T17:47:45.819Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -37,11 +37,11 @@
   "DL": 4
  },
  "status_counts": {
-  "MERGED": 45,
+  "MERGED": 19,
   "PLANNED": 24,
   "FIXTURE_TESTED": 23,
   "RUNNING": 20,
-  "DEPLOYED_TEST": 26,
+  "DEPLOYED_TEST": 52,
   "BLOCKED": 1
  },
  "aggregation_warnings": [],
@@ -1040,7 +1040,7 @@
     "B11",
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335; listing-core, listing.service, integration \"listing journey\")",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1057,7 +1057,7 @@
     "B11",
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"validation, diff, material change\" and integration journey",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1074,7 +1074,7 @@
     "B11",
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"readiness formula\" with hand-calculated partial credit (9, 11.25, 2.5)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1091,7 +1091,7 @@
     "B11",
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"hard gates hold even at 100\" (six cases), integration \"unverified providers cannot publish at score 100\", safety hold and lapsed verification hide a live listing",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1108,7 +1108,7 @@
     "B11",
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"nothing is public from a draft\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1125,7 +1125,7 @@
     "B05",
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"capacity 3 admits exactly three of eight concurrent requests across different channels\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1142,7 +1142,7 @@
     "B05",
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"DST and time zones\", \"holds, callbacks, idempotency\", integration waitlist and multi-resource tests",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1159,7 +1159,7 @@
     "B05",
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration idempotency, cancel, reschedule, calendar sync",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1176,7 +1176,7 @@
     "B05",
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration cases: last-slot race (10 concurrent, 1 wins), expired hold during payment, late callback (cancelled and replayed), stale external calendar, DST (New York spring forward), listing pause",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1193,7 +1193,7 @@
     "B05",
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"origin and commission basis are immutable in the database\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1318,7 +1318,7 @@
    "predecessor": [
     "B28"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit and integration \"service request\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1334,7 +1334,7 @@
    "predecessor": [
     "B28"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"comparison\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1350,7 +1350,7 @@
    "predecessor": [
     "B28"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit state machine and integration history",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1366,7 +1366,7 @@
    "predecessor": [
     "B28"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit and integration \"minimum payload\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1382,7 +1382,7 @@
    "predecessor": [
     "B28"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"rerouting, refusal, duplicate fulfilment, non-participating, revocation\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1398,7 +1398,7 @@
    "predecessor": [
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"invite my doctor over HTTP\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1414,7 +1414,7 @@
    "predecessor": [
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"one contact per call\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1430,7 +1430,7 @@
    "predecessor": [
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1446,7 +1446,7 @@
    "predecessor": [
     "B12"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1658,7 +1658,7 @@
    "predecessor": [
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"trust indicators\" and integration \"trust\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1674,7 +1674,7 @@
    "predecessor": [
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration \"reviews\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1690,7 +1690,7 @@
    "predecessor": [
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -1706,7 +1706,7 @@
    "predecessor": [
     "B11"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); integration",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -2122,7 +2122,7 @@
     "B12",
     "B24"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit and integration \"activation\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -2139,7 +2139,7 @@
     "B12",
     "B24"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit \"per event\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
@@ -2156,7 +2156,7 @@
     "B12",
     "B24"
    ],
-   "status": "MERGED",
+   "status": "DEPLOYED_TEST",
    "evidence": "https://github.com/mshall/kiorly-marketplace/commit/7ec23ec36c610ad87a8410e6b742816b41f0c206 (PR 335); unit and integration",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
