@@ -68,6 +68,7 @@ import { sharedPhoneOverrideAllowed } from "../patient-identity/shared-phone-ove
 import { guardNationalId, type NationalIdDecoded } from "../patient-identity/national-id.guard.contract";
 import { assertIdentityNotRemoved } from "../patient-identity/registration-guard.contract";
 import { registrationProvenance } from "../patient-identity/registration-provenance.contract";
+import { assertPatientInClinicScope, assertPatientVisibleToUser } from "./patient-visibility";
 
 const MAX_PATIENT_DOC_BYTES = MAX_UPLOAD_BYTES;
 const ALLOWED_PATIENT_DOC_MIME = new Set(["application/pdf", "image/jpeg", "image/png", "image/gif", "image/webp"]);
@@ -361,7 +362,6 @@ export class PatientsService {
   }
 
   async getById(tenantId: string, id: string, user: JwtUser): Promise<PatientDto> {
-    const scopeIds = await fetchPatientListClinicScopeIds(this.prisma, tenantId, user);
     const row = await this.prisma.patient.findFirst({
       where: { id, tenantId, deletedAt: null },
       include: {
@@ -370,17 +370,7 @@ export class PatientsService {
       },
     });
     if (!row) throw new NotFoundException("Patient not found");
-    if (scopeIds !== null) {
-      if (!scopeIds.length) throw new NotFoundException("Patient not found");
-      const homeOk = row.homeBranchId && scopeIds.includes(row.homeBranchId);
-      if (!homeOk) {
-        const visitOk = await this.prisma.encounter.findFirst({
-          where: { tenantId, patientId: id, clinicId: { in: scopeIds } },
-          select: { id: true },
-        });
-        if (!visitOk) throw new NotFoundException("Patient not found");
-      }
-    }
+    await assertPatientInClinicScope(this.prisma, tenantId, row, user);
     return this.map(row, { includeDocuments: true });
   }
 
@@ -959,11 +949,26 @@ export class PatientsService {
     tenantId: string,
     patientId: string,
     photoId: string,
+    user: JwtUser,
   ): Promise<{ storageKey: string; mimeType: string; originalFileName: string }> {
+    // Same patient visibility as PatientsService.getById: out-of-scope patients look missing.
+    await assertPatientVisibleToUser(this.prisma, tenantId, patientId, user);
     const row = await this.prisma.patientClinicalPhoto.findFirst({
       where: { id: photoId, patientId, tenantId },
     });
     if (!row) throw new NotFoundException("Clinical photo not found");
+    await this.uploads.assertExists("patients", row.relativePath);
+    // Explicit audit row for the PHI download (generic HTTP audit skips this path). Written only after
+    // the caller passed the visibility check, the photo belongs to the patient, and the file exists.
+    await this.audit?.recordEvent({
+      tenantId,
+      actorId: user.userId,
+      clinicId: null,
+      action: "VIEW_CLINICAL_PHOTO",
+      resource: "PatientClinicalPhoto",
+      resourceId: photoId,
+      metadata: { patientId },
+    });
     return {
       storageKey: row.relativePath,
       mimeType: row.mimeType,
