@@ -21,6 +21,7 @@ import { RoleAssistantWidget } from "@/features/assistant/role-assistant-widget"
 import { GlobalPatientSearch } from "@/components/global-patient-search";
 import { DeployVersionBanner } from "@/components/deploy-version-banner";
 import { LegalAcceptanceBanner } from "@/components/legal-acceptance-banner";
+import { PrivilegedMfaBanner } from "@/components/privileged-mfa-banner";
 import { LatinReviewNotice } from "@/components/latin-locale-support";
 import { TrialBanner } from "@/components/trial-banner";
 import { DunningBanner } from "@/components/dunning-banner";
@@ -191,6 +192,7 @@ export function AppShell() {
         <TrialBanner />
         <DunningBanner />
         <LegalAcceptanceBanner />
+        <PrivilegedMfaBanner />
         {showReportingPeriodBar(pathname) ? <DateRangeBar /> : null}
         <main className="mx-auto w-full min-w-0 max-w-[min(96rem,calc(100vw-1rem))] flex-1 p-3 pb-20 sm:p-4 md:p-6 md:pb-6">
           <LatinReviewNotice />

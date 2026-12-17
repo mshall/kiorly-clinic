@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 # After CDK deploy: wait for CloudFront → App Runner, then verify health + demo login.
+#
+# SC-04 privileged MFA: if SMOKE_LOGIN_EMAIL is a privileged/demo account without MFA, either
+# add its exact address to the API runtime env PRIVILEGED_MFA_SMOKE_EMAILS (audited exact-email
+# exemption for the synthetic smoke account only; never a role/domain) or enroll that account in
+# MFA. Without either, its first privileged request starts the per-account 7-day grace
+# (User.mfaGraceStartedAt) and a later smoke may get 401 MFA_SETUP_REQUIRED. This script never
+# reads or prints the allowlist value.
 set -euo pipefail
 
 STACK_NAME="${STACK_NAME:-kiorly-clinics-management}"
