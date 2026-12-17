@@ -9867,6 +9867,11 @@ model PassportPortalProfile {
   publicContact        String?
   allowedWidgetOrigins String[]
   returnHosts          String[]
+  /// ps-03 slice 3 (additive): curated public physicians, branch ids to show, social/WhatsApp links, booking button settings
+  physicians           Json                 @default("[]")
+  locationClinicIds    String[]
+  social               Json                 @default("{}")
+  booking              Json                 @default("{}")
   publishedAt          DateTime?
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt

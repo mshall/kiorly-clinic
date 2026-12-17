@@ -3,13 +3,19 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { apiGet } from "@/lib/http";
-import { asPortalLocale, formatPrice, isRtl, LOCALE_LABEL, PORTAL_LOCALES, PORTAL_STRINGS, safeColor, safeLogoSrc, telHref, type PortalLocale } from "./portal-strings";
+import { asPortalLocale, formatPrice, isRtl, LOCALE_LABEL, PORTAL_LOCALES, PORTAL_STRINGS, safeBookingHref, safeColor, safeHttpsUrl, safeLogoSrc, telHref, type PortalLocale } from "./portal-strings";
 
 interface PublicPortal {
   slug: string; displayName: string;
   brand: { primaryColor: string; logo: string | null; poweredByKiorly: boolean };
   services: { name: string; price: { minor: number; currency: string } | null }[];
   hours: string | null; directions: string | null; contact: string | null;
+  physicians?: { name: string; specialty: string }[];
+  locations?: { id: string; nameEn: string; nameAr: string; city: string; addressEn: string; addressAr: string; mapUrl: string | null; phone: string }[];
+  social?: { whatsapp?: string; links: { network: string; url: string }[] };
+  booking?: { url: string } | null;
+  availability?: { startsAt: string }[] | null;
+  card?: { path: string };
 }
 
 const setRobots = (content: string) => {
@@ -53,12 +59,20 @@ export function PassportPortalPage() {
   const color = safeColor(p.brand.primaryColor);
   const logo = safeLogoSrc(p.brand.logo);
   const tel = telHref(p.contact);
+  const bookHref = safeBookingHref(p.booking?.url);
+  const wa = safeHttpsUrl(p.social?.whatsapp);
+  const when = (iso: string) => new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
   return shell(
     <article className="space-y-6">
       <header className="flex items-center gap-3 border-b-4 pb-4" style={{ borderColor: color }}>
         {logo ? <img src={logo} alt="" className="h-14 w-14 rounded-md object-contain" referrerPolicy="no-referrer" /> : null}
         <h1 className="text-2xl font-semibold" style={{ color }}>{p.displayName}</h1>
       </header>
+      {bookHref && <a href={bookHref} className="flex min-h-12 items-center justify-center rounded-md px-4 text-base font-medium text-white" style={{ background: color }}>{s.book}</a>}
+      {p.availability && p.availability.length > 0 && (
+        <section aria-labelledby="pp-slots"><h2 id="pp-slots" className="mb-1 text-lg font-medium">{s.nextSlots}</h2>
+          <ul className="flex flex-wrap gap-2">{p.availability.map((x) => <li key={x.startsAt} className="rounded-md border px-3 py-2 text-sm">{when(x.startsAt)}</li>)}</ul></section>
+      )}
       {p.services.length > 0 && (
         <section aria-labelledby="pp-services">
           <h2 id="pp-services" className="mb-2 text-lg font-medium">{s.services}</h2>
@@ -72,6 +86,16 @@ export function PassportPortalPage() {
           </ul>
         </section>
       )}
+      {p.physicians && p.physicians.length > 0 && (
+        <section aria-labelledby="pp-doc"><h2 id="pp-doc" className="mb-2 text-lg font-medium">{s.physicians}</h2>
+          <ul className="divide-y rounded-md border">{p.physicians.map((d) => <li key={d.name} className="px-3 py-3"><span className="font-medium">{d.name}</span>{d.specialty ? <span className="text-sm text-muted-foreground"> · {d.specialty}</span> : null}</li>)}</ul></section>
+      )}
+      {p.locations && p.locations.length > 0 && (
+        <section aria-labelledby="pp-loc"><h2 id="pp-loc" className="mb-2 text-lg font-medium">{s.locations}</h2>
+          <ul className="space-y-2">{p.locations.map((l) => { const map = safeHttpsUrl(l.mapUrl); const t = telHref(l.phone); return (
+            <li key={l.id} className="rounded-md border px-3 py-3"><p className="font-medium">{locale === "ar" ? l.nameAr : l.nameEn}</p><p className="text-sm">{locale === "ar" ? l.addressAr : l.addressEn}, {l.city}</p>
+              <p className="mt-1 flex flex-wrap gap-3 text-sm">{t && <a className="underline" href={t}>{l.phone}</a>}{map && <a className="underline" href={map} rel="noopener noreferrer">{s.map}</a>}</p></li>); })}</ul></section>
+      )}
       {p.hours && <section aria-labelledby="pp-hours"><h2 id="pp-hours" className="mb-1 text-lg font-medium">{s.hours}</h2><p className="whitespace-pre-line">{p.hours}</p></section>}
       {p.directions && <section aria-labelledby="pp-dir"><h2 id="pp-dir" className="mb-1 text-lg font-medium">{s.directions}</h2><p className="whitespace-pre-line">{p.directions}</p></section>}
       {p.contact && (
@@ -80,6 +104,14 @@ export function PassportPortalPage() {
           {tel ? <a href={tel} className="inline-flex min-h-11 items-center rounded-md px-4 text-white" style={{ background: color }}>{s.call}: {p.contact}</a> : <p>{p.contact}</p>}
         </section>
       )}
+      {(wa || (p.social?.links.length ?? 0) > 0) && (
+        <section aria-labelledby="pp-social"><h2 id="pp-social" className="mb-1 text-lg font-medium">{s.follow}</h2>
+          <ul className="flex flex-wrap gap-2">
+            {wa && <li><a href={wa} rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-md border px-3 text-sm">{s.whatsapp}</a></li>}
+            {p.social?.links.map((l) => { const u = safeHttpsUrl(l.url); return u ? <li key={l.network}><a href={u} rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-md border px-3 text-sm capitalize">{l.network}</a></li> : null; })}
+          </ul></section>
+      )}
+      {p.card && <a href={p.card.path} download className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm">{s.saveCard}</a>}
       {qr && (
         <section className="print:break-inside-avoid" aria-label={s.qrTitle}>
           <img src={qr} alt={s.qrTitle} width={240} height={240} className="mx-auto" />

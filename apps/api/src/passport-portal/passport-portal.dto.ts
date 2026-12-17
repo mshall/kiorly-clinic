@@ -30,6 +30,10 @@ export class UpsertPortalDto {
   @ApiPropertyOptional({ type: [PortalServiceDto] }) @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => PortalServiceDto) services?: PortalServiceDto[];
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @IsString({ each: true }) allowedWidgetOrigins?: string[];
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @IsString({ each: true }) returnHosts?: string[];
+  @ApiPropertyOptional({ description: "Up to 20 public physicians: name, specialty, optional clinicianId (server side only, never published)" }) @IsOptional() @IsArray() physicians?: unknown[];
+  @ApiPropertyOptional({ type: [String], description: "Branch ids of this organisation to list publicly" }) @IsOptional() @IsArray() @IsString({ each: true }) locationClinicIds?: string[];
+  @ApiPropertyOptional({ description: "whatsapp number plus https links for instagram, facebook, x, youtube, tiktok, linkedin" }) @IsOptional() @IsObject() social?: Record<string, unknown>;
+  @ApiPropertyOptional({ description: "enabled, url (relative or on a registered return host), clinicId, clinicianId, typeId" }) @IsOptional() @IsObject() booking?: Record<string, unknown>;
 }
 
 export class RecordInviteDto {
