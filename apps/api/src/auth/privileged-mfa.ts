@@ -2,7 +2,7 @@ import { UserRole } from "@prisma/client";
 import type { RolePrincipal } from "../common/effective-roles";
 import { effectiveRoles } from "../common/effective-roles";
 
-/** Owner / admin / finance roles that must enable MFA (SC-04; enforced via PrivilegedMfaGuard). */
+/** Owner / admin / finance roles that must enable MFA (SC-04; enforced via PrivilegedMfaInterceptor). */
 export const PRIVILEGED_MFA_ROLES: ReadonlySet<UserRole> = new Set([
   UserRole.PLATFORM_SUPER_ADMIN,
   UserRole.GROUP_ADMIN,

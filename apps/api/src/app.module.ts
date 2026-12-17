@@ -2,7 +2,7 @@ import { AgencyRequestsModule } from "./agency-requests/agency-requests.module";
 import { Module } from "@nestjs/common";
 import { MobileModule } from "./mobile/mobile.module";
 import { MobilePushModule } from "./mobile/mobile-push.module";
-import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { APP_INTERCEPTOR } from "@nestjs/core";
 import { WorkspaceGateInterceptor } from "./identity-adoption/workspace-gate.interceptor";
 import { ConfigModule } from "@nestjs/config";
 import { AuditModule } from "./audit/audit.module";
@@ -65,7 +65,7 @@ import { NurseModule } from "./nurse/nurse.module";
 import { ProvidersModule } from "./providers/providers.module";
 import { PlansModule } from "./plans/plans.module";
 import { EntitlementsModule } from "./entitlements/entitlements.module";
-import { PrivilegedMfaGuard } from "./auth/privileged-mfa.guard";
+import { PrivilegedMfaInterceptor } from "./auth/privileged-mfa.interceptor";
 import { SignupModule } from "./signup/signup.module";
 import { OnboardingModule } from "./onboarding/onboarding.module";
 import { SalesRepsModule } from "./sales-reps/sales-reps.module";
@@ -186,6 +186,11 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     MobilePushModule,
     MobileModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: PrivilegedMfaGuard }, { provide: APP_INTERCEPTOR, useClass: WorkspaceGateInterceptor }],
+  // Both run after every guard (so JwtAuthGuard has populated req.user). Privileged MFA is checked
+  // first: a privileged principal past grace without MFA gets 401 before the workspace-gate lookup.
+  providers: [
+    { provide: APP_INTERCEPTOR, useClass: PrivilegedMfaInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: WorkspaceGateInterceptor },
+  ],
 })
 export class AppModule {}
