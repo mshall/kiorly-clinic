@@ -347,17 +347,49 @@ export class TenantExportService {
     const existing = await this.prisma.tenantOffboarding.findUnique({ where: { tenantId } });
     if (!existing) throw new BadRequestException("Start offboarding first");
     if (legalHold) {
-      return this.prisma.tenantOffboarding.update({
+      const held = await this.prisma.tenantOffboarding.update({
         where: { tenantId },
         data: { legalHold: true, deletionScheduledAt: null },
       });
+      // EX-16: every legal-hold change is audited (actor, resulting state and the paused/restored deletion date),
+      // so a hold can never be placed or lifted without an audit trail.
+      await this.prisma.auditLog.create({
+        data: {
+          tenantId,
+          actorId: user.userId,
+          action: "tenant.offboarding.legal_hold_set",
+          resource: "TenantOffboarding",
+          resourceId: tenantId,
+          metadata: {
+            legalHold: held.legalHold,
+            ...(held.retentionEndsAt ? { retentionEndsAt: held.retentionEndsAt.toISOString() } : {}),
+            ...(held.deletionScheduledAt ? { deletionScheduledAt: held.deletionScheduledAt.toISOString() } : {}),
+          },
+        },
+      });
+      return held;
     }
-    return this.prisma.tenantOffboarding.update({
+    const released = await this.prisma.tenantOffboarding.update({
       where: { tenantId },
       data: {
         legalHold: false,
         deletionScheduledAt: existing.retentionEndsAt ?? new Date(Date.now() + RETENTION_DAYS * 86_400_000),
       },
     });
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId,
+        actorId: user.userId,
+        action: "tenant.offboarding.legal_hold_released",
+        resource: "TenantOffboarding",
+        resourceId: tenantId,
+        metadata: {
+          legalHold: released.legalHold,
+          ...(released.retentionEndsAt ? { retentionEndsAt: released.retentionEndsAt.toISOString() } : {}),
+          ...(released.deletionScheduledAt ? { deletionScheduledAt: released.deletionScheduledAt.toISOString() } : {}),
+        },
+      },
+    });
+    return released;
   }
 }
