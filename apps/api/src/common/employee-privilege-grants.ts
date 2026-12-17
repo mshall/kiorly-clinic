@@ -1,7 +1,6 @@
 import { UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import type { PrismaService } from "../prisma/prisma.service";
-import { hasAnyRole, hasAnyRoleInSet, hasRole } from "./effective-roles";
 import {
   roleCanArchiveEmployees,
   roleCanManageEmployees,
@@ -9,6 +8,14 @@ import {
 } from "./employee-manage-roles";
 
 const CLINIC_SCOPE_ROLES: ReadonlySet<UserRole> = new Set([UserRole.CLINIC_ADMIN, UserRole.BRANCH_MANAGER]);
+
+/**
+ * Primary-role-only check for the GM-16 capabilities (`employee.manage` / `employee.archive`):
+ * unlike `hasRole`, an `additionalRoles` entry NEVER satisfies it.
+ */
+export function hasPrimaryRole(user: Pick<JwtUser, "role">, role: UserRole): boolean {
+  return user.role === role;
+}
 
 /** Full clinic HR officer capabilities for a delegated assignment. */
 const CLINIC_HR_CAPABILITIES = {
@@ -108,14 +115,16 @@ export async function viewerHasEmployeeManageAccessAtClinic(
   viewer: JwtUser,
   clinicId: string,
 ): Promise<boolean> {
-  if (hasRole(viewer, UserRole.GROUP_ADMIN)) return true;
-  if (hasAnyRoleInSet(viewer, CLINIC_SCOPE_ROLES)) {
+  // employee.manage is primary-role-only (GM-16): additionalRoles never widen clinic scope.
+  // Explicit per-user clinic HR privilege grants remain a valid delegation.
+  if (hasPrimaryRole(viewer, UserRole.GROUP_ADMIN)) return true;
+  if (CLINIC_SCOPE_ROLES.has(viewer.role)) {
     const scope = await prisma.clinicAdminScope.findFirst({
       where: { tenantId, userId: viewer.userId, clinicId },
     });
     return Boolean(scope);
   }
-  if (hasRole(viewer, UserRole.HR_OFFICER)) {
+  if (hasPrimaryRole(viewer, UserRole.HR_OFFICER)) {
     const link = await prisma.employee.findFirst({
       where: { tenantId, userId: viewer.userId, deletedAt: null },
       select: { clinicId: true },

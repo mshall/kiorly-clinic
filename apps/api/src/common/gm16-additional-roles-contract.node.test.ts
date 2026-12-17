@@ -7,13 +7,15 @@
  *  - Four capabilities are PRIMARY-ROLE-ONLY: `invoice.generate`, `operation.admin_edit_completed`,
  *    `employee.manage`, `employee.archive`. Their capability helpers take a single UserRole and services
  *    call them with `viewer.role`, so an additionalRoles entry never grants them at the helper level.
- *  - FINDING (pinned below, NOT fixed — policy question): in the live HR service the helper denies an
- *    additional role, but `assertCanManageEmployees` then falls back to the HR nav-tab mutation rule, which
- *    is evaluated with `hasAnyRoleInSet` over effective roles. So an additional role from
- *    EMPLOYEE_MANAGE_ROLES currently DOES pass `HrService.listUnlinkedUsers` / employee-management writes,
- *    and `viewerHasEmployeeManageAccessAtClinic` honours additionalRoles too, contrary to the documented
- *    primary-role-only contract. `employee.archive` (deleteEmployee) has no such fallback and stays
- *    primary-role-only (aside from explicit per-user clinic privilege grants, which are not additionalRoles).
+ *  - The LIVE HR path enforces the same rule (round-57 fix): `HrService.assertCanManageEmployees` no
+ *    longer falls back to `NavTabAccessService.assertMutateTab` (which evaluates `hasAnyRoleInSet` over
+ *    effective roles, so an additional HR_OFFICER etc. passed). It now accepts only (a) a primary role in
+ *    EMPLOYEE_MANAGE_ROLES, (b) an explicit per-user clinic privilege grant, or (c) an explicit per-user
+ *    HR nav-tab grant with mutate access (`NavTabAccessService.hasExplicitUserTabMutateGrant`; saving
+ *    that tab for a non-HR role also creates the clinic HR assignment). An `additionalRoles` entry alone
+ *    grants nothing: `viewerHasEmployeeManageAccessAtClinic` and `fetchEmployeeManageScopeIds` were
+ *    aligned to primary role + explicit grants too. `employee.archive` stays primary-role-only (aside
+ *    from explicit per-user clinic privilege grants, which are not additionalRoles).
  *  - A role change in the DB takes effect on the next request with the SAME JWT: `JwtStrategy.validate`
  *    re-reads the User row (role, additionalRoles, flags) on every request and ignores the token's role claim.
  */
@@ -34,6 +36,7 @@ import {
   viewerCanManageEmployees,
   viewerHasEmployeeManageAccessAtClinic,
 } from "./employee-privilege-grants";
+import { fetchEmployeeManageScopeIds } from "./clinic-scope";
 import {
   EMPLOYEE_ARCHIVE_ROLES,
   EMPLOYEE_MANAGE_ROLES,
@@ -168,81 +171,220 @@ describe("GM-16 primary-role-only capabilities through real service entry points
   });
 });
 
-describe("GM-16 employee.manage — pinned divergence between the helper and the live HR fallback", () => {
+describe("GM-16 employee.manage — live HR path enforces primary-role-only (additionalRoles never grant)", () => {
+  type FakeNavGrant = { tabKeys: unknown; tabAccessModes?: unknown } | null;
+  type FakePrivilegeGrant = { id: string; clinicId: string; clinic: { nameEn: string } };
+  const fakePrisma = (
+    opts: {
+      navGrant?: FakeNavGrant;
+      privilegeGrants?: FakePrivilegeGrant[];
+      hrLinks?: Record<string, string>;
+      scopes?: Record<string, string[]>;
+    } = {},
+  ) => ({
+    userNavTabGrant: { findUnique: async () => opts.navGrant ?? null },
+    userClinicEmployeePrivilegeGrant: { findMany: async () => opts.privilegeGrants ?? [] },
+    employee: {
+      findFirst: async (args: { where?: { userId?: string; id?: string } }) => {
+        const clinicId = args?.where?.userId ? opts.hrLinks?.[args.where.userId] : undefined;
+        return clinicId ? { clinicId } : null;
+      },
+    },
+    clinicAdminScope: {
+      findFirst: async (args: { where?: { userId?: string; clinicId?: string } }) => {
+        const ids = opts.scopes?.[args?.where?.userId ?? ""] ?? [];
+        const hit = args?.where?.clinicId ? ids.includes(args.where.clinicId) : false;
+        return hit ? { clinicId: args?.where?.clinicId } : null;
+      },
+      findMany: async (args: { where?: { userId?: string } }) =>
+        (opts.scopes?.[args?.where?.userId ?? ""] ?? []).map((clinicId) => ({ clinicId })),
+    },
+    user: { findMany: async () => [] },
+  });
+  const makeHr = (
+    opts: {
+      navGrant?: FakeNavGrant;
+      privilegeGrants?: FakePrivilegeGrant[];
+      hrLinks?: Record<string, string>;
+      scopes?: Record<string, string[]>;
+    } = {},
+  ) => {
+    const prisma = fakePrisma(opts);
+    const nav = new NavTabAccessService(prisma as never, {} as never);
+    const hr = new HrService(prisma as never, null as never, nav);
+    return { prisma, nav, hr };
+  };
+  const isDeniedManage = (e: unknown) =>
+    e instanceof ForbiddenException && /do not have permission to manage employees/.test((e as Error).message);
   const extraViewer = staff(R.NURSE, {
     userId: "u-nurse-with-hr-extra",
     additionalRoles: [R.HR_OFFICER],
   });
-  const prisma = {
-    userNavTabGrant: { findUnique: async () => null },
-    userClinicEmployeePrivilegeGrant: { findMany: async () => [] },
-    employee: {
-      findFirst: async (args: { where?: { userId?: string; id?: string } }) => {
-        if (args?.where?.userId === extraViewer.userId) return { clinicId: "clinic-1" };
-        return null;
-      },
-    },
-    clinicAdminScope: { findFirst: async () => null, findMany: async () => [] },
-    user: { findMany: async () => [] },
-  };
-  const nav = new NavTabAccessService(prisma as never, {} as never);
-  const hr = new HrService(prisma as never, null as never, nav);
+  const extraFake = fakePrisma({ hrLinks: { [extraViewer.userId]: "clinic-1", [staff(R.HR_OFFICER).userId]: "clinic-1" } });
 
   it("the documented guard (viewerCanManageEmployees) denies an additional role — as the primary-role-only contract says", async () => {
     for (const extra of EMPLOYEE_MANAGE_ROLES) {
       const viewer = staff(R.NURSE, { userId: "u-nurse-" + extra, additionalRoles: [extra] });
       assert.equal(roleCanManageEmployees(R.NURSE), false);
       assert.equal(
-        await viewerCanManageEmployees(prisma as never, "t1", viewer),
+        await viewerCanManageEmployees(extraFake as never, "t1", viewer),
         false,
         `viewerCanManageEmployees: additional ${extra} is not a grant`,
       );
     }
     // Control: the allowed role as PRIMARY passes the helper.
     for (const role of EMPLOYEE_MANAGE_ROLES) {
-      assert.equal(await viewerCanManageEmployees(prisma as never, "t1", staff(role)), true, `${role} primary`);
+      assert.equal(await viewerCanManageEmployees(extraFake as never, "t1", staff(role)), true, `${role} primary`);
     }
   });
 
-  it("FINDING (current behaviour, NOT fixed): listUnlinkedUsers / assertCanManageEmployees DO admit an additional role via the HR nav-tab fallback", async () => {
-    // Documented contract: employee.manage is primary-role-only. Actual current service behaviour:
-    // assertCanManageEmployees -> viewerCanManageEmployees false -> navTabAccess.assertMutateTab(viewer, "hr", HR_MUTATE_ROLES)
-    // -> NavTabAccessService.canMutateTab -> hasAnyRoleInSet(user, HR_MUTATE_ROLES) which DOES include additionalRoles.
-    // HR_MUTATE_ROLES === EMPLOYEE_MANAGE_ROLES (nav-tab-module-roles.ts). No user nav-tab grant is needed.
+  it("NURSE + an additional EMPLOYEE_MANAGE_ROLES role cannot manage employees through HrService (read guard and write path)", async () => {
     for (const extra of EMPLOYEE_MANAGE_ROLES) {
       const viewer = staff(R.NURSE, { userId: "u-nurse-" + extra, additionalRoles: [extra] });
-      assert.equal(hasRole(viewer, extra), true, "the additional role is held in the effective role set");
-      const rows = await hr.listUnlinkedUsers("t1", viewer);
-      assert.deepEqual(rows, [], `additional ${extra} passed the HR manage guard (pinned divergence)`);
+      assert.equal(hasRole(viewer, extra), true, "the additional role is still held in the effective role set");
+      const { hr } = makeHr({ hrLinks: { [viewer.userId]: "clinic-1" } });
+      await assert.rejects(
+        hr.listUnlinkedUsers("t1", viewer),
+        isDeniedManage,
+        `additional ${extra} must not pass the HR manage guard`,
+      );
+      // Write path: a mutating HR method stops at the same guard before touching any table.
+      await assert.rejects(
+        hr.restoreEmployeeRecord("t1", "emp-1", {} as never, viewer),
+        isDeniedManage,
+        `additional ${extra} must not pass a mutating HR endpoint`,
+      );
     }
-
     // Control: the same NURSE without the additional role is refused with the documented message.
-    await assert.rejects(
-      hr.listUnlinkedUsers("t1", staff(R.NURSE)),
-      (e: unknown) =>
-        e instanceof ForbiddenException && /do not have permission to manage employees/.test((e as Error).message),
-    );
+    const plain = makeHr();
+    await assert.rejects(plain.hr.listUnlinkedUsers("t1", staff(R.NURSE)), isDeniedManage);
     // Control: each allowed role as PRIMARY is admitted.
     for (const role of EMPLOYEE_MANAGE_ROLES) {
-      assert.deepEqual(await hr.listUnlinkedUsers("t1", staff(role)), [], `${role} primary is admitted`);
+      assert.deepEqual(await plain.hr.listUnlinkedUsers("t1", staff(role)), [], `${role} primary is admitted`);
     }
   });
 
-  it("FINDING (current behaviour, NOT fixed): viewerHasEmployeeManageAccessAtClinic honours additionalRoles while viewerCanManageEmployees does not", async () => {
-    assert.equal(hasRole(extraViewer, R.HR_OFFICER), true);
-    assert.equal(await viewerCanManageEmployees(prisma as never, "t1", extraViewer), false);
+  it("explicit per-user clinic HR privilege grant can manage employees (and is scoped to its clinic)", async () => {
+    const viewer = staff(R.NURSE, { userId: "u-delegated" });
+    const { prisma, hr } = makeHr({
+      privilegeGrants: [{ id: "g1", clinicId: "clinic-1", clinic: { nameEn: "Main" } }],
+    });
+    assert.equal(await viewerCanManageEmployees(prisma as never, "t1", viewer), true);
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(prisma as never, "t1", viewer, "clinic-1"), true);
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(prisma as never, "t1", viewer, "clinic-2"), false);
+    assert.deepEqual(await hr.listUnlinkedUsers("t1", viewer), []);
+  });
+
+  it("explicit per-user HR nav-tab grant with mutate access can manage; View-only, grants without hr, or no grant cannot", async () => {
+    const viewer = staff(R.NURSE, { userId: "u-tab-grant" });
+    for (const navGrant of [
+      { tabKeys: ["patients", "hr"], tabAccessModes: { hr: "edit" } },
+      { tabKeys: ["hr"], tabAccessModes: { hr: "write" } },
+      { tabKeys: ["hr"] },
+    ]) {
+      const { nav, hr } = makeHr({ navGrant });
+      assert.equal(await nav.hasExplicitUserTabMutateGrant(viewer, "hr"), true, JSON.stringify(navGrant));
+      assert.deepEqual(await hr.listUnlinkedUsers("t1", viewer), [], JSON.stringify(navGrant));
+    }
+
+    const readOnly = makeHr({ navGrant: { tabKeys: ["hr"], tabAccessModes: { hr: "read" } } });
+    assert.equal(await readOnly.nav.hasExplicitUserTabMutateGrant(viewer, "hr"), false);
+    await assert.rejects(readOnly.hr.listUnlinkedUsers("t1", viewer), isDeniedManage, "read-only HR tab");
+
+    const noHrTab = makeHr({ navGrant: { tabKeys: ["patients"], tabAccessModes: { patients: "write" } } });
+    assert.equal(await noHrTab.nav.hasExplicitUserTabMutateGrant(viewer, "hr"), false);
+    await assert.rejects(noHrTab.hr.listUnlinkedUsers("t1", viewer), isDeniedManage, "grant without hr");
+
+    const noGrant = makeHr();
+    assert.equal(await noGrant.nav.hasExplicitUserTabMutateGrant(viewer, "hr"), false);
+    await assert.rejects(noGrant.hr.listUnlinkedUsers("t1", viewer), isDeniedManage, "no grant at all");
+
+    // Control: the existing read-level veto still applies to a PRIMARY allowed role.
+    await assert.rejects(readOnly.hr.listUnlinkedUsers("t1", staff(R.HR_OFFICER)), isDeniedManage, "primary HR with HR tab View-only");
+    // Control: an explicit privilege grant also survives the nav-tab fallback path (it passes via viewerCanManageEmployees).
+    const viaGrant = makeHr({
+      navGrant: { tabKeys: ["patients", "hr"], tabAccessModes: { hr: "edit" } },
+      privilegeGrants: [{ id: "g1", clinicId: "clinic-1", clinic: { nameEn: "Main" } }],
+    });
+    assert.deepEqual(await viaGrant.hr.listUnlinkedUsers("t1", viewer), []);
+  });
+
+  it("viewerHasEmployeeManageAccessAtClinic: additionalRoles never widen clinic scope; primary roles and explicit grants do", async () => {
+    assert.equal(hasRole(extraViewer, R.HR_OFFICER), true, "additional role still held effectively");
+    assert.equal(await viewerCanManageEmployees(extraFake as never, "t1", extraViewer), false);
     assert.equal(
-      await viewerHasEmployeeManageAccessAtClinic(prisma as never, "t1", extraViewer, "clinic-1"),
-      true,
-      "hasRole(HR_OFFICER) grants clinic access to the linked employee's clinic",
-    );
-    assert.equal(
-      await viewerHasEmployeeManageAccessAtClinic(prisma as never, "t1", staff(R.NURSE), "clinic-1"),
+      await viewerHasEmployeeManageAccessAtClinic(extraFake as never, "t1", extraViewer, "clinic-1"),
       false,
-      "control: primary NURSE without an additional role has no clinic access",
+      "additional HR_OFFICER must not grant the linked employee's clinic",
     );
+    assert.equal(
+      await viewerHasEmployeeManageAccessAtClinic(extraFake as never, "t1", staff(R.NURSE), "clinic-1"),
+      false,
+      "control: primary NURSE without a grant has no clinic access",
+    );
+    // Controls: primary GROUP_ADMIN (any clinic), primary HR_OFFICER (linked clinic), primary CLINIC_ADMIN (scope row).
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(extraFake as never, "t1", staff(R.GROUP_ADMIN), "clinic-9"), true);
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(extraFake as never, "t1", staff(R.HR_OFFICER), "clinic-1"), true);
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(extraFake as never, "t1", staff(R.HR_OFFICER), "clinic-2"), false);
+    const clinicAdmin = staff(R.CLINIC_ADMIN);
+    const scopedFake = fakePrisma({ scopes: { [clinicAdmin.userId]: ["clinic-3"] } });
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(scopedFake as never, "t1", clinicAdmin, "clinic-3"), true);
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(scopedFake as never, "t1", clinicAdmin, "clinic-4"), false);
+    // Additional CLINIC_ADMIN does not get a scope row's clinic either.
+    const nurseWithClinicAdminExtra = staff(R.NURSE, { userId: clinicAdmin.userId, additionalRoles: [R.CLINIC_ADMIN] });
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(scopedFake as never, "t1", nurseWithClinicAdminExtra, "clinic-3"), false);
+    // Explicit per-user clinic privilege grant passes.
+    const granted = staff(R.NURSE, { userId: "u-granted-clinic" });
+    const grantedFake = fakePrisma({
+      privilegeGrants: [{ id: "g1", clinicId: "clinic-5", clinic: { nameEn: "Five" } }],
+    });
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(grantedFake as never, "t1", granted, "clinic-5"), true);
+    assert.equal(await viewerHasEmployeeManageAccessAtClinic(grantedFake as never, "t1", granted, "clinic-6"), false);
     // The archive-side helper remains primary-role-only + explicit grants only.
-    assert.equal(await viewerCanArchiveEmployees(prisma as never, "t1", extraViewer), false);
+    assert.equal(await viewerCanArchiveEmployees(extraFake as never, "t1", extraViewer), false);
+  });
+
+  it("fetchEmployeeManageScopeIds: additionalRoles grant no employee scope; primary GROUP_ADMIN gets whole tenant; explicit grants get their clinics", async () => {
+    for (const extra of [R.GROUP_ADMIN, R.CLINIC_ADMIN, R.BRANCH_MANAGER, R.HR_OFFICER]) {
+      const viewer = staff(R.NURSE, { userId: "u-scope", additionalRoles: [extra] });
+      const { prisma } = makeHr({ hrLinks: { "u-scope": "clinic-1" }, scopes: { "u-scope": ["clinic-1"] } });
+      assert.deepEqual(
+        await fetchEmployeeManageScopeIds(prisma as never, "t1", viewer),
+        [],
+        `additional ${extra} must not grant employee-management scope (not even whole-tenant null)`,
+      );
+    }
+    // Controls: each primary role keeps its documented scope.
+    assert.equal(await fetchEmployeeManageScopeIds(makeHr().prisma as never, "t1", staff(R.GROUP_ADMIN)), null);
+    const hrOfficer = staff(R.HR_OFFICER);
+    assert.deepEqual(
+      await fetchEmployeeManageScopeIds(makeHr({ hrLinks: { [hrOfficer.userId]: "clinic-9" } }).prisma as never, "t1", hrOfficer),
+      ["clinic-9"],
+    );
+    const clinicAdmin = staff(R.CLINIC_ADMIN);
+    assert.deepEqual(
+      await fetchEmployeeManageScopeIds(
+        makeHr({ scopes: { [clinicAdmin.userId]: ["clinic-2", "clinic-3"] } }).prisma as never,
+        "t1",
+        clinicAdmin,
+      ),
+      ["clinic-2", "clinic-3"],
+    );
+    // Explicit per-user privilege grant → its clinic(s); deduplicated.
+    const delegated = staff(R.NURSE, { userId: "u-delegated" });
+    const delegatedPrisma = makeHr({
+      privilegeGrants: [
+        { id: "g1", clinicId: "clinic-7", clinic: { nameEn: "Seven" } },
+        { id: "g2", clinicId: "clinic-7", clinic: { nameEn: "Seven" } },
+        { id: "g3", clinicId: "clinic-8", clinic: { nameEn: "Eight" } },
+      ],
+    }).prisma;
+    assert.deepEqual(
+      await fetchEmployeeManageScopeIds(delegatedPrisma as never, "t1", delegated),
+      ["clinic-7", "clinic-8"],
+    );
+    // Primary NURSE with no grant: no employee scope (not whole-tenant).
+    assert.deepEqual(await fetchEmployeeManageScopeIds(makeHr().prisma as never, "t1", staff(R.NURSE)), []);
   });
 });
 

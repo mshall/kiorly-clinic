@@ -15,6 +15,8 @@
  * `operation.admin_edit_completed`, `employee.manage` and `employee.archive`. Their live predicates receive only
  * `viewer.role`, so an additional role never grants them even though the engine's role-set decision would.
  * That divergence is intentional here: the tests pin the current Clinic contract; they do not change it.
+ * Round-57: the live HR service path (HrService.assertCanManageEmployees, clinic scope helpers) now also
+ * enforces primary-role + explicit per-user grants only — see gm16-additional-roles-contract.node.test.ts.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
