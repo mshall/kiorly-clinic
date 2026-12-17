@@ -60,20 +60,20 @@ Sections: 24, 25
 
 Sections: 27
 
-- P27-V2-R001 FIXTURE_TESTED (g8): tools/passport-qualify/v2/dataset.mjs + test/v2.test.mjs (determinism, planned duplicates)
-- P27-V2-R002 FIXTURE_TESTED (g8): tools/passport-qualify/v2/lib/preflight.mjs + tests (disk 10/8 GB, concurrency, spend 0, memory, runtime abort)
-- P27-V2-R003 FIXTURE_TESTED (g8): tools/passport-qualify/v2/scale-run.mjs stage labels
+- P27-V2-R001 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R002 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R003 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
 - P27-V2-R004 UNVERIFIED (g8): evidence/scale-t10k.json, scale-t100k.json
 - P27-V2-R005 UNVERIFIED (g8): lib/authority-model.mjs + suite G (model only)
-- P27-V2-R006 FIXTURE_TESTED (g8): suite.mjs suiteA (engine + model)
-- P27-V2-R007 FIXTURE_TESTED (g8): suite.mjs suiteB (engine)
-- P27-V2-R008 FIXTURE_TESTED (g8): suite.mjs suiteC (engine canActFor)
-- P27-V2-R009 FIXTURE_TESTED (g8): suite.mjs suiteD (model)
-- P27-V2-R010 FIXTURE_TESTED (g8): suite.mjs suiteE (model)
-- P27-V2-R011 FIXTURE_TESTED (g8): suite.mjs suiteF (engine + model); F6 UNVERIFIED
-- P27-V2-R012 FIXTURE_TESTED (g8): suite.mjs suiteG (model)
-- P27-V2-R013 FIXTURE_TESTED (g8): entry-points.mjs, evidence/entry-matrix.json, ENTRY_MATRIX.md
-- P27-V2-R014 BUILT (g8): RUNBOOKS.md section 2
+- P27-V2-R006 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R007 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R008 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R009 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R010 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R011 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R012 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R013 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
+- P27-V2-R014 MERGED (g8): PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)
 
 ## Receipts, cards and packages
 

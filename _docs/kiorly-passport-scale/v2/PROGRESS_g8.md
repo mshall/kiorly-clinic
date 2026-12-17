@@ -38,3 +38,28 @@ P28-V2-R010 | BUILT | HANDOVER_AR_EG.md section scope freeze | research preparat
 
 ## Checkpoint (resume)
 Branch `passport/v2-g8-clinic`. After other groups merge: `cd /Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g8-clinic && git fetch && git merge origin/main && npm run passport:v2:manifest && npm run passport:v2:qualify && npm run passport:v2:manifest:check && node tools/passport-qualify/v2/context.mjs`, then update `deploy-table.json`, regenerate `HANDOVER_AR_EG.md` numbers by hand, PR with `[skip ci]` in the squash title.
+
+## Merge update (latest line wins)
+```
+P27-V2-R001 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R002 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R003 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R006 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R007 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R008 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R009 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R010 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R011 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R012 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R013 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P27-V2-R014 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R001 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R002 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R003 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R004 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R005 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R006 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R007 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R009 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+P28-V2-R010 | MERGED | PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed) | tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED
+```
