@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import {
   AppointmentStatus,
   AttendanceStatus,
@@ -21,13 +21,14 @@ import {
 } from "../../common/employee-salary-currency";
 import { PrismaService } from "../../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../../storage/upload-blob.storage";
+import { AuditService } from "../../audit/audit.service";
 import {
   assertDataExplorerAccess,
   assertExplorerTenant,
   isDataExplorerPlatformOperator,
 } from "./data-explorer-access";
 import { createTenantDocumentsArchive } from "./tenant-documents-export";
-import { generateTenantSqlExport, SQL_EXPORT_ENTITY_KEYS } from "./tenant-sql-export";
+import { generateTenantSqlExport, resolveSqlExportKeys, SQL_EXPORT_ENTITY_KEYS } from "./tenant-sql-export";
 import { assertEncounterWritable } from "../../common/encounter-lock";
 import { assertIdentityNotRemoved, assertMinimumIdentity } from "../../patient-identity/registration-guard.contract";
 import { registrationProvenance } from "../../patient-identity/registration-provenance.contract";
@@ -91,6 +92,7 @@ export class AdminDataExplorerService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(UPLOAD_BLOB_STORAGE) private readonly uploads: UploadBlobStorage,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   catalog(user: JwtUser) {
@@ -143,11 +145,24 @@ export class AdminDataExplorerService {
     if (resolved?.length === 0) {
       throw new BadRequestException("Select at least one entity to export");
     }
+    const allowFeatureFlags = isDataExplorerPlatformOperator(user);
     try {
-      return await generateTenantSqlExport(this.prisma, tenantId, {
+      const sql = await generateTenantSqlExport(this.prisma, tenantId, {
         tables: resolved,
-        allowFeatureFlags: isDataExplorerPlatformOperator(user),
+        allowFeatureFlags,
       });
+      // S22 EX-06: every successful sync SQL export leaves an explicit audit row. Metadata is
+      // envelope-only (entity names, count, size) — never exported rows or their values.
+      const entities = resolveSqlExportKeys(resolved, { allowFeatureFlags });
+      await this.recordExportAudit(user, tenantId, "data_explorer.export_sql", {
+        format: "sql",
+        mode: "sync",
+        role: user.role,
+        tables: entities,
+        tableCount: entities.length,
+        bytes: Buffer.byteLength(sql, "utf8"),
+      });
+      return sql;
     } catch (e) {
       if (e instanceof Error && e.message === "No exportable entities selected") {
         throw new BadRequestException(e.message);
@@ -164,14 +179,75 @@ export class AdminDataExplorerService {
       throw new BadRequestException("Select at least one entity to export");
     }
     try {
-      return await createTenantDocumentsArchive(this.prisma, this.uploads, tenantId, resolved, {
+      let counts: { entities: string[]; files: number; skipped: number } | null = null;
+      const archive = await createTenantDocumentsArchive(this.prisma, this.uploads, tenantId, resolved, {
         allowFeatureFlags: isDataExplorerPlatformOperator(user),
+        onManifest: (manifest) => {
+          counts = {
+            entities: manifest.selectedEntities,
+            files: manifest.files.length,
+            skipped: manifest.skipped.length,
+          };
+        },
       });
+      // S22 EX-06: explicit audit for every successful sync documents export. Only counts and entity
+      // names are recorded — no file names, storage paths or document content.
+      const stats = counts ?? { entities: [], files: 0, skipped: 0 };
+      await this.recordExportAudit(user, tenantId, "data_explorer.export_documents", {
+        format: "documents",
+        mode: "sync",
+        role: user.role,
+        tables: stats.entities,
+        tableCount: stats.entities.length,
+        files: stats.files,
+        skipped: stats.skipped,
+      });
+      return archive;
     } catch (e) {
       if (e instanceof Error && e.message === "No exportable entities selected") {
         throw new BadRequestException(e.message);
       }
       throw e;
+    }
+  }
+
+  /**
+   * S22 EX-06: explicit audit for data-explorer sync exports. Uses AuditService when Nest DI provides it
+   * (audit failures are logged, not surfaced to the caller); direct construction without DI falls back to
+   * the same `AuditLog` row shape defensively so a completed export is never failed by its audit write.
+   */
+  private async recordExportAudit(
+    user: JwtUser,
+    tenantId: string,
+    action: "data_explorer.export_sql" | "data_explorer.export_documents",
+    metadata: Record<string, unknown>,
+  ): Promise<void> {
+    const actorId = user.userId ?? null;
+    if (this.audit) {
+      await this.audit.recordEvent({
+        tenantId,
+        actorId,
+        clinicId: null,
+        action,
+        resource: "Tenant",
+        resourceId: tenantId,
+        metadata,
+      });
+      return;
+    }
+    try {
+      await this.prisma.auditLog.create({
+        data: {
+          tenantId,
+          actorId,
+          action,
+          resource: "Tenant",
+          resourceId: tenantId,
+          metadata: metadata as Prisma.InputJsonValue,
+        },
+      });
+    } catch {
+      // Best-effort fallback for non-DI callers; mirrors AuditService's swallow-and-log behaviour.
     }
   }
 
