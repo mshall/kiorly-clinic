@@ -16,8 +16,9 @@
 #      Name:  AWS_DEPLOY_ROLE_ARN
 #      Value: arn:aws:iam::990597228737:role/GitHubAction-AssumeRole
 # 5) Post-deploy cicd-post-deploy-seed.sh invokes DbSeedFn (idempotent demo users on RDS).
-# 6) Post-deploy cicd-post-deploy-smoke.sh — /health/ready + demo login (not /health/live alone).
-#    See Docs/AWS_Cloud_Deployment_Guide.md.
+# 6) Post-deploy cicd-post-deploy-smoke.sh — /health/ready + login + /auth/me (+ assistant/admin when MFA allows).
+#    SC-04: privileged SMOKE_LOGIN past grace without MFA → 401 MFA_SETUP_REQUIRED (treated as healthy gate).
+#    See Docs/AWS_Cloud_Deployment_Guide.md / Docs/SC04_MFA_POLICY.md.
 #
 # --- One-time CDK bootstrap (run locally once per account/region) ---
 #   npx cdk bootstrap aws://ACCOUNT/eu-central-1
@@ -232,6 +233,8 @@ jobs:
           CI: true
           SMOKE_LOGIN_EMAIL: ${{ secrets.SMOKE_LOGIN_EMAIL }}
           SMOKE_LOGIN_PASSWORD: ${{ secrets.SMOKE_LOGIN_PASSWORD }}
+          # Optional: TOTP/WhatsApp code when SMOKE_LOGIN is a privileged principal with MFA enrolled (SC-04).
+          SMOKE_LOGIN_MFA_CODE: ${{ secrets.SMOKE_LOGIN_MFA_CODE }}
         run: bash scripts/cicd-post-deploy-smoke.sh
 
   # Runs only when deploy fails: pulls CFN + App Runner log context into the job log (no auto-fix).

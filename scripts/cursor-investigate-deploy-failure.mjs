@@ -66,8 +66,9 @@ The bundle below is the **authoritative** evidence (you do **not** have live AWS
 - **FULL DEPLOY JOB LOG** (bash -x + CDK \`--verbose\` / Docker build + cdk deploy).
 
 --- DIAGNOSTICS ---
-${diagnostics.slice(0, 220_000)}
+${diagnostics.length > 220_000 ? diagnostics.slice(-220_000) : diagnostics}
 --- END DIAGNOSTICS ---
+(Note: when the bundle is large, the **tail** is included so post-deploy smoke / CDK errors are not truncated away.)
 
 **You must:** (1) locate **application stderr** / Nest / Node stack traces and lines prefixed \`[boot]\` in the App Runner sections; (2) quote the **smallest verbatim snippets** that prove the root cause; (3) **implement** the minimal repo fix (Dockerfile, \`apps/api/docker-entrypoint.mjs\`, \`apps/api/src\`, \`infra/src\`, health/migrate/env).
 
