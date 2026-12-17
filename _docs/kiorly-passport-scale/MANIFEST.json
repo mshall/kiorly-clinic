@@ -1,0 +1,2401 @@
+{
+ "schema": 1,
+ "assignment": "KIORLY_PASSPORT_SCALE_01",
+ "generated_at": "2026-12-17T08:48:00.755Z",
+ "total_rows": 139,
+ "per_section": {
+  "10": 5,
+  "11": 4,
+  "12": 3,
+  "13": 5,
+  "14": 4,
+  "15": 4,
+  "16": 4,
+  "17": 4,
+  "18": 4,
+  "19": 5,
+  "20": 6,
+  "21": 4,
+  "22": 3,
+  "23": 4,
+  "24": 3,
+  "25": 3,
+  "26": 3,
+  "27": 5,
+  "28": 2,
+  "29": 2,
+  "30": 6,
+  "01": 4,
+  "02": 5,
+  "03": 8,
+  "04": 6,
+  "05": 8,
+  "06": 6,
+  "07": 4,
+  "08": 6,
+  "09": 5,
+  "DL": 4
+ },
+ "status_counts": {
+  "MERGED": 1,
+  "PLANNED": 138
+ },
+ "aggregation_warnings": [],
+ "sections": [
+  {
+   "n": "01",
+   "title": "Product boundaries",
+   "owner": "ps-01",
+   "repo": "kiorly-clinic:_docs/kiorly-passport-scale",
+   "rows": 4
+  },
+  {
+   "n": "02",
+   "title": "Lifecycle",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "rows": 5
+  },
+  {
+   "n": "03",
+   "title": "Claim existing profile",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "rows": 8
+  },
+  {
+   "n": "04",
+   "title": "Stable identifiers",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "rows": 6
+  },
+  {
+   "n": "05",
+   "title": "Registration and reception",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "rows": 8
+  },
+  {
+   "n": "06",
+   "title": "Activation touchpoints",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + vertical repos",
+   "rows": 6
+  },
+  {
+   "n": "07",
+   "title": "No-install access",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + patient web",
+   "rows": 4
+  },
+  {
+   "n": "08",
+   "title": "Branded provider portal",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + kiorly-marketplace public site",
+   "rows": 6
+  },
+  {
+   "n": "09",
+   "title": "Marketplace listing drafts",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "rows": 5
+  },
+  {
+   "n": "10",
+   "title": "Unified booking",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "rows": 5
+  },
+  {
+   "n": "11",
+   "title": "Patient inbox",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + notifications",
+   "rows": 4
+  },
+  {
+   "n": "12",
+   "title": "Connected care timeline",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "rows": 3
+  },
+  {
+   "n": "13",
+   "title": "Cross-provider service requests",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + verticals",
+   "rows": 5
+  },
+  {
+   "n": "14",
+   "title": "Patient-led provider connection",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "rows": 4
+  },
+  {
+   "n": "15",
+   "title": "Financial center",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace (pay) + kiorly-clinic",
+   "rows": 4
+  },
+  {
+   "n": "16",
+   "title": "Insurance readiness",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "rows": 4
+  },
+  {
+   "n": "17",
+   "title": "Family workspace",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "rows": 4
+  },
+  {
+   "n": "18",
+   "title": "Trust",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "rows": 4
+  },
+  {
+   "n": "19",
+   "title": "Health Vault and portability",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "rows": 5
+  },
+  {
+   "n": "20",
+   "title": "Consent center and QR sharing",
+   "owner": "ps-04",
+   "repo": "kiorly-account",
+   "rows": 6
+  },
+  {
+   "n": "21",
+   "title": "Recovery and exceptions",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "rows": 4
+  },
+  {
+   "n": "22",
+   "title": "Supply and demand intelligence",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace (Control Center)",
+   "rows": 3
+  },
+  {
+   "n": "23",
+   "title": "Launch readiness engine",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "rows": 4
+  },
+  {
+   "n": "24",
+   "title": "Waitlist",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "rows": 3
+  },
+  {
+   "n": "25",
+   "title": "Activation without repeat registration",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-account",
+   "rows": 3
+  },
+  {
+   "n": "26",
+   "title": "One patient application",
+   "owner": "ps-08",
+   "repo": "patient web + mobile",
+   "rows": 3
+  },
+  {
+   "n": "27",
+   "title": "Growth measurement",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "rows": 5
+  },
+  {
+   "n": "28",
+   "title": "Must-have acceptance",
+   "owner": "ps-08",
+   "repo": "tools/qualify + e2e",
+   "rows": 2
+  },
+  {
+   "n": "29",
+   "title": "Scope discipline",
+   "owner": "ps-08",
+   "repo": "kiorly-clinic:_docs",
+   "rows": 2
+  },
+  {
+   "n": "30",
+   "title": "Launch and regional expansion",
+   "owner": "ps-08",
+   "repo": "tools/qualify + _docs",
+   "rows": 6
+  }
+ ],
+ "rows": [
+  {
+   "id": "P01-R001",
+   "section": "01",
+   "owner": "ps-01",
+   "repo": "kiorly-clinic:_docs/kiorly-passport-scale",
+   "requirement": "Six responsibilities stay separate: Identity, Health Vault, Connect, Consent, Care, Pay, delivered as modules or services with versioned APIs, not six new mandatory deployments",
+   "predecessor": [
+    "B20",
+    "B16"
+   ],
+   "status": "MERGED",
+   "evidence": "pending PR/SHA",
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": "manifest, crosswalk, check script and discovery written; boundaries rows stay with the session that implements them",
+   "reported_by": "ps-01"
+  },
+  {
+   "id": "P01-R002",
+   "section": "01",
+   "owner": "ps-01",
+   "repo": "kiorly-clinic:_docs/kiorly-passport-scale",
+   "requirement": "Local clinical record, patient-controlled profile, verified identity, private portal, public listing and commercial membership are separate stores or projections",
+   "predecessor": [
+    "B20",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P01-R003",
+   "section": "01",
+   "owner": "ps-01",
+   "repo": "kiorly-clinic:_docs/kiorly-passport-scale",
+   "requirement": "No dependency on Marketplace availability for direct care",
+   "predecessor": [
+    "B20",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P01-R004",
+   "section": "01",
+   "owner": "ps-01",
+   "repo": "kiorly-clinic:_docs/kiorly-passport-scale",
+   "requirement": "Boundaries apply to Clinic, Dental, Pharmacy, Laboratory, Radiology and Nursing in standalone, branch and embedded editions",
+   "predecessor": [
+    "B20",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P02-R001",
+   "section": "02",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Persist independent lifecycle dimensions: local registration, invitation, registration started, verified contact, activated account, identity assurance, provider linkage, portal and Vault use, multi-provider links, Marketplace opt-in, activation, first completed booking, repeat, dormancy, closure",
+   "predecessor": [
+    "B16",
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P02-R002",
+   "section": "02",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Track transition time, actor, source, reason, version and reversals for every dimension",
+   "predecessor": [
+    "B16",
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P02-R003",
+   "section": "02",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Define allowed transitions and derived metrics",
+   "predecessor": [
+    "B16",
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P02-R004",
+   "section": "02",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Account closure keeps required institutional history and never silently reactivates marketing",
+   "predecessor": [
+    "B16",
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P02-R005",
+   "section": "02",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Tests: active portal with Marketplace declined; contact verified without identity proof; revoked link; reactivation",
+   "predecessor": [
+    "B16",
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P03-R001",
+   "section": "03",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "requirement": "Migration Hub imports local records without creating activated accounts or marketing audiences",
+   "predecessor": [
+    "B13",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P03-R002",
+   "section": "03",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "requirement": "Claim channels: verified invitation, visit QR, short-lived invoice link, reception code, portal request, assisted manual review",
+   "predecessor": [
+    "B13",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P03-R003",
+   "section": "03",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "requirement": "Evidence appropriate to sensitivity, independent of possession of a message",
+   "predecessor": [
+    "B13",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P03-R004",
+   "section": "03",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "requirement": "Neutral responses before authorization; no patient list exposure; no phone/name similarity alone",
+   "predecessor": [
+    "B13",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P03-R005",
+   "section": "03",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "requirement": "Minimal masked confirmation only after sufficient verification; affirmative link confirmation",
+   "predecessor": [
+    "B13",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P03-R006",
+   "section": "03",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "requirement": "Competing claims, duplicate files and weak matches go to restricted review",
+   "predecessor": [
+    "B13",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P03-R007",
+   "section": "03",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "requirement": "Safe-channel notification, dispute, freeze, unlink, reversible correction, downstream access revocation",
+   "predecessor": [
+    "B13",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P03-R008",
+   "section": "03",
+   "owner": "ps-02",
+   "repo": "kiorly-migration-hub + kiorly-account",
+   "requirement": "Test: 20,000 synthetic source records with duplicates, changed and shared numbers, orphan attachments, zero automatic activations; reconcile counts before and after claim",
+   "predecessor": [
+    "B13",
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P04-R001",
+   "section": "04",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Distinct identifiers: internal person ID, account subject, rotating shareable alias, org-scoped local record number, relationship ID, delegation ID, ephemeral token",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P04-R002",
+   "section": "04",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Internal IDs opaque and absent from public URLs",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P04-R003",
+   "section": "04",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Account bound to issuer and subject with explicit recovery",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P04-R004",
+   "section": "04",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Market-scoped mappings and separately authorized linkage, no central global clinical database",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P04-R005",
+   "section": "04",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Preserve origin, confidence, merge history and source record versions",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P04-R006",
+   "section": "04",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Tests: identical local numbers across institutions; one account managing several distinct people",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P05-R001",
+   "section": "05",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Four entry actions: find authorized existing local record, scan Passport, invite patient to self-register, continue manually; care available without an account",
+   "predecessor": [
+    "B05"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P05-R002",
+   "section": "05",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "OTP, email verification, passkeys where available, verified deep links, family invitations, assisted enrollment, optional NFC to public registration page",
+   "predecessor": [
+    "B05"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P05-R003",
+   "section": "05",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Staff cannot receive patient secrets or consent for them",
+   "predecessor": [
+    "B05"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P05-R004",
+   "section": "05",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Progressive collection of needed fields; preview before importing; side-by-side conflicts; preserve verified local history",
+   "predecessor": [
+    "B05"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P05-R005",
+   "section": "05",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Handle duplicate submission, lost network, expired link, accessible fallback, shared devices",
+   "predecessor": [
+    "B05"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P05-R006",
+   "section": "05",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Static facility check-in code (facility context only) separate from short-lived personal code",
+   "predecessor": [
+    "B05"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P05-R007",
+   "section": "05",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Verify patient, appointment and location before arrival steps (questionnaires, uploads, approvals, payment, private queue updates); anonymous queue numbers; manual check-in",
+   "predecessor": [
+    "B05"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P05-R008",
+   "section": "05",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Tests: repeat scans, wrong branch; targets existing basic registration under 15 s, basic signup under 60 s with verification delays measured separately",
+   "predecessor": [
+    "B05"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P06-R001",
+   "section": "06",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + vertical repos",
+   "requirement": "Optional invitations at phone booking, web confirmation, reception, queue, consultation completion, prescription, results, imaging, pharmacy receipt, payment, follow-up, nursing visit, dental plan, document request, printed invoice, legacy claim",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P06-R002",
+   "section": "06",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + vertical repos",
+   "requirement": "Store source and campaign without medical content",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P06-R003",
+   "section": "06",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + vertical repos",
+   "requirement": "Honor preferences, quiet hours, cooldown, suppression, deduplication",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P06-R004",
+   "section": "06",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + vertical repos",
+   "requirement": "No account wall for otherwise entitled service or document delivery",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P06-R005",
+   "section": "06",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + vertical repos",
+   "requirement": "Separate transactional delivery from promotion",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P06-R006",
+   "section": "06",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + vertical repos",
+   "requirement": "Tests: declined invitation across channels; reissue after expiry",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P07-R001",
+   "section": "07",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + patient web",
+   "requirement": "Responsive web, installable PWA, patient portal, secure deep links into the one existing patient app with web fallback",
+   "predecessor": [
+    "B04"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P07-R002",
+   "section": "07",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + patient web",
+   "requirement": "Low-memory devices, large text, keyboard, screen readers, Arabic RTL, slow networks",
+   "predecessor": [
+    "B04"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P07-R003",
+   "section": "07",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + patient web",
+   "requirement": "Optional biometric unlock via OS APIs; no indiscriminate caching of sensitive pages; clear session artifacts on sign-out and subject change",
+   "predecessor": [
+    "B04"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P07-R004",
+   "section": "07",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + patient web",
+   "requirement": "Tests: shared browser back navigation, abandoned drafts, expired session, reconnect; private resume after reauthentication",
+   "predecessor": [
+    "B04"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P08-R001",
+   "section": "08",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + kiorly-marketplace public site",
+   "requirement": "Unpublished branded draft on onboarding; slug, custom domain ownership, tenant isolation, safe return URLs validated",
+   "predecessor": [
+    "B03",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P08-R002",
+   "section": "08",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + kiorly-marketplace public site",
+   "requirement": "Public content: approved branding, services, transparent prices, physicians, locations, hours, directions, availability, offers, insurance, contact; competitor-free and independently usable",
+   "predecessor": [
+    "B03",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P08-R003",
+   "section": "08",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + kiorly-marketplace public site",
+   "requirement": "Private navigation: profile, visits, appointments, prescriptions, released reports, labs, imaging, plans, documents, follow-ups, invoices, payments, balances, messages, family, permissions; provider and active patient labelled",
+   "predecessor": [
+    "B03",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P08-R004",
+   "section": "08",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + kiorly-marketplace public site",
+   "requirement": "Unpublished drafts, private pages and files never enter public indexes",
+   "predecessor": [
+    "B03",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P08-R005",
+   "section": "08",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + kiorly-marketplace public site",
+   "requirement": "Booking button, embedded widget with restricted origins, WhatsApp/social links, digital card, print-ready QR (branch, practitioner, poster, invoice, prescription) with no personal data",
+   "predecessor": [
+    "B03",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P08-R006",
+   "section": "08",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + kiorly-marketplace public site",
+   "requirement": "Pricing entitlements prepared: core Passport, basic portal, sharing and record access free to patient; advanced branding/domain/engagement and integrations configurable; metered communication transparent; no live repricing",
+   "predecessor": [
+    "B03",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P09-R001",
+   "section": "09",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Private versioned listing projections per eligible provider, branch, practitioner from publishable data only; never publish original license documents",
+   "predecessor": [
+    "B11",
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P09-R002",
+   "section": "09",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Preview, field errors, stale warnings, resubmission, explicit agreement, approver, publication log, unpublish; material changes invalidate approval",
+   "predecessor": [
+    "B11",
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P09-R003",
+   "section": "09",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Readiness weights: 15 profile, 20 verification, 15 service/pricing, 10 clinicians/specialty, 15 availability, 5 media, 5 location, 10 operational integration, 5 policies; versioned formula, contributions, fixes, alternate rubrics",
+   "predecessor": [
+    "B11",
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P09-R004",
+   "section": "09",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Hard gates even at 100: verification, required license, terms, explicit publication consent, operational safety",
+   "predecessor": [
+    "B11",
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P09-R005",
+   "section": "09",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "No automatic listing or public search on signup",
+   "predecessor": [
+    "B11",
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P10-R001",
+   "section": "10",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "One authoritative availability source across reception, website, portal, mobile, WhatsApp, Marketplace, referrals, integrations, follow-up, campaigns, walk-ins",
+   "predecessor": [
+    "B05",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P10-R002",
+   "section": "10",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "Model clinician, branch, chair, room, machine, capacity, home-visit buffers, preparation, time zone, holidays, holds, expiry, waitlist",
+   "predecessor": [
+    "B05",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P10-R003",
+   "section": "10",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "Atomic commit; idempotent create/reschedule/cancel; reconciliation; alternate offers; honest pending states; keep original slot until replacement commits",
+   "predecessor": [
+    "B05",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P10-R004",
+   "section": "10",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "Tests: last-slot race, expired hold during payment, late callback, stale external calendar, DST, listing pause",
+   "predecessor": [
+    "B05",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P10-R005",
+   "section": "10",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "Immutable origin, assisting channel, agreement version, commission basis, override audit; default direct commission zero; no reclassification after Marketplace enrollment",
+   "predecessor": [
+    "B05",
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P11-R001",
+   "section": "11",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + notifications",
+   "requirement": "Unify confirmations, changes, wait updates, bills, payment requests, results, document requests, consent, follow-up, insurance, complaints, admin notices",
+   "predecessor": [
+    "B25"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P11-R002",
+   "section": "11",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + notifications",
+   "requirement": "Permitted actions, snooze, read states, quiet hours, language/channel control, unsubscribe, deduplication, delivery tracking (queued, delivered, read, action completed)",
+   "predecessor": [
+    "B25"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P11-R003",
+   "section": "11",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + notifications",
+   "requirement": "Lock-screen messages omit medical details",
+   "predecessor": [
+    "B25"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P11-R004",
+   "section": "11",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic + notifications",
+   "requirement": "Tests: channel failure, retry, expired action, wrong family context, promotion opt-out, synthetic sinks only",
+   "predecessor": [
+    "B25"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P12-R001",
+   "section": "12",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Clinician-authored journey linking visit, investigations, prescription status, outstanding items, instructions, next appointment, accountable provider, balance, completion",
+   "predecessor": [
+    "B17"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P12-R002",
+   "section": "12",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Label source, date, corrections, unavailable data, pending steps; optional Digital Twin view; no inferred diagnosis or automated medical decisions",
+   "predecessor": [
+    "B17"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P12-R003",
+   "section": "12",
+   "owner": "ps-03",
+   "repo": "kiorly-clinic",
+   "requirement": "Tests: corrected result, canceled order, missing external result; never infer completion from an upload",
+   "predecessor": [
+    "B17"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P13-R001",
+   "section": "13",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + verticals",
+   "requirement": "Lab, imaging, nursing, specialist follow-up, dental, permitted prescription workflows; pre-discovery download, scoped sharing, external fulfillment, patient upload",
+   "predecessor": [
+    "B28"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P13-R002",
+   "section": "13",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + verticals",
+   "requirement": "Post opt-in comparison on price, proximity, time, insurance, home availability; patient choice preserved",
+   "predecessor": [
+    "B28"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P13-R003",
+   "section": "13",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + verticals",
+   "requirement": "Lifecycle: issued, offered, accepted, rejected, scheduled, in progress, fulfilled, released, acknowledged, expired, canceled",
+   "predecessor": [
+    "B28"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P13-R004",
+   "section": "13",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + verticals",
+   "requirement": "Minimum necessary information and recipient verification at every handoff; correlate status and financial references only",
+   "predecessor": [
+    "B28"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P13-R005",
+   "section": "13",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + verticals",
+   "requirement": "Tests: rerouting, refusal, duplicate fulfillment, nonparticipating provider, revocation",
+   "predecessor": [
+    "B28"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P14-R001",
+   "section": "14",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Invite My Doctor, provider suggestion, connection request, request results, recipient-verified external viewing, optional provider claim",
+   "predecessor": [
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P14-R002",
+   "section": "14",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "No subscription needed to receive permitted documents; no open directory entry, bulk outreach, clinical-decision incentives or lead generation from clinical documents",
+   "predecessor": [
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P14-R003",
+   "section": "14",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Business signup optional and separate",
+   "predecessor": [
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P14-R004",
+   "section": "14",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Tests: impersonation review, forwarded link, revoked grant, duplicate invitation",
+   "predecessor": [
+    "B12"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P15-R001",
+   "section": "15",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace (pay) + kiorly-clinic",
+   "requirement": "Show seller, payor context, quotes, deposits, installments, paid/outstanding, requests, receipts, refunds, disputes, permitted family payments",
+   "predecessor": [
+    "B14",
+    "B15"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P15-R002",
+   "section": "15",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace (pay) + kiorly-clinic",
+   "requirement": "Prepay, facility payment, link, partial and split payment; co-branded currency-aware invoice download on the existing Kiorly Pay journal; Business top-up independent",
+   "predecessor": [
+    "B14",
+    "B15"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P15-R003",
+   "section": "15",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace (pay) + kiorly-clinic",
+   "requirement": "NearPay only via the existing approved sandbox capability",
+   "predecessor": [
+    "B14",
+    "B15"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P15-R004",
+   "section": "15",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace (pay) + kiorly-clinic",
+   "requirement": "Tests: delayed charge, payment pending, invoice failure, family payer with no clinical access, refund after discovery pause; one collection and exact reconciliation",
+   "predecessor": [
+    "B14",
+    "B15"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P16-R001",
+   "section": "16",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "Insurer, membership, protected card media, plan dates, beneficiaries, approvals, claim references, history, contributions",
+   "predecessor": [
+    "B15"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P16-R002",
+   "section": "16",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "Distinguish patient-entered, provider-recorded, verified coverage with timestamp and source; never promise reimbursement from a directory match",
+   "predecessor": [
+    "B15"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P16-R003",
+   "section": "16",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "Approved network filters without sharing personal documents to search",
+   "predecessor": [
+    "B15"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P16-R004",
+   "section": "16",
+   "owner": "ps-06",
+   "repo": "kiorly-marketplace + kiorly-clinic",
+   "requirement": "Tests: expired card, denied coverage, dependent-specific benefits",
+   "predecessor": [
+    "B15"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P17-R001",
+   "section": "17",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Separate record per person, explicit context switch, shared calendar, permitted views for documents, expenses, payments, follow-up, contacts, delegation expiry",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P17-R002",
+   "section": "17",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Children, parents, spouses, carers, temporary proxies, multiple guardians under verified authority; separate book/pay/view/upload/share/manage permissions; no automatic relationship access",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P17-R003",
+   "section": "17",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Disputes, guardian change, withdrawal, age transition, re-verification per market policy",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P17-R004",
+   "section": "17",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Tests: payer-only account, expired proxy during file download, sibling isolation, changes across open tabs",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P18-R001",
+   "section": "18",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Measure wait accuracy, cancellation, turnaround, response, completeness, credentials, freshness, complaint resolution, slot reliability with timestamps and denominators; internal indicators private by default; no clinical quality inference",
+   "predecessor": [
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P18-R002",
+   "section": "18",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Private feedback separate from explicit public reviews of verified completed visits; eligibility, duplicate prevention, moderation, appeal, withdrawal, safe provider response; no retroactive publication",
+   "predecessor": [
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P18-R003",
+   "section": "18",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Sponsored content clearly labeled",
+   "predecessor": [
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P18-R004",
+   "section": "18",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace",
+   "requirement": "Tests: canceled booking, duplicate review, accidental disclosure",
+   "predecessor": [
+    "B11"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P19-R001",
+   "section": "19",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Organize profile, insurance, allergies, medications, investigations, prescriptions, dental history, vaccines, surgeries, discharge documents, uploads, emergency contacts with source, issuer, subject, date, status, version, corrections",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P19-R002",
+   "section": "19",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Patient upload distinguished from provider-issued evidence; release and correction requests; quarantine unsafe uploads; size/type limits; integrity checks; protected previews; emergency card optional, minimized, pending qualified review",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P19-R003",
+   "section": "19",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Export selected files, date range, provider or all eligible records in PDF and structured formats; validated FHIR/DICOM only where supported; documented version and mapping gaps",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P19-R004",
+   "section": "19",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Export job, manifest, encryption, recipient verification, access history, expiry, cleanup",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P19-R005",
+   "section": "19",
+   "owner": "ps-04",
+   "repo": "kiorly-account + patient app",
+   "requirement": "Tests: consent change during export, interrupted download, stale report, unsupported format; never claim portability of unavailable records",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P20-R001",
+   "section": "20",
+   "owner": "ps-04",
+   "repo": "kiorly-account",
+   "requirement": "Requester identity, facility, role, purpose, patient, fields/files, action, expiry, impact displayed; approve selected, deny, one-time, visit-bound, 1 h, 24 h, 7 days, ongoing where authorized; view/download/import/sync separate; no preselected optional grants; Arabic wording supported",
+   "predecessor": [
+    "B16",
+    "B22"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P20-R002",
+   "section": "20",
+   "owner": "ps-04",
+   "repo": "kiorly-account",
+   "requirement": "Short-lived opaque challenges without clinical identifiers bound to recipient, session, purpose, patient, grant version; expiry, atomic one-time redemption, rate limits, anti-replay, recipient verification; no raw tokens in logs",
+   "predecessor": [
+    "B16",
+    "B22"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P20-R003",
+   "section": "20",
+   "owner": "ps-04",
+   "repo": "kiorly-account",
+   "requirement": "Server authorization combines role, relationship, resource, tenant, purpose, legal basis, status, time and policy on every request including images, jobs, exports",
+   "predecessor": [
+    "B16",
+    "B22"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P20-R004",
+   "section": "20",
+   "owner": "ps-04",
+   "repo": "kiorly-account",
+   "requirement": "Access history, consent receipts, withdrawal; invalidate links, queued work, caches; document limits for downloaded or retained copies",
+   "predecessor": [
+    "B16",
+    "B22"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P20-R005",
+   "section": "20",
+   "owner": "ps-04",
+   "repo": "kiorly-account",
+   "requirement": "Care, administration, reminders, family access, sharing, marketing, offers, waitlist, Marketplace participation are distinct purposes; declining optional never blocks care; per-market data-use review is a hard launch dependency",
+   "predecessor": [
+    "B16",
+    "B22"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P20-R006",
+   "section": "20",
+   "owner": "ps-04",
+   "repo": "kiorly-account",
+   "requirement": "Tests: concurrent redemption, forwarding, partial approval, volume limits, staff transfer, revocation across client sessions",
+   "predecessor": [
+    "B16",
+    "B22"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P21-R001",
+   "section": "21",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Trusted device management, recovery, alternate verification, lost device logout, suspicious event notices, account freeze, recovery audit, restricted manual escalation",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P21-R002",
+   "section": "21",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Cases: changed phone, reassigned SIM, inaccessible email, shared contacts, duplicates, wrong linkage, name change, relocation, age transition, contested representation, deceased account requests; no automatic family inheritance",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P21-R003",
+   "section": "21",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Prevent takeover via contact reset; local assisted care stays available",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P21-R004",
+   "section": "21",
+   "owner": "ps-02",
+   "repo": "kiorly-account",
+   "requirement": "Tests: frozen account, recovery while a share is active, reversible unmerge, revalidation of affected permissions",
+   "predecessor": [
+    "B16"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P22-R001",
+   "section": "22",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace (Control Center)",
+   "requirement": "Reports by market, city, district, specialty, service, provider type counting verified, opted-in, genuinely bookable supply, unique slots, gaps, price ranges, wait, freshness, integrations and permitted demand; deduplicate shared resources",
+   "predecessor": [
+    "B11",
+    "B18"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P22-R002",
+   "section": "22",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace (Control Center)",
+   "requirement": "Suppress low-volume cohorts, restrict drill-down, protect exported aggregates; no audiences inferred from private health data",
+   "predecessor": [
+    "B11",
+    "B18"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P22-R003",
+   "section": "22",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace (Control Center)",
+   "requirement": "Show observation period, missing data, quality; tests: dense, dispersed, zero-supply districts; recruitment recommendations from permitted evidence",
+   "predecessor": [
+    "B11",
+    "B18"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P23-R001",
+   "section": "23",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Market readiness index weights: 20 supply density, 20 availability, 15 coverage, 10 completeness/pricing, 10 authorized demand, 10 booking reliability, 5 support, 5 payment/refund readiness, 5 complaint handling; documented normalization, sample, lookback, freshness, owner, version; INSUFFICIENT_DATA when evidence missing; reasons and scenario preview; no automatic launch from score",
+   "predecessor": [
+    "B30"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P23-R002",
+   "section": "23",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "State machine NOT_READY, INTERNAL_TEST, INVITE_ONLY, LIMITED_PILOT, SOFT_LAUNCH, PUBLIC_LAUNCH, SCALE_READY and PAUSED from any active stage; scope by country, governorate, city, area, specialty, provider type, service; most restrictive gate wins",
+   "predecessor": [
+    "B30"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P23-R003",
+   "section": "23",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Server enforcement, dry run, two-person review for live transitions, audit, effective time, targeted rollback, kill switch; simulate all stages only in isolated TEST",
+   "predecessor": [
+    "B30"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P23-R004",
+   "section": "23",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Pause clears caches, indexes, widgets and preserves obligations, appointment recovery, direct operation, records, support, refunds; restart only after requalification",
+   "predecessor": [
+    "B30"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P24-R001",
+   "section": "24",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Voluntary signup with city, area, broad interests, channel, language; confirm purpose, timestamp, notice version; edit, unsubscribe, deletion",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P24-R002",
+   "section": "24",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Caps, duplicate handling, geographic targeting, suppression before delivery; no medical inference, automatic enrollment or live outreach",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P24-R003",
+   "section": "24",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Tests: opt-out after campaign scheduling, region move, repeated requests",
+   "predecessor": [
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P25-R001",
+   "section": "25",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-account",
+   "requirement": "Reuse verified Passport session and approved profile fields with explicit Marketplace terms and separate communication choices; request only missing information; later opt-out without deleting local care; revalidate delegations",
+   "predecessor": [
+    "B12",
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P25-R002",
+   "section": "25",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-account",
+   "requirement": "Providers review public projection, contract, commissions, schedule, prices, policies; preserve provider-originated, marketplace-originated and patient-initiated relationships per event",
+   "predecessor": [
+    "B12",
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P25-R003",
+   "section": "25",
+   "owner": "ps-05",
+   "repo": "kiorly-marketplace + kiorly-account",
+   "requirement": "Tests: prior customer booking via new channel, terms upgrade, declined terms, no unauthorized competitor promotion",
+   "predecessor": [
+    "B12",
+    "B24"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P26-R001",
+   "section": "26",
+   "owner": "ps-08",
+   "repo": "patient web + mobile",
+   "requirement": "Pre-launch surface: Home, My Providers, appointments, Vault, journey, payments, inbox, family, QR, privacy; after eligibility and choice progressively expose Discover, doctors, dental, labs, pharmacy, imaging, nursing, comparison, booking, reviews, approved offers; no second app or provider fork",
+   "predecessor": [
+    "B04",
+    "B18"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P26-R002",
+   "section": "26",
+   "owner": "ps-08",
+   "repo": "patient web + mobile",
+   "requirement": "Localize web, mobile, messages, receipts, PDFs, help and errors in ar, en, fr, es; label translations needing human review",
+   "predecessor": [
+    "B04",
+    "B18"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P26-R003",
+   "section": "26",
+   "owner": "ps-08",
+   "repo": "patient web + mobile",
+   "requirement": "Verify language switch, RTL, native builds, screen readers, text zoom, focus, contrast, reduced motion, weak connection, time zones, currency; synthetic screenshots and role task guides including recovery and denied states",
+   "predecessor": [
+    "B04",
+    "B18"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P27-R001",
+   "section": "27",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Event dictionary: event ID, version, purpose, pseudonymous scope, timestamp, channel, synthetic marker, dedup; no raw contact, health text, document details or tokens; tests for replay, out-of-order, opt-out, exclusion of staff and synthetic traffic",
+   "predecessor": [
+    "B24",
+    "B31"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P27-R002",
+   "section": "27",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Metrics: distinct local records, linked persons, activated accounts, verified identities, portal MAU, multi-provider use, waitlist, opt-in, Marketplace MAU, first confirmed/completed bookings, repeats, direct rebooking, self check-in, consent withdrawals, sharing success, invitation source, conversion both directions; distinguish people, accounts, bookings, relationships",
+   "predecessor": [
+    "B24",
+    "B31"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P27-R003",
+   "section": "27",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Cost per incremental activation and first completed Marketplace patient with attribution windows and eligible cohort comparison; unlinked records never reported as unique patients",
+   "predecessor": [
+    "B24",
+    "B31"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P27-R004",
+   "section": "27",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Provisional hypotheses reported with raw counts, windows, confidence, immature cohorts: 40-60% invitation activation, >=85% registration completion, >=30% self check-in, >=35% return within 90 days, >=20% voluntary opt-in; zero false links and unauthorized disclosures required",
+   "predecessor": [
+    "B24",
+    "B31"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P27-R005",
+   "section": "27",
+   "owner": "ps-07",
+   "repo": "kiorly-marketplace",
+   "requirement": "Editable sensitivity model reproducing 2,340 provider-months, 87,750 modeled activations, 17,550 potential opt-ins; onboarding lag, churn, repeat invitations, unverified contacts, booking conversion modeled separately; never presented as observed",
+   "predecessor": [
+    "B24",
+    "B31"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P28-R001",
+   "section": "28",
+   "owner": "ps-08",
+   "repo": "tools/qualify + e2e",
+   "requirement": "15 independent acceptance rows: P0 identity, branded portal, historic claim, QR registration/sharing, granular consent, provider relationships, shared booking, service catalog, listing drafts, Vault, financial history, recovery; P1 family, cross-provider requests, activation/readiness",
+   "predecessor": [
+    "B27",
+    "B31"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P28-R002",
+   "section": "28",
+   "owner": "ps-08",
+   "repo": "tools/qualify + e2e",
+   "requirement": "Prove each with positive, refused, revoked, wrong-branch, wrong-person, retry and interrupted cases; capture UI, API, persisted state, audit and downstream effects; missing device or private SDK is unverified, never pass",
+   "predecessor": [
+    "B27",
+    "B31"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P29-R001",
+   "section": "29",
+   "owner": "ps-08",
+   "repo": "kiorly-clinic:_docs",
+   "requirement": "Excluded: social networking, procedure incentives, health-data sales, medical-history targeting, unrestricted wallets, blockchain identity, blanket sharing, per-clinic apps, insurer administration, speculative microservices, AI expansion",
+   "predecessor": [
+    "B29"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P29-R002",
+   "section": "29",
+   "owner": "ps-08",
+   "repo": "kiorly-clinic:_docs",
+   "requirement": "Do not retire unrelated deployed features; optional commercial modules separately switchable; every addition needs owner, outcome, cost estimate, support path",
+   "predecessor": [
+    "B29"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P30-R001",
+   "section": "30",
+   "owner": "ps-08",
+   "repo": "tools/qualify + _docs",
+   "requirement": "Wave A Business First: registration, recovery, claim, portal, manual fallback, check-in, calendar, Vault, invoice, private delivery with discovery disabled; standalone independence in every vertical",
+   "predecessor": [
+    "B30",
+    "B21"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P30-R002",
+   "section": "30",
+   "owner": "ps-08",
+   "repo": "tools/qualify + _docs",
+   "requirement": "Wave B Connected Care: consent, family, inbox, referrals, reconciliation, readiness, private listings, nonparticipating providers; comprehension and support evidence before real pilot",
+   "predecessor": [
+    "B30",
+    "B21"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P30-R003",
+   "section": "30",
+   "owner": "ps-08",
+   "repo": "tools/qualify + _docs",
+   "requirement": "Wave C Marketplace: synthetic Egypt micro-market, invitation cohort, limited branches, one specialty, adjacent districts; slot truth, support, refunds, patient choice, provider agreement; rollback with in-flight bookings",
+   "predecessor": [
+    "B30",
+    "B21"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P30-R004",
+   "section": "30",
+   "owner": "ps-08",
+   "repo": "tools/qualify + _docs",
+   "requirement": "Wave D Scale: cohort comparisons, pre-registered thresholds, accountable go/no-go owner, conservative/expected/peak models, bounded capacity and restore drills with failover inside approved boundaries",
+   "predecessor": [
+    "B30",
+    "B21"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P30-R005",
+   "section": "30",
+   "owner": "ps-08",
+   "repo": "tools/qualify + _docs",
+   "requirement": "Wave E replication: country packs for Egypt (Huawei Cairo, plan only), UAE (AWS), Saudi (provider pending); policy separate from code; emulated market contexts on AWS TEST with synthetic data; DR, exit/export, staffing, cost, readiness plans; no foreign cloud deployment",
+   "predecessor": [
+    "B30",
+    "B21"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "P30-R006",
+   "section": "30",
+   "owner": "ps-08",
+   "repo": "tools/qualify + _docs",
+   "requirement": "Hard stop signals: wrong-person link, unauthorized disclosure, cross-tenant access, double charge, unexplained money difference, critical record loss, unsafe availability; pause, protect continuity, preserve evidence, incident owner, independent retest, reapproval",
+   "predecessor": [
+    "B30",
+    "B21"
+   ],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
+   "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
+   "note": ""
+  },
+  {
+   "id": "PDL-R001",
+   "section": "DL",
+   "owner": "ps-08",
+   "repo": "cross-repo",
+   "requirement": "Expand-compatible schema changes with tested rollback; contract tests for claim, link, grant, revoke, release, view, import, booking, payment, publication, region gates",
+   "predecessor": [],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Revert the affected TEST increment only",
+   "next_action": "ps-08 to coordinate after component merges",
+   "note": ""
+  },
+  {
+   "id": "PDL-R002",
+   "section": "DL",
+   "owner": "ps-08",
+   "repo": "cross-repo",
+   "requirement": "CI fails if an active action lacks scoped authorization, tests or required localized guidance",
+   "predecessor": [],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Revert the affected TEST increment only",
+   "next_action": "ps-08 to coordinate after component merges",
+   "note": ""
+  },
+  {
+   "id": "PDL-R003",
+   "section": "DL",
+   "owner": "ps-08",
+   "repo": "cross-repo",
+   "requirement": "Component PRs on final revisions, eligible merges, deploy only via existing authorized AWS TEST workflows; verify build IDs, effective flags and hosted role journeys after final combination",
+   "predecessor": [],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Revert the affected TEST increment only",
+   "next_action": "ps-08 to coordinate after component merges",
+   "note": ""
+  },
+  {
+   "id": "PDL-R004",
+   "section": "DL",
+   "owner": "ps-08",
+   "repo": "cross-repo",
+   "requirement": "Deliverables: traceability matrix, crosswalk, diagrams, access matrices, per-locale evidence, reconciliation pack, launch simulator, market packs, runbooks, rollback drill, cohort model, owner decisions, Egyptian Arabic handover",
+   "predecessor": [],
+   "status": "PLANNED",
+   "evidence": null,
+   "rollback": "Revert the affected TEST increment only",
+   "next_action": "ps-08 to coordinate after component merges",
+   "note": ""
+  }
+ ]
+}

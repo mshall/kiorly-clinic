@@ -12,6 +12,8 @@
     "packages/*"
   ],
   "scripts": {
+    "passport:manifest": "node _docs/kiorly-passport-scale/tools/build.mjs",
+    "passport:manifest:check": "node _docs/kiorly-passport-scale/tools/check.mjs",
     "db:up": "bash scripts/start-local-postgres.sh",
     "db:down": "bash scripts/stop-local-postgres.sh",
     "db:ensure": "bash scripts/ensure-local-dev-db.sh",
