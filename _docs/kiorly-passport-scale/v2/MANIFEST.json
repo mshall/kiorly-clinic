@@ -1,0 +1,2603 @@
+{
+ "schema": 1,
+ "assignment": "KIORLY_PASSPORT_NETWORK_02",
+ "parent": "KIORLY_PASSPORT_SCALE_01",
+ "generated_at": "2026-12-17T20:38:38.567Z",
+ "progress_files": [
+  "PROGRESS_g8.md"
+ ],
+ "total_rows": 124,
+ "registered_rows": 124,
+ "per_section": {
+  "10": 4,
+  "11": 4,
+  "12": 3,
+  "13": 4,
+  "14": 3,
+  "15": 4,
+  "16": 3,
+  "17": 3,
+  "18": 4,
+  "19": 2,
+  "20": 3,
+  "21": 3,
+  "22": 3,
+  "23": 3,
+  "24": 3,
+  "25": 3,
+  "26": 3,
+  "27": 14,
+  "28": 10,
+  "01": 8,
+  "02": 6,
+  "03": 5,
+  "04": 5,
+  "05": 4,
+  "06": 4,
+  "07": 4,
+  "08": 5,
+  "09": 4
+ },
+ "status_counts": {
+  "PLANNED": 100,
+  "MERGED": 21,
+  "UNVERIFIED": 2,
+  "REVIEW_PENDING": 1
+ },
+ "per_group": {
+  "g1": {
+   "rows": 14,
+   "done": 0
+  },
+  "g2": {
+   "rows": 24,
+   "done": 0
+  },
+  "g3": {
+   "rows": 16,
+   "done": 0
+  },
+  "g4": {
+   "rows": 15,
+   "done": 0
+  },
+  "g5": {
+   "rows": 14,
+   "done": 0
+  },
+  "g6": {
+   "rows": 5,
+   "done": 0
+  },
+  "g7": {
+   "rows": 12,
+   "done": 0
+  },
+  "g8": {
+   "rows": 24,
+   "done": 21
+  }
+ },
+ "aggregation_warnings": [],
+ "sections": [
+  {
+   "n": "01",
+   "title": "Universal Passport Integration SDK",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "rows": 8
+  },
+  {
+   "n": "02",
+   "title": "Patient 360 workspace",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P11",
+    "P12",
+    "P19"
+   ],
+   "rows": 6
+  },
+  {
+   "n": "03",
+   "title": "Registration by context",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P06",
+    "P25"
+   ],
+   "rows": 5
+  },
+  {
+   "n": "04",
+   "title": "Guest conversion",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "rows": 5
+  },
+  {
+   "n": "05",
+   "title": "Patient relationships",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P04",
+    "P17",
+    "P03"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "06",
+   "title": "Selective synchronization",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P19",
+    "P20",
+    "P02"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "07",
+   "title": "Universal receipts",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P06",
+    "P15"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "08",
+   "title": "QR policy registry",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P20",
+    "P07"
+   ],
+   "rows": 5
+  },
+  {
+   "n": "09",
+   "title": "Master service catalog",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "10",
+   "title": "Global provider identity",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "11",
+   "title": "Multiple personas",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "12",
+   "title": "Provider transitions",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "13",
+   "title": "Closed-loop referrals",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "14",
+   "title": "Cards and documents",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P19",
+    "P15",
+    "P16"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "15",
+   "title": "Packages and entitlements",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P15",
+    "P10"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "16",
+   "title": "Resource availability",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "17",
+   "title": "Anonymous journey",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P25",
+    "P10"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "18",
+   "title": "Marketplace Shadow Mode",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P23",
+    "P22",
+    "P30"
+   ],
+   "rows": 4
+  },
+  {
+   "n": "19",
+   "title": "Geography",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "rows": 2
+  },
+  {
+   "n": "20",
+   "title": "Search readiness",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "21",
+   "title": "Messaging Hub",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "22",
+   "title": "Connectivity",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "23",
+   "title": "Passport operations console",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "24",
+   "title": "Acquisition economics",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "25",
+   "title": "Provider growth toolkit",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "26",
+   "title": "Product integration certification",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "rows": 3
+  },
+  {
+   "n": "27",
+   "title": "Qualification, scale and integrity",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "rows": 14
+  },
+  {
+   "n": "28",
+   "title": "Priorities, release and completion",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "rows": 10
+  }
+ ],
+ "rows": [
+  {
+   "id": "P01-V2-R001",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "Versioned internal contracts and shared web, mobile and backend libraries in the existing stack (no new stack)",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P01-V2-R002",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "SDK operations: authorized local patient lookup, registration, QR scanning, linking, invitation, consent and document request, document release, verification, family context, arrival, payment request, portal launch, identity conflict resolution",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P01-V2-R003",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "REST definitions, typed errors, idempotency keys, pagination, signed webhooks, retry guidance, event schemas",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P01-V2-R004",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "Accessibility primitives, developer examples, sandbox fixtures, certification runner",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P01-V2-R005",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "Previous consumers keep working (backward compatibility test)",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P01-V2-R006",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "Server derives trusted actor, organization, branch, persona and subject; SDK visibility never grants access (negative test)",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P01-V2-R007",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "Reuse proven with Pharmacy and Lab first, then all six products",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P01-V2-R008",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "Disposable seventh product adapter without production deployment, schema fork or copied authentication logic; common library does not force unsupported features",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P02-V2-R001",
+   "section": "02",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P11",
+    "P12",
+    "P19"
+   ],
+   "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
+   "requirement": "Role-aware local overview: subject, provider, branch, verification and link status, visits, bookings, allowed documents, effective grants, balances, service requests, follow-ups, source, last update",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P02-V2-R002",
+   "section": "02",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P11",
+    "P12",
+    "P19"
+   ],
+   "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
+   "requirement": "Contextual actions: booking, arrival, document request, consent, payment link, report publishing, follow-up, invitation, linking, secure message",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P02-V2-R003",
+   "section": "02",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P11",
+    "P12",
+    "P19"
+   ],
+   "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
+   "requirement": "Facts are labelled self-reported, imported or clinician-issued",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P02-V2-R004",
+   "section": "02",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P11",
+    "P12",
+    "P19"
+   ],
+   "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
+   "requirement": "Cashier settles without seeing diagnoses; technician cannot authorize a result outside role",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P02-V2-R005",
+   "section": "02",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P11",
+    "P12",
+    "P19"
+   ],
+   "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
+   "requirement": "Other facilities and relationships hidden unless independently authorized",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P02-V2-R006",
+   "section": "02",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P11",
+    "P12",
+    "P19"
+   ],
+   "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
+   "requirement": "Direct APIs, exports, print, thumbnails and navigation re-verified after switching role",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P03-V2-R001",
+   "section": "03",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-03 reception registration",
+   "requirement": "Configurable minimum fields by market, service, channel and assurance level",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P03-V2-R002",
+   "section": "03",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-03 reception registration",
+   "requirement": "Per-product minimum registration: Pharmacy anonymous sale where allowed, Clinic minimal visit, Dental plan fields at proper stage, Lab/Radiology specimen or study identifiers, Nursing service location and contact, Marketplace booking prerequisites only",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P03-V2-R003",
+   "section": "03",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-03 reception registration",
+   "requirement": "Approved fields reused after preview; manual and assisted routes without smartphone or mandatory Passport; staff never collect patient authentication secrets",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P03-V2-R004",
+   "section": "03",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-03 reception registration",
+   "requirement": "P50/P90 timing from first action to confirmed registration with separate active time; targets 10-15 s existing patient, seconds for receipt linking; blockers reported without weakening verification",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P03-V2-R005",
+   "section": "03",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P05",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-03 reception registration",
+   "requirement": "Tests per product: first visit, returning patient, refusal, duplicate submission, family selection",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P04-V2-R001",
+   "section": "04",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
+   "requirement": "Later claim of eligible guest receipts, appointments, reports, lab results, treatment plans, payments and orders with minimal source-bound references and sensitivity-specific proof",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P04-V2-R002",
+   "section": "04",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
+   "requirement": "Photographed receipt, shared phone, token or invoice number alone never unlocks medical data",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P04-V2-R003",
+   "section": "04",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
+   "requirement": "Claim states: issued, challenged, verified, pending review, claimed, expired, canceled, disputed, reversed",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P04-V2-R004",
+   "section": "04",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
+   "requirement": "Ownership and release status rechecked atomically; double claims and identity enumeration prevented",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P04-V2-R005",
+   "section": "04",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
+   "requirement": "Tests: simultaneous claimants, recycled numbers, late refund, revoked release, mistaken link correction, claim after account creation; no automatic Marketplace activation or marketing",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P05-V2-R001",
+   "section": "05",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P04",
+    "P17",
+    "P03"
+   ],
+   "existing": "ps-02 identifier registry, relationships and delegation",
+   "requirement": "Relationship model: id, parties, local record, market, type, origin, purpose, scope, grant references, effective dates, status, last permitted interaction, revocation history",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P05-V2-R002",
+   "section": "05",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P04",
+    "P17",
+    "P03"
+   ],
+   "existing": "ps-02 identifier registry, relationships and delegation",
+   "requirement": "Multiple facilities and family links without transitive permission; a relationship is not consent; local record numbers unique per namespace",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P05-V2-R003",
+   "section": "05",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P04",
+    "P17",
+    "P03"
+   ],
+   "existing": "ps-02 identifier registry, relationships and delegation",
+   "requirement": "Test: one patient with 50 local records; two facilities registering simultaneously",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P05-V2-R004",
+   "section": "05",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P04",
+    "P17",
+    "P03"
+   ],
+   "existing": "ps-02 identifier registry, relationships and delegation",
+   "requirement": "Reversible merge and unmerge reconciling caches, events, grants and derived indexes; no silent record copying",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P06-V2-R001",
+   "section": "06",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P19",
+    "P20",
+    "P02"
+   ],
+   "existing": "ps-04 vault, consent center",
+   "requirement": "Patient change center: field-level comparison, destination selection, explicit authorization, source of truth, revision, delivery disposition, rejection reason, conflict queue, history",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P06-V2-R002",
+   "section": "06",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P19",
+    "P20",
+    "P02"
+   ],
+   "existing": "ps-04 vault, consent center",
+   "requirement": "Verification rules: phone/email reverified, identity-name change reviewed, address and insurance confirmed, clinical assertions (allergies) need professional review",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P06-V2-R003",
+   "section": "06",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P19",
+    "P20",
+    "P02"
+   ],
+   "existing": "ps-04 vault, consent center",
+   "requirement": "Documents versioned without overwriting history; concurrent changes resolved against base revision; loops prevented; consent rechecked before each delivery",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P06-V2-R004",
+   "section": "06",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P19",
+    "P20",
+    "P02"
+   ],
+   "existing": "ps-04 vault, consent center",
+   "requirement": "Test: eight linked providers, three selected, one offline, one conflicting revision, revoked grant before retry; each outcome reported separately",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P07-V2-R001",
+   "section": "07",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P06",
+    "P15"
+   ],
+   "existing": "ps-03 guest receipt, ps-06 finance",
+   "requirement": "Receipt content: provider legal details, permitted branding and Powered by Kiorly, reference, itemization, currency, payment state, safe claim QR, support, optional rebooking, for every vertical incl. installments and refunds",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P07-V2-R002",
+   "section": "07",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P06",
+    "P15"
+   ],
+   "existing": "ps-03 guest receipt, ps-06 finance",
+   "requirement": "Formats: A4, thermal 58/80 mm, PDF, phone, secure link; patient and payer views separate; minimized sensitive print; original posted amounts preserved",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P07-V2-R003",
+   "section": "07",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P06",
+    "P15"
+   ],
+   "existing": "ps-03 guest receipt, ps-06 finance",
+   "requirement": "Reprint cannot collect again or silently grant renewed access",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P07-V2-R004",
+   "section": "07",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P06",
+    "P15"
+   ],
+   "existing": "ps-03 guest receipt, ps-06 finance",
+   "requirement": "Verified RTL wrapping, scan quality, partial refund, interrupted print, correct branch; physical vs emulated results reported",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P08-V2-R001",
+   "section": "08",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P20",
+    "P07"
+   ],
+   "existing": "ps-03 visit QR, ps-04 QR sharing",
+   "requirement": "Separate handlers: patient sharing, provider, branch, doctor, check-in, invoice, payment, report, prescription, referral, queue, feedback, registration, document upload",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P08-V2-R002",
+   "section": "08",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P20",
+    "P07"
+   ],
+   "existing": "ps-03 visit QR, ps-04 QR sharing",
+   "requirement": "Each handler declares audience, purpose, TTL, verification, scope, reuse policy, redirect allowlist, cancellation, audit",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P08-V2-R003",
+   "section": "08",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P20",
+    "P07"
+   ],
+   "existing": "ps-03 visit QR, ps-04 QR sharing",
+   "requirement": "Public codes identify public context only; private challenges are opaque, unpredictable and recipient-bound",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P08-V2-R004",
+   "section": "08",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P20",
+    "P07"
+   ],
+   "existing": "ps-03 visit QR, ps-04 QR sharing",
+   "requirement": "No raw secrets or medical identifiers in analytics, access logs or referrers; link-preview crawlers cannot redeem; explicit authorized action before redemption, upload or payment",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P08-V2-R005",
+   "section": "08",
+   "owner": "g3",
+   "priority": "P0",
+   "parent": [
+    "P20",
+    "P07"
+   ],
+   "existing": "ps-03 visit QR, ps-04 QR sharing",
+   "requirement": "Tests: repeated scan, wrong tenant, expiry, forwarding, wrong QR type, revoked access, simultaneous redemption",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P09-V2-R001",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "Provider-local names and ids mapped to stable concept ids with category, specialty, four-language names, synonyms, definition, inclusions, exclusions, documents, duration, booking rules, home eligibility, approved preparation, pricing basis, mapping source, confidence, reviewer, version",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P09-V2-R002",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "Unmapped services preserved; approved coding standards supported where applicable",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P09-V2-R003",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "Changes reviewed; split/merge reversible; reindex without altering old bookings",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P09-V2-R004",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "CBC / Complete Blood Count / صورة دم كاملة / Full Blood Count / C.B.C. are candidate matches; no clinical equivalence from text; no price comparison across different panels, units, specimens, modalities or inclusions without validated equivalence",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P10-V2-R001",
+   "section": "10",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "existing": "ps-05 provider trust",
+   "requirement": "Separate practitioner, organization, facility, branch, credentials, specialty, affiliation, jurisdictional registration, role, availability, verification",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P10-V2-R002",
+   "section": "10",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "existing": "ps-05 provider trust",
+   "requirement": "Professional in several organizations, branches and markets; affiliation, publication consent and credentials verified per jurisdiction",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P10-V2-R003",
+   "section": "10",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "existing": "ps-05 provider trust",
+   "requirement": "Distinct fees and calendars; overlapping commitments prevented without exposing another facility appointment detail; duplicates reconciled through review",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P10-V2-R004",
+   "section": "10",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "existing": "ps-05 provider trust",
+   "requirement": "Tests: expired credential at one site, disputed affiliation, clinician owning one practice while working in two others",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P11-V2-R001",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "Reuse Global Identity and configured authentication (Keycloak where deployed); separate personal, professional, business owner, staff, family delegate, privileged admin contexts",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P11-V2-R002",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "Audience, fresh authorization and step-up for privileged transitions; current acting person and destination shown",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P11-V2-R003",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "Caches, search history, push delivery, deep links and drafts partitioned by context",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P11-V2-R004",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "Tests: doctor receiving private care, family payer without clinical rights, admin sign-out in parallel tabs; employment never unlocks private patient data",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P12-V2-R001",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "Dated offboarding with immediate removal of former access, preserved authorship, historical statements, assignment review, patient choice, replacement or cancellation, outstanding refunds; no automatic patient-list movement",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P12-V2-R002",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "Branch or institution closure: custody, retention, record request, export, support and continuity plans with accountable review",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P12-V2-R003",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "Test: practitioner departure with future appointments and unfinished reports; no former access; no unauthorized solicitation",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P13-V2-R001",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "States: created, issued, shared, viewed, accepted, scheduled, in progress, completed, result available, delivered, acknowledged, closed, expired, canceled, rejected, reassigned; permitted actors and guards per transition",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P13-V2-R002",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "History, accountable owner, timeout and recovery preserved; delivery receipt separate from professional acknowledgement",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P13-V2-R003",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "Patient-selected external fulfillment, authorized result return, corrections, follow-up",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P13-V2-R004",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "Tests: refusal, re-routing, duplicate callback, correction after acknowledgement, consent withdrawal; no duplicate orders, hidden steering or double billing",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P14-V2-R001",
+   "section": "14",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P19",
+    "P15",
+    "P16"
+   ],
+   "existing": "ps-04 vault",
+   "requirement": "Accessible cards in existing Vault: Passport, insurance, memberships, appointments, receipts, documents, packages, sessions, plans, permitted payment references; distinct from stored monetary value",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P14-V2-R002",
+   "section": "14",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P19",
+    "P15",
+    "P16"
+   ],
+   "existing": "ps-04 vault",
+   "requirement": "Cards show issuer, subject, status, expiry, last refresh, details; shared-device and stale-copy protection",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P14-V2-R003",
+   "section": "14",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P19",
+    "P15",
+    "P16"
+   ],
+   "existing": "ps-04 vault",
+   "requirement": "Apple/Google Wallet P2 specification (eligibility, redaction, revocation, reissue); no external pass distribution now",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P15-V2-R001",
+   "section": "15",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P15",
+    "P10"
+   ],
+   "existing": "ps-06 finance, Pay contract",
+   "requirement": "Package kinds: follow-up, dental, lab, home visits, memberships, recurring, multi-session, corporate, authorized family; versioned services, branches, validity, price, activation, usage, expiry, freeze/resume, transfer, partial refund, publication consent; local sale independent of Marketplace",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P15-V2-R002",
+   "section": "15",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P15",
+    "P10"
+   ],
+   "existing": "ps-06 finance, Pay contract",
+   "requirement": "Auditable entitlement ledger (reservation, redemption, release, reversal) separate from cash",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P15-V2-R003",
+   "section": "15",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P15",
+    "P10"
+   ],
+   "existing": "ps-06 finance, Pay contract",
+   "requirement": "Test: ten sessions, three redeemed, two held: five available, seven unused including holds",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P15-V2-R004",
+   "section": "15",
+   "owner": "g3",
+   "priority": "P1",
+   "parent": [
+    "P15",
+    "P10"
+   ],
+   "existing": "ps-06 finance, Pay contract",
+   "requirement": "Race of two branches for the last session: exactly one success; refunds reconciled with Pay without wrongly reopening redeemed units",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P16-V2-R001",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "Resources per product: Clinic clinician+room, Dental chair/equipment, Lab collection and home routes, Radiology modality+technician, Nursing skill+area+travel, Pharmacy permitted inventory reservation and preparation estimate",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P16-V2-R002",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "Capacity, atomic multi-resource holds, expiry, buffers, holidays, time zones, variable durations, same-day and earliest search, waitlists, cancellation recovery, stale suppression, reconnection",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P16-V2-R003",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "Tests: direct vs Marketplace competition for last capacity, partial resource failure, travel conflict, DST, payment after hold expiry; no stranded reservation or duplicate sale",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P17-V2-R001",
+   "section": "17",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P25",
+    "P10"
+   ],
+   "existing": "ps-03 no-install access, ps-05 booking",
+   "requirement": "Preserve selection, locale and permitted quote through sign-in, guest checkout, cross-device secure resume; rotate session ids, bind only after confirmation; no sensitive browser storage",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P17-V2-R002",
+   "section": "17",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P25",
+    "P10"
+   ],
+   "existing": "ps-03 no-install access, ps-05 booking",
+   "requirement": "Revalidate price, availability, plan and patient before commitment; alternatives if expired",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P17-V2-R003",
+   "section": "17",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P25",
+    "P10"
+   ],
+   "existing": "ps-03 no-install access, ps-05 booking",
+   "requirement": "Tests: browser back, language change, interrupted verification, different returning user, stale quote; never restore one patient form into another profile",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P18-V2-R001",
+   "section": "18",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P23",
+    "P22",
+    "P30"
+   ],
+   "existing": "ps-07 launch readiness and states",
+   "requirement": "Modes DISABLED, SHADOW, INTERNAL, INVITE_ONLY, CLOSED_BETA, SOFT_LAUNCH, PUBLIC, PAUSED mapped on existing launch states via one authoritative transition table; readiness score separate from operational mode; most restrictive scope wins",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P18-V2-R002",
+   "section": "18",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P23",
+    "P22",
+    "P30"
+   ],
+   "existing": "ps-07 launch readiness and states",
+   "requirement": "SHADOW uses isolated synthetic schedules, ledger, search index, messaging sink, reviews, analytics, counters; zero live mutation, external delivery, public indexing, commercial metric contamination",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P18-V2-R003",
+   "section": "18",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P23",
+    "P22",
+    "P30"
+   ],
+   "existing": "ps-07 launch readiness and states",
+   "requirement": "Exercise discovery, ranking, filtering, comparison, booking, sandbox pay, cancellation, refund, feedback, area coverage, bounded load; PUBLIC simulated only in restricted TEST",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P18-V2-R004",
+   "section": "18",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P23",
+    "P22",
+    "P30"
+   ],
+   "existing": "ps-07 launch readiness and states",
+   "requirement": "Pause stops new acquisition without disabling direct care, prior bookings, results, support or refunds; rollback and requalification exercised",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P19-V2-R001",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "Versioned country, governorate, city, district, neighborhood, postal code, permitted coordinates, polygons, radius, travel time, branch coverage, home-visit zones; approximate/manual location, minimum retention, boundary handling, market fees",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P19-V2-R002",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "Tests: nearest eligible facility, unsupported address, overlapping polygons, lab collection, nurse travel, boundary change after booking; no exact private location in dashboards, no sensitive demand inference",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P20-V2-R001",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "Index only approved public projections; Arabic variants and colloquial phrases, English, French, Spanish, diacritics, typos, abbreviations, synonyms, clinician/facility/specialty/service/location/comparable price/insurance/earliest availability/home service/accessibility",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P20-V2-R002",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "Reviewed fixtures: دكتور سنان, طبيب أسنان, Dentist, Dental clinic; ambiguous terms, missing data, zero-result alternatives; transparent deterministic ranking, sponsorship labelled",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P20-V2-R003",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "Tests: stale prices, unpublished listings, credential withdrawal, cache/index invalidation; report relevance on labelled queries, empty-result rate, latency by locale; no new AI dependency",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P21-V2-R001",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "Canonical events or aliases: patient.invited, passport.activated, patient.link.requested, patient.link.confirmed, consent.requested, consent.revoked, document.available, appointment.confirmed, payment.received, referral.completed, result.released, followup.due, marketplace.invitation.available, each with producer, schema version, minimal payload, purpose, dedupe key, correlation, consumer, failure policy",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P21-V2-R002",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "Existing channel adapters into test sinks only; durable publication, retry limits, dead-letter review, replay safety, consent recheck, quiet hours, locale, preferences, frequency caps, cost attribution; transactional vs promotional",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P21-V2-R003",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "Tests: duplicated cross-product events, out-of-order correction, revoked recipient, shared phone, provider outage; no clinical detail on lock screens",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P22-V2-R001",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "Basic low-bandwidth operation; narrowly scoped encrypted drafts and queued safe actions; visible pending/sync/conflict states, local expiry, session lock, identity-bound resume, deduplication, foreground recovery",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P22-V2-R002",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "Never assume offline grant, verification, payment, slot or final redemption succeeded; authority reevaluated on reconnect",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P22-V2-R003",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "Tests: connection loss during reception and home nursing, repeated upload, logout, expired assignment, permission change; broad offline replication deferred",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P23-V2-R001",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "Permission-scoped queues: claims, duplicates, identity conflicts, recovery, correction, withdrawal, export, suspected unauthorized access, guardianship, sync, invitation failures, market relocation, document sharing",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P23-V2-R002",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "Safe summaries, priority, owner, SLA, evidence, next step, escalation, resolution, reopen; no routine clinical access; exceptional access by purpose, expiry, review, audit",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P23-V2-R003",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "Tests: wrong-branch staff, two operators concurrently, disputed merge, recovery fraud concern, escalation without opening a clinical document",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P24-V2-R001",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "Track by product, facility, branch, channel, cohort: invitations, unique eligible recipients, activated, verified, active, first completed marketplace booking; dedupe only via permitted verified mappings; first-touch, assist, conversion separated",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P24-V2-R002",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "Unit costs for invitation, activation, active patient, first booking incl. messaging, support, attributable opex; retention and multi-product use without individual trails; windows, lag, attribution, missing denominators documented",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P24-V2-R003",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "Fixture: Clinic 10000/5500, Pharmacy 30000/6000, Lab 8000/5600, Dental 4000/2400, Radiology 3000/2100, Nursing 2000/1300 giving 55, 20, 70, 60, 70, 65 percent; overlapping identities show the sum is not unique growth; synthetic excluded from business reporting",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P25-V2-R001",
+   "section": "25",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "existing": "ps-03 branded portal, ps-07 growth",
+   "requirement": "Tenant-scoped linked patient counts, self check-in, profile completeness, direct bookings, digital invoices and deliveries, follow-ups, communication cost, private satisfaction, registration friction; time savings measured or estimated with formula and baseline",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P25-V2-R002",
+   "section": "25",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "existing": "ps-03 branded portal, ps-07 growth",
+   "requirement": "Approved QR posters, reception display, print cards, invitations, staff training, illustrated onboarding, branded signup; tests of QR routing, language, branch, print dimensions",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P25-V2-R003",
+   "section": "25",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "existing": "ps-03 branded portal, ps-07 growth",
+   "requirement": "No public patient names, coerced activation or incentives tied to sensitive sharing",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P26-V2-R001",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "Starter adapter, integration guide, runnable example, test kit, CI compatibility report enforcing Global Identity, registration, local linking, consent, portal, messaging, service catalog, Marketplace readiness, audit, tenant isolation, four languages, guides, end-to-end certification; documents and payments conditional; each exclusion has reason, evidence, review",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P26-V2-R002",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "Run against each existing product and a disposable future vertical; removing a required capability in a fixture makes certification fail",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P26-V2-R003",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "Versioned support and migration instructions; external partner developer portal specification only, no private interface exposed",
+   "status": "PLANNED",
+   "evidence": null,
+   "note": "",
+   "reported_by": null,
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R001",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Deterministic datasets 10k/100 providers, 100k/1k, 1m/10k, 10m/100k from a seeded generator with content digests",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R002",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Preflight limits for runtime, concurrency, spend, storage and memory with automatic abort; start small; disk rule enforced",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R003",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Honest labels generated, loaded, queried, sustained, modeled kept separate; an extrapolation is never a passed test",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R004",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Measures P50/P95/P99, failure rate, queue lag, index freshness, database contention, duplicate counts, access violations, storage, cost; before/after at equal workload",
+   "status": "UNVERIFIED",
+   "evidence": "evidence/scale-t10k.json, scale-t100k.json",
+   "note": "P50/P95/P99, failures, violations, duplicates measured in process only; queue lag, index freshness, database contention, cost in currency not measured (need hosted stack); before/after compare tool built and tested",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R005",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Backup restore tested in isolation; links, permissions and revocations reconciled before access reopens (fail closed)",
+   "status": "UNVERIFIED",
+   "evidence": "lib/authority-model.mjs + suite G (model only)",
+   "note": "fail-closed rule proven on the model; hosted restore drill (npm run passport:drill) not run for V2",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R006",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Synthetic suite A: guest pharmacy receipt to activation to lab registration, released result, clinician-only sharing, revocation, voluntary Marketplace enrollment; reception cannot see report",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R007",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Synthetic suite B: two sites concurrent, shared family number, 50 local files, disputed claim, incorrect match, unmerge, verified recovery; no residual access",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R008",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Synthetic suite C: two guardians, changed authority, payer without medical access, lost device, new phone; independent valid access preserved",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R009",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Synthetic suite D: withdrawal during viewing, expired QR, amended result, queued delivery, offline resume; future retrieval stops, no claim to recall downloads",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R010",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Synthetic suite E: clinician departure, facility closure, market move; custody and history kept without unauthorized transfer",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R011",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Synthetic suite F: duplicate payment, repeated refund notification, final entitlement race, outage during registration, language switch while linking, Marketplace pause with outstanding appointments",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R012",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Synthetic suite G: restore from backup predating a withdrawal; reconcile latest revocations or fail closed",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R013",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Six entry points run separately for first registration, existing reuse, guest/manual, refusal, authorized release, isolation; posted evidence distinguished from local and simulator",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P27-V2-R014",
+   "section": "27",
+   "owner": "g8",
+   "priority": "P1",
+   "parent": [
+    "P28",
+    "P30"
+   ],
+   "existing": "ps-08 tools/passport-qualify, drills, cohort model",
+   "requirement": "Stop rule: verified wrong-person link, unauthorized disclosure, duplicate charge or unexplained balance drift stops affected promotion and triggers correction and retest",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R001",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "V2 manifest of all 28 sections with atomic rows, aggregated read-only from PROGRESS_g*.md",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R002",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "Parent crosswalk V2 to SCALE_01 Part A and Part B",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R003",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "Six-product entry matrix",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R004",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "Index of SDK docs, permission policies, QR policies, event contracts, service mapping report, search fixtures, mode transitions",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R005",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "Support runbook and cost dashboard pointers; capacity results; sanitized screenshot index",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R006",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "Reproducible verification commands",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R007",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "PR, merge SHA, workflow and deployed-version table; release gate checklist (typecheck, lint, build, contract, unit, persistence, integration, authorization, visual, localization, accessibility, e2e)",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R008",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "Egyptian Arabic handover distinguishing built, fixture-tested, merged, deployed, hosted verified, review pending, blocked, deferred; exact unmet requirements, owners, next commands; no implied commercial approval from TEST",
+   "status": "REVIEW_PENDING",
+   "evidence": "HANDOVER_AR_EG.md",
+   "note": "Egyptian Arabic draft, needs native review",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R009",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "P2 boundary specifications: advanced digital passes, Apple/Google Wallet, extended regional portability, broader offline, external developer portal, external partner certification, each with acceptance tests, cost/benefit, demand trigger, decision owner",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  },
+  {
+   "id": "P28-V2-R010",
+   "section": "28",
+   "owner": "g8",
+   "priority": "META",
+   "parent": [
+    "P28",
+    "P29",
+    "P30"
+   ],
+   "existing": "ps-08 release manifest and handover, ps-01 manifest tools",
+   "requirement": "Scope freeze statement and real-use research preparation (activation, retention, safety, task speed) without recruiting or contacting anyone",
+   "status": "MERGED",
+   "evidence": "PR #318 12a3615a (docs/tooling, [skip ci], no deploy needed)",
+   "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
+   "reported_by": "g8",
+   "registered": true
+  }
+ ],
+ "deploy_rows": 1
+}

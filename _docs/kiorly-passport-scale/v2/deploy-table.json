@@ -1,0 +1,15 @@
+{
+ "note": "Append a row when a V2 PR merges; update label/workflow_run/build_id after the TEST deploy is read back. g8 never invents rows.",
+ "rows": [
+  {
+   "group": "g8",
+   "repo": "kiorly-clinic",
+   "pr": "#318",
+   "merge_sha": "12a3615a18e51f08c6075bbf5885305eefbb6ce8",
+   "workflow_run": "",
+   "build_id": "",
+   "verified_by": "docs and tooling only, no deploy",
+   "label": "MERGED"
+  }
+ ]
+}

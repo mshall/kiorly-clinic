@@ -1,0 +1,123 @@
+{
+ "tool": "passport-qualify/v2/scale-run",
+ "dataset_version": "v2-ds-1",
+ "tier": "t10m",
+ "spec": {
+  "patients": 10000000,
+  "providers": 100000
+ },
+ "synthetic": true,
+ "started": "2026-12-17T20:34:59.637Z",
+ "node": "v24.15.0",
+ "limits": {
+  "maxGenerateRecords": 1000000,
+  "maxLoadRecords": 100000,
+  "maxQueries": 50000,
+  "maxRuntimeSeconds": 120,
+  "maxConcurrency": 4,
+  "maxWriteBytes": 0,
+  "spendUsd": 0,
+  "bytesPerLoadedRecord": 700
+ },
+ "stages": [
+  {
+   "stage": "GENERATED_SAMPLE",
+   "status": "PASS",
+   "records": 1000000,
+   "of": 10000000,
+   "stride": 10,
+   "digest": "e09fd52ea09a07184e68bf5b664cdaf85de99809eaa1bf7f270510fcf0d39a47",
+   "prefix_10k_digest": "913d2de792289c1508bf4f157c683fb17a9a95c159e07e4a743f16a9262b0ef2",
+   "planned_duplicate_nids": 10092,
+   "serialized_bytes_streamed_not_stored": 59758067,
+   "records_per_second": 684610,
+   "note": "sample: every 10th record; the remaining 9000000 are not generated and any claim about them is MODELED"
+  },
+  {
+   "stage": "LOADED",
+   "status": "NOT_RUN",
+   "reasons": [
+    "t10m is never loaded locally (modeled only)",
+    "loading 10000000 exceeds 100000",
+    "estimated 7000 MB would exceed half of the usable memory"
+   ],
+   "note": "not a failure: guarded by preflight, see MODELED"
+  },
+  {
+   "stage": "QUERIED",
+   "status": "NOT_RUN",
+   "reasons": [
+    "requires LOADED"
+   ]
+  },
+  {
+   "stage": "SUSTAINED",
+   "status": "UNVERIFIED",
+   "note": "No sustained load was run. Needs a hosted AWS TEST load with synthetic tenants and a budget; command: not started (no authorised hosted load harness in this tool)."
+  },
+  {
+   "stage": "MODELED",
+   "status": "MODELED",
+   "formula": "memory = patients x measured bytes per loaded record; storage = patients x ~70 bytes per serialized line",
+   "basis_bytes_per_record": 700,
+   "basis": "default constant, not measured",
+   "rows": [
+    {
+     "tier": "t10k",
+     "patients": 10000,
+     "estimated_index_memory_mb": 7,
+     "estimated_serialized_gb": 0.001
+    },
+    {
+     "tier": "t100k",
+     "patients": 100000,
+     "estimated_index_memory_mb": 70,
+     "estimated_serialized_gb": 0.007
+    },
+    {
+     "tier": "t1m",
+     "patients": 1000000,
+     "estimated_index_memory_mb": 700,
+     "estimated_serialized_gb": 0.07
+    },
+    {
+     "tier": "t10m",
+     "patients": 10000000,
+     "estimated_index_memory_mb": 7000,
+     "estimated_serialized_gb": 0.7
+    }
+   ],
+   "note": "A model is not a passed test. No P99 or throughput is extrapolated."
+  }
+ ],
+ "not_measured": [
+  {
+   "metric": "queue_lag",
+   "status": "UNVERIFIED",
+   "reason": "needs the hosted stack; the in-process run has no queue, index service or database"
+  },
+  {
+   "metric": "index_freshness",
+   "status": "UNVERIFIED",
+   "reason": "needs the hosted stack; the in-process run has no queue, index service or database"
+  },
+  {
+   "metric": "database_contention",
+   "status": "UNVERIFIED",
+   "reason": "needs the hosted stack; the in-process run has no queue, index service or database"
+  },
+  {
+   "metric": "hosted_P99",
+   "status": "UNVERIFIED",
+   "reason": "needs the hosted stack; the in-process run has no queue, index service or database"
+  },
+  {
+   "metric": "cost_in_currency (no price inputs supplied)",
+   "status": "UNVERIFIED",
+   "reason": "needs the hosted stack; the in-process run has no queue, index service or database"
+  }
+ ],
+ "elapsed_seconds": 1.5,
+ "verdict": "FIXTURE_TESTED_LOCAL",
+ "verdict_note": "Local in-process evidence only (FIXTURE_TESTED). SUSTAINED, hosted latency, queue lag, index freshness and database contention are UNVERIFIED."
+}
