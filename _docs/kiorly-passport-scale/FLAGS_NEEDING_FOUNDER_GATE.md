@@ -52,3 +52,11 @@ Blocked by the flags above (every staff publish route answers 403 FEATURE_DISABL
 | Flag | Class | Needs | Note |
 |---|---|---|---|
 | `clinic.passport_v2_g2` | Launch-locked, OFF | Founder gate per organisation with MFA step-up | Guest conversion claims and registration timing samples. Not flipped. No FlagDefinition insert migration was added: the Clinic repo has no FlagDefinition table (flag definitions live in the catalogue file and the unmanaged-default-on set). |
+## V2 g3 (18 Dec 2026)
+- `clinic.passport_v2_commerce_v1`: universal receipts, QR registry, Vault cards, packages and entitlements. Launch-locked, OFF. Needs the founder MFA step-up gate per organisation before any TEST journey. No value changed.
+## V2 g4 (sections 09 to 12): configuration, no registry flag
+
+- No flag key was added and no launch-locked flag is touched. The module sits behind the environment switch `KX_PASSPORT_V2_G4` (default ON for TEST, `false` turns every route off).
+- `KX_PERSONA_CLIENT_AUDIENCES` (JSON map of token client id to `patient|professional|business|staff|control-center`): unset means every persona switch refuses. Owner: infra/ops sets it per TEST client; the founder decides whether the privileged-admin client must be a separate Keycloak or Cognito pool with required MFA (existing decision: separate staff pool with required MFA).
+- `KX_MIN_RETENTION_YEARS_<MARKET>` (for example `_EG`): legal sets the market minimum record retention; unset means no branch or institution closure can take effect. Needs a legal decision, not engineering.
+

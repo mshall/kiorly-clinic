@@ -10354,3 +10354,179 @@ model PassportV2ChangeInbox {
   @@index([tenantId, recipient, createdAt])
 }
 // ==== end PASSPORT V2 g2 ====
+// ===== PASSPORT_V2 g3 (sections 07, 08, 14, 15) BEGIN: additive only, new tables, no change to existing tables =====
+
+/// P07: frozen snapshot of what was posted. Amounts are never recomputed. A refund is its own receipt that points at the original.
+model PassportV2Receipt {
+  id             String   @id
+  tenantId       String
+  clinicId       String
+  invoiceId      String
+  kind           String
+  receiptNumber  String
+  sourceRef      String
+  currency       String
+  vertical       String
+  snapshot       Json
+  totalMinor     Int
+  paidMinor      Int
+  refundedMinor  Int
+  state          String
+  issuedBy       String
+  issuedAt       DateTime @default(now())
+
+  @@unique([tenantId, kind, sourceRef])
+  @@unique([tenantId, clinicId, receiptNumber])
+  @@index([tenantId, invoiceId])
+}
+
+/// P07: every render. `status` separates started from completed so an interrupted print is visible and a retry never re-numbers or re-collects.
+model PassportV2ReceiptPrint {
+  id             String    @id
+  tenantId       String
+  receiptId      String
+  paper          String
+  channel        String
+  locale         String
+  copyNumber     Int
+  status         String
+  jobKey         String
+  claimReissued  Boolean   @default(false)
+  actorId        String
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  @@unique([tenantId, jobKey])
+  @@index([tenantId, receiptId])
+}
+
+/// P08: QR challenge or public context code. Only a keyed hash of the secret is stored.
+model PassportV2QrToken {
+  id              String    @id
+  tenantId        String
+  clinicId        String?
+  type            String
+  tokenHash       String    @unique
+  resourceRef     String?
+  subjectPatientId String?
+  recipientDigest String?
+  claimedByAccount String?
+  status          String
+  uses            Int       @default(0)
+  maxUses         Int?
+  expiresAt       DateTime?
+  createdBy       String
+  createdAt       DateTime  @default(now())
+  redeemedAt      DateTime?
+  revokedAt       DateTime?
+
+  @@index([tenantId, type, status])
+  @@index([tenantId, resourceRef])
+}
+
+/// P08: access history. Never a raw secret, never a medical identifier.
+model PassportV2QrEvent {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  tokenId   String?
+  type      String?
+  outcome   String
+  reason    String?
+  handle    String?
+  at        DateTime @default(now())
+
+  @@index([tenantId, tokenId])
+}
+
+/// P15: versioned package terms. A new version never changes an entitlement already sold.
+model PassportV2PackageDefinition {
+  id                 String   @id
+  tenantId           String
+  key                String
+  version            Int
+  status             String
+  names              Json
+  totalUnits         Int
+  priceMinor         Int
+  currency           String
+  services           String[]
+  branches           String[]
+  validityDays       Int?
+  transferable       Boolean  @default(false)
+  familyAllowed      Boolean  @default(false)
+  publicationConsent Boolean  @default(false)
+  createdBy          String
+  createdAt          DateTime @default(now())
+
+  @@unique([tenantId, key, version])
+}
+
+/// P15: one sold package for one owner. Counters are a cache of the ledger; reconciliation compares them. Money lives in the payment records (payRef), never here.
+model PassportV2Entitlement {
+  id                String    @id
+  tenantId          String
+  clinicId          String
+  definitionId      String
+  definitionVersion Int
+  ownerPatientId    String
+  familyPatientIds  String[]
+  status            String
+  totalUnits        Int
+  redeemedUnits     Int       @default(0)
+  heldUnits         Int       @default(0)
+  voidedUnits       Int       @default(0)
+  priceMinor        Int
+  paidMinor         Int       @default(0)
+  refundedMinor     Int       @default(0)
+  currency          String
+  services          String[]
+  branches          String[]
+  payRef            String?
+  activatedAt       DateTime?
+  expiresAt         DateTime?
+  frozenAt          DateTime?
+  rev               Int       @default(0)
+  createdBy         String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([tenantId, ownerPatientId])
+}
+
+/// P15: append-only unit ledger. `idempotencyKey` makes every write safe to repeat.
+model PassportV2EntitlementEntry {
+  id             String   @id
+  tenantId       String
+  entitlementId  String
+  seq            Int
+  kind           String
+  units          Int
+  holdId         String?
+  clinicId       String?
+  appointmentRef String?
+  idempotencyKey String
+  actorRef       String
+  reason         String?
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, idempotencyKey])
+  @@unique([entitlementId, seq])
+  @@index([entitlementId, holdId])
+}
+
+/// P15: refund notifications from Pay, one row per refund reference, so a repeated notification is answered, not applied twice.
+model PassportV2EntitlementRefund {
+  id            String   @id
+  tenantId      String
+  entitlementId String
+  payRefundRef  String
+  amountMinor   Int
+  unitsVoided   Int
+  outcome       String
+  createdAt     DateTime @default(now())
+
+  @@unique([tenantId, payRefundRef])
+  @@index([entitlementId])
+}
+
+// ===== PASSPORT_V2 g3 END =====

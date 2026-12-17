@@ -4,6 +4,7 @@ export const REVIEW = { ar: 'REVIEW_STATUS: HUMAN_REVIEW_PENDING (Arabic wording
 const H = { ar: ['من يستخدمه', 'الخطوات', 'عند الرفض أو عدم التوفر', 'كيف تستعيد المسار'], en: ['Who uses it', 'Steps', 'When it is refused or unavailable', 'How to recover'], fr: ['Qui l\'utilise', 'Étapes', 'En cas de refus ou d\'indisponibilité', 'Comment reprendre'], es: ['Quién lo usa', 'Pasos', 'Si se rechaza o no está disponible', 'Cómo recuperarse'] };
 export const HEADINGS = H;
 
+import { GUIDES_V2_G3 } from './guides-v2-g3.mjs';
 export const GUIDES = {
   'portal-draft': {
     ar: { title: 'إعداد صفحة المنشأة ونشرها', who: 'مدير المنشأة', steps: ['افتح "صفحة المنشأة" وأنشئ مسودة بالاسم والشعار واللون.', 'أضف خدمة عامة واحدة على الأقل مع السعر أو "السعر عند الطلب".', 'اضغط "نشر" عندما تكون جاهزًا. يمكنك "إلغاء النشر" في أي وقت.'], denied: 'إذا ظهر "الميزة غير مفعّلة" فالبوابة غير مفعّلة لمؤسستك بعد. لا تظهر المسودة لأي زائر.', recover: 'تواصل مع دعم Kiorly لتفعيل البوابة. لن تفقد أي بيانات.' },
@@ -111,6 +112,7 @@ Object.assign(GUIDES, {
     fr: { title: 'Centre de changements des données patient', who: 'Réceptionniste, clinicien et administrateur', steps: ['Proposez le changement pour les établissements choisis et expressément autorisés par le patient.', 'Chaque classe de champ est relue par la bonne personne : téléphone et e-mail par revérification, nom par revue d\'identité, adresse et assurance par confirmation du patient, allergies par un clinicien.', 'Après approbation, le changement part vers chaque établissement séparément, et le consentement est revérifié avant chaque envoi et chaque nouvelle tentative.'], denied: 'Un établissement sans autorisation active, ou non choisi, ne reçoit rien. Ni le patient ni l\'accueil ne peuvent valider une assertion clinique.', recover: 'Si l\'établissement destinataire a une révision plus récente, vous obtenez un conflit, jamais un écrasement ; un administrateur choisit une valeur et tout l\'historique reste.' },
     es: { title: 'Centro de cambios de datos del paciente', who: 'Recepción, clínico y administrador', steps: ['Proponga el cambio para los centros que el paciente eligió y autorizó expresamente.', 'Cada clase de campo la revisa la persona adecuada: teléfono y correo por reverificación, nombre por revisión de identidad, dirección y seguro por confirmación del paciente, alergias por un clínico.', 'Tras la aprobación el cambio va a cada centro por separado y el consentimiento se vuelve a comprobar antes de cada envío y cada reintento.'], denied: 'Un centro sin autorización vigente, o no elegido, no recibe nada. Ni el paciente ni recepción pueden aprobar una afirmación clínica.', recover: 'Si el centro receptor tiene una revisión más reciente aparece un conflicto, nunca una sobrescritura; un administrador elige un valor y se conserva todo el historial.' },
   },
+  ...GUIDES_V2_G3,
 });
 
 export function render(group, locale) {

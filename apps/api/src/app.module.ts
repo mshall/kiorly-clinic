@@ -91,6 +91,7 @@ import { EnterpriseOrgModule } from "./enterprise-org/enterprise-org.module";
 import { PassportConsentModule } from "./passport-consent/passport-consent.module";
 import { PassportIdentityModule } from "./passport-identity/passport-identity.module";
 import { PassportV2G2Module } from "./passport-v2-g2/passport-v2-g2.module";
+import { PassportV2G3Module } from "./passport-v2-g3/passport-v2-g3.module";
 import { PassportPortalModule } from "./passport-portal/passport-portal.module";
 import { PatientCrmModule } from "./patient-crm/patient-crm.module";
 
@@ -161,6 +162,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     PassportIdentityModule,
     PassportV2G2Module,
     PassportConsentModule,
+    PassportV2G3Module,
     PatientCrmModule,
     NurseModule,
     ProvidersModule,
