@@ -1,3 +1,11 @@
+<!-- STATUS_BLOCK v1 -->
+Agent: Claude V2 g3 | Updated: 2026-12-18T00:00:00Z | Overall: 0% (0/21 rows MERGED or higher)
+DONE (merged/deployed/verified): - none yet
+IN PROGRESS: - P07-R001..R007, P08-R001..R004, P14-R001..R002, P15-R001..R005 FIXTURE_TESTED (PR https://github.com/mshall/kiorly-clinic/pull/320, CI running, branch passport/v2-g3-clinic)
+PENDING: - merge PR 320 on green CI with [skip ci] title, then Deploy to AWS scope api (one deploy at a time), smoke, flag stays OFF
+BLOCKED: - P07 Arabic PDF (embedded font, owner design/founder); P08-R005 resolvers for report/prescription/referral/feedback/upload (owning modules); P14 insurance cards (marketplace finance); P15 Pay refund wiring (pay/billing); P14-R003 and P15-R006 DEFERRED (P2 / later)
+<!-- /STATUS_BLOCK -->
+
 # PROGRESS g3: PASSPORT_V2 sections 07, 08, 14, 15 (Clinic)
 
 Owner: Claude V2 g3. Repo `mshall/kiorly-clinic`, branch `passport/v2-g3-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g3-clinic`. Code `apps/api/src/passport-v2-g3/`, migration `20271218300000_passport_v2_g3_commerce` (additive: 8 new tables), flag `clinic.passport_v2_commerce_v1` (launch-locked, OFF, founder gate with MFA; nothing flipped). Updated 18 Dec 2026.
