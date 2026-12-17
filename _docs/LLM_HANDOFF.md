@@ -202,6 +202,7 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
 
+- 18 Dec 2026 (V2 g1): **Passport SDK (s01), product certification (s26), Messaging Hub events (s21)** BUILT and FIXTURE_TESTED in marketplace PR https://github.com/mshall/kiorly-marketplace/pull/342 (branch `passport/v2-g1`, CI queued, NOT merged or deployed): 14-operation SDK, 6 adopters plus a disposable seventh certified in the sandbox, 13 Hub events on a test sink, additive migration 20271218100000, env switch `PASSPORT_V2_HUB_ENABLED` (default off). Real Pharmacy/Lab wiring BLOCKED. Rows and checkpoint: `_docs/kiorly-passport-scale/v2/PROGRESS_g1.md`. [skip ci]
 - 2026-12-18 (Claude V2 g8): V2 status board added (`npm run passport:v2:board` writes `_docs/kiorly-passport-scale/v2/STATUS_BOARD.md` and `.html` from each agent's STATUS_BLOCK v1, derived percent when absent, STALE after 3 h); aggregator now accepts a status label followed by a parenthetical note [skip ci].
 - 18 Dec 2026 (Claude V2 g6): Passport V2 s19 geography and s20 search readiness BUILT and FIXTURE_TESTED in marketplace PR #341 (51 unit + 19 integration on private Postgres, not hosted); new `Pv2G6*` tables, env switches default OFF, no registry flag; Arabic/fr/es wording and sponsorship labels REVIEW_PENDING; rows in `_docs/kiorly-passport-scale/v2/PROGRESS_g6.md`, report in `v2/g6/`. [skip ci]
 
