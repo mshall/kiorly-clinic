@@ -14,9 +14,10 @@ import { ReportsService } from "./reports.service";
  *  - tenant isolation: another organisation's revenue never enters a report;
  *  - consistency: P&L total == sum of branch P&L == the seeded ledger, and branchPl says it reconciles;
  *  - scope: a branch manager assigned to one clinic sees that clinic only, and cannot ask for another;
+ *  - fail-closed scope: a branch manager / clinic admin with NO clinic assignment (empty ClinicAdminScope) sees no rows at all;
  *  - physicians: no branch P&L.
- * Divergence found and pinned (G1): a branch manager / clinic admin with NO clinic assignment (empty ClinicAdminScope) is treated as unrestricted by the
- * revenue filter (`scopeClinicIds?.length` is falsy for []), so such a user sees the whole organisation's revenue.
+ * Round 51 G1 fix: the revenue/expense/encounter filters used to fall through on an empty scope (`scopeClinicIds?.length` is falsy
+ * for []), so such a user saw the whole organisation's revenue. They now filter on `scopeClinicIds != null` ([] => no rows).
  */
 const prisma = createPrismaClient();
 const p = prisma as unknown as PrismaService;
@@ -74,8 +75,12 @@ describe("E49 reporting integrity", () => {
     await assert.rejects(() => reports.branchPl(S.A, ymd(), ymd(), docA), ForbiddenException);
   });
 
-  it("G1 (divergence): a branch manager with no clinic assignment sees the whole organisation's revenue", async () => {
+  it("G1 (fixed): a branch manager with no clinic assignment sees no revenue (fail closed)", async () => {
     const pl = await reports.profitLoss(S.A, ymd(), ymd(), undefined, mgrNone);
-    assert.equal(pl.revenue, 450.5, "today an empty scope is treated as unrestricted; changing this must be a deliberate decision (the patient registry returns nothing for an empty scope)");
+    assert.equal(pl.revenue, 0, "an empty scope must not fall through to the whole organisation");
+    assert.equal(pl.expenses, 0);
+    const b = await reports.branchPl(S.A, ymd(), ymd(), mgrNone);
+    assert.deepEqual(b.branches, []);
+    assert.equal(b.totals.revenue, 0);
   });
 });
