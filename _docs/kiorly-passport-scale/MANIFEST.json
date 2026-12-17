@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T08:48:00.755Z",
+ "generated_at": "2026-12-17T08:48:10.185Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -37,7 +37,7 @@
   "DL": 4
  },
  "status_counts": {
-  "MERGED": 1,
+  "BUILT": 1,
   "PLANNED": 138
  },
  "aggregation_warnings": [],
@@ -264,11 +264,11 @@
     "B20",
     "B16"
    ],
-   "status": "MERGED",
-   "evidence": "pending PR/SHA",
+   "status": "BUILT",
+   "evidence": "_docs/kiorly-passport-scale/DISCOVERY.md",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "manifest, crosswalk, check script and discovery written; boundaries rows stay with the session that implements them",
+   "note": "boundary map is in README owners table; module split to be confirmed by ps-02..ps-07 PROGRESS files",
    "reported_by": "ps-01"
   },
   {

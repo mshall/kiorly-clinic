@@ -1,10 +1,10 @@
-# Status (generated 2026-12-17T08:48:00.755Z)
+# Status (generated 2026-12-17T08:48:10.185Z)
 
-Rows: 139. MERGED 1, PLANNED 138.
+Rows: 139. BUILT 1, PLANNED 138.
 
 | Section | Title | Owner | Rows | Done (MERGED+) | Blocked |
 |---|---|---|---|---|---|
-| 01 | Product boundaries | ps-01 | 4 | 1 | 0 |
+| 01 | Product boundaries | ps-01 | 4 | 0 | 0 |
 | 02 | Lifecycle | ps-02 | 5 | 0 | 0 |
 | 03 | Claim existing profile | ps-02 | 8 | 0 | 0 |
 | 04 | Stable identifiers | ps-02 | 6 | 0 | 0 |
