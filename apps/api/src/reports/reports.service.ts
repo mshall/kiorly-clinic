@@ -987,6 +987,7 @@ export class ReportsService {
     const zone = await reportingZone(this.prisma, tenantId);
     const { start, end, from: periodFrom, to: periodTo } = resolveReportingRange(fromStr, toStr, zone);
     const scopeClinicIds = await this.resolveScopeClinicIds(tenantId, viewer);
+    if (clinicId) this.assertClinicInScope(clinicId, scopeClinicIds);
     const clinicFilter =
       clinicId ? { clinicId } : scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {};
 
