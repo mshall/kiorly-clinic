@@ -453,8 +453,17 @@ export class EncountersService {
     await syncEncounterLock(this.prisma, tenantId, encounterId);
   }
 
-  /** CARE_PLAN_SUGGESTED (contracts 1.13.0): delegates to the record-share service, which owns the consent check and the outbox write. */
-  suggestCarePlan(tenantId: string, encounterId: string) {
+  /**
+   * CARE_PLAN_SUGGESTED (contracts 1.13.0): enforces clinic branch scope for clinic-scoped roles (CLINIC_ADMIN /
+   * BRANCH_MANAGER) before delegating to the record-share service, which owns the consent check and the outbox write.
+   */
+  async suggestCarePlan(tenantId: string, encounterId: string, viewer?: JwtUser) {
+    const enc = await this.prisma.encounter.findFirst({
+      where: { id: encounterId, tenantId },
+      select: { clinicId: true },
+    });
+    if (!enc) throw new NotFoundException("Encounter not found");
+    await this.assertEncounterInBranchScope(tenantId, viewer, enc.clinicId);
     return this.recordShare.suggestCarePlan(tenantId, encounterId);
   }
 
@@ -491,6 +500,8 @@ export class EncountersService {
     ]);
     if (!clinic) throw new BadRequestException("Invalid clinicId");
     if (!patient) throw new BadRequestException("Invalid patientId");
+    // Clinic-scoped roles may only create encounters in the branches assigned to them (deny by default).
+    await this.assertEncounterInBranchScope(tenantId, actor, dto.clinicId);
     await assertPatientProfileComplete(this.prisma, tenantId, dto.patientId);
 
     if (hasPatientAcquisitionInput(dto)) {
