@@ -9924,3 +9924,68 @@ model PassportTouchpointInvite {
 
   @@index([tenantId, patientId, createdAt])
 }
+
+/// PASSPORT_SCALE_01 (ps-02): claim of an existing local profile. Additive. Raw identifiers are never stored: the presented factors are used once, in memory, and only the decision and masked references persist.
+model PassportClaim {
+  id             String   @id
+  tenantId       String
+  /// Opaque account/person reference of the claimant (never a national id or phone).
+  claimantRef    String
+  patientId      String?
+  method         String
+  status         String
+  reviewReason   String?
+  linkRef        String?
+  claimantAssurance String
+  /// Review votes, safe-channel notification intents and revocation orders live in PassportClaimEvent; this column holds reviewer user ids that already voted.
+  reviewVoters   String[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([tenantId, patientId, status])
+  @@index([tenantId, claimantRef, createdAt])
+}
+
+/// Append-only history of a claim: status changes, review votes, revocation orders (surfaces to drop) and notification intents (no PHI; nothing is sent).
+model PassportClaimEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  claimId   String
+  kind      String
+  actorRef  String?
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, claimId, createdAt])
+}
+
+/// Account recovery and exception cases (changed phone, reassigned SIM, deceased request, contested representation ...). Restricted kinds are manual only.
+model PassportRecoveryCase {
+  id             String    @id
+  tenantId       String
+  accountRef     String
+  kind           String
+  status         String
+  restricted     Boolean   @default(false)
+  coolingEndsAt  DateTime?
+  newContactBlind String?
+  notes          String[]
+  reviewVoters   String[]
+  openedAt       DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([tenantId, accountRef, status])
+}
+
+/// Freeze and cooling state of an account: while frozen or cooling, new shares, grants and exports are refused; local assisted care is never blocked.
+model PassportAccountSecurity {
+  id            String    @id @default(cuid())
+  tenantId      String
+  accountRef    String
+  frozen        Boolean   @default(false)
+  frozenAt      DateTime?
+  coolingUntil  DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([tenantId, accountRef])
+}

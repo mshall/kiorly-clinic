@@ -1528,6 +1528,20 @@
   "whenOffEn": "Passport front door actions answer 403 FEATURE_DISABLED; the public portal route answers 404"
  },
  {
+  "key": "clinic.passport_identity_v1",
+  "product": "kiorly-clinic",
+  "class": "Launch-locked",
+  "scopes": [
+   "global",
+   "market",
+   "org"
+  ],
+  "launchLocked": true,
+  "gate": "Founder: PASSPORT_SCALE_01 identity (claim of an existing profile, two-person review, dispute/freeze/unlink, account recovery); OFF until enabled per organisation through the super-admin gate with MFA step-up",
+  "dependsOn": [],
+  "whenOffEn": "Passport identity actions answer 403 FEATURE_DISABLED"
+ },
+ {
   "key": "clinic.patient_crm_v1",
   "product": "kiorly-clinic",
   "class": "Launch-locked",

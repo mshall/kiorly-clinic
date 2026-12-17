@@ -88,6 +88,7 @@ import { ProviderMarketingModule } from "./growth/provider-marketing/provider-ma
 import { PushModule } from "./push/push.module";
 import { OperatingSettingsModule } from "./org-settings/operating-settings.module";
 import { EnterpriseOrgModule } from "./enterprise-org/enterprise-org.module";
+import { PassportIdentityModule } from "./passport-identity/passport-identity.module";
 import { PassportPortalModule } from "./passport-portal/passport-portal.module";
 import { PatientCrmModule } from "./patient-crm/patient-crm.module";
 
@@ -155,6 +156,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     OperatingSettingsModule,
     EnterpriseOrgModule,
     PassportPortalModule,
+    PassportIdentityModule,
     PatientCrmModule,
     NurseModule,
     ProvidersModule,
