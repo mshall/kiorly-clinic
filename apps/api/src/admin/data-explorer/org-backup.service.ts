@@ -27,6 +27,11 @@ export type OrgBackupFormat = "SQL" | "DOCUMENTS" | "FULL";
 export { ExportCancelledError };
 
 const EXPORT_TTL_HOURS = 72;
+/**
+ * EX-15: `TenantExportJob.downloadTokenHash` is shared with the SC-05 consent exports (TENANT/PATIENT).
+ * Org-backup code paths must only ever resolve or remint tokens for their own ORG_* scope family.
+ */
+const ORG_BACKUP_SCOPES = ["ORG_SQL", "ORG_DOCUMENTS", "ORG_FULL", "ORG_IMPORT"];
 const IMPORT_MAX_UNZIPPED_BYTES = 1024 * 1024 * 1024; // actually inflated bytes across all entries
 const IMPORT_MAX_ENTRY_BYTES = 256 * 1024 * 1024;
 const IMPORT_MAX_ZIP_ENTRIES = 100_000;
@@ -197,7 +202,9 @@ export class OrgBackupService {
   async cancelJob(user: JwtUser, id: string) {
     assertDataExplorerAccess(user);
     const tenantId = assertExplorerTenant(user);
-    const job = await this.prisma.tenantExportJob.findFirst({ where: { id, tenantId } });
+    const job = await this.prisma.tenantExportJob.findFirst({
+      where: { id, tenantId, scope: { in: ORG_BACKUP_SCOPES } },
+    });
     if (!job) throw new NotFoundException("Export job not found");
     if (job.status !== "PENDING" && job.status !== "RUNNING") {
       return this.publicJob(job, { downloadToken: await this.ensureDownloadToken(job) });
@@ -219,7 +226,9 @@ export class OrgBackupService {
   async getJob(user: JwtUser, id: string) {
     assertDataExplorerAccess(user);
     const tenantId = assertExplorerTenant(user);
-    const job = await this.prisma.tenantExportJob.findFirst({ where: { id, tenantId } });
+    const job = await this.prisma.tenantExportJob.findFirst({
+      where: { id, tenantId, scope: { in: ORG_BACKUP_SCOPES } },
+    });
     if (!job) throw new NotFoundException("Export job not found");
     const downloadToken = await this.ensureDownloadToken(job);
     return this.publicJob(job, { downloadToken });
@@ -232,7 +241,7 @@ export class OrgBackupService {
     const jobs = await this.prisma.tenantExportJob.findMany({
       where: {
         tenantId,
-        scope: { in: ["ORG_SQL", "ORG_DOCUMENTS", "ORG_FULL", "ORG_IMPORT"] },
+        scope: { in: ORG_BACKUP_SCOPES },
       },
       orderBy: { createdAt: "desc" },
       take,
@@ -248,7 +257,9 @@ export class OrgBackupService {
   async downloadJob(user: JwtUser, id: string): Promise<OrgBackupArtifact> {
     assertDataExplorerAccess(user);
     const tenantId = assertExplorerTenant(user);
-    const job = await this.prisma.tenantExportJob.findFirst({ where: { id, tenantId } });
+    const job = await this.prisma.tenantExportJob.findFirst({
+      where: { id, tenantId, scope: { in: ORG_BACKUP_SCOPES } },
+    });
     if (!job || job.status !== "READY" || !job.artifactPath) {
       throw new NotFoundException("Export not ready");
     }
@@ -268,7 +279,10 @@ export class OrgBackupService {
     const trimmed = token?.trim() ?? "";
     if (!trimmed) throw new NotFoundException("Export link invalid or expired");
     const hash = createHash("sha256").update(trimmed).digest("hex");
-    const job = await this.prisma.tenantExportJob.findFirst({ where: { downloadTokenHash: hash } });
+    // EX-15: ORG_* scopes only — a SC-05 tenant/patient export token must not resolve on the org-backup endpoint.
+    const job = await this.prisma.tenantExportJob.findFirst({
+      where: { downloadTokenHash: hash, scope: { in: ORG_BACKUP_SCOPES } },
+    });
     if (!job || job.status !== "READY" || !job.artifactPath) {
       throw new NotFoundException("Export link invalid or expired");
     }
@@ -278,6 +292,14 @@ export class OrgBackupService {
     // Refresh in-memory map so subsequent polls keep the same token URL.
     this.downloadTokens.set(job.id, trimmed);
     const size = (await stat(job.artifactPath)).size;
+    // Tokens are reusable until expiry, so every successful download leaves its own audit row. Attribute it to
+    // the requester who minted the link when that user still exists; a deleted requester falls back to a null
+    // actor (the FK is nullable) with metadata.actor = "token" rather than failing the download.
+    const requester = await this.prisma.user.findUnique({ where: { id: job.requestedBy }, select: { id: true } });
+    await this.audit(job.tenantId, requester ? job.requestedBy : null, job.id, "org.export.downloaded", {
+      scope: job.scope,
+      ...(requester ? {} : { actor: "token" }),
+    });
     return {
       artifactPath: job.artifactPath,
       fileName: job.fileName ?? `kiorly-org-${job.tenantId}-export.bin`,
@@ -477,7 +499,13 @@ export class OrgBackupService {
     return streamToBuffer(stream);
   }
 
-  private async audit(tenantId: string, actorId: string, jobId: string, action: string) {
+  private async audit(
+    tenantId: string,
+    actorId: string | null,
+    jobId: string,
+    action: string,
+    metadata: Prisma.InputJsonValue = {},
+  ) {
     await this.prisma.auditLog.create({
       data: {
         tenantId,
@@ -485,7 +513,7 @@ export class OrgBackupService {
         action,
         resource: "TenantExportJob",
         resourceId: jobId,
-        metadata: {},
+        metadata,
       },
     });
   }
