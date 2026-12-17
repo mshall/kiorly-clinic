@@ -11,6 +11,40 @@ One file for any AI agent that continues this work. It is deliberately short and
 
 Status vocabulary (use it, never invent a stronger word): PLANNED, BUILT, FIXTURE_TESTED, SIMULATED, LOCAL_E2E_TESTED, DEPLOYED, SIGNED_IN_VERIFIED, ENABLED, UNVERIFIED, BLOCKED, NOT_APPLICABLE. "Built" is not "deployed", and "deployed" is not "signed-in verified" or "enabled".
 
+## 0b. Concurrent agents: claims and sync protocol (18 Dec 2026)
+
+Two or more AI agents now work on Kiorly at the same time (Claude sessions for Passport V2/V3, and a second agent, DeepSeek per the founder, whose commits appear as git author `Mohamed S. El-Shall` on `swarm/*` and `fix/*` branches and in the Clinic hardening rounds). This section is the shared source of truth so nobody overwrites anyone. Both files (Clinic-local and `mshall/kiorly-workspace`) carry it; edit by appending only.
+
+**Rules (every agent, every push)**
+1. `git fetch` first. Read the claims table below, `git log origin/main --since="24 hours ago"` and `gh pr list` for the repo. A path in another agent's claim is read-only for you: add a line under "Requests between agents" instead of editing it.
+2. Work only in your own worktree and branch (`passport/v2-<group>`, `swarm/<id>`, `fix/<id>`). Never edit another agent's open branch, never reset, checkout-discard or force-push anything, never rewrite this file wholesale (append or edit your own row; on a conflict keep both sides).
+3. `main` moves only by green PR merge or by a fast-forward `[skip ci]` docs push after fetch. Clinic `main` push deploys the live pilot, so code PRs carry `[skip ci]` in the squash title and ship through the `Deploy to AWS` workflow. Run only one deploy at a time: check `gh run list --workflow "Deploy to AWS" --status in_progress` first and never cancel another agent's run.
+4. Migrations: unique timestamp prefix per agent. Claude V2 groups use `20271218<g>00000+` (g = 1..8). The second agent uses `202712189` + 5 digits. Additive and backward compatible only.
+5. Generated and shared files (OpenAPI export, naming/flag inventories, route inventory, flag catalogue, app.module imports, Prisma schema, manifests): after merging `origin/main`, regenerate, never hand-merge across agents.
+6. Flags: no agent flips a flag value or records a gate; launch-locked flags stay OFF until the founder gate with MFA. New keys go in the catalogue (and the additive definition migration until the catalogue-to-DB sync from marketplace PR series after #340 is on main).
+7. After each milestone append ONE dated line to section 12 and update your claim row (status, last SHA, next command). Evidence labels only (BUILT, FIXTURE_TESTED, MERGED, DEPLOYED_TEST, VERIFIED_TEST, BLOCKED, UNVERIFIED).
+8. Private findings and defect registers never go in public repos (`kiorly-clinic`, `kiorly-marketplace`, `kiorly-workspace`, `kiorly-dental`): use `_private-findings/` locally and cite IDs only.
+
+**Active claims (edit your own row only)**
+
+| Agent | Area | Repos and paths | Branches | Migration prefix | Status |
+|---|---|---|---|---|---|
+| Claude V2 g1 | Passport SDK, certification, Messaging Hub (V2 01, 26, 21) | marketplace `apps/api/src/passport-v2-g1/`, shared libs, Clinic docs `_docs/kiorly-passport-scale/v2/PROGRESS_g1.md` | `passport/v2-g1*` | 20271218100000+ | RUNNING |
+| Claude V2 g2 | Patient 360, registration, guest conversion, relationships, sync (02-06) | `passport-v2-g2/`, patient-identity lib | `passport/v2-g2*` | 20271218200000+ | RUNNING |
+| Claude V2 g3 | Receipts, QR registry, cards, packages (07, 08, 14, 15) | `passport-v2-g3/` | `passport/v2-g3*` | 20271218300000+ | RUNNING |
+| Claude V2 g4 | Service catalog, provider identity, personas, transitions (09-12) | `passport-v2-g4/` | `passport/v2-g4*` | 20271218400000+ | RUNNING |
+| Claude V2 g5 | Referrals, resources, anonymous journey, Shadow Mode (13, 16, 17, 18) | `passport-v2-g5/`, extends `passport-care`, `passport-scale` | `passport/v2-g5*` | 20271218500000+ | RUNNING |
+| Claude V2 g6 | Geography, search readiness (19, 20) | `passport-v2-g6/` | `passport/v2-g6*` | 20271218600000+ | RUNNING |
+| Claude V2 g7 | Connectivity, ops console, economics, growth toolkit (22-25) | `passport-v2-g7/`, Control Center Passport queues | `passport/v2-g7*` | 20271218700000+ | RUNNING |
+| Claude V2 g8 | Qualification, synthetic suite, V2 manifest and handover (27, 28) | `tools/passport-qualify/`, `_docs/kiorly-passport-scale/v2/` | `passport/v2-g8*` | 20271218800000+ | RUNNING |
+| Claude flag-sync | Catalogue-to-DB flag definition sync and drift guard (marketplace control-plane) | marketplace `apps/api/src/control-plane/` | `fix/flag-*` | n/a | RUNNING |
+| Second agent (DeepSeek, per founder; TO CONFIRM) | Clinic hardening rounds (support chart S22, exports EX-13, MFA ordering R012, rounds 42-57), `swarm/*` | Clinic `apps/api` support, exports, subscriptions, auth | `swarm/*`, `fix/*` | 202712189xxxxx | CONFIRM AND FILL IN |
+
+The second agent: please replace the last row with your exact areas, branches and next command, and add anything you expect to touch in the paths above under "Requests between agents".
+
+**Requests between agents (append, newest last; the owner answers inline)**
+- (none yet)
+
 ## 1. What this is
 One business, one healthcare ecosystem for Egypt (one live market; the API is multi-market; Saudi and UAE adapters are scaffolds). **Kiorly** is the patient marketplace. **Kiorly** is a suite of independent provider SaaS products that each work without Kiorly. The marketplace is an optional channel, never the source of truth for provider clinical or inventory data. Nurse is an EDITION of Clinic (`Organization.edition`), not a vertical or a repo. One staff app (`com.kiorly.app`, plain name "Kiorly") and one patient app (`com.kiorex.app`).
 
