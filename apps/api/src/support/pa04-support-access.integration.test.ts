@@ -256,10 +256,43 @@ describe("PA-04 support access with consent & audit", () => {
 
     const chart = await access.openPatientChart(platformUser, tenantId, patientId);
     assert.equal(chart.phiMasked, true);
+    // S22-R028: the default support view exposes no identifiable patient details.
+    assert.equal(chart.id, null);
+    assert.equal(chart.firstNameEn, "S***");
+    assert.equal(chart.lastNameEn, "H***");
+    assert.equal(chart.firstNameAr, "س***");
+    assert.equal(chart.lastNameAr, "ح***");
+    assert.equal(chart.gender, null);
+    const storedPatient = await prisma.patient.findUniqueOrThrow({ where: { id: patientId } });
+    assert.equal(chart.mrn, `***${storedPatient.mrn.slice(-4)}`);
     assert.ok(chart.phone?.startsWith("***"));
     assert.ok(chart.nationalId?.endsWith("4567"));
     assert.equal(chart.dateOfBirth, null);
     assert.equal(chart.email, null);
+
+    // Scan the rendered support output: no raw synthetic-patient identifier may survive.
+    const rendered = JSON.stringify(chart);
+    const rawIdentifiers = [
+      storedPatient.id,
+      storedPatient.mrn,
+      storedPatient.firstNameEn,
+      storedPatient.lastNameEn,
+      storedPatient.firstNameAr,
+      storedPatient.lastNameAr,
+      storedPatient.phone,
+      storedPatient.nationalId,
+      storedPatient.email,
+      storedPatient.dob?.toISOString().slice(0, 10),
+    ] as (string | null | undefined)[];
+    for (const raw of rawIdentifiers) {
+      if (!raw) continue;
+      assert.equal(rendered.includes(raw), false, `masked support chart leaked "${raw}"`);
+    }
+    assert.equal(rendered.includes("Sara"), false);
+    assert.equal(rendered.includes("Hassan"), false);
+    assert.equal(rendered.includes("سارة"), false);
+    assert.equal(rendered.includes("حسن"), false);
+    assert.equal(rendered.includes("MRN-PA04-"), false);
 
     const readLog = await prisma.supportAccessReadLog.findFirst({
       where: { sessionId: approved.id, patientId, action: "patient.chart.read" },
@@ -505,6 +538,13 @@ describe("PA-04 support access with consent & audit", () => {
 
     const chart = await access.openPatientChart(platformUser, tenantId, patientId);
     assert.equal(chart.phiMasked, false);
+    assert.equal(chart.id, patientId);
+    assert.equal(chart.mrn, `MRN-PA04-${suffix.slice(-6)}`);
+    assert.equal(chart.firstNameEn, "Sara");
+    assert.equal(chart.lastNameEn, "Hassan");
+    assert.equal(chart.firstNameAr, "سارة");
+    assert.equal(chart.lastNameAr, "حسن");
+    assert.equal(chart.gender, Gender.F);
     assert.equal(chart.phone, "+201001234567");
     assert.equal(chart.nationalId, "29801011234567");
     assert.equal(chart.dateOfBirth, "1998-01-01");
@@ -697,9 +737,9 @@ describe("PA-04 support access with consent & audit", () => {
       0,
     );
 
-    // The legitimate tenant/patient still opens under the same session.
+    // The legitimate tenant/patient still opens under the same session (masked by default).
     const chart = await access.openPatientChart(platformUser, tenantId, patientId);
-    assert.equal(chart.id, patientId);
+    assert.equal(chart.id, null);
     assert.equal(chart.phiMasked, true);
     assert.equal(chart.supportSessionId, req.id);
   });
