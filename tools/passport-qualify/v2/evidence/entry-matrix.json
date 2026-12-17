@@ -1,0 +1,866 @@
+[
+ {
+  "product": "clinic",
+  "case": "first registration",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:claim+confirm",
+    "note": "one affirmative link, no account activation"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "clinic",
+  "case": "existing reuse",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:registerLocalRecord+link",
+    "note": "same person, two namespaces, nothing copied"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "clinic",
+  "case": "guest/manual path",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:manual review",
+    "note": "phone-only neutral; maker=checker refused (TWO_DISTINCT_REVIEWERS_REQUIRED); approval never auto-links"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "clinic",
+  "case": "refusal",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:confirmLink false",
+    "note": "refusal links nothing"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "clinic",
+  "case": "authorized release",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "model:AuthorityModel",
+    "note": "grant needed; reception denied; revocation effective"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "clinic",
+  "case": "isolation",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:findLocalRecord cross-tenant",
+    "note": "no cross-tenant resolution; neutral claim response"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "pharmacy",
+  "case": "first registration",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:claim+confirm",
+    "note": "one affirmative link, no account activation"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "pharmacy",
+  "case": "existing reuse",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:registerLocalRecord+link",
+    "note": "same person, two namespaces, nothing copied"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "pharmacy",
+  "case": "guest/manual path",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:manual review",
+    "note": "phone-only neutral; maker=checker refused (TWO_DISTINCT_REVIEWERS_REQUIRED); approval never auto-links"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "pharmacy",
+  "case": "refusal",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:confirmLink false",
+    "note": "refusal links nothing"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "pharmacy",
+  "case": "authorized release",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "model:AuthorityModel",
+    "note": "grant needed; reception denied; revocation effective"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "pharmacy",
+  "case": "isolation",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:findLocalRecord cross-tenant",
+    "note": "no cross-tenant resolution; neutral claim response"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "lab",
+  "case": "first registration",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:claim+confirm",
+    "note": "one affirmative link, no account activation"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "lab",
+  "case": "existing reuse",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:registerLocalRecord+link",
+    "note": "same person, two namespaces, nothing copied"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "lab",
+  "case": "guest/manual path",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:manual review",
+    "note": "phone-only neutral; maker=checker refused (TWO_DISTINCT_REVIEWERS_REQUIRED); approval never auto-links"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "lab",
+  "case": "refusal",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:confirmLink false",
+    "note": "refusal links nothing"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "lab",
+  "case": "authorized release",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "model:AuthorityModel",
+    "note": "grant needed; reception denied; revocation effective"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "lab",
+  "case": "isolation",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:findLocalRecord cross-tenant",
+    "note": "no cross-tenant resolution; neutral claim response"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R007:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "dental",
+  "case": "first registration",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:claim+confirm",
+    "note": "one affirmative link, no account activation"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "dental",
+  "case": "existing reuse",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:registerLocalRecord+link",
+    "note": "same person, two namespaces, nothing copied"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "dental",
+  "case": "guest/manual path",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:manual review",
+    "note": "phone-only neutral; maker=checker refused (TWO_DISTINCT_REVIEWERS_REQUIRED); approval never auto-links"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "dental",
+  "case": "refusal",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:confirmLink false",
+    "note": "refusal links nothing"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "dental",
+  "case": "authorized release",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "model:AuthorityModel",
+    "note": "grant needed; reception denied; revocation effective"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "dental",
+  "case": "isolation",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:findLocalRecord cross-tenant",
+    "note": "no cross-tenant resolution; neutral claim response"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "radiology",
+  "case": "first registration",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:claim+confirm",
+    "note": "one affirmative link, no account activation"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "radiology",
+  "case": "existing reuse",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:registerLocalRecord+link",
+    "note": "same person, two namespaces, nothing copied"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "radiology",
+  "case": "guest/manual path",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:manual review",
+    "note": "phone-only neutral; maker=checker refused (TWO_DISTINCT_REVIEWERS_REQUIRED); approval never auto-links"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "radiology",
+  "case": "refusal",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:confirmLink false",
+    "note": "refusal links nothing"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "radiology",
+  "case": "authorized release",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "model:AuthorityModel",
+    "note": "grant needed; reception denied; revocation effective"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "radiology",
+  "case": "isolation",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:findLocalRecord cross-tenant",
+    "note": "no cross-tenant resolution; neutral claim response"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "nursing",
+  "case": "first registration",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:claim+confirm",
+    "note": "one affirmative link, no account activation"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "nursing",
+  "case": "existing reuse",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:registerLocalRecord+link",
+    "note": "same person, two namespaces, nothing copied"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "nursing",
+  "case": "guest/manual path",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:manual review",
+    "note": "phone-only neutral; maker=checker refused (TWO_DISTINCT_REVIEWERS_REQUIRED); approval never auto-links"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "nursing",
+  "case": "refusal",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:confirmLink false",
+    "note": "refusal links nothing"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "nursing",
+  "case": "authorized release",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "model:AuthorityModel",
+    "note": "grant needed; reception denied; revocation effective"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ },
+ {
+  "product": "nursing",
+  "case": "isolation",
+  "layers": {
+   "ENGINE": {
+    "status": "PASS",
+    "evidence": "engine:findLocalRecord cross-tenant",
+    "note": "no cross-tenant resolution; neutral claim response"
+   },
+   "PRODUCT": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "PRODUCT layer not executed by this suite; owner rows P01-V2-R008:NO_ROW"
+   },
+   "POSTED": {
+    "status": "UNVERIFIED",
+    "evidence": null,
+    "note": "no hosted AWS TEST run of this entry point by this tool; local engine results are not posted evidence"
+   }
+  },
+  "status": "UNVERIFIED",
+  "engine": "PASS",
+  "evidence_layer": "LOCAL_ENGINE_FIXTURE"
+ }
+]
