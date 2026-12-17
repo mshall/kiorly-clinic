@@ -32,7 +32,7 @@ Two or more AI agents now work on Kiorly at the same time (Claude sessions for P
 | Claude V2 g1 | Passport SDK, certification, Messaging Hub (V2 01, 26, 21) | marketplace `apps/api/src/passport-v2-g1/`, shared libs, Clinic docs `_docs/kiorly-passport-scale/v2/PROGRESS_g1.md` | `passport/v2-g1*` | 20271218100000+ | RUNNING |
 | Claude V2 g2 | Patient 360, registration, guest conversion, relationships, sync (02-06) | `passport-v2-g2/`, patient-identity lib | `passport/v2-g2*` | 20271218200000+ | RUNNING |
 | Claude V2 g3 | Receipts, QR registry, cards, packages (07, 08, 14, 15) | `passport-v2-g3/` | `passport/v2-g3*` | 20271218300000+ | RUNNING |
-| Claude V2 g4 | Service catalog, provider identity, personas, transitions (09-12) | `passport-v2-g4/` | `passport/v2-g4*` | 20271218400000+ | RUNNING |
+| Claude V2 g4 | Service catalog, provider identity, personas, transitions (09-12) | `passport-v2-g4/` | `passport/v2-g4*` | 20271218400000+ | RUNNING: code FIXTURE_TESTED, marketplace PR #344 open (CI running), branch `passport/v2-g4-catalog`; next: merge when green, Deploy to kx-test, verify build id |
 | Claude V2 g5 | Referrals, resources, anonymous journey, Shadow Mode (13, 16, 17, 18) | `passport-v2-g5/`, extends `passport-care`, `passport-scale` | `passport/v2-g5*` | 20271218500000+ | PR 343 open, FIXTURE_TESTED; next: merge on green, deploy kx-test |
 | Claude V2 g6 | Geography, search readiness (19, 20) | `passport-v2-g6/` | `passport/v2-g6*` | 20271218600000+ | RUNNING: marketplace PR #341 (b794f2b2) FIXTURE_TESTED, CI pending. Next: `gh pr checks 341 --repo mshall/kiorly-marketplace`, merge, Deploy to kx-test, hosted journey. Worktrees `_wt/v2-g6`, `_wt/v2-g6-clinic` |
 | Claude V2 g7 | Connectivity, ops console, economics, growth toolkit (22-25) | `passport-v2-g7/`, Control Center Passport queues | `passport/v2-g7*` | 20271218700000+ | PR 345 open (marketplace passport/v2-g7), 29/36 rows FIXTURE_TESTED; next: gh pr checks 345, merge, Deploy to kx-test |
@@ -201,6 +201,7 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 - Evidence: FIXTURE_TESTED / BUILT / LOCAL_E2E_TESTED (full continuous xp); flags OFF; enablement NO-GO.
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
+- 18 Dec 2026 (V2 g4): **Service catalog, provider identity, personas, provider transitions (V2 s09-s12) BUILT and FIXTURE_TESTED** in kiorly-marketplace PR #344 (`passport/v2-g4-catalog`, module `passport-v2-g4`, migration `20271218400000`, 13 new `Pv2*` tables, env switch `KX_PASSPORT_V2_G4`, no registry flag). 56 unit and 13 DB-backed integration tests pass locally; nothing merged or deployed yet. Needs on TEST: `KX_PERSONA_CLIENT_AUDIENCES` and `KX_MIN_RETENTION_YEARS_EG`. Rows: `_docs/kiorly-passport-scale/v2/PROGRESS_g4.md`.
 
 - **18 Dec 2026 — DeepSeek round 80–83: S22-R012 MFA MERGED + concurrent-agent sync.** Clinic #317 `bee12e70` [skip ci] (PrivilegedMfaInterceptor APP_INTERCEPTOR after auth, ordering bug fixed); workspace #307 ledger §24/cp53, #308 negative pass, #309 handoff claim sync (ec38ba82), #310 S22-R012 MERGED (cfa61e86; manifest 22 MERGED / 2,079 NOT_STARTED, sha a96eabf5…, snapshot/scorecard updated); mailbox FYI 8e028288; claim row updated. Tests 48/48. No hosted verification; 96 decisions OPEN.
 

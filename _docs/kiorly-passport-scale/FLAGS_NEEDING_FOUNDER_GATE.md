@@ -47,3 +47,10 @@ Dental, Radiology and the Clinic manifests already declare the keys locally; the
 ## Synthetic TEST portals and hosted checks: not run
 
 Blocked by the flags above (every staff publish route answers 403 FEATURE_DISABLED while the flag is OFF). Also no legitimate test login was found for the hosted verticals: ps-09 records "no dev login exists on kx-test" for the verticals, and the Clinic host holds the live pilot organisation, so no login was attempted there. Last hosted evidence (from the progress files, not re-run): unknown slug and flag-OFF answer a byte-identical 404 with `noindex, nofollow` and `no-store` on Pharmacy, Lab, Radiology and Dental; Clinic `/p/unknown` serves the SPA shell and `/api/v1/public/portal/unknown` answers 404. The 200 with `index, follow` check for a PUBLISHED synthetic page is UNVERIFIED on every product.
+
+## V2 g4 (sections 09 to 12): configuration, no registry flag
+
+- No flag key was added and no launch-locked flag is touched. The module sits behind the environment switch `KX_PASSPORT_V2_G4` (default ON for TEST, `false` turns every route off).
+- `KX_PERSONA_CLIENT_AUDIENCES` (JSON map of token client id to `patient|professional|business|staff|control-center`): unset means every persona switch refuses. Owner: infra/ops sets it per TEST client; the founder decides whether the privileged-admin client must be a separate Keycloak or Cognito pool with required MFA (existing decision: separate staff pool with required MFA).
+- `KX_MIN_RETENTION_YEARS_<MARKET>` (for example `_EG`): legal sets the market minimum record retention; unset means no branch or institution closure can take effect. Needs a legal decision, not engineering.
+
