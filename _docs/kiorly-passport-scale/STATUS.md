@@ -1,6 +1,6 @@
-# Status (generated 2026-12-17T09:17:42.806Z)
+# Status (generated 2026-12-17T09:47:43.605Z)
 
-Rows: 139. MERGED 12, PLANNED 107, FIXTURE_TESTED 17, BUILT 2, BLOCKED 1.
+Rows: 139. MERGED 12, PLANNED 98, FIXTURE_TESTED 25, BUILT 3, BLOCKED 1.
 
 | Section | Title | Owner | Rows | Done (MERGED+) | Blocked |
 |---|---|---|---|---|---|
@@ -34,3 +34,24 @@ Rows: 139. MERGED 12, PLANNED 107, FIXTURE_TESTED 17, BUILT 2, BLOCKED 1.
 | 28 | Must-have acceptance | ps-08 | 2 | 0 | 0 |
 | 29 | Scope discipline | ps-08 | 2 | 0 | 0 |
 | 30 | Launch and regional expansion | ps-08 | 6 | 0 | 0 |
+
+## Aggregation warnings
+- PROGRESS_ps-03.md:7 invalid status PARTIAL
+- PROGRESS_ps-03.md:8 invalid status PARTIAL
+- PROGRESS_ps-03.md:9 invalid status EXISTING
+- PROGRESS_ps-03.md:10 invalid status EXISTING
+- PROGRESS_ps-03.md:11 invalid status PARTIAL
+- PROGRESS_ps-03.md:13 invalid status PARTIAL
+- PROGRESS_ps-03.md:14 invalid status PARTIAL
+- PROGRESS_ps-03.md:15 invalid status PARTIAL
+- PROGRESS_ps-03.md:21 invalid status PARTIAL
+- PROGRESS_ps-03.md:22 invalid status ABSENT
+- PROGRESS_ps-03.md:23 invalid status ABSENT
+- PROGRESS_ps-03.md:24 invalid status ABSENT
+- PROGRESS_ps-03.md:26 invalid status PARTIAL
+- PROGRESS_ps-03.md:27 invalid status ABSENT
+- PROGRESS_ps-03.md:29 invalid status PARTIAL
+- PROGRESS_ps-03.md:30 invalid status ABSENT
+- PROGRESS_ps-03.md:31 invalid status PARTIAL
+- PROGRESS_ps-03.md:32 invalid status PARTIAL
+- PROGRESS_ps-03.md:34 invalid status PARTIAL

@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T09:17:42.806Z",
+ "generated_at": "2026-12-17T09:47:43.605Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -38,12 +38,32 @@
  },
  "status_counts": {
   "MERGED": 12,
-  "PLANNED": 107,
-  "FIXTURE_TESTED": 17,
-  "BUILT": 2,
+  "PLANNED": 98,
+  "FIXTURE_TESTED": 25,
+  "BUILT": 3,
   "BLOCKED": 1
  },
- "aggregation_warnings": [],
+ "aggregation_warnings": [
+  "PROGRESS_ps-03.md:7 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:8 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:9 invalid status EXISTING",
+  "PROGRESS_ps-03.md:10 invalid status EXISTING",
+  "PROGRESS_ps-03.md:11 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:13 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:14 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:15 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:21 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:22 invalid status ABSENT",
+  "PROGRESS_ps-03.md:23 invalid status ABSENT",
+  "PROGRESS_ps-03.md:24 invalid status ABSENT",
+  "PROGRESS_ps-03.md:26 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:27 invalid status ABSENT",
+  "PROGRESS_ps-03.md:29 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:30 invalid status ABSENT",
+  "PROGRESS_ps-03.md:31 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:32 invalid status PARTIAL",
+  "PROGRESS_ps-03.md:34 invalid status PARTIAL"
+ ],
  "sections": [
   {
    "n": "01",
@@ -723,11 +743,12 @@
    "predecessor": [
     "B05"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`checkin-code.core.ts`, `passport-portal.node.test.ts`, integration \"personal code works once\", \"facility code differs by branch\"",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "facility code is HMAC of tenant and branch, scope FACILITY_CONTEXT_ONLY; personal code is 8 chars, 10 minutes, SHA-256 stored, unknown and wrong code look identical",
+   "reported_by": "ps-03"
   },
   {
    "id": "P05-R007",
@@ -783,11 +804,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`sanitiseSource` allows campaign, channel, branchId, locale only; integration test refuses a `diagnosis` key",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "an allow-list, not a blocklist",
+   "reported_by": "ps-03"
   },
   {
    "id": "P06-R003",
@@ -798,11 +820,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "cooldown 14 days, 3 attempts, suppression, quiet hours, same-channel duplicate",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "per-patient preferences are passed in by the caller; a stored preference model is not built",
+   "reported_by": "ps-03"
   },
   {
    "id": "P06-R004",
@@ -813,11 +836,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "BUILT",
+   "evidence": "the decision never blocks: it returns `send:false` with a reason and the calling flow carries on",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "no call site yet, so nothing can block; asserted by design only",
+   "reported_by": "ps-03"
   },
   {
    "id": "P06-R005",
@@ -828,11 +852,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "inbox kinds: PROMOTION is the only optional kind; opt-out does not block transactional kinds",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "node tests",
+   "reported_by": "ps-03"
   },
   {
    "id": "P06-R006",
@@ -843,11 +868,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "decline blocks across channels for the cooldown; an expired invitation may be re-issued",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "node and integration tests",
+   "reported_by": "ps-03"
   },
   {
    "id": "P07-R001",
@@ -919,11 +945,12 @@
     "B03",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "`PassportPortalProfile` DRAFT by default, slug rules (format, reserved words, double hyphen, one owner per slug), colour and logo validation, `safeReturnUrl`",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "custom domain ownership checks are ABSENT (slug route only)",
+   "reported_by": "ps-03"
   },
   {
    "id": "P08-R002",
@@ -967,11 +994,12 @@
     "B03",
     "B11"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "draft and unpublished portals answer the same 404 as an unknown slug; `X-Robots-Tag` noindex on 404",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "sitemap and robots files were not touched; private pages do not exist yet",
+   "reported_by": "ps-03"
   },
   {
    "id": "P08-R005",
@@ -1204,11 +1232,12 @@
    "predecessor": [
     "B25"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "lock-screen text is generated per kind and locale (ar, en, fr, es) and tested to carry no digits; RESULT_AVAILABLE reads as a generic message",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "fr and es are MACHINE_DRAFT",
+   "reported_by": "ps-03"
   },
   {
    "id": "P11-R004",
