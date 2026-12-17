@@ -201,12 +201,9 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
 
-<<<<<<< HEAD
 - 18 Dec 2026 (Claude V2 g2): PR 319 BUILT/FIXTURE_TESTED: Patient 360 policy, registration context + P50/P90, guest claim (CAS persisted), relationships + merge/unmerge, change center cores; flag clinic.passport_v2_g2 OFF; UI and hosted checks DEFERRED. Details `_docs/kiorly-passport-scale/v2/PROGRESS_g2.md`.
-=======
 - 2026-12-18 (Claude V2 g8): V2 sections 27 and 28 tooling and docs built (`tools/passport-qualify/v2/`, `_docs/kiorly-passport-scale/v2/`): seeded datasets 10k to 10m with preflight abort, suite A-G and six-entry matrix FIXTURE_TESTED locally, V2 manifest aggregator (read-only over PROGRESS_g*.md), P2 specs, Arabic handover draft; product and hosted layers UNVERIFIED, PR pending [skip ci].
 
->>>>>>> origin/main
 - **18 Dec 2026 — DeepSeek (second agent) closure progress (rounds 42–82).** Clinic hardening: support chart S22-R028 masking (Clinic #316 `e77a758d`), EX-13 accountant-export subscription guard (Clinic #314 `5b3fb418` + #315 `c2eeed22`), plus earlier revocation/export rounds 42–57. Workspace KIORLY_CLOSURE_32 manifest: 21 MERGED / 2,080 NOT_STARTED (sha 8adfdefa…), ledger through §24, founder report refreshed, V6 checkpoint 53; workspace PRs #301–#308; open Clinic PR #317 (R012 privileged MFA enforcement moved to APP_INTERCEPTOR after authentication; CI pending). Concurrent-agent protocol adopted; claim row updated; no marketplace/passport-v2 paths touched.
 
 - **17 Dec 2026 — French/Spanish merged across products; Control Center product-quality recovery started.** fr/es catalogues (MACHINE_DRAFT, flags OFF) merged in Pay/Passport/account/marketplace/Lab/Radiology/Dental/Clinic; Clinic pilot redeployed (run 49923623355, `1d5122b4`). Founder's Super Admin test found defects and a legacy kiorex webhook URL, so seven parallel recovery workstreams (A naming/payments, B inventory/crawl, C data, D security/flags, E UX/i18n, F Help Center, G qualification) are running in marketplace worktrees. Full detail: `_docs/control-center-recovery/PROGRESS_2026-12-17.md`. Environments are test and production only (no pilot). Flags `platform.i18n_fr/es` stay OFF until the founder records the gate.
