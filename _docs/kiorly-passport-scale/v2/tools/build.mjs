@@ -19,7 +19,8 @@ export function parseProgressLine(raw) {
   if (!id) return null;
   if (cells.length >= 2 && LABELS.includes(cells[1])) return { id: id[1], status: cells[1], evidence: cells[2] || '', note: cells.slice(3).join(' | ') };
   const last = cells[cells.length - 1];
-  if (cells.length >= 8 && LABELS.includes(last)) return { id: id[1], status: last, evidence: cells[cells.length - 4] || '', note: cells[cells.length - 3] ? `owner ${cells[cells.length - 3]}` : '' };
+  const lead = (/^([A-Z_]+)\b\s*(.*)$/.exec(last) || [])[1]; // label may carry a trailing parenthetical note, e.g. "FIXTURE_TESTED (scheduler DEFERRED)"
+  if (cells.length >= 8 && lead && LABELS.includes(lead)) return { id: id[1], status: lead, evidence: cells[cells.length - 4] || '', note: [cells[cells.length - 3] ? `owner ${cells[cells.length - 3]}` : '', last.slice(lead.length).trim()].filter(Boolean).join('; ') };
   return { id: id[1], status: null, evidence: '', note: `unparseable status in ${cells.length} cells` };
 }
 

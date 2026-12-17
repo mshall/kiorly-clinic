@@ -2,11 +2,12 @@
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_NETWORK_02",
  "parent": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T20:38:38.567Z",
+ "generated_at": "2026-12-17T20:56:21.955Z",
  "progress_files": [
+  "PROGRESS_g6.md",
   "PROGRESS_g8.md"
  ],
- "total_rows": 124,
+ "total_rows": 159,
  "registered_rows": 124,
  "per_section": {
   "10": 4,
@@ -18,8 +19,8 @@
   "16": 3,
   "17": 3,
   "18": 4,
-  "19": 2,
-  "20": 3,
+  "19": 17,
+  "20": 23,
   "21": 3,
   "22": 3,
   "23": 3,
@@ -39,10 +40,13 @@
   "09": 4
  },
  "status_counts": {
-  "PLANNED": 100,
+  "PLANNED": 95,
+  "FIXTURE_TESTED": 37,
   "MERGED": 21,
   "UNVERIFIED": 2,
-  "REVIEW_PENDING": 1
+  "REVIEW_PENDING": 1,
+  "BUILT": 2,
+  "DEFERRED": 1
  },
  "per_group": {
   "g1": {
@@ -66,7 +70,7 @@
    "done": 0
   },
   "g6": {
-   "rows": 5,
+   "rows": 40,
    "done": 0
   },
   "g7": {
@@ -300,7 +304,7 @@
     "P23",
     "P30"
    ],
-   "rows": 2
+   "rows": 17
   },
   {
    "n": "20",
@@ -312,7 +316,7 @@
     "P18",
     "P22"
    ],
-   "rows": 3
+   "rows": 23
   },
   {
    "n": "21",
@@ -1790,10 +1794,10 @@
    ],
    "existing": "ps-07 coverage/supply",
    "requirement": "Versioned country, governorate, city, district, neighborhood, postal code, permitted coordinates, polygons, radius, travel time, branch coverage, home-visit zones; approximate/manual location, minimum retention, boundary handling, market fees",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
    "registered": true
   },
   {
@@ -1808,10 +1812,10 @@
    ],
    "existing": "ps-07 coverage/supply",
    "requirement": "Tests: nearest eligible facility, unsupported address, overlapping polygons, lab collection, nurse travel, boundary change after booking; no exact private location in dashboards, no sensitive demand inference",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
    "registered": true
   },
   {
@@ -1826,10 +1830,10 @@
    ],
    "existing": "ps-05 public listing projections",
    "requirement": "Index only approved public projections; Arabic variants and colloquial phrases, English, French, Spanish, diacritics, typos, abbreviations, synonyms, clinician/facility/specialty/service/location/comparable price/insurance/earliest availability/home service/accessibility",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
    "registered": true
   },
   {
@@ -1844,10 +1848,10 @@
    ],
    "existing": "ps-05 public listing projections",
    "requirement": "Reviewed fixtures: دكتور سنان, طبيب أسنان, Dentist, Dental clinic; ambiguous terms, missing data, zero-result alternatives; transparent deterministic ranking, sponsorship labelled",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
    "registered": true
   },
   {
@@ -1862,10 +1866,10 @@
    ],
    "existing": "ps-05 public listing projections",
    "requirement": "Tests: stale prices, unpublished listings, credential withdrawal, cache/index invalidation; report relevance on labelled queries, empty-result rate, latency by locale; no new AI dependency",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); ; wording REVIEW_PENDING",
+   "reported_by": "g6",
    "registered": true
   },
   {
@@ -2597,6 +2601,636 @@
    "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
    "reported_by": "g8",
    "registered": true
+  },
+  {
+   "id": "P19-V2-R003",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R004",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R005",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R006",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R007",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (purge is an endpoint; a scheduler is DEFERRED, owner marketplace ops)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R008",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R009",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (no cross-check against the market registry currency: DEFERRED)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R010",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R011",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R012",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R013",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (no Lab product adapter calls this yet: DEFERRED)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R014",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (no Nurse adapter calls this yet: DEFERRED)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R015",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (booking module does not call pinBooking yet: hook DEFERRED, owner marketplace booking, next: add one call in booking confirmation behind PASSPORT_V2_GEOGRAPHY_ENABLED)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R016",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P19-V2-R017",
+   "section": "19",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P22",
+    "P23",
+    "P30"
+   ],
+   "existing": "ps-07 coverage/supply",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BUILT",
+   "evidence": "BUILT",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (guarded by schema: pins have no clinical columns)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R004",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); ; fr/es wording REVIEW_PENDING",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R005",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R006",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R007",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R008",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (insurer, accessibility and comparableGroup come from projections: sourcing from the Insurance and g4 catalog modules is DEFERRED)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R009",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R010",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R011",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R012",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R013",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R014",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); ; label wording REVIEW_PENDING; commercial terms NEEDS_HUMAN (unchanged)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R015",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R016",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R017",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (no automatic feed from the credential source: DEFERRED, owner g4 provider identity, via read interface)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R018",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (multi-node behaviour tested by writing the log from a second connection, not by two running nodes)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R019",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (same-author fixtures: not an independent relevance claim; independent labeled set UNVERIFIED)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R020",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R021",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (hosted latency UNVERIFIED)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R022",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BUILT",
+   "evidence": "BUILT",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07)",
+   "reported_by": "g6",
+   "registered": false
+  },
+  {
+   "id": "P20-V2-R023",
+   "section": "20",
+   "owner": "g6",
+   "priority": "P1",
+   "parent": [
+    "P09",
+    "P18",
+    "P22"
+   ],
+   "existing": "ps-05 public listing projections",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "DEFERRED",
+   "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (owner marketplace catalog/web; next: switch the search box to POST /public/passport-v2/search behind PASSPORT_V2_SEARCH_READINESS_ENABLED)",
+   "reported_by": "g6",
+   "registered": false
   }
  ],
  "deploy_rows": 1
