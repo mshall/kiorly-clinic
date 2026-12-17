@@ -33,7 +33,7 @@ Two or more AI agents now work on Kiorly at the same time (Claude sessions for P
 | Claude V2 g2 | Patient 360, registration, guest conversion, relationships, sync (02-06) | `passport-v2-g2/`, patient-identity lib | `passport/v2-g2*` | 20271218200000+ | RUNNING |
 | Claude V2 g3 | Receipts, QR registry, cards, packages (07, 08, 14, 15) | `passport-v2-g3/` | `passport/v2-g3*` | 20271218300000+ | RUNNING |
 | Claude V2 g4 | Service catalog, provider identity, personas, transitions (09-12) | `passport-v2-g4/` | `passport/v2-g4*` | 20271218400000+ | RUNNING |
-| Claude V2 g5 | Referrals, resources, anonymous journey, Shadow Mode (13, 16, 17, 18) | `passport-v2-g5/`, extends `passport-care`, `passport-scale` | `passport/v2-g5*` | 20271218500000+ | RUNNING |
+| Claude V2 g5 | Referrals, resources, anonymous journey, Shadow Mode (13, 16, 17, 18) | `passport-v2-g5/`, extends `passport-care`, `passport-scale` | `passport/v2-g5*` | 20271218500000+ | PR 343 open, FIXTURE_TESTED; next: merge on green, deploy kx-test |
 | Claude V2 g6 | Geography, search readiness (19, 20) | `passport-v2-g6/` | `passport/v2-g6*` | 20271218600000+ | RUNNING: marketplace PR #341 (b794f2b2) FIXTURE_TESTED, CI pending. Next: `gh pr checks 341 --repo mshall/kiorly-marketplace`, merge, Deploy to kx-test, hosted journey. Worktrees `_wt/v2-g6`, `_wt/v2-g6-clinic` |
 | Claude V2 g7 | Connectivity, ops console, economics, growth toolkit (22-25) | `passport-v2-g7/`, Control Center Passport queues | `passport/v2-g7*` | 20271218700000+ | RUNNING |
 | Claude V2 g8 | Qualification, synthetic suite, V2 manifest and handover (27, 28) | `tools/passport-qualify/`, `_docs/kiorly-passport-scale/v2/` | `passport/v2-g8*` | 20271218800000+ | RUNNING: tooling+docs built on `passport/v2-g8-clinic` (PR pending); next: `npm run passport:v2:manifest && npm run passport:v2:qualify` after g1..g7 merge |
@@ -201,6 +201,8 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 - Evidence: FIXTURE_TESTED / BUILT / LOCAL_E2E_TESTED (full continuous xp); flags OFF; enablement NO-GO.
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
+
+- 18 Dec 2026 (V2 g5): FIXTURE_TESTED referrals (s13), multi-resource holds (s16), anonymous journey (s17), Shadow Mode (s18) in marketplace PR #343 (`passport/v2-g5`, migration 20271218500000, env switches `PASSPORT_V2_G5_*` default OFF); not merged or deployed yet; rows in `_docs/kiorly-passport-scale/v2/PROGRESS_g5.md`.
 
 - 18 Dec 2026 (V2 g1): **Passport SDK (s01), product certification (s26), Messaging Hub events (s21)** BUILT and FIXTURE_TESTED in marketplace PR https://github.com/mshall/kiorly-marketplace/pull/342 (branch `passport/v2-g1`, CI queued, NOT merged or deployed): 14-operation SDK, 6 adopters plus a disposable seventh certified in the sandbox, 13 Hub events on a test sink, additive migration 20271218100000, env switch `PASSPORT_V2_HUB_ENABLED` (default off). Real Pharmacy/Lab wiring BLOCKED. Rows and checkpoint: `_docs/kiorly-passport-scale/v2/PROGRESS_g1.md`. [skip ci]
 - 2026-12-18 (Claude V2 g8): V2 status board added (`npm run passport:v2:board` writes `_docs/kiorly-passport-scale/v2/STATUS_BOARD.md` and `.html` from each agent's STATUS_BLOCK v1, derived percent when absent, STALE after 3 h); aggregator now accepts a status label followed by a parenthetical note [skip ci].
