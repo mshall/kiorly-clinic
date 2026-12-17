@@ -492,6 +492,9 @@ export class CreditWalletService {
   private async expireWallet(tenantId: string, asOf: Date): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const wallet = await this.ensureWallet(tenantId, tx);
+      // Lock the due lots before reading them. A second expiry pass (the scheduler runs in every API instance) waits on these rows and, once the first
+      // transaction commits remaining = 0, no longer matches remaining > 0, so the same lot is never expired twice (which would double-debit the balance).
+      await tx.$queryRaw`SELECT "id" FROM "CreditLedgerEntry" WHERE "walletId" = ${wallet.id} AND "type" = 'GRANT' AND "remaining" > 0 AND "expiresAt" <= ${asOf} FOR UPDATE`;
       const grants = await tx.creditLedgerEntry.findMany({
         where: {
           walletId: wallet.id,

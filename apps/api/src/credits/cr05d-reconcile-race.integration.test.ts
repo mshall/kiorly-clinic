@@ -91,4 +91,25 @@ describe("W-7 under concurrency: the daily balance repair never loses a grant or
       assert.equal((lots._sum.remaining ?? D(0)).toFixed(2), r.balance, `remaining round ${round}`);
     }
   });
+
+  it("concurrent expiry sweeps expire a lapsed lot exactly once (balance = ledger = remaining)", async () => {
+    // Root cause of the recurring cr05b expiry-sweep flake: the daily maintenance runs in every API instance / test process, and two expiry passes
+    // could both read the same due lot with remaining > 0 and each write an EXPIRE row, debiting the wallet twice while the lot says remaining 0.
+    const market = await prisma.market.findFirstOrThrow({ where: { code: "EG" } });
+    for (let round = 0; round < 4; round++) {
+      const name = `Exp ${suffix}-${round}`;
+      const t = (await prisma.tenant.create({ data: { name, nameAr: name, baseCurrency: "EGP", marketId: market.id, deploymentCell: "frankfurt" } })).id;
+      await live.grantInTransaction({ tenantId: t, amount: D(70), reason: CreditReason.GOODWILL, expiresAt: new Date(Date.now() + 5 * 86_400_000) });
+      await live.grantInTransaction({ tenantId: t, amount: D(30), reason: CreditReason.ADJUSTMENT, expiresAt: new Date(Date.now() - 1000) });
+      await Promise.all([live.runDailyCreditMaintenance(), live.runDailyCreditMaintenance()]);
+      const w = await prisma.creditWallet.findUniqueOrThrow({ where: { tenantId: t } });
+      const rows = await prisma.creditLedgerEntry.findMany({ where: { walletId: w.id } });
+      assert.equal(rows.filter((r) => r.type === "EXPIRE").length, 1, `round ${round}: the lapsed lot expires once`);
+      assert.equal(w.balance.toFixed(2), "70.00", `round ${round}: balance`);
+      const ledger = rows.reduce((s, r) => s.add(r.amount), D(0));
+      assert.equal(ledger.toFixed(2), "70.00", `round ${round}: ledger`);
+      const remaining = rows.filter((r) => r.type === "GRANT" && (r.remaining ?? D(0)).gt(0)).reduce((s, r) => s.add(r.remaining ?? D(0)), D(0));
+      assert.equal(remaining.toFixed(2), "70.00", `round ${round}: remaining`);
+    }
+  });
 });
