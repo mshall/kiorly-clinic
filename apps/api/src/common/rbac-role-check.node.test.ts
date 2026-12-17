@@ -7,8 +7,10 @@ import { roleRequiresMfaEnrollment } from "../auth/privileged-mfa";
 import {
   effectiveRoles,
   hasAnyRole,
+  hasAnyRoleInSet,
   hasRole,
   isTenantOwnerPrincipal,
+  jwtUserFromRow,
   sanitizeAdditionalRoles,
 } from "./effective-roles";
 
@@ -79,4 +81,48 @@ test("hasAnyRole replaces OR chains", () => {
     hasAnyRole(u, [UserRole.GROUP_ADMIN, UserRole.CALL_CENTER]),
     true,
   );
+});
+
+test("effectiveRoles / hasRole / hasAnyRoleInSet: primary plus additional roles, deduped, primary first (GM-16)", () => {
+  const withDuplicatePrimary = {
+    role: UserRole.PHYSICIAN,
+    additionalRoles: [UserRole.PHYSICIAN, UserRole.CLINIC_ADMIN, UserRole.CLINIC_ADMIN],
+  };
+  assert.deepEqual(effectiveRoles(withDuplicatePrimary), [UserRole.PHYSICIAN, UserRole.CLINIC_ADMIN], "primary kept once, extras deduped");
+  assert.equal(hasRole(withDuplicatePrimary, UserRole.CLINIC_ADMIN), true, "additional role is held");
+  assert.equal(hasRole(withDuplicatePrimary, UserRole.GROUP_ADMIN), false, "role not held is false");
+  assert.equal(hasAnyRole(withDuplicatePrimary, [UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN]), true);
+  assert.equal(hasAnyRoleInSet(withDuplicatePrimary, new Set([UserRole.CLINIC_ADMIN])), true);
+  assert.equal(hasAnyRole(withDuplicatePrimary, []), false, "empty role list is denied");
+  assert.equal(hasAnyRoleInSet(withDuplicatePrimary, new Set()), false, "empty role set is denied");
+  assert.deepEqual(effectiveRoles(withDuplicatePrimary), [UserRole.PHYSICIAN, UserRole.CLINIC_ADMIN], "input is not mutated");
+});
+
+test("effectiveRoles / hasRole tolerate a missing or nullish additionalRoles field", () => {
+  const legacy = { role: UserRole.NURSE } as unknown as { role: UserRole; additionalRoles?: UserRole[] };
+  assert.deepEqual(effectiveRoles(legacy), [UserRole.NURSE]);
+  assert.equal(hasRole(legacy, UserRole.NURSE), true);
+  assert.equal(hasRole(legacy, UserRole.HR_OFFICER), false);
+  assert.equal(hasAnyRole(legacy, [UserRole.HR_OFFICER]), false);
+  assert.deepEqual(effectiveRoles({ role: UserRole.NURSE, additionalRoles: [] }), [UserRole.NURSE]);
+});
+
+test("sanitizeAdditionalRoles: never lets an additional role grant platform super admin or repeat the primary role", () => {
+  assert.deepEqual(
+    sanitizeAdditionalRoles(UserRole.NURSE, [
+      UserRole.NURSE,
+      UserRole.PLATFORM_SUPER_ADMIN,
+      UserRole.HR_OFFICER,
+      UserRole.HR_OFFICER,
+    ]),
+    [UserRole.HR_OFFICER],
+  );
+});
+
+test("jwtUserFromRow defaults missing additionalRoles to [] and isTenantOwner to false", () => {
+  const u = jwtUserFromRow({ id: "u1", tenantId: "t1", email: "u1@example.test", role: UserRole.NURSE });
+  assert.deepEqual(u.additionalRoles, []);
+  assert.equal(u.isTenantOwner, false);
+  assert.equal(u.role, UserRole.NURSE);
+  assert.equal(u.userId, "u1");
 });
