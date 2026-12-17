@@ -9,22 +9,10 @@ import type { JwtUser } from "../auth/jwt-user";
 import { isPlatformSuperAdmin } from "../common/platform-super-admin";
 import { hasRole, isTenantOwnerPrincipal } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
+import { maskMrn, maskName, maskNationalId, maskPhone } from "./support-mask";
 
 const DEFAULT_DURATION_MIN = 60;
 const MAX_DURATION_MIN = 8 * 60;
-
-function maskPhone(phone: string | null | undefined): string | null {
-  if (!phone) return null;
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 4) return "***";
-  return `***${digits.slice(-4)}`;
-}
-
-function maskNationalId(id: string | null | undefined): string | null {
-  if (!id) return null;
-  if (id.length <= 4) return "****";
-  return `${"*".repeat(Math.max(id.length - 4, 0))}${id.slice(-4)}`;
-}
 
 @Injectable()
 export class SupportAccessSessionService {
@@ -301,14 +289,21 @@ export class SupportAccessSessionService {
     if (!patient) throw new NotFoundException("Patient not found");
 
     const masked = !active.phiUnmasked;
+    // S22-R028: the default (masked) support view must not hand out identifiable patient
+    // details. Names, MRN, gender, DOB, phone, national id and email are all masked/null.
+    // The patient record id is an opaque internal database identifier that the caller
+    // already knows (it is the path parameter) and no support UI needs it echoed back, so
+    // it is nulled in the masked view too rather than leaking a correlatable identifier.
+    // The only id kept is supportSessionId, which is the operator's own access-session
+    // reference required for audit correlation and is not patient-derived.
     const chart = {
-      id: patient.id,
-      mrn: patient.mrn,
-      firstNameEn: patient.firstNameEn,
-      lastNameEn: patient.lastNameEn,
-      firstNameAr: patient.firstNameAr,
-      lastNameAr: patient.lastNameAr,
-      gender: patient.gender,
+      id: masked ? null : patient.id,
+      mrn: masked ? maskMrn(patient.mrn) : patient.mrn,
+      firstNameEn: masked ? maskName(patient.firstNameEn) : patient.firstNameEn,
+      lastNameEn: masked ? maskName(patient.lastNameEn) : patient.lastNameEn,
+      firstNameAr: masked ? maskName(patient.firstNameAr) : patient.firstNameAr,
+      lastNameAr: masked ? maskName(patient.lastNameAr) : patient.lastNameAr,
+      gender: masked ? null : patient.gender,
       dateOfBirth: masked ? null : (patient.dob?.toISOString().slice(0, 10) ?? null),
       phone: masked ? maskPhone(patient.phone) : patient.phone,
       nationalId: masked ? maskNationalId(patient.nationalId) : patient.nationalId,
