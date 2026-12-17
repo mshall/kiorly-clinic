@@ -1,16 +1,12 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: cc-flag-ux | Updated: 2026-12-18T11:30:00Z | Overall: 0% (0/10 deliverables)
+Agent: cc-flag-ux | Updated: 2026-12-18T12:30:00Z | Overall: 0% (0/10 deliverables merged; 8/10 BUILT and FIXTURE_TESTED locally)
 DONE (merged/deployed/verified):
-- (nothing merged yet) claim row and mailbox FYI pushed to Clinic main
+- (nothing merged yet) claim row and mailbox FYI on Clinic main
 IN PROGRESS:
-- Approval-ticket API: models, migration 20271218977100, service, controller, org options endpoint written, not yet compiled (branch cc-flag-ux/selects, worktree kiorex-v2/_wt/cc-flag-ux)
+- PR https://github.com/mshall/kiorly-marketplace/pull/347 (branch cc-flag-ux/selects): CI running. Built: approval-ticket API + migration 20271218977100, recordGate ticket path, organisation options endpoint, value and gate dialogs as selects, Approval tickets tab, ar/en/fr/es, tests (ops vitest 768 pass, API unit 4432 pass, API integration for tickets pass on a private DB)
 PENDING:
-- recordGate ticket path (minimal edit in flags.service.ts and GateBody; flag-sync session messaged) (cc-flag-ux)
-- Flag value dialog selects (scope, market, organisation, cohort, value, reason preset, expiry presets, GLOBAL/MARKET warning + confirmation) (cc-flag-ux)
-- Gate dialog: approval-ticket dropdown + inline create form, approver defaulted to principal (cc-flag-ux)
-- Approvals panel (filters, CSV export, revoke with MFA) (cc-flag-ux)
-- i18n ar/en/fr/es, tests (vitest, source gates, API unit/integration), openapi:export, naming gate (cc-flag-ux)
-- PR, green CI, squash merge, Deploy to kx-test, verify build-id (cc-flag-ux)
+- Green CI, squash merge, Deploy to kx-test, verify admin.test.kiorly.com/build-id.json (cc-flag-ux)
+- Founder UI check after MFA login (founder)
 BLOCKED:
 - (none)
 <!-- /STATUS_BLOCK -->
