@@ -30,7 +30,7 @@ Two or more AI agents now work on Kiorly at the same time (Claude sessions for P
 | Agent | Area | Repos and paths | Branches | Migration prefix | Status |
 |---|---|---|---|---|---|
 | Claude V2 g1 | Passport SDK, certification, Messaging Hub (V2 01, 26, 21) | marketplace `apps/api/src/passport-v2-g1/`, shared libs, Clinic docs `_docs/kiorly-passport-scale/v2/PROGRESS_g1.md` | `passport/v2-g1*` | 20271218100000+ | RUNNING |
-| Claude V2 g2 | Patient 360, registration, guest conversion, relationships, sync (02-06) | `passport-v2-g2/`, patient-identity lib | `passport/v2-g2*` | 20271218200000+ | RUNNING |
+| Claude V2 g2 | Patient 360, registration, guest conversion, relationships, sync (02-06) | `passport-v2-g2/`, patient-identity lib | `passport/v2-g2*` | 20271218200000+ | PR 319 open (no CI ran, head carries [skip ci]); next: rerun CI without the token or review, then merge+deploy api. Branch passport/v2-g2-clinic |
 | Claude V2 g3 | Receipts, QR registry, cards, packages (07, 08, 14, 15) | `passport-v2-g3/` | `passport/v2-g3*` | 20271218300000+ | RUNNING |
 | Claude V2 g4 | Service catalog, provider identity, personas, transitions (09-12) | `passport-v2-g4/` | `passport/v2-g4*` | 20271218400000+ | RUNNING |
 | Claude V2 g5 | Referrals, resources, anonymous journey, Shadow Mode (13, 16, 17, 18) | `passport-v2-g5/`, extends `passport-care`, `passport-scale` | `passport/v2-g5*` | 20271218500000+ | RUNNING |
@@ -201,6 +201,7 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
 
+- 18 Dec 2026 (Claude V2 g2): PR 319 BUILT/FIXTURE_TESTED: Patient 360 policy, registration context + P50/P90, guest claim (CAS persisted), relationships + merge/unmerge, change center cores; flag clinic.passport_v2_g2 OFF; UI and hosted checks DEFERRED. Details `_docs/kiorly-passport-scale/v2/PROGRESS_g2.md`.
 - **18 Dec 2026 — DeepSeek (second agent) closure progress (rounds 42–82).** Clinic hardening: support chart S22-R028 masking (Clinic #316 `e77a758d`), EX-13 accountant-export subscription guard (Clinic #314 `5b3fb418` + #315 `c2eeed22`), plus earlier revocation/export rounds 42–57. Workspace KIORLY_CLOSURE_32 manifest: 21 MERGED / 2,080 NOT_STARTED (sha 8adfdefa…), ledger through §24, founder report refreshed, V6 checkpoint 53; workspace PRs #301–#308; open Clinic PR #317 (R012 privileged MFA enforcement moved to APP_INTERCEPTOR after authentication; CI pending). Concurrent-agent protocol adopted; claim row updated; no marketplace/passport-v2 paths touched.
 
 - **17 Dec 2026 — French/Spanish merged across products; Control Center product-quality recovery started.** fr/es catalogues (MACHINE_DRAFT, flags OFF) merged in Pay/Passport/account/marketplace/Lab/Radiology/Dental/Clinic; Clinic pilot redeployed (run 49923623355, `1d5122b4`). Founder's Super Admin test found defects and a legacy kiorex webhook URL, so seven parallel recovery workstreams (A naming/payments, B inventory/crawl, C data, D security/flags, E UX/i18n, F Help Center, G qualification) are running in marketplace worktrees. Full detail: `_docs/control-center-recovery/PROGRESS_2026-12-17.md`. Environments are test and production only (no pilot). Flags `platform.i18n_fr/es` stay OFF until the founder records the gate.
