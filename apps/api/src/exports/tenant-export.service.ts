@@ -345,21 +345,26 @@ export class TenantExportService {
     await this.assertExportAllowed(tenantId, user);
     const now = new Date();
     const retentionEndsAt = new Date(now.getTime() + RETENTION_DAYS * 86_400_000);
+    // EX-16 residual: a legal hold and a scheduled deletion are mutually exclusive. Starting offboarding
+    // under a hold keeps the retention window but leaves deletionScheduledAt null; setLegalHold(false)
+    // restores it from retentionEndsAt. Both create and update paths follow the same rule.
+    const legalHold = Boolean(opts.legalHold);
+    const deletionScheduledAt = legalHold ? null : retentionEndsAt;
     const row = await this.prisma.tenantOffboarding.upsert({
       where: { tenantId },
       create: {
         tenantId,
         cancelledAt: now,
         retentionEndsAt,
-        deletionScheduledAt: retentionEndsAt,
-        legalHold: Boolean(opts.legalHold),
+        deletionScheduledAt,
+        legalHold,
         noticeSentAt: now,
       },
       update: {
         cancelledAt: now,
         retentionEndsAt,
-        deletionScheduledAt: retentionEndsAt,
-        legalHold: Boolean(opts.legalHold),
+        deletionScheduledAt,
+        legalHold,
         noticeSentAt: now,
       },
     });
