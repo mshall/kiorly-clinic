@@ -62,7 +62,7 @@ import type { CreateEmployeeResultDto } from "./dto/create-employee-result.dto";
 import type { HrManageContextDto } from "./dto/hr-manage-context.dto";
 import { hasAnyRole, hasAnyRoleInSet, hasRole } from "../common/effective-roles";
 import { NavTabAccessService } from "../user-nav-tabs/nav-tab-access.service";
-import { HR_MUTATE_ROLES, HR_VIEW_ROLES } from "../user-nav-tabs/nav-tab-module-roles";
+import { HR_VIEW_ROLES } from "../user-nav-tabs/nav-tab-module-roles";
 import {
   assertHrCanAssignLoginRole,
   HR_ORG_WIDE_PROVISION_ROLES,
@@ -100,12 +100,12 @@ export class HrService {
       }
       return;
     }
-    await this.navTabAccess.assertMutateTab(
-      viewer,
-      "hr",
-      HR_MUTATE_ROLES,
-      "You do not have permission to manage employees",
-    );
+    // employee.manage is primary-role-only: holding an EMPLOYEE_MANAGE_ROLES role as an additionalRoles
+    // entry must not grant it. The only non-role delegation honoured here is an explicit per-user HR
+    // nav-tab grant with mutate access (saving that tab for a non-HR role creates a clinic HR
+    // assignment — see UserNavTabsService.ensureHrTabHasClinicAssignment).
+    if (await this.navTabAccess.hasExplicitUserTabMutateGrant(viewer, "hr")) return;
+    throw new ForbiddenException("You do not have permission to manage employees");
   }
 
   private async assertCanDeleteEmployee(tenantId: string, viewer: JwtUser): Promise<void> {
