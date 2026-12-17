@@ -4,7 +4,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { hasAnyRoleInSet } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
 import { parseStoredNavTabKeys } from "./nav-tab-keys";
-import { modeAllowsDelete, parseTabAccessModes, tabAccessModeForTab } from "./nav-tab-access-modes";
+import { modeAllowsDelete, modeAllowsMutate, parseTabAccessModes, tabAccessModeForTab } from "./nav-tab-access-modes";
 import { TenantRoleNavTabsService } from "./tenant-role-nav-tabs.service";
 
 @Injectable()
@@ -54,6 +54,22 @@ export class NavTabAccessService {
     const userKeys = grant ? parseStoredNavTabKeys(grant.tabKeys) : null;
     if (!userKeys?.includes(tab)) return false;
     return true;
+  }
+
+  /**
+   * True only when the user holds an EXPLICIT per-user nav-tab grant that includes `tab` with an access
+   * mode allowing mutation (anything except View/`read`). Role membership — primary OR
+   * `additionalRoles` — is deliberately ignored: use `canMutateTab` for the general effective-role rule.
+   * Primary-role-only capabilities (e.g. `employee.manage`) use this to honour explicit per-user
+   * delegation without letting an additional role grant the capability.
+   */
+  async hasExplicitUserTabMutateGrant(user: JwtUser, tab: string): Promise<boolean> {
+    if (user.tenantId == null) return false;
+    const grant = await this.loadUserGrant(user.tenantId, user.userId);
+    if (!grant) return false;
+    const userKeys = parseStoredNavTabKeys(grant.tabKeys);
+    if (!userKeys?.includes(tab)) return false;
+    return modeAllowsMutate(tabAccessModeForTab(parseTabAccessModes(grant.tabAccessModes), tab));
   }
 
   /**

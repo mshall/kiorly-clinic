@@ -1,6 +1,6 @@
 import { ClinicRecordStatus, Prisma, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
-import { loadResolvedEmployeePrivilegeGrants } from "./employee-privilege-grants";
+import { hasPrimaryRole, loadResolvedEmployeePrivilegeGrants } from "./employee-privilege-grants";
 import type { PrismaService } from "../prisma/prisma.service";
 import { hasAnyRole, hasAnyRoleInSet, hasRole } from "./effective-roles";
 
@@ -40,12 +40,14 @@ export async function fetchEmployeeManageScopeIds(
   tenantId: string,
   user: JwtUser,
 ): Promise<string[] | null> {
-  if (hasAnyRoleInSet(user, CLINIC_SCOPE_ROLES)) return fetchClinicScopeIds(prisma, tenantId, user);
-  if (hasRole(user, UserRole.HR_OFFICER)) return fetchHrOfficerClinicScopeIds(prisma, tenantId, user.userId);
-  if (hasRole(user, UserRole.GROUP_ADMIN)) return null;
+  // employee.manage is primary-role-only (GM-16): an additionalRoles entry never grants employee
+  // management scope. Only the primary role, or an explicit per-user clinic HR privilege grant,
+  // decides the clinics a user may act on. `null` (whole tenant) is reserved for primary GROUP_ADMIN.
+  if (hasPrimaryRole(user, UserRole.GROUP_ADMIN)) return null;
+  if (CLINIC_SCOPE_ROLES.has(user.role)) return fetchClinicScopeIds(prisma, tenantId, user);
+  if (hasPrimaryRole(user, UserRole.HR_OFFICER)) return fetchHrOfficerClinicScopeIds(prisma, tenantId, user.userId);
   const delegated = await loadResolvedEmployeePrivilegeGrants(prisma, tenantId, user.userId);
-  const clinicIds = delegated.filter((g) => g.canManageEmployees).map((g) => g.clinicId);
-  return clinicIds.length ? [...new Set(clinicIds)] : null;
+  return [...new Set(delegated.filter((g) => g.canManageEmployees).map((g) => g.clinicId))];
 }
 
 /** HQ clinic plus its branches — used for group physician assignment from a clinic HR desk. */
