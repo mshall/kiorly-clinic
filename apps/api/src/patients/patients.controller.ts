@@ -461,7 +461,7 @@ export class PatientsController {
 
   @Get(":id/clinical-photos")
   clinicalPhotos(@CurrentUser() user: JwtUser, @Param("id") id: string) {
-    return this.patient360.listClinicalPhotos(requireTenantId(user), id);
+    return this.patient360.listClinicalPhotos(requireTenantId(user), id, user);
   }
 
   @Get(":id/clinical-photos/:photoId/file")
@@ -472,7 +472,7 @@ export class PatientsController {
     @Param("id") id: string,
     @Param("photoId") photoId: string,
   ): Promise<StreamableFile> {
-    const meta = await this.patients.getClinicalPhotoMeta(requireTenantId(user), id, photoId);
+    const meta = await this.patients.getClinicalPhotoMeta(requireTenantId(user), id, photoId, user);
     const stream = await this.patients.openDocumentReadStream(meta.storageKey);
     return new StreamableFile(stream, {
       type: meta.mimeType,

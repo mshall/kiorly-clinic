@@ -32,6 +32,7 @@ import {
   type PatientMergeSnapshot,
 } from "./patient-merge-fields";
 import { MpiLineageService } from "./mpi-lineage.service";
+import { assertPatientVisibleToUser } from "./patient-visibility";
 
 const ACTIVE_APPT = new Set<AppointmentStatus>([
   AppointmentStatus.SCHEDULED,
@@ -759,7 +760,9 @@ export class Patient360Service {
     return { ok: true, mergedClusters: merges.length, merges, skipped };
   }
 
-  async listClinicalPhotos(tenantId: string, patientId: string) {
+  async listClinicalPhotos(tenantId: string, patientId: string, user: JwtUser) {
+    // Same patient visibility as PatientsService.getById; out-of-scope patients look missing.
+    await assertPatientVisibleToUser(this.prisma, tenantId, patientId, user);
     return this.prisma.patientClinicalPhoto.findMany({
       where: { tenantId, patientId },
       orderBy: [{ pairGroupId: "asc" }, { takenAt: "desc" }],

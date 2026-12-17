@@ -64,14 +64,16 @@ function actionFromRequest(method: string, parts: string[]): string {
   if (parts.includes("documents")) {
     const documentsIdx = parts.indexOf("documents");
     const segmentAfterDocuments = parts[documentsIdx + 1];
+    // Each document root keeps its own label family: encounters, operations, or (default) patient documents.
+    const documentOwner = root === "encounters" ? "ENCOUNTER" : root === "operations" ? "OPERATION" : "PATIENT";
     if (m === "POST" && last === "documents") {
-      return root === "encounters" ? "UPLOAD_ENCOUNTER_DOCUMENT" : "UPLOAD_PATIENT_DOCUMENT";
+      return `UPLOAD_${documentOwner}_DOCUMENT`;
     }
     if (m === "DELETE" && looksLikeId(last)) {
-      return root === "encounters" ? "DELETE_ENCOUNTER_DOCUMENT" : "DELETE_PATIENT_DOCUMENT";
+      return `DELETE_${documentOwner}_DOCUMENT`;
     }
     if (m === "GET" && (last === "file" || (looksLikeId(last) && segmentAfterDocuments === last))) {
-      return root === "encounters" ? "VIEW_ENCOUNTER_DOCUMENT" : "VIEW_PATIENT_DOCUMENT";
+      return `VIEW_${documentOwner}_DOCUMENT`;
     }
   }
 
