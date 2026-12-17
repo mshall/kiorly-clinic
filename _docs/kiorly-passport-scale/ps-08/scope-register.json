@@ -72,6 +72,56 @@
    "supportPath": "Support runbook; manual care continues during cooling",
    "optionalCommercialModule": true,
    "separatelySwitchableBy": "clinic.passport_identity_v1"
+  },
+  {
+   "group": "family",
+   "owner": "ps-04",
+   "userOutcome": "A guardian manages a child or dependent without sharing a login",
+   "audience": "Guardians, dependents",
+   "costEstimate": "built by ps-04 in the family/vault/consent PR; ESTIMATE 3 engineering weeks; reviewer minutes per authority document (about 10 min)",
+   "supportPath": "Reviewer queue; dispute path in the family guide",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_consent_v1"
+  },
+  {
+   "group": "consent",
+   "owner": "ps-04",
+   "userOutcome": "A patient decides exactly what each clinic may see, for how long",
+   "audience": "Patient",
+   "costEstimate": "included in the ps-04 build; ESTIMATE 2 engineering weeks; no run cost beyond storage",
+   "supportPath": "Consent receipts and history; support macro for withdraw-all",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_consent_v1"
+  },
+  {
+   "group": "qr-share",
+   "owner": "ps-04",
+   "userOutcome": "A patient shares chosen items with one named recipient without a login",
+   "audience": "Patient, recipient",
+   "costEstimate": "included in the ps-04 build; ESTIMATE 1 engineering week",
+   "supportPath": "Issue a new code; rate-limit and lock-out explained in the guide",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_consent_v1"
+  },
+  {
+   "group": "vault",
+   "owner": "ps-04",
+   "userOutcome": "A patient keeps documents in one place with clear source and history",
+   "audience": "Patient, delegate, staff",
+   "costEstimate": "included in the ps-04 build; ESTIMATE 3 engineering weeks; storage cost per GB (not yet priced)",
+   "supportPath": "Correction requests and quarantine reports reviewed by facility staff",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_consent_v1"
+  },
+  {
+   "group": "vault-export",
+   "owner": "ps-04",
+   "userOutcome": "A patient can take their data with them",
+   "audience": "Patient",
+   "costEstimate": "included in the ps-04 build; ESTIMATE 1 engineering week; temporary storage during the build",
+   "supportPath": "Interrupted download resumes; unsupported formats listed as gaps",
+   "optionalCommercialModule": true,
+   "separatelySwitchableBy": "clinic.passport_consent_v1"
   }
  ],
  "excludedCapabilities": [

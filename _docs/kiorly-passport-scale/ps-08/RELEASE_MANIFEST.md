@@ -4,7 +4,7 @@ Generated 2026-12-17T15:03:57.330Z. Source: git ls-remote main heads and unauthe
 
 | Repo | main HEAD | Running build (TEST) | Equal | Note |
 |---|---|---|---|---|
-| kiorly-clinic | 710ba0b8 | a0b6716f | false | main has moved since the running build; compare the commits in between before claiming the new code is deployed |
+| kiorly-clinic | 749f9cf8 | a0b6716f | false | main has moved since the running build; compare the commits in between before claiming the new code is deployed |
 | kiorly-marketplace | 80fae59a | 80fae59a | true | deployed build equals main HEAD |
 | kiorly-pharmacy | df7be427 | df7be427 | true | deployed build equals main HEAD |
 | kiorly-lab | f547e20c | f547e20c | true | deployed build equals main HEAD |

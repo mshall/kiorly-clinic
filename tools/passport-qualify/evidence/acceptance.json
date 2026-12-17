@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T15:03:58.585Z",
+  "generatedAt": "2026-12-17T15:09:08.699Z",
   "rows": [
     {
       "id": "A01",
@@ -431,6 +431,11 @@
               "kind": "integration",
               "status": "UNVERIFIED",
               "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: an expired code is refused runs in owner CI on a private Postgres; not executed by this invocation"
+            },
+            {
+              "kind": "node",
+              "status": "UNVERIFIED",
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
             }
           ]
         },
@@ -469,6 +474,11 @@
               "kind": "integration",
               "status": "UNVERIFIED",
               "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: another organisation runs in owner CI on a private Postgres; not executed by this invocation"
+            },
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: forwarded to someone else, expired, issuer session ended runs in owner CI on a private Postgres; not executed by this invocation"
             }
           ]
         },
@@ -480,13 +490,24 @@
               "kind": "integration",
               "status": "UNVERIFIED",
               "ref": "pointer only: apps/api/src/passport-portal/passport-portal.integration.test.ts :: two concurrent scans give exactly one success runs in owner CI on a private Postgres; not executed by this invocation"
+            },
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: concurrent redemption gives exactly one grant runs in owner CI on a private Postgres; not executed by this invocation"
             }
           ]
         },
         "interrupted": {
-          "status": "NOT_APPLICABLE",
-          "note": "QR sharing (ps-04) not merged; scanning is a single request",
-          "evidence": []
+          "status": "UNVERIFIED",
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: forwarded to someone else, expired, issuer session ended runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: forwarded to someone else, expired, issuer session ended runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         }
       },
       "captures": {
@@ -535,68 +556,100 @@
       "cases": {
         "positive": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts",
           "evidence": [
             {
-              "kind": "journey",
+              "kind": "node",
               "status": "UNVERIFIED",
-              "ref": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case"
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: reference journey: demographics approved runs in owner CI on a private Postgres; not executed by this invocation"
             }
           ]
         },
         "refused": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts",
           "evidence": [
             {
-              "kind": "journey",
+              "kind": "node",
               "status": "UNVERIFIED",
-              "ref": "MODEL only (J04.partial): the specification table passes, but no product enforcement evidence exists for this case"
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: partial approval, denial, widening attempts runs in owner CI on a private Postgres; not executed by this invocation"
             }
           ]
         },
         "revoked": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J05.revoke): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts",
           "evidence": [
             {
-              "kind": "journey",
+              "kind": "node",
               "status": "UNVERIFIED",
-              "ref": "MODEL only (J05.revoke): the specification table passes, but no product enforcement evidence exists for this case"
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: reference journey runs in owner CI on a private Postgres; not executed by this invocation"
             }
           ]
         },
         "wrong_branch": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J04.reception): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: staff transfer: a grant tied to a facility does not follow the clinician runs in owner CI on a private Postgres; not executed by this invocation",
           "evidence": [
             {
-              "kind": "journey",
+              "kind": "integration",
               "status": "UNVERIFIED",
-              "ref": "MODEL only (J04.reception): the specification table passes, but no product enforcement evidence exists for this case"
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: staff transfer: a grant tied to a facility does not follow the clinician runs in owner CI on a private Postgres; not executed by this invocation"
             }
           ]
         },
         "wrong_person": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J04.temp): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: tenant isolation: another organisation can never use a grant runs in owner CI on a private Postgres; not executed by this invocation",
           "evidence": [
             {
-              "kind": "journey",
+              "kind": "integration",
               "status": "UNVERIFIED",
-              "ref": "MODEL only (J04.temp): the specification table passes, but no product enforcement evidence exists for this case"
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: tenant isolation: another organisation can never use a grant runs in owner CI on a private Postgres; not executed by this invocation"
+            },
+            {
+              "kind": "node",
+              "status": "UNVERIFIED",
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
             }
           ]
         },
         "retry": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: ONE_TIME grant: two concurrent uses give exactly one allow runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: ONE_TIME grant: two concurrent uses give exactly one allow runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         },
         "interrupted": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: consent changes during an export runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: consent changes during an export runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         }
       },
       "captures": {
@@ -947,56 +1000,90 @@
       "cases": {
         "positive": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J02.view): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts",
           "evidence": [
             {
-              "kind": "journey",
+              "kind": "node",
               "status": "UNVERIFIED",
-              "ref": "MODEL only (J02.view): the specification table passes, but no product enforcement evidence exists for this case"
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: uploads: clean accepted runs in owner CI on a private Postgres; not executed by this invocation"
             }
           ]
         },
         "refused": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J04.reception): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts",
           "evidence": [
             {
-              "kind": "journey",
+              "kind": "node",
               "status": "UNVERIFIED",
-              "ref": "MODEL only (J04.reception): the specification table passes, but no product enforcement evidence exists for this case"
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
+            {
+              "kind": "node",
+              "status": "UNVERIFIED",
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
             }
           ]
         },
         "revoked": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J05.revoke): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: consent changes during an export runs in owner CI on a private Postgres; not executed by this invocation",
           "evidence": [
             {
-              "kind": "journey",
+              "kind": "integration",
               "status": "UNVERIFIED",
-              "ref": "MODEL only (J05.revoke): the specification table passes, but no product enforcement evidence exists for this case"
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: consent changes during an export runs in owner CI on a private Postgres; not executed by this invocation"
             }
           ]
         },
         "wrong_branch": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: staff read goes through consent on every channel and a tenant boundary runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: staff read goes through consent on every channel and a tenant boundary runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         },
         "wrong_person": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: provider-issued evidence versus patient upload runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: provider-issued evidence versus patient upload runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         },
         "retry": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: interrupted download resumes from an offset runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: interrupted download resumes from an offset runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         },
         "interrupted": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: interrupted download resumes from an offset runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: interrupted download resumes from an offset runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         }
       },
       "captures": {
@@ -1284,6 +1371,11 @@
           "note": "{\"bookOk\":true,\"viewDenied\":false,\"wrongPatientRel\":true,\"revoked\":\"REVOKED\",\"expired\":\"SCOPE_EXPIRED\",\"minorAt\":true,\"adultAt\":false}",
           "evidence": [
             {
+              "kind": "node",
+              "status": "UNVERIFIED",
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
+            {
               "kind": "journey",
               "status": "PASS",
               "ref": "J08.dependent/ENGINE: canActFor/isMinorForCountry via vendor/kiorly-patient-identity-0.6.0.tgz"
@@ -1294,6 +1386,11 @@
           "status": "PASS",
           "note": "{\"bookOk\":true,\"viewDenied\":false,\"wrongPatientRel\":true,\"revoked\":\"REVOKED\",\"expired\":\"SCOPE_EXPIRED\",\"minorAt\":true,\"adultAt\":false}",
           "evidence": [
+            {
+              "kind": "node",
+              "status": "UNVERIFIED",
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
             {
               "kind": "journey",
               "status": "PASS",
@@ -1306,6 +1403,11 @@
           "note": "{\"bookOk\":true,\"viewDenied\":false,\"wrongPatientRel\":true,\"revoked\":\"REVOKED\",\"expired\":\"SCOPE_EXPIRED\",\"minorAt\":true,\"adultAt\":false}",
           "evidence": [
             {
+              "kind": "node",
+              "status": "UNVERIFIED",
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
+            {
               "kind": "journey",
               "status": "PASS",
               "ref": "J08.dependent/ENGINE: canActFor/isMinorForCountry via vendor/kiorly-patient-identity-0.6.0.tgz"
@@ -1314,13 +1416,24 @@
         },
         "wrong_branch": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: tenant isolation: another organisation can never use a grant runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: tenant isolation: another organisation can never use a grant runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         },
         "wrong_person": {
           "status": "UNVERIFIED",
-          "note": "MODEL only (J08.dependent): the specification table passes, but no product enforcement evidence exists for this case",
+          "note": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts",
           "evidence": [
+            {
+              "kind": "node",
+              "status": "UNVERIFIED",
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            },
             {
               "kind": "journey",
               "status": "UNVERIFIED",
@@ -1330,13 +1443,25 @@
         },
         "retry": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: age transition: guardian authority stops at majority runs in owner CI on a private Postgres; not executed by this invocation",
+          "evidence": [
+            {
+              "kind": "integration",
+              "status": "UNVERIFIED",
+              "ref": "pointer only: apps/api/src/passport-consent/passport-consent.integration.test.ts :: age transition: guardian authority stops at majority runs in owner CI on a private Postgres; not executed by this invocation"
+            }
+          ]
         },
         "interrupted": {
           "status": "UNVERIFIED",
-          "note": "no evidence registered: the owning surface is not merged or has no test for this case",
-          "evidence": []
+          "note": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts",
+          "evidence": [
+            {
+              "kind": "node",
+              "status": "UNVERIFIED",
+              "ref": "file missing: apps/api/src/passport-consent/passport-consent.node.test.ts"
+            }
+          ]
         }
       },
       "captures": {

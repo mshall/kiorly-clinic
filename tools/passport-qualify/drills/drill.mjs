@@ -14,11 +14,13 @@ import { randomBytes } from 'node:crypto';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
-const migDir = join(repo, 'apps/api/prisma/migrations');
+const argv = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
+const migDir = resolve(argv('--migrations', join(repo, 'apps/api/prisma/migrations')));
 const keep = process.argv.includes('--keep');
-const outFile = resolve(here, '..', process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : 'evidence/drill.json');
+const outFile = resolve(here, '..', argv('--out', 'evidence/drill.json'));
 const NAME = `ps08-drill-${randomBytes(3).toString('hex')}`;
-const PASSPORT = ['20271217100000_passport_portal_foundation', '20271217120000_passport_identity_claims', '20271217140000_passport_portal_extras'];
+// Every Passport migration of this programme: name contains `_passport_` and is dated on or after 17 Dec 2026 (the older kiosk migration is not part of it).
+const PASSPORT = readdirSync(migDir).filter((d) => /^\d{14}_.*passport/.test(d) && d >= '20271217').sort();
 const checks = [];
 const check = (name, ok, detail = '') => { checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`); };
 const sh = (cmd, args, input) => { const r = spawnSync(cmd, args, { input, encoding: 'utf8', maxBuffer: 1 << 28 }); return { code: r.status, out: r.stdout, err: r.stderr }; };
@@ -37,10 +39,10 @@ try {
   psql('postgres', 'create database drill_src');
   const all = readdirSync(migDir).filter((d) => /^\d{14}_/.test(d)).sort();
   const old = all.filter((m) => !PASSPORT.includes(m));
-  check('migration set found', all.length > 250 && PASSPORT.every((p) => all.includes(p)), `${all.length} migrations, ${PASSPORT.length} Passport`);
+  check('migration set found', all.length > 250 && PASSPORT.length >= 3, `${all.length} migrations, ${PASSPORT.length} Passport: ${PASSPORT.map((m) => m.slice(0, 14)).join(' ')}`);
   // Apply the N-1 schema in order (the same SQL prisma migrate deploy runs).
   // Migrations dated after the Passport ones would depend on them; none exist at the time of writing (checked below).
-  const later = all.filter((m) => m > PASSPORT[0] && !PASSPORT.includes(m));
+  const later = all.filter((m) => m > PASSPORT[0] && !PASSPORT.includes(m) && m !== 'migration_lock.toml');
   check('no non-Passport migration is newer than the first Passport migration (so N-1 is a clean prefix)', later.length === 0, later.join(','));
   const apply = (db, names) => { const sql = names.map((m) => readFileSync(join(migDir, m, 'migration.sql'), 'utf8')).join('\n;\n'); return psql(db, sql); };
   apply('drill_src', old);

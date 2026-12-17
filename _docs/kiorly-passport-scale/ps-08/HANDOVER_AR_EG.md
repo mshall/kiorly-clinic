@@ -16,7 +16,7 @@
 
 | المستوى | العدد | من |
 |---|---|---|
-| Engineering (BUILT فما فوق) | 42 | 139 |
+| Engineering (BUILT فما فوق) | 53 | 139 |
 | Merged | 30 | 139 |
 | TEST-deployed | 11 | 139 |
 | Hosted-verified | 0 | 139 |
@@ -54,33 +54,33 @@ Pilot-eligible وLive-commercial بصفر لإن الاتنين محتاجين �
 | 23 | Launch readiness engine | ps-07 | 4 | 0 | 0 | 0 | P23-R001 (PLANNED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
 | 24 | Waitlist | ps-07 | 3 | 0 | 0 | 0 | P24-R001 (PLANNED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
 | 25 | Activation without repeat registration | ps-05 | 3 | 0 | 0 | 0 | P25-R001 (PLANNED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
-| 26 | One patient application | ps-08 | 3 | 0 | 0 | 0 | P26-R001 (PLANNED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
+| 26 | One patient application | ps-08 | 3 | 0 | 0 | 0 | P26-R001 (RUNNING) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
 | 27 | Growth measurement | ps-07 | 5 | 0 | 0 | 0 | P27-R001 (PLANNED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
-| 28 | Must-have acceptance | ps-08 | 2 | 0 | 0 | 0 | P28-R001 (PLANNED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
-| 29 | Scope discipline | ps-08 | 2 | 0 | 0 | 0 | P29-R001 (PLANNED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
-| 30 | Launch and regional expansion | ps-08 | 6 | 0 | 0 | 0 | P30-R001 (PLANNED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
+| 28 | Must-have acceptance | ps-08 | 2 | 0 | 0 | 0 | P28-R001 (FIXTURE_TESTED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
+| 29 | Scope discipline | ps-08 | 2 | 0 | 0 | 0 | P29-R001 (FIXTURE_TESTED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
+| 30 | Launch and regional expansion | ps-08 | 6 | 0 | 0 | 0 | P30-R001 (FIXTURE_TESTED) | Owner session to inspect current behaviour, classify existing/partial/absent, th |
 
 ## الأقسام بتاعتي (26, 28, 29, 30 وبلوك التسليم) بالتفصيل
 
 | الصف | الحالة | الدليل | ملحوظة |
 |---|---|---|---|
-| P26-R001 | PLANNED |  |  |
-| P26-R002 | PLANNED |  |  |
-| P26-R003 | PLANNED |  |  |
-| P28-R001 | PLANNED |  |  |
-| P28-R002 | PLANNED |  |  |
-| P29-R001 | PLANNED |  |  |
-| P29-R002 | PLANNED |  |  |
-| P30-R001 | PLANNED |  |  |
-| P30-R002 | PLANNED |  |  |
-| P30-R003 | PLANNED |  |  |
-| P30-R004 | PLANNED |  |  |
-| P30-R005 | PLANNED |  |  |
-| P30-R006 | PLANNED |  |  |
-| PDL-R001 | PLANNED |  |  |
-| PDL-R002 | PLANNED |  |  |
-| PDL-R003 | PLANNED |  |  |
-| PDL-R004 | PLANNED |  |  |
+| P26-R001 | RUNNING | tools/passport-qualify (harness checks the surface list); no second app exists |  |
+| P26-R002 | FIXTURE_TESTED | 28 task guides ar/en/fr/es in `_docs/kiorly-passport-scale/ps-08/guidance/` (drift-checked), portal strings ke |  |
+| P26-R003 | RUNNING | RTL, lang, 44 px targets and skip link observed on the hosted Clinic portal page in the in-app browser; DEVICE |  |
+| P28-R001 | FIXTURE_TESTED | `tools/passport-qualify/acceptance.mjs` (15 rows, 12 P0 + 3 P1, 7 cases each, captures UI/API/state/audit/down |  |
+| P28-R002 | RUNNING | 17 of 105 cases PASS from executed evidence (engine and hermetic node tests); 82 UNVERIFIED with the reason pe |  |
+| P29-R001 | FIXTURE_TESTED | `check-scope.mjs`, `scope-register.json`, 3 tests |  |
+| P29-R002 | FIXTURE_TESTED | `scope-register.json` (7 groups: owner, outcome, cost ESTIMATE, support path, separate switch) |  |
+| P30-R001 | FIXTURE_TESTED | `launch-sim.mjs waveReadiness` Wave A: NOT_READY (computed from rows and acceptance) |  |
+| P30-R002 | FIXTURE_TESTED | Wave B computed NOT_READY; non-participating providers/off-platform fulfilment allowed in every launch state ( |  |
+| P30-R003 | FIXTURE_TESTED | `simulateRollback`: 60 in-flight bookings, 8 invariants, 4 seeds x PAUSED/ROLLED_BACK pass (no booking or mone |  |
+| P30-R004 | RUNNING | cohort model reproduces 2,340 provider-months, 87,750 activations, 17,550 opt-ins; conservative/expected/peak  |  |
+| P30-R005 | FIXTURE_TESTED | `packs/eg.json` (Huawei Cairo plan only), `ae.json` (AWS plan only), `sa.json` (provider pending); 19 dimensio |  |
+| P30-R006 | FIXTURE_TESTED | `reconcile.mjs` (7 hard-stop codes, plan with no destructive step, hand-calculated ledger tests) |  |
+| PDL-R001 | FIXTURE_TESTED | contract tests: claim, link, revoke, import (engine), grant/viewer/payer/importer and launch/channel (truth ta |  |
+| PDL-R002 | FIXTURE_TESTED | `check-actions.mjs` over 29 active actions, wired into `ci-test-reusable.yml`; 6 negative tests (new route, re |  |
+| PDL-R003 | RUNNING | PR and deploy evidence below; hosted role journeys BLOCKED by gates |  |
+| PDL-R004 | RUNNING | ACCESS_MATRICES, EVIDENCE_INDEX, RELEASE_MANIFEST, ARCHITECTURE, RUNBOOKS, PLANS, FINDINGS, scope register, co |  |
 
 ## مفيش حاجة بتشتغل في الخلفية
 

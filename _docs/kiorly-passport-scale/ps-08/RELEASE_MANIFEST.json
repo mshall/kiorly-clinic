@@ -4,7 +4,7 @@
   "repos": [
     {
       "repo": "kiorly-clinic",
-      "mainHead": "710ba0b812c36f70e15a18e2f734d14308056ebe",
+      "mainHead": "749f9cf878a22acdfb78557b99406e38500c5a6a",
       "runningBuild": "a0b6716f89e9cc2df1d35c6dd65db69bf14625bb",
       "host": "clinics.test.kiorly.com",
       "runningEqualsMain": false,

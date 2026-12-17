@@ -74,6 +74,19 @@ export const ROWS = [
     cases: { positive: C(J('J06.district', 'MODEL')), refused: C(J('J06.district', 'MODEL')), revoked: C(J('J07.pause', 'MODEL')), wrong_branch: C(), wrong_person: C(), retry: C(), interrupted: C() }, captures: { ui: [], api: [], state: [], audit: [], downstream: [] } },
 ];
 
+// ps-04 (consent, family, Vault, export, QR): the module is in PR 310 at the time of writing. Node evidence is executed only if the file is present on this
+// checkout (otherwise UNVERIFIED "file missing"); integration evidence is a pointer to the owner's CI. Titles come from the ps-04 test files.
+const CONS = { kind: 'node', cwd: 'apps/api', file: 'src/passport-consent/passport-consent.node.test.ts' };
+const ICONS = (name) => ({ kind: 'integration', file: 'apps/api/src/passport-consent/passport-consent.integration.test.ts', name });
+const setCases = (id, cases) => Object.assign(ROWS.find((r) => r.id === id).cases, cases);
+setCases('A05', { positive: C(node(CONS, /allows exactly the granted resource, action, purpose/), ICONS('reference journey: demographics approved')), refused: C(node(CONS, /reception is never granted a clinical report/), ICONS('partial approval, denial, widening attempts')), revoked: C(node(CONS, /another organisation, a revoked, an expired and a consumed grant all deny/), ICONS('reference journey')),
+  wrong_branch: C(ICONS('staff transfer: a grant tied to a facility does not follow the clinician')), wrong_person: C(ICONS('tenant isolation: another organisation can never use a grant'), node(CONS, /sibling isolation/)), retry: C(ICONS('ONE_TIME grant: two concurrent uses give exactly one allow')), interrupted: C(ICONS('consent changes during an export')) });
+setCases('A10', { positive: C(node(CONS, /accepts a clean pdf, png and jpeg/), ICONS('uploads: clean accepted')), refused: C(node(CONS, /rejects executables, wrong types, empty, oversize/), node(CONS, /quarantines active content/)), revoked: C(ICONS('consent changes during an export')), wrong_branch: C(ICONS('staff read goes through consent on every channel and a tenant boundary')),
+  wrong_person: C(ICONS('provider-issued evidence versus patient upload')), retry: C(ICONS('interrupted download resumes from an offset')), interrupted: C(ICONS('interrupted download resumes from an offset')) });
+setCases('A13', { positive: C(node(CONS, /book, pay, view, upload, share and manage are separate/), J('J08.dependent')), refused: C(node(CONS, /relationship alone grants nothing and unverified authority is refused/), J('J08.dependent')), revoked: C(node(CONS, /suspended, revoked and withdrawn delegations never allow/), J('J08.dependent')),
+  wrong_branch: C(ICONS('tenant isolation: another organisation can never use a grant')), wrong_person: C(node(CONS, /sibling isolation: a delegation for one person gives nothing for another/), J('J08.dependent', 'MODEL')), retry: C(ICONS('age transition: guardian authority stops at majority')), interrupted: C(node(CONS, /an expired proxy is refused at the next check/)) });
+setCases('A04', { refused: C(IPORTAL('an expired code is refused'), node(CONS, /redemption checks status, expiry, recipient and version/)), wrong_person: C(IPORTAL('another organisation'), ICONS('forwarded to someone else, expired, issuer session ended')), retry: C(IPORTAL('two concurrent scans give exactly one success'), ICONS('concurrent redemption gives exactly one grant')), interrupted: C(ICONS('forwarded to someone else, expired, issuer session ended')) });
+
 // ---- execution of node evidence ----
 const nodeCache = new Map();
 function runNodeFile(ev) {

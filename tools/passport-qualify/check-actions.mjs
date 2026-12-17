@@ -61,6 +61,16 @@ export function check(rootDir, regPath) {
   const err = (id, msg) => errors.push(`${id}: ${msg}`);
   if (!existsSync(regPath)) return { errors: [`registry missing: ${regPath}`], checked: 0 };
   const reg = JSON.parse(readFileSync(regPath, 'utf8'));
+  // Owners add routes in their own file `actions.d/<module>.json` ({ module, actions }) so registries never conflict. A module file is enforced
+  // only once its module directory exists on this checkout (an owner PR that is not merged yet cannot break main); the moment the module is
+  // present, every route in it must be registered. Routes of a present module with no registry file at all fail.
+  const dDir = join(dirname(regPath), 'actions.d');
+  const pending = [];
+  if (existsSync(dDir)) for (const f of readdirSync(dDir).filter((x) => x.endsWith('.json')).sort()) {
+    const part = JSON.parse(readFileSync(join(dDir, f), 'utf8'));
+    if (existsSync(join(rootDir, 'apps/api/src', part.module))) reg.actions.push(...part.actions);
+    else pending.push(part.module);
+  }
   const routes = discoverRoutes(rootDir, reg.scanDirs ?? []);
   const byId = new Map(reg.actions.map((a) => [a.id, a]));
   const flagsFile = join(rootDir, 'apps/api/src/feature-flags/feature-flag-keys.ts');
@@ -110,11 +120,11 @@ export function check(rootDir, regPath) {
     }
   }
   for (const a of reg.actions) if (!seen.has(a.id)) err(a.id, 'registry entry has no route in the controllers (stale or renamed)');
-  return { errors, checked: routes.length };
+  return { errors, checked: routes.length, pending };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { errors, checked } = check(root, registryPath);
+  const { errors, checked, pending } = check(root, registryPath);
   if (errors.length) { console.error(`passport action gate FAILED: ${errors.length} violation(s) over ${checked} active actions`); for (const e of errors) console.error(`  - ${e}`); process.exit(1); }
-  console.log(`passport action gate OK: ${checked} active actions each have scoped authorization, tests and ar/en/fr/es guidance`);
+  console.log(`passport action gate OK: ${checked} active actions each have scoped authorization, tests and ar/en/fr/es guidance${pending.length ? ` (registry prepared for not-yet-merged modules: ${pending.join(', ')})` : ''}`);
 }
