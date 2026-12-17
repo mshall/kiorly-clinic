@@ -1556,6 +1556,20 @@
   "whenOffEn": "Family, vault, export and consent-center actions answer 403 FEATURE_DISABLED"
  },
  {
+  "key": "clinic.passport_v2_commerce_v1",
+  "product": "kiorly-clinic",
+  "class": "Launch-locked",
+  "scopes": [
+   "global",
+   "market",
+   "org"
+  ],
+  "launchLocked": true,
+  "gate": "Founder: PASSPORT_V2 universal receipts, QR policy registry, Vault cards and packages/entitlements ledger; OFF until enabled per organisation through the super-admin gate with MFA step-up",
+  "dependsOn": [],
+  "whenOffEn": "Passport V2 receipt, QR, card and package actions answer 403 FEATURE_DISABLED; public QR preview answers the neutral not-available response"
+ },
+ {
   "key": "clinic.patient_crm_v1",
   "product": "kiorly-clinic",
   "class": "Launch-locked",

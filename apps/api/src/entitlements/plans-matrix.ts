@@ -72,6 +72,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "enterprise-org/enterprise-org.controller.ts": { kind: "gated", entitlement: "enterprise_org" },
   "passport-identity/passport-identity.controller.ts": { kind: "open" }, // clinic.passport_identity_v1 (launch-locked, OFF) on every action; role checks and two-person decisions in the service
   "passport-consent/passport-consent.controller.ts": { kind: "open" }, // clinic.passport_consent_v1 (launch-locked, OFF) on every action; role, authority and consent checks in the services
+  "passport-v2-g3/passport-v2-g3.controller.ts": { kind: "open" }, // clinic.passport_v2_commerce_v1 (launch-locked, OFF) on every action; staff role checks and tenant scope in the services
   "passport-portal/passport-portal.controller.ts": { kind: "open" }, // clinic.passport_portal_v1 (launch-locked, OFF) on every action; role checks in the service. The public route only serves PUBLISHED portals
   "patient-crm/patient-crm.controller.ts": { kind: "gated", entitlement: "enterprise_org" }, // clinic.patient_crm_v1 + Enterprise plan; read-only segment counts
   "admin/data-explorer/admin-data-explorer.controller.ts": { kind: "gated", entitlement: "mod_data_explorer" },
