@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T08:48:23.957Z",
+ "generated_at": "2026-12-17T09:17:42.806Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -37,8 +37,11 @@
   "DL": 4
  },
  "status_counts": {
-  "MERGED": 1,
-  "PLANNED": 138
+  "MERGED": 12,
+  "PLANNED": 107,
+  "FIXTURE_TESTED": 17,
+  "BUILT": 2,
+  "BLOCKED": 1
  },
  "aggregation_warnings": [],
  "sections": [
@@ -329,11 +332,12 @@
     "B16",
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "patient-identity 0.6.0 b1e1842f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "ten dimensions in lifecycle.ts; FIXTURE_TESTED",
+   "reported_by": "ps-02"
   },
   {
    "id": "P02-R002",
@@ -345,11 +349,12 @@
     "B16",
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "same",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "history entry has time/actor/source/reason/version; reversal tested",
+   "reported_by": "ps-02"
   },
   {
    "id": "P02-R003",
@@ -361,11 +366,12 @@
     "B16",
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "same",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "ALLOWED_TRANSITIONS table and deriveLifecycleMetrics",
+   "reported_by": "ps-02"
   },
   {
    "id": "P02-R004",
@@ -377,11 +383,12 @@
     "B16",
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "same",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "closure keeps history, reactivation does not restore marketing",
+   "reported_by": "ps-02"
   },
   {
    "id": "P02-R005",
@@ -393,11 +400,12 @@
     "B16",
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "same",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "tests: portal active with marketplace declined, contact verified at IA0, revoked link, reactivation",
+   "reported_by": "ps-02"
   },
   {
    "id": "P03-R001",
@@ -409,11 +417,12 @@
     "B13",
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "hub PR 8 merged 780bc4f0, claim.ts importHistoricalRecords",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "Hub guard plus library import; not yet wired to a product receiver",
+   "reported_by": "ps-02"
   },
   {
    "id": "P03-R002",
@@ -425,11 +434,12 @@
     "B13",
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "claim.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "six methods enforced in the engine; no UI, API or delivery channel yet (ps-03 and ps-04 surfaces)",
+   "reported_by": "ps-02"
   },
   {
    "id": "P03-R003",
@@ -441,11 +451,12 @@
     "B13",
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "claim.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "sensitive records need document plus national id",
+   "reported_by": "ps-02"
   },
   {
    "id": "P03-R004",
@@ -457,11 +468,12 @@
     "B13",
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "claim.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "identical neutral response asserted across ok, wrong, missing and throttled",
+   "reported_by": "ps-02"
   },
   {
    "id": "P03-R005",
@@ -473,11 +485,12 @@
     "B13",
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "claim.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "masked confirmation only for the claimant when confirmable",
+   "reported_by": "ps-02"
   },
   {
    "id": "P03-R006",
@@ -489,11 +502,12 @@
     "B13",
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "claim.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "competing, duplicate files, weak, sensitive go to review",
+   "reported_by": "ps-02"
   },
   {
    "id": "P03-R007",
@@ -505,11 +519,12 @@
     "B13",
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "claim.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "revocation orders list SESSIONS, SHARES, DOWNLOADS, CACHES, EXPORTS, BACKGROUND_JOBS; consumers must act on them (not wired)",
+   "reported_by": "ps-02"
   },
   {
    "id": "P03-R008",
@@ -521,11 +536,12 @@
     "B13",
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "passport-identity.test.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "20,000 rows, blanks and repeated numbers rejected, duplicate groups, shared mobiles, 200 orphan attachments, zero activations, counts reconcile",
+   "reported_by": "ps-02"
   },
   {
    "id": "P04-R001",
@@ -536,11 +552,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "identifiers.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "person, account binding, alias, local record, relationship/delegation ids already in relationships.ts; ephemeral tokens stay in tokens.ts",
+   "reported_by": "ps-02"
   },
   {
    "id": "P04-R002",
@@ -551,11 +568,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "identifiers.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "assertPublicSafe",
+   "reported_by": "ps-02"
   },
   {
    "id": "P04-R003",
@@ -566,11 +584,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "identifiers.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "bind and recovery-only rebind",
+   "reported_by": "ps-02"
   },
   {
    "id": "P04-R004",
@@ -581,11 +600,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "identifiers.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "market on every local mapping; the library holds no clinical data",
+   "reported_by": "ps-02"
   },
   {
    "id": "P04-R005",
@@ -596,11 +616,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "identifiers.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "origin, confidence, source version, previous persons; merge lineage already in EmpiRegistry",
+   "reported_by": "ps-02"
   },
   {
    "id": "P04-R006",
@@ -611,11 +632,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "passport-identity.test.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "identical numbers across orgs, one account managing two people",
+   "reported_by": "ps-02"
   },
   {
    "id": "P05-R001",
@@ -1393,11 +1415,12 @@
     "B14",
     "B15"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "plans (quote, deposit, instalments, invoice), seller, payor context, paid/outstanding/pending, receipts, refunds, disputes, family payer view without service",
+   "reported_by": "ps-06"
   },
   {
    "id": "P15-R002",
@@ -1409,11 +1432,12 @@
     "B14",
     "B15"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "BUILT",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "exact instalment split, partial and split allocation, co-branded bilingual invoice PDF; binding a new payment link to an instalment and provider-side plan issuing are not built yet (existing me/payments confirm is reused)",
+   "reported_by": "ps-06"
   },
   {
    "id": "P15-R003",
@@ -1425,11 +1449,12 @@
     "B14",
     "B15"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "BLOCKED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "no NearPay adapter or approved sandbox capability exists in the code; owner pay-infra/founder: provide the approved SDK + sandbox, then add an adapter behind the PSP-neutral contract",
+   "reported_by": "ps-06"
   },
   {
    "id": "P15-R004",
@@ -1441,11 +1466,12 @@
     "B14",
     "B15"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "delayed charge, pending, duplicate row, refund mismatch, family payer no clinical access, refund after discovery pause, exact reconciliation; invoice-failure path not exercised",
+   "reported_by": "ps-06"
   },
   {
    "id": "P16-R001",
@@ -1456,11 +1482,12 @@
    "predecessor": [
     "B15"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "BUILT",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "coverage per person with insurer, plan, network, dates, approvals, claim references; card media is a reserved opaque key, no capture (OCR vendor gate still founder-owned); contributions not modelled",
+   "reported_by": "ps-06"
   },
   {
    "id": "P16-R002",
@@ -1471,11 +1498,12 @@
    "predecessor": [
     "B15"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "PATIENT_ENTERED / PROVIDER_RECORDED / VERIFIED with source and time, patient route cannot promote, reimbursementPromised is always false; provider and insurer writers not built yet",
+   "reported_by": "ps-06"
   },
   {
    "id": "P16-R003",
@@ -1486,11 +1514,12 @@
    "predecessor": [
     "B15"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "filter is the network name only; not yet wired into the marketplace search request (ps-05 owns search)",
+   "reported_by": "ps-06"
   },
   {
    "id": "P16-R004",
@@ -1501,11 +1530,12 @@
    "predecessor": [
     "B15"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/331",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "expired card, denied coverage, dependant-specific benefits, wrong person",
+   "reported_by": "ps-06"
   },
   {
    "id": "P17-R001",
@@ -1807,11 +1837,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "recovery.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "devices, freeze, alternate verification, notices, audit",
+   "reported_by": "ps-02"
   },
   {
    "id": "P21-R002",
@@ -1822,11 +1853,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "recovery.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "cases typed; name change, relocation, age transition are open cases only (age transition already in relationships.ts)",
+   "reported_by": "ps-02"
   },
   {
    "id": "P21-R003",
@@ -1837,11 +1869,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "recovery.ts",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "cooling period and independent evidence; assisted care allowed",
+   "reported_by": "ps-02"
   },
   {
    "id": "P21-R004",
@@ -1852,11 +1885,12 @@
    "predecessor": [
     "B16"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "recovery.ts + EmpiRegistry.unmerge",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "frozen account, share revalidation queue; reversible unmerge uses the existing registry method",
+   "reported_by": "ps-02"
   },
   {
    "id": "P22-R001",
