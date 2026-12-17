@@ -2,7 +2,7 @@
   "_generated": "node _docs/registry/emit-clinic-config.mjs --env test (do not edit by hand; no secret values, references only)",
   "environment": "kx-test",
   "_unresolved_hosts": {
-    "KIORLY_WIDGET_BASE_URL": "book.test.kiorly.com has no DNS record until the founder applies the test OpenTofu stack (api_host_aliases kiorex.widget) and the platform release sets WIDGET_HOST"
+    "KIORLY_WIDGET_BASE_URL": "book.test.kiorly.com has no DNS record until the founder applies the test OpenTofu stack (api_host_aliases kiorly.widget) and the platform release sets WIDGET_HOST"
   },
   "env": {
     "APP_WEB_URL": "https://clinics.test.kiorly.com",
