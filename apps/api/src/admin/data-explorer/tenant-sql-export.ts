@@ -1,4 +1,47 @@
+import type { Prisma } from "@prisma/client";
 import type { PrismaService } from "../../prisma/prisma.service";
+
+/**
+ * KX-PT-L4: credential columns on User that must never leave the tenant through
+ * the SQL export / org backup. Kept in one place so the query select and the
+ * defensive row scrub stay in sync.
+ */
+const USER_CREDENTIAL_FIELDS = ["passwordHash", "mfaTotpSecret", "mfaRecoveryHashes"] as const;
+
+/**
+ * Explicit allow-list of non-credential User scalar fields for the SQL export.
+ * Prisma `select` means unlisted columns (including the credential columns above
+ * and any future ones) are never read from the database in the first place.
+ */
+export const USER_SQL_EXPORT_SELECT = {
+  id: true,
+  tenantId: true,
+  email: true,
+  displayName: true,
+  role: true,
+  additionalRoles: true,
+  isTenantOwner: true,
+  billingSeatActive: true,
+  profession: true,
+  supervisorUserId: true,
+  mfaEnabled: true,
+  mfaWhatsAppEnabled: true,
+  avatarRelativePath: true,
+  avatarMimeType: true,
+  avatarSizeBytes: true,
+  uiPrefs: true,
+  createdAt: true,
+  updatedAt: true,
+  deactivatedAt: true,
+  deletedAt: true,
+} as const satisfies Prisma.UserSelect;
+
+/** Defense in depth: drop credential keys even if a row ever arrives with them. */
+function stripUserCredentialFields(row: object): Record<string, unknown> {
+  const out = rowToRecord(row);
+  for (const field of USER_CREDENTIAL_FIELDS) delete out[field];
+  return out;
+}
 
 /** Explorer table keys included in SQL export (FK-safe order). */
 export const SQL_EXPORT_ENTITY_KEYS = [
@@ -104,9 +147,16 @@ async function exportEntity(prisma: PrismaService, tenantId: string, key: string
       }
       break;
     }
-    case "users":
-      pushRows(lines, "Users", "User", await prisma.user.findMany({ where: { tenantId }, orderBy: { email: "asc" } }));
+    case "users": {
+      // KX-PT-L4: never select passwordHash / mfaTotpSecret / mfaRecoveryHashes.
+      const users = await prisma.user.findMany({
+        where: { tenantId },
+        orderBy: { email: "asc" },
+        select: USER_SQL_EXPORT_SELECT,
+      });
+      pushRows(lines, "Users", "User", users.map(stripUserCredentialFields));
       break;
+    }
     case "clinics":
       pushRows(
         lines,
