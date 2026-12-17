@@ -50,4 +50,19 @@ describe("E01 refresh token rotation is single-use", () => {
     await assert.rejects(() => sessions.rotateRefresh(a.refreshToken), (e: { status?: number }) => e.status === 401);
     assert.equal((await sessions.rotateRefresh(b.refreshToken)).userId, userB);
   });
+
+  it("S22: revoking all sessions also removes that user's push subscriptions; another user's stay", async () => {
+    await prisma.pushSubscription.createMany({
+      data: [
+        { tenantId, userId: userA, endpoint: `https://push.example.invalid/s22/a1/${stamp}`, p256dh: "BSyntheticS22A1", auth: "syntheticAuthS22A1" },
+        { tenantId, userId: userA, endpoint: `https://push.example.invalid/s22/a2/${stamp}`, p256dh: "BSyntheticS22A2", auth: "syntheticAuthS22A2" },
+        { tenantId, userId: userB, endpoint: `https://push.example.invalid/s22/b1/${stamp}`, p256dh: "BSyntheticS22B1", auth: "syntheticAuthS22B1" },
+      ],
+    });
+    await sessions.createSession(userA);
+    const revoked = await sessions.revokeAllSessions(userA);
+    assert.ok(revoked >= 1, "revokeAllSessions still reports the number of revoked sessions");
+    assert.equal(await prisma.pushSubscription.count({ where: { userId: userA } }), 0, "revoked user's push subscriptions must be gone");
+    assert.equal(await prisma.pushSubscription.count({ where: { userId: userB } }), 1, "another user's push subscription must be untouched");
+  });
 });

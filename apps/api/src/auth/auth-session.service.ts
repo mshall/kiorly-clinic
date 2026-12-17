@@ -90,6 +90,13 @@ export class AuthSessionService {
     }));
   }
 
+  /**
+   * Revoke one session. Deliberately leaves PushSubscription rows alone: a subscription is keyed by
+   * (userId, browser endpoint) and carries no session id, so a single-session revoke cannot tell
+   * which device's endpoint belonged to that session. Deleting all of the user's subscriptions here
+   * would silence push on devices whose sessions are still live. A client that is giving up its own
+   * subscription can still remove that one endpoint via DELETE /push/subscriptions?endpoint=...
+   */
   async revokeSession(userId: string, sessionId: string): Promise<void> {
     const row = await this.prisma.userSession.findFirst({
       where: { id: sessionId, userId, revokedAt: null },
@@ -101,11 +108,22 @@ export class AuthSessionService {
     });
   }
 
+  /**
+   * Sign the user out everywhere. Also deletes every Web Push subscription of the user in the same
+   * transaction (S22): push subscriptions are not scoped to a session, so after a global revocation
+   * none of them can belong to a live session, and leaving them would keep delivering notification
+   * payloads to signed-out browsers. Atomic so a failure can never leave revoked sessions with live
+   * push subscriptions (or delete subscriptions while sessions stay live).
+   * Returns the number of UserSession rows revoked (the push rows are not counted).
+   */
   async revokeAllSessions(userId: string): Promise<number> {
-    const result = await this.prisma.userSession.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    const [result] = await this.prisma.$transaction([
+      this.prisma.userSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+      this.prisma.pushSubscription.deleteMany({ where: { userId } }),
+    ]);
     return result.count;
   }
 }
