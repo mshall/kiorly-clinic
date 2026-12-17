@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T10:17:43.713Z",
+ "generated_at": "2026-12-17T10:47:44.115Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -38,10 +38,10 @@
  },
  "status_counts": {
   "MERGED": 19,
-  "PLANNED": 84,
-  "FIXTURE_TESTED": 12,
-  "RUNNING": 14,
-  "DEPLOYED_TEST": 9,
+  "PLANNED": 83,
+  "FIXTURE_TESTED": 13,
+  "RUNNING": 15,
+  "DEPLOYED_TEST": 8,
   "BLOCKED": 1
  },
  "aggregation_warnings": [],
@@ -874,10 +874,10 @@
     "B04"
    ],
    "status": "RUNNING",
-   "evidence": "PWA module exists in apps/web (`lib/pwa.ts`, `public/pwa`); `deepLink(appScheme, webBase, path)` BUILT",
+   "evidence": "PWA module exists (`lib/pwa.ts`); `deepLink` BUILT; public page `/p/:slug` BUILT (apps/web/src/features/passport-portal), mobile first, no install",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: partial. no patient web portal pages were built in this slice, so the no-install journey is not demonstrable yet",
+   "note": "classification: partial. App deep link wiring and the private area are still absent",
    "reported_by": "ps-03"
   },
   {
@@ -889,11 +889,11 @@
    "predecessor": [
     "B04"
    ],
-   "status": "PLANNED",
-   "evidence": "none yet",
+   "status": "RUNNING",
+   "evidence": "public page: RTL/LTR switch with `dir`, 44px touch targets, skip link, labelled sections, no fixed font sizes, 4 locales; strings test FIXTURE_TESTED (3 web node tests)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: absent. needs the portal UI first",
+   "note": "classification: partial. No screen-reader or low-memory device run; UNVERIFIED by a human",
    "reported_by": "ps-03"
   },
   {
@@ -956,10 +956,10 @@
     "B11"
    ],
    "status": "RUNNING",
-   "evidence": "public projection is an allow-list (name, brand, services with price, hours, directions, contact); only PUBLISHED portals have one",
+   "evidence": "public projection plus `/p/:slug` page showing brand, services with price, hours, directions, contact; flag-OFF returns the same 404 (integration test)",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: partial. physicians, locations, live availability, approved offers and insurance are not in the projection yet",
+   "note": "classification: partial. Physicians, locations, availability not in projection",
    "reported_by": "ps-03"
   },
   {
@@ -989,11 +989,11 @@
     "B03",
     "B11"
    ],
-   "status": "DEPLOYED_TEST",
-   "evidence": "draft and unpublished portals answer the same 404 as an unknown slug; `X-Robots-Tag` noindex on 404; PR https://github.com/mshall/kiorly-clinic/pull/299 merge 49c00801; deploy run https://github.com/mshall/kiorly-clinic/actions/runs/50019591886",
+   "status": "FIXTURE_TESTED",
+   "evidence": "draft, unpublished, unknown slug and flag-OFF all answer the same 404; page sets `robots` noindex unless published",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: built, fixture tested, deployed with flag OFF, not hosted-verified. sitemap and robots files were not touched; private pages do not exist yet",
+   "note": "classification: built. Sitemap not touched",
    "reported_by": "ps-03"
   },
   {
@@ -1007,10 +1007,10 @@
     "B11"
    ],
    "status": "RUNNING",
-   "evidence": "`widgetOriginAllowed` (exact origin match) and `publicQrUrl` (slug, source and branch code only) BUILT",
+   "evidence": "`/p/:slug` shows a print-ready QR (slug + `s=qr` source only) and a tel: call button only for plain phone numbers; `widgetOriginAllowed` BUILT",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": "classification: partial. no widget endpoint or CORS wiring, no digital card, no print layout",
+   "note": "classification: partial. Embedded widget endpoint, WhatsApp/social links, digital card absent",
    "reported_by": "ps-03"
   },
   {
