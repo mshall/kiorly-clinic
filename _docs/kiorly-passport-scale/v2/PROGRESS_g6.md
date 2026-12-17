@@ -1,3 +1,11 @@
+<!-- STATUS_BLOCK v1 -->
+Agent: V2 g6 (geography s19, search readiness s20) | Updated: 2026-12-17T20:59Z | Overall: 0% (0/40 rows)
+DONE (merged/deployed/verified): - none yet
+IN PROGRESS: - 40 rows BUILT and FIXTURE_TESTED (51 unit + 19 integration, private Postgres); marketplace PR #341 (branch passport/v2-g6-geo-search) waiting for CI
+PENDING: - squash merge on green, Deploy to kx-test, verify build-id and ready, hosted journey (`gh pr checks 341 --repo mshall/kiorly-marketplace`)
+PENDING: - DEFERRED hooks: booking confirmation calls pinBooking (owner marketplace booking), Lab/Nurse adapters, pin purge scheduler, web/mobile search box wiring, independent labeled query set, qualified review of ar colloquial/fr/es/sponsor wording
+BLOCKED: - none
+<!-- /STATUS_BLOCK -->
 # PROGRESS g6: Passport V2 sections 19 (geography) and 20 (search readiness)
 
 Group g6, migration prefix 20271218600000. Marketplace branch `passport/v2-g6-geo-search` (worktree `kiorex-v2/_wt/v2-g6`), PR https://github.com/mshall/kiorly-marketplace/pull/341. Clinic docs branch `passport/v2-g6-progress` (worktree `kiorex-v2/_wt/v2-g6-clinic`). Evidence labels only.
