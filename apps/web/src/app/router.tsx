@@ -156,6 +156,7 @@ const AppointmentReschedulePage = lazy(() => import("@/features/appointments/app
 const DepositPayPage = lazy(() => import("@/features/appointments/deposit-pay-page").then((m) => ({ default: m.DepositPayPage })));
 const PayLinkPublicPage = lazy(() => import("@/features/pay/PayLinkPublicPage").then((m) => ({ default: m.PayLinkPublicPage })));
 const PublicBookingPage = lazy(() => import("@/features/kiorly/public-booking-page").then((m) => ({ default: m.PublicBookingPage })));
+const PassportPortalPage = lazy(() => import("@/features/passport-portal/passport-portal-page").then((m) => ({ default: m.PassportPortalPage })));
 const PublicRegistrationPage = lazy(() => import("@/features/patients/public-registration-page").then((m) => ({ default: m.PublicRegistrationPage })));
 const KioskPage = lazy(() => import("@/features/kiosk/kiosk-page").then((m) => ({ default: m.KioskPage })));
 const PublicShortLinkPage = lazy(() => import("@/features/growth/public-short-link").then((m) => ({ default: m.PublicShortLinkPage })));
@@ -192,6 +193,7 @@ export const router = createBrowserRouter([
   { path: "/pay/l/:token", element: <Suspense fallback={<RouteLoadingFallback />}><PayLinkPublicPage /></Suspense> },
   { path: "/pay/:token", element: <Suspense fallback={<RouteLoadingFallback />}><DepositPayPage /></Suspense> },
   { path: "/b/:slug", element: <Suspense fallback={<RouteLoadingFallback />}><PublicBookingPage /></Suspense> },
+  { path: "/p/:slug", element: <Suspense fallback={<RouteLoadingFallback />}><PassportPortalPage /></Suspense> },
   { path: "/register/:token", element: <Suspense fallback={<RouteLoadingFallback />}><PublicRegistrationPage /></Suspense> },
   // Patient onboarding phase 1: self-service kiosk (public; the tablet's session secret rides in the URL fragment).
   { path: "/kiosk", element: <Suspense fallback={<RouteLoadingFallback />}><KioskPage /></Suspense> },
