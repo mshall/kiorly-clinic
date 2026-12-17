@@ -2,6 +2,14 @@
 
 Branch `passport/v2-g8-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g8-clinic`, migration prefix 20271218800000 (unused: no migrations). Docs and tooling only, so no deploy is needed from g8.
 
+<!-- STATUS_BLOCK v1 -->
+g8 | 2026-12-17T20:55Z | Overall 88% (21/24 rows)
+DONE: datasets 10k-10m with preflight abort; suite A-G and six-entry matrix (local engine, MERGED #318); V2 manifest, crosswalk, index, deploy table; runbook, verification, P2 specs; status board
+IN PROGRESS: re-aggregation as g1..g7 merge
+PENDING: Arabic handover review; hosted restore drill; hosted per-product runs (owners)
+BLOCKED: queue lag, index freshness, DB contention, cost need a hosted load harness (not authorised yet)
+<!-- /STATUS_BLOCK -->
+
 ## Reconcile (parent reference, existing, delta, owner)
 | Section | Parent | Existing implementation reused | Delta | Owner |
 |---|---|---|---|---|

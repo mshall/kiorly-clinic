@@ -18,6 +18,7 @@
     "passport:v2:manifest": "node _docs/kiorly-passport-scale/v2/tools/build.mjs",
     "passport:v2:manifest:check": "node _docs/kiorly-passport-scale/v2/tools/check.mjs",
     "passport:v2:test": "node --test \"tools/passport-qualify/v2/test/*.test.mjs\"",
+    "passport:v2:board": "node tools/passport-qualify/v2/board.mjs",
     "passport:v2:qualify": "node tools/passport-qualify/v2/run-all.mjs",
     "passport:qualify:test": "node --test \"tools/passport-qualify/test/*.test.mjs\"",
     "passport:qualify": "node tools/passport-qualify/hosted-verify.mjs; node tools/passport-qualify/journeys.mjs; node tools/passport-qualify/acceptance.mjs; node tools/passport-qualify/launch-sim.mjs",
