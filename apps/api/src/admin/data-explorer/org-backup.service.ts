@@ -281,6 +281,13 @@ export class OrgBackupService {
       throw new NotFoundException({ message: "Export expired", code: "EXPORT_EXPIRED" });
     }
     const size = (await stat(job.artifactPath)).size;
+    // S22 EX-06/EX-15: an authenticated JWT download re-streams the artifact and is an export too.
+    // Mirror the public token path's `org.export.downloaded` row, attributed to the requesting user,
+    // with `via: "jwt"` so token downloads (no `via`) stay distinguishable.
+    await this.audit(tenantId, user.userId, job.id, "org.export.downloaded", {
+      scope: job.scope,
+      via: "jwt",
+    });
     return {
       artifactPath: job.artifactPath,
       fileName: job.fileName ?? `kiorly-org-${tenantId}-export.bin`,
