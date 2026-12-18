@@ -1,0 +1,4 @@
+{
+ "note": "Append a row when a V3 PR merges; update label, workflow_run and build_id after the TEST deploy is read back. g6 renders it and never invents rows. A row is DEPLOYED_TEST only with a workflow run and the build id read back from the TEST host.",
+ "rows": []
+}

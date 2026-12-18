@@ -1,0 +1,1418 @@
+{
+ "schema": 1,
+ "tool": "passport-qualify/v3",
+ "label": "FIXTURE_TESTED (reference model); PRODUCT/NATIVE/DEVICE/HOSTED layers UNVERIFIED",
+ "fixture_version": "v3-fixture-1",
+ "fixture_digest": "bdf8041a0d078f1e9ce940960f773842b917864ee6813a2780dd40ce124acf30",
+ "totals": {
+  "tests": 12,
+  "steps": 24,
+  "assertions": 142,
+  "failed_assertions": 0,
+  "channels": {
+   "state": 51,
+   "api": 22,
+   "nowrite": 2,
+   "events": 5,
+   "perm": 20,
+   "screen": 42
+  }
+ },
+ "tests": [
+  {
+   "id": "T01",
+   "title": "Upgrade a prior supported install",
+   "sections": [
+    "01",
+    "03",
+    "04"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 01,03,04: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T01.1",
+     "desc": "Upgrade a supported prior install (active session, saved records, drafts, pending uploads, in-flight booking)",
+     "status": "PASS",
+     "assertions": 10,
+     "by_channel": {
+      "state": 6,
+      "api": 2,
+      "nowrite": 1,
+      "events": 1
+     },
+     "failed": [],
+     "notRun": [
+      {
+       "what": "real prior-store binary upgraded over a device install",
+       "unblock": "signed prior and canonical test binaries (BLOCKED: no signed build, see HANDOVER)"
+      }
+     ]
+    },
+    {
+     "id": "T01.2",
+     "desc": "Key change on upgrade forces re-authentication without creating a second account",
+     "status": "PASS",
+     "assertions": 3,
+     "by_channel": {
+      "api": 1,
+      "state": 2
+     },
+     "failed": [],
+     "notRun": []
+    }
+   ]
+  },
+  {
+   "id": "T02",
+   "title": "Register from six products and independently; context isolation",
+   "sections": [
+    "01",
+    "03"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 01,03: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T02.1",
+     "desc": "Register from each of six products and independently: one account each, no duplicates",
+     "status": "PASS",
+     "assertions": 4,
+     "by_channel": {
+      "state": 3,
+      "events": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T02.2",
+     "desc": "Reuse the account at a second facility only with explicit linking",
+     "status": "PASS",
+     "assertions": 3,
+     "by_channel": {
+      "state": 2,
+      "perm": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T02.3",
+     "desc": "Professional and patient contexts stay isolated",
+     "status": "PASS",
+     "assertions": 5,
+     "by_channel": {
+      "perm": 5
+     },
+     "failed": [],
+     "notRun": []
+    }
+   ]
+  },
+  {
+   "id": "T03",
+   "title": "Direct care with Marketplace disabled and discovery down",
+   "sections": [
+    "04",
+    "05",
+    "08"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 04,05,08: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T03.1",
+     "desc": "Direct care with Marketplace disabled and every discovery dependency down",
+     "status": "PASS",
+     "assertions": 8,
+     "by_channel": {
+      "screen": 2,
+      "api": 2,
+      "state": 2,
+      "events": 1,
+      "perm": 1
+     },
+     "failed": [],
+     "notRun": [
+      {
+       "what": "same journey on a native binary with network blackhole for discovery hosts",
+       "unblock": "signed test binary and device/emulator (BLOCKED)"
+      }
+     ]
+    },
+    {
+     "id": "T03.2",
+     "desc": "Read-back after refresh",
+     "status": "PASS",
+     "assertions": 2,
+     "by_channel": {
+      "state": 1,
+      "screen": 1
+     },
+     "failed": [],
+     "notRun": []
+    }
+   ]
+  },
+  {
+   "id": "T04",
+   "title": "hidden to active with one binary",
+   "sections": [
+    "05",
+    "07"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 05,07: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T04.1",
+     "desc": "hidden -> Home teaser -> optional fifth tab -> waitlist -> invite -> beta -> active with ONE compatible binary",
+     "status": "PASS",
+     "assertions": 11,
+     "by_channel": {
+      "state": 3,
+      "screen": 7,
+      "events": 1
+     },
+     "failed": [],
+     "notRun": [
+      {
+       "what": "proof of no reinstall on a real device (installed version, update channel, process lifecycle)",
+       "unblock": "device/emulator with a signed test binary (BLOCKED)"
+      }
+     ],
+     "evidence": [
+      {
+       "label": "hidden",
+       "configVersion": 1,
+       "build": "v3-after",
+       "buildNumber": 300,
+       "installs": 1,
+       "tabs": 4,
+       "card": false,
+       "tab": false,
+       "bookCta": false,
+       "waitlistCta": false
+      },
+      {
+       "label": "home-teaser",
+       "configVersion": 2,
+       "build": "v3-after",
+       "buildNumber": 300,
+       "installs": 1,
+       "tabs": 4,
+       "card": true,
+       "tab": false,
+       "bookCta": false,
+       "waitlistCta": false
+      },
+      {
+       "label": "fifth-tab",
+       "configVersion": 3,
+       "build": "v3-after",
+       "buildNumber": 300,
+       "installs": 1,
+       "tabs": 5,
+       "card": false,
+       "tab": true,
+       "bookCta": false,
+       "waitlistCta": false
+      },
+      {
+       "label": "waitlist",
+       "configVersion": 4,
+       "build": "v3-after",
+       "buildNumber": 300,
+       "installs": 1,
+       "tabs": 5,
+       "card": false,
+       "tab": true,
+       "bookCta": false,
+       "waitlistCta": true
+      },
+      {
+       "label": "invite",
+       "configVersion": 5,
+       "build": "v3-after",
+       "buildNumber": 300,
+       "installs": 1,
+       "tabs": 5,
+       "card": false,
+       "tab": true,
+       "bookCta": true,
+       "waitlistCta": false
+      },
+      {
+       "label": "beta",
+       "configVersion": 6,
+       "build": "v3-after",
+       "buildNumber": 300,
+       "installs": 1,
+       "tabs": 5,
+       "card": false,
+       "tab": true,
+       "bookCta": true,
+       "waitlistCta": false
+      },
+      {
+       "label": "active",
+       "configVersion": 7,
+       "build": "v3-after",
+       "buildNumber": 300,
+       "installs": 1,
+       "tabs": 5,
+       "card": false,
+       "tab": true,
+       "bookCta": true,
+       "waitlistCta": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T05",
+   "title": "Decline, retain direct use, withdraw before dispatch",
+   "sections": [
+    "06",
+    "08"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 06,08: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T05.1",
+     "desc": "Decline Marketplace and marketing, keep direct use, withdraw waitlist before dispatch",
+     "status": "PASS",
+     "assertions": 8,
+     "by_channel": {
+      "state": 4,
+      "api": 2,
+      "events": 1,
+      "perm": 1
+     },
+     "failed": [],
+     "notRun": []
+    }
+   ]
+  },
+  {
+   "id": "T06",
+   "title": "Area/vertical/cohort/platform/old-build agreement",
+   "sections": [
+    "07",
+    "09"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 07,09: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T06.1",
+     "desc": "Area, vertical, cohort, platform and old build: UI, deep link and server agree",
+     "status": "PASS",
+     "assertions": 8,
+     "by_channel": {
+      "screen": 1,
+      "api": 6,
+      "state": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T06.2",
+     "desc": "Percentage rollout is stable across restarts and devices; navigation visibility never confers entitlement",
+     "status": "PASS",
+     "assertions": 3,
+     "by_channel": {
+      "state": 2,
+      "perm": 1
+     },
+     "failed": [],
+     "notRun": []
+    }
+   ]
+  },
+  {
+   "id": "T07",
+   "title": "Pause and recover with obligations",
+   "sections": [
+    "08"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 08: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T07.1",
+     "desc": "Pause with active orders, held slots, settled payments and pending refunds; reconcile and preserve service",
+     "status": "PASS",
+     "assertions": 7,
+     "by_channel": {
+      "state": 4,
+      "api": 2,
+      "screen": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T07.2",
+     "desc": "Recovery re-admits new bookings; totals still reconcile",
+     "status": "PASS",
+     "assertions": 2,
+     "by_channel": {
+      "api": 1,
+      "state": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T07.3",
+     "desc": "Last-slot race between portal (direct) and Discover",
+     "status": "PASS",
+     "assertions": 2,
+     "by_channel": {
+      "api": 1,
+      "state": 1
+     },
+     "failed": [],
+     "notRun": [
+      {
+       "what": "delayed payment callback, price change mid-checkout and provider suspension with real services",
+       "unblock": "depends on g3 marketplace checkout module merged and TEST fixtures (UNVERIFIED)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T08",
+   "title": "Every link: installed/uninstalled, auth states, replay, revoke",
+   "sections": [
+    "09"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 09: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T08.1",
+     "desc": "Every registered link kind, installed and uninstalled, signed in and out",
+     "status": "PASS",
+     "assertions": 24,
+     "by_channel": {
+      "screen": 22,
+      "nowrite": 1,
+      "perm": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T08.2",
+     "desc": "Wrong dependent, delegated access, expired, replayed, revoked, preview, unsupported build, open redirect",
+     "status": "PASS",
+     "assertions": 7,
+     "by_channel": {
+      "perm": 6,
+      "state": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T08.3",
+     "desc": "Logout and persona change clear sensitive navigation; analytics never carry raw tokens",
+     "status": "PASS",
+     "assertions": 2,
+     "by_channel": {
+      "state": 2
+     },
+     "failed": [],
+     "notRun": [
+      {
+       "what": "OS-level Universal Links / App Links association per flavor (apple-app-site-association, assetlinks.json) and push bindings",
+       "unblock": "g4 route registry merged + signed flavors + devices (BLOCKED/UNVERIFIED)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T09",
+   "title": "Corrupt config, offline start, stale cache, module crash, interrupted sync",
+   "sections": [
+    "04",
+    "07"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 04,07: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T09.1",
+     "desc": "Corrupt, expired, out-of-order, duplicate and badly signed config keep the last good configuration",
+     "status": "PASS",
+     "assertions": 5,
+     "by_channel": {
+      "api": 1,
+      "state": 2,
+      "screen": 1,
+      "perm": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T09.2",
+     "desc": "Cold start offline with no config, stale cache, optional module crash, interrupted sync",
+     "status": "PASS",
+     "assertions": 6,
+     "by_channel": {
+      "screen": 3,
+      "api": 2,
+      "state": 1
+     },
+     "failed": [],
+     "notRun": []
+    }
+   ]
+  },
+  {
+   "id": "T10",
+   "title": "Locales, RTL, assistive, low-end, browser, lifecycle",
+   "sections": [
+    "05",
+    "10"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 05,10: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T10.1",
+     "desc": "Four locales: key coverage, placeholders, RTL, expansion",
+     "status": "PASS",
+     "assertions": 6,
+     "by_channel": {
+      "state": 4,
+      "screen": 2
+     },
+     "failed": [],
+     "notRun": [
+      {
+       "what": "screen-reader traversal, text scaling, contrast, reduced motion, keyboard and touch",
+       "unblock": "real devices / simulators with VoiceOver/TalkBack (UNVERIFIED)"
+      },
+      {
+       "what": "low-memory Android and supported iOS hardware, native lifecycle (background/kill/restore)",
+       "unblock": "device lab (BLOCKED: no device access)"
+      },
+      {
+       "what": "browser/PWA fallback of every link kind",
+       "unblock": "g4 web completion pages merged and deployed to TEST"
+      }
+     ]
+    },
+    {
+     "id": "T10.2",
+     "desc": "Assisted and browser alternatives are not removed by the app",
+     "status": "PASS",
+     "assertions": 2,
+     "by_channel": {
+      "state": 1,
+      "perm": 1
+     },
+     "failed": [],
+     "notRun": []
+    }
+   ]
+  },
+  {
+   "id": "T11",
+   "title": "Metrics reconciliation and suppression",
+   "sections": [
+    "06",
+    "11"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 06,11: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T11.1",
+     "desc": "Reconcile metrics, suppression and contamination",
+     "status": "PASS",
+     "assertions": 6,
+     "by_channel": {
+      "state": 5,
+      "perm": 1
+     },
+     "failed": [],
+     "notRun": [
+      {
+       "what": "measured web-to-app conversion, D7/D30/D90 retention, incremental cost per acquired patient",
+       "unblock": "needs g5 growth view merged plus real cohorts; cannot be rehearsed synthetically (DEFERRED)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T12",
+   "title": "Rollback and older clients",
+   "sections": [
+    "03",
+    "07"
+   ],
+   "status": "UNVERIFIED",
+   "layers": {
+    "MODEL": "PASS",
+    "PRODUCT": "UNVERIFIED",
+    "NATIVE_BUILD": "UNVERIFIED",
+    "DEVICE": "UNVERIFIED",
+    "HOSTED": "UNVERIFIED"
+   },
+   "layer_notes": {
+    "MODEL": "reference model executed",
+    "PRODUCT": "not executed by this tool; owner rows in sections 03,07: 0 reported, 0 MERGED or beyond",
+    "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
+    "DEVICE": "no device/emulator run recorded",
+    "HOSTED": "no hosted flag-on journey run by this tool"
+   },
+   "steps": [
+    {
+     "id": "T12.1",
+     "desc": "Roll back the TEST config; critical paths still work; history preserved",
+     "status": "PASS",
+     "assertions": 4,
+     "by_channel": {
+      "api": 2,
+      "screen": 1,
+      "state": 1
+     },
+     "failed": [],
+     "notRun": []
+    },
+    {
+     "id": "T12.2",
+     "desc": "Older clients against the current server/config: minimum version and irreversibility",
+     "status": "PASS",
+     "assertions": 4,
+     "by_channel": {
+      "screen": 1,
+      "perm": 1,
+      "state": 2
+     },
+     "failed": [],
+     "notRun": [
+      {
+       "what": "older native binaries installed over the new one and rolled back through a store/track",
+       "unblock": "signed old and new binaries (BLOCKED); no store track is used under this authorization"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "G1",
+   "name": "wrong patient access",
+   "assertions": 6,
+   "failed": [],
+   "status": "MODEL_PASS"
+  },
+  {
+   "id": "G2",
+   "name": "duplicated identity from activation",
+   "assertions": 4,
+   "failed": [],
+   "status": "MODEL_PASS"
+  },
+  {
+   "id": "G3",
+   "name": "double booking",
+   "assertions": 2,
+   "failed": [],
+   "status": "MODEL_PASS"
+  },
+  {
+   "id": "G4",
+   "name": "duplicate payment",
+   "assertions": 1,
+   "failed": [],
+   "status": "MODEL_PASS"
+  },
+  {
+   "id": "G5",
+   "name": "lost confirmed history",
+   "assertions": 6,
+   "failed": [],
+   "status": "MODEL_PASS"
+  },
+  {
+   "id": "G6",
+   "name": "exposed private records",
+   "assertions": 4,
+   "failed": [],
+   "status": "MODEL_PASS"
+  },
+  {
+   "id": "G7",
+   "name": "broken core care during marketplace outage",
+   "assertions": 7,
+   "failed": [],
+   "status": "MODEL_PASS"
+  },
+  {
+   "id": "G8",
+   "name": "unenforced eligibility",
+   "assertions": 10,
+   "failed": [],
+   "status": "MODEL_PASS"
+  }
+ ],
+ "mutation": [
+  {
+   "defect": "dup-identity",
+   "expected": [
+    "T01",
+    "T02"
+   ],
+   "detectedBy": [
+    "T01",
+    "T02"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "lost-history",
+   "expected": [
+    "T01"
+   ],
+   "detectedBy": [
+    "T01",
+    "T03"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "lost-draft",
+   "expected": [
+    "T01"
+   ],
+   "detectedBy": [
+    "T01"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "key-change-loses-session",
+   "expected": [
+    "T01"
+   ],
+   "detectedBy": [
+    "T01"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "implicit-link",
+   "expected": [
+    "T02"
+   ],
+   "detectedBy": [
+    "T02"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "context-bleed",
+   "expected": [
+    "T02"
+   ],
+   "detectedBy": [
+    "T02"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "discovery-blocks-core",
+   "expected": [
+    "T03",
+    "T09"
+   ],
+   "detectedBy": [
+    "T03",
+    "T09"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "direct-needs-marketplace",
+   "expected": [
+    "T03"
+   ],
+   "detectedBy": [
+    "T03"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "unenforced-eligibility",
+   "expected": [
+    "T06"
+   ],
+   "detectedBy": [
+    "T04",
+    "T06",
+    "T07",
+    "T09",
+    "T12"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "dup-waitlist",
+   "expected": [
+    "T05"
+   ],
+   "detectedBy": [
+    "T05"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "send-after-withdraw",
+   "expected": [
+    "T05"
+   ],
+   "detectedBy": [
+    "T05"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "double-book",
+   "expected": [
+    "T07"
+   ],
+   "detectedBy": [
+    "T07"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "dup-payment",
+   "expected": [
+    "T07"
+   ],
+   "detectedBy": [
+    "T07"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "pause-drops-obligations",
+   "expected": [
+    "T07"
+   ],
+   "detectedBy": [
+    "T07"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "link-side-effect",
+   "expected": [
+    "T08"
+   ],
+   "detectedBy": [
+    "T03",
+    "T08"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "expose-private",
+   "expected": [
+    "T08"
+   ],
+   "detectedBy": [
+    "T08"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "replay",
+   "expected": [
+    "T08"
+   ],
+   "detectedBy": [
+    "T08"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "dup-upload",
+   "expected": [
+    "T09"
+   ],
+   "detectedBy": [
+    "T09"
+   ],
+   "detected": true
+  },
+  {
+   "defect": "analytics-leak",
+   "expected": [
+    "T11"
+   ],
+   "detectedBy": [
+    "T08",
+    "T11"
+   ],
+   "detected": true
+  }
+ ],
+ "routes": {
+  "pharmacy-receipt": "invoice",
+  "lab": "result",
+  "imaging": "report",
+  "clinic": "appointment",
+  "dental": "plan",
+  "nursing": "visit",
+  "sharing": "consent-review",
+  "payment": "verified-checkout",
+  "arrival": "check-in",
+  "invitation": "connection",
+  "marketplace-invite": "discover"
+ },
+ "t06": {
+  "combinations": 144,
+  "disagreements": 0,
+  "summary": [
+   {
+    "person": "existing",
+    "vertical": "doctor",
+    "invited": false,
+    "exposure": "full",
+    "server": true
+   },
+   {
+    "person": "existing",
+    "vertical": "doctor",
+    "invited": true,
+    "exposure": "full",
+    "server": true
+   },
+   {
+    "person": "existing",
+    "vertical": "dental",
+    "invited": false,
+    "exposure": "full",
+    "server": true
+   },
+   {
+    "person": "existing",
+    "vertical": "dental",
+    "invited": true,
+    "exposure": "full",
+    "server": true
+   },
+   {
+    "person": "existing",
+    "vertical": "lab",
+    "invited": false,
+    "exposure": "teaser",
+    "server": false
+   },
+   {
+    "person": "existing",
+    "vertical": "lab",
+    "invited": true,
+    "exposure": "full",
+    "server": true
+   },
+   {
+    "person": "existing",
+    "vertical": "radiology",
+    "invited": false,
+    "exposure": "teaser",
+    "server": false
+   },
+   {
+    "person": "existing",
+    "vertical": "radiology",
+    "invited": true,
+    "exposure": "teaser",
+    "server": false
+   },
+   {
+    "person": "existing",
+    "vertical": "pharmacy",
+    "invited": false,
+    "exposure": "teaser",
+    "server": false
+   },
+   {
+    "person": "existing",
+    "vertical": "pharmacy",
+    "invited": true,
+    "exposure": "teaser",
+    "server": false
+   },
+   {
+    "person": "existing",
+    "vertical": "nursing",
+    "invited": false,
+    "exposure": "teaser",
+    "server": false
+   },
+   {
+    "person": "existing",
+    "vertical": "nursing",
+    "invited": true,
+    "exposure": "teaser",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "doctor",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "doctor",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "dental",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "dental",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "lab",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "lab",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "radiology",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "radiology",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "pharmacy",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "pharmacy",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "nursing",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "d2",
+    "vertical": "nursing",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "doctor",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "doctor",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "dental",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "dental",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "lab",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "lab",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "radiology",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "radiology",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "pharmacy",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "pharmacy",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "nursing",
+    "invited": false,
+    "exposure": "none",
+    "server": false
+   },
+   {
+    "person": "uae",
+    "vertical": "nursing",
+    "invited": true,
+    "exposure": "none",
+    "server": false
+   }
+  ]
+ },
+ "t12": {
+  "minDiscover": 250,
+  "table": [
+   {
+    "build": 200,
+    "core": true,
+    "discoverEligible": false,
+    "history": true
+   },
+   {
+    "build": 220,
+    "core": true,
+    "discoverEligible": false,
+    "history": true
+   },
+   {
+    "build": 240,
+    "core": true,
+    "discoverEligible": false,
+    "history": true
+   },
+   {
+    "build": 250,
+    "core": true,
+    "discoverEligible": true,
+    "history": true
+   },
+   {
+    "build": 260,
+    "core": true,
+    "discoverEligible": true,
+    "history": true
+   },
+   {
+    "build": 300,
+    "core": true,
+    "discoverEligible": true,
+    "history": true
+   }
+  ]
+ },
+ "t04": [
+  {
+   "label": "hidden",
+   "configVersion": 1,
+   "build": "v3-after",
+   "buildNumber": 300,
+   "installs": 1,
+   "tabs": 4,
+   "card": false,
+   "tab": false,
+   "bookCta": false,
+   "waitlistCta": false
+  },
+  {
+   "label": "home-teaser",
+   "configVersion": 2,
+   "build": "v3-after",
+   "buildNumber": 300,
+   "installs": 1,
+   "tabs": 4,
+   "card": true,
+   "tab": false,
+   "bookCta": false,
+   "waitlistCta": false
+  },
+  {
+   "label": "fifth-tab",
+   "configVersion": 3,
+   "build": "v3-after",
+   "buildNumber": 300,
+   "installs": 1,
+   "tabs": 5,
+   "card": false,
+   "tab": true,
+   "bookCta": false,
+   "waitlistCta": false
+  },
+  {
+   "label": "waitlist",
+   "configVersion": 4,
+   "build": "v3-after",
+   "buildNumber": 300,
+   "installs": 1,
+   "tabs": 5,
+   "card": false,
+   "tab": true,
+   "bookCta": false,
+   "waitlistCta": true
+  },
+  {
+   "label": "invite",
+   "configVersion": 5,
+   "build": "v3-after",
+   "buildNumber": 300,
+   "installs": 1,
+   "tabs": 5,
+   "card": false,
+   "tab": true,
+   "bookCta": true,
+   "waitlistCta": false
+  },
+  {
+   "label": "beta",
+   "configVersion": 6,
+   "build": "v3-after",
+   "buildNumber": 300,
+   "installs": 1,
+   "tabs": 5,
+   "card": false,
+   "tab": true,
+   "bookCta": true,
+   "waitlistCta": false
+  },
+  {
+   "label": "active",
+   "configVersion": 7,
+   "build": "v3-after",
+   "buildNumber": 300,
+   "installs": 1,
+   "tabs": 5,
+   "card": false,
+   "tab": true,
+   "bookCta": true,
+   "waitlistCta": false
+  }
+ ]
+}
