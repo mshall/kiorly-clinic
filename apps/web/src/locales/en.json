@@ -7787,5 +7787,25 @@
       "emptyBody": "When Migration Hub is enabled, authorized jobs appear here. Until then this empty state is expected.",
       "openWizard": "Open migration wizard"
     }
+  },
+  "mfaEnroll": {
+    "title": "Set up two-factor authentication",
+    "stepOf": "Step {{current}} of {{total}}",
+    "forcedBody": "Your enrollment period has ended. Your role requires two-factor authentication to protect patient and billing data. Set it up now to continue; it takes about two minutes.",
+    "graceBody": "Your role requires two-factor authentication. Set it up before your enrollment period ends to keep full access.",
+    "countdown": "Time left: {{days}} d {{hours}} h {{minutes}} min",
+    "bannerCountdown": "{{days}} d {{hours}} h left",
+    "scan": "1. Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy…)",
+    "enterCode": "2. Enter the 6-digit code shown in the app",
+    "invalidCode": "That code is not valid. Check the code in your authenticator app and try again.",
+    "retry": "Try again",
+    "recoveryTitle": "Save your recovery codes",
+    "recoveryBody": "Two-factor authentication is on. If you lose your phone, each of these one-time codes can sign you in once. They are shown only now: store them somewhere safe.",
+    "copyCodes": "Copy codes",
+    "codesCopied": "Recovery codes copied.",
+    "downloadCodes": "Download as text file",
+    "savedConfirm": "I have saved these recovery codes.",
+    "continue": "Continue",
+    "later": "Remind me later"
   }
 }

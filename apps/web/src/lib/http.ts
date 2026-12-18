@@ -7,6 +7,8 @@ import { parseSuccessJsonText } from "@/lib/parse-response-json";
 import { parsePlanUpgradePayload } from "@/lib/plan-upgrade-payload";
 import { useUpgradePaywallStore } from "@/stores/upgrade-paywall-store";
 import { useAuthStore } from "@/stores/auth-store";
+import { useMfaSetupStore } from "@/stores/mfa-setup-store";
+import { isMfaSetupRequiredBody } from "@/lib/mfa-setup-required";
 
 export class ApiError extends Error {
   constructor(
@@ -54,6 +56,25 @@ async function parseJson(res: Response): Promise<unknown> {
   }
 }
 
+/**
+ * 401 handling. A 401 MFA_SETUP_REQUIRED means "signed in, but MFA enrollment is mandatory": keep the
+ * session (it is the only credential that can reach /auth/mfa/*) and route to the enrollment page.
+ * Any other 401 signs the user out as before.
+ */
+async function handleUnauthorized(res: Response): Promise<void> {
+  let body: unknown = null;
+  try {
+    body = await res.clone().json();
+  } catch {
+    body = null;
+  }
+  if (isMfaSetupRequiredBody(body)) {
+    useMfaSetupStore.getState().markRequired();
+    return;
+  }
+  useAuthStore.getState().signOut();
+}
+
 function maybeOpenUpgradePaywall(status: number, body: unknown, source?: string): void {
   if (status !== 402) return;
   const payload = parsePlanUpgradePayload(body);
@@ -80,9 +101,7 @@ function messageFromErrorBody(status: number, body: unknown, fallback: string): 
 export async function apiDownload(path: string, filename: string): Promise<void> {
   const res = await fetch(apiUrl(path), { headers: authHeadersAny() });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const body = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, body, path);
@@ -100,9 +119,7 @@ export async function apiDownload(path: string, filename: string): Promise<void>
 export async function apiGet<T>(path: string): Promise<T> {
   const res = await fetch(apiUrl(path), { headers: authHeadersJson() });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const body = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, body, path);
@@ -119,9 +136,7 @@ export async function apiPost<T>(path: string, body: unknown, extraHeaders?: Rec
     body: JSON.stringify(body),
   });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const parsed = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, parsed, path);
@@ -137,9 +152,7 @@ export async function apiPatch<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const parsed = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, parsed, path);
@@ -160,9 +173,7 @@ export async function apiPut<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const parsed = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, parsed, path);
@@ -190,9 +201,7 @@ export async function apiPostFormData<T>(
     body,
   });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const parsed = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, parsed, path);
@@ -220,9 +229,7 @@ export async function apiPatchFormData<T>(
     body,
   });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const parsed = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, parsed, path);
@@ -235,9 +242,7 @@ export async function apiPatchFormData<T>(
 export async function apiFetchBlob(path: string): Promise<{ blob: Blob; contentType: string }> {
   const res = await fetch(apiUrl(path), { headers: authHeadersAny() });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const parsed = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, parsed, path);
@@ -254,9 +259,7 @@ export async function apiDelete<T = unknown>(path: string): Promise<T> {
     headers: authHeadersJson(),
   });
   observeWebBuildIdHeader(res);
-  if (res.status === 401) {
-    useAuthStore.getState().signOut();
-  }
+  if (res.status === 401) await handleUnauthorized(res);
   if (!res.ok) {
     const parsed = await parseJson(res);
     maybeOpenUpgradePaywall(res.status, parsed, path);
