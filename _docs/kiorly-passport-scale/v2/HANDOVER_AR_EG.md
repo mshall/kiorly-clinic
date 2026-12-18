@@ -3,11 +3,11 @@
 كل اللي هنا تجريبي (synthetic) وعلى AWS TEST بس. مفيش إنتاج، ولا عيادة حقيقية، ولا مريض حقيقي، ولا موافقة تجارية. نتايج TEST مش معناها إن المنتج جاهز تجاريا.
 
 ## الحالة بالأرقام (اتحدّثت 18 ديسمبر 2026 من MANIFEST.json وdeploy-table.json)
-- المانيفست فيه 28 قسم و124 صف أساسي (208 صف مع الصفوف الإضافية اللي المجموعات ضافتها). الحالة في `STATUS.md` بتتولّد تلقائي من `PROGRESS_g1..g8.md` بدون ما نعدّل فيها.
-- **الدمج (MERGED)**: كل PR بتاعة g1 لـ g7 اتدمجت: marketplace #341 (g6)، #342 (g1)، #343 (g5)، #344 (g4)، #345 (g7)، وClinic #319 (g2) و#320 (g3). و g8 نفسه #318 و#321 (docs/tooling). الـ SHA الكاملة في `DEPLOY_TABLE.md`.
-- **النشر على TEST (DEPLOYED_TEST)**: marketplace كله (g1 وg4 وg5 وg6 وg7) على build id `64b75178d9ea247161f5e5911432f1555f112307` (Deploy to kx-test run 50214661892 نجح، والـ build-id اتقرا من `admin.test.kiorly.com/build-id.json`، وكل SHA الدمج جزء من الـ build ده). Clinic (g2 وg3) على `bd41b76c9995b86f19cdd7750450f65d3d3e8756` (Deploy to AWS run 50242476030، scope=full، النجاح شامل الـ smoke، والـ build-id اتقرا ويساوي bd41b76c). الفلاجات كلها OFF.
-- **مش VERIFIED_TEST**: مفيش رحلة hosted كاملة اتعملت لأي قسم؛ النشر والـ smoke بس. الرحلات الـ hosted لكل منتج لسه UNVERIFIED.
-- **تنبيه عن الأرقام**: عدّاد "Done" في `STATUS.md` لـ g1..g7 لسه صفر لأن ملفات PROGRESS بتاعتهم لسه فيها تسميات BUILT/FIXTURE_TESTED أو صيغ سطور المولّد مش قادر يقراها (حوالي 100 تحذير). ده مش معناه إن الشغل مش مدموج؛ المرجع الصادق هو `DEPLOY_TABLE.md`. كل مالك يضيف سطور قصيرة (`P05-V2-R003 | MERGED | PR #343 b29484a8 | note`) في ملفه، وg8 بيعيد التجميع بعدها. g8 ما بيعدّلش ملفات المجموعات التانية.
+- المانيفست فيه 28 قسم و124 صف أساسي (253 صف مع الصفوف الإضافية اللي المجموعات ضافتها). `STATUS.md` بيتولّد تلقائي من `PROGRESS_g1..g8.md` ومبنعدّلش فيها. اتصلّح قارئ السطور في g8 فبقى بيقرا الصيغ اللي آخرها خلية زيادة زي `n/a`، فاتقلّت التحذيرات من حوالي 100 لـ29 سطر (بتوع g2 وg3 وg5 بصيغة تانية، ومسؤولية كل مالك).
+- **الدمج (MERGED)**: marketplace #341 (g6)، #342 (g1)، #343 (g5)، #344 (g4)، #345 (g7)، و#346 (flag-sync)، وClinic #319 (g2) و#320 (g3). وg8 نفسه #318 و#321 (docs/tooling). الـ SHA الكاملة في `DEPLOY_TABLE.md`.
+- **النشر على TEST (DEPLOYED_TEST)**: marketplace كله (g1 وg4 وg5 وg6 وg7 وflag-sync) على build id `42dbdee3c1d717be458f40fa93f8ed5f72c5286a`: Deploy to kx-test run 50328068595 نجح، والـ build id اتقرا النهارده من `admin.test.kiorly.com/build-id.json` وطلع نفسه، وكل SHA دمج (بالـ gh compare) جزء من الـ build ده. Clinic (g2 وg3) على `bd41b76c9995b86f19cdd7750450f65d3d3e8756`: Deploy to AWS run 50242476030 (workflow_dispatch، scope=full) نجح بالـ smoke بتاعه وكل SHA دمج جزء منه. فيه بعده run تاني ناجح 50277113018 على `1e213651` (فوق bd41b76c)؛ مقرتش build id بتاع Clinic من الشبكة العامة (الـ endpoint مش متاح من بره)، فالأساس عندنا هو الـ run والـ smoke. الفلاجات كلها OFF.
+- **مش VERIFIED_TEST**: مفيش رحلة hosted كاملة اتعملت لأي قسم؛ النشر والـ smoke بس. الرحلات الـ hosted لكل منتج لسه UNVERIFIED. تأكيد الأدمن إن تعريفات الفلاجات الستة (flag-sync #346) ظهرت UNVERIFIED (مفيش جلسة أدمن).
+- **عدّاد Done**: لسه بيعد المدموج من صفوف g8 بس، لأن صفوف g1..g7 في ملفاتهم لسه مكتوب عليها BUILT أو FIXTURE_TESTED مش MERGED. ده مش معناه إن الشغل مش مدموج؛ المرجع الصادق للدمج والنشر هو `DEPLOY_TABLE.md`. كل مالك يضيف سطور قصيرة (`P05-V2-R003 | MERGED | PR #343 b29484a8 | note`)، وg8 يعيد التجميع.
 
 ## اللي اتعمل (g8، القسمين 27 و28)
 - بيانات اصطناعية ثابتة (نفس الـ seed يدّي نفس البصمة): 10 آلاف مريض/100 مزوّد، 100 ألف/ألف، مليون/10 آلاف، 10 مليون/100 ألف. البصمات في `QUALIFICATION.md`.
@@ -28,6 +28,14 @@
 | فتح الفلاجات المقفولة (clinic.passport_*, pharmacy/lab/radiology/dental portal, i18n fr/es, KX_PAY_*) | المؤسس بـ MFA | محدش يغيّرها غيره؛ التفاصيل في `FLAGS_NEEDING_FOUNDER_GATE.md` |
 | مراجعة الترجمات (ar/en/fr/es) والمسودة العربية دي | متخصص لغة | REVIEW_PENDING |
 | لقطات شاشة حقيقية معقّمة | مجموعات الواجهات | لم تُرفع بعد |
+
+## محتاج بوابة المؤسس (الفلاجات المقفولة، كلها OFF)
+محدش يفتحها أو يغيّر قيمتها غير المؤسس بـ MFA step-up. القايمة الكاملة وطريقة التسجيل في `../FLAGS_NEEDING_FOUNDER_GATE.md`:
+- `clinic.passport_portal_v1` و`clinic.passport_identity_v1` (العيادة).
+- `pharmacy.passport_portal` و`lab.passport_portal` و`radiology.passport_portal_v1` و`dental.passport_portal` (المنتجات التانية، الأسنان محتاجة تفعيل GDN1 كمان).
+- `KX_PAY_ORCHESTRATION` (مسار فلوس، لازم موافقة صريحة إن مزوّدي الدفع mock على TEST) و`kiorly.patient_insurance`.
+- تفعيل Shadow Mode على TEST (P18-V2-R007) وفلاجات i18n fr/es.
+- كمان أي Messaging Hub حقيقي أو رسايل أو دفع أو متاجر تطبيقات أو DNS: ممنوعين، مش في النطاق.
 
 ## قاعدة الإيقاف
 أي ربط شخص غلط متأكد منه، أو كشف بيانات من غير صلاحية، أو خصم مكرر، أو فرق رصيد مش مفسَّر، بيوقف ترقية المنتج المتأثر لحد التصحيح وإعادة الاختبار. لحد دلوقتي ما اتلاحظتش أي حالة من دول في التشغيلات دي.
