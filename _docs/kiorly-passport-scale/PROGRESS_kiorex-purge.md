@@ -1,9 +1,9 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: Claude kiorex-purge | Updated: 2026-12-18T13:00Z | Overall: 8% (Phase 0 and plan done; Wave 1a slug PRs open, CI running)
-DONE (merged/deployed/verified): - none yet (Phase 0 inventory and PLAN BUILT, static, private findings; nothing merged)
-IN PROGRESS: - Wave 1a: 7 PRs open (docs links to the renamed GitHub slug only, no code): dental #44, radiology #39, lab #36, pharmacy #46, account #106, business-mobile #20, contracts #20; next: merge each on green CI, then Wave 1b (editorial pass: prose where the old name meant the marketplace needs a semantic rewrite, not a word swap) and Wave 2 package scopes (announce in mailbox first)
-PENDING: - founder decisions (migrations exclusion D-1, dated evidence D-2, kx- prefix F-1, kiorex.com registrar F-2, alert mailbox F-3, ml-eval repo F-4, repo descriptions and secrets F-5, bundle ids F-6); waves 2-6 after those and after in-flight PRs merge
-BLOCKED: - marketplace, Clinic and workspace edits wait for open PRs (#341 #343 #344 #345 #347 #348; #322 #324 #325 #326; #320); Clinic runtime/DB waves wait for the deploy hold; tofu apply, secret writes, deletions need an admin session and the founder's yes
+Agent: Claude kiorex-purge | Updated: 2026-12-18T15:00Z | Overall: 12% (decisions recorded, F-4 and F-5 done, Wave 1a/1b/2/scanner PRs open or merging)
+DONE (merged/deployed/verified): - mshall/kiorly-health-twin #7 MERGED (package @kiorly/health-twin 0.5.0, not published to the private store yet); GitHub repo descriptions edited (10 repos, verified); private repo kiorly-identity-ml-eval created and pushed
+IN PROGRESS: - PRs open with CI running, auto-merge scripts waiting: dental #44, radiology #39, lab #36, pharmacy #46, account #106, business-mobile #20, contracts #20 and #21, workspace #324 (scanner), Clinic #327 (removes dead legacy deploy workflow, then dead secrets deleted); premium-components #30 open, no CI, needs a build before merge
+PENDING: - Wave 3 (env/header/flag dual-read, domain detach in generated mobile env via workspace URL registry after #320, patient mobile scheme and OIDC client id), Wave 4 and 5 are prepared in the private ADMIN_STEPS.md (admin session needed); gate exclusion D-1 to be written into the scanner after #324
+BLOCKED: - workspace #320 and marketplace/Clinic open PRs for their files; AWS and tofu writes need an admin session; Clinic deploy hold; retiring test.kiorex.com needs traffic to reach zero first (7-day requests: 33,197 on the marketplace host, 2,447 api, 97 admin, 9 webhooks)
 <!-- /STATUS_BLOCK -->
 # kiorex purge progress
 
