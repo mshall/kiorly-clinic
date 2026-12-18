@@ -1,0 +1,925 @@
+{
+ "meta": {
+  "execution": "KIORLY_PATIENT_FIRST_07 section 02",
+  "lane": "V7-A",
+  "date": "2026-12-19",
+  "method": "static code read of origin/main; no runtime, no flag change, no application code edited",
+  "revisions": {
+   "marketplace": "e6616794",
+   "clinic": "d3e8cf8e"
+  },
+  "evidence_label": "BUILT_READ_ONLY (code read; behaviour UNVERIFIED at runtime unless a test is cited)",
+  "status_legend": {
+   "REUSE_READY": "exists and fits",
+   "PARTIAL": "exists, delta needed",
+   "GAP": "not found"
+  }
+ },
+ "v6_dependency": {
+  "required": "KIORLY_PROVIDER_WEBSITES_06",
+  "done": false,
+  "state": "RUNNING",
+  "detail": "V6-A audit DONE (Clinic docs). V6-B site model and publishing engine RUNNING (marketplace PR #384, about 70 percent per tree.json). V6-C..L WAITING on V6-B; V6-L nursing running. V5-A merged (marketplace PR #375). V7 sections 03-14 do not need provider websites to start; only 11 (provider website attribution) and T04 end-to-end do.",
+  "source": "kiorly-progress tree.json and marketplace merged PR list on 2026-12-19"
+ },
+ "totals": {
+  "items": 41,
+  "by_status": {
+   "REUSE_READY": 1,
+   "PARTIAL": 32,
+   "GAP": 8
+  },
+  "by_lane": {
+   "V7-G": 6,
+   "V7-B": 10,
+   "V7-C": 4,
+   "V7-D": 3,
+   "V7-E": 3,
+   "V7-F": 4,
+   "V7-H": 5,
+   "V7-I": 3,
+   "V7-J": 1,
+   "V7-K": 2
+  }
+ },
+ "items": [
+  {
+   "id": "03.01",
+   "section": "03",
+   "requirement": "Independent registration with no provider, payment, location or Marketplace commitment; empty states with an immediate task",
+   "status": "PARTIAL",
+   "lane": "V7-G",
+   "existing": [
+    "web /join + /signin EntryPage; mobile sign-in/claim; mobile tabs Home/Care/Passport/Profile; kiorly.marketplace flag separate from kiorly.record_vault"
+   ],
+   "gap": "Empty states with a first task, no mandatory fields, and proof that the first journey works with kiorly.marketplace OFF are not demonstrated (UNVERIFIED).",
+   "reuse": [
+    "apps/web/src/pages/EntryPage.tsx",
+    "apps/web/src/pages/WelcomePage.tsx",
+    "apps/mobile/app/sign-in.tsx",
+    "apps/mobile/src/lib/pendingRoute.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01"
+   ],
+   "risk": "Vault write needs flag kiorly.record_vault ON; see X.01"
+  },
+  {
+   "id": "03.02",
+   "section": "03",
+   "requirement": "Upload external reports, lab results, prescription/imaging images, insurance cards (validate type/size, quarantine unsafe files)",
+   "status": "PARTIAL",
+   "lane": "V7-B",
+   "existing": [
+    "POST /me/vault/uploads (RecordsService.upload): PDF/JPEG/PNG only, magic-byte check (MIME_MISMATCH), size cap vaultMaxBytes, file name sanitised, encrypted storage, owner-only content download",
+    "malware scan via provider port only when KX_WIRE_MALWARE=true, fail-closed (default OFF)",
+    "DELETE /me/vault/:id always allowed",
+    "insurance profile page (kiorly.patient_insurance)"
+   ],
+   "gap": "Upload is single-shot base64 JSON: no resumable/interrupted-upload recovery, no quarantine state visible to the patient, no category/provider/date/subject metadata, scan default OFF.",
+   "reuse": [
+    "apps/api/src/records/records.service.ts",
+    "apps/api/src/records/vault.controller.ts",
+    "apps/api/src/records/storage.ts",
+    "apps/web/src/pages/RecordsPage.tsx",
+    "apps/mobile/app/(tabs)/records.tsx"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01",
+    "T05"
+   ],
+   "risk": null
+  },
+  {
+   "id": "03.03",
+   "section": "03",
+   "requirement": "Organise by subject, provider, date, category, visit; private search and filter",
+   "status": "PARTIAL",
+   "lane": "V7-B",
+   "existing": [
+    "GET /me/vault?kind= (kind filter only)",
+    "GET /me/continuity/timeline: one chronological view per active person with source, status, version (timeline.core)"
+   ],
+   "gap": "No category/provider/visit facets or text search; SharedRecord has kind, clinicId, dependantId, signedAt only.",
+   "reuse": [
+    "apps/api/src/continuity/timeline.core.ts",
+    "apps/api/src/continuity/continuity.service.ts",
+    "SharedRecord (schema.prisma)"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01"
+   ],
+   "risk": null
+  },
+  {
+   "id": "03.04",
+   "section": "03",
+   "requirement": "Edit, archive, eligible deletion, export, recovery",
+   "status": "PARTIAL",
+   "lane": "V7-B",
+   "existing": [
+    "delete/revoke exists (vault always allows)",
+    "POST /me/patient/export and /deletion (KXM-AC-06)"
+   ],
+   "gap": "No edit of title/metadata, no archive status (status is ACTIVE|REVOKED only), no per-record export, no restore.",
+   "reuse": [
+    "apps/api/src/patient/patient.controller.ts",
+    "apps/api/src/records/records.service.ts remove()"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T05"
+   ],
+   "risk": null
+  },
+  {
+   "id": "03.05",
+   "section": "03",
+   "requirement": "Record source, uploader, subject, date, verification status, document version; label patient-entered / imported / provider-issued / corrected; never auto-verify",
+   "status": "PARTIAL",
+   "lane": "V7-B",
+   "existing": [
+    "SharedRecord.kind separates UPLOAD from VISIT_SUMMARY/PRESCRIPTION/LAB_RESULT; sourceRef, sha256, signedAt, dependantId; timeline exposes source/status/version; lab wallet has report versions and withdrawn notice LAB_REPORT_WITHDRAWN"
+   ],
+   "gap": "No explicit verification-status field or corrected/imported labels on uploads; uploader (vs subject) not stored.",
+   "reuse": [
+    "SharedRecord",
+    "apps/api/src/continuity/timeline.core.ts",
+    "apps/api/src/diagnostics/wallet-model.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01",
+    "T04"
+   ],
+   "risk": null
+  },
+  {
+   "id": "03.06",
+   "section": "03",
+   "requirement": "Personal notes private by default; patient-entered medication list",
+   "status": "GAP",
+   "lane": "V7-B",
+   "existing": [
+    "MedicationReminder holds explicit name+times only (no list/notes model)"
+   ],
+   "gap": "No personal-note model; no patient-entered medication list distinct from reminders.",
+   "reuse": [
+    "MedicationReminder + care/medicine-reminders (care-hub) as the source for the medication list"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01"
+   ],
+   "risk": null
+  },
+  {
+   "id": "03.07",
+   "section": "03",
+   "requirement": "Protected previews; no sensitive data in URLs, analytics, log filenames or public caches",
+   "status": "PARTIAL",
+   "lane": "V7-B",
+   "existing": [
+    "owner-only decrypting content route; public-site headers/page-cache module; analytics kanon"
+   ],
+   "gap": "Cache-Control/Content-Disposition on /content and absence of filenames in logs not verified (UNVERIFIED); no preview (thumbnail) layer.",
+   "reuse": [
+    "apps/api/src/records/vault.controller.ts",
+    "apps/api/src/public-site/headers.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T05",
+    "T08"
+   ],
+   "risk": null
+  },
+  {
+   "id": "03.08",
+   "section": "03",
+   "requirement": "Wrong-person upload review with access revocation",
+   "status": "GAP",
+   "lane": "V7-B",
+   "existing": [
+    "RecordShareGrant revoke and delegation revoke exist; RecordAccessEvent audit"
+   ],
+   "gap": "No explicit 'wrong person' reassign/flag flow.",
+   "reuse": [
+    "apps/api/src/continuity/continuity.service.ts",
+    "RecordAccessEvent"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T02"
+   ],
+   "risk": null
+  },
+  {
+   "id": "04.01",
+   "section": "04",
+   "requirement": "Save unconnected practitioner/facility as private contact (name, specialty, phone, address, visits, notes, documents, expenses)",
+   "status": "GAP",
+   "lane": "V7-B",
+   "existing": [
+    "none: no saved-doctor model found in api, web or mobile"
+   ],
+   "gap": "Whole feature missing. Public doctor profile exists but is a Kiorly directory entry.",
+   "reuse": [
+    "apps/web/src/pages/DoctorProfilePage.tsx (display patterns only)",
+    "care-hub for follow-ups",
+    "organization-registry for later verified match (read only)"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01",
+    "T03"
+   ],
+   "risk": null
+  },
+  {
+   "id": "04.02",
+   "section": "04",
+   "requirement": "Separate Saved privately / Connection requested / Verified connection; patient-initiated verified link; no auto-match by name or phone; reversible merge",
+   "status": "PARTIAL",
+   "lane": "V7-B",
+   "existing": [
+    "passport-care connection.service/connection-core (patient-initiated provider connection)",
+    "relationships module (IdentityRelationship, versions, decision, revoke)",
+    "identity merge records"
+   ],
+   "gap": "Link from a private contact to an approved provider, duplicate resolution and history preservation without provider access not built.",
+   "reuse": [
+    "apps/api/src/passport-care/connection.service.ts",
+    "apps/api/src/relationships/relationships.service.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T03"
+   ],
+   "risk": null
+  },
+  {
+   "id": "04.03",
+   "section": "04",
+   "requirement": "A manual appointment must never look like a confirmed provider reservation",
+   "status": "GAP",
+   "lane": "V7-B",
+   "existing": [
+    "Booking model carries status; care-hub calendar reads bookings only"
+   ],
+   "gap": "No personal-appointment type; needs a distinct kind and badge. Coordinate with V7-C.",
+   "reuse": [
+    "apps/api/src/care-hub/care-hub.service.ts calendar()",
+    "apps/api/src/booking/booking.service.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01",
+    "T06"
+   ],
+   "risk": null
+  },
+  {
+   "id": "05.01",
+   "section": "05",
+   "requirement": "Unified calendar of manual and connected visits, labs, imaging, nursing, reminders, insurance expiry, instalments, package expiry",
+   "status": "PARTIAL",
+   "lane": "V7-C",
+   "existing": [
+    "GET /care/calendar (care-hub, flag kiorly.patient_care_hub) aggregates Kiorly bookings",
+    "FollowUpReminder (DOCTOR|PATIENT)",
+    "MedicationReminder",
+    "passport-finance PassportPaymentPlan",
+    "mobile appointments tab"
+   ],
+   "gap": "No personal events, no insurance-expiry/instalment/package-expiry sources, no distinct request/confirmed/rescheduled/canceled/completed/personal states.",
+   "reuse": [
+    "apps/api/src/care-hub/care-hub.service.ts",
+    "apps/api/src/passport-finance/",
+    "apps/web/src/pages/MyCarePage.tsx"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T06"
+   ],
+   "risk": "Starts only after V7-B merges (orchestration)"
+  },
+  {
+   "id": "05.02",
+   "section": "05",
+   "requirement": "Recurrence, exceptions, time zones, Cairo DST, quiet hours, snooze, edit/cancel",
+   "status": "PARTIAL",
+   "lane": "V7-C",
+   "existing": [
+    "MedicationReminder.times HH:MM in market-local; quiet hours exist in comms routing and channel config",
+    "follow-up cancel"
+   ],
+   "gap": "No recurrence rules/exceptions, DST tests, snooze or edit for patient events.",
+   "reuse": [
+    "apps/api/src/comms/comms-routing.ts",
+    "apps/api/src/market/market-profile.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T06"
+   ],
+   "risk": null
+  },
+  {
+   "id": "05.03",
+   "section": "05",
+   "requirement": "Medication reminders reproduce explicit entries only; never dose/adherence",
+   "status": "REUSE_READY",
+   "lane": "V7-C",
+   "existing": [
+    "MedicationReminder stores user-entered name and times; no dose or adherence fields"
+   ],
+   "gap": "Keep it that way; add a test that nothing derives dose or adherence.",
+   "reuse": [
+    "MedicationReminder",
+    "care/medicine-reminders"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T06"
+   ],
+   "risk": null
+  },
+  {
+   "id": "05.04",
+   "section": "05",
+   "requirement": "P1: device calendar, Apple/Google, ICS export with generic title, preview of outbound fields, dedupe, permission loss",
+   "status": "PARTIAL",
+   "lane": "V7-C",
+   "existing": [
+    "buildIcs + Google template link on web and mobile (one-time export, doctor/clinic/time only)"
+   ],
+   "gap": "Title is the doctor/clinic (not generic), no field preview, no sync vs export distinction, no dedupe or revocation note. PRODID and UID domain in both ics files carry the retired brand word: new code must not copy that (naming gate).",
+   "reuse": [
+    "apps/web/src/lib/ics.ts",
+    "apps/mobile/src/lib/calendar.ts"
+   ],
+   "priority": "P1",
+   "tests": [
+    "T06"
+   ],
+   "risk": "Retired brand word present in existing ics files; report to V7-C, do not edit here"
+  },
+  {
+   "id": "06.01",
+   "section": "06",
+   "requirement": "Family hub: permitted appointments, documents, payments, reminders, insurance expiry, delegation requests, conflicts",
+   "status": "PARTIAL",
+   "lane": "V7-D",
+   "existing": [
+    "dependants CRUD (kiorly.family_accounts)",
+    "CareFamilyGrant (VIEW|VIEW_AND_PAY, scopes[], PENDING/ACTIVE/REVOKED, expiry)",
+    "web /care/family, mobile care/family, settings/family, family-share/[id]",
+    "continuity delegations with per-category scopes"
+   ],
+   "gap": "No aggregated hub view; permissions are VIEW vs VIEW_AND_PAY, not separate book/pay/view/reshare.",
+   "reuse": [
+    "apps/api/src/patient/patient.service.ts",
+    "apps/api/src/care-hub/",
+    "apps/api/src/continuity/acting.core.ts",
+    "apps/web/src/pages/CareFamilyPage.tsx"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T02"
+   ],
+   "risk": null
+  },
+  {
+   "id": "06.02",
+   "section": "06",
+   "requirement": "Active subject on every add/upload/share/pay; separate people on one phone",
+   "status": "PARTIAL",
+   "lane": "V7-D",
+   "existing": [
+    "Passport page has a who selector; continuity acting.core resolves active person; RecordAccessEvent records actorRole"
+   ],
+   "gap": "No global active-subject banner across upload/share/pay; coverage by screen unverified.",
+   "reuse": [
+    "apps/api/src/continuity/acting.core.ts",
+    "apps/web/src/pages/PassportPage.tsx"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T02"
+   ],
+   "risk": null
+  },
+  {
+   "id": "06.03",
+   "section": "06",
+   "requirement": "Guardian authority, two guardians, minor age transition, expired authority, revocation while a file is open, payer without clinical access",
+   "status": "PARTIAL",
+   "lane": "V7-D",
+   "existing": [
+    "delegation revoke is immediate (next protected request refused)",
+    "grant expiry (max 90 days on shares)",
+    "guardian vault rows via dependantId"
+   ],
+   "gap": "Age-transition rule, two-guardian rule, payer-without-clinical split and cache clear on revoke are not evidenced.",
+   "reuse": [
+    "apps/api/src/continuity/continuity.service.ts",
+    "apps/api/src/relationships/relationship-rules.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T02"
+   ],
+   "risk": null
+  },
+  {
+   "id": "07.01",
+   "section": "07",
+   "requirement": "Reuse the financial center; add private manual expenses with receipt, category, date, person, amount, currency",
+   "status": "GAP",
+   "lane": "V7-E",
+   "existing": [
+    "GET /care/expenses lists payments and refunds made through Kiorly only",
+    "passport-finance (invoices, coverage), AccountPaymentsPage, PassportPaymentPlan"
+   ],
+   "gap": "No manual-expense model, no receipt link to vault, no category/person.",
+   "reuse": [
+    "apps/api/src/care-hub/care-hub.service.ts",
+    "apps/api/src/passport-finance/passport-finance-core.ts",
+    "apps/web/src/pages/AccountPaymentsPage.tsx"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T07"
+   ],
+   "risk": null
+  },
+  {
+   "id": "07.02",
+   "section": "07",
+   "requirement": "Keep estimates separate from invoices/settled; duplicate match; totals 5,550 gross, 5,050 net; duplicate receipt and open instalment do not inflate paid",
+   "status": "GAP",
+   "lane": "V7-E",
+   "existing": [
+    "finance cores are integer-money modules (not read in depth)"
+   ],
+   "gap": "Fixture for 1,200+850+1,500+2,000 and the EGP 500 reimbursement does not exist yet; duplicate matcher missing.",
+   "reuse": [
+    "apps/api/src/passport-finance/passport-finance-core.ts (pure functions pattern)"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T07"
+   ],
+   "risk": null
+  },
+  {
+   "id": "07.03",
+   "section": "07",
+   "requirement": "P1 summaries, insurance contributions, reimbursements, family breakdown, export; no currency without disclosed conversion",
+   "status": "PARTIAL",
+   "lane": "V7-E",
+   "existing": [
+    "passport-coverage service, patient_insurance, market-profile currency per market"
+   ],
+   "gap": "No summaries, no export, no conversion policy text.",
+   "reuse": [
+    "apps/api/src/passport-finance/passport-coverage.service.ts"
+   ],
+   "priority": "P1",
+   "tests": [
+    "T07"
+   ],
+   "risk": null
+  },
+  {
+   "id": "08.01",
+   "section": "08",
+   "requirement": "Visit folder from chosen files; one person per folder; preview recipient, files, versions, purpose, expiry, actions; private notes excluded unless chosen",
+   "status": "PARTIAL",
+   "lane": "V7-F",
+   "existing": [
+    "POST /me/continuity/shares: named records to a person or organisation, purpose enum, max 90 days, revoke, shared-with-me; RecordShareGrant.recordIds; RecordAccessEvent history"
+   ],
+   "gap": "No folder entity (questions, medication list, pinned versions); purposes limited to CONTINUITY_OF_CARE | SECOND_OPINION | OTHER_AGREED; recipient preview not shown.",
+   "reuse": [
+    "apps/api/src/continuity/continuity.service.ts",
+    "RecordShareGrant",
+    "RecordAccessEvent"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01",
+    "T08"
+   ],
+   "risk": "Starts only after V7-B merges"
+  },
+  {
+   "id": "08.02",
+   "section": "08",
+   "requirement": "Opaque expiring QR/link challenge, explicit redemption, external recipient without Business subscription; URL alone insufficient",
+   "status": "PARTIAL",
+   "lane": "V7-F",
+   "existing": [
+    "Rx token (expiring, revocable, pharmacy-bound) in records.service",
+    "wallet/shared/:token page (WalletShare)",
+    "passport redeem service and PassportShareGrant",
+    "passport-v3-g4 opaque link intents"
+   ],
+   "gap": "Recipient is an account sub or provider organisation id: no external-recipient verification challenge, no QR redemption for folders.",
+   "reuse": [
+    "apps/api/src/records/records.service.ts issueRxToken",
+    "apps/api/src/passport/passport-redeem.service.ts",
+    "apps/api/src/passport-v3-g4/link-intent-core.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T08"
+   ],
+   "risk": null
+  },
+  {
+   "id": "08.03",
+   "section": "08",
+   "requirement": "Warn on corrected/withdrawn reports; later files not auto-included; screenshot/download limits",
+   "status": "PARTIAL",
+   "lane": "V7-F",
+   "existing": [
+    "LAB_REPORT_WITHDRAWN template and wallet versions; grants list explicit recordIds (no auto-include)"
+   ],
+   "gap": "Warning at share time and re-selection flow missing; download limits not verified.",
+   "reuse": [
+    "apps/api/src/diagnostics/wallet.service.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T04",
+    "T08"
+   ],
+   "risk": null
+  },
+  {
+   "id": "09.01",
+   "section": "09",
+   "requirement": "Emergency card: optional private preview only; no unauthenticated, lock-screen or live emergency workflow",
+   "status": "GAP",
+   "lane": "V7-F",
+   "existing": [
+    "mobile apps/mobile/src/lib/emergency.ts and safety/[id] screen exist but are not a patient emergency card (UNVERIFIED purpose)"
+   ],
+   "gap": "Preview, withdrawal and synthetic demo are missing. Must stay restricted pending qualified review (named reviewers, never invented approval).",
+   "reuse": [
+    "apps/mobile/src/lib/emergency.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01"
+   ],
+   "risk": "Clinical/privacy review required before any enablement"
+  },
+  {
+   "id": "10.01",
+   "section": "10",
+   "requirement": "Honor incoming task first; verified result link resumes at result; first-time choices; intent kept across auth",
+   "status": "PARTIAL",
+   "lane": "V7-G",
+   "existing": [
+    "passport-v3-g4 route registry, opaque intents, universal links; mobile +native-intent, l/[ref], pendingRoute.ts, deferred-link.ts; web activate/:token, visit-status/:token, wallet/shared/:token"
+   ],
+   "gap": "First-time chooser (view result, manage booking, save document, family, pay, add appointment, scan QR, explore) not found; web resume after auth unverified.",
+   "reuse": [
+    "apps/api/src/passport-v3-g4/",
+    "apps/mobile/app/+native-intent.tsx",
+    "apps/mobile/src/lib/pendingRoute.ts",
+    "apps/mobile/src/lib/deferred-link.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T04",
+    "T05"
+   ],
+   "risk": "Depends on V3 g4 (merged) and V7-A; starts after V7-A"
+  },
+  {
+   "id": "10.02",
+   "section": "10",
+   "requirement": "Prelaunch navigation Home, My Care, Passport, Health Vault, Profile; Coming Soon card; Discover as fifth tab only when eligible; Vault moves into Passport",
+   "status": "PARTIAL",
+   "lane": "V7-G",
+   "existing": [
+    "mobile tabs: index, explore (hidden unless showDiscover), appointments titled care, records titled passport, account",
+    "coming-soon.tsx + passport-v3-g2 coming-soon-core/stage-core",
+    "passport-v3-g3 Control Center visibility/activation/preview/kill switch",
+    "web /my-care, /records, /passport, /discover"
+   ],
+   "gap": "No separate Health Vault destination in prelaunch nav (records tab is titled Passport); web/PWA nav parity unverified; no Home shortcut rule; route-ID preservation test missing.",
+   "reuse": [
+    "apps/mobile/app/(tabs)/_layout.tsx",
+    "apps/api/src/passport-v3-g2/",
+    "apps/api/src/passport-v3-g3/",
+    "apps/web/src/pages/MyCarePage.tsx"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T10"
+   ],
+   "risk": null
+  },
+  {
+   "id": "10.03",
+   "section": "10",
+   "requirement": "Home prioritises unresolved actions, next appointment, new documents; quick actions; honest offline/error/no-provider states",
+   "status": "PARTIAL",
+   "lane": "V7-G",
+   "existing": [
+    "mobile dashboard-engine.ts, homeLayout.ts, layoutSync.ts",
+    "care-hub care loops (open care steps)"
+   ],
+   "gap": "Quick-action set (event, upload, expense, family, share, pay) and hidden empty cards unverified.",
+   "reuse": [
+    "apps/mobile/src/lib/dashboard-engine.ts",
+    "apps/web/src/pages/HomePage.tsx"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T05",
+    "T11"
+   ],
+   "risk": null
+  },
+  {
+   "id": "10.04",
+   "section": "10",
+   "requirement": "ar/en/fr/es localisation, RTL, large text, keyboard, screen reader, contrast, low-memory",
+   "status": "PARTIAL",
+   "lane": "V7-G",
+   "existing": [
+    "web i18n modules ar/en/fr/es with manifest files and review-status.json; mobile i18n ar-first with fr/es fallback to en then ar; trust copy is ar/en only"
+   ],
+   "gap": "fr/es review status and coverage for new strings unverified; accessibility suites not seen.",
+   "reuse": [
+    "apps/web/src/i18n/",
+    "apps/mobile/src/i18n/index.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T11"
+   ],
+   "risk": null
+  },
+  {
+   "id": "11.01",
+   "section": "11",
+   "requirement": "Public patient pages /, /passport, /health-vault, /family, /how-it-works, /download, /early-access, /trust, /help, /for-business",
+   "status": "PARTIAL",
+   "lane": "V7-H",
+   "existing": [
+    "web public routes table (doctors, locations, same-day, telemedicine, doctor/clinic/nurse/pharmacy/lab) under /:locale/:cc",
+    "InfoPage slugs (discover, doctors), trust page, CMS public API (public-site cms-public), noindex headers",
+    "help module (api) with generated bundle"
+   ],
+   "gap": "None of the ten requested pages exist as public routes except trust and help in some form (UNVERIFIED); no download fallback page; no prelaunch emphasis.",
+   "reuse": [
+    "apps/web/src/public/routes.ts",
+    "apps/api/src/public-site/",
+    "apps/web/src/info/"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T11"
+   ],
+   "risk": "Do not publish fake counters/dates; TEST stays noindex"
+  },
+  {
+   "id": "11.02",
+   "section": "11",
+   "requirement": "Acquisition channels: provider invites, results links, QR receipts, family invite, provider websites; attribution; no competitor placement; never condition service on marketing",
+   "status": "PARTIAL",
+   "lane": "V7-H",
+   "existing": [
+    "activation landing (/activate/:token), referral module, patient-acquisition module, receipts and QR registry (V2 g3), provider domains V5-A, preference centre"
+   ],
+   "gap": "End-to-end per-channel attribution tests across six products not run (T04 scope).",
+   "reuse": [
+    "apps/api/src/patient-acquisition/",
+    "apps/api/src/passport-v2-g5/"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T04"
+   ],
+   "risk": null
+  },
+  {
+   "id": "12.01",
+   "section": "12",
+   "requirement": "Early access on the existing waitlist (not duplicated): city, district, interests, channel, language, separate consents; edit, withdraw, suppression",
+   "status": "PARTIAL",
+   "lane": "V7-H",
+   "existing": [
+    "PassportMarketWaitlist (market, city, area, interests, channel, language, noticeVersion, consentAt, status, moveCount) + PassportWaitlistSuppression + campaigns + deliveries; passport-scale waitlist.service with per-IP/day/city caps; launch/supply services use counts",
+    "k-anonymity k>=10 helper in growth/analytics/kanon.ts"
+   ],
+   "gap": "Separate beta/notification/marketing preferences, actual area status for the user, and compare-by-area readiness with small-cohort suppression not found. Do not confuse with the appointment WaitlistEntry (slot offers).",
+   "reuse": [
+    "apps/api/src/passport-scale/waitlist.service.ts",
+    "apps/api/src/passport-scale/launch.service.ts",
+    "apps/api/src/growth/analytics/kanon.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T09"
+   ],
+   "risk": null
+  },
+  {
+   "id": "12.02",
+   "section": "12",
+   "requirement": "P1 invite family/friend/doctor, request a provider; referral separate from record permissions; test sinks",
+   "status": "PARTIAL",
+   "lane": "V7-H",
+   "existing": [
+    "referral module, InviteLanding (/invite/:code), ReferralRelationship, mobile invite/[code] and r/[code]"
+   ],
+   "gap": "Invite My Doctor and Request a Provider missing; abuse controls per invite type unverified.",
+   "reuse": [
+    "apps/web/src/pages/referral/",
+    "apps/api/src/growth/"
+   ],
+   "priority": "P1",
+   "tests": [
+    "T09"
+   ],
+   "risk": null
+  },
+  {
+   "id": "13.01",
+   "section": "13",
+   "requirement": "Trust Center in plain language with direct links to access history, revoke grant, sessions, export, support; policy revision and contact route; claims verified against behaviour",
+   "status": "PARTIAL",
+   "lane": "V7-I",
+   "existing": [
+    "web info/TrustExtras + trust-copy (ar/en) with published/pending state per section",
+    "consent centre (GET/PUT /me/consents, history), sessions list and remote sign-out, export and deletion endpoints, record-sharing scopes, RecordAccessEvent history"
+   ],
+   "gap": "fr/es missing; policy revision and hosting location not stated; text says official privacy/terms not yet approved (escalate to named reviewers); access-history UI link unverified.",
+   "reuse": [
+    "apps/web/src/info/trust-copy.ts",
+    "apps/api/src/patient/patient.controller.ts",
+    "apps/api/src/patient/consent/"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T08",
+    "T11"
+   ],
+   "risk": "Legal and clinical wording must go to named reviewers"
+  },
+  {
+   "id": "14.01",
+   "section": "14",
+   "requirement": "Messaging Hub service notices: activation, result, booking, reminder, saved document, share request, expiry, instalment, area availability; generic private default",
+   "status": "PARTIAL",
+   "lane": "V7-I",
+   "existing": [
+    "messaging hub + adapters, comms templates (APPOINTMENT_CONFIRMATION, REMINDER, RESULT_READY, REPORT_DELIVERY, PAYMENT_REMINDER, RECEIPT, FAMILY_UPDATE...), engagement templates (BOOKING_CONFIRMED, REMINDER_24H, RECORD_SHARED, LAB_RESULT_RELEASED, FOLLOW_UP_DUE, WAITLIST_OFFER...), V3 g4 notification policy"
+   ],
+   "gap": "Missing templates: activation, saved document, share request, share expiry, instalment due (payment reminder partly), opted-in area availability. Generic-title default and open-after-verification not verified per template.",
+   "reuse": [
+    "apps/api/src/comms/comms-templates.ts",
+    "apps/api/src/engagement/templates.ts",
+    "apps/api/src/passport-v3-g4/notification-policy-core.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T06",
+    "T09"
+   ],
+   "risk": null
+  },
+  {
+   "id": "14.02",
+   "section": "14",
+   "requirement": "Language, quiet hours, caps, per-purpose preferences, rate limits, duplicate prevention, withdrawal before delivery",
+   "status": "PARTIAL",
+   "lane": "V7-I",
+   "existing": [
+    "comms-routing quiet hours, preference centre + suppression service, message-class, notification.layer, dead-letter and outbox"
+   ],
+   "gap": "Per-purpose preference set for the new notices, duplicate-event tests and family-permission-change tests missing.",
+   "reuse": [
+    "apps/api/src/patient/consent/preference-centre.service.ts",
+    "apps/api/src/engagement/notification.layer.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T06",
+    "T09"
+   ],
+   "risk": null
+  },
+  {
+   "id": "15.01",
+   "section": "15",
+   "requirement": "Metric definitions, first value after read-back, separation of independent users vs invited vs delegates, exclusions, no sensitive content in analytics",
+   "status": "PARTIAL",
+   "lane": "V7-J",
+   "existing": [
+    "analytics + growth analytics (formulas, kanon, channel performance, export), onboarding-kpis, mobile analytics.ts and growthConsent.ts"
+   ],
+   "gap": "No first-value read-back event, no cohort/denominator definitions doc, staff/synthetic exclusion unverified.",
+   "reuse": [
+    "apps/api/src/growth/analytics/",
+    "apps/api/src/onboarding-kpis/",
+    "apps/mobile/src/lib/analytics.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T12"
+   ],
+   "risk": null
+  },
+  {
+   "id": "X.01",
+   "section": "cross",
+   "requirement": "Primary release test with Marketplace disabled: vault write path flag dependency",
+   "status": "PARTIAL",
+   "lane": "V7-K",
+   "existing": [
+    "POST /me/vault/uploads requires kiorly.record_vault; GET always readable (readOnly when OFF); sharing grant also needs clinic.record_share_patient_app",
+    "kiorly.marketplace is a separate flag",
+    "kiorly.continuity and kiorly.patient_care_hub gate continuity and care hub"
+   ],
+   "gap": "TEST must enable record_vault, continuity, patient_care_hub with kiorly.marketplace OFF and be proven. No flag was changed by this audit.",
+   "reuse": [
+    "apps/api/src/control-plane/flag-catalogue.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T01",
+    "T10"
+   ],
+   "risk": "Only the founder records launch gates; V7 lanes request the TEST settings through Control Center"
+  },
+  {
+   "id": "X.02",
+   "section": "cross",
+   "requirement": "Control Center flags: patient-first keys",
+   "status": "GAP",
+   "lane": "V7-K",
+   "existing": [
+    "no key for organizer, saved doctors, visit folders, early-access v2, trust center or expenses in flag-catalogue"
+   ],
+   "gap": "Each new lane must add its own catalogue key (OFF) and not flip values.",
+   "reuse": [
+    "apps/api/src/control-plane/flag-catalogue.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T10"
+   ],
+   "risk": null
+  },
+  {
+   "id": "X.03",
+   "section": "cross",
+   "requirement": "Guides and illustrated help for new features",
+   "status": "PARTIAL",
+   "lane": "V7-H",
+   "existing": [
+    "help module with generated bundle and media, kfb guides in Clinic"
+   ],
+   "gap": "No help articles for the new patient tools; guide format per help-content.ts.",
+   "reuse": [
+    "apps/api/src/help/help-content.ts"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T11"
+   ],
+   "risk": null
+  },
+  {
+   "id": "X.04",
+   "section": "cross",
+   "requirement": "Clinic repo patient-facing surfaces",
+   "status": "PARTIAL",
+   "lane": "V7-G",
+   "existing": [
+    "Clinic passport-portal (provider-side inbox, portal) and patient entry/QR landing for results; Clinic is staff-side, patient app lives in marketplace"
+   ],
+   "gap": "No patient code is expected in Clinic; T04 needs the six product entry points tested.",
+   "reuse": [
+    "apps/api/src/passport-portal/"
+   ],
+   "priority": "P0",
+   "tests": [
+    "T04"
+   ],
+   "risk": null
+  }
+ ]
+}
