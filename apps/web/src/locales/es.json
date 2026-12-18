@@ -7844,5 +7844,25 @@
     "f_directions": "Cómo llegar",
     "f_publicContact": "Contacto público",
     "f_physicians": "Médicos"
+  },
+  "mfaEnroll": {
+    "title": "Configurar la autenticación en dos pasos",
+    "stepOf": "Paso {{current}} de {{total}}",
+    "forcedBody": "Su periodo de inscripción ha terminado. Su rol exige autenticación en dos pasos para proteger los datos de pacientes y la facturación. Configúrela ahora para continuar; lleva unos dos minutos.",
+    "graceBody": "Su rol exige autenticación en dos pasos. Configúrela antes de que termine su periodo de inscripción para mantener el acceso completo.",
+    "countdown": "Tiempo restante: {{days}} d {{hours}} h {{minutes}} min",
+    "bannerCountdown": "Quedan {{days}} d {{hours}} h",
+    "scan": "1. Escanee este código QR con una aplicación de autenticación (Google Authenticator, Microsoft Authenticator, Authy…)",
+    "enterCode": "2. Introduzca el código de 6 dígitos que muestra la aplicación",
+    "invalidCode": "Ese código no es válido. Compruebe el código en su aplicación de autenticación e inténtelo de nuevo.",
+    "retry": "Reintentar",
+    "recoveryTitle": "Guarde sus códigos de recuperación",
+    "recoveryBody": "La autenticación en dos pasos está activada. Si pierde su teléfono, cada uno de estos códigos de un solo uso permite iniciar sesión una vez. Solo se muestran ahora: guárdelos en un lugar seguro.",
+    "copyCodes": "Copiar códigos",
+    "codesCopied": "Códigos de recuperación copiados.",
+    "downloadCodes": "Descargar como archivo de texto",
+    "savedConfirm": "He guardado estos códigos de recuperación.",
+    "continue": "Continuar",
+    "later": "Recordármelo más tarde"
   }
 }

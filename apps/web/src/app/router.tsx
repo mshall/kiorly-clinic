@@ -9,6 +9,7 @@ import { EncounterDetailNavGate } from "@/components/encounter-detail-nav-gate";
 import { NavGate } from "@/components/nav-gate";
 import { NurseHomeGate } from "@/features/nurse/nurse-home-gate";
 import { PlatformLayout } from "@/features/platform/platform-layout";
+import { MfaEnrollmentPage } from "@/features/auth/mfa-enrollment-page";
 import { ProfileGate } from "@/features/profile/profile-gate";
 import { DoctorRevenueGate } from "@/features/revenue/doctor-revenue-gate";
 import { RevenueGate } from "@/features/revenue/revenue-gate";
@@ -181,6 +182,7 @@ function defer(Page: LazyExoticComponent<ComponentType>) {
 
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
+  { path: "/mfa-setup", element: <ProtectedRoute><MfaEnrollmentPage /></ProtectedRoute> },
   { path: "/auth/kiorex/callback", element: <Suspense fallback={<RouteLoadingFallback />}><MarketplaceCallbackPage /></Suspense> },
   { path: "/signup", element: <Suspense fallback={<RouteLoadingFallback />}><SignupPage /></Suspense> },
   { path: "/marketing", element: <Suspense fallback={<RouteLoadingFallback />}><MarketingHomePage /></Suspense> },
