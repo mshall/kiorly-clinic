@@ -1,9 +1,9 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: Claude kiorex-purge | Updated: 2026-12-18T15:00Z | Overall: 12% (decisions recorded, F-4 and F-5 done, Wave 1a/1b/2/scanner PRs open or merging)
-DONE (merged/deployed/verified): - mshall/kiorly-health-twin #7 MERGED (package @kiorly/health-twin 0.5.0, not published to the private store yet); GitHub repo descriptions edited (10 repos, verified); private repo kiorly-identity-ml-eval created and pushed
-IN PROGRESS: - PRs open with CI running, auto-merge scripts waiting: dental #44, radiology #39, lab #36, pharmacy #46, account #106, business-mobile #20, contracts #20 and #21, workspace #324 (scanner), Clinic #327 (removes dead legacy deploy workflow, then dead secrets deleted); premium-components #30 open, no CI, needs a build before merge
-PENDING: - Wave 3 (env/header/flag dual-read, domain detach in generated mobile env via workspace URL registry after #320, patient mobile scheme and OIDC client id), Wave 4 and 5 are prepared in the private ADMIN_STEPS.md (admin session needed); gate exclusion D-1 to be written into the scanner after #324
-BLOCKED: - workspace #320 and marketplace/Clinic open PRs for their files; AWS and tofu writes need an admin session; Clinic deploy hold; retiring test.kiorex.com needs traffic to reach zero first (7-day requests: 33,197 on the marketplace host, 2,447 api, 97 admin, 9 webhooks)
+Agent: Claude kiorex-purge | Updated: 2026-12-18T16:00Z | Overall: 15% (Wave 1a merged, F-4/F-5 done)
+DONE (merged/deployed/verified): - MERGED (squash, CI green, not deployed): Wave 1a link PRs dental #44, radiology #39, lab #36, pharmacy #46, account #106, business-mobile #20, contracts #20; health-twin #7 (@kiorly/health-twin 0.5.0, tarball not yet published to the private store); GitHub repo descriptions edited; private repo kiorly-identity-ml-eval created
+IN PROGRESS: - contracts #21 (editorial, merged main into branch, CI running, auto-merge script waiting); Clinic #327 (removes dead legacy deploy workflow, then dead AWS_KIOREX secrets deleted; CI running)
+PENDING: - Wave 3 dual-read renames, domain detach (needs workspace #320 first), patient mobile scheme and OIDC client id, D-1 exclusion in scanner
+BLOCKED: - workspace #324 scanner PR: fitness check fails because marketplace main drifted to 1,465 brand-text hits over its ceiling (not caused by #324; needs marketplace brand-text reduction in Wave 1c, no ceiling raise); premium-components #30 needs a build; marketplace and Clinic open PRs; AWS writes need an admin session
 <!-- /STATUS_BLOCK -->
 # kiorex purge progress
 
