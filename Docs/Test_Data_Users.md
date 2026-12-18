@@ -8,7 +8,7 @@ Reference for QA, demos, and onboarding. The local-dev seed uses a shared demo p
 
 1. **`cdk deploy`** — API image (App Runner), web (S3), RDS, CloudFront.
 2. **`cicd-post-deploy-seed.sh`** — **DbSeedFn** Lambda: `migrate deploy`, enum repair, **idempotent** `prisma/seed.ts` (safe on non-empty RDS). Requires bundled `../src/…` imports in `apps/api/Dockerfile.seed`.
-3. **`cicd-post-deploy-smoke.sh`** — `GET /api/v1/health/ready` (`database: ok`), login with the smoke account (`SMOKE_LOGIN_EMAIL` / `SMOKE_LOGIN_PASSWORD`; the values are kept in the private demo-accounts register, never in git), assistant + org user checks.
+3. **`cicd-post-deploy-smoke.sh`** — `GET /api/v1/health/ready` (`database: ok`), login with the smoke account (`SMOKE_LOGIN_EMAIL` / `SMOKE_LOGIN_PASSWORD`; private register), `/auth/me`, assistant + org user checks. Privileged smoke users past SC-04 MFA grace without MFA get `401 MFA_SETUP_REQUIRED` on assistant/admin (healthy gate after `/auth/me`); optional `SMOKE_LOGIN_MFA_CODE` for full coverage.
 
 If step 3 fails with login **503** / `"starting"`, the API container may not have booted Nest (see [`AWS_Cloud_Deployment_Guide.md` §16](./AWS_Cloud_Deployment_Guide.md#16-deploy-troubleshooting-common-failures)).
 

@@ -69,7 +69,7 @@ Source: `infra/src/kiorly-clinics-management-stack.ts`.
 | Branch **`kiorex`** | Separate **Kiorly** AWS account via local profile **`aws-kiorex-profile`**, or GitHub secrets **`AWS_KIOREX_ACCESS_KEY_ID`** / **`AWS_KIOREX_SECRET_ACCESS_KEY`** |
 
 - Local: `scripts/resolve-aws-profile.sh` selects `aws-kiorex-profile` when the current branch is `kiorex`; `scripts/deploy-aws.sh` and `scripts/cicd-deploy.sh` honor it. Override with `AWS_PROFILE_OVERRIDE=…`.
-- CI: **`.github/workflows/deploy-aws-kiorex.yml`** on push to `kiorex` (refuses account `990597228737` so production cannot be overwritten by mistake).
+- CI: the retired legacy workflow (removed 18 Dec 2026; deploys use OIDC `Deploy to AWS`) on push to `kiorex` (refuses account `990597228737` so production cannot be overwritten by mistake).
 - Do **not** commit access-key CSV files; keep them outside the repo.
 
 ---
@@ -83,7 +83,7 @@ Workflow: **`.github/workflows/deploy-aws.yml`** (Kiorly / `main`)
 | Push to **`main`** | Build API + web → `cdk deploy` → post-deploy seed |
 | **workflow_dispatch** | Same, manual |
 
-Workflow: **`.github/workflows/deploy-aws-kiorex.yml`** (Kiorly / `kiorex`)
+Workflow (REMOVED 18 Dec 2026, replaced by `deploy-aws.yml` with the GitHub OIDC role): (Kiorly / `kiorex`)
 
 | Trigger | Action |
 |---------|--------|
@@ -95,7 +95,7 @@ Steps (summary):
 2. **Web build** — `npm run build -w web` (fail fast before CDK).
 3. **`scripts/cicd-deploy.sh`** — build API image + web assets, `check:apprunner-connector-cfn`, orphan VPC connector cleanup, `cdk deploy`, `cicd-wait-apprunner-deploy.sh`.
 4. **`scripts/cicd-post-deploy-seed.sh`** — invokes **DbSeedFn** (`PRISMA_SEED_ENSURE_DEMO_PASSWORDS=false` on the deployed stack: the seed never re-sets the password of an existing account and creates any missing seeded account with a random unknown password) unless seed already ran in the deploy log.
-5. **`scripts/cicd-post-deploy-smoke.sh`** — waits for **`GET /api/v1/health/ready`** (`database: ok`), then signs in with the smoke account and runs the assistant + org users checks. The smoke account comes from the GitHub Actions secrets **`SMOKE_LOGIN_EMAIL`** and **`SMOKE_LOGIN_PASSWORD`** (repository secrets, passed by the deploy workflows); the script fails with a clear message when they are unset and has no published default.
+5. **`scripts/cicd-post-deploy-smoke.sh`** — waits for **`GET /api/v1/health/ready`** (`database: ok`), then signs in with the smoke account and runs `/auth/me`, assistant, and org users checks. Secrets: **`SMOKE_LOGIN_EMAIL`** / **`SMOKE_LOGIN_PASSWORD`** (required; no published default). Optional **`SMOKE_LOGIN_MFA_CODE`** when the smoke principal has MFA enrolled. After SC-04 privileged MFA actually enforces (post-grace), a privileged smoke user without MFA gets **`401 MFA_SETUP_REQUIRED`** on assistant/admin routes; smoke treats that as a healthy gate (with a warning) once login + `/auth/me` succeed — enroll MFA or use a non-privileged smoke user for full authenticated coverage.
 
 Workflow **`concurrency: cancel-in-progress: true`** — only the latest push to `main` should finish deploy.
 
@@ -300,6 +300,7 @@ These remain valid if you outgrow App Runner or need different compliance postur
 | CloudFormation **`AppRunnerVpcConnector` `UPDATE_FAILED`** `AlreadyExists` (`kiorly-clinic-connector` or `…-v2`) | Stack-wide **`cdk.Tags`** on App Runner resources force **replacement**; create-before-delete collides on global connector names | **Do not** `Tags.of(stack)` App Runner resources. Frankfurt connector name **`kiorly-clinic-connector`** only. Run `infra/scripts/check-apprunner-connector-cfn.mjs`; `scripts/cicd-cleanup-orphan-vpc-connectors.sh` before deploy. |
 | CDK ✅, **`cicd-post-deploy-seed.sh`** `Cannot find module '../src/entitlements/plans-matrix'` | **DbSeedFn** image missing `prisma/seed` TypeScript dependencies | Add **`COPY`** lines to `apps/api/Dockerfile.seed`; keep `dockerfile-seed-src-coverage.node.test.ts` green. |
 | CDK ✅, seed ✅, **`Post-deploy smoke`** login **503** `{"status":"starting"}` | Entrypoint spawned **`dist/main.js`** but Nest builds **`dist/src/main.js`**; proxy answers **live** while Nest never starts | `resolveNestMainJs()` in `docker-entrypoint.mjs`; smoke waits on **`/health/ready`**, not live alone. |
+| CDK ✅, App Runner **RUNNING**, smoke **`assistant/context` 401 `MFA_SETUP_REQUIRED`** | SC-04 `PrivilegedMfaInterceptor` is enforcing; privileged `SMOKE_LOGIN` past 7-day grace without MFA | Not an App Runner NotStabilized. Enroll MFA on the smoke user (+ optional `SMOKE_LOGIN_MFA_CODE`) or use a non-privileged smoke account. Smoke treats this as a healthy gate after `/auth/me` succeeds. |
 | **`POST /appointments`** / **`GET /markets/current`** → **500**; status patch still works | App Runner image missing **`platform/data-cells.json`** (SC-01 registry). Create/update resolve market transfer context and crash on `ENOENT` | `COPY platform/data-cells.json` (plus PDPC / email-domain registries) in `apps/api/Dockerfile`; keep `dockerfile-api-platform-coverage.node.test.ts` green. |
 | Smoke timeout on **ready** | App Runner still rolling out image, migrate-on-boot slow, or Nest crash loop | CloudWatch log group `/aws/apprunner/.../application` — search `[boot]` and `Nest exited`. Re-run workflow after fix. |
 | Stack **`ROLLBACK_COMPLETE`** | Any resource hard failure | Delete stack in CloudFormation console, fix template, redeploy (see §5). |
