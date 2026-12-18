@@ -1775,6 +1775,9 @@
       "revokedAll": "Signed out everywhere.",
       "empty": "No other active sessions."
     },
+    "mfaBannerAction": "Set up MFA",
+    "mfaBannerBody": "Set up an authenticator app to keep access. When your enrollment window ends, privileged actions are blocked until MFA is enabled.",
+    "mfaBannerTitle": "Two-factor authentication is required for your role",
     "mfaBegin": "Set up authenticator",
     "mfaConfirm": "Enable MFA",
     "mfaConfirmCode": "6-digit code",

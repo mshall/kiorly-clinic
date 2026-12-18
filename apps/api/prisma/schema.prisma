@@ -1700,6 +1700,8 @@ model User {
   supervisees                     User[]                             @relation("UserSupervisor")
   professionalRegistrations       ProfessionalRegistration[]
   mfaEnabled                      Boolean                            @default(false)
+  /// SC-04 safe rollout — start of this account's privileged-MFA enrollment grace (nullable; first affected privileged request records it once). Grace is measured from here, not from createdAt.
+  mfaGraceStartedAt               DateTime?
   mfaTotpSecret                   String?
   /// SC-04 — physicians may use WhatsApp OTP as the second factor instead of (or with) TOTP.
   mfaWhatsAppEnabled              Boolean                            @default(false)
