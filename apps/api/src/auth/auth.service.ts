@@ -18,6 +18,7 @@ import { lockTenantQuota } from "../common/tenant-quota-lock";
 import { MfaService, verifyTotpCode } from "./mfa.service";
 import { effectiveRoles } from "../common/effective-roles";
 import { principalRequiresMfaEnrollment } from "./privileged-mfa";
+import { privilegedMfaGraceDays, privilegedMfaMode } from "./privileged-mfa-enforcement";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { applyPlanNavPipeline } from "../entitlements/plan-nav-preset";
 import { loginEmailLookupVariants, normalizeLoginEmail } from "./auth-email.util";
@@ -83,6 +84,7 @@ export class AuthService {
     isTenantOwner?: boolean;
     avatarRelativePath?: string | null;
     mfaEnabled?: boolean;
+    mfaGraceStartedAt?: Date | null;
   },
     navTabKeys: string[] | null,
     roleNavTabKeys: string[] | null,
@@ -142,6 +144,11 @@ export class AuthService {
       hasAvatar: Boolean(user.avatarRelativePath),
       mfaEnabled,
       mfaEnrollmentRequired: principalRequiresMfaEnrollment(user) && !mfaEnabled,
+      // Display only (countdown on the enrollment screen); enforcement stays in checkPrivilegedMfa.
+      mfaGraceEndsAt:
+        !mfaEnabled && user.mfaGraceStartedAt && privilegedMfaMode() !== "off"
+          ? new Date(user.mfaGraceStartedAt.getTime() + privilegedMfaGraceDays() * 86_400_000).toISOString()
+          : null,
       employeePrivilegeGrants: employeePrivilegeGrants.length ? employeePrivilegeGrants : undefined,
       moneyVisibilityOverrides:
         moneyVisibilityOverrides &&
