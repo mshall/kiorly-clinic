@@ -2,7 +2,7 @@
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_NETWORK_02",
  "parent": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-18T07:25:52.014Z",
+ "generated_at": "2026-12-18T16:57:01.613Z",
  "progress_files": [
   "PROGRESS_g1.md",
   "PROGRESS_g2.md",
@@ -13,25 +13,25 @@
   "PROGRESS_g7.md",
   "PROGRESS_g8.md"
  ],
- "total_rows": 208,
+ "total_rows": 253,
  "registered_rows": 124,
  "per_section": {
   "10": 8,
   "11": 10,
   "12": 10,
-  "13": 4,
+  "13": 12,
   "14": 3,
   "15": 4,
-  "16": 3,
-  "17": 3,
-  "18": 4,
+  "16": 10,
+  "17": 6,
+  "18": 7,
   "19": 17,
   "20": 23,
   "21": 12,
-  "22": 3,
-  "23": 3,
-  "24": 3,
-  "25": 3,
+  "22": 9,
+  "23": 10,
+  "24": 9,
+  "25": 8,
   "26": 9,
   "27": 14,
   "28": 10,
@@ -46,14 +46,14 @@
   "09": 12
  },
  "status_counts": {
-  "FIXTURE_TESTED": 115,
+  "FIXTURE_TESTED": 174,
   "BUILT": 8,
-  "PLANNED": 44,
+  "PLANNED": 18,
   "MERGED": 21,
   "UNVERIFIED": 4,
-  "REVIEW_PENDING": 3,
-  "DEFERRED": 9,
-  "BLOCKED": 4
+  "REVIEW_PENDING": 4,
+  "DEFERRED": 13,
+  "BLOCKED": 11
  },
  "per_group": {
   "g1": {
@@ -73,7 +73,7 @@
    "done": 0
   },
   "g5": {
-   "rows": 14,
+   "rows": 35,
    "done": 0
   },
   "g6": {
@@ -81,7 +81,7 @@
    "done": 0
   },
   "g7": {
-   "rows": 12,
+   "rows": 36,
    "done": 0
   },
   "g8": {
@@ -118,78 +118,7 @@
   "PROGRESS_g3.md:36 P15-V2-R003 unparseable status in 5 cells",
   "PROGRESS_g3.md:37 P15-V2-R004 unparseable status in 5 cells",
   "PROGRESS_g3.md:38 P15-V2-R005 unparseable status in 5 cells",
-  "PROGRESS_g3.md:39 P15-V2-R006 unparseable status in 5 cells",
-  "PROGRESS_g5.md:26 P13-V2-R001 unparseable status in 9 cells",
-  "PROGRESS_g5.md:27 P13-V2-R002 unparseable status in 9 cells",
-  "PROGRESS_g5.md:28 P13-V2-R003 unparseable status in 9 cells",
-  "PROGRESS_g5.md:29 P13-V2-R004 unparseable status in 9 cells",
-  "PROGRESS_g5.md:30 P13-V2-R005 unparseable status in 9 cells",
-  "PROGRESS_g5.md:31 P13-V2-R006 unparseable status in 9 cells",
-  "PROGRESS_g5.md:32 P13-V2-R007 unparseable status in 9 cells",
-  "PROGRESS_g5.md:33 P13-V2-R008 unparseable status in 9 cells",
-  "PROGRESS_g5.md:34 P13-V2-R009 unparseable status in 9 cells",
-  "PROGRESS_g5.md:35 P13-V2-R010 unparseable status in 9 cells",
-  "PROGRESS_g5.md:36 P13-V2-R011 unparseable status in 9 cells",
-  "PROGRESS_g5.md:37 P13-V2-R012 unparseable status in 9 cells",
-  "PROGRESS_g5.md:38 P16-V2-R001 unparseable status in 9 cells",
-  "PROGRESS_g5.md:39 P16-V2-R002 unparseable status in 9 cells",
-  "PROGRESS_g5.md:40 P16-V2-R003 unparseable status in 9 cells",
-  "PROGRESS_g5.md:41 P16-V2-R004 unparseable status in 9 cells",
-  "PROGRESS_g5.md:42 P16-V2-R005 unparseable status in 9 cells",
-  "PROGRESS_g5.md:43 P16-V2-R006 unparseable status in 9 cells",
-  "PROGRESS_g5.md:44 P16-V2-R007 unparseable status in 9 cells",
-  "PROGRESS_g5.md:45 P16-V2-R008 unparseable status in 9 cells",
-  "PROGRESS_g5.md:46 P16-V2-R009 unparseable status in 9 cells",
-  "PROGRESS_g5.md:47 P16-V2-R010 unparseable status in 9 cells",
-  "PROGRESS_g5.md:48 P17-V2-R001 unparseable status in 9 cells",
-  "PROGRESS_g5.md:49 P17-V2-R002 unparseable status in 9 cells",
-  "PROGRESS_g5.md:50 P17-V2-R003 unparseable status in 9 cells",
-  "PROGRESS_g5.md:51 P17-V2-R004 unparseable status in 9 cells",
-  "PROGRESS_g5.md:52 P17-V2-R005 unparseable status in 9 cells",
-  "PROGRESS_g5.md:53 P17-V2-R006 unparseable status in 9 cells",
-  "PROGRESS_g5.md:54 P18-V2-R001 unparseable status in 9 cells",
-  "PROGRESS_g5.md:55 P18-V2-R002 unparseable status in 9 cells",
-  "PROGRESS_g5.md:56 P18-V2-R003 unparseable status in 9 cells",
-  "PROGRESS_g5.md:57 P18-V2-R004 unparseable status in 9 cells",
-  "PROGRESS_g5.md:58 P18-V2-R005 unparseable status in 9 cells",
-  "PROGRESS_g5.md:59 P18-V2-R006 unparseable status in 9 cells",
-  "PROGRESS_g5.md:60 P18-V2-R007 unparseable status in 9 cells",
-  "PROGRESS_g7.md:24 P22-V2-R001 unparseable status in 9 cells",
-  "PROGRESS_g7.md:25 P22-V2-R002 unparseable status in 9 cells",
-  "PROGRESS_g7.md:26 P22-V2-R003 unparseable status in 9 cells",
-  "PROGRESS_g7.md:27 P22-V2-R004 unparseable status in 9 cells",
-  "PROGRESS_g7.md:28 P22-V2-R005 unparseable status in 9 cells",
-  "PROGRESS_g7.md:29 P22-V2-R006 unparseable status in 9 cells",
-  "PROGRESS_g7.md:30 P22-V2-R007 unparseable status in 9 cells",
-  "PROGRESS_g7.md:31 P22-V2-R008 unparseable status in 9 cells",
-  "PROGRESS_g7.md:32 P22-V2-R009 unparseable status in 9 cells",
-  "PROGRESS_g7.md:34 P23-V2-R001 unparseable status in 9 cells",
-  "PROGRESS_g7.md:35 P23-V2-R002 unparseable status in 9 cells",
-  "PROGRESS_g7.md:36 P23-V2-R003 unparseable status in 9 cells",
-  "PROGRESS_g7.md:37 P23-V2-R004 unparseable status in 9 cells",
-  "PROGRESS_g7.md:38 P23-V2-R005 unparseable status in 9 cells",
-  "PROGRESS_g7.md:39 P23-V2-R006 unparseable status in 9 cells",
-  "PROGRESS_g7.md:40 P23-V2-R007 unparseable status in 9 cells",
-  "PROGRESS_g7.md:41 P23-V2-R008 unparseable status in 9 cells",
-  "PROGRESS_g7.md:42 P23-V2-R009 unparseable status in 9 cells",
-  "PROGRESS_g7.md:43 P23-V2-R010 unparseable status in 9 cells",
-  "PROGRESS_g7.md:45 P24-V2-R001 unparseable status in 9 cells",
-  "PROGRESS_g7.md:46 P24-V2-R002 unparseable status in 9 cells",
-  "PROGRESS_g7.md:47 P24-V2-R003 unparseable status in 9 cells",
-  "PROGRESS_g7.md:48 P24-V2-R004 unparseable status in 9 cells",
-  "PROGRESS_g7.md:49 P24-V2-R005 unparseable status in 9 cells",
-  "PROGRESS_g7.md:50 P24-V2-R006 unparseable status in 9 cells",
-  "PROGRESS_g7.md:51 P24-V2-R007 unparseable status in 9 cells",
-  "PROGRESS_g7.md:52 P24-V2-R008 unparseable status in 9 cells",
-  "PROGRESS_g7.md:53 P24-V2-R009 unparseable status in 9 cells",
-  "PROGRESS_g7.md:55 P25-V2-R001 unparseable status in 9 cells",
-  "PROGRESS_g7.md:56 P25-V2-R002 unparseable status in 9 cells",
-  "PROGRESS_g7.md:57 P25-V2-R003 unparseable status in 9 cells",
-  "PROGRESS_g7.md:58 P25-V2-R004 unparseable status in 9 cells",
-  "PROGRESS_g7.md:59 P25-V2-R005 unparseable status in 9 cells",
-  "PROGRESS_g7.md:60 P25-V2-R006 unparseable status in 9 cells",
-  "PROGRESS_g7.md:61 P25-V2-R007 unparseable status in 9 cells",
-  "PROGRESS_g7.md:62 P25-V2-R008 unparseable status in 9 cells"
+  "PROGRESS_g3.md:39 P15-V2-R006 unparseable status in 5 cells"
  ],
  "sections": [
   {
@@ -344,7 +273,7 @@
     "P13",
     "P14"
    ],
-   "rows": 4
+   "rows": 12
   },
   {
    "n": "14",
@@ -377,7 +306,7 @@
    "parent": [
     "P10"
    ],
-   "rows": 3
+   "rows": 10
   },
   {
    "n": "17",
@@ -388,7 +317,7 @@
     "P25",
     "P10"
    ],
-   "rows": 3
+   "rows": 6
   },
   {
    "n": "18",
@@ -400,7 +329,7 @@
     "P22",
     "P30"
    ],
-   "rows": 4
+   "rows": 7
   },
   {
    "n": "19",
@@ -447,7 +376,7 @@
     "P05",
     "P07"
    ],
-   "rows": 3
+   "rows": 9
   },
   {
    "n": "23",
@@ -458,7 +387,7 @@
     "P21",
     "P11"
    ],
-   "rows": 3
+   "rows": 10
   },
   {
    "n": "24",
@@ -469,7 +398,7 @@
     "P27",
     "P24"
    ],
-   "rows": 3
+   "rows": 9
   },
   {
    "n": "25",
@@ -481,7 +410,7 @@
     "P08",
     "P06"
    ],
-   "rows": 3
+   "rows": 8
   },
   {
    "n": "26",
@@ -1540,10 +1469,10 @@
    ],
    "existing": "ps-05 cross-provider service requests",
    "requirement": "States: created, issued, shared, viewed, accepted, scheduled, in progress, completed, result available, delivered, acknowledged, closed, expired, canceled, rejected, reassigned; permitted actors and guards per transition",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Duplicate order",
+   "note": "owner Issue idempotent on order key; PAYLOAD_NOT_MINIMUM refused",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1557,10 +1486,10 @@
    ],
    "existing": "ps-05 cross-provider service requests",
    "requirement": "History, accountable owner, timeout and recovery preserved; delivery receipt separate from professional acknowledgement",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Wrong actor or illegal edge",
+   "note": "owner 16 states, per-edge actors and guards; exhaustive state x target x actor test",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1574,10 +1503,10 @@
    ],
    "existing": "ps-05 cross-provider service requests",
    "requirement": "Patient-selected external fulfillment, authorized result return, corrections, follow-up",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Hidden steering",
+   "note": "owner Patient-confirmed selection; financial interest disclosed; non-participating refused",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1591,10 +1520,10 @@
    ],
    "existing": "ps-05 cross-provider service requests",
    "requirement": "Tests: refusal, re-routing, duplicate callback, correction after acknowledgement, consent withdrawal; no duplicate orders, hidden steering or double billing",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "False assurance",
+   "note": "owner DELIVERED needs transport receipt; ACKNOWLEDGED only by a named clinician of the issuer after delivery",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1729,10 +1658,10 @@
    ],
    "existing": "single booking engine, ps-05 unified booking",
    "requirement": "Resources per product: Clinic clinician+room, Dental chair/equipment, Lab collection and home routes, Radiology modality+technician, Nursing skill+area+travel, Pharmacy permitted inventory reservation and preparation estimate",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Half hold",
+   "note": "owner Clinician and room held together via existing atomic reserve; one reservation; HoldGroup row",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1745,10 +1674,10 @@
    ],
    "existing": "single booking engine, ps-05 unified booking",
    "requirement": "Capacity, atomic multi-resource holds, expiry, buffers, holidays, time zones, variable durations, same-day and earliest search, waitlists, cancellation recovery, stale suppression, reconnection",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Stranded reservation",
+   "note": "owner Nothing held; failed role and code, alternatives returned",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1761,10 +1690,10 @@
    ],
    "existing": "single booking engine, ps-05 unified booking",
    "requirement": "Tests: direct vs Marketplace competition for last capacity, partial resource failure, travel conflict, DST, payment after hold expiry; no stranded reservation or duplicate sale",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Double sale",
+   "note": "owner Exactly one of 4 origins wins; no over-reserve",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1778,10 +1707,10 @@
    ],
    "existing": "ps-03 no-install access, ps-05 booking",
    "requirement": "Preserve selection, locale and permitted quote through sign-in, guest checkout, cross-device secure resume; rotate session ids, bind only after confirmation; no sensitive browser storage",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "PHI or identity in store",
+   "note": "owner Allow-list only; extra fields refused",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1795,10 +1724,10 @@
    ],
    "existing": "ps-03 no-install access, ps-05 booking",
    "requirement": "Revalidate price, availability, plan and patient before commitment; alternatives if expired",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Token theft",
+   "note": "owner Secret in URL fragment, proof, hashed storage, session rotation, lockout after 5",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1812,10 +1741,10 @@
    ],
    "existing": "ps-03 no-install access, ps-05 booking",
    "requirement": "Tests: browser back, language change, interrupted verification, different returning user, stale quote; never restore one patient form into another profile",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Wrong profile",
+   "note": "owner Bind only on confirmation; other user or anonymous refused; bind rotates session",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1830,10 +1759,10 @@
    ],
    "existing": "ps-07 launch readiness and states",
    "requirement": "Modes DISABLED, SHADOW, INTERNAL, INVITE_ONLY, CLOSED_BETA, SOFT_LAUNCH, PUBLIC, PAUSED mapped on existing launch states via one authoritative transition table; readiness score separate from operational mode; most restrictive scope wins",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Second state machine",
+   "note": "owner 8 modes map to launch-core states plus overlay bit",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1848,10 +1777,10 @@
    ],
    "existing": "ps-07 launch readiness and states",
    "requirement": "SHADOW uses isolated synthetic schedules, ledger, search index, messaging sink, reviews, analytics, counters; zero live mutation, external delivery, public indexing, commercial metric contamination",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Rule drift",
+   "note": "owner modeTransition delegates to checkTransition; 56-pair table generated",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1866,10 +1795,10 @@
    ],
    "existing": "ps-07 launch readiness and states",
    "requirement": "Exercise discovery, ranking, filtering, comparison, booking, sandbox pay, cancellation, refund, feedback, area coverage, bounded load; PUBLIC simulated only in restricted TEST",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Score drives mode",
+   "note": "owner modeView returns mode and readiness side by side",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -1884,10 +1813,10 @@
    ],
    "existing": "ps-07 launch readiness and states",
    "requirement": "Pause stops new acquisition without disabling direct care, prior bookings, results, support or refunds; rollback and requalification exercised",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Wrong exposure",
+   "note": "owner resolveMostRestrictive across all dims; ps-07 gate itself unchanged",
+   "reported_by": "g5",
    "registered": true
   },
   {
@@ -2045,10 +1974,10 @@
    ],
    "existing": "PWA offline shell",
    "requirement": "Basic low-bandwidth operation; narrowly scoped encrypted drafts and queued safe actions; visible pending/sync/conflict states, local expiry, session lock, identity-bound resume, deduplication, foreground recovery",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner connectivity-core.ts sealDraft/openDraft (AES-256-GCM, HKDF key from an in-memory session secret)",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2062,10 +1991,10 @@
    ],
    "existing": "PWA offline shell",
    "requirement": "Never assume offline grant, verification, payment, slot or final redemption succeeded; authority reevaluated on reconnect",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner NEVER_QUEUED, decideOnReconnect",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2079,10 +2008,10 @@
    ],
    "existing": "PWA offline shell",
    "requirement": "Tests: connection loss during reception and home nursing, repeated upload, logout, expired assignment, permission change; broad offline replication deferred",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner STATE_LABELS (fr/es REVIEW_PENDING, ar needs native review)",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2096,10 +2025,10 @@
    ],
    "existing": "Control Center, ps-02 recovery queues",
    "requirement": "Permission-scoped queues: claims, duplicates, identity conflicts, recovery, correction, withdrawal, export, suspected unauthorized access, guardianship, sync, invitation failures, market relocation, document sharing",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner ops-console-core QUEUES + service",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2113,10 +2042,10 @@
    ],
    "existing": "Control Center, ps-02 recovery queues",
    "requirement": "Safe summaries, priority, owner, SLA, evidence, next step, escalation, resolution, reopen; no routine clinical access; exceptional access by purpose, expiry, review, audit",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "existing guard",
+   "note": "owner SEAT_QUEUES, canSee, seats added to internal-roles.ts",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2130,10 +2059,10 @@
    ],
    "existing": "Control Center, ps-02 recovery queues",
    "requirement": "Tests: wrong-branch staff, two operators concurrently, disputed merge, recovery fraud concern, escalation without opening a clinical document",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner sanitizeSummary, sanitizeNote",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2147,10 +2076,10 @@
    ],
    "existing": "ps-07 growth measurement, cohort model",
    "requirement": "Track by product, facility, branch, channel, cohort: invitations, unique eligible recipients, activated, verified, active, first completed marketplace booking; dedupe only via permitted verified mappings; first-touch, assist, conversion separated",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "ps-07 growth-core (no such dimensions)",
+   "note": "owner acquisition-core.funnel + PassportV2AcquisitionEvent",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2164,10 +2093,10 @@
    ],
    "existing": "ps-07 growth measurement, cohort model",
    "requirement": "Unit costs for invitation, activation, active patient, first booking incl. messaging, support, attributable opex; retention and multi-product use without individual trails; windows, lag, attribution, missing denominators documented",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner identityOf, ingest requires verifiedMapping for personKey",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2181,10 +2110,10 @@
    ],
    "existing": "ps-07 growth measurement, cohort model",
    "requirement": "Fixture: Clinic 10000/5500, Pharmacy 30000/6000, Lab 8000/5600, Dental 4000/2400, Radiology 3000/2100, Nursing 2000/1300 giving 55, 20, 70, 60, 70, 65 percent; overlapping identities show the sum is not unique growth; synthetic excluded from business reporting",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner attribution",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2199,10 +2128,10 @@
    ],
    "existing": "ps-03 branded portal, ps-07 growth",
    "requirement": "Tenant-scoped linked patient counts, self check-in, profile completeness, direct bookings, digital invoices and deliveries, follow-ups, communication cost, private satisfaction, registration friction; time savings measured or estimated with formula and baseline",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner growth-toolkit-core.tenantMetrics; (communication cost UNAVAILABLE: no per-tenant cost attribution yet)",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2217,10 +2146,10 @@
    ],
    "existing": "ps-03 branded portal, ps-07 growth",
    "requirement": "Approved QR posters, reception display, print cards, invitations, staff training, illustrated onboarding, branded signup; tests of QR routing, language, branch, print dimensions",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner timeSaving",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -2235,10 +2164,10 @@
    ],
    "existing": "ps-03 branded portal, ps-07 growth",
    "requirement": "No public patient names, coerced activation or incentives tied to sensitive sharing",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner renderPosterSvg, printCheck; (scan and print on physical devices UNVERIFIED)",
+   "reported_by": "g7",
    "registered": true
   },
   {
@@ -3586,6 +3515,359 @@
    "registered": false
   },
   {
+   "id": "P13-V2-R005",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Double work or billing",
+   "note": "owner Reassign to a new recipient only; refused recipient not retried; refused once work started; prior claim voided",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P13-V2-R006",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Wrong state",
+   "note": "owner Duplicate and superseded revision ignored",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P13-V2-R007",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Stale ack",
+   "note": "owner New revision reopens RESULT_AVAILABLE, resets delivery and ack, no new billable",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P13-V2-R008",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Disclosure after withdrawal",
+   "note": "owner Pre-result CANCELED; post-result CLOSED; recipient 404; delivery stops; no recall claim",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P13-V2-R009",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Stalled loop",
+   "note": "owner EXPIRE or one ESCALATE event naming accountable owner",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P13-V2-R010",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Double billing",
+   "note": "owner One unvoided billable per referral",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P13-V2-R011",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Lost update",
+   "note": "owner Optimistic version; exactly one wins",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P13-V2-R012",
+   "section": "13",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P13",
+    "P14"
+   ],
+   "existing": "ps-05 cross-provider service requests",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "No UI",
+   "note": "owner API only in this PR; web and mobile screens not built",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P16-V2-R004",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Duplicate sale",
+   "note": "owner Replay returns original; different request conflicts",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P16-V2-R005",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Wrong skill or area",
+   "note": "owner Technician skill, nurse skill and area enforced; variable duration spans slots",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P16-V2-R006",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Wrong day length",
+   "note": "owner Local day 23 or 25 h, absolute durations; ps-05 slot generation reused",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P16-V2-R007",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "Overbooked travel",
+   "note": "owner Pure travelConflict built; per-visit area not stored",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P16-V2-R008",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Stranded or duplicate",
+   "note": "owner Cancel frees once and offers waitlist; late payment refund due when taken",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P16-V2-R009",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Showing a taken slot",
+   "note": "owner reconcile marks TAKEN, BLOCKED, PAST, STALE_UNVERIFIED",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P16-V2-R010",
+   "section": "16",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P10"
+   ],
+   "existing": "single booking engine, ps-05 unified booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "Oversell",
+   "note": "owner Pure reserveInventory and prepEstimate; marketplace has no inventory table",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P17-V2-R004",
+   "section": "17",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P25",
+    "P10"
+   ],
+   "existing": "ps-03 no-install access, ps-05 booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Lost or overwritten state",
+   "note": "owner Revision check; locale change keeps quote; verification pending",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P17-V2-R005",
+   "section": "17",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P25",
+    "P10"
+   ],
+   "existing": "ps-03 no-install access, ps-05 booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Stale quote",
+   "note": "owner Price, slot, plan, patient revalidated; reasons and alternatives; no silent charge",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P17-V2-R006",
+   "section": "17",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P25",
+    "P10"
+   ],
+   "existing": "ps-03 no-install access, ps-05 booking",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "Sensitive storage",
+   "note": "owner Policy constant only; no UI; browser behaviour not verified",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P18-V2-R005",
+   "section": "18",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P23",
+    "P22",
+    "P30"
+   ],
+   "existing": "ps-07 launch readiness and states",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Live contamination",
+   "note": "owner In-memory synthetic world; LiveGuard calls 0; live table counts unchanged; synthetic sink only; no public index or reviews",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P18-V2-R006",
+   "section": "18",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P23",
+    "P22",
+    "P30"
+   ],
+   "existing": "ps-07 launch readiness and states",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Care stopped",
+   "note": "owner Pause closes acquisition only; obligations open; rollback needs no second person; resume needs requalification",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
+   "id": "P18-V2-R007",
+   "section": "18",
+   "owner": "g5",
+   "priority": "P1",
+   "parent": [
+    "P23",
+    "P22",
+    "P30"
+   ],
+   "existing": "ps-07 launch readiness and states",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "-",
+   "note": "owner Merged and deployed (kx-test at 49705e3e, health/ready 200)",
+   "reported_by": "g5",
+   "registered": false
+  },
+  {
    "id": "P19-V2-R003",
    "section": "19",
    "owner": "g6",
@@ -4214,7 +4496,420 @@
    "note": "owner g6 (reuse owner: marketplace catalog/ps-07); (owner marketplace catalog/web; next: switch the search box to POST /public/passport-v2/search behind PASSPORT_V2_SEARCH_READINESS_ENABLED)",
    "reported_by": "g6",
    "registered": false
+  },
+  {
+   "id": "P22-V2-R004",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner connectivity.service.admit",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P22-V2-R005",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner unique (ownerSub, idempotencyKey), P2002 handling",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P22-V2-R006",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner nextBatch, retryDelayMs, state machine",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P22-V2-R007",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner home nursing is covered through the same admission path with a different assignment and branch; no device-level test; (no device or network-drop test: UNVERIFIED on hardware)",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P22-V2-R008",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "none",
+   "note": "owner not built; demand trigger and decision owner in V2 P2_BOUNDARIES.md (g8)",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P22-V2-R009",
+   "section": "22",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P05",
+    "P07"
+   ],
+   "existing": "PWA offline shell",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "none",
+   "note": "owner not built here; the server contract and the draft envelope helper are ready; (owners: mobile and web clients)",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P23-V2-R004",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner priorityOf, slaState",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P23-V2-R005",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner transition table, event log",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P23-V2-R006",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner validateExceptional, decideExceptional",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P23-V2-R007",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner compare-and-set on case version",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P23-V2-R008",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner requiresSecondReview; no clinical read path exists in this module",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P23-V2-R009",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "none",
+   "note": "owner not built (API only); the Control Center web owner wires admin/passport-v2/ops-console/*; (owner: Control Center web)",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P23-V2-R010",
+   "section": "23",
+   "owner": "g7",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P11"
+   ],
+   "existing": "Control Center, ps-02 recovery queues",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "REVIEW_PENDING",
+   "evidence": "n/a",
+   "note": "owner three roles added unscoped in auth/internal-roles.ts, registered in the ops console role table (apps/ops/src/lib/roleAccess.ts) and in ANY_INTERNAL of the dashboards controller; nobody holds them",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P24-V2-R004",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "ps-07 costs (platform level)",
+   "note": "owner unitCosts + PassportV2AcquisitionCost",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P24-V2-R005",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner retention, multiProductUse",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P24-V2-R006",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner FIXTURE_COUNTS, FIXTURE_OVERLAP, GET admin/passport-v2/acquisition/fixture",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P24-V2-R007",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "ps-07 selectView rule",
+   "note": "owner selectView",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P24-V2-R008",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner funnel().windows, lag, unitCosts.note",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P24-V2-R009",
+   "section": "24",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P24"
+   ],
+   "existing": "ps-07 growth measurement, cohort model",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "none",
+   "note": "owner not built; products call POST events with verified mappings (owners: each product session); (owners: Control Center web, product adopters)",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P25-V2-R004",
+   "section": "25",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "existing": "ps-03 branded portal, ps-07 growth",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner PassportV2JoinCode, public/passport-v2/join/:code",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P25-V2-R005",
+   "section": "25",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "existing": "ps-03 branded portal, ps-07 growth",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner TRAINING (fr/es REVIEW_PENDING, ar needs native review)",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P25-V2-R006",
+   "section": "25",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "existing": "ps-03 branded portal, ps-07 growth",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "none",
+   "note": "owner public context endpoint only; the web signup page that consumes it is not built; (owner: patient web)",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P25-V2-R007",
+   "section": "25",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "existing": "ps-03 branded portal, ps-07 growth",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner aggregates only; checkInvitationCopy rejects incentive or coercive copy in four languages",
+   "reported_by": "g7",
+   "registered": false
+  },
+  {
+   "id": "P25-V2-R008",
+   "section": "25",
+   "owner": "g7",
+   "priority": "P1",
+   "parent": [
+    "P27",
+    "P08",
+    "P06"
+   ],
+   "existing": "ps-03 branded portal, ps-07 growth",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "none",
+   "note": "owner not built (API only); (owner: provider web)",
+   "reported_by": "g7",
+   "registered": false
   }
  ],
- "deploy_rows": 9
+ "deploy_rows": 10
 }

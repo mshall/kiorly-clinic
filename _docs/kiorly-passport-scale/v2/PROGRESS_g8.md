@@ -3,10 +3,10 @@
 Branch `passport/v2-g8-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g8-clinic`, migration prefix 20271218800000 (unused: no migrations). Docs and tooling only, so no deploy is needed from g8.
 
 <!-- STATUS_BLOCK v1 -->
-g8 | 2026-12-18T07:40Z | Overall 88% (21/24 own rows); V2 refresh: all g1..g7 PRs MERGED and DEPLOYED_TEST (deploy table)
-DONE: datasets, suite A-G, entry matrix, manifest/crosswalk/index regenerated 18 Dec; deploy-table.json filled (marketplace #341-#345 at TEST build 64b75178, Clinic #319/#320 at bd41b76c run 50242476030); Arabic handover refreshed
+g8 | 2026-12-18T17:05Z | Overall 88% (21/24 own rows); handover refresh: g1..g7 and flag-sync #346 MERGED; marketplace DEPLOYED_TEST at 42dbdee3 (run 50328068595), Clinic g2/g3 at bd41b76c (run 50242476030)
+DONE: datasets, suite A-G, entry matrix, manifest/crosswalk/index regenerated 18 Dec; deploy-table.json refreshed (marketplace #341-#346 re-read at TEST build 42dbdee3 run 50328068595, Clinic #319/#320 at bd41b76c run 50242476030); progress-line parser accepts a trailing short cell; Arabic handover refreshed
 IN PROGRESS: none; resumable by `npm run passport:v2:manifest` after owners append parseable MERGED/DEPLOYED_TEST lines
-PENDING: owners g1..g7 update their PROGRESS lines (aggregator shows 0 done for them, ~100 unparseable-line warnings); Arabic native review; hosted restore drill; hosted per-product journeys (UNVERIFIED)
+PENDING: owners g1..g7 update their PROGRESS lines (aggregator shows 0 done for them; 29 unparseable-line warnings left in g2, g3, g5 files); Arabic native review; hosted restore drill; hosted per-product journeys (UNVERIFIED)
 BLOCKED: P18-V2-R007 (admin MFA step-up, founder gate, owner g5); queue lag, index freshness, DB contention, cost need a hosted load harness (not authorised)
 <!-- /STATUS_BLOCK -->
 

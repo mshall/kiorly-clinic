@@ -1,14 +1,14 @@
 {
- "note": "Append a row when a V2 PR merges; update label/workflow_run/build_id after the TEST deploy is read back. g8 never invents rows. Refreshed 18 Dec 2026 by v2-g8-refresh.",
+ "note": "Append a row when a V2 PR merges; update label/workflow_run/build_id after the TEST deploy is read back. g8 never invents rows. Refreshed 18 Dec 2026 by g8-handover-refresh (marketplace rows re-read against build 42dbdee3).",
  "rows": [
   {
    "group": "g1",
    "repo": "kiorly-marketplace",
    "pr": "#342",
    "merge_sha": "2bf0685831787925b104a18afb8cda03402978c1",
-   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
-   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
-   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50328068595",
+   "build_id": "42dbdee3c1d717be458f40fa93f8ed5f72c5286a",
+   "verified_by": "Deploy to kx-test run 50328068595 success (head 42dbdee3); build id read back from https://admin.test.kiorly.com/build-id.json equals 42dbdee3 (18 Dec 2026); merge SHA is an ancestor of that build (gh compare); earlier run 50214661892 deployed 64b75178 which is also an ancestor",
    "label": "DEPLOYED_TEST"
   },
   {
@@ -36,9 +36,9 @@
    "repo": "kiorly-marketplace",
    "pr": "#344",
    "merge_sha": "db775331e78d5f59f1c24b6b1dfc5c8b82788efd",
-   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
-   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
-   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50328068595",
+   "build_id": "42dbdee3c1d717be458f40fa93f8ed5f72c5286a",
+   "verified_by": "Deploy to kx-test run 50328068595 success (head 42dbdee3); build id read back from https://admin.test.kiorly.com/build-id.json equals 42dbdee3 (18 Dec 2026); merge SHA is an ancestor of that build (gh compare); earlier run 50214661892 deployed 64b75178 which is also an ancestor",
    "label": "DEPLOYED_TEST"
   },
   {
@@ -46,9 +46,9 @@
    "repo": "kiorly-marketplace",
    "pr": "#343",
    "merge_sha": "b29484a8cc7af3ab49757d1fcc9668bb8a30574d",
-   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
-   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
-   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50328068595",
+   "build_id": "42dbdee3c1d717be458f40fa93f8ed5f72c5286a",
+   "verified_by": "Deploy to kx-test run 50328068595 success (head 42dbdee3); build id read back from https://admin.test.kiorly.com/build-id.json equals 42dbdee3 (18 Dec 2026); merge SHA is an ancestor of that build (gh compare); earlier run 50214661892 deployed 64b75178 which is also an ancestor",
    "label": "DEPLOYED_TEST"
   },
   {
@@ -56,9 +56,9 @@
    "repo": "kiorly-marketplace",
    "pr": "#341",
    "merge_sha": "3a951dae4cd0930ae5a443dede457619e2f1e3b5",
-   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
-   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
-   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50328068595",
+   "build_id": "42dbdee3c1d717be458f40fa93f8ed5f72c5286a",
+   "verified_by": "Deploy to kx-test run 50328068595 success (head 42dbdee3); build id read back from https://admin.test.kiorly.com/build-id.json equals 42dbdee3 (18 Dec 2026); merge SHA is an ancestor of that build (gh compare); earlier run 50214661892 deployed 64b75178 which is also an ancestor",
    "label": "DEPLOYED_TEST"
   },
   {
@@ -66,9 +66,19 @@
    "repo": "kiorly-marketplace",
    "pr": "#345",
    "merge_sha": "49705e3e185d696cdc1ad0d8cb9db233e4e8b530",
-   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
-   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
-   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50328068595",
+   "build_id": "42dbdee3c1d717be458f40fa93f8ed5f72c5286a",
+   "verified_by": "Deploy to kx-test run 50328068595 success (head 42dbdee3); build id read back from https://admin.test.kiorly.com/build-id.json equals 42dbdee3 (18 Dec 2026); merge SHA is an ancestor of that build (gh compare); earlier run 50214661892 deployed 64b75178 which is also an ancestor",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "flag-sync",
+   "repo": "kiorly-marketplace",
+   "pr": "#346",
+   "merge_sha": "8041a1c6780c2e7b0d175bc2d2d1bf4a29e584d3",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50328068595",
+   "build_id": "42dbdee3c1d717be458f40fa93f8ed5f72c5286a",
+   "verified_by": "Deploy to kx-test run 50328068595 success (head 42dbdee3); build id read back from admin.test.kiorly.com/build-id.json equals 42dbdee3; merge SHA is an ancestor (gh compare); admin confirmation of the six Passport flag definitions UNVERIFIED (no admin session)",
    "label": "DEPLOYED_TEST"
   },
   {

@@ -1,8 +1,8 @@
-# V2 status board (generated 2026-12-18T07:26:18.308Z)
+# V2 status board (generated 2026-12-18T16:57:01.729Z)
 
-Overall V2: **10.1%** (21/208 rows at MERGED or higher). rows-weighted over the whole V2 manifest; only MERGED, DEPLOYED_TEST or VERIFIED_TEST count.
+Overall V2: **8.3%** (21/253 rows at MERGED or higher). rows-weighted over the whole V2 manifest; only MERGED, DEPLOYED_TEST or VERIFIED_TEST count.
 
-Manifest status counts: FIXTURE_TESTED 115, BUILT 8, PLANNED 44, MERGED 21, UNVERIFIED 4, REVIEW_PENDING 3, DEFERRED 9, BLOCKED 4.
+Manifest status counts: FIXTURE_TESTED 174, BUILT 8, PLANNED 18, MERGED 21, UNVERIFIED 4, REVIEW_PENDING 4, DEFERRED 13, BLOCKED 11.
 
 A status older than 3 hours is flagged STALE. "derived" means the agent has no STATUS_BLOCK, so the percent is its MERGED-or-higher rows over the rows the V2 skeleton assigns to it.
 
@@ -11,11 +11,11 @@ A status older than 3 hours is flagged STALE. "derived" means the agent has no S
 | g1 | 0% (derived) | 0/35 | Updated: 2026-12-17T20:56Z (unparseable, treated as stale) | STALE | STATUS_BLOCK v1 |
 | g2 | 0% (derived) | 0/27 | Updated: 2026-12-18T00:00:00Z (unparseable, treated as stale) | STALE | STATUS_BLOCK v1 |
 | g3 | 0% (derived) | 0/16 | Updated: 2026-12-17T21:30:00Z (unparseable, treated as stale) | STALE | STATUS_BLOCK v1 |
-| g4 | 0% (derived) | 0/40 | Updated: 2026-12-18 (11.4 h ago) | STALE | STATUS_BLOCK v1 |
-| g5 | 0% (derived) | 0/14 | Updated: 2026-12-18T02:00Z (unparseable, treated as stale) | STALE | STATUS_BLOCK v1 |
+| g4 | 0% (derived) | 0/40 | Updated: 2026-12-18 (21.0 h ago) | STALE | STATUS_BLOCK v1 |
+| g5 | 0% (derived) | 0/35 | Updated: 2026-12-18T02:00Z (unparseable, treated as stale) | STALE | STATUS_BLOCK v1 |
 | g6 | 0% (derived) | 0/40 | Updated: 2026-12-17T20:59Z (unparseable, treated as stale) | STALE | STATUS_BLOCK v1 |
-| g7 | 0% (derived) | 0/12 | Updated: 2026-12-18 (11.4 h ago) | STALE | STATUS_BLOCK v1 |
-| g8 | 88% | 21/24 | 2026-12-17T20:55Z (10.5 h ago) | STALE | STATUS_BLOCK v1 |
+| g7 | 0% (derived) | 0/36 | Updated: 2026-12-18 (21.0 h ago) | STALE | STATUS_BLOCK v1 |
+| g8 | 88% | 21/24 | 2026-12-18T17:05Z (-0.1 h ago) | fresh | STATUS_BLOCK v1 |
 | cc-flag-ux | n/a | n/a | no timestamp | STALE | STATUS_BLOCK v1 |
 
 ## g1
@@ -149,22 +149,25 @@ A status older than 3 hours is flagged STALE. "derived" means the agent has no S
 ## g8
 
 **DONE**
-- datasets 10k-10m with preflight abort
-- suite A-G and six-entry matrix (local engine, MERGED #318)
-- V2 manifest, crosswalk, index, deploy table
-- runbook, verification, P2 specs
-- status board
+- datasets, suite A-G, entry matrix, manifest/crosswalk/index regenerated 18 Dec
+- deploy-table.json refreshed (marketplace #341-#346 re-read at TEST build 42dbdee3 run 50328068595, Clinic #319/#320 at bd41b76c run 50242476030)
+- progress-line parser accepts a trailing short cell
+- Arabic handover refreshed
 
 **IN PROGRESS**
-- re-aggregation as g1..g7 merge
+- none
+- resumable by `npm run passport:v2:manifest` after owners append parseable MERGED/DEPLOYED_TEST lines
 
 **PENDING**
-- Arabic handover review
+- owners g1..g7 update their PROGRESS lines (aggregator shows 0 done for them
+- 29 unparseable-line warnings left in g2, g3, g5 files)
+- Arabic native review
 - hosted restore drill
-- hosted per-product runs (owners)
+- hosted per-product journeys (UNVERIFIED)
 
 **BLOCKED**
-- queue lag, index freshness, DB contention, cost need a hosted load harness (not authorised yet)
+- P18-V2-R007 (admin MFA step-up, founder gate, owner g5)
+- queue lag, index freshness, DB contention, cost need a hosted load harness (not authorised)
 
 
 ## cc-flag-ux
@@ -212,74 +215,3 @@ A status older than 3 hours is flagged STALE. "derived" means the agent has no S
 - PROGRESS_g3.md:37 P15-V2-R004 unparseable status in 5 cells
 - PROGRESS_g3.md:38 P15-V2-R005 unparseable status in 5 cells
 - PROGRESS_g3.md:39 P15-V2-R006 unparseable status in 5 cells
-- PROGRESS_g5.md:26 P13-V2-R001 unparseable status in 9 cells
-- PROGRESS_g5.md:27 P13-V2-R002 unparseable status in 9 cells
-- PROGRESS_g5.md:28 P13-V2-R003 unparseable status in 9 cells
-- PROGRESS_g5.md:29 P13-V2-R004 unparseable status in 9 cells
-- PROGRESS_g5.md:30 P13-V2-R005 unparseable status in 9 cells
-- PROGRESS_g5.md:31 P13-V2-R006 unparseable status in 9 cells
-- PROGRESS_g5.md:32 P13-V2-R007 unparseable status in 9 cells
-- PROGRESS_g5.md:33 P13-V2-R008 unparseable status in 9 cells
-- PROGRESS_g5.md:34 P13-V2-R009 unparseable status in 9 cells
-- PROGRESS_g5.md:35 P13-V2-R010 unparseable status in 9 cells
-- PROGRESS_g5.md:36 P13-V2-R011 unparseable status in 9 cells
-- PROGRESS_g5.md:37 P13-V2-R012 unparseable status in 9 cells
-- PROGRESS_g5.md:38 P16-V2-R001 unparseable status in 9 cells
-- PROGRESS_g5.md:39 P16-V2-R002 unparseable status in 9 cells
-- PROGRESS_g5.md:40 P16-V2-R003 unparseable status in 9 cells
-- PROGRESS_g5.md:41 P16-V2-R004 unparseable status in 9 cells
-- PROGRESS_g5.md:42 P16-V2-R005 unparseable status in 9 cells
-- PROGRESS_g5.md:43 P16-V2-R006 unparseable status in 9 cells
-- PROGRESS_g5.md:44 P16-V2-R007 unparseable status in 9 cells
-- PROGRESS_g5.md:45 P16-V2-R008 unparseable status in 9 cells
-- PROGRESS_g5.md:46 P16-V2-R009 unparseable status in 9 cells
-- PROGRESS_g5.md:47 P16-V2-R010 unparseable status in 9 cells
-- PROGRESS_g5.md:48 P17-V2-R001 unparseable status in 9 cells
-- PROGRESS_g5.md:49 P17-V2-R002 unparseable status in 9 cells
-- PROGRESS_g5.md:50 P17-V2-R003 unparseable status in 9 cells
-- PROGRESS_g5.md:51 P17-V2-R004 unparseable status in 9 cells
-- PROGRESS_g5.md:52 P17-V2-R005 unparseable status in 9 cells
-- PROGRESS_g5.md:53 P17-V2-R006 unparseable status in 9 cells
-- PROGRESS_g5.md:54 P18-V2-R001 unparseable status in 9 cells
-- PROGRESS_g5.md:55 P18-V2-R002 unparseable status in 9 cells
-- PROGRESS_g5.md:56 P18-V2-R003 unparseable status in 9 cells
-- PROGRESS_g5.md:57 P18-V2-R004 unparseable status in 9 cells
-- PROGRESS_g5.md:58 P18-V2-R005 unparseable status in 9 cells
-- PROGRESS_g5.md:59 P18-V2-R006 unparseable status in 9 cells
-- PROGRESS_g5.md:60 P18-V2-R007 unparseable status in 9 cells
-- PROGRESS_g7.md:24 P22-V2-R001 unparseable status in 9 cells
-- PROGRESS_g7.md:25 P22-V2-R002 unparseable status in 9 cells
-- PROGRESS_g7.md:26 P22-V2-R003 unparseable status in 9 cells
-- PROGRESS_g7.md:27 P22-V2-R004 unparseable status in 9 cells
-- PROGRESS_g7.md:28 P22-V2-R005 unparseable status in 9 cells
-- PROGRESS_g7.md:29 P22-V2-R006 unparseable status in 9 cells
-- PROGRESS_g7.md:30 P22-V2-R007 unparseable status in 9 cells
-- PROGRESS_g7.md:31 P22-V2-R008 unparseable status in 9 cells
-- PROGRESS_g7.md:32 P22-V2-R009 unparseable status in 9 cells
-- PROGRESS_g7.md:34 P23-V2-R001 unparseable status in 9 cells
-- PROGRESS_g7.md:35 P23-V2-R002 unparseable status in 9 cells
-- PROGRESS_g7.md:36 P23-V2-R003 unparseable status in 9 cells
-- PROGRESS_g7.md:37 P23-V2-R004 unparseable status in 9 cells
-- PROGRESS_g7.md:38 P23-V2-R005 unparseable status in 9 cells
-- PROGRESS_g7.md:39 P23-V2-R006 unparseable status in 9 cells
-- PROGRESS_g7.md:40 P23-V2-R007 unparseable status in 9 cells
-- PROGRESS_g7.md:41 P23-V2-R008 unparseable status in 9 cells
-- PROGRESS_g7.md:42 P23-V2-R009 unparseable status in 9 cells
-- PROGRESS_g7.md:43 P23-V2-R010 unparseable status in 9 cells
-- PROGRESS_g7.md:45 P24-V2-R001 unparseable status in 9 cells
-- PROGRESS_g7.md:46 P24-V2-R002 unparseable status in 9 cells
-- PROGRESS_g7.md:47 P24-V2-R003 unparseable status in 9 cells
-- PROGRESS_g7.md:48 P24-V2-R004 unparseable status in 9 cells
-- PROGRESS_g7.md:49 P24-V2-R005 unparseable status in 9 cells
-- PROGRESS_g7.md:50 P24-V2-R006 unparseable status in 9 cells
-- PROGRESS_g7.md:51 P24-V2-R007 unparseable status in 9 cells
-- PROGRESS_g7.md:52 P24-V2-R008 unparseable status in 9 cells
-- PROGRESS_g7.md:53 P24-V2-R009 unparseable status in 9 cells
-- PROGRESS_g7.md:55 P25-V2-R001 unparseable status in 9 cells
-- PROGRESS_g7.md:56 P25-V2-R002 unparseable status in 9 cells
-- PROGRESS_g7.md:57 P25-V2-R003 unparseable status in 9 cells
-- PROGRESS_g7.md:58 P25-V2-R004 unparseable status in 9 cells
-- PROGRESS_g7.md:59 P25-V2-R005 unparseable status in 9 cells
-- PROGRESS_g7.md:60 P25-V2-R006 unparseable status in 9 cells
-- PROGRESS_g7.md:61 P25-V2-R007 unparseable status in 9 cells
-- PROGRESS_g7.md:62 P25-V2-R008 unparseable status in 9 cells
