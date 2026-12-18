@@ -1,0 +1,71 @@
+# Provider sites: TLS, edge and regional contract (V5 lane D, section 05)
+
+Status labels: BUILT (IaC written), FIXTURE_TESTED (`tofu validate`, `tofu test` with mock providers), BLOCKED (needs a founder action or a real zone), UNVERIFIED (no live check). Nothing here is applied. No production DNS, no registrar purchase, no real customer domain.
+
+## 1. Decision
+
+| Option | Verdict | Why |
+|---|---|---|
+| **CloudFront SaaS Manager + ACM (AWS TEST)** | **Chosen for TEST** | Reuses the existing AWS TEST account and CloudFront code. One shared multi-tenant distribution, one wildcard certificate, one tenant per verified external hostname set. The AWS provider ships `aws_cloudfront_multitenant_distribution` and `aws_cloudfront_distribution_tenant`. |
+| Cloudflare for SaaS | Documented alternative only | $0.10 per extra hostname after 100 included (verified, see cost sheet). Requires proxying public content through a third party: needs a data-processing review (public content only). Not built, to avoid a redundant stack. |
+| Portable ACME ingress on Huawei Cairo | **Contract only** | Production for Egypt stays planned on Huawei Cairo. Dedicated ELB availability and price in AF-Cairo are UNKNOWN (docs publish no Cairo rate). Contract in section 5. |
+
+The same provider-neutral contract (section 3) is implemented once (AWS TEST) and documented for the others. UAE AWS and Saudi provider stay configurable through the same contract. No provider switch and no live provisioning.
+
+## 2. What the IaC builds (`infra/tofu/modules/aws/provider-site-edge`, stack `live/staging/frankfurt/provider-sites`)
+
+- Wildcard ACM certificate `*.test.kiorly.com` in us-east-1, DNS validated in an existing dedicated TEST zone (module refuses a zone that is not a test zone). `create_before_destroy` keeps a valid certificate during rotation.
+- Expiry alarms on `AWS/CertificateManager DaysToExpiry` at 30/14/7 days (configurable list), missing data counts as breaching, alarm actions go to a TEST sink topic.
+- One shared multi-tenant CloudFront distribution, HTTPS only (`viewer_protocol_policy = https-only`, TLS 1.2 to origin), HTTP/2 and HTTP/3. One origin: the single shared site renderer.
+- Cache partitioning: a CloudFront Function copies the canonical viewer host to `x-kiorly-viewer-host` (overwriting anything the client sent). The header and `accept-language` are in the cache key, cookies are never in it, all query strings are. So every host, path and locale has its own cache entry.
+- Origin trust: the origin accepts viewer-host metadata only when `x-kiorly-edge-secret` matches (secret from Secrets Manager, never in git). Unknown, pending, suspended or draft hosts are answered by the renderer with a neutral 404 (never a default tenant); that logic is application scope and not in this lane.
+- Wildcard tenant for `*.test.kiorly.com` bound to the ACM certificate. Wildcard DNS record is optional and OFF by default (`create_wildcard_dns = false`).
+- External hostnames: `custom_tenants` map, one distribution tenant per verified set of exact hostnames (wildcards refused by validation). A tenant is added only after DNS control proof; there is no on-demand issuance for arbitrary hosts. Certificate is either supplied or a CloudFront-managed request (needs routing in place first).
+- Tracked for the operator view (read from AWS, not stored by this module): certificate ARN, SAN, chain, SNI binding, `NotAfter`, last renewal. The application registry owns the per-host state machine.
+
+Checks run: `tofu fmt -check`, `tofu validate` (module and stack), `tofu test` (4 mock-provider runs: 30/14/7 alarms, non-test zone refused, external wildcard refused, wildcard DNS off by default). Result: FIXTURE_TESTED. No `plan` against real AWS was run (no credentials in this session): UNVERIFIED hosted.
+
+## 3. Provider-neutral contract (what any region must provide)
+
+1. **Single-label wildcard**: one certificate for `*.<zone>` per environment, automated issuance and renewal, expiry visible to the operator.
+2. **External host binding**: per hostname, a verified binding record -> certificate -> serving rule, created only by the registry after proof of control; removed on detach.
+3. **Trusted host metadata**: the edge sets canonical host; origin trusts it only with the shared edge secret. Cache key = canonical host + path + query + locale.
+4. **No HTTP fallback**: HTTPS only. When an external host cannot serve valid TLS the owner is told to use the still-valid Kiorly URL; the system never promises an HTTPS redirect without a valid certificate.
+5. **Bounded retries and issuer limits**: back off per host, cap attempts per day, staging issuer for rehearsals, alert at 30/14/7.
+6. **Logs**: edge access logs without cookies or tokens; retained 30 days in TEST (configurable).
+7. **Exit**: bindings, tenants and certificates are listed from the registry, so moving to another edge means re-pointing CNAME targets and re-issuing; no customer-side change if they use a CNAME to a Kiorly-owned name.
+
+## 4. Per-region matrix
+
+| Region | Edge / TLS | Status | Notes |
+|---|---|---|---|
+| AWS TEST (eu-central-1 stack, us-east-1 edge resources) | CloudFront SaaS Manager + ACM | BUILT, FIXTURE_TESTED, hosted apply BLOCKED (founder) | Zone `test.kiorly.com` existence in the TEST account is NEEDS_HUMAN. |
+| Egypt production plan | Huawei Cloud Cairo: portable ACME ingress (ACME client + Dedicated ELB or equivalent) | Contract only, UNVERIFIED | Dedicated ELB price in AF-Cairo UNKNOWN; availability must be confirmed in the console. Huawei docs say prices vary by region and are shown in the console; ELB billing is LCU-based plus EIP and bandwidth. |
+| UAE | AWS (same module, different account/region) | Configurable, not built | Reuse module with a UAE zone. CloudFront is global. |
+| Saudi | Provider configurable | Not decided | Same contract; data-residency review before choosing. |
+
+Limits to keep in mind (verify before go-live): CloudFront tenant counts, ACM certificates per account, SANs per certificate, Route 53 record limits, CloudFront Function size. These are UNVERIFIED here; quotas are founder-side checks.
+
+## 5. Huawei Cairo contract (documented only)
+
+- ACME client (HTTP-01 or DNS-01 via the DNS provider API) on a managed host or container, certificates in the platform secret store, never on disk in logs.
+- Dedicated ELB (or Cairo equivalent) terminates TLS with SNI; one certificate per external host plus the wildcard.
+- Same trusted-host header and edge secret contract as AWS; same cache partition rule.
+- Failover: DNS-level failover to the AWS edge by CNAME change on Kiorly-owned names only; external customer hosts keep pointing to the Kiorly-owned target so failover needs no customer action.
+- Data processing: public content only crosses any third-party edge; no authenticated, health, payment or session traffic.
+
+## 6. Inventory before enabling the wildcard (founder/operator step)
+
+Before `create_wildcard_dns = true`: list all exact records in the TEST zone and any existing wildcard (`aws route53 list-resource-record-sets`), confirm reserved names (api, app, www, admin, mail, test endpoints and every current platform name) have exact records, since an exact record always wins over the wildcard. The renderer must also reject reserved names. The certificate and tenant can exist without DNS.
+
+## 7. Privacy and separation
+
+Authentication, Passport, health files and payments stay on controlled approved Kiorly origins. Customer domains are never added to OAuth redirect or PSP webhook registries. Cookies on public sites are host-only (application scope). This module forwards no cookies.
+
+## 8. Dated sources (read 2026-12-18)
+
+- CloudFront pay-as-you-go pricing: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/ (tenants 10 free, 11-200 USD 20, over 200 USD 0.10 per tenant; egress and request rates for Egypt and Europe).
+- CloudFront flat-rate plans: https://aws.amazon.com/cloudfront/pricing/ (USD 0/15/200/1000 per distribution; one apex domain per plan, so not used for multi-tenant).
+- Cloudflare for SaaS plans: https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/ (100 hostnames included, USD 0.10 per extra, up to 50,000).
+- Huawei ELB billing: https://support.huaweicloud.com/intl/en-us/price-elb/elb_billing_0003.html (no Cairo rate published).
+- Search results gave conflicting SaaS Manager figures; the official pricing page above was used.

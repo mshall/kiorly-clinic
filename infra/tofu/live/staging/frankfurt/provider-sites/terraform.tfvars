@@ -1,0 +1,7 @@
+# TEST only. No secrets here: origin_edge_secret comes from TF_VAR_origin_edge_secret.
+aws_account_id     = "599243104052" # TEST account
+wildcard_zone_name = "test.kiorly.com"
+# wildcard_zone_id = "NEEDS_HUMAN: Route 53 zone id of test.kiorly.com (pass with -var)"
+# origin_domain    = "NEEDS_HUMAN: shared renderer origin host (pass with -var)"
+create_wildcard_dns = false
+custom_tenants      = {}

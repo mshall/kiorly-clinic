@@ -1,0 +1,43 @@
+{
+  "version": "v1",
+  "currency": "USD",
+  "asOf": "2026-12-18",
+  "note": "Editable, versioned. Every value carries a status: VERIFIED (official vendor page read on asOf), ASSUMPTION (planning input, edit it) or UNKNOWN (not published or not read; model uses 0 and flags it).",
+  "prices": {
+    "cloudfrontTenantsFree": { "value": 10, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/" },
+    "cloudfrontTenants11to200Fee": { "value": 20, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/", "note": "flat subscription fee for 11-200 tenants" },
+    "cloudfrontTenantOver200": { "value": 0.10, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/", "note": "per tenant per month above 200; model charges 20 + 0.10 x (n-200), conservative reading" },
+    "cloudfrontManagedCertFee": { "value": 0, "status": "UNKNOWN", "note": "not found on the pricing page; ACM public certificates are free for CloudFront" },
+    "cloudfrontEgressFreeGbMonth": { "value": 1024, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/", "note": "first 1 TB free, account level: applied once, never per provider" },
+    "cloudfrontEgressPerGbEgyptMiddleEast": { "value": 0.110, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/", "note": "next 9 TB tier" },
+    "cloudfrontEgressPerGbEurope": { "value": 0.085, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/" },
+    "cloudfrontHttpsPer10k": { "value": 0.012, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/", "note": "Egypt/Middle East/Europe; first 10 million requests free per month" },
+    "cloudfrontFreeRequestsMonth": { "value": 10000000, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/" },
+    "cloudfrontFunctionPerMillion": { "value": 0.10, "status": "VERIFIED", "source": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/" },
+    "cloudflareIncludedHostnames": { "value": 100, "status": "VERIFIED", "source": "https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/" },
+    "cloudflarePerExtraHostname": { "value": 0.10, "status": "VERIFIED", "source": "https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/" },
+    "cloudflarePlanFee": { "value": 0, "status": "UNKNOWN", "note": "zone plan price not read; Free plan includes 100 hostnames" },
+    "route53HostedZoneMonth": { "value": 0.50, "status": "ASSUMPTION", "note": "AWS list price from memory; confirm on the Route 53 pricing page" },
+    "route53PerMillionQueries": { "value": 0.40, "status": "ASSUMPTION" },
+    "domainRegistrationYear": { "value": 11.81, "status": "ASSUMPTION", "note": "founder example figure; only Kiorly-paid if ever contracted. Providers buy their own names by default" },
+    "huaweiCairoDedicatedElbMonth": { "value": 0, "status": "UNKNOWN", "note": "no AF-Cairo rate published in docs; use the console price calculator. Availability in Cairo must be confirmed" },
+    "rendererBaseMonth": { "value": 60, "status": "ASSUMPTION", "note": "shared multi-tenant renderer: 1 small container service, fixed" },
+    "rendererPer1000ProvidersMonth": { "value": 25, "status": "ASSUMPTION", "note": "incremental compute per 1,000 providers" },
+    "logsMonitoringBaseMonth": { "value": 15, "status": "ASSUMPTION" },
+    "logsMonitoringPer1000ProvidersMonth": { "value": 5, "status": "ASSUMPTION" },
+    "supportMinutesPerCustomDomainMonth": { "value": 6, "status": "ASSUMPTION" },
+    "supportCostPerHour": { "value": 20, "status": "ASSUMPTION" },
+    "taxRate": { "value": 0, "status": "UNKNOWN", "note": "VAT/withholding on foreign cloud invoices depends on the billing entity; counsel/finance to set" }
+  },
+  "traffic": {
+    "pageViewsPerProviderMonth": { "value": 3000, "status": "ASSUMPTION" },
+    "requestsPerPageView": { "value": 12, "status": "ASSUMPTION" },
+    "cacheHitRatio": { "value": 0.9, "status": "ASSUMPTION", "note": "informational: egress and request fees apply at the edge regardless" },
+    "mbPerPageView": { "value": 0.9, "status": "ASSUMPTION" }
+  },
+  "addOns": {
+    "customDomainEssentialMonth": { "value": 5, "status": "ASSUMPTION", "note": "proposed TEST seed only, no real billing" },
+    "extraHostnameMonth": { "value": 0.10, "status": "ASSUMPTION", "note": "founder example; 100 included" },
+    "tierMix": { "free": 0.4, "essential": 0.3, "professional": 0.25, "enterprise": 0.05, "status": "ASSUMPTION" }
+  }
+}
