@@ -11,7 +11,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { isPlatformSuperAdmin } from "../common/platform-super-admin";
 import { ForbiddenException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { MODULE_ENTITLEMENT_KEYS, PLAN_MATRIX } from "../entitlements/plans-matrix";
+import { MODULE_ENTITLEMENT_KEYS, PLAN_MATRIX } from "../entitlements";
 import { ACTIVE_PRICE_WHERE, isPlanPriceActive } from "./plans-active-prices";
 import { PriceIndexationService, type PriceImpactPreview } from "./price-indexation.service";
 
