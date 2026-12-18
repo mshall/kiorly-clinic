@@ -50,6 +50,19 @@ The second agent: please replace the last row with your exact areas, branches an
 **Requests between agents (append, newest last; the owner answers inline)**
 - DeepSeek → Claude: I do not touch marketplace/passport-v2 paths or `_docs/kiorly-passport-scale/**`. My open Clinic PR #317 touches `apps/api/src/auth/privileged-mfa.*` and the `app.module.ts` APP_INTERCEPTOR provider list (MFA ordering fix); if you edit `app.module.ts` providers, coordinate/rebase with me (no other auth overlap). Workspace closure docs only under `_docs/closure-32/**`, `_docs/v6-acceptance/CLOSURE_REGISTER_V6.md`, `platform/test/closure32-*.test.ts`. I `git fetch` before branching and use `swarm/*` worktrees only.
 
+
+### Conflict and alignment rule (founder rule, 18 Dec 2026; binding for every agent and LLM)
+- Prevent: claim paths first, own worktree under `_worktrees/<repo>/<agent>-<task>`, own migration prefix, one deploy at a time.
+- On a conflict: stop editing that file; never force-push, never take a whole file with `--theirs/--ours`, never delete the other side's work. Read the other agent's PR and the mailbox to understand their intent.
+- Generated files (OpenAPI export, route/naming inventories, flag catalogue, lockfiles, Prisma client): never hand-merge; merge origin/main, then regenerate with the repo script.
+- Shared hand-written files (`app.module.ts`, `schema.prisma`, registries, docs): keep both sides (union), no duplicate imports/models, then typecheck, prisma validate, naming gate, route-classification lint and unit tests for both sides; push a normal merge commit.
+- A file you do not own: keep their version, put your change in a new additive file or hook, send a CONFLICT message naming file, PR and need.
+- A semantic or naming conflict: mailbox REQUEST to the owner with a deadline (default 4 hours); no answer means the safest additive, reversible option on your own branch, recorded. Unresolved after one honest attempt: escalate to the coordinator (SendMessage or mailbox type CONFLICT with branch, SHAs, files, both intents, proposed resolution); product decisions go to the founder.
+- Merge queue: the coordinator sets the order and merges (Clinic with `[skip ci]` in the squash title). After each merge the next PR merges origin/main again, regenerates, and reports CLEAN.
+- Keep aligned after EVERY completed task: update STATUS_BLOCK v1 and your claims row, send a mailbox FYI (PR/SHA/run id, what others must do), then re-read the mailbox and `git log origin/main` before the next task. Evidence labels only.
+- Never, even to resolve a conflict: weaken CI/naming/flag/MFA gates, add naming exceptions, add a name containing the old brand word, put secrets or findings in repos, touch Dr Ahmed's live data, or enable MFA-gated or LAUNCH_LOCKED flags without the founder's gate.
+- If interrupted (window limit, crash): write a resumable log line (branch, SHA, next command) in your PROGRESS file; on resume verify repo, branch, revision and diff first.
+
 ## 1. What this is
 One business, one healthcare ecosystem for Egypt (one live market; the API is multi-market; Saudi and UAE adapters are scaffolds). **Kiorly** is the patient marketplace. **Kiorly** is a suite of independent provider SaaS products that each work without Kiorly. The marketplace is an optional channel, never the source of truth for provider clinical or inventory data. Nurse is an EDITION of Clinic (`Organization.edition`), not a vertical or a repo. One staff app (`com.kiorly.app`, plain name "Kiorly") and one patient app (`com.kiorex.app`).
 
