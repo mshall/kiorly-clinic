@@ -69,7 +69,7 @@ Source: `infra/src/kiorly-clinics-management-stack.ts`.
 | Branch **`kiorex`** | Separate **Kiorly** AWS account via local profile **`aws-kiorex-profile`**, or GitHub secrets **`AWS_KIOREX_ACCESS_KEY_ID`** / **`AWS_KIOREX_SECRET_ACCESS_KEY`** |
 
 - Local: `scripts/resolve-aws-profile.sh` selects `aws-kiorex-profile` when the current branch is `kiorex`; `scripts/deploy-aws.sh` and `scripts/cicd-deploy.sh` honor it. Override with `AWS_PROFILE_OVERRIDE=…`.
-- CI: **`.github/workflows/deploy-aws-kiorex.yml`** on push to `kiorex` (refuses account `990597228737` so production cannot be overwritten by mistake).
+- CI: the retired legacy workflow (removed 18 Dec 2026; deploys use OIDC `Deploy to AWS`) on push to `kiorex` (refuses account `990597228737` so production cannot be overwritten by mistake).
 - Do **not** commit access-key CSV files; keep them outside the repo.
 
 ---
@@ -83,7 +83,7 @@ Workflow: **`.github/workflows/deploy-aws.yml`** (Kiorly / `main`)
 | Push to **`main`** | Build API + web → `cdk deploy` → post-deploy seed |
 | **workflow_dispatch** | Same, manual |
 
-Workflow: **`.github/workflows/deploy-aws-kiorex.yml`** (Kiorly / `kiorex`)
+Workflow (REMOVED 18 Dec 2026, replaced by `deploy-aws.yml` with the GitHub OIDC role): (Kiorly / `kiorex`)
 
 | Trigger | Action |
 |---------|--------|
