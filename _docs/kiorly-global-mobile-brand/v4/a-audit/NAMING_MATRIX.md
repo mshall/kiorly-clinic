@@ -49,7 +49,7 @@ Launcher label = iOS `CFBundleDisplayName` and Android `app_name`. IDs unchanged
 | Business | test | iOS + Android | all | Kiorly for Business Test | Biz TEST | com.kiorly.business.test |
 | Business | pilot / dev | both | all | long name + suffix | Biz PILOT / Biz DEV (same rule) | `.pilot` / `.dev` |
 
-Reasoning: the brief makes the public launcher the Latin brand in every locale ("Preserve Kiorly casing in Latin script"); Arabic appears in store titles and in-product brand, not the launcher. This reverses the current Arabic launcher text, so it is decision D3 for founder confirmation (reversible resource-only change). Suffix words become upper-case TEST/PILOT/DEV for the unmistakable-badge requirement.
+Reasoning: the brief makes the public launcher the Latin brand in every locale ("Preserve Kiorly casing in Latin script"); Arabic appears in store titles and in-product brand, not the launcher. This reverses the current Arabic launcher text, so it is decision D3, APPROVED by the founder 18 Dec 2026. Suffix words become upper-case TEST/PILOT/DEV for the unmistakable-badge requirement.
 
 ## D. Surfaces that carry the names (source of truth to change, for the implementing lane)
 
