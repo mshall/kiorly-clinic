@@ -47,6 +47,57 @@ describe("Kiorly admin: Clinic plans over the signed marketplace route", () => {
     await assert.rejects(async () => ctl.list(noScope as never), (e) => code(e) === "MARKET_ADMIN_SCOPE_REQUIRED");
     await assert.rejects(async () => ctl.patch(noScope as never, planId, { actor, nameEn: "x" } as never), (e) => code(e) === "MARKET_ADMIN_SCOPE_REQUIRED");
     await assert.rejects(async () => ctl.price(noScope as never, planId, { actor } as never), (e) => code(e) === "MARKET_ADMIN_SCOPE_REQUIRED");
+    await assert.rejects(async () => ctl.create(noScope as never, { actor, key: PlanKey.PRO, nameEn: "x" } as never), (e) => code(e) === "MARKET_ADMIN_SCOPE_REQUIRED");
+    await assert.rejects(async () => ctl.clone(noScope as never, planId, { actor, targetKey: PlanKey.LITE } as never), (e) => code(e) === "MARKET_ADMIN_SCOPE_REQUIRED");
+    await assert.rejects(async () => ctl.entitlements(noScope as never, planId, { actor, entitlements: [{ key: "mod_reports", value: true }] } as never), (e) => code(e) === "MARKET_ADMIN_SCOPE_REQUIRED");
+  });
+
+  it("create and clone refuse an existing PlanKey and do not publish a price", async () => {
+    await assert.rejects(async () => ctl.create(admin as never, { key: PlanKey.PRO, nameEn: "Second Pro" } as never), (e) => code(e) === "ACTOR_REQUIRED");
+    await assert.rejects(async () => ctl.create(admin as never, { actor, key: PlanKey.PRO, nameEn: "Second Pro" } as never), (e) => code(e) === "PLAN_KEY_EXISTS");
+    await assert.rejects(async () => ctl.clone(admin as never, planId, { actor, targetKey: PlanKey.LITE } as never), (e) => code(e) === "PLAN_KEY_EXISTS");
+  });
+
+  it("create fills a missing PlanKey as DRAFT with entitlements and no price; clone copies entitlements only", async () => {
+    const spare = await prisma.plan.findUnique({ where: { key: PlanKey.NURSE_AGENCY }, include: { _count: { select: { subscriptions: true, trialSubscriptions: true } } } });
+    if (spare && spare._count.subscriptions + spare._count.trialSubscriptions === 0) {
+      await prisma.planPrice.deleteMany({ where: { planId: spare.id } });
+      await prisma.plan.delete({ where: { id: spare.id } });
+    }
+    const created = await ctl.create(admin as never, { actor, key: PlanKey.NURSE_AGENCY, nameEn: "Agency draft" } as never);
+    assert.equal(created.key, PlanKey.NURSE_AGENCY);
+    assert.equal(created.isPublic, false);
+    assert.equal(created.visibility, "DRAFT");
+    assert.equal(await prisma.planPrice.count({ where: { planId: created.id } }), 0);
+    assert.ok((await prisma.planEntitlement.count({ where: { planId: created.id } })) > 0);
+    await prisma.planPrice.deleteMany({ where: { planId: created.id } });
+    await prisma.plan.delete({ where: { id: created.id } });
+    const cloned = await ctl.clone(admin as never, planId, { actor, targetKey: PlanKey.NURSE_AGENCY, nameEn: "Pro clone" } as never);
+    assert.equal(cloned.key, PlanKey.NURSE_AGENCY);
+    assert.equal(cloned.visibility, "DRAFT");
+    assert.equal(cloned.pricesCopied, false);
+    assert.equal(await prisma.planPrice.count({ where: { planId: cloned.id } }), 0);
+    const sourceKeys = (await prisma.planEntitlement.findMany({ where: { planId }, select: { key: true } })).map((r) => r.key).sort();
+    const cloneKeys = (await prisma.planEntitlement.findMany({ where: { planId: cloned.id }, select: { key: true } })).map((r) => r.key).sort();
+    assert.deepEqual(cloneKeys, sourceKeys);
+    await prisma.plan.delete({ where: { id: cloned.id } });
+    await ensurePlanCatalog(prisma);
+  });
+
+  it("entitlement writes reject unknown keys and update a known key without changing prices", async () => {
+    const beforePrices = await prisma.planPrice.count({ where: { planId } });
+    const previous = await prisma.planEntitlement.findUnique({ where: { planId_key: { planId, key: "mod_reports" } } });
+    await assert.rejects(
+      async () => ctl.entitlements(admin as never, planId, { actor, entitlements: [{ key: "not_a_real_entitlement", value: true }] } as never),
+      (e) => code(e) === "UNKNOWN_ENTITLEMENT",
+    );
+    const updated = await ctl.entitlements(admin as never, planId, { actor, entitlements: [{ key: "mod_reports", value: previous?.valueJson === true ? false : true }] } as never);
+    assert.equal(updated.pricesUnchanged, true);
+    assert.equal(updated.appliesToExistingSubscribers, true);
+    assert.equal(await prisma.planPrice.count({ where: { planId } }), beforePrices);
+    if (previous) {
+      await prisma.planEntitlement.update({ where: { id: previous.id }, data: { valueJson: previous.valueJson as never } });
+    }
   });
 
   it("lists every plan (also the non-public ones) with the markets and their currency", async () => {

@@ -100,5 +100,42 @@ describe("FINAL-017 Clinic billing projection core", () => {
     assert.equal(snap.aggregates.recognizedMrrMinor, 0);
     assert.equal(snap.aggregates.paidSubscriptionCount, 0);
     assert.equal(snap.subscriptions.length, 0);
+    assert.equal(snap.sourceComplete, true);
+    assert.equal(snap.paginationComplete, true);
+    assert.equal(snap.historyIncluded, true);
+    assert.equal(snap.sourceFreshness, "request_time");
+    assert.equal(snap.snapshotVersion, "kiorly.clinic-billing-read-snapshot.v1");
+  });
+
+  it("truncated reads withhold completeness so absence is not NEVER_SUBSCRIBED", () => {
+    const snap = assembleClinicBillingReadSnapshot({
+      market: "EG",
+      asOf,
+      facts: [fact({ status: "CANCELLED" })],
+      sourceComplete: false,
+      paginationComplete: false,
+      historyIncluded: false,
+    });
+    assert.equal(snap.sourceComplete, false);
+    assert.equal(snap.paginationComplete, false);
+    assert.equal(snap.historyIncluded, false);
+    assert.equal(snap.history.length, 0);
+    assert.equal(snap.completeness.historyIncluded, false);
+  });
+
+  it("complete reads repeat cancelled rows in history and keep them on the current snapshot", () => {
+    const snap = assembleClinicBillingReadSnapshot({
+      market: "EG",
+      asOf,
+      facts: [
+        fact({ subscriptionId: "live", status: "ACTIVE" }),
+        fact({ subscriptionId: "old", tenantId: "org_old", status: "CANCELLED" }),
+      ],
+    });
+    assert.equal(snap.historyIncluded, true);
+    assert.equal(snap.subscriptions.length, 2);
+    assert.equal(snap.history.length, 1);
+    assert.equal(snap.history[0]?.canonicalOrgId, "org_old");
+    assert.equal(snap.history[0]?.subscriptionStatus, "CANCELLED");
   });
 });
