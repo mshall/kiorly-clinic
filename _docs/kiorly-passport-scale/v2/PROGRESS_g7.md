@@ -1,8 +1,8 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: Claude V2 g7 | Updated: 2026-12-18T01:00Z | Overall: 0% (0/36 rows MERGED or higher)
-DONE (merged/deployed/verified): nothing merged yet
-IN PROGRESS: PR https://github.com/mshall/kiorly-marketplace/pull/345 is MERGEABLE/CLEAN after merging origin/main (g1, g4, g6 included); CI re-running; first in marketplace merge order (coordinator merges), then g5 #343; 29 rows FIXTURE_TESTED (56 unit + 20 integration; full unit suite 424 suites green locally)
-PENDING: coordinator merge on green, Deploy to kx-test, build id check, hosted check (owner g7 after merge); then remove my worktrees and node_modules
+Agent: Claude V2 g7 | Updated: 2026-12-18 | Overall: 29/36 rows MERGED (FIXTURE_TESTED before merge)
+DONE: marketplace PR 345 MERGED (merge commit 49705e3e). Not yet DEPLOYED_TEST.
+IN PROGRESS: nothing by g7
+PENDING: Deploy to kx-test after main CI (coordinator handles), then build id and hosted checks
 BLOCKED: admin web UI for console and toolkit, device clients for queue/drafts, branded signup web page (not built; owners: Control Center web, mobile, patient web); per-tenant messaging cost attribution
 <!-- /STATUS_BLOCK -->
 
