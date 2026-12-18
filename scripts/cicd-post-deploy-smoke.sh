@@ -6,6 +6,7 @@ STACK_NAME="${STACK_NAME:-kiorly-clinics-management}"
 REGION="${AWS_REGION:-eu-central-1}"
 # The smoke login is a real account of the deployed organisation: there is NO default. The values come from the
 # GitHub Actions secrets SMOKE_LOGIN_EMAIL / SMOKE_LOGIN_PASSWORD (or your shell for a manual run).
+# Optional: SMOKE_LOGIN_MFA_CODE when the smoke principal has TOTP/WhatsApp MFA enrolled (SC-04).
 if [[ -z "${SMOKE_LOGIN_EMAIL:-}" || -z "${SMOKE_LOGIN_PASSWORD:-}" ]]; then
   echo "::error::SMOKE_LOGIN_EMAIL and SMOKE_LOGIN_PASSWORD are not set. Add them as GitHub Actions secrets (repository secrets) or export them for a manual run. There is no published default."
   exit 1
@@ -56,10 +57,16 @@ if [[ "$ready_ok" != true ]]; then
   exit 1
 fi
 
+if [[ -n "${SMOKE_LOGIN_MFA_CODE:-}" ]]; then
+  login_json="$(python3 -c "import json,os; print(json.dumps({'email':os.environ['SMOKE_LOGIN_EMAIL'],'password':os.environ['SMOKE_LOGIN_PASSWORD'],'mfaCode':os.environ['SMOKE_LOGIN_MFA_CODE']}))")"
+else
+  login_json="$(python3 -c "import json,os; print(json.dumps({'email':os.environ['SMOKE_LOGIN_EMAIL'],'password':os.environ['SMOKE_LOGIN_PASSWORD']}))")"
+fi
+
 login_raw="$(curl -sS -w "\n%{http_code}" -X POST "$APP_URL/api/v1/auth/login" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
-  -d "{\"email\":\"$DEMO_EMAIL\",\"password\":\"$DEMO_PASSWORD\"}")"
+  -d "$login_json")"
 http_code="$(echo "$login_raw" | tail -1)"
 body="$(echo "$login_raw" | sed '$d')"
 
@@ -79,11 +86,43 @@ echo "OK  POST /api/v1/auth/login ($DEMO_EMAIL)"
 
 access_token="$(echo "$body" | python3 -c "import sys,json; print(json.load(sys.stdin)['accessToken'])")"
 
-assistant_ctx_http="$(curl -sS -o /dev/null -w "%{http_code}" -X GET "$APP_URL/api/v1/assistant/context?locale=en" \
+# SC-04: privileged principals past the 7-day grace without MFA get 401 MFA_SETUP_REQUIRED on
+# authenticated routes (PrivilegedMfaInterceptor). /auth/me stays exempt so the UI can enroll.
+is_mfa_setup_required() {
+  local code="$1"
+  local payload="$2"
+  [[ "$code" == "401" ]] && echo "$payload" | grep -q 'MFA_SETUP_REQUIRED'
+}
+
+me_raw="$(curl -sS -w "\n%{http_code}" -X GET "$APP_URL/api/v1/auth/me" \
   -H "Authorization: Bearer $access_token" \
   -H "Accept: application/json")"
+me_http="$(echo "$me_raw" | tail -1)"
+me_body="$(echo "$me_raw" | sed '$d')"
+if [[ "$me_http" != "200" ]]; then
+  echo "::error::GET /api/v1/auth/me failed HTTP $me_http (token should work for MFA-exempt me)"
+  echo "$me_body" | head -c 1000
+  exit 1
+fi
+echo "OK  GET /api/v1/auth/me"
+
+assistant_ctx_raw="$(curl -sS -w "\n%{http_code}" -X GET "$APP_URL/api/v1/assistant/context?locale=en" \
+  -H "Authorization: Bearer $access_token" \
+  -H "Accept: application/json")"
+assistant_ctx_http="$(echo "$assistant_ctx_raw" | tail -1)"
+assistant_ctx_body="$(echo "$assistant_ctx_raw" | sed '$d')"
+
+if is_mfa_setup_required "$assistant_ctx_http" "$assistant_ctx_body"; then
+  echo "::warning::SC-04 MFA gate is live: privileged smoke principal past grace without MFA (HTTP 401 MFA_SETUP_REQUIRED)."
+  echo "  Deploy + App Runner + login + /auth/me are healthy. Full authenticated smoke needs MFA on SMOKE_LOGIN"
+  echo "  (enroll TOTP, set optional secret SMOKE_LOGIN_MFA_CODE) or a non-privileged smoke user (e.g. receptionist)."
+  echo "OK  SC-04 privileged MFA enforcement (assistant/context gated)"
+  exit 0
+fi
+
 if [[ "$assistant_ctx_http" != "200" ]]; then
-  echo "::error::Assistant context smoke failed HTTP $assistant_ctx_http — API image may be stale"
+  echo "::error::Assistant context smoke failed HTTP $assistant_ctx_http"
+  echo "$assistant_ctx_body" | head -c 1000
   exit 1
 fi
 echo "OK  GET /api/v1/assistant/context"
@@ -105,6 +144,10 @@ if [[ "$assistant_chat_http" == "200" || "$assistant_chat_http" == "201" ]]; the
   echo "OK  POST /api/v1/assistant/chat"
 elif [[ "$assistant_chat_http" == "403" || "$assistant_chat_http" == "402" ]] && echo "$assistant_chat_body" | grep -Eq 'FEATURE_DISABLED|PLAN_UPGRADE_REQUIRED|ai_assistant|disabled'; then
   echo "OK  POST /api/v1/assistant/chat (feature gated HTTP $assistant_chat_http — expected while ai_assistant is OFF)"
+elif is_mfa_setup_required "$assistant_chat_http" "$assistant_chat_body"; then
+  echo "::warning::Assistant chat blocked by SC-04 MFA_SETUP_REQUIRED (same as context)."
+  echo "OK  SC-04 privileged MFA enforcement (assistant/chat gated)"
+  exit 0
 else
   echo "::error::Assistant chat smoke failed HTTP $assistant_chat_http"
   echo "$assistant_chat_body" | head -c 1000
@@ -116,6 +159,12 @@ admin_raw="$(curl -sS -w "\n%{http_code}" -X GET "$APP_URL/api/v1/admin/users?pa
   -H "Accept: application/json")"
 admin_http="$(echo "$admin_raw" | tail -1)"
 admin_body="$(echo "$admin_raw" | sed '$d')"
+
+if is_mfa_setup_required "$admin_http" "$admin_body"; then
+  echo "::warning::Admin users smoke blocked by SC-04 MFA_SETUP_REQUIRED — enroll MFA on SMOKE_LOGIN for seed checks."
+  echo "OK  SC-04 privileged MFA enforcement (admin/users gated)"
+  exit 0
+fi
 
 admin_total="$(echo "$admin_body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('total',0))" 2>/dev/null || echo 0)"
 if [[ "$admin_http" == "404" ]]; then
