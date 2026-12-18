@@ -1,7 +1,7 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: V2 g5 | Updated: 2026-12-17T21:00Z | Overall: 0% (0/35 rows)
+Agent: V2 g5 | Updated: 2026-12-18T00:21Z | Overall: 0% (0/35 rows)
 DONE (merged/deployed/verified): - none yet
-IN PROGRESS: - 30 rows FIXTURE_TESTED (59 unit, 31 integration on local Postgres); marketplace PR 343 (passport/v2-g5) awaiting CI, then merge and deploy to kx-test
+IN PROGRESS: - 30 rows FIXTURE_TESTED; PR 343 at bc14f6b2 CLEAN (merged with main incl. #344), CI re-running; merge order g7 #345 then #343, then one more main merge
 PENDING: - merge PR 343 and verify build id (g5); - web/mobile UI for referrals and journey (DEFERRED, web owner); - flags needing founder gate: none new
 BLOCKED: - P16-V2-R010 pharmacy inventory (kiorly-pharmacy adapter); - P16-V2-R007 per-visit travel store (g7/nursing)
 <!-- /STATUS_BLOCK -->
