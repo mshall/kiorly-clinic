@@ -1,8 +1,8 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: Claude V2 g4 | Updated: 2026-12-17T21:48Z | Overall: 0% (0/40 rows)
-DONE (merged/deployed/verified): - none yet
-IN PROGRESS: - s09-s12 code BUILT and FIXTURE_TESTED locally (unit 56 and DB-backed integration), branch passport/v2-g4-catalog in _wt/v2-g4, marketplace PR #344 open, head 4312e8d2; first CI run found two real issues (gitleaks test-literal false positive, naming gate on a copied acr literal), both fixed; the re-run is queued behind other agents' runs
-PENDING: - green CI on #344 (watch: gh pr checks 344 --repo mshall/kiorly-marketplace), merge with a MERGE COMMIT (reviewed gitleaks fingerprint is tied to commit 5ca2419a; gh api -X PUT repos/mshall/kiorly-marketplace/pulls/344/merge -f merge_method=merge), Deploy to kx-test, verify build id (next: git fetch && git merge origin/main in _wt/v2-g4)
+Agent: Claude V2 g4 | Updated: 2026-12-18 | Overall: 0% rows DEPLOYED_TEST/VERIFIED; code MERGED (rows move to MERGED status, hosted verification pending)
+DONE: - marketplace PR #344 merged to main with a merge commit db775331 after all CI checks passed (origin/main merged in, generated files regenerated)
+IN PROGRESS: - post-merge ci on db775331 running; Deploy to kx-test not yet started by me (one deploy at a time)
+PENDING: - Deploy to kx-test, verify admin build-id.json equals merged SHA and api health ready 200
 BLOCKED: - hosted persona journey needs KX_PERSONA_CLIENT_AUDIENCES on TEST (infra/ops); closure effect needs KX_MIN_RETENTION_YEARS_EG (legal/founder); UI, localized guides and client partitioning DEFERRED
 <!-- /STATUS_BLOCK -->
 # V2 progress g4 (sections 09 service catalog, 10 provider identity, 11 personas, 12 provider transitions)
