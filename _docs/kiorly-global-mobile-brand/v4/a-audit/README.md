@@ -59,6 +59,8 @@ Not yet inspected (lane V4-B..F or later, listed so nothing is lost): emails, QR
 **Decision.** Keep the existing ids (`com.kiorly.app`, `com.kiorly.business`) and TEST ids (`.test`), because they are the integrated targets and no collision or installed base exists; the brief's "preferred identifiers" are the same strings, so no id changes. Change only visible names. Details in `DECISIONS.md`.
 **Consequences.** Renaming is resource-only: no reinstall, no keychain, signing or update-path impact. Ownership of store records stays UNKNOWN until the owner reads both consoles.
 
+**Approved global branding decision (D3, founder, 18 Dec 2026).** Launcher names are invariant across locales: Patient `Kiorly`, Business `Kiorly Biz`; TEST `Kiorly TEST`, `Biz TEST`. `Kiorly for Business` is the full commercial name, `Kiorly Biz` only the abbreviated launcher. Icons for Patient, Business and TEST stay visually distinguishable within one Kiorly identity. Identifiers, signing continuity, update paths and user data are unchanged. Details: `BRAND_GUIDELINE_LAUNCHER.md`.
+
 ## 5. Transition plan (TEST, exact impact)
 
 Because no published identity exists, there is no store transition. TEST installs: label change only (launcher text), same bundle ids, same data. Impact of the Business rename on already-installed `.test` builds: launcher text changes after update; nothing else. Impact on existing documentation that quotes "Kiorly for Business" as launcher: update guides in the Business repo (lane that owns them).
