@@ -6,7 +6,7 @@ const stAr = { NOT_REACHED: 'لسه ما وصلناش', REACHED_PARTIAL: 'وصل
 const rowsOf = (rows, secs) => rows.filter((r) => secs.includes(r.section) && r.reported_by);
 const list = (rows, secs) => { const x = rowsOf(rows, secs); return x.length ? x.map((r) => `- ${r.id} **${r.status}** (${r.owner}): ${r.evidence ?? 'بدون دليل'}${r.note ? ` - ${r.note}` : ''}`).join('\n') : `- ${NONE}`; };
 
-export function handover({ manifest, rows, dtRows, rs, rehearsal, now }) {
+export function handover({ manifest, rows, dtRows, rs, rehearsal, now, product, hosted }) {
   const c = manifest.status_counts; const tot = manifest.total_rows;
   const t = rehearsal?.tests ?? [];
   const stepCount = t.reduce((a, x) => a + x.steps.length, 0); const failed = t.flatMap((x) => x.steps.filter((s) => s.status === 'FAIL').map((s) => `${s.id}`));
@@ -71,13 +71,16 @@ ${notRun.length ? notRun.slice(0, 40).map((x) => `- ${x}`).join('\n') : '- مف�
 ${gates.length ? `| البوابة | الشرط | النتيجة | عدد التأكيدات |\n|---|---|---|---|\n${gates.map((g) => `| ${g.id} | ${g.name} | ${g.status} | ${g.assertions} |`).join('\n')}\n\nأي FAIL هنا يوقف قبول الإصدار لحد التصحيح وإعادة الاختبار. نجاح النموذج ما يلغيش ضرورة الاختبار على المنتج الحقيقي.` : NONE}
 
 ## 14. الـ PRs وCI وأرقام التشغيل
-${dtRows.length ? dtRows.map((r) => `- ${r.group} ${r.repo} ${r.pr} ${r.label} ${r.merge_sha ?? ''} ${r.workflow_run ?? ''} ${r.build_id ?? ''}`).join('\n') : '- لسه مفيش PR مدموجة لـ V3 مسجّلة في deploy-table.json.'}
-تفاصيل كل صف في \`DEPLOY_TABLE.md\`. حالة CI لكل مراجعة نهائية تتسجّل هنا بعد الدمج (لسه UNVERIFIED).
+${dtRows.length ? dtRows.map((r) => `- ${r.group} ${r.repo} ${r.pr} (أقسام ${r.sections ?? '-'}) ${r.label} ${r.merge_sha ?? ''} ${r.workflow_run ?? ''} ${r.build_id ?? ''}`).join('\n') : '- لسه مفيش PR مدموجة لـ V3 مسجّلة في deploy-table.json.'}
+تفاصيل كل صف في \`DEPLOY_TABLE.md\`. ${product ? `نتيجة الـ specs المدموجة (marketplace \`${product.marketplace_sha.slice(0, 8)}\`، على Postgres محلي خاص وبيانات تجريبية، مستوى FIXTURE_TESTED مش مستضاف): unit ${product.unit.passed}/${product.unit.tests} في ${product.unit.suites} ملف، integration ${product.integration.passed}/${product.integration.tests} في ${product.integration.suites} ملف.` : 'لسه ماتشغّلتش specs المنتج المدموج (UNVERIFIED).'}
 
 ## 15. الأدلة المستضافة والبناءات
 - نسخ موبايل اتبنت: ${rs.native_builds.length || 'ولا واحدة'} (محتاجة توقيع تجريبي معتمد وجهاز؛ الحالة BLOCKED لحد ما يتوفروا).
 - تشغيل على أجهزة: ${rs.device_verified.length || 'ولا واحد'}.
-- ملفات ربط النطاقات (apple-app-site-association / assetlinks.json) لكل flavor: UNVERIFIED.
+- ملفات ربط النطاقات (apple-app-site-association / assetlinks.json): ${hosted ? (hosted.rows.find((r) => r.id === 'V3H06.association-files')?.note ?? 'UNVERIFIED') : 'UNVERIFIED'}. الحالة BLOCKED لحد ما المؤسس يدّي Apple Team ID وبصمات SHA-256 الخاصة بتوقيع Android لتطبيق \`com.kiorly.app\`.
+
+### فحوصات AWS TEST المستضافة (من غير تسجيل دخول، قراءة بس، V3H01..V3H07)
+${hosted ? `| الفحص | النتيجة | الملاحظة |\n|---|---|---|\n${hosted.rows.map((r) => `| ${r.id} | ${r.status} | ${r.note.replace(/\|/g, '/')} |`).join('\n')}\n\nالتشغيل: ${hosted.at}. الفحوصات دي بتثبت إن البناء والصحة والمصادقة وحالة الأمان الافتراضية سليمين (VERIFIED_TEST للصفوف PASS بس). **مش** بتثبت رحلات المريض بعد تسجيل الدخول ولا سلوك الروابط والتنقل بعد تشغيل الفلاجات، لأن مفيش دخول تجريبي مسموح وكل الفلاجات المقفولة OFF.` : 'لسه ماتشغّلتش (UNVERIFIED).'}
 
 ## 16. Runbook الرجوع (rollback)
 1. إعدادات التحكم: انشر إعداد جديد بنسخة أعلى فيه القيم الآمنة (ما بنرجّعش رقم النسخة لورا). الإعداد الآمن: Passport والرعاية المباشرة شغالين، Discover كارت أو قايمة انتظار في مصر بس، وباقي الدول مخفي.
@@ -90,6 +93,12 @@ ${dtRows.length ? dtRows.map((r) => `- ${r.group} ${r.repo} ${r.pr} ${r.label} $
 - بوابات الفلاجات المقفولة (MFA) وقرار ظهور Discover ومدى التفعيل: عند المؤسس فقط.
 - أي قرار نهائي بخصوص هوية المتجر أو إيقاف تطبيق قديم (غير قابل للرجوع): موافقة المؤسس.
 - مراجعة الترجمة العربية والفرنسية والإسبانية.
+
+## 17ب. قضايا ونواقص مفتوحة (من release-state.json)
+${(rs.open_items ?? []).length ? rs.open_items.map((x) => `- **${x.id}** (${x.label}، المالك: ${x.owner}): ${x.ar}`).join('\n') : '- مفيش'}
+
+## 17ج. محتاج بوابة المؤسس (مش هنقلبها إحنا)
+${(rs.founder_gate ?? []).length ? rs.founder_gate.map((x) => `- ${x}`).join('\n') : '- مفيش'}
 
 ## 18. أمر الاستئناف الوحيد
 \`\`\`

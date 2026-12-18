@@ -1,6 +1,83 @@
 {
- "note": "Append a row when a V3 PR merges; update label, workflow_run and build_id after the TEST deploy is read back. g6 renders it and never invents rows. A row is DEPLOYED_TEST only with a workflow run and the build id read back from the TEST host.",
+ "note": "Append a row when a V3 PR merges; update label, workflow_run and build_id after the TEST deploy is read back. g6 renders it and never invents rows. A row is DEPLOYED_TEST only with a workflow run and the build id read back from the TEST host. Merge SHAs verified as ancestors of the deployed build by git merge-base --is-ancestor (g6, 2026-12-19).",
  "rows": [
+  {
+   "group": "g1",
+   "repo": "kiorly-marketplace",
+   "pr": "#352",
+   "merge_sha": "61b7f9f0ebbe05a4c59adacfcdd10c172184a1ca",
+   "sections": "04",
+   "workflow_run": "Deploy to kx-test 50378190703 (main CI 50371434734 success)",
+   "build_id": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+   "verified_by": "mobile size baseline only; contained in deployed build (git ancestry), build-id.json and health read back 2026-12-18/19; no API behaviour change",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g3",
+   "repo": "kiorly-marketplace",
+   "pr": "#353",
+   "merge_sha": "bfb37c7c389f6a30961d4264e615fde79f2d7d01",
+   "sections": "07,08",
+   "workflow_run": "Deploy to kx-test 50378190703 (main CI 50371434734 success)",
+   "build_id": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+   "verified_by": "contained in deployed build; hosted probes V3H01,V3H04 (auth enforced); flag-on journey UNVERIFIED",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g5",
+   "repo": "kiorly-marketplace",
+   "pr": "#354",
+   "merge_sha": "2f74e3dffa3ad7130435856135319b45630444d1",
+   "sections": "10,11",
+   "workflow_run": "Deploy to kx-test 50378190703 (main CI 50371434734 success)",
+   "build_id": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+   "verified_by": "contained in deployed build; hosted probe V3H04; flag-on view UNVERIFIED",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g2",
+   "repo": "kiorly-marketplace",
+   "pr": "#355",
+   "merge_sha": "8ada23d1d112c90eb8b1956d6994266173ff46e7",
+   "sections": "05,06",
+   "workflow_run": "Deploy to kx-test 50378190703 (main CI 50371434734 success)",
+   "build_id": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+   "verified_by": "contained in deployed build; hosted probe V3H04; flag-on journey UNVERIFIED",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g4",
+   "repo": "kiorly-marketplace",
+   "pr": "#365",
+   "merge_sha": "d3167503171bc302514429138c2145830e52cdb6",
+   "sections": "09",
+   "workflow_run": "Deploy to kx-test 50378190703 (main CI 50371434734 success)",
+   "build_id": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+   "verified_by": "contained in deployed build; main CI of d3167503 failed (growth-w8a2-schema migration prefix), fixed by #378; hosted probe V3H05 shows KX_PASSPORT_V3_G4_LINKS OFF at runtime",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g5",
+   "repo": "kiorly-marketplace",
+   "pr": "#376",
+   "merge_sha": "d05c24aa0abf7e4f8e6dd41e7205a7bdfb2c49c8",
+   "sections": "10",
+   "workflow_run": "Deploy to kx-test 50378190703 (main CI 50371434734 success)",
+   "build_id": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+   "verified_by": "logo assets (founder order), contained in deployed build",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g4",
+   "repo": "kiorly-marketplace",
+   "pr": "#378",
+   "merge_sha": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+   "sections": "09",
+   "workflow_run": "Deploy to kx-test 50378190703 (main CI 50371434734 success)",
+   "build_id": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+   "verified_by": "unique migration prefix for the g4 migration; this is the deployed build; build-id.json == merge SHA, health ready 200",
+   "label": "DEPLOYED_TEST"
+  },
   {
    "group": "g6",
    "repo": "kiorly-clinic",
@@ -9,7 +86,41 @@
    "workflow_run": "",
    "build_id": "",
    "verified_by": "docs and tooling only, [skip ci], no deploy needed",
+   "label": "MERGED",
+   "sections": "12,13"
+  },
+  {
+   "group": "g1",
+   "repo": "kiorly-clinic",
+   "pr": "#329",
+   "merge_sha": "ea827f9f4b7fbf43d434767e0b81b5672b1cbb9b",
+   "sections": "01,03,04",
+   "workflow_run": "",
+   "build_id": "",
+   "verified_by": "docs only, [skip ci], no deploy needed",
    "label": "MERGED"
+  },
+  {
+   "group": "g5",
+   "repo": "kiorly-clinic",
+   "pr": "#331",
+   "merge_sha": "1054a599dab060aa98973dcf6a25f8b24ed655b3",
+   "sections": "10,11",
+   "workflow_run": "",
+   "build_id": "",
+   "verified_by": "docs only, [skip ci], no deploy needed",
+   "label": "MERGED"
+  },
+  {
+   "group": "logos",
+   "repo": "kiorly-clinic",
+   "pr": "#340",
+   "merge_sha": "8fc03a17cda0c5d8754dd8c46827d683a3fc0bc8",
+   "sections": "10",
+   "workflow_run": "Deploy to AWS (web) 50352753418 success",
+   "build_id": "3ffea9103915b8ae39a9f8bddbfb34e998be5ef9",
+   "verified_by": "Deploy to AWS web run read back; clinics.test build-id.json == 3ffea910 (probe V3H03)",
+   "label": "DEPLOYED_TEST"
   }
  ]
 }
