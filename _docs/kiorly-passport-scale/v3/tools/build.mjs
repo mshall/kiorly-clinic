@@ -81,7 +81,8 @@ export function build({ dir = V3, now = new Date().toISOString(), write = true }
   st += `\n## Per group\n\n| Group | Rows | Done |\n|---|---|---|\n${Object.entries(perGroup).sort().map(([g, v]) => `| ${g} | ${v.rows} | ${v.done} |`).join('\n')}\n`;
   if (warnings.length) st += `\n## Aggregation warnings\n${warnings.map((w) => `- ${w}`).join('\n')}\n`;
   const rehearsal = fs.existsSync(EVIDENCE) ? JSON.parse(fs.readFileSync(EVIDENCE, 'utf8')) : null;
-  const ho = handover({ manifest, rows, dtRows, rs, rehearsal, now });
+  const evd = (f) => { const x = path.join(path.dirname(EVIDENCE), f); return fs.existsSync(x) ? JSON.parse(fs.readFileSync(x, 'utf8')) : null; };
+  const ho = handover({ manifest, rows, dtRows, rs, rehearsal, now, product: evd('product-run.json'), hosted: evd('hosted-v3.json') });
   if (write) {
     fs.writeFileSync(path.join(dir, 'DEPLOY_TABLE.md'), dt); fs.writeFileSync(path.join(dir, 'MANIFEST.json'), JSON.stringify(manifest, null, 1) + '\n');
     fs.writeFileSync(path.join(dir, 'STATUS.md'), st); fs.writeFileSync(path.join(dir, 'HANDOVER_AR_EG.md'), ho);

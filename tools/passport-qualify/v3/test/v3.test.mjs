@@ -17,9 +17,9 @@ test('clean model: every assertion passes and every test has all six channels so
   assert.equal(ev.totals.tests, 12);
   for (const ch of ['screen', 'api', 'state', 'events', 'perm', 'nowrite']) assert.ok(ev.totals.channels[ch] > 0, ch);
 });
-test('every test stays UNVERIFIED overall: no device, native or hosted layer is executed here', async () => {
+test('no test is ever PASS overall: native and device layers are never executed here, hosted adapters are unauthenticated probes only', async () => {
   const ev = await runAll();
-  for (const t of ev.tests) { assert.equal(t.layers.MODEL, 'PASS'); assert.equal(t.status, 'UNVERIFIED'); for (const l of ['NATIVE_BUILD', 'DEVICE', 'HOSTED']) assert.equal(t.layers[l], 'UNVERIFIED'); }
+  for (const t of ev.tests) { assert.equal(t.layers.MODEL, 'PASS'); assert.notEqual(t.status, 'PASS'); assert.notEqual(t.status, 'FAIL'); for (const l of ['NATIVE_BUILD', 'DEVICE']) assert.equal(t.layers[l], 'UNVERIFIED'); assert.notEqual(t.layers.HOSTED, 'FAIL'); }
 });
 test('defect injection: each injected defect is caught by the tests that must catch it', async () => {
   const ev = await runAll();

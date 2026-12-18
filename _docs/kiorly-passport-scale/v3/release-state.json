@@ -4,5 +4,63 @@
  "device_verified": [],
  "pilot_eligible": false,
  "final_status": "UNRELEASED",
- "resume_command": "cd /Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinics-management/claude-v3-g6 && git fetch && git merge origin/main && npm run passport:v3:manifest && npm run passport:v3:test && npm run passport:v3:qualify"
+ "resume_command": "cd /Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinics-management/g6-v3-final && git fetch && git merge origin/main && npm run passport:v3:test && G6_MARKETPLACE_DIR=<marketplace worktree at the deployed SHA> TEST_DATABASE_URL=<private local postgres> node tools/passport-qualify/v3/product-run.mjs && node tools/passport-qualify/v3/hosted-run.mjs --expect-marketplace <sha> && npm run passport:v3:qualify",
+ "open_items": [
+  {
+   "id": "V3-F01",
+   "label": "BLOCKED",
+   "owner": "المؤسس (جلسة admin لـ tofu apply)",
+   "ar": "مفتاح روابط V3 (KX_PASSPORT_V3_G4_LINKS) مكتوب true في قالب kx-test، لكن السيرفر على TEST بيرد 403 FEATURE_DISABLED (فحص V3H05). نشر kx-test بيغيّر الصورة بس، ومتغيرات البيئة بتتحط من infra/tofu (container-service). يعني الإعدادات PASSPORT_V3_* (التنقل، قريبا، التحكم، النمو) غالبا نفس الحكاية ومحدش يقدر يأكدها من غير تسجيل دخول. لحد ما تتطبّق، أي رحلة V3 على TEST بعد الفلاجات UNVERIFIED."
+  },
+  {
+   "id": "V3-B01",
+   "label": "BLOCKED",
+   "owner": "المؤسس (Apple Team ID وSHA-256 لتوقيع Play)",
+   "ar": "ملفات apple-app-site-association وassetlinks.json على app.test.kiorly.com فيها TODO_NEEDS_HUMAN وبتخص com.kiorly.business بس، ومفيهاش com.kiorly.app. Universal Links وApp Links مش قابلة للتحقق (فحص V3H06)."
+  },
+  {
+   "id": "V3-B02",
+   "label": "BLOCKED",
+   "owner": "المؤسس + مسار البناء المعتمد",
+   "ar": "مفيش نسخة موبايل مبنية بتوقيع تجريبي، ولا جهاز: native_built وdevice_verified مش وصلنا. T01 وT10 وT12 على تطبيق حقيقي ماتعملوش."
+  },
+  {
+   "id": "V3-T01",
+   "label": "UNVERIFIED",
+   "owner": "g3",
+   "ar": "في تشغيل integration الكامل (296 من 297) اختبار واحد في passport-v3-g3 فشل (\"participation is refused where the service is not open\"، خطأ PREVIEW_ERRORS من propose)، ونجح لما اتشغّل الملف لوحده (9 من 9). يبان إنه اعتماد على ترتيب الاختبارات؛ السبب لسه ماتحددش. مفيش دليل إنه عيب في المنتج، لكن لازم g3 يعزل الاختبار."
+  },
+  {
+   "id": "V3-I01",
+   "label": "MERGED",
+   "owner": "coordinator",
+   "ar": "الـ CI الرئيسي لـ marketplace على d3167503 فشل مرة (تضارب prefix للـ migration في growth-w8a2-schema) واتصلح بـ PR #378 (e6616794)، وده البناء المنشور على TEST. مفيش أثر على بيانات."
+  },
+  {
+   "id": "V3-U01",
+   "label": "UNVERIFIED",
+   "owner": "المالكين g1-g5",
+   "ar": "ملفات PROGRESS للمجموعات g1-g5 لسه فيها FIXTURE_TESTED وبعضها صيغة مش بتتفسّر، مفيش MERGED أو DEPLOYED_TEST (g6 ما بيعدّلش ملفات غيره). حالة الدمج والنشر الفعلية في DEPLOY_TABLE.md."
+  },
+  {
+   "id": "V3-U02",
+   "label": "UNVERIFIED",
+   "owner": "g3 + المؤسس",
+   "ar": "استعادة إعدادات TEST الآمنة (Passport والرعاية المباشرة شغالين، اكتشاف مصر teaser أو waitlist بس) ما اتقراش من الـ admin لأن مفيش جلسة admin. g6 ما غيّرش أي إعداد على TEST، يعني الوضع الافتراضي لسه زي ما هو."
+  },
+  {
+   "id": "V3-R01",
+   "label": "REVIEW_PENDING",
+   "owner": "متحدث أصلي",
+   "ar": "النسخة العربية المصرية للتسليم مولّدة وتحتاج مراجعة لغوية. الفرنسي والإسباني ترجمة آلية."
+  }
+ ],
+ "founder_gate": [
+  "فلاجات launch-locked ومحمية بـ MFA بتفضل OFF ومحدش قلبها: clinic.passport_* (منها clinic.passport_v2_commerce_v1)، فلاجات بوابة Passport للصيدلية والمعمل والأشعة والأسنان، ترجمة fr/es، KX_PAY_*، kiorly.patient_insurance. القرار والتسجيل عند المؤسس بس.",
+  "P18-V2-R007 (Shadow Mode) لسه BLOCKED على خطوة admin MFA.",
+  "Apple Team ID وSHA-256 لشهادة Play لـ com.kiorly.app (وبعدها نسخة موبايل تجريبية موقّعة بمسار معتمد).",
+  "tofu apply لتفعيل متغيرات PASSPORT_V3_* و KX_PASSPORT_V3_G4_LINKS على TEST (جلسة admin عند المؤسس).",
+  "فحص خصوصية deviceRef، وقرار حزمة اللوجو مقابل brief الـ waveform القديم، واختيار أيقونة Business (A/B/C).",
+  "أي نشر عام أو رفع على المتاجر ممنوع تحت التفويض ده، والحالة النهائية UNRELEASED."
+ ]
 }
