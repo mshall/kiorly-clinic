@@ -2,8 +2,9 @@
  "schema": 1,
  "assignment": "KIORLY_ONE_PATIENT_APP_03",
  "predecessor": "KIORLY_PASSPORT_NETWORK_02",
- "generated_at": "2026-12-18T08:10:49.959Z",
+ "generated_at": "2026-12-18T08:16:38.720Z",
  "progress_files": [
+  "PROGRESS_v3_g1.md",
   "PROGRESS_v3_g6.md"
  ],
  "total_rows": 62,
@@ -24,10 +25,13 @@
   "09": 5
  },
  "status_counts": {
-  "PLANNED": 43,
-  "FIXTURE_TESTED": 15,
-  "UNVERIFIED": 3,
-  "BUILT": 1
+  "PLANNED": 33,
+  "BLOCKED": 1,
+  "BUILT": 3,
+  "FIXTURE_TESTED": 17,
+  "REVIEW_PENDING": 1,
+  "DEFERRED": 2,
+  "UNVERIFIED": 5
  },
  "per_group": {
   "g1": {
@@ -58,7 +62,7 @@
  "final_status": "UNRELEASED",
  "ladder": {
   "implemented": "REACHED_PARTIAL",
-  "merged": "NOT_REACHED",
+  "merged": "REACHED_PARTIAL",
   "aws_test_deployed": "NOT_REACHED",
   "native_built": "NOT_REACHED",
   "device_verified": "NOT_REACHED",
@@ -66,16 +70,19 @@
   "publicly_released": "NOT_REACHED"
  },
  "ladder_basis": {
-  "implemented": "16 rows BUILT or beyond",
-  "merged": "0 V3 PRs in deploy-table.json",
+  "implemented": "20 rows BUILT or beyond",
+  "merged": "1 V3 PRs in deploy-table.json",
   "aws_test_deployed": "0 deploy rows with build id read back",
   "native_built": "0 test binaries recorded",
   "device_verified": "0 device runs recorded",
   "pilot_eligible": "founder decision, not set by this tool",
   "publicly_released": "forbidden under this authorization"
  },
- "aggregation_warnings": [],
- "deploy_rows": 0,
+ "aggregation_warnings": [
+  "PROGRESS_v3_g1.md:11 P01-V3-R001 unparseable status in 17 cells",
+  "PROGRESS_v3_g1.md:26 P01-V3-R001 unparseable status in 4 cells"
+ ],
+ "deploy_rows": 1,
  "rows": [
   {
    "id": "P01-V3-R001",
@@ -96,10 +103,10 @@
    "priority": "P0",
    "requirement": "Single-owner lease on start and revalidated base revision",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "BLOCKED",
+   "evidence": "v2 PROGRESS_g1/g4/g5",
+   "note": "inherited: R007 (founder MFA gate), P26-R009, P21-R005, P11-R009, P12-R008; none block V3 engineering",
+   "reported_by": "g1"
   },
   {
    "id": "P01-V3-R003",
@@ -108,10 +115,10 @@
    "priority": "P0",
    "requirement": "Safety envelope recorded: AWS TEST only, synthetic users, no production, no live clinic, no store upload, no live DNS",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "BUILT",
+   "evidence": "claims row in LLM_HANDOFF 0b, worktrees claude-v3-g1",
+   "note": "single-owner lease",
+   "reported_by": "g1"
   },
   {
    "id": "P02-V3-R001",
@@ -156,10 +163,10 @@
    "priority": "P0",
    "requirement": "Inventory of mobile repos, identifiers, flavors, build numbers, signing ownership, entitlements, update channels, associated domains, push, OAuth redirects, storage, drafts, accessibility, analytics",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "ADR-V3-01 inventory; tsc 0; jest 65 suites 505 pass",
+   "note": "store facts UNVERIFIED",
+   "reported_by": "g1"
   },
   {
    "id": "P03-V3-R002",
@@ -168,10 +175,10 @@
    "priority": "P0",
    "requirement": "Feature-to-destination map and duplicate routes/libraries list",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "REVIEW_PENDING",
+   "evidence": "ADR-V3-01 decision A, identifiers kept",
+   "note": "owner review",
+   "reported_by": "g1"
   },
   {
    "id": "P03-V3-R003",
@@ -180,10 +187,10 @@
    "priority": "P0",
    "requirement": "Architecture decision record choosing path A, B, C or D with evidence",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "DEFERRED",
+   "evidence": "legacy-brand scheme, client id, link host cutover",
+   "note": "owner decision, mailbox REQUEST",
+   "reported_by": "g1"
   },
   {
    "id": "P03-V3-R004",
@@ -192,10 +199,10 @@
    "priority": "P0",
    "requirement": "Storage schema upgrade, rollback compatibility, key changes, in-flight bookings, uploads and unsynced drafts tested",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "UNVERIFIED",
+   "evidence": "store history, installed population, Apple team id, Play SHA-256",
+   "note": "founder, NEEDS_HUMAN",
+   "reported_by": "g1"
   },
   {
    "id": "P03-V3-R005",
@@ -216,10 +223,10 @@
    "priority": "P0",
    "requirement": "Thin shared shell: auth, scoped session, API client, tokens, localization, accessibility, navigation, deep links, notifications, consent-aware analytics, secure storage, validated config",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "BUILT",
+   "evidence": "MOBILE_ARCHITECTURE_V3.md",
+   "note": "design contract, no code",
+   "reported_by": "g1"
   },
   {
    "id": "P04-V3-R002",
@@ -228,10 +235,10 @@
    "priority": "P0",
    "requirement": "Passport, My Care, My Providers, family, Pay and Discover behind explicit module interfaces; no duplicate booking database, payment journal or identity",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "marketplace apps/mobile/perf/measure.mjs, budget.json",
+   "note": "Hermes 4,794,268 B android, 4,795,732 B ios",
+   "reported_by": "g1"
   },
   {
    "id": "P04-V3-R003",
@@ -240,10 +247,10 @@
    "priority": "P0",
    "requirement": "Discovery loaded on demand with error boundary, timeout, cancellation, backoff; app start and Passport never await discovery",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "UNVERIFIED",
+   "evidence": "no native build run",
+   "note": "cold/warm start, memory, network baseline pending",
+   "reported_by": "g1"
   },
   {
    "id": "P04-V3-R004",
@@ -252,10 +259,10 @@
    "priority": "P0",
    "requirement": "No permission prompt at startup; baseline measured before and after with a regression budget",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "DEFERRED",
+   "evidence": "CI hook for perf budget",
+   "note": "after g2/g3 merge",
+   "reported_by": "g1"
   },
   {
    "id": "P05-V3-R001",

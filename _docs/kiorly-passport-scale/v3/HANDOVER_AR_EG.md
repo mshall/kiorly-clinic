@@ -7,8 +7,8 @@
 ## 1. سلّم الحالة (كل درجة منفصلة)
 | الدرجة | الوضع | الأساس |
 |---|---|---|
-| اتبنى (implemented) | وصلنا جزئيا | 16 rows BUILT or beyond |
-| اتدمج (merged) | لسه ما وصلناش | 0 V3 PRs in deploy-table.json |
+| اتبنى (implemented) | وصلنا جزئيا | 20 rows BUILT or beyond |
+| اتدمج (merged) | وصلنا جزئيا | 1 V3 PRs in deploy-table.json |
 | اتنشر على AWS TEST | لسه ما وصلناش | 0 deploy rows with build id read back |
 | نسخة موبايل اتبنت (native built) | لسه ما وصلناش | 0 test binaries recorded |
 | اتجرّب على جهاز حقيقي | لسه ما وصلناش | 0 device runs recorded |
@@ -18,19 +18,25 @@
 القاعدة: نشر AWS لوحده عمره ما يثبت إن تطبيق الموبايل اتحدّث. وجود الكود المدموج مش دليل إنه اتجرّب على جهاز.
 
 ## 2. أرقام الصفوف (من MANIFEST.json)
-- 62 صف في 13 قسم (القسم 02 هو النتيجة المطلوبة للمنتج). الحالات: PLANNED 43، FIXTURE_TESTED 15، UNVERIFIED 3، BUILT 1.
+- 62 صف في 13 قسم (القسم 02 هو النتيجة المطلوبة للمنتج). الحالات: PLANNED 33، BLOCKED 1، BUILT 3، FIXTURE_TESTED 17، REVIEW_PENDING 1، DEFERRED 2، UNVERIFIED 5.
 - مجموعات: g1 (15 صف، 0 مدموج أو أعلى)، g2 (8 صف، 0 مدموج أو أعلى)، g3 (9 صف، 0 مدموج أو أعلى)، g4 (5 صف، 0 مدموج أو أعلى)، g5 (6 صف، 0 مدموج أو أعلى)، g6 (19 صف، 0 مدموج أو أعلى).
-- تحذيرات التجميع: 0.
+- تحذيرات التجميع: 2.
 
 ## 3. أدلة V2 (السابق)
 - V2 اتسلّم: marketplace على TEST بـ build id `64b75178d9ea247161f5e5911432f1555f112307`، وClinic على `bd41b76c9995b86f19cdd7750450f65d3d3e8756`، ومرجع التسليم `_docs/kiorly-passport-scale/v2/HANDOVER_AR_EG.md` (Clinic a1a7cbbb).
 - البند P18-V2-R007 (Shadow Mode) لسه BLOCKED على بوابة MFA عند المؤسس، وده بيأثر على أي ادعاء بتفعيل Marketplace لمستخدمين فعليين.
 
 ## 4. قرار الدمج (ADR، القسم 03، المالك g1)
-- لسه مفيش دليل (UNVERIFIED): المالك لسه ما سجّلش صفوف مدموجة أو متحقق منها.
+- P03-V3-R001 **FIXTURE_TESTED** (g1): ADR-V3-01 inventory; tsc 0; jest 65 suites 505 pass - store facts UNVERIFIED
+- P03-V3-R002 **REVIEW_PENDING** (g1): ADR-V3-01 decision A, identifiers kept - owner review
+- P03-V3-R003 **DEFERRED** (g1): legacy-brand scheme, client id, link host cutover - owner decision, mailbox REQUEST
+- P03-V3-R004 **UNVERIFIED** (g1): store history, installed population, Apple team id, Play SHA-256 - founder, NEEDS_HUMAN
 
 ## 5. المعمارية قبل وبعد والأداء المقاس (القسم 04، g1)
-- لسه مفيش دليل (UNVERIFIED): المالك لسه ما سجّلش صفوف مدموجة أو متحقق منها.
+- P04-V3-R001 **BUILT** (g1): MOBILE_ARCHITECTURE_V3.md - design contract, no code
+- P04-V3-R002 **FIXTURE_TESTED** (g1): marketplace apps/mobile/perf/measure.mjs, budget.json - Hermes 4,794,268 B android, 4,795,732 B ios
+- P04-V3-R003 **UNVERIFIED** (g1): no native build run - cold/warm start, memory, network baseline pending
+- P04-V3-R004 **DEFERRED** (g1): CI hook for perf budget - after g2/g3 merge
 
 ## 6. مصفوفة التوافق (T12، من تمرين الإصدار)
 | رقم البناء | الخدمة الأساسية | Discover مؤهل | السجل الطبي |
@@ -154,7 +160,7 @@
 أي FAIL هنا يوقف قبول الإصدار لحد التصحيح وإعادة الاختبار. نجاح النموذج ما يلغيش ضرورة الاختبار على المنتج الحقيقي.
 
 ## 14. الـ PRs وCI وأرقام التشغيل
-- لسه مفيش PR مدموجة لـ V3 مسجّلة في deploy-table.json.
+- g6 kiorly-clinic #330 MERGED c8221b4a229e7b8f1241bc7dcd08fe770d3dee24  
 تفاصيل كل صف في `DEPLOY_TABLE.md`. حالة CI لكل مراجعة نهائية تتسجّل هنا بعد الدمج (لسه UNVERIFIED).
 
 ## 15. الأدلة المستضافة والبناءات
