@@ -1,0 +1,8 @@
+{
+ "note": "Hand-maintained truth for the release ladder (V3 section 13). A rung is filled only with an artifact or evidence reference. Nothing here authorizes a store submission.",
+ "native_builds": [],
+ "device_verified": [],
+ "pilot_eligible": false,
+ "final_status": "UNRELEASED",
+ "resume_command": "cd /Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinics-management/claude-v3-g6 && git fetch && git merge origin/main && npm run passport:v3:manifest && npm run passport:v3:test && npm run passport:v3:qualify"
+}
