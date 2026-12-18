@@ -8,7 +8,7 @@ Evidence labels: MEASURED (gh api, 19 Dec 2026), UNVERIFIED (not yet observed li
 
 ## Findings (MEASURED, 30 d)
 - marketplace `Deploy to kx-test`: 453 runs, 378 skipped, 39 success, 35 cancelled. Cause: main `ci` (p50 36 min, p95 103 min) was cancelled on every merge (219 of 437 ci runs cancelled), so the `workflow_run` deploy saw a non-success conclusion and skipped. Fix: PR mshall/kiorly-marketplace#396 (class B). Effect UNVERIFIED until two consecutive main runs complete.
-- Same skip pattern, other repos (skipped Deploy to kx-test): dental 81/147, account 165/288, radiology 80/140, pharmacy 88/161, lab 88/146. Needs per-repo root cause (most likely same cancel-in-progress on main; to confirm before changing).
+- CORRECTION (MEASURED, main-push runs, since 19 Nov): skipped `Deploy to kx-test` runs also include red main CI and PR-triggered workflow_run events, so the skip counts above overstate cancellation. Main-push ci cancelled: marketplace 162 of ~536, lab 15/163, pharmacy 17/177, radiology 9/100, dental 2/105, account 2/167. Dental and account have no cancel-in-progress. Class B PRs: lab#37, pharmacy#47, radiology#40.
 - Heaviest wall minutes: marketplace ci 9,120; clinic `PR synth and build` 5,842 and `CI test` 5,417; account ci 4,255; clinic Deploy to AWS 3,639; workspace `architecture` 2,853 (955 runs, 282 failures).
 
 ## Concurrency classes (policy)
