@@ -87,13 +87,14 @@ export class PassportPortalController {
 }
 
 /**
- * Staff-only draft preview of the branded page. Not behind FeatureGuard on purpose: flag OFF must be a plain 404 (the service checks clinic.passport_portal_v1 per organisation).
+ * Staff-only draft preview of the branded page. Flag OFF: FeatureGuard answers 403 FEATURE_DISABLED like every staff route (the service also 404s as a second check).
  * Read-only, never cached, never indexed. Role (portal admin) and tenant come from the JWT only.
  */
 @ApiTags("passport-portal")
 @ApiBearerAuth("bearer")
 @Controller("passport-portal")
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, FeatureGuard)
+@RequiresFeature(PASSPORT_PORTAL_FLAG)
 export class PassportPortalPreviewController {
   constructor(private readonly svc: PassportPortalService) {}
 
