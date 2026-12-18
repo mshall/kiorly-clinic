@@ -113,7 +113,12 @@ export class PassportPortalService {
     if (!p) return null;
     // flag OFF for the owning organisation: same 404 as an unknown slug (nothing about the portal leaks)
     if (this.flags && !(await this.flags.isEnabled(p.tenantId, PASSPORT_PORTAL_FLAG))) return null;
-    const base = publicProjection({ ...p, services: p.services as PortalRow["services"], status: p.status });
+    return this.projectPortal(p, p.status);
+  }
+
+  /** The one projection both the public page and the staff preview use, so the preview cannot drift from what visitors see. */
+  private async projectPortal(p: NonNullable<Awaited<ReturnType<PassportPortalService["loadProfile"]>>>, status: PortalRow["status"]) {
+    const base = publicProjection({ ...p, services: p.services as PortalRow["services"], status });
     if (!base) return null;
     const booking = (p.booking ?? {}) as BookingSettings;
     const physicians = (p.physicians as Physician[]).map((x) => ({ name: x.name, specialty: x.specialty }));
@@ -126,6 +131,23 @@ export class PassportPortalService {
       availability: booking.enabled ? await this.nextSlots(p.tenantId, booking) : null,
       card: { path: `/api/v1/public/portal/${p.slug}/card.vcf` },
     };
+  }
+
+  private loadProfile(tenantId: string) { return this.prisma.passportPortalProfile.findUnique({ where: { tenantId } }); }
+
+  /**
+   * Staff-only DRAFT PREVIEW: the caller's own organisation profile projected exactly as the public page would render it, whatever its status.
+   * Read-only (no write, no publish side effect). Flag OFF for the organisation => 404 (same as the public page). No profile yet => an empty state listing the fields to fill.
+   */
+  async previewPortal(tenantId: string, user: JwtUser) {
+    this.assertRole(user, PORTAL_ADMIN);
+    if (this.flags && !(await this.flags.isEnabled(tenantId, PASSPORT_PORTAL_FLAG))) throw new NotFoundException();
+    const p = await this.loadProfile(tenantId);
+    const banner = { preview: true as const, noindex: true as const };
+    if (!p) return { ...banner, status: null, published: false, portal: null, emptyState: { missingFields: ["slug", "displayName", "services", "primaryColor", "logoAssetPath", "hours", "directions", "publicContact"] } };
+    const portal = await this.projectPortal(p, "PUBLISHED");
+    const missingFields = [!p.displayName && "displayName", (p.services as unknown[]).length === 0 && "services", !p.hours && "hours", !p.publicContact && "publicContact", !p.logoAssetPath && "logoAssetPath"].filter(Boolean) as string[];
+    return { ...banner, status: p.status, published: p.status === "PUBLISHED", portal, emptyState: missingFields.length ? { missingFields } : null };
   }
 
   /** Next three open start times (no patient data) within 14 days; null when the source is not configured or the lookup fails. */

@@ -157,6 +157,7 @@ const DepositPayPage = lazy(() => import("@/features/appointments/deposit-pay-pa
 const PayLinkPublicPage = lazy(() => import("@/features/pay/PayLinkPublicPage").then((m) => ({ default: m.PayLinkPublicPage })));
 const PublicBookingPage = lazy(() => import("@/features/kiorly/public-booking-page").then((m) => ({ default: m.PublicBookingPage })));
 const Patient360Page = lazy(() => import("@/features/passport-v2/patient-360-page").then((m) => ({ default: m.Patient360Page })));
+const PortalPreviewPage = lazy(() => import("@/features/passport-portal/portal-preview-page").then((m) => ({ default: m.PortalPreviewPage })));
 const PassportPortalPage = lazy(() => import("@/features/passport-portal/passport-portal-page").then((m) => ({ default: m.PassportPortalPage })));
 const PublicRegistrationPage = lazy(() => import("@/features/patients/public-registration-page").then((m) => ({ default: m.PublicRegistrationPage })));
 const KioskPage = lazy(() => import("@/features/kiosk/kiosk-page").then((m) => ({ default: m.KioskPage })));
@@ -381,6 +382,7 @@ export const router = createBrowserRouter([
       { path: "quality/forms", element: defer(FormsPage) },
       { path: "quality/forms/:templateId/fill", element: defer(FormFillPage) },
       { path: "settings/opening-hours", element: defer(BranchHoursPage) },
+      { path: "settings/page-preview", element: defer(PortalPreviewPage) },
       { path: "settings/operating", element: defer(OperatingSettingsPage) },
       { path: "organization/enterprise", element: defer(EnterpriseOrgPage) },
       { path: "quality/insurance-plans", element: defer(InsuranceV2Page) },

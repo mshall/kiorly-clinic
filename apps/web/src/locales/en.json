@@ -7787,5 +7787,32 @@
       "emptyBody": "When Migration Hub is enabled, authorized jobs appear here. Until then this empty state is expected.",
       "openWizard": "Open migration wizard"
     }
+  },
+  "portalPreview": {
+    "nav": "Preview my page",
+    "title": "Preview my public page",
+    "banner": "PREVIEW · DRAFT — only staff can see this. Visitors cannot open it until it is published.",
+    "unpublished": "Not published yet: visitors get “page not available”. This preview works because the feature is ON for your organisation.",
+    "published": "Published: this is what visitors see.",
+    "empty": "No page set up yet. Nothing was created. Fill these fields first:",
+    "light": "Light",
+    "dark": "Dark",
+    "mobile": "Mobile",
+    "desktop": "Desktop",
+    "language": "Preview language",
+    "device": "Device",
+    "theme": "Theme",
+    "off": "This feature is not enabled for your organisation.",
+    "denied": "Only an organisation admin can preview the page.",
+    "missing": "Missing or empty",
+    "f_slug": "Page address (slug)",
+    "f_displayName": "Display name",
+    "f_services": "Public services",
+    "f_primaryColor": "Brand colour",
+    "f_logoAssetPath": "Logo",
+    "f_hours": "Opening hours",
+    "f_directions": "Directions",
+    "f_publicContact": "Public contact",
+    "f_physicians": "Physicians"
   }
 }

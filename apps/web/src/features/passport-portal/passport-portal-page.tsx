@@ -5,7 +5,7 @@ import { useParams } from "react-router-dom";
 import { apiGet } from "@/lib/http";
 import { asPortalLocale, formatPrice, isRtl, LOCALE_LABEL, PORTAL_LOCALES, PORTAL_STRINGS, safeBookingHref, safeColor, safeHttpsUrl, safeLogoSrc, telHref, type PortalLocale } from "./portal-strings";
 
-interface PublicPortal {
+export interface PublicPortal {
   slug: string; displayName: string;
   brand: { primaryColor: string; logo: string | null; poweredByKiorly: boolean };
   services: { name: string; price: { minor: number; currency: string } | null }[];
@@ -27,20 +27,27 @@ const setRobots = (content: string) => {
 /** Public branded clinic page at /p/:slug. No login, no patient data, nothing private: only the published projection the API returns (a draft, an unpublished portal and an unknown slug are the same "not available"). */
 export function PassportPortalPage() {
   const { slug = "" } = useParams();
-  const [locale, setLocale] = useState<PortalLocale>(() => asPortalLocale(typeof navigator === "undefined" ? "en" : navigator.language));
+  const q = useQuery({ queryKey: ["passport-portal", slug], queryFn: () => apiGet<PublicPortal>(`/api/v1/public/portal/${encodeURIComponent(slug)}`), enabled: Boolean(slug), retry: false });
+  return <PortalView state={q.isPending ? "pending" : q.isError || !q.data ? "error" : "ready"} data={q.data} />;
+}
+
+/** The rendering of the branded page, shared by the public route and the staff draft preview (`banner` is only set by the preview; it also forces noindex). */
+export function PortalView({ state, data, banner, chrome, previewMode = false, initialLocale }: { state: "pending" | "error" | "ready"; data?: PublicPortal; banner?: React.ReactNode; chrome?: React.CSSProperties; previewMode?: boolean; initialLocale?: PortalLocale }) {
+  const [locale, setLocale] = useState<PortalLocale>(() => initialLocale ?? asPortalLocale(typeof navigator === "undefined" ? "en" : navigator.language));
   const [qr, setQr] = useState<string | null>(null);
   const s = PORTAL_STRINGS[locale];
-  const q = useQuery({ queryKey: ["passport-portal", slug], queryFn: () => apiGet<PublicPortal>(`/api/v1/public/portal/${encodeURIComponent(slug)}`), enabled: Boolean(slug), retry: false });
+  const q = { data: state === "ready" ? data : undefined, isPending: state === "pending", isError: state === "error" };
 
-  useEffect(() => { document.documentElement.lang = locale; document.documentElement.dir = isRtl(locale) ? "rtl" : "ltr"; }, [locale]);
-  useEffect(() => { setRobots(q.data ? "index,follow" : "noindex,nofollow"); }, [q.data]);
+  useEffect(() => { if (previewMode) return; document.documentElement.lang = locale; document.documentElement.dir = isRtl(locale) ? "rtl" : "ltr"; }, [locale, previewMode]);
+  useEffect(() => { setRobots(q.data && !previewMode ? "index,follow" : "noindex,nofollow"); }, [q.data, previewMode]);
   useEffect(() => {
     if (!q.data) return;
     void QRCode.toDataURL(`${window.location.origin}/p/${encodeURIComponent(q.data.slug)}?s=qr`, { margin: 2, width: 240 }).then(setQr).catch(() => setQr(null));
   }, [q.data]);
 
   const shell = (body: React.ReactNode, color = "#4338CA") => (
-    <div className="mx-auto min-h-dvh max-w-2xl px-4 py-6 sm:py-10" data-testid="passport-portal-page" dir={isRtl(locale) ? "rtl" : "ltr"}>
+    <div className="mx-auto min-h-dvh max-w-2xl px-4 py-6 sm:py-10" data-testid="passport-portal-page" dir={isRtl(locale) ? "rtl" : "ltr"} style={chrome}>
+      {banner}
       <a href="#portal-main" className="sr-only focus:not-sr-only focus:underline">{s.skip}</a>
       <div className="mb-4 flex justify-end gap-1" role="group" aria-label={s.language}>
         {PORTAL_LOCALES.map((l) => (
