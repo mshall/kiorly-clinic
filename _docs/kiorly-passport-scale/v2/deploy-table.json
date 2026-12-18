@@ -1,6 +1,76 @@
 {
- "note": "Append a row when a V2 PR merges; update label/workflow_run/build_id after the TEST deploy is read back. g8 never invents rows.",
+ "note": "Append a row when a V2 PR merges; update label/workflow_run/build_id after the TEST deploy is read back. g8 never invents rows. Refreshed 18 Dec 2026 by v2-g8-refresh.",
  "rows": [
+  {
+   "group": "g1",
+   "repo": "kiorly-marketplace",
+   "pr": "#342",
+   "merge_sha": "2bf0685831787925b104a18afb8cda03402978c1",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
+   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
+   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g2",
+   "repo": "kiorly-clinic",
+   "pr": "#319",
+   "merge_sha": "05143e170955937c7c546760b7af0de5e7cc451f",
+   "workflow_run": "https://github.com/mshall/kiorly-clinic/actions/runs/50242476030",
+   "build_id": "bd41b76c9995b86f19cdd7750450f65d3d3e8756",
+   "verified_by": "Deploy to AWS (workflow_dispatch, scope=full) success incl. post-deploy smoke; build-id.json read back equals bd41b76c; merge SHA is an ancestor (git merge-base); flag OFF (18 Dec 2026)",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g3",
+   "repo": "kiorly-clinic",
+   "pr": "#320",
+   "merge_sha": "142fa2af22d89617926c6ffca7fe48433cb9e06b",
+   "workflow_run": "https://github.com/mshall/kiorly-clinic/actions/runs/50242476030",
+   "build_id": "bd41b76c9995b86f19cdd7750450f65d3d3e8756",
+   "verified_by": "Deploy to AWS (workflow_dispatch, scope=full) success incl. post-deploy smoke; build-id.json read back equals bd41b76c; merge SHA is an ancestor (git merge-base); flag OFF (18 Dec 2026)",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g4",
+   "repo": "kiorly-marketplace",
+   "pr": "#344",
+   "merge_sha": "db775331e78d5f59f1c24b6b1dfc5c8b82788efd",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
+   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
+   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g5",
+   "repo": "kiorly-marketplace",
+   "pr": "#343",
+   "merge_sha": "b29484a8cc7af3ab49757d1fcc9668bb8a30574d",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
+   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
+   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g6",
+   "repo": "kiorly-marketplace",
+   "pr": "#341",
+   "merge_sha": "3a951dae4cd0930ae5a443dede457619e2f1e3b5",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
+   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
+   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g7",
+   "repo": "kiorly-marketplace",
+   "pr": "#345",
+   "merge_sha": "49705e3e185d696cdc1ad0d8cb9db233e4e8b530",
+   "workflow_run": "https://github.com/mshall/kiorly-marketplace/actions/runs/50214661892",
+   "build_id": "64b75178d9ea247161f5e5911432f1555f112307",
+   "verified_by": "Deploy to kx-test run success; build id read back from https://admin.test.kiorly.com/build-id.json equals 64b75178; merge SHA is an ancestor of that build (gh compare); api health ready 200 (18 Dec 2026)",
+   "label": "DEPLOYED_TEST"
+  },
   {
    "group": "g8",
    "repo": "kiorly-clinic",
@@ -8,7 +78,17 @@
    "merge_sha": "12a3615a18e51f08c6075bbf5885305eefbb6ce8",
    "workflow_run": "",
    "build_id": "",
-   "verified_by": "docs and tooling only, no deploy",
+   "verified_by": "docs and tooling only, no deploy needed",
+   "label": "MERGED"
+  },
+  {
+   "group": "g8",
+   "repo": "kiorly-clinic",
+   "pr": "#321",
+   "merge_sha": "053c6cb262ea4bb20e34cb44ba9d33c083ac75e8",
+   "workflow_run": "",
+   "build_id": "",
+   "verified_by": "docs only (status board), no deploy needed",
    "label": "MERGED"
   }
  ]

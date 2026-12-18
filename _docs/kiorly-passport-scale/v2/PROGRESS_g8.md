@@ -3,11 +3,11 @@
 Branch `passport/v2-g8-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g8-clinic`, migration prefix 20271218800000 (unused: no migrations). Docs and tooling only, so no deploy is needed from g8.
 
 <!-- STATUS_BLOCK v1 -->
-g8 | 2026-12-17T20:55Z | Overall 88% (21/24 rows)
-DONE: datasets 10k-10m with preflight abort; suite A-G and six-entry matrix (local engine, MERGED #318); V2 manifest, crosswalk, index, deploy table; runbook, verification, P2 specs; status board
-IN PROGRESS: re-aggregation as g1..g7 merge
-PENDING: Arabic handover review; hosted restore drill; hosted per-product runs (owners)
-BLOCKED: queue lag, index freshness, DB contention, cost need a hosted load harness (not authorised yet)
+g8 | 2026-12-18T07:40Z | Overall 88% (21/24 own rows); V2 refresh: all g1..g7 PRs MERGED and DEPLOYED_TEST (deploy table)
+DONE: datasets, suite A-G, entry matrix, manifest/crosswalk/index regenerated 18 Dec; deploy-table.json filled (marketplace #341-#345 at TEST build 64b75178, Clinic #319/#320 at bd41b76c run 50242476030); Arabic handover refreshed
+IN PROGRESS: none; resumable by `npm run passport:v2:manifest` after owners append parseable MERGED/DEPLOYED_TEST lines
+PENDING: owners g1..g7 update their PROGRESS lines (aggregator shows 0 done for them, ~100 unparseable-line warnings); Arabic native review; hosted restore drill; hosted per-product journeys (UNVERIFIED)
+BLOCKED: P18-V2-R007 (admin MFA step-up, founder gate, owner g5); queue lag, index freshness, DB contention, cost need a hosted load harness (not authorised)
 <!-- /STATUS_BLOCK -->
 
 ## Reconcile (parent reference, existing, delta, owner)
