@@ -36,3 +36,6 @@ The rehearsal runs on a REFERENCE MODEL of the V3 specification (decision table,
 - Branch `passport/v3-g6`, worktree path above. Claim pushed to main (dc0a4fc7).
 - Next command: `npm run passport:v3:manifest && npm run passport:v3:test && npm run passport:v3:qualify`, then PR with `[skip ci]` in the squash title.
 - After g1-g5 merge: write adapters, re-run, update rows, refresh deploy-table.json.
+
+## Log
+- 2026-12-18: PR #330 squash-merged as c8221b4a (docs/tooling, `[skip ci]`, no deploy). Rows above are FIXTURE_TESTED on the reference model; MERGED applies to the harness itself, not to any product behavior.
