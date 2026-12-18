@@ -1,7 +1,7 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: V2 g5 | Updated: 2026-12-18T00:21Z | Overall: 0% (0/35 rows)
-DONE (merged/deployed/verified): - none yet
-IN PROGRESS: - 30 rows FIXTURE_TESTED; PR 343 at bc14f6b2 CLEAN (merged with main incl. #344), CI re-running; merge order g7 #345 then #343, then one more main merge
+Agent: V2 g5 | Updated: 2026-12-18T02:00Z | Overall: 0% (0/35 rows)
+DONE (merged/deployed/verified): - MERGED: marketplace PR 343 (b29484a8, 18 Dec 00:24Z); post-merge main (incl. g7 #345) re-verified locally: 433 unit suites green, 34 g5/inventory integration tests green
+IN PROGRESS: - auto 'Deploy to kx-test' follows CI on main (49705e3e CI still running at 02:00Z); then hosted shadow-run check for P18-V2-R007
 PENDING: - merge PR 343 and verify build id (g5); - web/mobile UI for referrals and journey (DEFERRED, web owner); - flags needing founder gate: none new
 BLOCKED: - P16-V2-R010 pharmacy inventory (kiorly-pharmacy adapter); - P16-V2-R007 per-visit travel store (g7/nursing)
 <!-- /STATUS_BLOCK -->
