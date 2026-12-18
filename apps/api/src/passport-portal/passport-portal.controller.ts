@@ -86,6 +86,26 @@ export class PassportPortalController {
   }
 }
 
+/**
+ * Staff-only draft preview of the branded page. Not behind FeatureGuard on purpose: flag OFF must be a plain 404 (the service checks clinic.passport_portal_v1 per organisation).
+ * Read-only, never cached, never indexed. Role (portal admin) and tenant come from the JWT only.
+ */
+@ApiTags("passport-portal")
+@ApiBearerAuth("bearer")
+@Controller("passport-portal")
+@UseGuards(JwtAuthGuard)
+export class PassportPortalPreviewController {
+  constructor(private readonly svc: PassportPortalService) {}
+
+  @Get("portal/preview")
+  @ApiOperation({ summary: "Staff: the organisation's current page projected as the public page renders it (works while unpublished; 404 when the flag is OFF; read-only)" })
+  async preview(@CurrentUser() u: JwtUser, @Res({ passthrough: true }) res: Response) {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+    res.setHeader("Cache-Control", "no-store, private");
+    return this.svc.previewPortal(requireTenantId(u), u);
+  }
+}
+
 /** Public read of a PUBLISHED portal. No auth; drafts and unpublished portals are the same 404 as an unknown slug and are never indexable. */
 @ApiTags("passport-portal")
 @Controller("public/portal")

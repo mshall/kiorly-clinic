@@ -7817,5 +7817,32 @@
       "removeActivity": "Quitar la actividad {{n}}",
       "submit": "Calcular puntuación"
     }
+  },
+  "portalPreview": {
+    "nav": "Vista previa de mi página",
+    "title": "Vista previa de mi página pública",
+    "banner": "VISTA PREVIA · BORRADOR — solo para el personal. Los visitantes no pueden abrirla hasta que se publique.",
+    "unpublished": "Aún no publicada: los visitantes ven «página no disponible». Esta vista previa funciona porque la función está activada para su organización.",
+    "published": "Publicada: esto es lo que ven los visitantes.",
+    "empty": "Aún no hay página. No se creó nada. Rellene primero estos campos:",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "mobile": "Móvil",
+    "desktop": "Escritorio",
+    "language": "Idioma de la vista previa",
+    "device": "Dispositivo",
+    "theme": "Tema",
+    "off": "Esta función no está activada para su organización.",
+    "denied": "Solo un administrador de la organización puede previsualizar la página.",
+    "missing": "Falta o está vacío",
+    "f_slug": "Dirección de la página (slug)",
+    "f_displayName": "Nombre visible",
+    "f_services": "Servicios públicos",
+    "f_primaryColor": "Color de marca",
+    "f_logoAssetPath": "Logo",
+    "f_hours": "Horario",
+    "f_directions": "Cómo llegar",
+    "f_publicContact": "Contacto público",
+    "f_physicians": "Médicos"
   }
 }

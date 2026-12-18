@@ -7817,5 +7817,32 @@
       "removeActivity": "Supprimer l'activité {{n}}",
       "submit": "Calculer le score"
     }
+  },
+  "portalPreview": {
+    "nav": "Aperçu de ma page",
+    "title": "Aperçu de ma page publique",
+    "banner": "APERÇU · BROUILLON — réservé au personnel. Les visiteurs ne peuvent pas l'ouvrir avant la publication.",
+    "unpublished": "Pas encore publiée : les visiteurs voient « page non disponible ». Cet aperçu fonctionne car la fonction est activée pour votre organisation.",
+    "published": "Publiée : voici ce que voient les visiteurs.",
+    "empty": "Aucune page configurée. Rien n'a été créé. Renseignez d'abord ces champs :",
+    "light": "Clair",
+    "dark": "Sombre",
+    "mobile": "Mobile",
+    "desktop": "Ordinateur",
+    "language": "Langue de l'aperçu",
+    "device": "Appareil",
+    "theme": "Thème",
+    "off": "Cette fonction n'est pas activée pour votre organisation.",
+    "denied": "Seul un administrateur de l'organisation peut prévisualiser la page.",
+    "missing": "Manquant ou vide",
+    "f_slug": "Adresse de la page (slug)",
+    "f_displayName": "Nom affiché",
+    "f_services": "Services publics",
+    "f_primaryColor": "Couleur de marque",
+    "f_logoAssetPath": "Logo",
+    "f_hours": "Horaires",
+    "f_directions": "Accès",
+    "f_publicContact": "Contact public",
+    "f_physicians": "Médecins"
   }
 }

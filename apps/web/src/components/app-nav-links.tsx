@@ -31,6 +31,7 @@ import {
   BadgeCheck,
   FileLock2,
   ShieldCheck,
+  Eye,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Children, useMemo, type ReactNode } from "react";
@@ -166,6 +167,8 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   if (orgCtx.data?.edition === "CLINIC" && enterpriseOrgEntitled && enterpriseOrgReader) qualityLinks.push({ to: "/organization/enterprise", on: true, icon: Network, label: t("enterpriseOrg.nav"), testId: "nav-enterprise-org" });
   // CM03: branch hours for managers once clinic.branch_hours_v2 is ON for the organisation
   if (qualityManager && flagOnStrict("clinic.branch_hours_v2")) qualityLinks.push({ to: "/settings/opening-hours", on: true, icon: CalendarDays, label: t("branchHours.nav"), testId: "nav-branch-hours" });
+  // Staff draft preview of the branded public page: portal admins only, once clinic.passport_portal_v1 is effective ON for the organisation
+  if (orgCtx.data?.edition === "CLINIC" && qualityManager && flagOnStrict("clinic.passport_portal_v1")) qualityLinks.push({ to: "/settings/page-preview", on: true, icon: Eye, label: t("portalPreview.nav"), testId: "nav-portal-preview" });
   if (orgCtx.data?.edition === "CLINIC" && (qualityManager || role === "receptionist") && flagOnStrict("clinic.digital_forms")) qualityLinks.push({ to: "/quality/forms", on: true, icon: ClipboardList, label: t("forms.nav"), testId: "nav-quality-forms" });
   // COM-1: the stand-alone /kiorex-commissions entry is shown only to users the API says may see the figures (same query key as the panel, so it is fetched once)
   const commissionAccess = useQuery({
