@@ -39,13 +39,14 @@ module "provider_site_edge" {
     aws.us_east_1 = aws.us_east_1
   }
 
-  name                = "kiorly-provider-sites-test"
-  wildcard_zone_name  = var.wildcard_zone_name
-  wildcard_zone_id    = var.wildcard_zone_id
-  origin_domain       = var.origin_domain
-  origin_edge_secret  = var.origin_edge_secret
-  create_wildcard_dns = var.create_wildcard_dns
-  custom_tenants      = var.custom_tenants
-  alarm_topic_arn     = var.alarm_topic_arn
-  tags                = local.tags
+  name                      = "kiorly-provider-sites-test"
+  wildcard_zone_name        = var.wildcard_zone_name
+  wildcard_zone_id          = var.wildcard_zone_id
+  origin_domain             = var.origin_domain
+  origin_edge_secret        = var.origin_edge_secret
+  create_wildcard_dns       = var.create_wildcard_dns
+  create_validation_records = var.create_validation_records
+  custom_tenants            = var.custom_tenants
+  alarm_topic_arn           = var.alarm_topic_arn
+  tags                      = local.tags
 }
