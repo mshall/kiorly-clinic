@@ -45,3 +45,9 @@ variable "alarm_topic_arn" {
   type        = string
   default     = null
 }
+
+variable "create_validation_records" {
+  description = "Create the ACM validation CNAME. False in TEST: the same name and value already exist in the zone for the existing wildcard certificate (owned by another stack), so ACM validates against it and this stack must not own or destroy it."
+  type        = bool
+  default     = true
+}
