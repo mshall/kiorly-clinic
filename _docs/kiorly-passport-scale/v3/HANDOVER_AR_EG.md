@@ -8,7 +8,7 @@
 | الدرجة | الوضع | الأساس |
 |---|---|---|
 | اتبنى (implemented) | وصلنا جزئيا | 31 rows BUILT or beyond |
-| اتدمج (merged) | وصلنا جزئيا | 11 V3 PRs in deploy-table.json |
+| اتدمج (merged) | وصلنا جزئيا | 12 V3 PRs in deploy-table.json |
 | اتنشر على AWS TEST | وصلنا جزئيا | 8 deploy rows with build id read back |
 | نسخة موبايل اتبنت (native built) | لسه ما وصلناش | 0 test binaries recorded |
 | اتجرّب على جهاز حقيقي | لسه ما وصلناش | 0 device runs recorded |
@@ -179,6 +179,7 @@
 - g1 kiorly-clinic #329 (أقسام 01,03,04) MERGED ea827f9f4b7fbf43d434767e0b81b5672b1cbb9b  
 - g5 kiorly-clinic #331 (أقسام 10,11) MERGED 1054a599dab060aa98973dcf6a25f8b24ed655b3  
 - logos kiorly-clinic #340 (أقسام 10) DEPLOYED_TEST 8fc03a17cda0c5d8754dd8c46827d683a3fc0bc8 Deploy to AWS (web) 50352753418 success 3ffea9103915b8ae39a9f8bddbfb34e998be5ef9
+- g6 kiorly-clinic #350 (أقسام 12,13) MERGED 2f944524b760957307c605726fcd22372d77db25  
 تفاصيل كل صف في `DEPLOY_TABLE.md`. نتيجة الـ specs المدموجة (marketplace `e6616794`، على Postgres محلي خاص وبيانات تجريبية، مستوى FIXTURE_TESTED مش مستضاف): unit 434/434 في 30 ملف، integration 296/297 في 20 ملف.
 
 ## 15. الأدلة المستضافة والبناءات

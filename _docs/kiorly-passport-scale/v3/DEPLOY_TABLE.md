@@ -15,3 +15,4 @@ A row is DEPLOYED_TEST only with a workflow run and the build id read back from 
 | g1 | kiorly-clinic | #329 | ea827f9f4b7fbf43d434767e0b81b5672b1cbb9b |  |  | docs only, [skip ci], no deploy needed | MERGED |
 | g5 | kiorly-clinic | #331 | 1054a599dab060aa98973dcf6a25f8b24ed655b3 |  |  | docs only, [skip ci], no deploy needed | MERGED |
 | logos | kiorly-clinic | #340 | 8fc03a17cda0c5d8754dd8c46827d683a3fc0bc8 | Deploy to AWS (web) 50352753418 success | 3ffea9103915b8ae39a9f8bddbfb34e998be5ef9 | Deploy to AWS web run read back; clinics.test build-id.json == 3ffea910 (probe V3H03) | DEPLOYED_TEST |
+| g6 | kiorly-clinic | #350 | 2f944524b760957307c605726fcd22372d77db25 |  |  | docs and tooling only, [skip ci], PR CI run 50391204199 success, no deploy needed | MERGED |

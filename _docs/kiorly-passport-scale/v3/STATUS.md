@@ -1,4 +1,4 @@
-# V3 status (generated 2026-12-18T21:09:14.470Z)
+# V3 status (generated 2026-12-18T21:51:55.154Z)
 
 Assignment KIORLY_ONE_PATIENT_APP_03. Rows: 62 (62 from the skeleton). PLANNED 24, BLOCKED 1, BUILT 3, FIXTURE_TESTED 26, REVIEW_PENDING 1, DEFERRED 2, UNVERIFIED 3, MERGED 1, DEPLOYED_TEST 1.
 
@@ -9,7 +9,7 @@ Assignment KIORLY_ONE_PATIENT_APP_03. Rows: 62 (62 from the skeleton). PLANNED 2
 | Rung | State | Basis |
 |---|---|---|
 | implemented | REACHED_PARTIAL | 31 rows BUILT or beyond |
-| merged | REACHED_PARTIAL | 11 V3 PRs in deploy-table.json |
+| merged | REACHED_PARTIAL | 12 V3 PRs in deploy-table.json |
 | aws_test_deployed | REACHED_PARTIAL | 8 deploy rows with build id read back |
 | native_built | NOT_REACHED | 0 test binaries recorded |
 | device_verified | NOT_REACHED | 0 device runs recorded |

@@ -121,6 +121,17 @@
    "build_id": "3ffea9103915b8ae39a9f8bddbfb34e998be5ef9",
    "verified_by": "Deploy to AWS web run read back; clinics.test build-id.json == 3ffea910 (probe V3H03)",
    "label": "DEPLOYED_TEST"
+  },
+  {
+   "group": "g6",
+   "repo": "kiorly-clinic",
+   "pr": "#350",
+   "merge_sha": "2f944524b760957307c605726fcd22372d77db25",
+   "sections": "12,13",
+   "workflow_run": "",
+   "build_id": "",
+   "verified_by": "docs and tooling only, [skip ci], PR CI run 50391204199 success, no deploy needed",
+   "label": "MERGED"
   }
  ]
 }

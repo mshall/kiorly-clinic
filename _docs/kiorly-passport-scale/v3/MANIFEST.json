@@ -2,7 +2,7 @@
  "schema": 1,
  "assignment": "KIORLY_ONE_PATIENT_APP_03",
  "predecessor": "KIORLY_PASSPORT_NETWORK_02",
- "generated_at": "2026-12-18T21:09:14.470Z",
+ "generated_at": "2026-12-18T21:51:55.154Z",
  "progress_files": [
   "PROGRESS_v3_g1.md",
   "PROGRESS_v3_g2.md",
@@ -77,7 +77,7 @@
  },
  "ladder_basis": {
   "implemented": "31 rows BUILT or beyond",
-  "merged": "11 V3 PRs in deploy-table.json",
+  "merged": "12 V3 PRs in deploy-table.json",
   "aws_test_deployed": "8 deploy rows with build id read back",
   "native_built": "0 test binaries recorded",
   "device_verified": "0 device runs recorded",
@@ -98,7 +98,7 @@
   "PROGRESS_v3_g2.md:30 P06-V3-R004 unparseable status in 4 cells",
   "PROGRESS_v3_g3.md:35 g3 reported P13-V3-R002 owned by g6"
  ],
- "deploy_rows": 11,
+ "deploy_rows": 12,
  "rows": [
   {
    "id": "P01-V3-R001",
