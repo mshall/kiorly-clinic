@@ -99,6 +99,52 @@ export class KiorlyAdminPlanActorDto {
 }
 
 @Lenient()
+export class KiorlyAdminCreatePlanBodyDto extends KiorlyAdminPlanActorDto {
+  @ApiProperty({ enum: ["LITE", "PRO", "CLINIC", "ENTERPRISE", "NURSE_LITE", "NURSE_PRO", "NURSE_AGENCY"] })
+  @IsIn(["LITE", "PRO", "CLINIC", "ENTERPRISE", "NURSE_LITE", "NURSE_PRO", "NURSE_AGENCY"])
+  key!: PlanKey;
+
+  @ApiProperty({ type: String })
+  @IsString()
+  nameEn!: string;
+
+  @ApiPropertyOptional({ type: String })
+  @IsOptional()
+  @IsString()
+  nameAr?: string;
+
+  @ApiPropertyOptional({ type: Number })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  sortOrder?: number;
+}
+
+@Lenient()
+export class KiorlyAdminClonePlanBodyDto extends KiorlyAdminPlanActorDto {
+  @ApiProperty({ enum: ["LITE", "PRO", "CLINIC", "ENTERPRISE", "NURSE_LITE", "NURSE_PRO", "NURSE_AGENCY"] })
+  @IsIn(["LITE", "PRO", "CLINIC", "ENTERPRISE", "NURSE_LITE", "NURSE_PRO", "NURSE_AGENCY"])
+  targetKey!: PlanKey;
+
+  @ApiPropertyOptional({ type: String })
+  @IsOptional()
+  @IsString()
+  nameEn?: string;
+
+  @ApiPropertyOptional({ type: String })
+  @IsOptional()
+  @IsString()
+  nameAr?: string;
+}
+
+@Lenient()
+export class KiorlyAdminPlanEntitlementsBodyDto extends KiorlyAdminPlanActorDto {
+  @ApiProperty({ type: Array })
+  @Allow()
+  entitlements!: Array<{ key: string; value: unknown }>;
+}
+
+@Lenient()
 export class KiorlyAdminPatchPlanBodyDto extends KiorlyAdminPlanActorDto {
   @ApiPropertyOptional({ type: String })
   @IsOptional()

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import {
+  CLINIC_BILLING_SNAPSHOT_MAX_ROWS,
   assembleClinicBillingReadSnapshot,
   type ClinicBillingReadSnapshot,
   type ClinicSubscriptionFact,
@@ -26,6 +27,8 @@ export class BillingProjectionService {
           ],
         },
       },
+      take: CLINIC_BILLING_SNAPSHOT_MAX_ROWS + 1,
+      orderBy: { id: "asc" },
       select: {
         id: true,
         tenantId: true,
@@ -59,7 +62,9 @@ export class BillingProjectionService {
       },
     });
 
-    const facts: ClinicSubscriptionFact[] = rows
+    const truncated = rows.length > CLINIC_BILLING_SNAPSHOT_MAX_ROWS;
+    const bounded = truncated ? rows.slice(0, CLINIC_BILLING_SNAPSHOT_MAX_ROWS) : rows;
+    const facts: ClinicSubscriptionFact[] = bounded
       .filter((r) => {
         const code = r.tenant.market?.code?.toUpperCase() ?? null;
         if (code) return code === marketCode;
@@ -86,6 +91,13 @@ export class BillingProjectionService {
         invoiceRefs: (r.tenant.kiorlyInvoices ?? []).map((inv) => inv.number || inv.id),
       }));
 
-    return assembleClinicBillingReadSnapshot({ market: marketCode, facts, asOf });
+    return assembleClinicBillingReadSnapshot({
+      market: marketCode,
+      facts,
+      asOf,
+      sourceComplete: !truncated,
+      paginationComplete: !truncated,
+      historyIncluded: !truncated,
+    });
   }
 }
