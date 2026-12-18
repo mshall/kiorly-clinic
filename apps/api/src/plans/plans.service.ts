@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   BillingInterval,
   PlanKey,
@@ -11,8 +11,12 @@ import type { JwtUser } from "../auth/jwt-user";
 import { isPlatformSuperAdmin } from "../common/platform-super-admin";
 import { ForbiddenException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { MODULE_ENTITLEMENT_KEYS, PLAN_MATRIX } from "../entitlements";
 import { ACTIVE_PRICE_WHERE, isPlanPriceActive } from "./plans-active-prices";
 import { PriceIndexationService, type PriceImpactPreview } from "./price-indexation.service";
+
+const PLAN_KEYS = new Set<string>(Object.values(PlanKey));
+const ENTITLEMENT_KEYS = new Set<string>(MODULE_ENTITLEMENT_KEYS);
 
 /** Who published a price: a Clinic user, or a Kiorly admin console user that the Kiorly platform authenticated. */
 export type PlanPriceActor = { userId: string | null; source: "CLINIC_PLATFORM" | "KIORLY_ADMIN"; ref: string; /** Kiorly admin maker-checker record (proposal and proposer), written to the audit row. */ approval?: { proposalId: string; proposedBy: string } | null };
@@ -183,15 +187,176 @@ export class PlansService {
     },
   ) {
     this.assertPlatform(user);
+    return this.createPlanUnchecked(body, { draft: false });
+  }
+
+  /**
+   * Signed Kiorly admin create. PlanKey is unique, so this only materializes a missing catalogue key.
+   * New rows start DRAFT and non-public, with matrix entitlements and no prices.
+   */
+  async createPlanUnchecked(
+    body: {
+      key: PlanKey;
+      nameEn: string;
+      nameAr?: string;
+      isPublic?: boolean;
+      sortOrder?: number;
+    },
+    opts: { draft: boolean; actor?: PlanPriceActor } = { draft: true },
+  ) {
     const nameEn = body.nameEn?.trim();
     if (!nameEn) throw new BadRequestException("nameEn required");
-    return this.prisma.plan.create({
+    if (!PLAN_KEYS.has(String(body.key))) throw new BadRequestException("Unknown plan key");
+    const existing = await this.prisma.plan.findUnique({ where: { key: body.key } });
+    if (existing) {
+      throw new ConflictException({
+        code: "PLAN_KEY_EXISTS",
+        message: "Clinic PlanKey is unique. Create cannot mint a second package for an existing key.",
+      });
+    }
+    const draft = opts.draft;
+    const created = await this.prisma.plan.create({
       data: {
         key: body.key,
         nameEn,
         nameAr: body.nameAr?.trim() ?? "",
-        isPublic: body.isPublic !== false,
+        isPublic: draft ? false : body.isPublic !== false,
+        visibility: draft ? "DRAFT" : "PUBLIC",
         sortOrder: Number(body.sortOrder ?? 0),
+        entitlements: {
+          create: Object.entries(PLAN_MATRIX[body.key] ?? {}).map(([key, value]) => ({
+            key,
+            valueJson: value as Prisma.InputJsonValue,
+          })),
+        },
+      },
+    });
+    if (opts.actor) {
+      await this.auditPlanChange(opts.actor, "plan.created", created.id, {
+        key: created.key,
+        visibility: created.visibility,
+        isPublic: created.isPublic,
+        pricesCopied: false,
+      });
+    }
+    return created;
+  }
+
+  /** Clone metadata and entitlements onto an unused PlanKey. Prices are never copied. */
+  async clonePlanUnchecked(
+    sourcePlanId: string,
+    body: { targetKey: PlanKey; nameEn?: string; nameAr?: string },
+    actor: PlanPriceActor,
+  ) {
+    if (!PLAN_KEYS.has(String(body.targetKey))) throw new BadRequestException("Unknown plan key");
+    const source = await this.prisma.plan.findUnique({
+      where: { id: sourcePlanId },
+      include: { entitlements: true },
+    });
+    if (!source) throw new NotFoundException("Plan not found");
+    if (source.key === body.targetKey) {
+      throw new BadRequestException({ code: "PLAN_KEY_UNCHANGED", message: "Clone needs a different unused PlanKey" });
+    }
+    const taken = await this.prisma.plan.findUnique({ where: { key: body.targetKey } });
+    if (taken) {
+      throw new ConflictException({
+        code: "PLAN_KEY_EXISTS",
+        message: "Target PlanKey already exists. Clone does not overwrite a live package.",
+      });
+    }
+    const created = await this.prisma.plan.create({
+      data: {
+        key: body.targetKey,
+        nameEn: body.nameEn?.trim() || `${source.nameEn} copy`,
+        nameAr: body.nameAr?.trim() ?? source.nameAr,
+        isPublic: false,
+        visibility: "DRAFT",
+        highlight: source.highlight,
+        quoteOnly: source.quoteOnly,
+        descriptionEn: source.descriptionEn,
+        descriptionAr: source.descriptionAr,
+        includedBranches: source.includedBranches,
+        sortOrder: source.sortOrder,
+        entitlements: {
+          create: source.entitlements.map((row) => ({ key: row.key, valueJson: row.valueJson as Prisma.InputJsonValue })),
+        },
+      },
+    });
+    await this.auditPlanChange(actor, "plan.cloned", created.id, {
+      sourcePlanId: source.id,
+      sourceKey: source.key,
+      targetKey: created.key,
+      pricesCopied: false,
+    });
+    return { ...created, pricesCopied: false, visibility: created.visibility };
+  }
+
+  /**
+   * Replace listed entitlement keys on the plan. Existing subscribers read plan entitlements
+   * immediately; this does not rewrite subscription or price rows.
+   */
+  async replacePlanEntitlementsUnchecked(
+    planId: string,
+    entitlements: Array<{ key: string; value: unknown }>,
+    actor: PlanPriceActor,
+  ) {
+    const plan = await this.prisma.plan.findUnique({ where: { id: planId } });
+    if (!plan) throw new NotFoundException("Plan not found");
+    if (!Array.isArray(entitlements) || entitlements.length === 0) {
+      throw new BadRequestException("entitlements required");
+    }
+    const normalized: Array<{ key: string; value: boolean | number }> = [];
+    for (const row of entitlements) {
+      const key = String(row?.key ?? "").trim();
+      if (!ENTITLEMENT_KEYS.has(key)) {
+        throw new BadRequestException({ code: "UNKNOWN_ENTITLEMENT", message: `Unknown entitlement ${key}` });
+      }
+      const value = row.value;
+      if (typeof value !== "boolean" && !(typeof value === "number" && Number.isFinite(value))) {
+        throw new BadRequestException({ code: "INVALID_ENTITLEMENT_VALUE", message: `${key} must be a boolean or a finite number` });
+      }
+      normalized.push({ key, value });
+    }
+    const subscriberCount = await this.prisma.subscription.count({ where: { planId } });
+    await this.prisma.$transaction(
+      normalized.map((row) =>
+        this.prisma.planEntitlement.upsert({
+          where: { planId_key: { planId, key: row.key } },
+          create: { planId, key: row.key, valueJson: row.value },
+          update: { valueJson: row.value },
+        }),
+      ),
+    );
+    await this.auditPlanChange(actor, "plan.entitlements.updated", planId, {
+      keys: normalized.map((row) => row.key),
+      subscriberCount,
+      appliesToExistingSubscribers: true,
+    });
+    const saved = await this.prisma.planEntitlement.findMany({ where: { planId }, orderBy: { key: "asc" } });
+    return {
+      planId,
+      entitlements: this.mapEntitlements(saved),
+      subscriberCount,
+      appliesToExistingSubscribers: true,
+      pricesUnchanged: true,
+    };
+  }
+
+  private async auditPlanChange(actor: PlanPriceActor, action: string, planId: string, metadata: Record<string, unknown>) {
+    const auditTenant = await this.prisma.tenant.findFirst({ orderBy: { createdAt: "asc" }, select: { id: true } });
+    if (!auditTenant) return;
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId: auditTenant.id,
+        actorId: actor.userId,
+        action,
+        resource: "Plan",
+        resourceId: planId,
+        metadata: {
+          ...metadata,
+          actorSource: actor.source,
+          actorRef: actor.ref,
+        } as Prisma.InputJsonValue,
       },
     });
   }

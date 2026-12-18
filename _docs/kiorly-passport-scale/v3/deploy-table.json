@@ -1,0 +1,15 @@
+{
+ "note": "Append a row when a V3 PR merges; update label, workflow_run and build_id after the TEST deploy is read back. g6 renders it and never invents rows. A row is DEPLOYED_TEST only with a workflow run and the build id read back from the TEST host.",
+ "rows": [
+  {
+   "group": "g6",
+   "repo": "kiorly-clinic",
+   "pr": "#330",
+   "merge_sha": "c8221b4a229e7b8f1241bc7dcd08fe770d3dee24",
+   "workflow_run": "",
+   "build_id": "",
+   "verified_by": "docs and tooling only, [skip ci], no deploy needed",
+   "label": "MERGED"
+  }
+ ]
+}

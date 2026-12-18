@@ -1,7 +1,7 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: V2 g5 | Updated: 2026-12-17T21:00Z | Overall: 0% (0/35 rows)
-DONE (merged/deployed/verified): - none yet
-IN PROGRESS: - 30 rows FIXTURE_TESTED (59 unit, 31 integration on local Postgres); marketplace PR 343 (passport/v2-g5) awaiting CI, then merge and deploy to kx-test
+Agent: V2 g5 | Updated: 2026-12-18T02:00Z | Overall: 0% (0/35 rows)
+DONE (merged/deployed/verified): - MERGED: marketplace PR 343 (b29484a8, 18 Dec 00:24Z); post-merge main (incl. g7 #345) re-verified locally: 433 unit suites green, 34 g5/inventory integration tests green
+IN PROGRESS: - none. DEPLOYED_TEST at 49705e3e (health 200); P18-V2-R007 hosted shadow run BLOCKED on admin MFA session
 PENDING: - merge PR 343 and verify build id (g5); - web/mobile UI for referrals and journey (DEFERRED, web owner); - flags needing founder gate: none new
 BLOCKED: - P16-V2-R010 pharmacy inventory (kiorly-pharmacy adapter); - P16-V2-R007 per-visit travel store (g7/nursing)
 <!-- /STATUS_BLOCK -->
@@ -57,7 +57,7 @@ Condensed columns. Expected persisted result is the rows named in the test; actu
 | P18-V2-R004 | s18 most restrictive scope | Ops | Scopes with branch and product | Wrong exposure | resolveMostRestrictive across all dims; ps-07 gate itself unchanged | resolveMostRestrictive | FIXTURE_TESTED | unit + int resolve |
 | P18-V2-R005 | s18 isolated shadow world | Super admin | TEST only | Live contamination | In-memory synthetic world; LiveGuard calls 0; live table counts unchanged; synthetic sink only; no public index or reviews | exerciseShadow, shadow.service run | FIXTURE_TESTED | unit + int zero live mutations |
 | P18-V2-R006 | s18 pause and rollback | Ops | - | Care stopped | Pause closes acquisition only; obligations open; rollback needs no second person; resume needs requalification | pauseMatrix, modeTransition | FIXTURE_TESTED | unit |
-| P18-V2-R007 | s18 hosted TEST run | Ops | Deployed TEST | - | Not yet merged or deployed | - | UNVERIFIED | next: merge PR 343, deploy kx-test, POST shadow/runs |
+| P18-V2-R007 | s18 hosted TEST run | Ops | Deployed TEST | - | Merged and deployed (kx-test at 49705e3e, health/ready 200) | - | BLOCKED | POST /api/v1/admin/passport-v2/shadow/runs needs an admin session (privileged MFA step-up); unauthenticated POST via app.test host returns 403 from the CDN. No credentials entered. Owner: operator with admin session runs it once; synthetic only |
 
 ## Not verified or deferred
 - Everything is FIXTURE_TESTED locally. Nothing is MERGED, DEPLOYED_TEST or VERIFIED_TEST yet.

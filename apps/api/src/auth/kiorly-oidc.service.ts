@@ -2,9 +2,11 @@ import { normalizePhoneDigits } from "../patients/patient-phone";
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { passwordHasher } from "./password-hasher";
@@ -76,6 +78,20 @@ export class MarketplaceOidcService {
     return this.portPromise;
   }
 
+  /**
+   * Fail closed when the issuer cannot be reached (discovery fails, DNS, TLS, wrong host): a clear 503 with a stable code,
+   * never a bare 500 and never a stack or host detail in the response. The detail goes to the server log only.
+   */
+  private async portOrUnavailable(): Promise<MarketplaceOidcPort> {
+    try {
+      return await this.port();
+    } catch (e) {
+      if (e instanceof HttpException) throw e;
+      this.log.warn(`Passport discovery failed: ${e instanceof Error ? e.name : "error"}`);
+      throw new ServiceUnavailableException({ code: "PASSPORT_SIGN_IN_UNAVAILABLE", message: "Sign in with Kiorly Passport is temporarily unavailable. Please use your password." });
+    }
+  }
+
   /** Redirect URI for an edition (NURSE => nurse.kiorly.com). Null = the port default (Clinic). Never changes the client or audience. */
   private redirectUriFor(edition: string | null | undefined): string | undefined {
     if (edition !== "NURSE") return undefined;
@@ -84,7 +100,7 @@ export class MarketplaceOidcService {
 
   private async begin(mode: "LOGIN" | "LINK", userId?: string, edition?: "CLINIC" | "NURSE"): Promise<{ authorizationUrl: string }> {
     if (!(await this.isEnabled())) throw new NotFoundException("Sign in with Kiorly Passport is not available");
-    const port = await this.port();
+    const port = await this.portOrUnavailable();
     const state = b64url(randomBytes(24));
     const nonce = b64url(randomBytes(24));
     const codeVerifier = b64url(randomBytes(48));

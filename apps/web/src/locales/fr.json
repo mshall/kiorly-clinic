@@ -3461,6 +3461,7 @@
       "title": "Fiches des médecins sur Kiorly"
     },
     "passport": {
+      "unavailable": "La connexion avec Kiorly Passport est temporairement indisponible. Connectez-vous avec votre mot de passe.",
       "backToLogin": "Retour à la connexion",
       "backToProfile": "Retour au profil",
       "confirmPassword": "Confirmez votre mot de passe Kiorly",
@@ -6711,6 +6712,9 @@
     "changePasswordTitle": "Modifier le mot de passe",
     "confirmPassword": "Confirmer le nouveau mot de passe",
     "currentPassword": "Mot de passe actuel",
+    "mfaBannerAction": "Configurer l'authentification multifacteur",
+    "mfaBannerBody": "Configurez une application d'authentification pour conserver l'accès. À la fin de votre période d'inscription, les actions privilégiées sont bloquées jusqu'à l'activation de l'authentification multifacteur.",
+    "mfaBannerTitle": "L'authentification à deux facteurs est requise pour votre rôle",
     "mfaBegin": "Configurer l'application d'authentification",
     "mfaConfirm": "Activer l'authentification multifacteur",
     "mfaConfirmCode": "Code à 6 chiffres",

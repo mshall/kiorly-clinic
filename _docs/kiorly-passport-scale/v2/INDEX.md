@@ -6,13 +6,49 @@ Each line lists the evidence an owner group reported for a row of the section. E
 
 Sections: 01, 26
 
-- nothing reported yet
+- P01-V2-R001 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R002 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R003 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R004 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R005 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R006 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R007 BUILT (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R008 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P26-V2-R001 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342
+- P26-V2-R002 BUILT (g1): https://github.com/mshall/kiorly-marketplace/pull/342
+- P26-V2-R003 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342
+- P01-V2-R009 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R010 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R011 REVIEW_PENDING (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R012 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R013 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P01-V2-R014 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; unit run local
+- P26-V2-R004 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342
+- P26-V2-R005 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342
+- P26-V2-R006 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342
+- P26-V2-R007 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342
+- P26-V2-R008 DEFERRED (g1): https://github.com/mshall/kiorly-marketplace/pull/342
+- P26-V2-R009 BLOCKED (g1): https://github.com/mshall/kiorly-marketplace/pull/342
 
 ## Permission policies (Patient 360, personas, ops console)
 
 Sections: 02, 11, 23
 
-- nothing reported yet
+- P02-V2-R001 FIXTURE_TESTED (g2): FIXTURE_TESTED
+- P02-V2-R002 FIXTURE_TESTED (g2): FIXTURE_TESTED
+- P02-V2-R003 FIXTURE_TESTED (g2): FIXTURE_TESTED
+- P02-V2-R004 FIXTURE_TESTED (g2): FIXTURE_TESTED
+- P02-V2-R005 FIXTURE_TESTED (g2): FIXTURE_TESTED
+- P11-V2-R001 FIXTURE_TESTED (g4): none
+- P11-V2-R002 FIXTURE_TESTED (g4): Pv2G4Audit SWITCH_DENIED
+- P11-V2-R003 FIXTURE_TESTED (g4): Pv2ActingSession for PRIVILEGED_ADMIN with stepUpAt
+- P11-V2-R004 BUILT (g4): Pv2ActingSession.partition
+- P11-V2-R005 DEFERRED (g4): none
+- P11-V2-R006 FIXTURE_TESTED (g4): Pv2G4Audit ACCESS_ALLOWED/DENIED
+- P11-V2-R007 FIXTURE_TESTED (g4): Pv2ActingSession.revokedAt
+- P11-V2-R008 UNVERIFIED (g4): none
+- P11-V2-R009 BLOCKED (g4): none
+- P11-V2-R010 BUILT (g4): audit row
 
 ## QR policy registry
 
@@ -24,13 +60,35 @@ Sections: 08
 
 Sections: 21
 
-- nothing reported yet
+- P21-V2-R001 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R002 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R003 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R004 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R005 BLOCKED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R006 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R007 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R008 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R009 DEFERRED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R010 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R011 FIXTURE_TESTED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
+- P21-V2-R012 DEFERRED (g1): https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16
 
 ## Service mapping report
 
 Sections: 09
 
-- nothing reported yet
+- P09-V2-R001 FIXTURE_TESTED (g4): Pv2ServiceConcept + Pv2ServiceConceptVersion v1 + Pv2G4Audit CREATED
+- P09-V2-R002 FIXTURE_TESTED (g4): Pv2ServiceConcept.attributes/codes
+- P09-V2-R003 FIXTURE_TESTED (g4): Pv2ServiceMapping UNMAPPED or CANDIDATE, zero APPROVED
+- P09-V2-R004 FIXTURE_TESTED (g4): Pv2ServiceMapping CANDIDATE with confidence and warnings
+- P09-V2-R005 FIXTURE_TESTED (g4): warnings stored on mapping
+- P09-V2-R006 FIXTURE_TESTED (g4): status APPROVED, reviewedBy, audit APPROVED
+- P09-V2-R007 BUILT (g4): Pv2ServiceConceptVersion rows
+- P09-V2-R008 FIXTURE_TESTED (g4): Pv2ServiceRestructure plan with before-state; mappings restored on undo
+- P09-V2-R009 FIXTURE_TESTED (g4): Pv2ServiceEquivalence VALIDATED/WITHDRAWN
+- P09-V2-R010 FIXTURE_TESTED (g4): none
+- P09-V2-R011 REVIEW_PENDING (g4): names[locale].review
+- P09-V2-R012 DEFERRED (g4): none
 
 ## Search fixtures and relevance report
 
@@ -70,7 +128,16 @@ Sections: 18
 
 Sections: 23, 12
 
-- nothing reported yet
+- P12-V2-R001 FIXTURE_TESTED (g4): Pv2ProviderTransition state EFFECTIVE, appliedAt
+- P12-V2-R002 FIXTURE_TESTED (g4): RegistryAffiliation, IdentityRelationship, Pv2ActingSession, Pv2PublicationConsent
+- P12-V2-R003 FIXTURE_TESTED (g4): Pv2TransitionTask
+- P12-V2-R004 FIXTURE_TESTED (g4): PassportReservation CANCELLED, refundDue true; task RESOLVED or DEFAULTED_CANCELLED
+- P12-V2-R005 FIXTURE_TESTED (g4): task detail authorshipPreserved
+- P12-V2-R006 FIXTURE_TESTED (g4): none
+- P12-V2-R007 FIXTURE_TESTED (g4): Pv2CustodyPlan state APPROVED; transition EFFECTIVE after approval
+- P12-V2-R008 BLOCKED (g4): effectBlocked RETENTION_MINIMUM_UNCONFIGURED
+- P12-V2-R009 DEFERRED (g4): none
+- P12-V2-R010 UNVERIFIED (g4): none
 
 ## Cost dashboard (acquisition economics)
 

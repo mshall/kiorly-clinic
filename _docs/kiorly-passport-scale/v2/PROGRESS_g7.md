@@ -1,9 +1,9 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: Claude V2 g7 | Updated: 2026-12-17T21:40Z | Overall: 0% (0/36 rows MERGED or higher)
-DONE (merged/deployed/verified): nothing merged yet
-IN PROGRESS: PR https://github.com/mshall/kiorly-marketplace/pull/345 (branch passport/v2-g7, CI running); 29 rows FIXTURE_TESTED locally (56 unit + 20 integration on Postgres 16)
-PENDING: merge on green CI, Deploy to kx-test, verify build id, hosted check of the four areas (owner g7)
-BLOCKED: admin web UI for the console and toolkit, device clients for queue/drafts, branded signup web page (not built; owners: Control Center web, mobile, patient web); per-tenant messaging cost attribution (needs MessagingHub cost lines per tenant)
+Agent: Claude V2 g7 | Updated: 2026-12-18 | Overall: 29/36 rows MERGED (FIXTURE_TESTED before merge)
+DONE: marketplace PR 345 MERGED (merge commit 49705e3e). Not yet DEPLOYED_TEST.
+IN PROGRESS: nothing by g7
+PENDING: Deploy to kx-test after main CI (coordinator handles), then build id and hosted checks
+BLOCKED: admin web UI for console and toolkit, device clients for queue/drafts, branded signup web page (not built; owners: Control Center web, mobile, patient web); per-tenant messaging cost attribution
 <!-- /STATUS_BLOCK -->
 
 # PROGRESS g7: V2 sections 22, 23, 24, 25
@@ -40,7 +40,7 @@ P23-V2-R006 | same | ops | exceptional access: purpose, fresh MFA, expiry up to 
 P23-V2-R007 | same | tests | two operators acting concurrently: exactly one wins | none | compare-and-set on case version | int (parallel claims 200 + 409) | FIXTURE_TESTED | n/a
 P23-V2-R008 | same | tests | disputed merge and recovery fraud need a different second person; escalation without opening a clinical document | none | requiresSecondReview; no clinical read path exists in this module | unit + int | FIXTURE_TESTED | n/a
 P23-V2-R009 | same | ops | Control Center screens for the queues | none | not built (API only); the Control Center web owner wires `admin/passport-v2/ops-console/*` | none | BLOCKED (owner: Control Center web) | n/a
-P23-V2-R010 | same | founder | seat names need the founder's seat naming review and real assignment through the identity steward | n/a | three roles added unscoped; nobody holds them | none | REVIEW_PENDING | remove the three roles
+P23-V2-R010 | same | founder | seat names need the founder's seat naming review and real assignment through the identity steward | n/a | three roles added unscoped in auth/internal-roles.ts, registered in the ops console role table (apps/ops/src/lib/roleAccess.ts) and in ANY_INTERNAL of the dashboards controller; nobody holds them | none | REVIEW_PENDING | remove the three roles
 
 P24-V2-R001 | P27 | ops | funnel by product, facility, branch, channel and cohort | ps-07 growth-core (no such dimensions) | acquisition-core.funnel + PassportV2AcquisitionEvent | unit + int | FIXTURE_TESTED | n/a
 P24-V2-R002 | P27 | ops | invitations, unique eligible recipients, activated, verified, active patients, first marketplace bookings as separate units; dedupe only through verified mappings; unmapped records never merged | none | identityOf, ingest requires verifiedMapping for personKey | unit + int | FIXTURE_TESTED | n/a

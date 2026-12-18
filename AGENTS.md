@@ -10,3 +10,24 @@
 
 ## Multi-agent rule (mandatory)
 - Before any work, read `_docs/agent-mailbox/README.md` and `_docs/LLM_HANDOFF.md` section 0b: claim your paths, use your own worktree and migration prefix, talk to other agents through the mailbox (and PR comments), never overwrite or force-push, one deploy at a time.
+
+## Shared repos and worktrees (all agents)
+- Every agent works on the same canonical repos (Clinic here, marketplace in `kiorex-v2/kiorex-platform`, product repos under `mshall`). Do not clone or copy a repo to make your own.
+- Never edit the shared main checkout. Work in a git worktree of the same repo, created from `origin/main` with `git worktree add`.
+- Worktree location: ONE root outside every repo: `/Users/shall/Documents/Peraonal/Work/_worktrees/<repo>/<agent>-<task>`. Never create `.wt-*`, `_wt` or similar folders inside a repo root, `/tmp` or the home folder. Branch name: `<agent>/<task>`.
+- Before creating one, run `git worktree list` and reuse a worktree for the same task. When your work is finished (PR merged or abandoned) you MUST delete your own worktree: `git worktree remove <path>` then `git worktree prune`, and delete your merged branch. A finished agent that leaves a worktree behind has not finished. Never remove another agent's worktree.
+- Coordination (claims table, mailbox, one deploy at a time, no overwrite or force-push): `_docs/LLM_HANDOFF.md` section 0b and `_docs/agent-mailbox/`.
+
+### Conflict and alignment rule (founder rule, 18 Dec 2026; binding for every agent and LLM)
+- Prevent: claim paths first, own worktree under `_worktrees/<repo>/<agent>-<task>`, own migration prefix, one deploy at a time.
+- On a conflict: stop editing that file; never force-push, never take a whole file with `--theirs/--ours`, never delete the other side's work. Read the other agent's PR and the mailbox to understand their intent.
+- Generated files (OpenAPI export, route/naming inventories, flag catalogue, lockfiles, Prisma client): never hand-merge; merge origin/main, then regenerate with the repo script.
+- Shared hand-written files (`app.module.ts`, `schema.prisma`, registries, docs): keep both sides (union), no duplicate imports/models, then typecheck, prisma validate, naming gate, route-classification lint and unit tests for both sides; push a normal merge commit.
+- A file you do not own: keep their version, put your change in a new additive file or hook, send a CONFLICT message naming file, PR and need.
+- A semantic or naming conflict: mailbox REQUEST to the owner with a deadline (default 4 hours); no answer means the safest additive, reversible option on your own branch, recorded. Unresolved after one honest attempt: escalate to the coordinator (SendMessage or mailbox type CONFLICT with branch, SHAs, files, both intents, proposed resolution); product decisions go to the founder.
+- Merge queue: the coordinator sets the order and merges (Clinic with `[skip ci]` in the squash title). After each merge the next PR merges origin/main again, regenerates, and reports CLEAN.
+- Keep aligned after EVERY completed task: update STATUS_BLOCK v1 and your claims row, send a mailbox FYI (PR/SHA/run id, what others must do), then re-read the mailbox and `git log origin/main` before the next task. Evidence labels only.
+- Never, even to resolve a conflict: weaken CI/naming/flag/MFA gates, add naming exceptions, add a name containing the old brand word, put secrets or findings in repos, touch Dr Ahmed's live data, or enable MFA-gated or LAUNCH_LOCKED flags without the founder's gate.
+- If interrupted (window limit, crash): write a resumable log line (branch, SHA, next command) in your PROGRESS file; on resume verify repo, branch, revision and diff first.
+
+## 1. What this is

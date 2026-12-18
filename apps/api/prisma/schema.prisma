@@ -1700,6 +1700,8 @@ model User {
   supervisees                     User[]                             @relation("UserSupervisor")
   professionalRegistrations       ProfessionalRegistration[]
   mfaEnabled                      Boolean                            @default(false)
+  /// SC-04 safe rollout — start of this account's privileged-MFA enrollment grace (nullable; first affected privileged request records it once). Grace is measured from here, not from createdAt.
+  mfaGraceStartedAt               DateTime?
   mfaTotpSecret                   String?
   /// SC-04 — physicians may use WhatsApp OTP as the second factor instead of (or with) TOTP.
   mfaWhatsAppEnabled              Boolean                            @default(false)
@@ -10221,6 +10223,139 @@ model PassportExportJob {
   @@index([tenantId, status, expiresAt])
 }
 
+// ==== PASSPORT V2 g2 (sections 03, 04): additive, flag clinic.passport_v2_g2 (launch-locked, OFF) ====
+/// Guest conversion claim record. Source-bound minimal reference only (kind, source type and id); no medical content. `version` is the optimistic lock that makes simultaneous claims resolve to one winner.
+model PassportV2GuestClaim {
+  id          String   @id
+  tenantId    String
+  assetKind   String
+  sourceType  String
+  sourceId    String
+  state       String
+  version     Int      @default(1)
+  claimantRef String?
+  expiresAt   DateTime
+  history     Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, state])
+  @@index([tenantId, sourceType, sourceId])
+}
+
+/// One registration timing sample (section 03). No patient identifiers: a random session id, product, cohort and durations only.
+model PassportV2RegTiming {
+  id             String   @id @default(cuid())
+  tenantId       String
+  sessionId      String
+  product        String
+  cohort         String
+  outcome        String
+  totalMs        Int?
+  verificationMs Int      @default(0)
+  blocker        String?
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, sessionId])
+  @@index([tenantId, product, cohort, createdAt])
+}
+/// Explicit release record for a medical asset (lab result, published report, treatment plan). A guest claim of a medical asset is possible only while the latest record for the source is RELEASED. Written by a clinician, never inferred.
+model PassportV2AssetRelease {
+  id         String   @id @default(cuid())
+  tenantId   String
+  sourceType String
+  sourceId   String
+  status     String
+  actorId    String
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, sourceType, sourceId, createdAt])
+}
+/// Relationship between two people (patient ids in this tenant). A relationship is not consent: access needs a live PassportConsentGrant named in grantRefs.
+model PassportV2Relationship {
+  id             String    @id @default(cuid())
+  tenantId       String
+  fromPatientId  String
+  toPatientId    String
+  market         String    @default("TENANT")
+  type           String
+  origin         String
+  purpose        String
+  scope          String[]
+  grantRefs      String[]
+  effectiveFrom  DateTime  @default(now())
+  effectiveTo    DateTime?
+  status         String    @default("ACTIVE")
+  lastPermittedInteractionAt DateTime?
+  revocations    Json      @default("[]")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([tenantId, fromPatientId, toPatientId, status])
+  @@index([tenantId, toPatientId])
+}
+
+/// One reconciliation of a real MPI merge or unmerge (PatientMergeLineage) into Passport state: what was repointed, revoked or must be rebuilt. Unique per lineage and kind, so a replay does nothing.
+model PassportV2MergeReconcile {
+  id        String   @id @default(cuid())
+  tenantId  String
+  lineageId String
+  kind      String
+  actions   Json
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, lineageId, kind])
+}
+/// Admin-editable minimum-field override for a market and service, optionally narrowed by channel and assurance. Floors (clinical identifiers, name) are enforced in code and cannot be removed.
+model PassportV2RegFieldRule {
+  id        String   @id @default(cuid())
+  tenantId  String
+  market    String
+  service   String
+  channel   String   @default("")
+  assurance String   @default("")
+  add       String[]
+  remove    String[]
+  updatedBy String
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, market, service, channel, assurance])
+}
+/// Change center (V2 section 06). `state` is the whole Change (field comparison, review, per-recipient dispositions, history); revision checks use PassportV2ChangeInbox.
+model PassportV2Change {
+  id               String   @id
+  tenantId         String
+  subjectPatientId String
+  field            String
+  status           String
+  state            Json
+  version          Int      @default(1)
+  createdBy        String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([tenantId, subjectPatientId, createdAt])
+  @@index([tenantId, status])
+}
+
+/// What a recipient facility has been sent. Never overwrites the recipient's own record: the recipient reviews and applies. Revision is per (recipient, subject, field) and unique, so two concurrent deliveries cannot both take the same revision.
+model PassportV2ChangeInbox {
+  id          String   @id @default(cuid())
+  tenantId    String
+  recipient   String
+  subjectPatientId String
+  field       String
+  value       String
+  revision    Int
+  changeId    String
+  createdAt   DateTime @default(now())
+
+  @@unique([tenantId, recipient, subjectPatientId, field, revision])
+  @@index([tenantId, recipient, createdAt])
+}
+// ==== end PASSPORT V2 g2 ====
 // ===== PASSPORT_V2 g3 (sections 07, 08, 14, 15) BEGIN: additive only, new tables, no change to existing tables =====
 
 /// P07: frozen snapshot of what was posted. Amounts are never recomputed. A refund is its own receipt that points at the original.

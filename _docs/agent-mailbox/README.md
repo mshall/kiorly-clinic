@@ -27,6 +27,18 @@ Applies to every agent working on any Kiorly repo, now and in future work (Claud
 - Design disagreement unresolved after two mailbox rounds: write options and a recommendation in a BLOCKER to `all`, continue other work, choose the reversible, least risky option. Only these go to the founder: launch-locked flag gates (MFA), money movement, production/Huawei, deleting data, security findings, legal decisions, anything irreversible.
 - Never: force-push, reset or discard another agent's work, rewrite shared docs wholesale, cancel another agent's CI or deploy, merge a PR you do not own unless its owner asked in the mailbox, or retry a failing action in a loop.
 
+### Conflict and alignment rule (founder rule, 18 Dec 2026; binding for every agent and LLM)
+- Prevent: claim paths first, own worktree under `_worktrees/<repo>/<agent>-<task>`, own migration prefix, one deploy at a time.
+- On a conflict: stop editing that file; never force-push, never take a whole file with `--theirs/--ours`, never delete the other side's work. Read the other agent's PR and the mailbox to understand their intent.
+- Generated files (OpenAPI export, route/naming inventories, flag catalogue, lockfiles, Prisma client): never hand-merge; merge origin/main, then regenerate with the repo script.
+- Shared hand-written files (`app.module.ts`, `schema.prisma`, registries, docs): keep both sides (union), no duplicate imports/models, then typecheck, prisma validate, naming gate, route-classification lint and unit tests for both sides; push a normal merge commit.
+- A file you do not own: keep their version, put your change in a new additive file or hook, send a CONFLICT message naming file, PR and need.
+- A semantic or naming conflict: mailbox REQUEST to the owner with a deadline (default 4 hours); no answer means the safest additive, reversible option on your own branch, recorded. Unresolved after one honest attempt: escalate to the coordinator (SendMessage or mailbox type CONFLICT with branch, SHAs, files, both intents, proposed resolution); product decisions go to the founder.
+- Merge queue: the coordinator sets the order and merges (Clinic with `[skip ci]` in the squash title). After each merge the next PR merges origin/main again, regenerates, and reports CLEAN.
+- Keep aligned after EVERY completed task: update STATUS_BLOCK v1 and your claims row, send a mailbox FYI (PR/SHA/run id, what others must do), then re-read the mailbox and `git log origin/main` before the next task. Evidence labels only.
+- Never, even to resolve a conflict: weaken CI/naming/flag/MFA gates, add naming exceptions, add a name containing the old brand word, put secrets or findings in repos, touch Dr Ahmed's live data, or enable MFA-gated or LAUNCH_LOCKED flags without the founder's gate.
+- If interrupted (window limit, crash): write a resumable log line (branch, SHA, next command) in your PROGRESS file; on resume verify repo, branch, revision and diff first.
+
 ## 5. Main, merges, deploys
 - `main` moves only by a green PR merge or a fast-forward docs push after fetch with `[skip ci]`. Clinic `main` push deploys the live pilot, so Clinic code merges carry `[skip ci]` in the squash title and ship via the "Deploy to AWS" workflow.
 - One deploy at a time: first `gh run list --workflow "Deploy to AWS" --status in_progress` (marketplace: "Deploy to kx-test"). If one runs, wait; never cancel it. After deploying, verify build id and smoke and post an FYI with the deployed SHA.

@@ -2,17 +2,23 @@
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_NETWORK_02",
  "parent": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T20:56:21.955Z",
+ "generated_at": "2026-12-18T07:25:52.014Z",
  "progress_files": [
+  "PROGRESS_g1.md",
+  "PROGRESS_g2.md",
+  "PROGRESS_g3.md",
+  "PROGRESS_g4.md",
+  "PROGRESS_g5.md",
   "PROGRESS_g6.md",
+  "PROGRESS_g7.md",
   "PROGRESS_g8.md"
  ],
- "total_rows": 159,
+ "total_rows": 208,
  "registered_rows": 124,
  "per_section": {
-  "10": 4,
-  "11": 4,
-  "12": 3,
+  "10": 8,
+  "11": 10,
+  "12": 10,
   "13": 4,
   "14": 3,
   "15": 4,
@@ -21,40 +27,41 @@
   "18": 4,
   "19": 17,
   "20": 23,
-  "21": 3,
+  "21": 12,
   "22": 3,
   "23": 3,
   "24": 3,
   "25": 3,
-  "26": 3,
+  "26": 9,
   "27": 14,
   "28": 10,
-  "01": 8,
+  "01": 14,
   "02": 6,
   "03": 5,
-  "04": 5,
+  "04": 8,
   "05": 4,
   "06": 4,
   "07": 4,
   "08": 5,
-  "09": 4
+  "09": 12
  },
  "status_counts": {
-  "PLANNED": 95,
-  "FIXTURE_TESTED": 37,
+  "FIXTURE_TESTED": 115,
+  "BUILT": 8,
+  "PLANNED": 44,
   "MERGED": 21,
-  "UNVERIFIED": 2,
-  "REVIEW_PENDING": 1,
-  "BUILT": 2,
-  "DEFERRED": 1
+  "UNVERIFIED": 4,
+  "REVIEW_PENDING": 3,
+  "DEFERRED": 9,
+  "BLOCKED": 4
  },
  "per_group": {
   "g1": {
-   "rows": 14,
+   "rows": 35,
    "done": 0
   },
   "g2": {
-   "rows": 24,
+   "rows": 27,
    "done": 0
   },
   "g3": {
@@ -62,7 +69,7 @@
    "done": 0
   },
   "g4": {
-   "rows": 15,
+   "rows": 40,
    "done": 0
   },
   "g5": {
@@ -82,7 +89,108 @@
    "done": 21
   }
  },
- "aggregation_warnings": [],
+ "aggregation_warnings": [
+  "PROGRESS_g2.md:63 P04-V2-R009 unparseable status in 3 cells",
+  "PROGRESS_g2.md:64 P05-V2-R005 unparseable status in 3 cells",
+  "PROGRESS_g2.md:65 P05-V2-R006 unparseable status in 3 cells",
+  "PROGRESS_g2.md:66 P02-V2-R006 unparseable status in 3 cells",
+  "PROGRESS_g2.md:67 P02-V2-R007 unparseable status in 3 cells",
+  "PROGRESS_g2.md:68 P03-V2-R005 unparseable status in 3 cells",
+  "PROGRESS_g2.md:69 P03-V2-R006 unparseable status in 3 cells",
+  "PROGRESS_g2.md:70 P06-V2-R005 unparseable status in 3 cells",
+  "PROGRESS_g3.md:19 P07-V2-R001 unparseable status in 5 cells",
+  "PROGRESS_g3.md:20 P07-V2-R002 unparseable status in 5 cells",
+  "PROGRESS_g3.md:21 P07-V2-R003 unparseable status in 5 cells",
+  "PROGRESS_g3.md:22 P07-V2-R004 unparseable status in 5 cells",
+  "PROGRESS_g3.md:23 P07-V2-R005 unparseable status in 5 cells",
+  "PROGRESS_g3.md:24 P07-V2-R006 unparseable status in 5 cells",
+  "PROGRESS_g3.md:25 P07-V2-R007 unparseable status in 5 cells",
+  "PROGRESS_g3.md:26 P08-V2-R001 unparseable status in 5 cells",
+  "PROGRESS_g3.md:27 P08-V2-R002 unparseable status in 5 cells",
+  "PROGRESS_g3.md:28 P08-V2-R003 unparseable status in 5 cells",
+  "PROGRESS_g3.md:29 P08-V2-R004 unparseable status in 5 cells",
+  "PROGRESS_g3.md:30 P08-V2-R005 unparseable status in 5 cells",
+  "PROGRESS_g3.md:31 P14-V2-R001 unparseable status in 5 cells",
+  "PROGRESS_g3.md:32 P14-V2-R002 unparseable status in 5 cells",
+  "PROGRESS_g3.md:33 P14-V2-R003 unparseable status in 5 cells",
+  "PROGRESS_g3.md:34 P15-V2-R001 unparseable status in 5 cells",
+  "PROGRESS_g3.md:35 P15-V2-R002 unparseable status in 5 cells",
+  "PROGRESS_g3.md:36 P15-V2-R003 unparseable status in 5 cells",
+  "PROGRESS_g3.md:37 P15-V2-R004 unparseable status in 5 cells",
+  "PROGRESS_g3.md:38 P15-V2-R005 unparseable status in 5 cells",
+  "PROGRESS_g3.md:39 P15-V2-R006 unparseable status in 5 cells",
+  "PROGRESS_g5.md:26 P13-V2-R001 unparseable status in 9 cells",
+  "PROGRESS_g5.md:27 P13-V2-R002 unparseable status in 9 cells",
+  "PROGRESS_g5.md:28 P13-V2-R003 unparseable status in 9 cells",
+  "PROGRESS_g5.md:29 P13-V2-R004 unparseable status in 9 cells",
+  "PROGRESS_g5.md:30 P13-V2-R005 unparseable status in 9 cells",
+  "PROGRESS_g5.md:31 P13-V2-R006 unparseable status in 9 cells",
+  "PROGRESS_g5.md:32 P13-V2-R007 unparseable status in 9 cells",
+  "PROGRESS_g5.md:33 P13-V2-R008 unparseable status in 9 cells",
+  "PROGRESS_g5.md:34 P13-V2-R009 unparseable status in 9 cells",
+  "PROGRESS_g5.md:35 P13-V2-R010 unparseable status in 9 cells",
+  "PROGRESS_g5.md:36 P13-V2-R011 unparseable status in 9 cells",
+  "PROGRESS_g5.md:37 P13-V2-R012 unparseable status in 9 cells",
+  "PROGRESS_g5.md:38 P16-V2-R001 unparseable status in 9 cells",
+  "PROGRESS_g5.md:39 P16-V2-R002 unparseable status in 9 cells",
+  "PROGRESS_g5.md:40 P16-V2-R003 unparseable status in 9 cells",
+  "PROGRESS_g5.md:41 P16-V2-R004 unparseable status in 9 cells",
+  "PROGRESS_g5.md:42 P16-V2-R005 unparseable status in 9 cells",
+  "PROGRESS_g5.md:43 P16-V2-R006 unparseable status in 9 cells",
+  "PROGRESS_g5.md:44 P16-V2-R007 unparseable status in 9 cells",
+  "PROGRESS_g5.md:45 P16-V2-R008 unparseable status in 9 cells",
+  "PROGRESS_g5.md:46 P16-V2-R009 unparseable status in 9 cells",
+  "PROGRESS_g5.md:47 P16-V2-R010 unparseable status in 9 cells",
+  "PROGRESS_g5.md:48 P17-V2-R001 unparseable status in 9 cells",
+  "PROGRESS_g5.md:49 P17-V2-R002 unparseable status in 9 cells",
+  "PROGRESS_g5.md:50 P17-V2-R003 unparseable status in 9 cells",
+  "PROGRESS_g5.md:51 P17-V2-R004 unparseable status in 9 cells",
+  "PROGRESS_g5.md:52 P17-V2-R005 unparseable status in 9 cells",
+  "PROGRESS_g5.md:53 P17-V2-R006 unparseable status in 9 cells",
+  "PROGRESS_g5.md:54 P18-V2-R001 unparseable status in 9 cells",
+  "PROGRESS_g5.md:55 P18-V2-R002 unparseable status in 9 cells",
+  "PROGRESS_g5.md:56 P18-V2-R003 unparseable status in 9 cells",
+  "PROGRESS_g5.md:57 P18-V2-R004 unparseable status in 9 cells",
+  "PROGRESS_g5.md:58 P18-V2-R005 unparseable status in 9 cells",
+  "PROGRESS_g5.md:59 P18-V2-R006 unparseable status in 9 cells",
+  "PROGRESS_g5.md:60 P18-V2-R007 unparseable status in 9 cells",
+  "PROGRESS_g7.md:24 P22-V2-R001 unparseable status in 9 cells",
+  "PROGRESS_g7.md:25 P22-V2-R002 unparseable status in 9 cells",
+  "PROGRESS_g7.md:26 P22-V2-R003 unparseable status in 9 cells",
+  "PROGRESS_g7.md:27 P22-V2-R004 unparseable status in 9 cells",
+  "PROGRESS_g7.md:28 P22-V2-R005 unparseable status in 9 cells",
+  "PROGRESS_g7.md:29 P22-V2-R006 unparseable status in 9 cells",
+  "PROGRESS_g7.md:30 P22-V2-R007 unparseable status in 9 cells",
+  "PROGRESS_g7.md:31 P22-V2-R008 unparseable status in 9 cells",
+  "PROGRESS_g7.md:32 P22-V2-R009 unparseable status in 9 cells",
+  "PROGRESS_g7.md:34 P23-V2-R001 unparseable status in 9 cells",
+  "PROGRESS_g7.md:35 P23-V2-R002 unparseable status in 9 cells",
+  "PROGRESS_g7.md:36 P23-V2-R003 unparseable status in 9 cells",
+  "PROGRESS_g7.md:37 P23-V2-R004 unparseable status in 9 cells",
+  "PROGRESS_g7.md:38 P23-V2-R005 unparseable status in 9 cells",
+  "PROGRESS_g7.md:39 P23-V2-R006 unparseable status in 9 cells",
+  "PROGRESS_g7.md:40 P23-V2-R007 unparseable status in 9 cells",
+  "PROGRESS_g7.md:41 P23-V2-R008 unparseable status in 9 cells",
+  "PROGRESS_g7.md:42 P23-V2-R009 unparseable status in 9 cells",
+  "PROGRESS_g7.md:43 P23-V2-R010 unparseable status in 9 cells",
+  "PROGRESS_g7.md:45 P24-V2-R001 unparseable status in 9 cells",
+  "PROGRESS_g7.md:46 P24-V2-R002 unparseable status in 9 cells",
+  "PROGRESS_g7.md:47 P24-V2-R003 unparseable status in 9 cells",
+  "PROGRESS_g7.md:48 P24-V2-R004 unparseable status in 9 cells",
+  "PROGRESS_g7.md:49 P24-V2-R005 unparseable status in 9 cells",
+  "PROGRESS_g7.md:50 P24-V2-R006 unparseable status in 9 cells",
+  "PROGRESS_g7.md:51 P24-V2-R007 unparseable status in 9 cells",
+  "PROGRESS_g7.md:52 P24-V2-R008 unparseable status in 9 cells",
+  "PROGRESS_g7.md:53 P24-V2-R009 unparseable status in 9 cells",
+  "PROGRESS_g7.md:55 P25-V2-R001 unparseable status in 9 cells",
+  "PROGRESS_g7.md:56 P25-V2-R002 unparseable status in 9 cells",
+  "PROGRESS_g7.md:57 P25-V2-R003 unparseable status in 9 cells",
+  "PROGRESS_g7.md:58 P25-V2-R004 unparseable status in 9 cells",
+  "PROGRESS_g7.md:59 P25-V2-R005 unparseable status in 9 cells",
+  "PROGRESS_g7.md:60 P25-V2-R006 unparseable status in 9 cells",
+  "PROGRESS_g7.md:61 P25-V2-R007 unparseable status in 9 cells",
+  "PROGRESS_g7.md:62 P25-V2-R008 unparseable status in 9 cells"
+ ],
  "sections": [
   {
    "n": "01",
@@ -95,7 +203,7 @@
     "P20",
     "P26"
    ],
-   "rows": 8
+   "rows": 14
   },
   {
    "n": "02",
@@ -132,7 +240,7 @@
     "P06",
     "P25"
    ],
-   "rows": 5
+   "rows": 8
   },
   {
    "n": "05",
@@ -190,7 +298,7 @@
     "P10",
     "P13"
    ],
-   "rows": 4
+   "rows": 12
   },
   {
    "n": "10",
@@ -202,7 +310,7 @@
     "P09",
     "P18"
    ],
-   "rows": 4
+   "rows": 8
   },
   {
    "n": "11",
@@ -214,7 +322,7 @@
     "P17",
     "P21"
    ],
-   "rows": 4
+   "rows": 10
   },
   {
    "n": "12",
@@ -225,7 +333,7 @@
     "P21",
     "P14"
    ],
-   "rows": 3
+   "rows": 10
   },
   {
    "n": "13",
@@ -328,7 +436,7 @@
     "P06",
     "P24"
    ],
-   "rows": 3
+   "rows": 12
   },
   {
    "n": "22",
@@ -384,7 +492,7 @@
     "P26",
     "P28"
    ],
-   "rows": 3
+   "rows": 9
   },
   {
    "n": "27",
@@ -424,10 +532,10 @@
    ],
    "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
    "requirement": "Versioned internal contracts and shared web, mobile and backend libraries in the existing stack (no new stack)",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -443,10 +551,10 @@
    ],
    "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
    "requirement": "SDK operations: authorized local patient lookup, registration, QR scanning, linking, invitation, consent and document request, document release, verification, family context, arrival, payment request, portal launch, identity conflict resolution",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -462,10 +570,10 @@
    ],
    "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
    "requirement": "REST definitions, typed errors, idempotency keys, pagination, signed webhooks, retry guidance, event schemas",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -481,10 +589,10 @@
    ],
    "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
    "requirement": "Accessibility primitives, developer examples, sandbox fixtures, certification runner",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -500,10 +608,10 @@
    ],
    "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
    "requirement": "Previous consumers keep working (backward compatibility test)",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -519,10 +627,10 @@
    ],
    "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
    "requirement": "Server derives trusted actor, organization, branch, persona and subject; SDK visibility never grants access (negative test)",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -538,10 +646,10 @@
    ],
    "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
    "requirement": "Reuse proven with Pharmacy and Lab first, then all six products",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "BUILT",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -557,10 +665,10 @@
    ],
    "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
    "requirement": "Disposable seventh product adapter without production deployment, schema fork or copied authentication logic; common library does not force unsupported features",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -576,10 +684,10 @@
    ],
    "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
    "requirement": "Role-aware local overview: subject, provider, branch, verification and link status, visits, bookings, allowed documents, effective grants, balances, service requests, follow-ups, source, last update",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g2; (core only; no service/route/UI: DEFERRED, needs data loaders from visits, bookings, invoices, grants)",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -595,10 +703,10 @@
    ],
    "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
    "requirement": "Contextual actions: booking, arrival, document request, consent, payment link, report publishing, follow-up, invitation, linking, secure message",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g2",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -614,10 +722,10 @@
    ],
    "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
    "requirement": "Facts are labelled self-reported, imported or clinician-issued",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g2",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -633,10 +741,10 @@
    ],
    "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
    "requirement": "Cashier settles without seeing diagnoses; technician cannot authorize a result outside role",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g2; . Direct API, real export, print and thumbnail endpoints: not built, UNVERIFIED",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -652,10 +760,10 @@
    ],
    "existing": "ps-03 portal/check-in, ps-04 vault, ps-02 identity",
    "requirement": "Other facilities and relationships hidden unless independently authorized",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g2; . Contextual action handlers (book, arrive, document request, consent, payment link, publish, invite, link, message) are a policy table only: BUILT, no UI handlers, DEFERRED",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -689,10 +797,10 @@
    ],
    "existing": "ps-03 reception registration",
    "requirement": "Configurable minimum fields by market, service, channel and assurance level",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g2; ; market and channel rules are code defaults, an admin-editable config store is DEFERRED",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -707,10 +815,10 @@
    ],
    "existing": "ps-03 reception registration",
    "requirement": "Per-product minimum registration: Pharmacy anonymous sale where allowed, Clinic minimal visit, Dental plan fields at proper stage, Lab/Radiology specimen or study identifiers, Nursing service location and contact, Marketplace booking prerequisites only",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g2",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -725,10 +833,10 @@
    ],
    "existing": "ps-03 reception registration",
    "requirement": "Approved fields reused after preview; manual and assisted routes without smartphone or mandatory Passport; staff never collect patient authentication secrets",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "FIXTURE_TESTED",
+   "note": "owner g2; ; accessibility and real device run UNVERIFIED",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -743,10 +851,10 @@
    ],
    "existing": "ps-03 reception registration",
    "requirement": "P50/P90 timing from first action to confirmed registration with separate active time; targets 10-15 s existing patient, seconds for receipt linking; blockers reported without weakening verification",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node \"P50/P90...\"; integration \"registration timings\"",
+   "note": "owner PassportV2RegTiming rows, deduped by session id; (persisted, flag OFF). Real human timings in six products: UNMEASURED",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -779,10 +887,10 @@
    ],
    "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
    "requirement": "Later claim of eligible guest receipts, appointments, reports, lab results, treatment plans, payments and orders with minimal source-bound references and sensitivity-specific proof",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node \"weak proof...\"",
+   "note": "owner none",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -797,10 +905,10 @@
    ],
    "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
    "requirement": "Photographed receipt, shared phone, token or invoice number alone never unlocks medical data",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node, integration (bad vs missing deep-equal)",
+   "note": "owner none; . Timing side channel not measured: UNVERIFIED",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -815,10 +923,10 @@
    ],
    "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
    "requirement": "Claim states: issued, challenged, verified, pending review, claimed, expired, canceled, disputed, reversed",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node \"simultaneous claimants\"; integration Promise.all, one winner",
+   "note": "owner PassportV2GuestClaim.version; . Loser's dispute is not persisted in the race (the next attempt records it)",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -833,10 +941,10 @@
    ],
    "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
    "requirement": "Ownership and release status rechecked atomically; double claims and identity enumeration prevented",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none; ; no scheduled recheck or read-path call wired yet: DEFERRED",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -851,10 +959,10 @@
    ],
    "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
    "requirement": "Tests: simultaneous claimants, recycled numbers, late refund, revoked release, mistaken link correction, claim after account creation; no automatic Marketplace activation or marketing",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node; service reversal not integration-tested",
+   "note": "owner PassportV2GuestClaim; (core), BUILT (service)",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -869,10 +977,10 @@
    ],
    "existing": "ps-02 identifier registry, relationships and delegation",
    "requirement": "Relationship model: id, parties, local record, market, type, origin, purpose, scope, grant references, effective dates, status, last permitted interaction, revocation history",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -887,10 +995,10 @@
    ],
    "existing": "ps-02 identifier registry, relationships and delegation",
    "requirement": "Multiple facilities and family links without transitive permission; a relationship is not consent; local record numbers unique per namespace",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -905,10 +1013,10 @@
    ],
    "existing": "ps-02 identifier registry, relationships and delegation",
    "requirement": "Test: one patient with 50 local records; two facilities registering simultaneously",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none; . A DB unique index for local numbers already exists on Patient.mrn per tenant; not duplicated",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -923,10 +1031,10 @@
    ],
    "existing": "ps-02 identifier registry, relationships and delegation",
    "requirement": "Reversible merge and unmerge reconciling caches, events, grants and derived indexes; no silent record copying",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node \"50 records\"",
+   "note": "owner none; . Persistence of relationships and merge operations, and execution of the reconcile lists against real caches/events: DEFERRED (no table yet; Clinic MPI merge exists and was not rewired)",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -941,10 +1049,10 @@
    ],
    "existing": "ps-04 vault, consent center",
    "requirement": "Patient change center: field-level comparison, destination selection, explicit authorization, source of truth, revision, delivery disposition, rejection reason, conflict queue, history",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -959,10 +1067,10 @@
    ],
    "existing": "ps-04 vault, consent center",
    "requirement": "Verification rules: phone/email reverified, identity-name change reviewed, address and insurance confirmed, clinical assertions (allergies) need professional review",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -977,10 +1085,10 @@
    ],
    "existing": "ps-04 vault, consent center",
    "requirement": "Documents versioned without overwriting history; concurrent changes resolved against base revision; loops prevented; consent rechecked before each delivery",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none; . Ports are in-memory fakes: no real provider transport, no persistence, no UI: DEFERRED/BLOCKED (needs product receivers, owner g1 SDK and Messaging)",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -995,10 +1103,10 @@
    ],
    "existing": "ps-04 vault, consent center",
    "requirement": "Test: eight linked providers, three selected, one offline, one conflicting revision, revoked grant before retry; each outcome reported separately",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none",
+   "reported_by": "g2",
    "registered": true
   },
   {
@@ -1166,10 +1274,10 @@
    ],
    "existing": "ps-05 passport-care listings",
    "requirement": "Provider-local names and ids mapped to stable concept ids with category, specialty, four-language names, synonyms, definition, inclusions, exclusions, documents, duration, booking rules, home eligibility, approved preparation, pricing basis, mapping source, confidence, reviewer, version",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ServiceConcept + Pv2ServiceConceptVersion v1 + Pv2G4Audit CREATED",
+   "note": "owner names validated, id stable across merge/undo",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1184,10 +1292,10 @@
    ],
    "existing": "ps-05 passport-care listings",
    "requirement": "Unmapped services preserved; approved coding standards supported where applicable",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ServiceConcept.attributes/codes",
+   "note": "owner unapproved preparation absent from public projection",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1202,10 +1310,10 @@
    ],
    "existing": "ps-05 passport-care listings",
    "requirement": "Changes reviewed; split/merge reversible; reindex without altering old bookings",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ServiceMapping UNMAPPED or CANDIDATE, zero APPROVED",
+   "note": "owner 0 APPROVED after registration",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1220,10 +1328,10 @@
    ],
    "existing": "ps-05 passport-care listings",
    "requirement": "CBC / Complete Blood Count / صورة دم كاملة / Full Blood Count / C.B.C. are candidate matches; no clinical equivalence from text; no price comparison across different panels, units, specimens, modalities or inclusions without validated equivalence",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ServiceMapping CANDIDATE with confidence and warnings",
+   "note": "owner all five matched, none approved",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1238,10 +1346,10 @@
    ],
    "existing": "ps-05 provider trust",
    "requirement": "Separate practitioner, organization, facility, branch, credentials, specialty, affiliation, jurisdictional registration, role, availability, verification",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "BUILT",
+   "evidence": "none",
+   "note": "owner reused",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1256,10 +1364,10 @@
    ],
    "existing": "ps-05 provider trust",
    "requirement": "Professional in several organizations, branches and markets; affiliation, publication consent and credentials verified per jurisdiction",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "derived, nothing stored",
+   "note": "owner A and C bookable, B blocked with SITE_CREDENTIAL_NOT_VALID",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1274,10 +1382,10 @@
    ],
    "existing": "ps-05 provider trust",
    "requirement": "Distinct fees and calendars; overlapping commitments prevented without exposing another facility appointment detail; duplicates reconciled through review",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2AffiliationDispute, RegistryAffiliation.status DISPUTED then restored",
+   "note": "owner other site stayed bookable; self-decision refused",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1292,10 +1400,10 @@
    ],
    "existing": "ps-05 provider trust",
    "requirement": "Tests: expired credential at one site, disputed affiliation, clinician owning one practice while working in two others",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2PublicationConsent GRANTED/WITHDRAWN",
+   "note": "owner bookable true, publishable false after withdrawal; another account refused",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1310,10 +1418,10 @@
    ],
    "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
    "requirement": "Reuse Global Identity and configured authentication (Keycloak where deployed); separate personal, professional, business owner, staff, family delegate, privileged admin contexts",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner ['PERSONAL','PROFESSIONAL'] for a verified practitioner",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1328,10 +1436,10 @@
    ],
    "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
    "requirement": "Audience, fresh authorization and step-up for privileged transitions; current acting person and destination shown",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2G4Audit SWITCH_DENIED",
+   "note": "owner AUDIENCE_MISMATCH for professional via patient client and for unmapped config",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1346,10 +1454,10 @@
    ],
    "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
    "requirement": "Caches, search history, push delivery, deep links and drafts partitioned by context",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ActingSession for PRIVILEGED_ADMIN with stepUpAt",
+   "note": "owner fresh switch allowed, 900 s old and missing MFA refused",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1364,10 +1472,10 @@
    ],
    "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
    "requirement": "Tests: doctor receiving private care, family payer without clinical rights, admin sign-out in parallel tabs; employment never unlocks private patient data",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "BUILT",
+   "evidence": "Pv2ActingSession.partition",
+   "note": "owner keys differ per context and hide the sub; revoked subscriptions skipped",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1381,10 +1489,10 @@
    ],
    "existing": "ps-02 recovery, ps-05 provider connection",
    "requirement": "Dated offboarding with immediate removal of former access, preserved authorship, historical statements, assignment review, patient choice, replacement or cancellation, outstanding refunds; no automatic patient-list movement",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ProviderTransition state EFFECTIVE, appliedAt",
+   "note": "owner effective at once with accessActive false",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1398,10 +1506,10 @@
    ],
    "existing": "ps-02 recovery, ps-05 provider connection",
    "requirement": "Branch or institution closure: custody, retention, record request, export, support and continuity plans with accountable review",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "RegistryAffiliation, IdentityRelationship, Pv2ActingSession, Pv2PublicationConsent",
+   "note": "owner all revoked in the same transaction",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1415,10 +1523,10 @@
    ],
    "existing": "ps-02 recovery, ps-05 provider connection",
    "requirement": "Test: practitioner departure with future appointments and unfinished reports; no former access; no unauthorized solicitation",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2TransitionTask",
+   "note": "owner tasks created, no reservation cancelled at that point",
+   "reported_by": "g4",
    "registered": true
   },
   {
@@ -1884,10 +1992,10 @@
    ],
    "existing": "platform MessagingHub (single sender), ps-03 inbox",
    "requirement": "Canonical events or aliases: patient.invited, passport.activated, patient.link.requested, patient.link.confirmed, consent.requested, consent.revoked, document.available, appointment.confirmed, payment.received, referral.completed, result.released, followup.due, marketplace.invitation.available, each with producer, schema version, minimal payload, purpose, dedupe key, correlation, consumer, failure policy",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -1902,10 +2010,10 @@
    ],
    "existing": "platform MessagingHub (single sender), ps-03 inbox",
    "requirement": "Existing channel adapters into test sinks only; durable publication, retry limits, dead-letter review, replay safety, consent recheck, quiet hours, locale, preferences, frequency caps, cost attribution; transactional vs promotional",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -1920,10 +2028,10 @@
    ],
    "existing": "platform MessagingHub (single sender), ps-03 inbox",
    "requirement": "Tests: duplicated cross-product events, out-of-order correction, revoked recipient, shared phone, provider outage; no clinical detail on lock screens",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -2144,10 +2252,10 @@
    ],
    "existing": "ps-08 check-actions CI gate",
    "requirement": "Starter adapter, integration guide, runnable example, test kit, CI compatibility report enforcing Global Identity, registration, local linking, consent, portal, messaging, service catalog, Marketplace readiness, audit, tenant isolation, four languages, guides, end-to-end certification; documents and payments conditional; each exclusion has reason, evidence, review",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -2161,10 +2269,10 @@
    ],
    "existing": "ps-08 check-actions CI gate",
    "requirement": "Run against each existing product and a disposable future vertical; removing a required capability in a fixture makes certification fail",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "BUILT",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -2178,10 +2286,10 @@
    ],
    "existing": "ps-08 check-actions CI gate",
    "requirement": "Versioned support and migration instructions; external partner developer portal specification only, no private interface exposed",
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null,
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
    "registered": true
   },
   {
@@ -2601,6 +2709,881 @@
    "note": "tests FIXTURE_TESTED locally; hosted/product layers UNVERIFIED",
    "reported_by": "g8",
    "registered": true
+  },
+  {
+   "id": "P01-V2-R009",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P01-V2-R010",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P01-V2-R011",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "REVIEW_PENDING",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P01-V2-R012",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P01-V2-R013",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P01-V2-R014",
+   "section": "01",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P01",
+    "P05",
+    "P20",
+    "P26"
+   ],
+   "existing": "ps-04 adopters, patient-identity engine 0.6.0, contracts package",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; unit run local",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P26-V2-R004",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P26-V2-R005",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P26-V2-R006",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P26-V2-R007",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P26-V2-R008",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P26-V2-R009",
+   "section": "26",
+   "owner": "g1",
+   "priority": "P0",
+   "parent": [
+    "P26",
+    "P28"
+   ],
+   "existing": "ps-08 check-actions CI gate",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R004",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R005",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R006",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R007",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R008",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R009",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R010",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R011",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P21-V2-R012",
+   "section": "21",
+   "owner": "g1",
+   "priority": "P1",
+   "parent": [
+    "P11",
+    "P06",
+    "P24"
+   ],
+   "existing": "platform MessagingHub (single sender), ps-03 inbox",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16",
+   "note": "owner g1",
+   "reported_by": "g1",
+   "registered": false
+  },
+  {
+   "id": "P04-V2-R006",
+   "section": "04",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none; ; contactRecycledAt has no carrier source: the service passes null, UNVERIFIED",
+   "reported_by": "g2",
+   "registered": false
+  },
+  {
+   "id": "P04-V2-R007",
+   "section": "04",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "node",
+   "note": "owner none",
+   "reported_by": "g2",
+   "registered": false
+  },
+  {
+   "id": "P04-V2-R008",
+   "section": "04",
+   "owner": "g2",
+   "priority": "P0",
+   "parent": [
+    "P03",
+    "P06",
+    "P25"
+   ],
+   "existing": "ps-02 claims engine (ClaimEngine), ps-03 receipt link",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "integration \"medical claim\"",
+   "note": "owner PassportV2AssetRelease; (was BLOCKED in slice 1): no release-status adapter for reports, lab results, treatment plans. Owner: lab/report modules. Only INVOICE-backed RECEIPT, PAYMENT, APPOINTMENT, ORDER can be claimed. OTP and IA proofs are supplied by the authenticated caller (like ps-02 possessionVerified), not verified here: UNVERIFIED",
+   "reported_by": "g2",
+   "registered": false
+  },
+  {
+   "id": "P09-V2-R005",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "warnings stored on mapping",
+   "note": "owner SPECIMEN_DIFFERS surfaced and required acknowledgement",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P09-V2-R006",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "status APPROVED, reviewedBy, audit APPROVED",
+   "note": "owner SELF_APPROVAL, WARNINGS_NOT_ACKNOWLEDGED and SELF_REVIEW refused",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P09-V2-R007",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BUILT",
+   "evidence": "Pv2ServiceConceptVersion rows",
+   "note": "owner edit path exercised only through merge/activate flows",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P09-V2-R008",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ServiceRestructure plan with before-state; mappings restored on undo",
+   "note": "owner reservation row byte-identical before and after merge and after undo; second undo refused",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P09-V2-R009",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ServiceEquivalence VALIDATED/WITHDRAWN",
+   "note": "owner withdrawal closes comparison again",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P09-V2-R010",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner no editor or reviewer id in output",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P09-V2-R011",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "REVIEW_PENDING",
+   "evidence": "names[locale].review",
+   "note": "owner approval route built; no qualified reviewer has approved any translation",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P09-V2-R012",
+   "section": "09",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P09",
+    "P10",
+    "P13"
+   ],
+   "existing": "ps-05 passport-care listings",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "none",
+   "note": "owner none",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P10-V2-R005",
+   "section": "10",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "existing": "ps-05 provider trust",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner no secret title or source in output",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P10-V2-R006",
+   "section": "10",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "existing": "ps-05 provider trust",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2DuplicateCase; RegistryPractitioner.mergedIntoId set then cleared",
+   "note": "owner merge and unmerge restored VERIFIED status",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P10-V2-R007",
+   "section": "10",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "existing": "ps-05 provider trust",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "none",
+   "note": "owner none",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P10-V2-R008",
+   "section": "10",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P08",
+    "P09",
+    "P18"
+   ],
+   "existing": "ps-05 provider trust",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "none",
+   "note": "owner none",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P11-V2-R005",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "none",
+   "note": "owner none",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P11-V2-R006",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2G4Audit ACCESS_ALLOWED/DENIED",
+   "note": "owner DELEGATION_LACKS_CLINICAL; nurse denied",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P11-V2-R007",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2ActingSession.revokedAt",
+   "note": "owner two admin tabs revoked, personal tab live",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P11-V2-R008",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "UNVERIFIED",
+   "evidence": "none",
+   "note": "owner none",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P11-V2-R009",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "none",
+   "note": "owner hosted persona journey cannot run until set",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P11-V2-R010",
+   "section": "11",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P02",
+    "P17",
+    "P21"
+   ],
+   "existing": "Global Identity, ps-02 lifecycle, privileged MFA pool",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BUILT",
+   "evidence": "audit row",
+   "note": "owner denied",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P12-V2-R004",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "PassportReservation CANCELLED, refundDue true; task RESOLVED or DEFAULTED_CANCELLED",
+   "note": "owner both paths verified",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P12-V2-R005",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "task detail authorshipPreserved",
+   "note": "owner preserved",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P12-V2-R006",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "none",
+   "note": "owner refused",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P12-V2-R007",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "FIXTURE_TESTED",
+   "evidence": "Pv2CustodyPlan state APPROVED; transition EFFECTIVE after approval",
+   "note": "owner blocked until approved, then sweep applied it",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P12-V2-R008",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "BLOCKED",
+   "evidence": "effectBlocked RETENTION_MINIMUM_UNCONFIGURED",
+   "note": "owner blocked as designed",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P12-V2-R009",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "DEFERRED",
+   "evidence": "none",
+   "note": "owner none",
+   "reported_by": "g4",
+   "registered": false
+  },
+  {
+   "id": "P12-V2-R010",
+   "section": "12",
+   "owner": "g4",
+   "priority": "P0",
+   "parent": [
+    "P21",
+    "P14"
+   ],
+   "existing": "ps-02 recovery, ps-05 provider connection",
+   "requirement": "(row added by owner group, not in the V2 skeleton)",
+   "status": "UNVERIFIED",
+   "evidence": "none",
+   "note": "owner none",
+   "reported_by": "g4",
+   "registered": false
   },
   {
    "id": "P19-V2-R003",
@@ -3233,5 +4216,5 @@
    "registered": false
   }
  ],
- "deploy_rows": 1
+ "deploy_rows": 9
 }

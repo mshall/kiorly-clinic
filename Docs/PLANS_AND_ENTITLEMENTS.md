@@ -110,6 +110,8 @@ Signed partner read for Control Center (MARKET_ADMIN HMAC):
 - Projects Clinic (+ Nurse edition) `Subscription` × `PlanPrice` as `kiorly.billing-subscription-projection.v1`
 - **Revenue kinds:** `contracted_authoritative` / recognized aggregates for paid statuses; never org×catalogue as contracted MRR; null + reasonCode when PlanPrice unbound
 - Pure core: `apps/api/src/marketplace/billing-projection.core.ts` — **FIXTURE_TESTED**
+- R11-06 producer flags on the same snapshot: `sourceComplete`, `paginationComplete`, `historyIncluded`, `sourceFreshness=request_time`, `snapshotVersion`, plus `history` of cancelled/suspended rows. A truncated read sets those flags false. Marketplace must keep NEVER_SUBSCRIBED unproven until it consumes a complete snapshot.
+- R11-14 signed catalogue commands: `POST /marketplace/v1/plans` materializes a missing PlanKey as DRAFT with matrix entitlements and no price; `POST /marketplace/v1/plans/:planId/clone` copies metadata and entitlements onto an unused key and never copies prices; `PUT /marketplace/v1/plans/:planId/entitlements` updates known keys. Existing PlanKey rows return 409. Entitlement edits apply to current subscribers immediately and do not change PlanPrice.
 
 ## Status
 
@@ -119,3 +121,5 @@ Signed partner read for Control Center (MARKET_ADMIN HMAC):
 | PL-03 Entitlement resolve + 402 | Shipped |
 | PL-06 Lite simplified nav & settings | **Done** |
 | FINAL-017 Clinic/Nurse billing-projection partner read | **BUILT** / **FIXTURE_TESTED** |
+| R11-06 billing snapshot completeness flags | **BUILT** / **FIXTURE_TESTED** — not deployed (Clinic main deploy is the live pilot) |
+| R11-14 signed plan create, clone, entitlements | **BUILT** / **FIXTURE_TESTED** — not deployed (Clinic main deploy is the live pilot) |

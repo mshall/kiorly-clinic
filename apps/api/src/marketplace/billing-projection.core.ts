@@ -85,12 +85,36 @@ export interface BillingUnavailableSlot {
   value: null;
 }
 
+/** Marketplace Control Center refuses NEVER_SUBSCRIBED unless these flags are all true. */
+export const CLINIC_BILLING_SNAPSHOT_MAX_ROWS = 20_000;
+
+export interface ClinicBillingSnapshotCompleteness {
+  sourceComplete: boolean;
+  paginationComplete: boolean;
+  /** True only when terminal subscription rows are included and the current query was not truncated. */
+  historyIncluded: boolean;
+  sourceFreshness: BillingSourceFreshness;
+  snapshotVersion: "kiorly.clinic-billing-read-snapshot.v1";
+  rowCount: number;
+  historyRowCount: number;
+  organizationIdentity: "tenantId";
+  limitation: string;
+}
+
 export interface ClinicBillingReadSnapshot {
   schema: "kiorly.clinic-billing-read-snapshot.v1";
+  snapshotVersion: "kiorly.clinic-billing-read-snapshot.v1";
   asOf: string;
   market: string;
   product: "Kiorly Clinic";
   owningRepo: "mshall/kiorly-clinic";
+  sourceComplete: boolean;
+  paginationComplete: boolean;
+  historyIncluded: boolean;
+  sourceFreshness: BillingSourceFreshness;
+  /** Terminal Clinic subscription rows (CANCELLED / SUSPENDED). Current rows stay in `subscriptions`. */
+  history: BillingSubscriptionProjection[];
+  completeness: ClinicBillingSnapshotCompleteness;
   subscriptions: BillingSubscriptionProjection[];
   aggregates: {
     recognizedMrrMinor: number | null;
@@ -265,10 +289,16 @@ export function projectClinicSubscription(
  * Recognized MRR = Σ monthlyEquivalent for PAID statuses only (PA-05).
  * Never fabricates 0 for unavailable fields at the row level.
  */
+const TERMINAL_HISTORY_STATUSES = new Set(["CANCELLED", "SUSPENDED", "EXPIRED"]);
+
 export function assembleClinicBillingReadSnapshot(input: {
   market: string;
   facts: readonly ClinicSubscriptionFact[];
   asOf?: Date;
+  /** False when the producer truncated, dropped, or could not read the subscription source. */
+  sourceComplete?: boolean;
+  paginationComplete?: boolean;
+  historyIncluded?: boolean;
 }): ClinicBillingReadSnapshot {
   const asOf = input.asOf ?? new Date();
   const market = input.market.trim().toUpperCase();
@@ -336,12 +366,39 @@ export function assembleClinicBillingReadSnapshot(input: {
     });
   }
 
+  const sourceComplete = input.sourceComplete !== false;
+  const paginationComplete = input.paginationComplete !== false && sourceComplete;
+  const historyIncluded = input.historyIncluded !== false && paginationComplete;
+  const history = historyIncluded
+    ? subscriptions.filter((row) => TERMINAL_HISTORY_STATUSES.has(row.subscriptionStatus) || row.subscriptionStatus === "CANCELLED")
+    : [];
+  const limitation = historyIncluded
+    ? "Clinic keeps one Subscription row per tenant. Cancelled and suspended rows stay in this snapshot and are repeated in history. Absence after a complete read means the tenant has no subscription row."
+    : "History or pagination was not proven complete. Consumers must not treat a missing organisation as NEVER_SUBSCRIBED.";
+
   return {
     schema: "kiorly.clinic-billing-read-snapshot.v1",
+    snapshotVersion: "kiorly.clinic-billing-read-snapshot.v1",
     asOf: asOf.toISOString(),
     market,
     product: "Kiorly Clinic",
     owningRepo: "mshall/kiorly-clinic",
+    sourceComplete,
+    paginationComplete,
+    historyIncluded,
+    sourceFreshness: "request_time",
+    history,
+    completeness: {
+      sourceComplete,
+      paginationComplete,
+      historyIncluded,
+      sourceFreshness: "request_time",
+      snapshotVersion: "kiorly.clinic-billing-read-snapshot.v1",
+      rowCount: subscriptions.length,
+      historyRowCount: history.length,
+      organizationIdentity: "tenantId",
+      limitation,
+    },
     subscriptions,
     aggregates: {
       // Empty paid set → measured 0 (not fabricated unavailable).
