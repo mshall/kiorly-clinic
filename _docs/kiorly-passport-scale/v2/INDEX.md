@@ -43,12 +43,22 @@ Sections: 02, 11, 23
 - P11-V2-R002 FIXTURE_TESTED (g4): Pv2G4Audit SWITCH_DENIED
 - P11-V2-R003 FIXTURE_TESTED (g4): Pv2ActingSession for PRIVILEGED_ADMIN with stepUpAt
 - P11-V2-R004 BUILT (g4): Pv2ActingSession.partition
+- P23-V2-R001 FIXTURE_TESTED (g7): none
+- P23-V2-R002 FIXTURE_TESTED (g7): existing guard
+- P23-V2-R003 FIXTURE_TESTED (g7): none
 - P11-V2-R005 DEFERRED (g4): none
 - P11-V2-R006 FIXTURE_TESTED (g4): Pv2G4Audit ACCESS_ALLOWED/DENIED
 - P11-V2-R007 FIXTURE_TESTED (g4): Pv2ActingSession.revokedAt
 - P11-V2-R008 UNVERIFIED (g4): none
 - P11-V2-R009 BLOCKED (g4): none
 - P11-V2-R010 BUILT (g4): audit row
+- P23-V2-R004 FIXTURE_TESTED (g7): none
+- P23-V2-R005 FIXTURE_TESTED (g7): none
+- P23-V2-R006 FIXTURE_TESTED (g7): none
+- P23-V2-R007 FIXTURE_TESTED (g7): none
+- P23-V2-R008 FIXTURE_TESTED (g7): none
+- P23-V2-R009 BLOCKED (g7): none
+- P23-V2-R010 REVIEW_PENDING (g7): n/a
 
 ## QR policy registry
 
@@ -122,7 +132,13 @@ Sections: 20
 
 Sections: 18
 
-- nothing reported yet
+- P18-V2-R001 FIXTURE_TESTED (g5): Second state machine
+- P18-V2-R002 FIXTURE_TESTED (g5): Rule drift
+- P18-V2-R003 FIXTURE_TESTED (g5): Score drives mode
+- P18-V2-R004 FIXTURE_TESTED (g5): Wrong exposure
+- P18-V2-R005 FIXTURE_TESTED (g5): Live contamination
+- P18-V2-R006 FIXTURE_TESTED (g5): Care stopped
+- P18-V2-R007 BLOCKED (g5): -
 
 ## Support runbook inputs
 
@@ -131,6 +147,9 @@ Sections: 23, 12
 - P12-V2-R001 FIXTURE_TESTED (g4): Pv2ProviderTransition state EFFECTIVE, appliedAt
 - P12-V2-R002 FIXTURE_TESTED (g4): RegistryAffiliation, IdentityRelationship, Pv2ActingSession, Pv2PublicationConsent
 - P12-V2-R003 FIXTURE_TESTED (g4): Pv2TransitionTask
+- P23-V2-R001 FIXTURE_TESTED (g7): none
+- P23-V2-R002 FIXTURE_TESTED (g7): existing guard
+- P23-V2-R003 FIXTURE_TESTED (g7): none
 - P12-V2-R004 FIXTURE_TESTED (g4): PassportReservation CANCELLED, refundDue true; task RESOLVED or DEFAULTED_CANCELLED
 - P12-V2-R005 FIXTURE_TESTED (g4): task detail authorshipPreserved
 - P12-V2-R006 FIXTURE_TESTED (g4): none
@@ -138,12 +157,35 @@ Sections: 23, 12
 - P12-V2-R008 BLOCKED (g4): effectBlocked RETENTION_MINIMUM_UNCONFIGURED
 - P12-V2-R009 DEFERRED (g4): none
 - P12-V2-R010 UNVERIFIED (g4): none
+- P23-V2-R004 FIXTURE_TESTED (g7): none
+- P23-V2-R005 FIXTURE_TESTED (g7): none
+- P23-V2-R006 FIXTURE_TESTED (g7): none
+- P23-V2-R007 FIXTURE_TESTED (g7): none
+- P23-V2-R008 FIXTURE_TESTED (g7): none
+- P23-V2-R009 BLOCKED (g7): none
+- P23-V2-R010 REVIEW_PENDING (g7): n/a
 
 ## Cost dashboard (acquisition economics)
 
 Sections: 24, 25
 
-- nothing reported yet
+- P24-V2-R001 FIXTURE_TESTED (g7): ps-07 growth-core (no such dimensions)
+- P24-V2-R002 FIXTURE_TESTED (g7): none
+- P24-V2-R003 FIXTURE_TESTED (g7): none
+- P25-V2-R001 FIXTURE_TESTED (g7): none
+- P25-V2-R002 FIXTURE_TESTED (g7): none
+- P25-V2-R003 FIXTURE_TESTED (g7): none
+- P24-V2-R004 FIXTURE_TESTED (g7): ps-07 costs (platform level)
+- P24-V2-R005 FIXTURE_TESTED (g7): none
+- P24-V2-R006 FIXTURE_TESTED (g7): none
+- P24-V2-R007 FIXTURE_TESTED (g7): ps-07 selectView rule
+- P24-V2-R008 FIXTURE_TESTED (g7): none
+- P24-V2-R009 BLOCKED (g7): none
+- P25-V2-R004 FIXTURE_TESTED (g7): none
+- P25-V2-R005 FIXTURE_TESTED (g7): none
+- P25-V2-R006 BLOCKED (g7): none
+- P25-V2-R007 FIXTURE_TESTED (g7): none
+- P25-V2-R008 BLOCKED (g7): none
 
 ## Capacity results
 
@@ -174,8 +216,18 @@ Sections: 07, 14, 15
 
 Sections: 16, 19
 
+- P16-V2-R001 FIXTURE_TESTED (g5): Half hold
+- P16-V2-R002 FIXTURE_TESTED (g5): Stranded reservation
+- P16-V2-R003 FIXTURE_TESTED (g5): Double sale
 - P19-V2-R001 FIXTURE_TESTED (g6): FIXTURE_TESTED
 - P19-V2-R002 FIXTURE_TESTED (g6): FIXTURE_TESTED
+- P16-V2-R004 FIXTURE_TESTED (g5): Duplicate sale
+- P16-V2-R005 FIXTURE_TESTED (g5): Wrong skill or area
+- P16-V2-R006 FIXTURE_TESTED (g5): Wrong day length
+- P16-V2-R007 DEFERRED (g5): Overbooked travel
+- P16-V2-R008 FIXTURE_TESTED (g5): Stranded or duplicate
+- P16-V2-R009 FIXTURE_TESTED (g5): Showing a taken slot
+- P16-V2-R010 BLOCKED (g5): Oversell
 - P19-V2-R003 FIXTURE_TESTED (g6): FIXTURE_TESTED
 - P19-V2-R004 FIXTURE_TESTED (g6): FIXTURE_TESTED
 - P19-V2-R005 FIXTURE_TESTED (g6): FIXTURE_TESTED
