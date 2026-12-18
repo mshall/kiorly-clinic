@@ -1,8 +1,8 @@
 <!-- STATUS_BLOCK v1 -->
 Agent: V3 g3 | Updated: 2026-12-18T13:00Z | Overall: FIXTURE_TESTED (9 rows), none hosted
-DONE (merged/deployed/verified): - none yet
-IN PROGRESS: - marketplace PR #353 (branch claude/v3-g3) FIXTURE_TESTED, CI running
-PENDING: - merge on green, Deploy to kx-test, hosted journey with an admin session; web/mobile consumers of the config endpoint (g1, g2); ops UI page for versions and preview (DEFERRED)
+DONE (merged/deployed/verified): - MERGED marketplace PR #353 as bfb37c7c (18 Dec); DEPLOYED_TEST in build 42dbdee3 (contains bfb37c7c, Deploy to kx-test run 50328068595); api readiness 200; app-control routes answer 401 unauthenticated (exist, guarded)
+IN PROGRESS: - none
+PENDING: - hosted journey with an admin session; web/mobile consumers of the config endpoint (g1, g2); ops UI page for versions and preview (DEFERRED)
 BLOCKED: - hosted preview/approve/kill journey needs an admin session (MFA step-up gate belongs to the founder); no real device or signed build exists to prove a native client reads the config
 <!-- /STATUS_BLOCK -->
 
@@ -32,7 +32,7 @@ All results below are FIXTURE_TESTED: 47 pure unit tests and 9 integration tests
 `P08-V3-R002 | FIXTURE_TESTED | optIn(), AppControlService.optIn, int test | own choice only (automatic refused), verified identity, current terms shown then accepted, only missing fields, delegation recheck refuses dependents until the owning service answers, pseudonymous account key, refusal keeps direct care`
 `P08-V3-R003 | FIXTURE_TESTED | activation-core.ts SlotBook, onQuoteChange, onPaymentCallback, onProviderSuspended, onVisibilityRollback | last slot race, price or eligibility change, delayed and duplicate callback, provider suspension, rollback mid booking; pure decision model, the booking owner (passport-care) does not call it yet (DEFERRED, owner g3 follow-up or booking owner)`
 `P08-V3-R004 | FIXTURE_TESTED | pauseEffects, reconcile, recordReservationSource, commissionEligible | pause stops acquisition and preserves appointments, rescheduling, statements, refunds, results, complaints; ledger reconciles; source and agreement stored once per booking; historic direct relationships never earn a commission`
-`P13-V3-R002 | REVIEW_PENDING | marketplace PR #353 | merge, deploy and build id to be recorded in the V3 deploy table by g6`
+`P13-V3-R002 | DEPLOYED_TEST | marketplace PR #353 merge bfb37c7c, TEST build 42dbdee3 (run 50328068595) | deployed and routes guarded; hosted journeys UNVERIFIED (admin MFA session); not VERIFIED_TEST`
 
 ## Deferred or blocked (owner, next command)
 - Hosted journey (propose, approve by a second person, kill, rollback, client config) needs an admin session with MFA step-up: BLOCKED on the founder gate. Next: `node tools/passport-qualify/hosted-verify.mjs` once a session exists.
