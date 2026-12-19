@@ -10,7 +10,7 @@ import { normalizeClaims, type ClaimView } from "./commission-claim-view";
 import { localStatement, normalizeStatement, periodRange, statementCsv, type StatementView } from "./commission-statement";
 import { asTender, asTenderDetail, asTenderMethod } from "./commission-tender";
 import { marketplaceApiBase } from "../marketplace/kiorly-connect.service";
-import { breakerFetch } from "../marketplace/marketplace-circuit";
+import { breakerFetch } from "../marketplace/marketplace-circuit.contract";
 import { signEvidenceRequest } from "./attribution-evidence.service";
 import { QUERY_SIGNATURE_HEADER, signStatementQuery, statementSigningSecret } from "./commission-statement-signing";
 

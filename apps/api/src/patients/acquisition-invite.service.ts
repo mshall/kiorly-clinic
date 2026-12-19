@@ -12,7 +12,7 @@ import {
   type InviteRowState,
 } from "./acquisition-invite";
 import { buildInviteDispatchFixture, recordFixtureDispatch } from "./acquisition-invite-messaging";
-import { breakerFetch } from "../marketplace/marketplace-circuit";
+import { breakerFetch } from "../marketplace/marketplace-circuit.contract";
 import { MARKETPLACE_ACQUISITION_FLAG, MarketplaceAcquisitionService } from "./marketplace-acquisition.service";
 
 const DEFAULT_TTL_MS = 7 * 86_400_000;

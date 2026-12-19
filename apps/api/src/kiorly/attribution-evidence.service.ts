@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { marketplaceApiBase } from "../marketplace/kiorly-connect.service";
-import { breakerFetch } from "../marketplace/marketplace-circuit";
+import { breakerFetch } from "../marketplace/marketplace-circuit.contract";
 import { normalizeLinkCode } from "../growth/provider-links/link-code";
 
 type Tx = Prisma.TransactionClient;
