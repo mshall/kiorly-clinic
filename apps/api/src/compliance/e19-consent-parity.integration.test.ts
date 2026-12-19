@@ -13,6 +13,8 @@
  *   D2 Clinic consents never expire (the engine supports expiresAt);
  *   D3 re-granting overwrites the same row (the engine keeps an append-only ledger; the Clinic keeps history only in AuditLog metadata);
  *   D4 DATA_PROCESSING also accepts a legacy PatientDataProtectionConsent row of any content.
+ *   D5 SHARE_WITH_OTHER_CLINICS is default-deny (D-47): no wired share flow, grant refused, no token; the generic engine has no scope policy and would allow it.
+ *      Parity (grant/revoke/re-grant, purpose-binding, tenant-binding) is asserted for the WIRED scopes only.
  * "eRx consent": the Clinic has no separate eRx consent; the eRx / Rx hand-off to a pharmacy requires an active PRESCRIPTIONS record-share
  * grant (token `rsc_...`, error RX_HANDOFF_NO_CONSENT). This suite pins that, and says nothing about the legal validity of eRx.
  */
@@ -24,7 +26,7 @@ import { after, before, describe, it } from "node:test";
 import { RecordShareScope } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import { RecordShareService } from "../marketplace/record-share.service";
-import { RECORD_SHARE_SCOPES } from "../marketplace/record-share.scopes";
+import { WIRED_RECORD_SHARE_SCOPES } from "../marketplace/record-share.scopes";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { CONSENT_PURPOSE_AI, CONSENT_PURPOSE_DATA, CONSENT_PURPOSE_MARKETPLACE, CONSENT_PURPOSE_MESSAGING_MARKETING } from "./consent-policy.constants";
@@ -74,7 +76,7 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
     assert.match(require("@kiorly/engines/package.json").version, /^0\.(9|[1-9][0-9])\./);
   });
 
-  for (const scope of RECORD_SHARE_SCOPES) {
+  for (const scope of WIRED_RECORD_SHARE_SCOPES) {
     describe(`record-share scope ${scope}${scope === RecordShareScope.PRESCRIPTIONS ? " (also the eRx / Rx hand-off consent)" : scope === RecordShareScope.RADIOLOGY_REFERRALS ? " (radiology referral hand-off)" : ""}`, () => {
       for (const sc of SCENARIOS) {
         it(`${sc.name}: Clinic token decision = engine decision = ${sc.allowed ? "ALLOW" : "DENY"}`, async () => {
@@ -97,7 +99,7 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
         const t = tenants[0]!; const pid = await patient(0, `iso${scope.slice(0, 3)}${t.patients.length}`);
         await shares.upsertConsents(t.id, pid, [{ scope, granted: true }], "CLINIC");
         const ledger = new ConsentLedger(); ledger.grant({ id: "g", tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: scope, scopes: [scope], grantedAt: tick() });
-        for (const other of RECORD_SHARE_SCOPES) {
+        for (const other of WIRED_RECORD_SHARE_SCOPES) {
           const want = other === scope;
           assert.equal(Boolean(await shares.consentTokenFor(t.id, pid, other)), want, `Clinic ${scope} -> ${other}`);
           assert.equal(ledger.check({ tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: other, scope: other, now: tick() }).allowed, want, `engine ${scope} -> ${other}`);
@@ -177,8 +179,8 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
     });
     it("D3 re-granting reuses one row (revocation history is not kept in the consent table)", async () => {
       const t = tenants[0]!; const pid = await patient(0, `d3${t.patients.length}`);
-      for (const granted of [true, false, true]) await shares.upsertConsents(t.id, pid, [{ scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS, granted }], "CLINIC");
-      assert.equal(await prisma.patientRecordShareConsent.count({ where: { patientId: pid, scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS } }), 1);
+      for (const granted of [true, false, true]) await shares.upsertConsents(t.id, pid, [{ scope: RecordShareScope.VISIT_SUMMARY, granted }], "CLINIC");
+      assert.equal(await prisma.patientRecordShareConsent.count({ where: { patientId: pid, scope: RecordShareScope.VISIT_SUMMARY } }), 1);
       const audits = await prisma.auditLog.count({ where: { tenantId: t.id, resourceId: pid, action: "patient.record_share_consent" } });
       assert.equal(audits, 3, "history lives in AuditLog, one entry per change");
     });
@@ -187,6 +189,27 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
       assert.equal(await policy.isGranted(t.id, pid, CONSENT_PURPOSE_DATA), false);
       await prisma.patientDataProtectionConsent.create({ data: { tenantId: t.id, patientId: pid } as never });
       assert.equal(await policy.isGranted(t.id, pid, CONSENT_PURPOSE_DATA), true);
+    });
+    it("D5 SHARE_WITH_OTHER_CLINICS is default-deny (D-47): grant refused, no token, even a legacy stored grant is not active; the engine alone would allow it", async () => {
+      const t = tenants[0]!; const pid = await patient(0, `d5${t.patients.length}`);
+      await assert.rejects(
+        shares.upsertConsents(t.id, pid, [{ scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS, granted: true }], "CLINIC"),
+        (e: { response?: { code?: string } }) => e.response?.code === "RECORD_SHARE_SCOPE_NOT_WIRED",
+      );
+      assert.equal(await prisma.patientRecordShareConsent.count({ where: { patientId: pid, scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS } }), 0, "nothing is stored for an unenforceable grant");
+      // A row that predates D-47 (written straight to the table) authorises nothing either.
+      await prisma.patientRecordShareConsent.create({ data: { tenantId: t.id, patientId: pid, scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS, granted: true, source: "legacy" } });
+      assert.equal(await shares.consentTokenFor(t.id, pid, RecordShareScope.SHARE_WITH_OTHER_CLINICS), null);
+      assert.equal(await shares.hasActiveConsent(t.id, pid, RecordShareScope.SHARE_WITH_OTHER_CLINICS), false);
+      assert.equal((await shares.listForPatient(t.id, pid)).some((r) => r.scope === RecordShareScope.SHARE_WITH_OTHER_CLINICS), false, "not offered as a grantable scope");
+      const ledger = new ConsentLedger();
+      ledger.grant({ id: "g", tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: RecordShareScope.SHARE_WITH_OTHER_CLINICS, scopes: [RecordShareScope.SHARE_WITH_OTHER_CLINICS], grantedAt: tick() });
+      assert.equal(ledger.check({ tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: RecordShareScope.SHARE_WITH_OTHER_CLINICS, scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS, now: tick() }).allowed, true, "the engine alone has no scope policy");
+      // Revocation of the legacy row is never blocked and clears it.
+      await shares.upsertConsents(t.id, pid, [{ scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS, granted: false }], "CLINIC");
+      const revoked = await prisma.patientRecordShareConsent.findUniqueOrThrow({ where: { patientId_scope: { patientId: pid, scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS } } });
+      assert.equal(revoked.granted, false);
+      assert.ok(revoked.revokedAt);
     });
   });
 });

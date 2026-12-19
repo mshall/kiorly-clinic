@@ -1,6 +1,6 @@
 import { Prisma, RecordShareScope } from "@prisma/client";
 import { OUTBOX_EVENT, OUTBOX_STATUS, OUTBOX_TARGET_MARKETPLACE } from "../messaging/outbox-event.types";
-import { isActiveShareGrant } from "../marketplace/record-share.types";
+import { isActiveShareGrant, isRecordShareScope, isRecordShareScopeWired } from "../marketplace/record-share.types";
 import { CONSENT_SCOPE_ALL, messagingPurposeCode, publishConsentChange, recordSharePurposeCode } from "./consent-events.service";
 
 /**
@@ -13,6 +13,10 @@ import { CONSENT_SCOPE_ALL, messagingPurposeCode, publishConsentChange, recordSh
  *      (covers an event enqueued concurrently with the revocation).
  * Withdrawals (PrescriptionCancelled, LabOrderCancelled, RadiologyReferralCancelled, *Superseded, RECORD_SHARE_REVOKED) are NOT governed:
  * they must still reach the other product. CANCELLED is terminal: the dispatcher never picks it up and a manual retry refuses it.
+ *
+ * D-47 default-deny: a governing scope that is not wired (SHARE_WITH_OTHER_CLINICS) never dispatches, an event that claims a
+ * record-share scope in its payload (`scope`) must be governed by that same wired scope, and an event type with no consent
+ * mapping may not claim a record-share scope at all. Non-record-share marketplace events are unchanged.
  */
 export const SHARE_SCOPE_EVENT_TYPES: Record<RecordShareScope, readonly string[]> = {
   [RecordShareScope.VISIT_SUMMARY]: [OUTBOX_EVENT.VISIT_SUMMARY_SHARED, OUTBOX_EVENT.CARE_PLAN_SUGGESTED],
@@ -21,6 +25,36 @@ export const SHARE_SCOPE_EVENT_TYPES: Record<RecordShareScope, readonly string[]
   [RecordShareScope.RADIOLOGY_REFERRALS]: [OUTBOX_EVENT.RADIOLOGY_REFERRAL_ISSUED],
   [RecordShareScope.SHARE_WITH_OTHER_CLINICS]: [],
 };
+
+/** The raw `payload.scope` claim, or null when the payload makes none. */
+function rawScopeClaim(payload: unknown): string | null {
+  if (!payload || typeof payload !== "object") return null;
+  const value = (payload as Record<string, unknown>).scope;
+  return typeof value === "string" ? value : null;
+}
+
+/**
+ * The record-share scope an event payload claims (`payload.scope`), or null when it claims none / something else.
+ * VISIT_SUMMARY_SHARED and PRESCRIPTION_SHARED carry it; the v2 hand-offs carry a consent token instead (governed by type).
+ */
+export function claimedRecordShareScope(payload: unknown): string | null {
+  const claimed = rawScopeClaim(payload);
+  return claimed !== null && isRecordShareScope(claimed) ? claimed : null;
+}
+
+/**
+ * Scope/purpose dimension of the dispatch guard (D-47):
+ *  - no governing scope: allowed only when the payload does not claim a record-share scope (other marketplace events unaffected);
+ *  - governing scope not wired: denied (no enforceable grant flow exists);
+ *  - governing scope wired: a missing claim is fine (the type carries the scope), a present claim must equal the governing scope.
+ */
+export function shareScopeClaimAllows(governingScope: RecordShareScope | null, payload: unknown): boolean {
+  const claimed = claimedRecordShareScope(payload);
+  if (!governingScope) return claimed === null;
+  if (!isRecordShareScopeWired(governingScope)) return false;
+  const raw = rawScopeClaim(payload);
+  return raw === null || raw === governingScope;
+}
 
 const TYPE_TO_SCOPE = new Map<string, RecordShareScope>(
   (Object.entries(SHARE_SCOPE_EVENT_TYPES) as [RecordShareScope, readonly string[]][]).flatMap(([scope, types]) => types.map((t) => [t, scope] as const)),
@@ -45,14 +79,22 @@ type Tx = Pick<Prisma.TransactionClient, "outboxEvent">;
 /** Guard 1: cancel queued governed events for one patient and scope. Returns how many were cancelled. */
 export async function cancelQueuedSharesOnRevoke(tx: Tx, tenantId: string, patientId: string, scope: RecordShareScope): Promise<number> {
   const types = SHARE_SCOPE_EVENT_TYPES[scope];
-  if (!types.length) return 0;
+  const byPatient: Prisma.OutboxEventWhereInput[] = [
+    { payload: { path: ["patientId"], equals: patientId } },
+    { payload: { path: ["patientRef"], equals: patientId } },
+  ];
+  // D-47: an event that claims this record-share scope in its payload is governed by it even when its type is not (yet) mapped
+  // to the scope, so revocation cancels it too. Unwired scopes have no mapped types, but a stray claim is still caught here.
+  const where: Prisma.OutboxEventWhereInput[] = [
+    { AND: [{ payload: { path: ["scope"], equals: scope } }, { OR: byPatient }] },
+    ...(types.length ? [{ type: { in: [...types] }, OR: byPatient }] : []),
+  ];
   const res = await tx.outboxEvent.updateMany({
     where: {
       tenantId,
       target: OUTBOX_TARGET_MARKETPLACE,
       status: { in: [OUTBOX_STATUS.PENDING, OUTBOX_STATUS.FAILED] },
-      type: { in: [...types] },
-      OR: [{ payload: { path: ["patientId"], equals: patientId } }, { payload: { path: ["patientRef"], equals: patientId } }],
+      OR: where,
     },
     data: { status: OUTBOX_STATUS.CANCELLED },
   });
@@ -65,6 +107,7 @@ type ShareReader = { patientRecordShareConsent: Pick<Prisma.TransactionClient["p
 export async function shareStillConsented(db: ShareReader, row: { tenantId: string; type: string; target: string; payload: unknown }): Promise<boolean> {
   if (row.target !== OUTBOX_TARGET_MARKETPLACE) return true;
   const scope = governingScopeOf(row.type);
+  if (!shareScopeClaimAllows(scope, row.payload)) return false;
   if (!scope) return true;
   const patientId = sharedPatientIdOf(row.payload);
   if (!patientId) return false; // a governed share without a patient cannot be checked: fail closed
@@ -85,7 +128,9 @@ export async function withdrawConsentsOnPatientRemoval(tx: RemovalTx, tenantId: 
   const now = new Date();
   let n = 0;
   for (const g of await tx.patientRecordShareConsent.findMany({ where: { tenantId, patientId } })) {
-    if (!isActiveShareGrant(g)) continue;
+    // Stored state, not the authorization decision: a legacy grant on an unwired scope (which authorises nothing) must still be
+    // withdrawn and cleared when the patient leaves the record, like any other stored grant.
+    if (!g.granted || g.revokedAt) continue;
     await tx.patientRecordShareConsent.update({ where: { id: g.id }, data: { granted: false, revokedAt: now, source } });
     await tx.outboxEvent.create({ data: { tenantId, type: OUTBOX_EVENT.RECORD_SHARE_REVOKED, aggregateType: "Patient", aggregateId: patientId, payload: { patientId, scope: g.scope, action: "DELETE_REQUESTED", aggregateType: "Patient", aggregateId: patientId }, target: OUTBOX_TARGET_MARKETPLACE, status: OUTBOX_STATUS.PENDING, attempts: 0, nextAttemptAt: now } });
     await cancelQueuedSharesOnRevoke(tx, tenantId, patientId, g.scope);
