@@ -18,7 +18,7 @@ import {
   type ExportRow,
   type ReportExportKey,
 } from "./report-export-format";
-import { PATIENTS_VIEW_ROLES } from "../user-nav-tabs/nav-tab-module-roles";
+import { PATIENTS_VIEW_ROLES } from "../user-nav-tabs/nav-tab-module-roles.contract";
 
 /** Canonical audit action for an RP-02 report export (the file is streamed in the same request, so export == download). */
 export const REPORT_EXPORT_AUDIT_ACTION = "reports.export_downloaded" as const;
