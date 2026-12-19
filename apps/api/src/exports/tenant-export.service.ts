@@ -68,6 +68,22 @@ export function toCsv(rows: Record<string, unknown>[]): string {
   return csvWriter.toCsv([headers, ...rows.map((row) => headers.map((h) => cell(row[h])))], { bom: false, eol: "\n" });
 }
 
+/**
+ * D-55: synthetic tenant export artifacts carry an additive watermark line naming the owning tenant, the
+ * export job and the generation time. Pure and deterministic for identical input (same values -> same line);
+ * identifiers are flattened onto the single comment line so a crafted value can never inject a CSV section,
+ * and no secret enters it (the download token is only minted after the artifact has been written).
+ */
+export function exportWatermark(input: { tenantId: string; jobId: string; generatedAt: Date }): string {
+  const oneLine = (value: string) => String(value).replace(/[\r\n]+/g, " ").trim();
+  return `# KORLY-EXPORT-WATERMARK tenant=${oneLine(input.tenantId)} job=${oneLine(input.jobId)} generatedAt=${input.generatedAt.toISOString()}`;
+}
+
+/** D-55: watermark line first, then the CSV sections exactly as before, separated by blank lines. */
+export function buildTenantExportArtifact(watermark: string, parts: string[]): string {
+  return [watermark, ...parts].join("\n\n");
+}
+
 @Injectable()
 export class TenantExportService {
   constructor(private readonly prisma: PrismaService) {}
@@ -281,7 +297,10 @@ export class TenantExportService {
             })),
           ),
       ];
-      const artifact = parts.join("\n\n");
+      // D-55: additive watermark line at the very top of the synthetic artifact (tenant, job, generatedAt);
+      // the CSV sections below it are byte-identical to the pre-watermark bundle.
+      const watermark = exportWatermark({ tenantId: job.tenantId, jobId: job.id, generatedAt: new Date() });
+      const artifact = buildTenantExportArtifact(watermark, parts);
       const dir = join(process.cwd(), ".data", "exports", job.tenantId);
       await mkdir(dir, { recursive: true });
       const path = join(dir, `${job.id}.txt`);
