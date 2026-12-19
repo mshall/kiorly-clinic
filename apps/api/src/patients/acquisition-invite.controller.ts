@@ -11,6 +11,7 @@ import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
 import { ForbiddenException } from "@nestjs/common";
 import { AcquisitionInviteService } from "./acquisition-invite.service";
 import { MARKETPLACE_ACQUISITION_FLAG } from "./marketplace-acquisition.service";
+import { assertDataUseAllowed } from "../compliance/data-use-matrix";
 import type { InvitePermissionAction } from "./acquisition-invite";
 
 const STAFF = [UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN, UserRole.BRANCH_MANAGER, UserRole.RECEPTIONIST] as const;
@@ -38,6 +39,15 @@ export class AcquisitionInviteController {
 
   private assertStaff(user: JwtUser) {
     if (!hasAnyRole(user, [...STAFF])) throw new ForbiddenException("Not allowed to manage marketplace invitations");
+    // D-15: secondary-purpose (marketplace acquisition) use of real patient data. This gate is additive to
+    // the launch-locked feature flag and fails closed with EXTERNAL_APPROVAL_PENDING until the DPO, LEGAL and
+    // PRODUCT_OWNER approvals of the M1–M16 data-use matrix are recorded with signed, dated evidence.
+    assertDataUseAllowed({
+      itemId: "M9",
+      purpose: "MARKETPLACE_ACQUISITION",
+      dataMode: "REAL_DATA",
+      principal: user,
+    });
   }
 
   @Get()
