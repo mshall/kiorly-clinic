@@ -14,6 +14,18 @@ const INSIGHTS_ROLES: Set<UserRole> = new Set([
   UserRole.FINANCE_OFFICER,
 ]);
 
+/**
+ * D-48 per-request PHI access context for the support module. Every support read
+ * is masked unless an APPROVED, unexpired, owner-authorized unmasking session
+ * exists for the calling user on the same tenant (resolved by
+ * SupportAccessSessionService.resolveTicketPhiAccess).
+ */
+export type SupportPhiAccess = {
+  actorUserId: string;
+  unmasked: boolean;
+  sessionId: string | null;
+};
+
 export async function assertSupportAccess(user: JwtUser, navTabAccess: NavTabAccessService): Promise<void> {
   if (!user.tenantId) throw new ForbiddenException("Tenant membership required");
   await navTabAccess.assertViewTab(

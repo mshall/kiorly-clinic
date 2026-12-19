@@ -47,3 +47,17 @@ export class SupportDecideAccessBodyDto {
   @IsBoolean()
   allowUnmaskPhi?: boolean;
 }
+
+/** Body of `requestTicketUnmask` (D-48): tenant support staff must justify ticket PHI unmasking. */
+@Lenient()
+export class SupportTicketUnmaskRequestBodyDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  reason!: string;
+
+  @ApiPropertyOptional({ type: Number })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  durationMinutes?: number;
+}
