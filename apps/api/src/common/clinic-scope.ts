@@ -1,4 +1,4 @@
-import { ClinicRecordStatus, Prisma, UserRole } from "@prisma/client";
+import { ClinicRecordStatus, EmployeeRecordStatus, Prisma, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { hasPrimaryRole, loadResolvedEmployeePrivilegeGrants } from "./employee-privilege-grants";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -83,21 +83,22 @@ export async function fetchClinicGroupNetworkIds(
 }
 
 /**
- * All clinics under the same parent HQ as any clinic where this user has an {@link Employee} record.
- * If the user has no HR link, they may see every clinic in the tenant (same organization).
+ * D-45 / D-46 clinical-role boundary: the clinics a physician may see are derived from their
+ * explicit HR assignment, never from the tenant's clinic list.
+ *
+ * - An active, non-deleted {@link Employee} record is the explicit assignment. A physician with
+ *   no such link (or only a revoked/inactive/deleted link) gets `[]` — fail closed, the same way
+ *   D-50 treats an empty integration allowlist. There is NO whole-tenant fallback.
+ * - The assigned clinic's group root (parent HQ) is the organization-level boundary: HQ plus its
+ *   active branches are in scope, so a care-team physician can cover the group; clinics under a
+ *   different root in the same tenant, another tenant's clinics and inactive clinics stay out.
  */
 export async function fetchPhysicianNetworkClinicIds(prisma: PrismaService, tenantId: string, userId: string): Promise<string[]> {
   const links = await prisma.employee.findMany({
-    where: { tenantId, userId },
+    where: { tenantId, userId, deletedAt: null, recordStatus: EmployeeRecordStatus.ACTIVE },
     select: { clinicId: true },
   });
-  if (links.length === 0) {
-    const all = await prisma.clinic.findMany({
-      where: { tenantId, recordStatus: ClinicRecordStatus.ACTIVE },
-      select: { id: true },
-    });
-    return all.map((c) => c.id);
-  }
+  if (links.length === 0) return [];
   const roots = new Set<string>();
   for (const { clinicId } of links) {
     let walkId: string | null = clinicId;
