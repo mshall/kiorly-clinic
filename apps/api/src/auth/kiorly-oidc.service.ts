@@ -17,6 +17,7 @@ import { AuditService } from "../audit/audit.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthService, type LoginSessionMeta } from "./auth.service";
+import { PASSPORT_SIGNIN_FLAG, passportProvesMfa } from "./passport-signin";
 import {
   createOpenIdClientPort,
   readMarketplaceOidcConfig,
@@ -178,9 +179,9 @@ export class MarketplaceOidcService {
     if (!link) {
       const linked = await this.linkByVerifiedPhone(port.issuer, claims);
       if (!linked) return { status: "LINK_REQUIRED" };
-      return this.finishLogin(linked, claims.sid, undefined, meta, state, this.endSessionUrlFor(port, claims.idToken, txn.edition));
+      return this.finishLogin(linked, claims.sid, undefined, meta, state, this.endSessionUrlFor(port, claims.idToken, txn.edition), { acr: claims.acr, amr: claims.amr, authTime: claims.auth_time });
     }
-    return this.finishLogin(link.userId, claims.sid, undefined, meta, state, this.endSessionUrlFor(port, claims.idToken, txn.edition));
+    return this.finishLogin(link.userId, claims.sid, undefined, meta, state, this.endSessionUrlFor(port, claims.idToken, txn.edition), { acr: claims.acr, amr: claims.amr, authTime: claims.auth_time });
   }
 
   /** Verified-phone link (default OFF). Never from an unverified phone, never when the phone matches zero or several staff, never over an existing link. Returns the user id or null. */
@@ -245,9 +246,24 @@ export class MarketplaceOidcService {
     meta: LoginSessionMeta,
     ticketState?: string,
     endSessionUrl?: string,
+    passport?: { acr?: string; amr?: string[]; authTime?: number },
   ): Promise<MarketplaceCallbackResult> {
     try {
-      const session = await this.auth.issueSsoSession(userId, mfaCode, meta);
+      // clinic.passport_signin_v1 (launch-locked, per organisation, OFF): Passport is the only verifier. A user who has a second factor enabled in Clinic is let in when the Passport ID token
+      // proves MFA (fresh); otherwise the sign-in is refused, and no code is asked here and no ticket is held. With the flag off this block does nothing and the path below is unchanged.
+      let passportMfaProven = false;
+      if (passport) {
+        const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { tenantId: true, mfaEnabled: true } });
+        if (u?.mfaEnabled && (await this.flags.evaluate(u.tenantId ?? null, PASSPORT_SIGNIN_FLAG)).effective) {
+          if (!passportProvesMfa(passport, Math.floor(Date.now() / 1000))) {
+            await this.auditLink(u.tenantId, userId, "PASSPORT_SIGNIN_MFA_REFUSED", { reason: "passport_did_not_prove_mfa" });
+            throw new UnauthorizedException({ message: "Use your authenticator app or passkey in Kiorly Passport to finish signing in", errorCode: "PASSPORT_MFA_REQUIRED" });
+          }
+          passportMfaProven = true;
+          await this.auditLink(u.tenantId, userId, "PASSPORT_SIGNIN_MFA_ACCEPTED", {});
+        }
+      }
+      const session = await this.auth.issueSsoSession(userId, mfaCode, meta, passportMfaProven ? { passportMfaProven: true } : undefined);
       if (sid) {
         await this.prisma.userSession.update({ where: { id: session.sessionId }, data: { kiorexSid: sid } });
       }

@@ -174,6 +174,7 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   "clinic.agency_requests": { kind: "controller", files: ["agency-requests/agency-requests.controller.ts"] },
   "clinic.queue_display_v2": { kind: "service", files: ["front-desk/front-desk.service.ts", "front-desk/queue-display.ts"] },
   "clinic.ops_depth_v4": { kind: "service", files: ["ops-depth/ops-depth-daily-close.service.ts", "ops-depth/ops-depth.controller.ts", "ops-depth/ops-depth-migration.service.ts", "ops-depth/ops-depth-recovery.service.ts", "ops-depth/ops-depth-referral.service.ts", "appointments/recall-queue.controller.ts"] },
+  "clinic.passport_signin_v1": { kind: "service", files: ["auth/auth-otp-login.service.ts", "auth/kiorly-oidc.service.ts"] },
   "clinic.passport_identity_v1": { kind: "controller", files: ["passport-identity/passport-identity.controller.ts"] },
   "clinic.passport_portal_v1": { kind: "controller", files: ["passport-portal/passport-portal.controller.ts"] },
   "clinic.passport_consent_v1": { kind: "controller", files: ["passport-consent/passport-consent.controller.ts"] },

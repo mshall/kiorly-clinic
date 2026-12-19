@@ -24,6 +24,10 @@ export type MarketplaceIdentityClaims = {
   phone_number?: string;
   phone_number_verified?: boolean;
   name?: string;
+  /** Assurance Passport stated for this sign-in (read-only here; Clinic never mints or raises it). */
+  acr?: string;
+  amr?: string[];
+  auth_time?: number;
   /** Raw ID token: kept only to build the RP-initiated logout `id_token_hint` (never stored server-side, never logged). */
   idToken?: string;
 };
@@ -159,6 +163,9 @@ export async function createOpenIdClientPort(cfg: MarketplaceOidcConfig): Promis
         phone_number: c.phone_number as string | undefined,
         phone_number_verified: c.phone_number_verified as boolean | undefined,
         name: c.name as string | undefined,
+        acr: typeof c.acr === "string" ? c.acr : undefined,
+        amr: Array.isArray(c.amr) ? c.amr.filter((x): x is string => typeof x === "string") : undefined,
+        auth_time: typeof c.auth_time === "number" ? c.auth_time : undefined,
         idToken: tokens.id_token,
       };
     },

@@ -300,14 +300,14 @@ export class AuthService {
   }
 
   /** KCV-201: session for a user already authenticated by Kiorly Passport (MFA step-up still applies). */
-  async issueSsoSession(userId: string, mfaCode: string | undefined, meta: LoginSessionMeta = {}) {
+  async issueSsoSession(userId: string, mfaCode: string | undefined, meta: LoginSessionMeta = {}, opts?: { passportMfaProven?: boolean }) {
     const user = await this.prisma.user.findFirst({
       where: { id: userId },
       select: { tenantId: true, isTenantOwner: true, deletedAt: true, deactivatedAt: true },
     });
     if (!user) throw new UnauthorizedException("User not found");
     await this.assertLoginAllowed(user);
-    return this.issueLoginSession(userId, mfaCode, meta);
+    return this.issueLoginSession(userId, mfaCode, meta, undefined, undefined, opts);
   }
 
   async createSessionForUserId(userId: string, meta: LoginSessionMeta = {}) {
@@ -340,6 +340,8 @@ export class AuthService {
       mfaWhatsAppEnabled?: boolean;
     },
     existingSession?: { sessionId: string; refreshToken: string },
+    /** Passport proved the second factor (clinic.passport_signin_v1): Clinic checks no code of its own. Absent = unchanged behaviour. */
+    opts?: { passportMfaProven?: boolean },
   ) {
     const user =
       preloaded ??
@@ -361,7 +363,7 @@ export class AuthService {
       }));
     if (!user) throw new UnauthorizedException("User not found");
 
-    if (user.mfaEnabled) {
+    if (user.mfaEnabled && !opts?.passportMfaProven) {
       if (!mfaCode?.trim()) {
         throw new UnauthorizedException({
           message: "Multi-factor authentication code is required",
