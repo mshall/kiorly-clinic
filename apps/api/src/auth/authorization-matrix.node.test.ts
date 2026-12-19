@@ -97,9 +97,7 @@ describe("D-53 authoritative capability matrix", () => {
       assert.equal(new Set(row.primaryRoles).size, row.primaryRoles.length, id + ": primary roles are unique");
       assert.equal(row.primaryRoles.includes(R.PLATFORM_SUPER_ADMIN), false, id + ": platform super admin is never a grantable role");
       assert.equal(row.primaryRoles.includes(R.SALES_REP), false, id + ": sales rep is never a grantable tenant capability role");
-      for (const d of PLATFORM_ROLE_DENIALS) {
-        assert.ok(row.explicitDenials.some((x) => x.role === d.role), `${id}: explicitly denies ${d.role}`);
-      }
+      assert.equal(row.explicitDenials.length, 0, id + ": no default explicit denials (platform denials are opt-in)");
       assert.ok(row.description.length > 0, id + ": has a description");
       assert.ok(Object.isFrozen(row) && Object.isFrozen(row.primaryRoles) && Object.isFrozen(row.explicitDenials));
     }
@@ -138,12 +136,12 @@ describe("D-53 authoritative capability matrix", () => {
     }
   });
 
-  it("defineCapabilityPolicy defaults to the safe choice: primary-only, no owner grant, no maker-checker, platform denies included", () => {
+  it("defineCapabilityPolicy defaults to the safe choice: primary-only, no owner grant, no maker-checker, no default explicit denials", () => {
     const row = defineCapabilityPolicy("invoice.generate", { description: "fixture", primaryRoles: [R.NURSE] });
     assert.equal(row.additionalRoleAccess, "primary-only");
     assert.equal(row.tenantOwner, false);
     assert.equal(row.makerChecker, false);
-    assert.deepEqual(row.explicitDenials.map((d) => d.role).sort(), [R.PLATFORM_SUPER_ADMIN, R.SALES_REP].sort());
+    assert.deepEqual(row.explicitDenials, []);
     assert.equal(capabilityPolicy("invoice.generate", { "invoice.generate": row })?.id, "invoice.generate");
     assert.equal(capabilityPolicy("made.up.capability", { "invoice.generate": row }), null, "unknown capability has no row");
     assert.equal(capabilityPolicy("invoice.generate", {}), null);
@@ -281,8 +279,14 @@ describe("D-53 additional-role access", () => {
 });
 
 describe("D-53 explicit denials override grants", () => {
+  // Platform-role denials are opt-in matrix rows (not defaults, so pinned E02 parity is unchanged).
+  const platformDenyMatrix: CapabilityMatrix = Object.fromEntries(
+    CAPABILITY_IDS.map((id) => [id, defineCapabilityPolicy(id, { ...CAPABILITY_MATRIX[id], explicitDenials: PLATFORM_ROLE_DENIALS })]),
+  ) as CapabilityMatrix;
+  const decide = (p: Parameters<typeof decideCapability>[0], c: Parameters<typeof decideCapability>[1], ctx: Parameters<typeof decideCapability>[2] = {}) => decideCapability(p, c, ctx, platformDenyMatrix);
+
   it("a platform role explicitly denied on a capability cannot ride along on a granted primary role or as an additional role", () => {
-    const withPlatformExtra = decideCapability(
+    const withPlatformExtra = decide(
       staff(R.GROUP_ADMIN, { additionalRoles: [R.PLATFORM_SUPER_ADMIN] }),
       "group_admin.create",
     );
@@ -292,33 +296,33 @@ describe("D-53 explicit denials override grants", () => {
       assert.equal(withPlatformExtra.deniedByRole, R.PLATFORM_SUPER_ADMIN);
     }
     // control: the same primary role without the denied platform role is granted
-    assert.equal(decideCapability(staff(R.GROUP_ADMIN), "group_admin.create").allowed, true);
+    assert.equal(decide(staff(R.GROUP_ADMIN), "group_admin.create").allowed, true);
 
-    const salesExtra = decideCapability(staff(R.FINANCE_OFFICER, { additionalRoles: [R.SALES_REP] }), "money.approve_refund");
+    const salesExtra = decide(staff(R.FINANCE_OFFICER, { additionalRoles: [R.SALES_REP] }), "money.approve_refund");
     assert.equal(salesExtra.allowed, false);
     if (!salesExtra.allowed) {
       assert.equal(salesExtra.code, "explicit-deny");
       assert.equal(salesExtra.deniedByRole, R.SALES_REP);
     }
-    assert.equal(decideCapability(staff(R.FINANCE_OFFICER), "money.approve_refund").allowed, true, "control without the denied extra");
+    assert.equal(decide(staff(R.FINANCE_OFFICER), "money.approve_refund").allowed, true, "control without the denied extra");
 
-    const platformPrimary = decideCapability(staff(R.PLATFORM_SUPER_ADMIN), "invoice.generate");
+    const platformPrimary = decide(staff(R.PLATFORM_SUPER_ADMIN), "invoice.generate");
     assert.equal(platformPrimary.allowed, false);
     if (!platformPrimary.allowed) assert.equal(platformPrimary.code, "explicit-deny");
   });
 
   it("explicit deny overrides the tenant-owner grant", () => {
-    const ownerWithDeniedExtra = decideCapability(
+    const ownerWithDeniedExtra = decide(
       staff(R.NURSE, { isTenantOwner: true, additionalRoles: [R.SALES_REP] }),
       "money.handle_patient_money",
     );
     assert.equal(ownerWithDeniedExtra.allowed, false);
     if (!ownerWithDeniedExtra.allowed) assert.equal(ownerWithDeniedExtra.code, "explicit-deny");
-    const ownerWithDeniedPrimary = decideCapability(staff(R.PLATFORM_SUPER_ADMIN, { isTenantOwner: true }), "money.handle_patient_money");
+    const ownerWithDeniedPrimary = decide(staff(R.PLATFORM_SUPER_ADMIN, { isTenantOwner: true }), "money.handle_patient_money");
     assert.equal(ownerWithDeniedPrimary.allowed, false);
     if (!ownerWithDeniedPrimary.allowed) assert.equal(ownerWithDeniedPrimary.code, "explicit-deny");
     // control: an owner without a denied role is granted by ownership
-    const owner = decideCapability(staff(R.NURSE, { isTenantOwner: true }), "money.handle_patient_money");
+    const owner = decide(staff(R.NURSE, { isTenantOwner: true }), "money.handle_patient_money");
     assert.equal(owner.allowed, true);
     if (owner.allowed) assert.equal(owner.via, "tenant-owner");
   });

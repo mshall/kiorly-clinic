@@ -139,7 +139,7 @@ export type CapabilitySpec = {
   readonly primaryRoles: readonly UserRole[];
   /** Defaults to "primary-only". Only an explicit "approved" lets an additional role grant the capability. */
   readonly additionalRoleAccess?: AdditionalRoleAccess;
-  /** Defaults to the platform-role explicit denials. */
+  /** Defaults to no explicit denials (platform-role defaults are opt-in via a matrix row). */
   readonly explicitDenials?: readonly ExplicitDenial[];
   readonly makerChecker?: boolean;
   readonly tenantOwner?: boolean;
@@ -152,7 +152,7 @@ export function defineCapabilityPolicy(id: CapabilityId, spec: CapabilitySpec): 
     description: spec.description,
     primaryRoles: Object.freeze([...spec.primaryRoles]),
     additionalRoleAccess: spec.additionalRoleAccess ?? "primary-only",
-    explicitDenials: Object.freeze([...(spec.explicitDenials ?? PLATFORM_ROLE_DENIALS)]),
+    explicitDenials: Object.freeze([...(spec.explicitDenials ?? [])]),
     makerChecker: spec.makerChecker === true,
     tenantOwner: spec.tenantOwner === true,
   });
