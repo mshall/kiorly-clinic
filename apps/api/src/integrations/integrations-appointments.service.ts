@@ -8,6 +8,7 @@ import type { IntegrationBookAppointmentDto } from "./dto/integration-book-appoi
 import type { IntegrationPrincipal } from "./integration.types";
 import { IntegrationClientService } from "./integration-client.service";
 import { IntegrationWebhookService } from "./integration-webhook.service";
+import { clinicAllowlistFilter } from "./integration-clinic-allowlist";
 import { ConsentPolicyService } from "../compliance/consent-policy.service";
 import { CONSENT_PURPOSE_MARKETPLACE } from "../compliance/consent-policy.constants";
 import { defaultBookingSourceForIntegration } from "../appointments/booking-attribution";
@@ -27,10 +28,13 @@ export class IntegrationsAppointmentsService {
   ) {}
 
   async listClinics(principal: IntegrationPrincipal) {
+    // D-50: empty/missing allowlist lists NO clinics; only an explicit "*" wildcard lists the whole tenant.
+    const scope = clinicAllowlistFilter(principal.allowedClinicIds);
+    if (scope.mode === "none") return { items: [] };
     const where: Prisma.ClinicWhereInput = {
       tenantId: principal.tenantId,
       recordStatus: ClinicRecordStatus.ACTIVE,
-      ...(principal.allowedClinicIds.length ? { id: { in: principal.allowedClinicIds } } : {}),
+      ...(scope.mode === "ids" ? { id: { in: scope.ids } } : {}),
     };
     const rows = await this.prisma.clinic.findMany({
       where,
@@ -199,6 +203,15 @@ export class IntegrationsAppointmentsService {
 
   async cancel(principal: IntegrationPrincipal, appointmentId: string) {
     const marketplacePlatform = principal.clientKey.startsWith("ic_plt_");
+    // D-50: check the appointment's clinic before mutating anything; a cancel is clinic-scoped too.
+    const existing = await this.appointments.getByIdForIntegration(
+      principal.tenantId,
+      appointmentId,
+      marketplacePlatform ? null : principal.id,
+    );
+    if (!this.clientService.clinicAllowed(principal, existing.clinicId)) {
+      throw new ForbiddenException("Clinic not permitted for this integration client");
+    }
     const updated = await this.appointments.cancelForIntegration(
       principal.tenantId,
       appointmentId,
