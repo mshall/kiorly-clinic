@@ -10,15 +10,14 @@ import {
   hashIntegrationSecret,
   verifyIntegrationSecret,
 } from "./integration-token";
-import { hasAnyRoleInSet, hasRole, isTenantOwnerPrincipal } from "../common/effective-roles";
+import { decideCapability } from "../auth/authorization-matrix";
+import { hasRole, isTenantOwnerPrincipal } from "../common/effective-roles";
 import {
   ALL_CLINICS_SCOPE,
   findInvalidClinicAllowlistIds,
   isClinicAllowed,
   normalizeAllowedClinicIds,
 } from "./integration-clinic-allowlist";
-
-const ADMIN_ROLES: Set<UserRole> = new Set([UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN]);
 
 /** D-50: granting every clinic is an explicit, tenant-wide administrator decision. */
 function canGrantAllClinics(user: JwtUser): boolean {
@@ -30,7 +29,8 @@ export class IntegrationClientService {
   constructor(private readonly prisma: PrismaService) {}
 
   assertAdminManage(user: JwtUser): void {
-    if (!user.tenantId || !hasAnyRoleInSet(user, ADMIN_ROLES)) {
+    // D-53: `integration_clients.admin` row of the authoritative capability matrix.
+    if (!user.tenantId || !decideCapability(user, "integration_clients.admin").allowed) {
       throw new UnauthorizedException("Only organization administrators can manage integration clients");
     }
   }
