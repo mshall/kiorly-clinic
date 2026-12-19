@@ -16,6 +16,7 @@ import { MARKETPLACE_TERMS_VERSION, canRequestGoLive, computeConnectSteps, conne
 import { MarketplaceListingService } from "./marketplace-listing.service";
 import { disconnectSummaryCsv, summariseDisconnect } from "./kiorly-disconnect.logic";
 import { PROVIDER_PROFILE_COMPLETENESS_MIN, parseProviderProfileJson, providerProfileCompletenessPercent } from "./provider-profile-schema";
+import { breakerFetch } from "./marketplace-circuit";
 
 interface ConnectDoc {
   status: ConnectStatus;
@@ -32,7 +33,8 @@ interface ConnectDoc {
 }
 
 /** Kiorly API base for the signed connection request: derived from the existing outbox webhook URL (no new secret, PHI-free body). */
-export function marketplaceApiBase(env: Record<string, string | undefined> = process.env): string | null {
+export function marketplaceApiBase
+(env: Record<string, string | undefined> = process.env): string | null {
   const url = (env.KIORLY_API_BASE_URL ?? env.KIORLY_OUTBOX_WEBHOOK_URL ?? "").trim();
   if (!url) return null;
   return url.replace(/\/+$/, "").replace(/\/webhooks\/kiorly$/, "");
@@ -234,7 +236,7 @@ export class MarketplaceConnectService {
   private async pullStatus(tenantId: string, doc: ConnectDoc): Promise<ConnectDoc | null> {
     const base = marketplaceApiBase(); if (!base || !doc.request?.token) return null;
     try {
-      const res = await fetch(`${base}/partners/v1/connection-requests/${encodeURIComponent(doc.request.id)}`, { headers: { "x-connection-token": doc.request.token }, signal: AbortSignal.timeout(4000) });
+      const res = await breakerFetch("CONNECT_STATUS", `${base}/partners/v1/connection-requests/${encodeURIComponent(doc.request.id)}`, { headers: { "x-connection-token": doc.request.token }, timeoutMs: 4000 });
       if (!res.ok) return null;
       const s = (await res.json()) as { status: string; decisionReason?: string | null };
       const next = await this.applyDecision(tenantId, s.status === "LIVE" ? "APPROVED" : s.status, s.decisionReason ?? undefined);

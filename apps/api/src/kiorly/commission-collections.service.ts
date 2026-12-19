@@ -10,6 +10,7 @@ import { normalizeClaims, type ClaimView } from "./commission-claim-view";
 import { localStatement, normalizeStatement, periodRange, statementCsv, type StatementView } from "./commission-statement";
 import { asTender, asTenderDetail, asTenderMethod } from "./commission-tender";
 import { marketplaceApiBase } from "../marketplace/kiorly-connect.service";
+import { breakerFetch } from "../marketplace/marketplace-circuit";
 import { signEvidenceRequest } from "./attribution-evidence.service";
 import { QUERY_SIGNATURE_HEADER, signStatementQuery, statementSigningSecret } from "./commission-statement-signing";
 
@@ -263,7 +264,7 @@ export class CommissionCollectionsService {
     // the query string (from/to) is covered by a second HMAC bound to this request's timestamp and nonce (platform LG-COM-19, X-Kiorly-Query-Signature)
     const headers = { ...signed, [QUERY_SIGNATURE_HEADER]: signStatementQuery(secret, { timestamp: signed["x-kiorly-timestamp"], nonce: signed["x-kiorly-nonce"], method: "GET", path: url.pathname, query: url.searchParams }), accept };
     try {
-      const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
+      const res = await breakerFetch("STATEMENT", url, { headers, timeoutMs: 8000 });
       if (!res.ok) throw new ServiceUnavailableException({ code: "STATEMENT_UNAVAILABLE", message: `Kiorly answered ${res.status}` });
       return res;
     } catch (e) {
