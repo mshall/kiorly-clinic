@@ -6,12 +6,18 @@ import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
 import { NavTabAccessService } from "../user-nav-tabs/nav-tab-access.service";
 import { assertSupportAccess, assertSupportMutate } from "./support-access";
+import type { SupportPhiAccess } from "./support-access";
 import { CreateSupportTicketDto } from "./dto/create-support-ticket.dto";
 import { CreateSupportTicketEventDto } from "./dto/create-support-ticket-event.dto";
 import { PatchSupportTicketDto } from "./dto/patch-support-ticket.dto";
 import { SupportService } from "./support.service";
 import { SupportAccessSessionService } from "./support-access-session.service";
-import { SupportEscalateEngineeringBodyDto, SupportRequestAccessBodyDto, SupportDecideAccessBodyDto } from "./support.controller.dto";
+import {
+  SupportEscalateEngineeringBodyDto,
+  SupportRequestAccessBodyDto,
+  SupportDecideAccessBodyDto,
+  SupportTicketUnmaskRequestBodyDto,
+} from "./support.controller.dto";
 
 @ApiTags("support")
 @ApiBearerAuth("bearer")
@@ -23,6 +29,16 @@ export class SupportController {
     private readonly navTabAccess: NavTabAccessService,
     private readonly accessSessions: SupportAccessSessionService,
   ) {}
+
+  /**
+   * D-48 — every ticket/tracking response is masked unless the caller holds an
+   * approved, unexpired, owner-authorized unmasking session for this tenant.
+   */
+  private async ticketPhiAccess(user: JwtUser): Promise<{ tenantId: string; access: SupportPhiAccess }> {
+    const tenantId = requireTenantId(user);
+    const access = await this.accessSessions.resolveTicketPhiAccess(user, tenantId);
+    return { tenantId, access };
+  }
 
   @Get("tickets")
   @ApiOperation({ summary: "List customer support tickets" })
@@ -37,7 +53,8 @@ export class SupportController {
     @Query("assigneeUserId") assigneeUserId?: string,
   ) {
     await assertSupportAccess(user, this.navTabAccess);
-    return this.support.listTickets(requireTenantId(user), { page, pageSize, status, module, q, assigneeUserId });
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.listTickets(tenantId, { page, pageSize, status, module, q, assigneeUserId }, access);
   }
 
   @Get("tickets/:id")
@@ -45,7 +62,8 @@ export class SupportController {
   @ApiOkResponse()
   async getTicket(@CurrentUser() user: JwtUser, @Param("id") id: string) {
     await assertSupportAccess(user, this.navTabAccess);
-    return this.support.getTicket(requireTenantId(user), id);
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.getTicket(tenantId, id, access);
   }
 
   @Post("tickets")
@@ -53,7 +71,8 @@ export class SupportController {
   @ApiOkResponse()
   async createTicket(@CurrentUser() user: JwtUser, @Body() body: CreateSupportTicketDto) {
     await assertSupportMutate(user, this.navTabAccess);
-    return this.support.createTicket(requireTenantId(user), user, body);
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.createTicket(tenantId, user, body, access);
   }
 
   @Patch("tickets/:id")
@@ -61,7 +80,8 @@ export class SupportController {
   @ApiOkResponse()
   async patchTicket(@CurrentUser() user: JwtUser, @Param("id") id: string, @Body() body: PatchSupportTicketDto) {
     await assertSupportMutate(user, this.navTabAccess);
-    return this.support.patchTicket(requireTenantId(user), user, id, body);
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.patchTicket(tenantId, user, id, body, access);
   }
 
   @Post("tickets/:id/events")
@@ -69,7 +89,8 @@ export class SupportController {
   @ApiOkResponse()
   async addEvent(@CurrentUser() user: JwtUser, @Param("id") id: string, @Body() body: CreateSupportTicketEventDto) {
     await assertSupportMutate(user, this.navTabAccess);
-    return this.support.addEvent(requireTenantId(user), user, id, body);
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.addEvent(tenantId, user, id, body, access);
   }
 
   @Get("macros")
@@ -85,7 +106,8 @@ export class SupportController {
   @ApiOkResponse()
   async applyMacro(@CurrentUser() user: JwtUser, @Param("id") id: string, @Param("macroId") macroId: string) {
     await assertSupportMutate(user, this.navTabAccess);
-    return this.support.applyMacro(requireTenantId(user), user, id, macroId);
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.applyMacro(tenantId, user, id, macroId, access);
   }
 
   @Post("tickets/:id/escalate-engineering")
@@ -97,7 +119,8 @@ export class SupportController {
     @Body() body: SupportEscalateEngineeringBodyDto,
   ) {
     await assertSupportMutate(user, this.navTabAccess);
-    return this.support.escalateToEngineering(requireTenantId(user), user, id, body?.note);
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.escalateToEngineering(tenantId, user, id, body?.note, access);
   }
 
   @Get("tracking/logs")
@@ -116,7 +139,8 @@ export class SupportController {
     @Query("clinicId") clinicId?: string,
   ) {
     await assertSupportAccess(user, this.navTabAccess);
-    return this.support.trackingLogs(requireTenantId(user), {
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.trackingLogs(tenantId, {
       page,
       pageSize,
       q,
@@ -126,7 +150,7 @@ export class SupportController {
       from,
       to,
       clinicId,
-    });
+    }, access);
   }
 
   @Post("tracking/logs/:auditLogId/ticket")
@@ -134,7 +158,24 @@ export class SupportController {
   @ApiOkResponse()
   async ticketFromAudit(@CurrentUser() user: JwtUser, @Param("auditLogId") auditLogId: string) {
     await assertSupportMutate(user, this.navTabAccess);
-    return this.support.createTicketFromAuditLog(requireTenantId(user), user, auditLogId);
+    const { tenantId, access } = await this.ticketPhiAccess(user);
+    return this.support.createTicketFromAuditLog(tenantId, user, auditLogId, access);
+  }
+
+  @Post("ticket-unmask-requests")
+  @ApiOperation({ summary: "D-48 — support staff requests justified, time-boxed ticket PHI unmasking" })
+  @ApiOkResponse()
+  async requestTicketUnmask(@CurrentUser() user: JwtUser, @Body() body: SupportTicketUnmaskRequestBodyDto) {
+    await assertSupportAccess(user, this.navTabAccess);
+    return this.accessSessions.requestTicketUnmask(user, body);
+  }
+
+  @Get("ticket-unmask-requests/mine")
+  @ApiOperation({ summary: "D-48 — list my ticket PHI unmasking requests" })
+  @ApiOkResponse()
+  async listMyTicketUnmaskRequests(@CurrentUser() user: JwtUser) {
+    await assertSupportAccess(user, this.navTabAccess);
+    return this.accessSessions.listMyTicketUnmaskRequests(user);
   }
 
   @Post("access-requests")

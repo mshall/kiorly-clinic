@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { HttpException, Injectable, Logger, NotFoundException, UnauthorizedException } from "@nestjs/common";
-import { Prisma, UserRole } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
+import { decideCapability } from "../auth/authorization-matrix";
 import type { JwtUser } from "../auth/jwt-user";
-import { hasAnyRoleInSet } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
 
 /**
@@ -23,7 +23,6 @@ import { PrismaService } from "../prisma/prisma.service";
 export const INBOUND_DLQ_MAX_ATTEMPTS = 5;
 const MAX_ENVELOPE_BYTES = 256 * 1024;
 const MAX_ERROR_CHARS = 500;
-const ADMIN_ROLES: Set<UserRole> = new Set([UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN]);
 
 export type InboundState = "PROCESSED" | "FAILED" | "DEAD";
 type Claim = { tenantId: string; eventKey: string };
@@ -84,7 +83,8 @@ export class InboundDeadLetterService {
   }
 
   assertAdmin(user: JwtUser): string {
-    if (!user.tenantId || !hasAnyRoleInSet(user, ADMIN_ROLES)) throw new UnauthorizedException("Only organization administrators can manage inbound events");
+    // D-53: `inbound_events.replay` row of the authoritative capability matrix.
+    if (!user.tenantId || !decideCapability(user, "inbound_events.replay").allowed) throw new UnauthorizedException("Only organization administrators can manage inbound events");
     return user.tenantId;
   }
 

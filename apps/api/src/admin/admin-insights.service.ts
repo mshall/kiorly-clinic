@@ -46,6 +46,24 @@ export class AdminInsightsService {
   async overview360(tenantId: string, user: JwtUser, fromStr?: string, toStr?: string) {
     const { from, to } = parseInsightsRange(fromStr, toStr);
     const scopeClinicIds = await fetchClinicScopeIds(this.prisma, tenantId, user);
+    // D-50: a clinic-scoped admin/manager with NO assigned clinics gets nothing — never the whole tenant.
+    // (`null` means the role is not clinic-scoped, e.g. GROUP_ADMIN, and keeps tenant-wide access.)
+    if (scopeClinicIds !== null && scopeClinicIds.length === 0) {
+      return {
+        period: { from: from.toISOString(), to: to.toISOString() },
+        volumes: {
+          auditEvents: 0,
+          openSupportTickets: 0,
+          patientsCreated: 0,
+          encountersCreated: 0,
+          appointmentsCreated: 0,
+          expensesCreated: 0,
+        },
+        topActions: [],
+        topResources: [],
+        activitySeries: [],
+      };
+    }
     const clinicFilter = scopeClinicIds?.length ? { clinicId: { in: scopeClinicIds } } : {};
 
     const [
@@ -107,6 +125,10 @@ export class AdminInsightsService {
   async staffPerformance(tenantId: string, user: JwtUser, fromStr?: string, toStr?: string) {
     const { from, to } = resolveStaffPerformanceRange(fromStr, toStr, await reportingZone(this.prisma, tenantId));
     const scopeClinicIds = await fetchClinicScopeIds(this.prisma, tenantId, user);
+    // D-50: no assigned clinics → no staff rows (never the whole tenant). `null` = not clinic-scoped.
+    if (scopeClinicIds !== null && scopeClinicIds.length === 0) {
+      return { period: { from: from.toISOString(), to: to.toISOString() }, staff: [] };
+    }
 
     const users = await this.prisma.user.findMany({
       where: {

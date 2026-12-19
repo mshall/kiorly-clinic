@@ -6,18 +6,18 @@ Totals: 12 tests, 24 steps, 142 assertions (state 51, api 22, nowrite 2, events 
 
 | Test | Title | MODEL | PRODUCT | NATIVE_BUILD | DEVICE | HOSTED | Overall |
 |---|---|---|---|---|---|---|---|
-| T01 | Upgrade a prior supported install | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| T01 | Upgrade a prior supported install | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | PASS | UNVERIFIED |
 | T02 | Register from six products and independently; context isolation | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T03 | Direct care with Marketplace disabled and discovery down | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T04 | hidden to active with one binary | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T05 | Decline, retain direct use, withdraw before dispatch | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T06 | Area/vertical/cohort/platform/old-build agreement | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T07 | Pause and recover with obligations | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T08 | Every link: installed/uninstalled, auth states, replay, revoke | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T09 | Corrupt config, offline start, stale cache, module crash, interrupted sync | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| T03 | Direct care with Marketplace disabled and discovery down | PASS | PASS | UNVERIFIED | UNVERIFIED | PASS | UNVERIFIED |
+| T04 | hidden to active with one binary | PASS | PASS | UNVERIFIED | UNVERIFIED | PASS | UNVERIFIED |
+| T05 | Decline, retain direct use, withdraw before dispatch | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| T06 | Area/vertical/cohort/platform/old-build agreement | PASS | PASS | UNVERIFIED | UNVERIFIED | PASS | UNVERIFIED |
+| T07 | Pause and recover with obligations | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| T08 | Every link: installed/uninstalled, auth states, replay, revoke | PASS | PASS | UNVERIFIED | UNVERIFIED | BLOCKED | BLOCKED |
+| T09 | Corrupt config, offline start, stale cache, module crash, interrupted sync | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
 | T10 | Locales, RTL, assistive, low-end, browser, lifecycle | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T11 | Metrics reconciliation and suppression | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
-| T12 | Rollback and older clients | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| T11 | Metrics reconciliation and suppression | PASS | PASS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| T12 | Rollback and older clients | PASS | PASS | UNVERIFIED | UNVERIFIED | PASS | UNVERIFIED |
 
 ## Step detail
 

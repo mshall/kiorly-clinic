@@ -18,6 +18,12 @@ import { lockTenantQuota } from "../common/tenant-quota-lock";
 import { MfaService, verifyTotpCode } from "./mfa.service";
 import { effectiveRoles } from "../common/effective-roles";
 import { principalRequiresMfaEnrollment } from "./privileged-mfa";
+import { privilegedMfaGraceDays, privilegedMfaMode } from "./privileged-mfa-enforcement";
+import {
+  evaluateSyntheticAdminMfaTestTarget,
+  SYNTHETIC_ADMIN_MFA_TEST_AUDIT,
+  syntheticAdminMfaTestPilotOn,
+} from "./privileged-mfa-synthetic-test";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { applyPlanNavPipeline } from "../entitlements/plan-nav-preset";
 import { loginEmailLookupVariants, normalizeLoginEmail } from "./auth-email.util";
@@ -83,6 +89,7 @@ export class AuthService {
     isTenantOwner?: boolean;
     avatarRelativePath?: string | null;
     mfaEnabled?: boolean;
+    mfaGraceStartedAt?: Date | null;
   },
     navTabKeys: string[] | null,
     roleNavTabKeys: string[] | null,
@@ -142,6 +149,11 @@ export class AuthService {
       hasAvatar: Boolean(user.avatarRelativePath),
       mfaEnabled,
       mfaEnrollmentRequired: principalRequiresMfaEnrollment(user) && !mfaEnabled,
+      // Display only (countdown on the enrollment screen); enforcement stays in checkPrivilegedMfa.
+      mfaGraceEndsAt:
+        !mfaEnabled && user.mfaGraceStartedAt && privilegedMfaMode() !== "off"
+          ? new Date(user.mfaGraceStartedAt.getTime() + privilegedMfaGraceDays() * 86_400_000).toISOString()
+          : null,
       employeePrivilegeGrants: employeePrivilegeGrants.length ? employeePrivilegeGrants : undefined,
       moneyVisibilityOverrides:
         moneyVisibilityOverrides &&
@@ -245,6 +257,48 @@ export class AuthService {
     }
   }
 
+  /**
+   * D-52 — best-effort audit for a verified second factor on an isolated synthetic administrator
+   * TEST account while the TEST pilot flag is on. Inert (no queries, no audit) otherwise; never
+   * throws, so it cannot affect sign-in or lock anyone out.
+   */
+  private async auditSyntheticAdminMfaVerified(user: {
+    id: string;
+    tenantId: string | null;
+    email: string;
+    role: UserRole;
+    additionalRoles?: UserRole[];
+    isTenantOwner?: boolean;
+  }): Promise<void> {
+    if (!syntheticAdminMfaTestPilotOn()) return;
+    if (!user.tenantId) return;
+    const tenantId = user.tenantId;
+    try {
+      const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } });
+      const evaluation = evaluateSyntheticAdminMfaTestTarget({
+        email: user.email,
+        role: user.role,
+        additionalRoles: user.additionalRoles ?? [],
+        isTenantOwner: user.isTenantOwner,
+        tenantName: tenant?.name ?? null,
+      });
+      if (!evaluation.eligible) return;
+      await this.prisma.auditLog.create({
+        data: {
+          tenantId,
+          clinicId: null,
+          actorId: user.id,
+          action: SYNTHETIC_ADMIN_MFA_TEST_AUDIT.verified,
+          resource: "Auth",
+          resourceId: user.id,
+          metadata: { outcome: "VERIFIED_SECOND_FACTOR_SYNTHETIC_TEST", pilot: "D-52" },
+        },
+      });
+    } catch {
+      // Best-effort observability only: audit failure must never affect sign-in.
+    }
+  }
+
   /** KCV-201: session for a user already authenticated by Kiorly Passport (MFA step-up still applies). */
   async issueSsoSession(userId: string, mfaCode: string | undefined, meta: LoginSessionMeta = {}) {
     const user = await this.prisma.user.findFirst({
@@ -324,6 +378,10 @@ export class AuthService {
           if (!recoveryOk) throw new UnauthorizedException("Invalid authenticator, WhatsApp OTP, or recovery code");
         }
       }
+      // D-52 pilot observability only: when the isolated synthetic-admin TEST pilot is on, record a
+      // best-effort audit row for a verified synthetic TEST administrator second factor. This never
+      // changes the access decision (the verification above is the existing product check).
+      await this.auditSyntheticAdminMfaVerified(user);
     }
 
     const session =

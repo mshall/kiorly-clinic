@@ -27,6 +27,9 @@ const WEBHOOK_EVENTS = [
 ] as const;
 type IntegrationScope = (typeof INTEGRATION_SCOPES)[number];
 
+/** D-50: the explicit all-branch scope stored in `allowedClinicIds` (API: ALL_CLINICS_SCOPE). */
+const ALL_CLINICS_SCOPE = "*";
+
 type IntegrationClientRow = {
   id: string;
   name: string;
@@ -64,6 +67,7 @@ function AdminIntegrationClientsPanelInner() {
     () => new Set(["APPOINTMENTS_READ", "APPOINTMENTS_WRITE"]),
   );
   const [clinicDraft, setClinicDraft] = useState<Set<string>>(() => new Set());
+  const [allClinicsDraft, setAllClinicsDraft] = useState(false);
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
   const [webhookClientId, setWebhookClientId] = useState<string | null>(null);
   const [webhookUrl, setWebhookUrl] = useState("");
@@ -91,13 +95,14 @@ function AdminIntegrationClientsPanelInner() {
       return apiPost<CreateResponse>("/api/v1/admin/integration-clients", {
         name: name.trim(),
         scopes: [...scopeDraft],
-        ...(clinicDraft.size ? { allowedClinicIds: [...clinicDraft] } : {}),
+        allowedClinicIds: allClinicsDraft ? [ALL_CLINICS_SCOPE] : [...clinicDraft],
       });
     },
     onSuccess: (data) => {
       setRevealedToken(data.bearerToken);
       setName("");
       setClinicDraft(new Set());
+      setAllClinicsDraft(false);
       setScopeDraft(new Set(["APPOINTMENTS_READ", "APPOINTMENTS_WRITE"]));
       toast.success(t("admin.integrations.created", "Integration client created"));
       void qc.invalidateQueries({ queryKey: ["admin", "integration-clients"] });
@@ -242,8 +247,21 @@ function AdminIntegrationClientsPanelInner() {
             <div className="space-y-2">
               <Label>{t("admin.integrations.clinics", "Allowed clinics")}</Label>
               <p className="text-xs text-muted-foreground">
-                {t("admin.integrations.clinicsHint", "Leave all unchecked to allow every active clinic in the organization.")}
+                {t(
+                  "admin.integrations.clinicsHint",
+                  "Choose the clinics this client may access. Tick “All clinics” to explicitly allow every active clinic in the organization. With none selected, the client has no clinic access.",
+                )}
               </p>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="size-4 rounded border-input shrink-0"
+                  checked={allClinicsDraft}
+                  disabled={pending}
+                  onChange={(e) => setAllClinicsDraft(e.target.checked)}
+                />
+                <span>{t("admin.integrations.allClinicsOption", "All active clinics in the organization")}</span>
+              </label>
               <div className="grid gap-2 sm:grid-cols-2 max-h-40 overflow-y-auto">
                 {clinics.map((c) => (
                   <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer">
@@ -251,7 +269,7 @@ function AdminIntegrationClientsPanelInner() {
                       type="checkbox"
                       className="size-4 rounded border-input shrink-0"
                       checked={clinicDraft.has(c.id)}
-                      disabled={pending}
+                      disabled={pending || allClinicsDraft}
                       onChange={() => toggleClinic(c.id)}
                     />
                     <span className="truncate">{i18n.language.startsWith("ar") ? c.nameAr : c.nameEn}</span>
@@ -263,7 +281,7 @@ function AdminIntegrationClientsPanelInner() {
 
           <Button
             type="button"
-            disabled={!name.trim() || !scopeDraft.size || pending}
+            disabled={!name.trim() || !scopeDraft.size || pending || (!allClinicsDraft && clinicDraft.size === 0)}
             onClick={() => createMutation.mutate()}
           >
             {t("admin.integrations.create", "Create client")}
@@ -313,9 +331,11 @@ function AdminIntegrationClientsPanelInner() {
                   <td className="px-3 py-2 font-mono text-xs">{r.clientKey}</td>
                   <td className="px-3 py-2 text-muted-foreground text-xs">{r.scopes.join(", ")}</td>
                   <td className="px-3 py-2 text-muted-foreground text-xs">
-                    {r.allowedClinicIds.length
-                      ? r.allowedClinicIds.map((id) => clinicLabel(id)).join(", ")
-                      : t("admin.integrations.allClinics", "All clinics")}
+                    {r.allowedClinicIds.includes(ALL_CLINICS_SCOPE)
+                      ? t("admin.integrations.allClinics", "All clinics")
+                      : r.allowedClinicIds.length
+                        ? r.allowedClinicIds.map((id) => clinicLabel(id)).join(", ")
+                        : t("admin.integrations.noClinics", "No clinic access")}
                   </td>
                   <td className="px-3 py-2">
                     {r.deactivatedAt

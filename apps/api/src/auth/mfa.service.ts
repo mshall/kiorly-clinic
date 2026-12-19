@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { createHmac, randomBytes } from "crypto";
 import { passwordHasher } from "./password-hasher";
@@ -6,6 +6,11 @@ import { effectiveRoles } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthOtpChallengeService } from "./auth-otp-challenge.service";
 import { OTP_PURPOSE_MFA } from "./otp-purposes";
+import {
+  assertSyntheticAdminMfaTestTargetById,
+  SYNTHETIC_ADMIN_MFA_TEST_AUDIT,
+  syntheticAdminMfaTestPilotOn,
+} from "./privileged-mfa-synthetic-test";
 
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -57,7 +62,7 @@ function hotp(secret: Buffer, counter: number, digits = 6): string {
   return String(code % mod).padStart(digits, "0");
 }
 
-function totpForSecret(secretBase32: string, atMs = Date.now(), stepSec = 30): string {
+export function totpForSecret(secretBase32: string, atMs = Date.now(), stepSec = 30): string {
   const counter = Math.floor(atMs / 1000 / stepSec);
   return hotp(base32Decode(secretBase32), counter);
 }
@@ -101,6 +106,20 @@ export class MfaService {
     secret: string,
     code: string,
   ): Promise<{ ok: true; recoveryCodes: string[] }> {
+    // A session can enroll only once: replacing an active secret needs disable (password + current code).
+    // Without this, a stolen access token could re-key MFA, and a replayed confirm would reissue recovery codes.
+    const existing = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { mfaEnabled: true } });
+    if (existing?.mfaEnabled) throw new ConflictException("MFA is already enabled");
+    // D-52: the isolated synthetic-administrator TEST pilot is the ONLY mode in which enrollment is
+    // restricted. It is honoured solely in TEST/dev/local with `PRIVILEGED_MFA_SYNTHETIC_TEST=on`
+    // and only for isolated synthetic administrator TEST accounts; production-like deploys and the
+    // default (flag unset) keep the existing enrollment path byte-for-byte unchanged.
+    const syntheticTestPilot = syntheticAdminMfaTestPilotOn();
+    let pilotTenantId = tenantId;
+    if (syntheticTestPilot) {
+      const pilotTarget = await assertSyntheticAdminMfaTestTargetById(this.prisma, userId);
+      pilotTenantId = pilotTarget.tenantId ?? tenantId;
+    }
     if (!verifyTotpCode(secret, code)) {
       throw new BadRequestException("Invalid authenticator code");
     }
@@ -110,7 +129,28 @@ export class MfaService {
       where: { id: userId },
       data: { mfaTotpSecret: secret, mfaEnabled: true, mfaRecoveryHashes: hashes },
     });
+    if (syntheticTestPilot) await this.auditSyntheticTestEnrollment(userId, pilotTenantId);
     return { ok: true, recoveryCodes };
+  }
+
+  /** Best-effort D-52 pilot audit: a failed audit row never breaks or blocks enrollment. */
+  private async auditSyntheticTestEnrollment(userId: string, tenantId: string | null): Promise<void> {
+    if (!tenantId) return;
+    try {
+      await this.prisma.auditLog.create({
+        data: {
+          tenantId,
+          clinicId: null,
+          actorId: userId,
+          action: SYNTHETIC_ADMIN_MFA_TEST_AUDIT.enrolled,
+          resource: "Auth",
+          resourceId: userId,
+          metadata: { outcome: "ENROLLED_TOTP_SYNTHETIC_TEST", pilot: "D-52", method: "totp" },
+        },
+      });
+    } catch {
+      // Audit is best-effort by design; enrollment must not fail because the audit insert failed.
+    }
   }
 
   async regenerateRecoveryCodes(

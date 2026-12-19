@@ -1,5 +1,6 @@
-import { type Prisma, UserRole } from "@prisma/client";
-import { hasAnyRole, isTenantOwnerPrincipal, type RolePrincipal } from "../common/effective-roles";
+import type { Prisma } from "@prisma/client";
+import { decideCapability } from "../auth/authorization-matrix";
+import type { RolePrincipal } from "../common/effective-roles";
 
 export const REFUND_STATUS = {
   PENDING_APPROVAL: "PENDING_APPROVAL",
@@ -39,21 +40,17 @@ export function refundApprovalThreshold(providerConfig: unknown): number {
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_REFUND_APPROVAL_THRESHOLD;
 }
 
-const REFUND_APPROVER_ROLES = [
-  UserRole.GROUP_ADMIN,
-  UserRole.CLINIC_ADMIN,
-  UserRole.FINANCE_OFFICER,
-  UserRole.BRANCH_MANAGER,
-] as const;
-
-const MONEY_DESK_ROLES = [...REFUND_APPROVER_ROLES, UserRole.RECEPTIONIST, UserRole.CLINIC_ASSISTANT] as const;
-
+/**
+ * D-53: both money capabilities come from the authoritative capability matrix (role lists + tenant-owner flag
+ * unchanged; `money.approve_refund` is marked maker-checker there). Callers that have a specific pending
+ * refund pass `{ requestedByUserId }` to `decideCapability` directly for the separation-of-duties verdict.
+ */
 export function canApproveRefunds(principal: RolePrincipal): boolean {
-  return isTenantOwnerPrincipal(principal) || hasAnyRole(principal, REFUND_APPROVER_ROLES);
+  return decideCapability(principal, "money.approve_refund").allowed;
 }
 
 export function canHandlePatientMoney(principal: RolePrincipal): boolean {
-  return isTenantOwnerPrincipal(principal) || hasAnyRole(principal, MONEY_DESK_ROLES);
+  return decideCapability(principal, "money.handle_patient_money").allowed;
 }
 
 /** A refund completes immediately when it is at/below the threshold or the requester can approve it. */

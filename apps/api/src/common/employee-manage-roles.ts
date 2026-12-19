@@ -1,27 +1,26 @@
 import { UserRole } from "@prisma/client";
+import { decideCapability, primaryRolesForCapability } from "../auth/authorization-matrix";
 
-/** Roles that may create, update, and deactivate/reactivate employees. */
-export const EMPLOYEE_MANAGE_ROLES: ReadonlySet<UserRole> = new Set([
-  UserRole.GROUP_ADMIN,
-  UserRole.CLINIC_ADMIN,
-  UserRole.HR_OFFICER,
-  UserRole.BRANCH_MANAGER,
-]);
+/**
+ * Roles that may create, update, and deactivate/reactivate employees.
+ * D-53: derived from the authoritative capability matrix; `employee.manage` is primary-role-only (GM-16).
+ */
+export const EMPLOYEE_MANAGE_ROLES: ReadonlySet<UserRole> = primaryRolesForCapability("employee.manage");
 
-/** Roles that may archive (soft-delete) employees. */
-export const EMPLOYEE_ARCHIVE_ROLES: ReadonlySet<UserRole> = new Set([
-  UserRole.GROUP_ADMIN,
-  UserRole.CLINIC_ADMIN,
-  UserRole.BRANCH_MANAGER,
-  UserRole.HR_OFFICER,
-]);
+/**
+ * Roles that may archive (soft-delete) employees.
+ * D-53: derived from the authoritative capability matrix; `employee.archive` is primary-role-only (GM-16).
+ */
+export const EMPLOYEE_ARCHIVE_ROLES: ReadonlySet<UserRole> = primaryRolesForCapability("employee.archive");
 
 export function roleCanManageEmployees(role: UserRole): boolean {
-  return EMPLOYEE_MANAGE_ROLES.has(role);
+  // Primary-role-only capability: callers pass a single role, and the matrix also refuses any additional-role shortcut.
+  return decideCapability({ role }, "employee.manage").allowed;
 }
 
 export function roleCanArchiveEmployees(role: UserRole): boolean {
-  return EMPLOYEE_ARCHIVE_ROLES.has(role);
+  // Primary-role-only capability: callers pass a single role, and the matrix also refuses any additional-role shortcut.
+  return decideCapability({ role }, "employee.archive").allowed;
 }
 
 export function roleUsesHrProvisionerFlow(role: UserRole): boolean {

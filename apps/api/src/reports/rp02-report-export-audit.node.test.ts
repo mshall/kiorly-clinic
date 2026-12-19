@@ -73,6 +73,7 @@ describe("RP-02 report export audit (S12 G9)", () => {
     assert.equal(event.clinicId, "clinic-1");
     assert.equal(result.rowCount, 5);
     assert.deepEqual(event.metadata, {
+      exportType: "rp02-report",
       key: "operations",
       format: "xlsx",
       from: "2030-01-01",
@@ -80,10 +81,11 @@ describe("RP-02 report export audit (S12 G9)", () => {
       clinicId: "clinic-1",
       rowCount: result.rowCount,
       fileName: result.filename,
+      redactedFields: [],
     });
     assert.deepEqual(
       Object.keys(event.metadata ?? {}).sort(),
-      ["clinicId", "fileName", "format", "from", "key", "rowCount", "to"],
+      ["clinicId", "exportType", "fileName", "format", "from", "key", "redactedFields", "rowCount", "to"],
       "no patient rows or record-level fields are copied into audit metadata",
     );
     assert.ok(!JSON.stringify(event.metadata).includes("rate"), "no report cell values leak into audit metadata");

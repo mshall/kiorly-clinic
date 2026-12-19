@@ -30,8 +30,10 @@ export async function runAll({ progressDir } = {}) {
     const merged = owner.filter((x) => DONE.has(x.status)).length;
     const model = weakest(r.steps.map(stepStatus).concat(STATUS.PASS));
     const ad = adapters.filter((a) => a.covers?.includes(r.id)); const adRes = await Promise.all(ad.map((a) => a.run(r.id)));
-    const product = adRes.length ? { status: weakest(adRes.map((x) => x.status)), note: `adapter(s) ${ad.map((a) => a.id).join(',')}` } : unv(`not executed by this tool; owner rows in sections ${r.sections.join(',')}: ${owner.length} reported, ${merged} MERGED or beyond`);
-    const layers = { MODEL: { status: model, note: 'reference model executed' }, PRODUCT: product, NATIVE_BUILD: unv('no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)'), DEVICE: unv('no device/emulator run recorded'), HOSTED: unv('no hosted flag-on journey run by this tool') };
+    const byLayer = (L) => { const i = ad.map((a, k) => [a, adRes[k]]).filter(([a]) => a.layer === L); return i.length ? { status: weakest(i.map(([, x]) => x.status)), note: i.map(([a, x]) => `${a.id}: ${x.note}`).join(' | ') } : null; };
+    const hostedAd = byLayer('HOSTED'); const productAd = byLayer('PRODUCT');
+    const product = productAd ?? unv(`not executed by this tool; owner rows in sections ${r.sections.join(',')}: ${owner.length} reported, ${merged} MERGED or beyond`);
+    const layers = { MODEL: { status: model, note: 'reference model executed' }, PRODUCT: product, NATIVE_BUILD: unv('no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)'), DEVICE: unv('no device/emulator run recorded'), HOSTED: hostedAd ?? unv('no hosted flag-on journey run by this tool') };
     const overall = weakest(Object.values(layers).map((l) => l.status));
     tests.push({ id: r.id, title: r.title, sections: r.sections, status: overall, layers: Object.fromEntries(Object.entries(layers).map(([k, v]) => [k, v.status])), layer_notes: Object.fromEntries(Object.entries(layers).map(([k, v]) => [k, v.note])),
       steps: r.steps.map((s) => ({ id: s.id, desc: s.desc, status: stepStatus(s), assertions: s.assertions.length, by_channel: s.assertions.reduce((a, x) => ((a[x.ch] = (a[x.ch] ?? 0) + 1), a), {}), failed: s.failed, notRun: s.notRun, evidence: s.evidence })) });

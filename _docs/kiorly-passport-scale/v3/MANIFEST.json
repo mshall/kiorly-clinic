@@ -2,9 +2,13 @@
  "schema": 1,
  "assignment": "KIORLY_ONE_PATIENT_APP_03",
  "predecessor": "KIORLY_PASSPORT_NETWORK_02",
- "generated_at": "2026-12-18T08:16:38.720Z",
+ "generated_at": "2026-12-18T21:51:55.154Z",
  "progress_files": [
   "PROGRESS_v3_g1.md",
+  "PROGRESS_v3_g2.md",
+  "PROGRESS_v3_g3.md",
+  "PROGRESS_v3_g4.md",
+  "PROGRESS_v3_g5.md",
   "PROGRESS_v3_g6.md"
  ],
  "total_rows": 62,
@@ -25,13 +29,15 @@
   "09": 5
  },
  "status_counts": {
-  "PLANNED": 33,
+  "PLANNED": 24,
   "BLOCKED": 1,
   "BUILT": 3,
-  "FIXTURE_TESTED": 17,
+  "FIXTURE_TESTED": 26,
   "REVIEW_PENDING": 1,
   "DEFERRED": 2,
-  "UNVERIFIED": 5
+  "UNVERIFIED": 3,
+  "MERGED": 1,
+  "DEPLOYED_TEST": 1
  },
  "per_group": {
   "g1": {
@@ -56,23 +62,23 @@
   },
   "g6": {
    "rows": 19,
-   "done": 0
+   "done": 2
   }
  },
  "final_status": "UNRELEASED",
  "ladder": {
   "implemented": "REACHED_PARTIAL",
   "merged": "REACHED_PARTIAL",
-  "aws_test_deployed": "NOT_REACHED",
+  "aws_test_deployed": "REACHED_PARTIAL",
   "native_built": "NOT_REACHED",
   "device_verified": "NOT_REACHED",
   "pilot_eligible": "NOT_REACHED",
   "publicly_released": "NOT_REACHED"
  },
  "ladder_basis": {
-  "implemented": "20 rows BUILT or beyond",
-  "merged": "1 V3 PRs in deploy-table.json",
-  "aws_test_deployed": "0 deploy rows with build id read back",
+  "implemented": "31 rows BUILT or beyond",
+  "merged": "12 V3 PRs in deploy-table.json",
+  "aws_test_deployed": "8 deploy rows with build id read back",
   "native_built": "0 test binaries recorded",
   "device_verified": "0 device runs recorded",
   "pilot_eligible": "founder decision, not set by this tool",
@@ -80,9 +86,19 @@
  },
  "aggregation_warnings": [
   "PROGRESS_v3_g1.md:11 P01-V3-R001 unparseable status in 17 cells",
-  "PROGRESS_v3_g1.md:26 P01-V3-R001 unparseable status in 4 cells"
+  "PROGRESS_v3_g1.md:26 P01-V3-R001 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:22 P05-V3-R001 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:23 P05-V3-R002 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:24 P05-V3-R003 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:25 P05-V3-R004 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:26 P05-V3-R005 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:27 P06-V3-R001 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:28 P06-V3-R002 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:29 P06-V3-R003 unparseable status in 4 cells",
+  "PROGRESS_v3_g2.md:30 P06-V3-R004 unparseable status in 4 cells",
+  "PROGRESS_v3_g3.md:35 g3 reported P13-V3-R002 owned by g6"
  ],
- "deploy_rows": 1,
+ "deploy_rows": 12,
  "rows": [
   {
    "id": "P01-V3-R001",
@@ -367,10 +383,10 @@
    "priority": "P0",
    "requirement": "Per-module visibility model HIDDEN..PAUSED mapped to V2 market modes by one documented decision table",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "apps/api/src/passport-v3-g3/visibility-core.ts, visibility-core.unit.spec.ts",
+   "note": "nine visibilities, one decision table (DECISION_TABLE, GET admin/passport-v2/app-control/decision-table), market mode ceiling, DISABLED forbids commerce, SHADOW never exposes simulated supply",
+   "reported_by": "g3"
   },
   {
    "id": "P07-V3-R002",
@@ -379,10 +395,10 @@
    "priority": "P0",
    "requirement": "Scope by environment, country, governorate, city, district, vertical, service, platform, minimum build, cohort and deterministic rollout; most restrictive wins; cross-market denied",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "visibility-core.ts evaluateModule, tests scope, rollout, cross-market",
+   "note": "env/country/governorate/city/district/vertical/service/platform/min build/cohort, deterministic percentage that only grows, strict then restrictions then rollout, most restrictive wins, cross-market denied, direct care independent",
+   "reported_by": "g3"
   },
   {
    "id": "P07-V3-R003",
@@ -391,10 +407,10 @@
    "priority": "P0",
    "requirement": "Preview with synthetic persona, impacted audience, version diff, owner, reason, effective time, approval, audit, expiry, kill switch, rollback",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "preview-core.ts, app-control.service.ts, test/passport-v3-g3.int.spec.ts",
+   "note": "synthetic preview (3000 people plus 11 personas), impacted count, version diff, owner and reason, effective time, expiry cap 30 days, second approver when widening, kill switch at once, rollback as new version, append-only audit; hosted run with admin session NOT RUN",
+   "reported_by": "g3"
   },
   {
    "id": "P07-V3-R004",
@@ -403,10 +419,10 @@
    "priority": "P0",
    "requirement": "Validated versioned config with bounded cache age and safe defaults; missing, corrupt, expired, conflicting, out-of-order tested",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "config-core.ts resolveConfig, config-core.unit.spec.ts",
+   "note": "strict schema (unknown fields and code rejected), checksum, max age 15 min, missing, corrupt, expired, stale, conflicting, out-of-order, wrong env, not yet effective; safe default keeps core open and stops commerce",
+   "reported_by": "g3"
   },
   {
    "id": "P07-V3-R005",
@@ -415,10 +431,10 @@
    "priority": "P0",
    "requirement": "Server eligibility rechecked on every sensitive action including links; no downloaded executable behavior",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "recheck(), POST me/passport-v2/app-control/recheck",
+   "note": "server re-evaluates every sensitive action and link, never performs it, obligations stay open; client claims of internal or invited ignored (int test); no executable behavior in config",
+   "reported_by": "g3"
   },
   {
    "id": "P08-V3-R001",
@@ -427,10 +443,10 @@
    "priority": "P0",
    "requirement": "Region and service launched independently; Egyptian TEST overlay (doctors, dental active, lab invite-only, imaging/pharmacy/nursing coming soon, second district off); UAE and Saudi hidden",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "activation-core.ts EG_OVERLAY_RULES, preview-activation.unit.spec.ts, int test",
+   "note": "doctors and dental ACTIVE, lab INVITE_ONLY, imaging/pharmacy/nursing COMING_SOON, second district HIDDEN, UAE and Saudi HIDDEN, independent per vertical; TEST fixture only",
+   "reported_by": "g3"
   },
   {
    "id": "P08-V3-R002",
@@ -439,10 +455,10 @@
    "priority": "P0",
    "requirement": "Reuse verified identity; user reviews terms and opts in; never auto-enroll; direct appointments continue after refusal",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "optIn(), AppControlService.optIn, int test",
+   "note": "own choice only (automatic refused), verified identity, current terms shown then accepted, only missing fields, delegation recheck refuses dependents until the owning service answers, pseudonymous account key, refusal keeps direct care",
+   "reported_by": "g3"
   },
   {
    "id": "P08-V3-R003",
@@ -451,10 +467,10 @@
    "priority": "P0",
    "requirement": "Booking race, mid-checkout price or eligibility change, delayed payment callback, provider suspension and rollback validated",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "activation-core.ts SlotBook, onQuoteChange, onPaymentCallback, onProviderSuspended, onVisibilityRollback",
+   "note": "last slot race, price or eligibility change, delayed and duplicate callback, provider suspension, rollback mid booking; pure decision model, the booking owner (passport-care) does not call it yet (DEFERRED, owner g3 follow-up or booking owner)",
+   "reported_by": "g3"
   },
   {
    "id": "P08-V3-R004",
@@ -463,10 +479,10 @@
    "priority": "P0",
    "requirement": "Obligations (appointments, statements, refunds, results, complaints) preserved when discovery is paused",
    "registered": true,
-   "status": "PLANNED",
-   "evidence": null,
-   "note": "",
-   "reported_by": null
+   "status": "FIXTURE_TESTED",
+   "evidence": "pauseEffects, reconcile, recordReservationSource, commissionEligible",
+   "note": "pause stops acquisition and preserves appointments, rescheduling, statements, refunds, results, complaints; ledger reconciles; source and agreement stored once per booking; historic direct relationships never earn a commission",
+   "reported_by": "g3"
   },
   {
    "id": "P09-V3-R001",
@@ -775,9 +791,9 @@
    "priority": "P0",
    "requirement": "CI evidence on final revisions: typecheck, build, unit, contracts, migration, native, web, accessibility, localization, security, cross-product journeys",
    "registered": true,
-   "status": "UNVERIFIED",
-   "evidence": null,
-   "note": "no V3 PR merged yet; CI run ids to be recorded in deploy-table.json per group",
+   "status": "MERGED",
+   "evidence": "_docs/kiorly-passport-scale/v3/DEPLOY_TABLE.md",
+   "note": "7 marketplace and 4 Clinic V3/logo PRs merged with SHAs; marketplace unit 434/434 and integration 296/297 on e6616794 (1 order-dependent failure V3-T01, 9/9 isolated); main CI of d3167503 failed once (migration prefix) and was fixed by #378, CI run 50371434734 success on e6616794; Clinic docs PRs [skip ci]",
    "reported_by": "g6"
   },
   {
@@ -787,9 +803,9 @@
    "priority": "P0",
    "requirement": "AWS TEST deploy via existing workflows; deployed SHA, app build, config version, association files and smoke verified; AWS deploy never proves a native app",
    "registered": true,
-   "status": "UNVERIFIED",
-   "evidence": null,
-   "note": "no V3 deploy yet; AWS deploy never proves a native app",
+   "status": "DEPLOYED_TEST",
+   "evidence": "Deploy to kx-test run 50378190703 (e6616794); Deploy to AWS web run 50352753418 (3ffea910)",
+   "note": "build-id.json read back equal to the merge SHA, health ready 200; unauthenticated hosted probes V3H01-V3H07 (6 PASS, association files BLOCKED); AWS deploy never proves a native app; flag-on journeys UNVERIFIED (V3-F01)",
    "reported_by": "g6"
   },
   {
@@ -801,7 +817,7 @@
    "registered": true,
    "status": "UNVERIFIED",
    "evidence": null,
-   "note": "safe TEST defaults to be restored by g3 config owner after rehearsal",
+   "note": "g6 changed no config or flag on TEST, so defaults are untouched, but the live flag and config state was not read (no admin session); links switch is OFF at runtime (V3H05) despite the kx-test template (V3-F01)",
    "reported_by": "g6"
   },
   {

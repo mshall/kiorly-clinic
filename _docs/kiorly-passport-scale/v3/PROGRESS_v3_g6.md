@@ -26,14 +26,19 @@ The rehearsal runs on a REFERENCE MODEL of the V3 specification (decision table,
 `P12-V3-R012 | FIXTURE_TESTED | rehearsal.mjs T11 | totals vs independent counts, small-cell suppression, no private keys; real cohorts DEFERRED`
 `P12-V3-R013 | FIXTURE_TESTED | rehearsal.mjs T12 + evidence t12 | rollback by new config version, older clients table, irreversibility of storage schema documented`
 `P13-V3-R001 | FIXTURE_TESTED | _docs/kiorly-passport-scale/v3/GATES.md | eight release-blocking conditions evaluated from tagged assertions; 19 injected defects all caught`
-`P13-V3-R002 | UNVERIFIED | | no V3 PR merged yet; CI run ids to be recorded in deploy-table.json per group`
-`P13-V3-R003 | UNVERIFIED | | no V3 deploy yet; AWS deploy never proves a native app`
-`P13-V3-R004 | UNVERIFIED | | safe TEST defaults to be restored by g3 config owner after rehearsal`
+`P13-V3-R002 | MERGED | _docs/kiorly-passport-scale/v3/DEPLOY_TABLE.md | 7 marketplace and 4 Clinic V3/logo PRs merged with SHAs; marketplace unit 434/434 and integration 296/297 on e6616794 (1 order-dependent failure V3-T01, 9/9 isolated); main CI of d3167503 failed once (migration prefix) and was fixed by #378, CI run 50371434734 success on e6616794; Clinic docs PRs [skip ci]`
+`P13-V3-R003 | DEPLOYED_TEST | Deploy to kx-test run 50378190703 (e6616794); Deploy to AWS web run 50352753418 (3ffea910) | build-id.json read back equal to the merge SHA, health ready 200; unauthenticated hosted probes V3H01-V3H07 (6 PASS, association files BLOCKED); AWS deploy never proves a native app; flag-on journeys UNVERIFIED (V3-F01)`
+`P13-V3-R004 | UNVERIFIED | | g6 changed no config or flag on TEST, so defaults are untouched, but the live flag and config state was not read (no admin session); links switch is OFF at runtime (V3H05) despite the kx-test template (V3-F01)`
 `P13-V3-R005 | BUILT | _docs/kiorly-passport-scale/v3/HANDOVER_AR_EG.md | generated skeleton, all chapters, REVIEW_PENDING Arabic`
 `P13-V3-R006 | FIXTURE_TESTED | _docs/kiorly-passport-scale/v3/tools/check.mjs, release-state.json | check fails unless final_status is UNRELEASED and the public rung stays NOT_REACHED`
 
+## Final qualification (19 Dec 2026)
+- Adapters: `tools/passport-qualify/v3/adapters/{marketplace-merged,hosted-test}.mjs`, evidence from `product-run.mjs` (merged marketplace specs, private local Postgres, synthetic) and `hosted-run.mjs` (unauthenticated AWS TEST probes). 12 tests: PRODUCT PASS for T03-T09, T11, T12; HOSTED PASS T01, T03, T04, T06, T12; T08 BLOCKED (association files); NATIVE_BUILD and DEVICE UNVERIFIED for all, so no test is overall PASS.
+- Findings (private IDs): V3-F01 TEST runtime lacks the V3 env switches the template sets (links OFF); V3-B01 association placeholders, no com.kiorly.app; V3-T01 order-dependent g3 integration failure; V3-I01 main CI red once on d3167503 (fixed by #378).
+- Not changed by g6: any flag, config, owner PROGRESS file g1-g5.
+
 ## Resumable checkpoint
-- Branch `passport/v3-g6`, worktree path above. Claim pushed to main (dc0a4fc7).
+- Final branch `g6/v3-final`, worktree `/Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinics-management/g6-v3-final`. Earlier: branch `passport/v3-g6`, worktree path above. Claim pushed to main (dc0a4fc7).
 - Next command: `npm run passport:v3:manifest && npm run passport:v3:test && npm run passport:v3:qualify`, then PR with `[skip ci]` in the squash title.
 - After g1-g5 merge: write adapters, re-run, update rows, refresh deploy-table.json.
 

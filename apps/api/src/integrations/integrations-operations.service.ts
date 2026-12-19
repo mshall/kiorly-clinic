@@ -199,6 +199,11 @@ export class IntegrationsOperationsService {
     if (!principal.scopes.includes(IntegrationScope.OPERATIONS_WRITE)) {
       throw new ForbiddenException("OPERATIONS_WRITE scope required");
     }
+    // D-50: check the operation's clinic before mutating anything; a cancel is clinic-scoped too.
+    const existing = await this.operations.getByIdForIntegration(principal.tenantId, operationId, principal.id);
+    if (!this.clientService.clinicAllowed(principal, existing.clinicId)) {
+      throw new ForbiddenException("Clinic not permitted for this integration client");
+    }
     const updated = await this.operations.cancelForIntegration(principal.tenantId, operationId, principal.id);
     await this.audit.recordIntegration({
       tenantId: principal.tenantId,

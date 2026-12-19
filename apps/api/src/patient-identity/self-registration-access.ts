@@ -1,5 +1,6 @@
 import { ForbiddenException } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
+import { decideCapability } from "../auth/authorization-matrix";
 import type { JwtUser } from "../auth/jwt-user";
 import { hasAnyRoleInSet, hasRole } from "../common/effective-roles";
 import { PATIENT_MUTATE_ROLES, PATIENT_SELF_REGISTRATION_ROLES } from "../user-nav-tabs/nav-tab-module-roles.contract";
@@ -11,9 +12,13 @@ type NavAccess = {
 
 export const SELF_REGISTRATION_DENIED = "You are not allowed to manage patient registration";
 
-/** Role default only (no grants read): who manages QR self-registration out of the box. Pinned by the E02 role matrix. */
+/**
+ * Role default only (no grants read): who manages QR self-registration out of the box. Pinned by the E02 role
+ * matrix. D-53: resolved through the authoritative capability matrix; the capability is explicitly approved for
+ * additional-role access with the same role list as `PATIENT_SELF_REGISTRATION_ROLES`.
+ */
 export function selfRegistrationRoleDefault(user: Pick<JwtUser, "role" | "additionalRoles">): boolean {
-  return hasAnyRoleInSet(user, PATIENT_SELF_REGISTRATION_ROLES);
+  return decideCapability(user, "patients.self_registration.manage").allowed;
 }
 
 /**

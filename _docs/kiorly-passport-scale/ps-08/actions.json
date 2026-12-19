@@ -55,6 +55,18 @@
    "guidance": "portal-draft"
   },
   {
+   "id": "GET /passport-portal/portal/preview",
+   "flag": "clinic.passport_portal_v1",
+   "scope": "administrators of the tenant",
+   "tests": [
+    {
+     "file": "apps/api/src/passport-portal/passport-portal-preview.integration.test.ts",
+     "title": "an unpublished draft previews as the public projection"
+    }
+   ],
+   "guidance": "portal-draft"
+  },
+  {
    "id": "PUT /passport-portal/portal",
    "flag": "clinic.passport_portal_v1",
    "scope": "administrators of the tenant",

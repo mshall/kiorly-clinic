@@ -67,9 +67,31 @@
 - Global in-app banner for privileged users with `mfaEnabled=false` linking to Profile → Multi-factor authentication (`PrivilegedMfaBanner`, en/ar/fr/es).
 - Onboarding: owners are prompted to set up MFA before the grace window ends.
 
+## D-52 — isolated synthetic-administrator TEST pilot
+
+Founder directive D-52 approves privileged MFA **enrollment and verification using isolated synthetic administrator TEST accounts** while preserving existing authorized administrative access and preventing founder lockout. The enforceable rule lives in `apps/api/src/auth/privileged-mfa-synthetic-test.ts` (registered under the `privileged_mfa` safety control; never a feature flag):
+
+- **Environment (fail-closed):** the pilot exists only when `KIORLY_ENV`/`NODE_ENV` is `test`, `development`/`dev` or `KIORLY_DEPLOY_TARGET=local` **and** `PRIVILEGED_MFA_SYNTHETIC_TEST=on` (or `true`) is explicitly set. Staging/production/AWS-marked production deploys make the variable **inert** even when present. Default (flag unset) = existing behaviour, byte for byte.
+- **Account:** the target must be a privileged principal (primary or additional role in `PRIVILEGED_MFA_ROLES`), belong to a synthetic TEST tenant (`[TEST]` prefix or `(DEMO)` tag) and use a reserved testing mailbox (`*.test`, `*.invalid`, `*.example`, `*.localhost`). Known live founder accounts (`admin@drahmedshall.com`, tenant `Dr Ahmed Shall Group`) are always refused, even if mislabelled. A real mailbox/tenant is never eligible.
+- **Enrollment:** while the pilot is on, `POST /api/v1/auth/mfa/confirm` (`MfaService.confirmSetup`) first runs the guard; an ineligible target gets `403 SYNTHETIC_MFA_TEST_REFUSED` with the explicit `reasons` list and its MFA state is untouched. An eligible synthetic TEST administrator enrolls with the normal TOTP setup (first valid code only, wrong/stale/cross-secret codes rejected, recovery codes returned once, replay 409). A successful pilot enrollment writes the best-effort audit `auth.synthetic_mfa_test_enrolled` (resource `Auth`, metadata `outcome: ENROLLED_TOTP_SYNTHETIC_TEST`).
+- **Verification:** login verification itself is unchanged (the existing TOTP / WhatsApp / single-use recovery-code check in `AuthService.issueLoginSession`). While the pilot is on, a verified second factor on an eligible synthetic TEST administrator additionally writes the best-effort audit `auth.synthetic_mfa_test_verified` (`outcome: VERIFIED_SECOND_FACTOR_SYNTHETIC_TEST`); it never changes the access decision.
+- **No lockout / access preserved:** outside TEST/dev, or with the pilot flag off (default), nothing changes — real administrators can still enroll and use the app exactly as before. The `/auth/mfa/*`, `/auth/me`, `/auth/otp*` routes stay reachable after grace expiry, per-account grace is unchanged, and the pilot never disables, resets or expires a real/founder account's MFA.
+- **Test isolation (founder-lockout fix):** the SC-04 policy integration test no longer grabs the first `isTenantOwner` row in the database and forces `mfaEnabled=false` + expired grace onto it (on a shared dev DB that row can be the founder's live tenant owner). It creates its own disposable `[TEST]` tenant + administrator and asserts the D-52 guard accepts that target before mutating it. The forced-enrollment integration test likewise tags its throwaway tenant `[TEST]`.
+
+### D-52 test matrix
+
+| Test | Covers |
+| --- | --- |
+| `privileged-mfa-synthetic-test.node.test.ts` | env gate (TEST/dev/local vs staging/production/AWS/unset), flag default-off/inert in production-like, reserved testing mailboxes, `[TEST]`/`(DEMO)` tenant, privileged primary/additional role, founder protected even if mislabelled, 403 `SYNTHETIC_MFA_TEST_REFUSED` payload |
+| `d52-synthetic-admin-mfa.integration.test.ts` | isolated DB: synthetic admin blocked after grace but enrollment routes reachable; wrong/cross-secret/stale/empty code rejected with MFA still disabled; valid first code enrolls + recovery codes once + audit + block lifted; stored secret verifies current TOTP / rejects wrong; recovery code consumed exactly once; replay 409; non-synthetic privileged account refused and untouched; production-like deploy ignores the pilot flag and the existing enrollment path still works |
+| `sc04-mfa-policy.integration.test.ts` | past-grace block on an isolated synthetic `[TEST]` owner (never an existing/founder owner) + enrollment routes reachable after expiry |
+| `mfa-forced-enrollment.integration.test.ts` | existing default-path enrollment / replay suite, now on a `[TEST]` throwaway tenant with the pilot flag explicitly off |
+
+Residual (not in this slice): `apps/web/e2e/mfa-forced-enrollment.spec.ts` still drives the shared demo admin (`admin@kiorly.com`) via raw SQL and is not yet migrated to an isolated `[TEST]` synthetic admin or guarded by the D-52 rule; no browser/E2E run here (private DB not configured). No production-like deploy, no flag enabled in infra/CDK, no real/founder account touched.
+
 ## Tests
 
 - `privileged-mfa-enforcement.node.test.ts` — mode parsing/defaults/clamps, exempt path normalisation, smoke allowlist parsing.
 - `privileged-mfa.interceptor.node.test.ts` — grace start recorded once + audited, expiry blocking, modes, smoke allowlist, route-alias bypass, ordering probe, wiring.
 - `privileged-mfa-policy.service.node.test.ts` — startup audit for legacy `false` ignored and explicit `off`.
-- `sc04-mfa-policy.integration.test.ts` — database integration (requires the new migration applied).
+- `sc04-mfa-policy.integration.test.ts` — database integration on an isolated synthetic `[TEST]` owner (requires migrations applied).
