@@ -4,6 +4,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { MarketplaceConnectService, marketplaceApiBase } from "./kiorly-connect.service";
+import { breakerFetch } from "./marketplace-circuit";
 import { cleanTalkToUs, frontDoorState, leadHeaders, leadSigningSecret, LeadInputError, newLeadNonce, type TalkToUsInput } from "./kiorly-front-door.logic";
 import { MARKETPLACE_OVERVIEW_SOURCES } from "./kiorly-overview";
 
@@ -67,7 +68,7 @@ export class MarketplaceFrontDoorService {
     const t = s.clinic.tenant;
     const body = JSON.stringify({ nonce: newLeadNonce(), kind: t.edition === "NURSE" ? "NURSE" : "CLINIC", orgRef: s.clinic.tenantId, orgName: t.name, ...clean, locale: "en", market: t.market?.code ?? "EG", consent: true });
     let res: Response;
-    try { res = await fetch(`${base}/partners/v1/leads`, { method: "POST", headers: leadHeaders(secret, Math.floor(Date.now() / 1000), body), body, signal: AbortSignal.timeout(8000) }); }
+    try { res = await breakerFetch("FRONT_DOOR", `${base}/partners/v1/leads`, { method: "POST", headers: leadHeaders(secret, Math.floor(Date.now() / 1000), body), body, timeoutMs: 8000 }); }
     catch { throw new ConflictException({ code: "KIOREX_UNREACHABLE", message: "Kiorly could not be reached; nothing was sent. Try again." }); }
     if (!res.ok) throw new ConflictException({ code: res.status === 429 ? "KIOREX_BUSY" : "KIOREX_REJECTED_REQUEST", status: res.status, message: "Kiorly did not accept the request" });
     await this.connect.saveDoc(s.clinic.tenantId, { ...s.doc, lead: { at: new Date().toISOString() }, interestAt: s.doc.interestAt ?? new Date().toISOString() });
@@ -78,7 +79,7 @@ export class MarketplaceFrontDoorService {
   private async sendFunnel(clinic: { tenantId: string; tenant: { edition: string } }, stage: "INTERESTED" | "STARTED"): Promise<boolean> {
     const base = marketplaceApiBase(); const secret = leadSigningSecret(); if (!base || !secret) return false;
     const body = JSON.stringify({ nonce: newLeadNonce(), kind: clinic.tenant.edition === "NURSE" ? "NURSE" : "CLINIC", orgRef: clinic.tenantId, stage });
-    try { const r = await fetch(`${base}/partners/v1/funnel`, { method: "POST", headers: leadHeaders(secret, Math.floor(Date.now() / 1000), body), body, signal: AbortSignal.timeout(4000) }); return r.ok; }
+    try { const r = await breakerFetch("FRONT_DOOR", `${base}/partners/v1/funnel`, { method: "POST", headers: leadHeaders(secret, Math.floor(Date.now() / 1000), body), body, timeoutMs: 4000 }); return r.ok; }
     catch (e) { this.log.warn(`funnel marker not sent (${(e as Error).name})`); return false; }
   }
 }

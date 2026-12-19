@@ -12,6 +12,7 @@ import {
   type InviteRowState,
 } from "./acquisition-invite";
 import { buildInviteDispatchFixture, recordFixtureDispatch } from "./acquisition-invite-messaging";
+import { breakerFetch } from "../marketplace/marketplace-circuit";
 import { MARKETPLACE_ACQUISITION_FLAG, MarketplaceAcquisitionService } from "./marketplace-acquisition.service";
 
 const DEFAULT_TTL_MS = 7 * 86_400_000;
@@ -144,13 +145,15 @@ export class AcquisitionInviteService {
     const url = `${base}/api/v1/patient-acquisition/revoke-jti`;
     // The claim secret never travels: Kiorly verifies an HMAC over the jti.
     const signature = createHmac("sha256", secret).update(`acq-revoke:v1:${jti}`).digest("hex");
-    await fetch(url, {
+    // best effort, non-essential: a short timeout (there was none) and the per-port circuit breaker
+    await breakerFetch("ACQUISITION_REVOKE", url, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         "x-kiorly-revoke-signature": signature,
       },
       body: JSON.stringify({ jti, reason: "INVITE_CANCELLED" }),
+      timeoutMs: 4000,
     }).catch(() => undefined);
   }
 
