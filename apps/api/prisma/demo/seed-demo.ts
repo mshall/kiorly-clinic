@@ -9,6 +9,7 @@
  * No tax-authority anything: VAT is a plain configurable % line on invoices.
  * Names, phones (+20100000xxxx), e-mails (@demo.kiorex.test) are fictional.
  */
+import { ensureDemoMarketplaceClient } from "./demo-marketplace-client";
 import { seedTelehealthDemo } from "./seed-telehealth";
 import { PrismaClient } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
@@ -67,8 +68,7 @@ async function main() {
   if (!market) throw new Error("EG market missing: run `npm run db:seed -w api` first");
   const plans = Object.fromEntries((await prisma.plan.findMany()).map((p) => [p.key, p]));
   const planPrices = await prisma.planPrice.findMany();
-  const mpClient = await prisma.platformIntegrationClient.findUnique({ where: { clientKey: "kx_dev_client" } });
-  if (!mpClient) throw new Error("kx_dev_client missing: run `npm run db:seed -w api` first");
+  const mpClient = await ensureDemoMarketplaceClient(prisma);
   const passwordHash = bcrypt.hashSync(DEMO_PASSWORD, 10);
 
   const demoNames = [...TENANTS.map((t) => t.name), ...NURSE_DEMO_TENANT_NAMES]; // + the Rev 2.3 Nurse-edition demo tenants (seed-rev23.ts)
