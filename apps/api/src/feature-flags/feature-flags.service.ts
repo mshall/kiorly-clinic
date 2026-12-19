@@ -107,12 +107,13 @@ export class FeatureFlagsService {
   }
 
   /**
-   * Launch-locked specialty templates: hidden ONLY when a Kiorly snapshot exists AND (it marks the specialty flag
+   * Launch-locked specialty templates: hidden when a Kiorly snapshot exists AND (it marks the specialty flag
    * gate-unsatisfied, or the flag is switched OFF for this scope). No snapshot (local dev, fresh deploy) or a
    * snapshot that does not carry the flag at all => visible (dev defaults show them).
    */
   async isSpecialtyTemplateVisible(tenantId: string, specialtyFlagKey: string): Promise<boolean> {
-    if (!this.snapshots?.getSnapshot()) return true;
+    if (!this.snapshots?.getSnapshot()) return !(this.snapshots?.isManaged() ?? false);
+    if (this.snapshots.holdsLaunchLockedOff()) return false;
     const snap = this.snapshots.getFlag(specialtyFlagKey);
     if (!snap) return true;
     if (snap.launchLocked && snap.gateSatisfied !== true) return false;
@@ -302,10 +303,15 @@ export class FeatureFlagsService {
     const snapState = this.snapshots?.getSnapshot() ?? null;
     let launchLocked = (def?.launchLocked ?? false) || snap?.launchLocked === true;
     let gateSatisfied = snap?.gateSatisfied === true;
-    if (!snapState && def?.launchLocked && this.unmanagedProductUnlock(key, def)) {
+    // Stage-1 last-known-good cache: the unmanaged unlock applies ONLY to a deployment with no control plane configured. A managed
+    // deployment that cold-starts with no snapshot and no cache (or whose cache is older than the staleness bound) keeps launch-locked OFF.
+    const managed = this.snapshots?.isManaged() ?? false;
+    if (!snapState && !managed && def?.launchLocked && this.unmanagedProductUnlock(key, def)) {
       launchLocked = false;
       gateSatisfied = true;
     }
+    if (launchLocked && this.snapshots?.holdsLaunchLockedOff()) gateSatisfied = false;
+    this.snapshots?.noteServedFromCache();
     const deps = def?.dependsOn ?? snap?.dependsOn ?? [];
     const parents = deps.map((p) => {
       const r = this.evalKey(ctx, p, [...path, key]);

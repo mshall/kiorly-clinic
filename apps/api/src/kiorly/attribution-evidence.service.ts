@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { marketplaceApiBase } from "../marketplace/kiorly-connect.service";
+import { breakerFetch } from "../marketplace/marketplace-circuit";
 import { normalizeLinkCode } from "../growth/provider-links/link-code";
 
 type Tx = Prisma.TransactionClient;
@@ -77,7 +78,7 @@ export class AttributionEvidenceService {
       const url = new URL(`${base}/growth/v1/evidence/${encodeURIComponent(bookingRef)}`);
       // the signature covers the FULL request path (`/api/v1/growth/v1/evidence/<id>`), exactly as Kiorly verifies it
       const headers = signEvidenceRequest({ secret, clientKey: process.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || process.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "GET", path: url.pathname, orgRef });
-      const res = await fetch(url, { headers, signal: AbortSignal.timeout(5000) });
+      const res = await breakerFetch("EVIDENCE", url, { headers, timeoutMs: 5000 });
       if (!res.ok) return { providerLed: false, source: "UNAVAILABLE", reason: `KIOREX_${res.status}` };
       const ev = (await res.json()) as MarketplaceEvidence;
       return { providerLed: evidenceConfirmsProviderLed(ev), source: "KIOREX", decisionRef: ev.decision?.id, reason: ev.decision?.reason };

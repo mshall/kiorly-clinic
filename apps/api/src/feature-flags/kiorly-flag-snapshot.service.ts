@@ -28,11 +28,34 @@ export type SnapshotMeta = {
   ageSeconds: number | null;
   stale: boolean;
   lastError: string | null;
+  /** Last-known-good cache state (design stage 1). No PHI: counts and times only. */
+  cacheState: SnapshotCacheState;
+  /** True when launch-locked flags are held OFF because there is no usable snapshot (cold start or beyond the staleness bound). */
+  launchLockedHeldOff: boolean;
+  maxStaleSeconds: number | null;
+  refreshOk: number;
+  refreshFailed: number;
+  consecutiveFailures: number;
+  servedStaleReads: number;
+  breakerOpen: boolean;
 };
+
+/**
+ * UNMANAGED: no control plane configured and no snapshot (local dev; code defaults and UNMANAGED_DEFAULT_ON apply).
+ * COLD: managed but no snapshot and no cache (launch-locked flags stay OFF).
+ * FRESH / STALE: snapshot younger / older than the stale alert threshold (still served, fail-static).
+ * EXPIRED: older than the configured maximum staleness; launch-locked flags are held OFF, ordinary flags keep their last values.
+ */
+export type SnapshotCacheState = "UNMANAGED" | "COLD" | "FRESH" | "STALE" | "EXPIRED";
 
 const DEFAULT_POLL_MS = 30_000;
 const DEFAULT_STALE_MS = 10 * 60 * 1000;
 const ALERT_REPEAT_MS = 30 * 60 * 1000;
+/** Bounded staleness: beyond this age launch-locked flags are held OFF (never fail open). Override with KIORLY_FLAGS_MAX_STALE_MS; 0 disables the bound. */
+const DEFAULT_MAX_STALE_MS = 24 * 60 * 60 * 1000;
+/** Circuit breaker on the poll: after this many consecutive failures, polls back off (probe at most every BREAKER_PROBE_MS). */
+const BREAKER_THRESHOLD = 3;
+const BREAKER_PROBE_MS = 5 * 60 * 1000;
 
 /**
  * FF03/FF06 — pulls the signed flag snapshot (ETag, 30 s), persists the last-known copy (fail-static), audits
@@ -50,6 +73,12 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
   private lastAlertAt = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   private refreshing: Promise<boolean> | null = null;
+  private refreshOk = 0;
+  private refreshFailed = 0;
+  private consecutiveFailures = 0;
+  private servedStaleReads = 0;
+  private lastState: SnapshotCacheState | null = null;
+  private nextProbeAt = 0;
   private readonly changeListeners: Array<(changes: SnapshotChange[]) => void | Promise<void>> = [];
 
   constructor(
@@ -88,6 +117,15 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
     return Number.isFinite(n) && n > 0 ? n : DEFAULT_STALE_MS;
   }
 
+  /** Maximum snapshot age before launch-locked flags are held OFF; null = unbounded. */
+  maxStaleMs(): number | null {
+    const raw = this.env("KIORLY_FLAGS_MAX_STALE_MS");
+    if (raw === undefined) return DEFAULT_MAX_STALE_MS;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) return DEFAULT_MAX_STALE_MS;
+    return n === 0 ? null : n;
+  }
+
   /** True when this deployment takes flag authority from Kiorly (control plane configured or a snapshot exists). */
   isManaged(): boolean {
     return this.snapshot != null || this.controlPlaneUrl() != null;
@@ -108,8 +146,54 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
   }
 
   private async tick(): Promise<void> {
+    // Circuit breaker: while the control plane keeps failing, probe at most every BREAKER_PROBE_MS instead of every poll.
+    if (this.breakerOpen() && Date.now() < this.nextProbeAt) {
+      this.checkStale();
+      return;
+    }
     await this.refresh("poll");
     this.checkStale();
+  }
+
+  private breakerOpen(): boolean {
+    return this.consecutiveFailures >= BREAKER_THRESHOLD;
+  }
+
+  /** Cache state at `now` (see {@link SnapshotCacheState}). Pure read. */
+  cacheState(now = Date.now()): SnapshotCacheState {
+    if (!this.isManaged()) return "UNMANAGED";
+    if (!this.snapshot) return "COLD";
+    if (this.controlPlaneUrl() == null) return "FRESH";
+    const age = now - (this.fetchedAt?.getTime() ?? this.startedAt);
+    const max = this.maxStaleMs();
+    if (max != null && age > max) return "EXPIRED";
+    return age > this.staleMs() ? "STALE" : "FRESH";
+  }
+
+  /**
+   * True when a managed deployment has no usable snapshot (cold start with no cache, or older than the staleness bound):
+   * launch-locked flags must evaluate OFF. Never true for an unmanaged deployment (that keeps its documented defaults).
+   */
+  holdsLaunchLockedOff(now = Date.now()): boolean {
+    const st = this.cacheState(now);
+    return st === "COLD" || st === "EXPIRED";
+  }
+
+  /** Called by evaluation when it answers from a stale or expired cache; counted, never logged per read (no PHI, no noise). */
+  noteServedFromCache(now = Date.now()): void {
+    const st = this.cacheState(now);
+    if (st === "STALE" || st === "EXPIRED") this.servedStaleReads++;
+  }
+
+  private logTransition(): void {
+    const st = this.cacheState();
+    if (st === this.lastState) return;
+    const prev = this.lastState;
+    this.lastState = st;
+    if (prev === null && st === "FRESH") return;
+    const line = `flag cache state ${prev ?? "-"} -> ${st} version=${this.snapshot?.version ?? "-"} failures=${this.consecutiveFailures}`;
+    if (st === "FRESH") this.log.log(`${line} (control plane recovered)`);
+    else this.log.warn(line);
   }
 
   async loadPersisted(): Promise<void> {
@@ -118,8 +202,15 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       if (!row) return;
       const snap = row.payload as unknown as FlagSnapshot;
       if (validateSnapshotShape(snap)) return;
+      const secret = this.secret();
+      if (secret && !verifySnapshot(secret, snap)) {
+        // A cache that does not verify is not trusted: start cold (launch-locked stay OFF) and let the poll refill it.
+        this.log.warn("Persisted snapshot failed signature verification; ignoring the cache");
+        return;
+      }
       this.setCurrent(snap, row.etag, row.fetchedAt);
       this.lastError = row.lastError;
+      this.logTransition();
     } catch (e) {
       this.log.warn(`Could not load persisted snapshot: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -163,6 +254,14 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       ageSeconds: age,
       stale: this.controlPlaneUrl() != null && this.isStale(now),
       lastError: this.lastError,
+      cacheState: this.cacheState(now),
+      launchLockedHeldOff: this.holdsLaunchLockedOff(now),
+      maxStaleSeconds: this.maxStaleMs() == null ? null : Math.floor((this.maxStaleMs() as number) / 1000),
+      refreshOk: this.refreshOk,
+      refreshFailed: this.refreshFailed,
+      consecutiveFailures: this.consecutiveFailures,
+      servedStaleReads: this.servedStaleReads,
+      breakerOpen: this.breakerOpen(),
     };
   }
 
@@ -244,6 +343,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       if (res.status === 304) {
         this.fetchedAt = new Date();
         this.lastError = null;
+        this.noteSuccess();
         await this.touchPersisted(attemptAt, null);
         return true;
       }
@@ -259,6 +359,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       const etag = res.headers.get("etag");
       this.setCurrent(snap, etag, new Date());
       this.lastError = null;
+      this.noteSuccess();
       await this.persist(snap, etag, attemptAt);
       if (!prev || prev.version !== snap.version) {
         await this.auditChange(prev, snap, source);
@@ -267,10 +368,21 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       return true;
     } catch (e) {
       this.lastError = e instanceof Error ? e.message : String(e);
+      this.refreshFailed++;
+      this.consecutiveFailures++;
+      this.nextProbeAt = Date.now() + BREAKER_PROBE_MS;
       this.log.warn(`Snapshot refresh (${source}) failed, keeping last-known: ${this.lastError}`);
+      this.logTransition();
       await this.touchPersisted(attemptAt, this.lastError);
       return false;
     }
+  }
+
+  private noteSuccess(): void {
+    this.refreshOk++;
+    this.consecutiveFailures = 0;
+    this.nextProbeAt = 0;
+    this.logTransition();
   }
 
   private async persist(snap: FlagSnapshot, etag: string | null, attemptAt: Date): Promise<void> {
