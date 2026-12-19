@@ -102,9 +102,11 @@ describe("RP-02 report export integration", () => {
     const meta = row.metadata as Record<string, unknown>;
     assert.deepEqual(
       Object.keys(meta).sort(),
-      ["clinicId", "fileName", "format", "from", "key", "rowCount", "to"],
+      ["clinicId", "exportType", "fileName", "format", "from", "key", "redactedFields", "rowCount", "to"],
       "audit metadata is the export envelope only — no patient rows or record-level fields",
     );
+    assert.equal(meta.exportType, "rp02-report");
+    assert.deepEqual(meta.redactedFields, []);
     assert.equal(meta.key, "payments");
     assert.equal(meta.format, "xlsx");
     assert.equal(meta.from, "2020-01-01");
@@ -165,10 +167,12 @@ describe("RP-02 report export integration", () => {
     const meta = row.metadata as Record<string, unknown>;
     assert.deepEqual(Object.keys(meta).sort(), [
       "clinicId",
+      "exportType",
       "fileName",
       "format",
       "from",
       "key",
+      "redactedFields",
       "rowCount",
       "to",
     ]);

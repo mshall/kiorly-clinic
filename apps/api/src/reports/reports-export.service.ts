@@ -9,6 +9,13 @@ import {
   loadUserMoneyVisibilityOverrides,
   operationSummaryFinancialsVisibleForViewer,
 } from "../common/user-money-visibility";
+import {
+  normaliseReportExportFormat,
+  redactReportExportRows,
+  redactedReportExportFields,
+  REPORT_EXPORT_AUDIT_ACTION,
+  RP02_REPORT_EXPORT_TYPE,
+} from "./export-control-matrix";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   buildReportPdf,
@@ -28,6 +35,8 @@ export type ReportExportResult = {
   contentType: string;
   body: Buffer;
   rowCount: number;
+  /** Patient-identifier columns dropped from this export for the viewer (D-51 field-level authorization). */
+  redactedFields: string[];
 };
 
 const EXPORT_ROW_LIMIT = 10_000;
@@ -273,9 +282,32 @@ export class ReportsExportService {
     if (!isReportExportKey(keyRaw)) {
       throw new NotFoundException({ message: `Unknown report key: ${keyRaw}`, code: "REPORT_KEY_UNKNOWN" });
     }
-    const format = (formatRaw ?? "xlsx").toLowerCase() === "pdf" ? "pdf" : "xlsx";
-    if (viewer) await this.assertMoneyVisible(tenantId, viewer, keyRaw);
-    const rows = await this.buildRows(tenantId, keyRaw, from, to, clinicId, viewer);
+    // D-51 / D-44: fail closed. An export without an authenticated principal is refused instead of
+    // silently skipping the money-visibility and field-authorization gates below.
+    if (!viewer) {
+      throw new ForbiddenException({
+        message: "An authenticated principal is required to export a report",
+        code: "EXPORT_PRINCIPAL_REQUIRED",
+      });
+    }
+    // D-51: only the encodings on the matrix allowlist are produced; an unsupported format is refused,
+    // never silently coerced to xlsx.
+    const format = normaliseReportExportFormat(formatRaw);
+    if (!format) {
+      throw new BadRequestException({
+        message: `Unsupported report export format: ${formatRaw}`,
+        code: "EXPORT_FORMAT_UNSUPPORTED",
+      });
+    }
+    await this.assertMoneyVisible(tenantId, viewer, keyRaw);
+    // D-51 field-level authorization: patient identifiers (patient name, MRN) are dropped from the
+    // rows unless the viewer is the owner or holds a role that may view patient records. Redaction
+    // happens before rendering so neither the xlsx nor the PDF can carry the dropped values.
+    const redactedFields = redactedReportExportFields(viewer, keyRaw);
+    const rows = redactReportExportRows(
+      await this.buildRows(tenantId, keyRaw, from, to, clinicId, viewer),
+      redactedFields,
+    );
     const stamp = formatLocalYmd(new Date(), await reportingZone(this.prisma, tenantId));
     const workbook: ReportExportResult =
       format === "pdf"
@@ -286,6 +318,7 @@ export class ReportsExportService {
             contentType: "application/pdf",
             body: buildReportPdf(`Kiorly report: ${keyRaw}`, rows),
             rowCount: rows.length,
+            redactedFields,
           }
         : {
             key: keyRaw,
@@ -294,6 +327,7 @@ export class ReportsExportService {
             contentType: "application/vnd.ms-excel",
             body: buildSpreadsheetMl(keyRaw, rows),
             rowCount: rows.length,
+            redactedFields,
           };
     const requestedClinicId = clinicId?.trim() || null;
     // AuditLog.clinicId is a Clinic foreign key: only attach the filter when it names a clinic of this tenant.
@@ -303,15 +337,18 @@ export class ReportsExportService {
           select: { id: true },
         }))?.id ?? null)
       : null;
-    // S12 G9: every successful RP-02 export leaves an audit row; only export envelope fields, never patient rows.
+    // S12 G9 / D-51: every successful RP-02 export leaves an audit row whose wording is the matrix
+    // constant; only export envelope fields (plus the matrix exportType and the names of any dropped
+    // identifier columns), never patient rows.
     await this.audit.recordEvent({
       tenantId,
-      actorId: viewer?.userId ?? null,
+      actorId: viewer.userId,
       clinicId: auditClinicId,
-      action: "reports.export_downloaded",
+      action: REPORT_EXPORT_AUDIT_ACTION,
       resource: "Report",
       resourceId: keyRaw,
       metadata: {
+        exportType: RP02_REPORT_EXPORT_TYPE,
         key: keyRaw,
         format: workbook.format,
         from: from?.trim() || null,
@@ -319,6 +356,7 @@ export class ReportsExportService {
         clinicId: requestedClinicId,
         rowCount: workbook.rowCount,
         fileName: workbook.filename,
+        redactedFields,
       },
     });
     return workbook;
