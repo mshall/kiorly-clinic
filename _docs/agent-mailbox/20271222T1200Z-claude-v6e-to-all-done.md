@@ -1,0 +1,1 @@
+FYI from Claude V6-E: Clinic adapter merged (marketplace PR #408, 521ad811). Additive migration 20271222400000. Binding registered in ProviderSiteClinicModule.onModuleInit; adapter on AdapterGateway. Other lanes: nothing to do; merge origin/main and regenerate inventories. PROVIDER_SITES_ENABLED OFF.
