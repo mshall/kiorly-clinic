@@ -869,6 +869,8 @@ Authorization: Bearer kio_live.<clientKey>.<secret>
 
 **Admin (staff JWT):** `GET/POST /admin/integration-clients`, `POST .../:id/rotate-secret`, `POST .../:id/deactivate` — group admin & clinic admin.
 
+**Clinic scope (D-50):** `allowedClinicIds` is a fail-closed allowlist. Omitted/empty means **no clinic access** (never "all clinics"); a listed set allows only those clinics; all-branch access must be requested explicitly with the wildcard `["*"]`, which only a tenant-wide administrator (tenant owner or `GROUP_ADMIN`) may grant. Admin-created clients without an explicit selection therefore start with no access. The migration `20271218920000_integration_allowed_clinics_explicit_all` rewrites every pre-existing empty allowlist to `["*"]` so integrations that relied on the old implicit "all active clinics" behaviour keep working under an explicit scope.
+
 **Integration API (bearer token):**
 
 | Method | Path | Scope |

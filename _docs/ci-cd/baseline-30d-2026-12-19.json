@@ -1,0 +1,650 @@
+{
+ "kiorly-marketplace": {
+  "visibility": "PUBLIC",
+  "runs_30d": 1000,
+  "workflows": {
+   "ci": {
+    "runs": 437,
+    "conc": {
+     "queued": 12,
+     "pending": 1,
+     "cancelled": 219,
+     "in_progress": 4,
+     "success": 147,
+     "failure": 54
+    },
+    "dur_p50": 36.1,
+    "dur_p95": 103.1,
+    "dur_p99": 120.5,
+    "wall_min": 9120
+   },
+   "Deploy to kx-test": {
+    "runs": 453,
+    "conc": {
+     "skipped": 378,
+     "success": 39,
+     "cancelled": 35,
+     "failure": 1
+    },
+    "dur_p50": 10.6,
+    "dur_p95": 23.7,
+    "dur_p99": 35.0,
+    "wall_min": 469
+   },
+   "drain-superseded-ci": {
+    "runs": 102,
+    "conc": {
+     "queued": 1,
+     "success": 88,
+     "cancelled": 13
+    },
+    "dur_p50": 0.2,
+    "dur_p95": 4.0,
+    "dur_p99": 11.7,
+    "wall_min": 81
+   },
+   "Infra plan (OpenTofu)": {
+    "runs": 3,
+    "conc": {
+     "success": 2,
+     "failure": 1
+    },
+    "dur_p50": 2.3,
+    "dur_p95": 3.1,
+    "dur_p99": 3.1,
+    "wall_min": 7
+   },
+   "cross-browser": {
+    "runs": 4,
+    "conc": {
+     "success": 4
+    },
+    "dur_p50": 48.3,
+    "dur_p95": 58.5,
+    "dur_p99": 58.5,
+    "wall_min": 154
+   },
+   "security-scan": {
+    "runs": 1,
+    "conc": {
+     "failure": 1
+    },
+    "dur_p50": 1.2,
+    "dur_p95": 1.2,
+    "dur_p99": 1.2,
+    "wall_min": 1
+   }
+  }
+ },
+ "kiorly-clinic": {
+  "visibility": "PUBLIC",
+  "runs_30d": 1000,
+  "workflows": {
+   "Deploy to AWS": {
+    "runs": 232,
+    "conc": {
+     "queued": 1,
+     "success": 137,
+     "failure": 40,
+     "cancelled": 54
+    },
+    "dur_p50": 20.1,
+    "dur_p95": 37.1,
+    "dur_p99": 53.6,
+    "wall_min": 3639
+   },
+   "CI test": {
+    "runs": 385,
+    "conc": {
+     "success": 230,
+     "failure": 74,
+     "cancelled": 81
+    },
+    "dur_p50": 18.8,
+    "dur_p95": 27.9,
+    "dur_p99": 58.1,
+    "wall_min": 5417
+   },
+   "PR synth and build": {
+    "runs": 372,
+    "conc": {
+     "success": 209,
+     "failure": 75,
+     "cancelled": 88
+    },
+    "dur_p50": 20.1,
+    "dur_p95": 34.5,
+    "dur_p99": 82.5,
+    "wall_min": 5842
+   },
+   "security-scan": {
+    "runs": 2,
+    "conc": {
+     "failure": 2
+    },
+    "dur_p50": 1.3,
+    "dur_p95": 1.3,
+    "dur_p99": 1.3,
+    "wall_min": 2
+   },
+   "Infra plan (OpenTofu)": {
+    "runs": 4,
+    "conc": {
+     "failure": 3,
+     "cancelled": 1
+    },
+    "dur_p50": 62.5,
+    "dur_p95": 80.8,
+    "dur_p99": 80.8,
+    "wall_min": 143
+   },
+   "Deploy to AWS (Kiorex)": {
+    "runs": 5,
+    "conc": {
+     "failure": 5
+    },
+    "dur_p50": 6.8,
+    "dur_p95": 8.8,
+    "dur_p99": 8.8,
+    "wall_min": 30
+   }
+  }
+ },
+ "kiorly-workspace": {
+  "visibility": "PUBLIC",
+  "runs_30d": 1000,
+  "workflows": {
+   "architecture": {
+    "runs": 955,
+    "conc": {
+     "failure": 282,
+     "success": 532,
+     "cancelled": 141
+    },
+    "dur_p50": 1.3,
+    "dur_p95": 11.1,
+    "dur_p99": 46.8,
+    "wall_min": 2853
+   },
+   "Public sites uptime": {
+    "runs": 17,
+    "conc": {
+     "skipped": 17
+    },
+    "dur_p50": null,
+    "dur_p95": null,
+    "dur_p99": null,
+    "wall_min": 0
+   },
+   "workspace e2e": {
+    "runs": 27,
+    "conc": {
+     "failure": 23,
+     "success": 4
+    },
+    "dur_p50": 10.4,
+    "dur_p95": 34.8,
+    "dur_p99": 38.4,
+    "wall_min": 393
+   },
+   "security-scan": {
+    "runs": 1,
+    "conc": {
+     "failure": 1
+    },
+    "dur_p50": 0.8,
+    "dur_p95": 0.8,
+    "dur_p99": 0.8,
+    "wall_min": 1
+   }
+  }
+ },
+ "kiorly-premium-components": {
+  "visibility": "PRIVATE",
+  "runs_30d": 0,
+  "workflows": {}
+ },
+ "kiorly-dental": {
+  "visibility": "PUBLIC",
+  "runs_30d": 635,
+  "workflows": {
+   "Deploy to kx-test": {
+    "runs": 147,
+    "conc": {
+     "skipped": 81,
+     "success": 61,
+     "failure": 4,
+     "cancelled": 1
+    },
+    "dur_p50": 3.2,
+    "dur_p95": 15.4,
+    "dur_p99": 78.6,
+    "wall_min": 382
+   },
+   "checkout-integrity": {
+    "runs": 161,
+    "conc": {
+     "success": 157,
+     "failure": 4
+    },
+    "dur_p50": 1.1,
+    "dur_p95": 9.1,
+    "dur_p99": 35.9,
+    "wall_min": 448
+   },
+   "kiorly-pay-compat": {
+    "runs": 161,
+    "conc": {
+     "success": 158,
+     "failure": 3
+    },
+    "dur_p50": 0.3,
+    "dur_p95": 8.1,
+    "dur_p99": 38.9,
+    "wall_min": 347
+   },
+   "ci": {
+    "runs": 161,
+    "conc": {
+     "success": 123,
+     "failure": 35,
+     "cancelled": 3
+    },
+    "dur_p50": 5.1,
+    "dur_p95": 14.8,
+    "dur_p99": 44.4,
+    "wall_min": 1018
+   },
+   "security-scan": {
+    "runs": 5,
+    "conc": {
+     "failure": 4,
+     "success": 1
+    },
+    "dur_p50": 0.4,
+    "dur_p95": 0.5,
+    "dur_p99": 0.5,
+    "wall_min": 2
+   }
+  }
+ },
+ "kiorly-business-mobile": {
+  "visibility": "PUBLIC",
+  "runs_30d": 75,
+  "workflows": {
+   "CI": {
+    "runs": 75,
+    "conc": {
+     "success": 49,
+     "failure": 23,
+     "cancelled": 3
+    },
+    "dur_p50": 2.0,
+    "dur_p95": 12.0,
+    "dur_p99": 56.2,
+    "wall_min": 312
+   }
+  }
+ },
+ "kiorly-account": {
+  "visibility": "PUBLIC",
+  "runs_30d": 614,
+  "workflows": {
+   "Deploy to kx-test": {
+    "runs": 288,
+    "conc": {
+     "skipped": 165,
+     "success": 92,
+     "cancelled": 24,
+     "failure": 7
+    },
+    "dur_p50": 4.2,
+    "dur_p95": 25.4,
+    "dur_p99": 198.5,
+    "wall_min": 932
+   },
+   "ci": {
+    "runs": 321,
+    "conc": {
+     "success": 238,
+     "failure": 79,
+     "cancelled": 4
+    },
+    "dur_p50": 8.7,
+    "dur_p95": 42.9,
+    "dur_p99": 82.1,
+    "wall_min": 4255
+   },
+   "Infra plan (OpenTofu)": {
+    "runs": 5,
+    "conc": {
+     "failure": 4,
+     "cancelled": 1
+    },
+    "dur_p50": 12.7,
+    "dur_p95": 57.1,
+    "dur_p99": 57.1,
+    "wall_min": 77
+   }
+  }
+ },
+ "kiorly-migration-hub": {
+  "visibility": "PUBLIC",
+  "runs_30d": 40,
+  "workflows": {
+   "CI": {
+    "runs": 40,
+    "conc": {
+     "success": 33,
+     "failure": 7
+    },
+    "dur_p50": 0.6,
+    "dur_p95": 3.1,
+    "dur_p99": 4.1,
+    "wall_min": 38
+   }
+  }
+ },
+ "kiorly-patient-identity": {
+  "visibility": "PUBLIC",
+  "runs_30d": 20,
+  "workflows": {
+   "ci": {
+    "runs": 20,
+    "conc": {
+     "success": 19,
+     "failure": 1
+    },
+    "dur_p50": 0.5,
+    "dur_p95": 34.9,
+    "dur_p99": 34.9,
+    "wall_min": 64
+   }
+  }
+ },
+ "kiorly-contracts": {
+  "visibility": "PUBLIC",
+  "runs_30d": 111,
+  "workflows": {
+   "ci": {
+    "runs": 110,
+    "conc": {
+     "success": 96,
+     "failure": 14
+    },
+    "dur_p50": 0.6,
+    "dur_p95": 3.5,
+    "dur_p99": 13.8,
+    "wall_min": 139
+   },
+   "publish": {
+    "runs": 1,
+    "conc": {
+     "failure": 1
+    },
+    "dur_p50": 0.9,
+    "dur_p95": 0.9,
+    "dur_p99": 0.9,
+    "wall_min": 1
+   }
+  }
+ },
+ "kiorly-pharmacy": {
+  "visibility": "PUBLIC",
+  "runs_30d": 418,
+  "workflows": {
+   "Deploy to kx-test": {
+    "runs": 161,
+    "conc": {
+     "success": 66,
+     "skipped": 88,
+     "failure": 6,
+     "cancelled": 1
+    },
+    "dur_p50": 4.4,
+    "dur_p95": 12.5,
+    "dur_p99": 48.3,
+    "wall_min": 418
+   },
+   "CI": {
+    "runs": 248,
+    "conc": {
+     "success": 138,
+     "failure": 79,
+     "cancelled": 31
+    },
+    "dur_p50": 8.6,
+    "dur_p95": 15.6,
+    "dur_p99": 57.4,
+    "wall_min": 2040
+   },
+   "security-scan": {
+    "runs": 2,
+    "conc": {
+     "failure": 1,
+     "success": 1
+    },
+    "dur_p50": 0.5,
+    "dur_p95": 0.5,
+    "dur_p99": 0.5,
+    "wall_min": 1
+   },
+   "Infra plan (OpenTofu)": {
+    "runs": 5,
+    "conc": {
+     "failure": 2,
+     "cancelled": 3
+    },
+    "dur_p50": 62.6,
+    "dur_p95": 62.6,
+    "dur_p99": 62.6,
+    "wall_min": 106
+   },
+   "oidc-debug": {
+    "runs": 2,
+    "conc": {
+     "success": 1,
+     "failure": 1
+    },
+    "dur_p50": 0.5,
+    "dur_p95": 0.5,
+    "dur_p99": 0.5,
+    "wall_min": 1
+   }
+  }
+ },
+ "kiorly-lab": {
+  "visibility": "PUBLIC",
+  "runs_30d": 374,
+  "workflows": {
+   "Deploy to kx-test": {
+    "runs": 146,
+    "conc": {
+     "success": 54,
+     "skipped": 88,
+     "failure": 3,
+     "cancelled": 1
+    },
+    "dur_p50": 4.8,
+    "dur_p95": 12.0,
+    "dur_p99": 42.3,
+    "wall_min": 358
+   },
+   "CI": {
+    "runs": 223,
+    "conc": {
+     "success": 107,
+     "failure": 95,
+     "cancelled": 21
+    },
+    "dur_p50": 7.2,
+    "dur_p95": 15.0,
+    "dur_p99": 58.0,
+    "wall_min": 1801
+   },
+   "security-scan": {
+    "runs": 2,
+    "conc": {
+     "failure": 1,
+     "success": 1
+    },
+    "dur_p50": 0.6,
+    "dur_p95": 0.6,
+    "dur_p99": 0.6,
+    "wall_min": 1
+   },
+   "Infra plan (OpenTofu)": {
+    "runs": 3,
+    "conc": {
+     "failure": 2,
+     "cancelled": 1
+    },
+    "dur_p50": 52.1,
+    "dur_p95": 52.1,
+    "dur_p99": 52.1,
+    "wall_min": 93
+   }
+  }
+ },
+ "kiorly-radiology": {
+  "visibility": "PUBLIC",
+  "runs_30d": 598,
+  "workflows": {
+   "Deploy to kx-test": {
+    "runs": 140,
+    "conc": {
+     "success": 58,
+     "skipped": 80,
+     "failure": 2
+    },
+    "dur_p50": 3.3,
+    "dur_p95": 11.9,
+    "dur_p99": 25.7,
+    "wall_min": 295
+   },
+   "kiorly-pay-compat": {
+    "runs": 154,
+    "conc": {
+     "success": 153,
+     "failure": 1
+    },
+    "dur_p50": 0.2,
+    "dur_p95": 8.8,
+    "dur_p99": 52.5,
+    "wall_min": 420
+   },
+   "checkout-integrity": {
+    "runs": 151,
+    "conc": {
+     "success": 149,
+     "failure": 2
+    },
+    "dur_p50": 1.1,
+    "dur_p95": 12.3,
+    "dur_p99": 50.6,
+    "wall_min": 533
+   },
+   "ci": {
+    "runs": 151,
+    "conc": {
+     "success": 106,
+     "failure": 28,
+     "cancelled": 17
+    },
+    "dur_p50": 7.6,
+    "dur_p95": 17.8,
+    "dur_p99": 45.1,
+    "wall_min": 1178
+   },
+   "security-scan": {
+    "runs": 2,
+    "conc": {
+     "failure": 1,
+     "success": 1
+    },
+    "dur_p50": 0.8,
+    "dur_p95": 0.8,
+    "dur_p99": 0.8,
+    "wall_min": 1
+   }
+  }
+ },
+ "kiorly-identity-ml-eval": {
+  "visibility": "PRIVATE",
+  "runs_30d": 0,
+  "workflows": {}
+ },
+ "kiorly-health-twin": {
+  "visibility": "PRIVATE",
+  "runs_30d": 23,
+  "workflows": {
+   "ci": {
+    "runs": 23,
+    "conc": {
+     "success": 23
+    },
+    "dur_p50": 0.6,
+    "dur_p95": 3.1,
+    "dur_p99": 27.9,
+    "wall_min": 46
+   }
+  }
+ },
+ "kiorly-pay-contract": {
+  "visibility": "PUBLIC",
+  "runs_30d": 7,
+  "workflows": {
+   "security-scan": {
+    "runs": 4,
+    "conc": {
+     "failure": 1,
+     "success": 3
+    },
+    "dur_p50": 0.4,
+    "dur_p95": 0.5,
+    "dur_p99": 0.5,
+    "wall_min": 2
+   },
+   "ci": {
+    "runs": 3,
+    "conc": {
+     "success": 3
+    },
+    "dur_p50": 18.1,
+    "dur_p95": 19.5,
+    "dur_p99": 19.5,
+    "wall_min": 38
+   }
+  }
+ },
+ "kiorly-erx-core": {
+  "visibility": "PRIVATE",
+  "runs_30d": 0,
+  "workflows": {}
+ },
+ "kiorly-legacy-backend": {
+  "visibility": "PUBLIC",
+  "runs_30d": 0,
+  "workflows": {}
+ },
+ "kiorly-legacy-ai-services": {
+  "visibility": "PUBLIC",
+  "runs_30d": 0,
+  "workflows": {}
+ },
+ "kiorly-legacy-web": {
+  "visibility": "PUBLIC",
+  "runs_30d": 0,
+  "workflows": {}
+ },
+ "kiorly-legacy-app-blueprint": {
+  "visibility": "PRIVATE",
+  "runs_30d": 0,
+  "workflows": {}
+ },
+ "kiorly-legacy-backend-docs": {
+  "visibility": "PUBLIC",
+  "runs_30d": 0,
+  "workflows": {}
+ }
+}

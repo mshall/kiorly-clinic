@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { createHmac, randomBytes } from "crypto";
 import { passwordHasher } from "./password-hasher";
@@ -57,7 +57,7 @@ function hotp(secret: Buffer, counter: number, digits = 6): string {
   return String(code % mod).padStart(digits, "0");
 }
 
-function totpForSecret(secretBase32: string, atMs = Date.now(), stepSec = 30): string {
+export function totpForSecret(secretBase32: string, atMs = Date.now(), stepSec = 30): string {
   const counter = Math.floor(atMs / 1000 / stepSec);
   return hotp(base32Decode(secretBase32), counter);
 }
@@ -101,6 +101,10 @@ export class MfaService {
     secret: string,
     code: string,
   ): Promise<{ ok: true; recoveryCodes: string[] }> {
+    // A session can enroll only once: replacing an active secret needs disable (password + current code).
+    // Without this, a stolen access token could re-key MFA, and a replayed confirm would reissue recovery codes.
+    const existing = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { mfaEnabled: true } });
+    if (existing?.mfaEnabled) throw new ConflictException("MFA is already enabled");
     if (!verifyTotpCode(secret, code)) {
       throw new BadRequestException("Invalid authenticator code");
     }

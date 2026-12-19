@@ -41,6 +41,8 @@ export interface AuthUser {
   /** Org clinical specialty derived from clinics (for top-bar identity) */
   clinicalSpecialty?: string | null;
   mfaEnabled?: boolean;
+  /** ISO end of the per-account privileged-MFA enrollment grace (display only). */
+  mfaGraceEndsAt?: string | null;
   moneyVisibilityOverrides?: MoneyVisibilityOverrides | null;
   plan?: { key: string; status: string } | null;
   entitlements?: Record<string, unknown> | null;
@@ -63,6 +65,7 @@ interface AuthState {
       platformSuperAdmin?: boolean;
       hasAvatar?: boolean;
       mfaEnabled?: boolean;
+      mfaGraceEndsAt?: string | null;
       tenantBaseCurrency?: string | null;
       operationAcquisitionRequired?: boolean;
       /** Generated API enums are wider than the store's own types: they are narrowed below. */
@@ -131,6 +134,7 @@ export const useAuthStore = create<AuthState>()(
             tenantNameAr: raw.tenantNameAr ?? null,
             clinicalSpecialty: raw.clinicalSpecialty ?? null,
             mfaEnabled: Boolean(raw.mfaEnabled),
+            mfaGraceEndsAt: raw.mfaGraceEndsAt ?? null,
             moneyVisibilityOverrides: (raw.moneyVisibilityOverrides ?? undefined) as AuthUser["moneyVisibilityOverrides"],
             plan: raw.plan?.key && raw.plan.status ? { key: raw.plan.key, status: raw.plan.status } : undefined,
             entitlements: raw.entitlements ?? undefined,
@@ -195,6 +199,7 @@ export const useAuthStore = create<AuthState>()(
             tenantNameAr: (me as AuthUserDto).tenantNameAr ?? null,
             clinicalSpecialty: (me as AuthUserDto).clinicalSpecialty ?? null,
             mfaEnabled: Boolean((me as AuthUserDto).mfaEnabled),
+            mfaGraceEndsAt: (me as { mfaGraceEndsAt?: string | null }).mfaGraceEndsAt ?? null,
             moneyVisibilityOverrides: (me as AuthUserDto & { moneyVisibilityOverrides?: MoneyVisibilityOverrides | null })
               .moneyVisibilityOverrides ?? undefined,
             plan: (me as AuthUserDto).plan ?? undefined,

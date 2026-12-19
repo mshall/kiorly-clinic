@@ -1,0 +1,337 @@
+{
+ "schema": 1,
+ "label": "FIXTURE_TESTED (merged code, private local Postgres, synthetic data); not a hosted run",
+ "marketplace_sha": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+ "at": "2026-12-18T21:06:12.656Z",
+ "database": "private local Postgres (docker, 127.0.0.1)",
+ "unit": {
+  "project": "unit",
+  "exit": 0,
+  "suites": 30,
+  "tests": 434,
+  "passed": 434,
+  "failed": 0,
+  "files": [
+   {
+    "file": "src/passport-v2-g6/geo-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 20,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g1/hub/hub-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 12,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g6/search-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 31,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g4/service-catalog-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 25,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g4/persona-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 13,
+    "failed": []
+   },
+   {
+    "file": "src/control-plane/flag-alias.unit.spec.ts",
+    "status": "passed",
+    "tests": 8,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g7/acquisition-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 9,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g7/ops-console-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 10,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g1/sdk/sdk.unit.spec.ts",
+    "status": "passed",
+    "tests": 11,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g7/connectivity-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 27,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g4/provider-transition-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 8,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g7/growth-toolkit-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 10,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g4/provider-identity-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 10,
+    "failed": []
+   },
+   {
+    "file": "src/control-plane/flag-definition-sync.unit.spec.ts",
+    "status": "passed",
+    "tests": 8,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g1/certification/certification.unit.spec.ts",
+    "status": "passed",
+    "tests": 16,
+    "failed": []
+   },
+   {
+    "file": "src/auth/flag-console.unit.spec.ts",
+    "status": "passed",
+    "tests": 4,
+    "failed": []
+   },
+   {
+    "file": "src/control-plane/flag-ownership-reconcile.unit.spec.ts",
+    "status": "passed",
+    "tests": 4,
+    "failed": []
+   },
+   {
+    "file": "src/control-plane/flag-evaluator.cohort.unit.spec.ts",
+    "status": "passed",
+    "tests": 3,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g5/referral-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 18,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g5/app-growth-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 36,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g3/preview-activation.unit.spec.ts",
+    "status": "passed",
+    "tests": 19,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g5/shadow-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 16,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g3/visibility-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 16,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v2-g5/journey-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 13,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g2/stage-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 24,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g2/coming-soon-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 18,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g4/link-intent-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 18,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g3/config-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 12,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g4/notification-policy-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 6,
+    "failed": []
+   },
+   {
+    "file": "src/passport-v3-g4/route-registry-core.unit.spec.ts",
+    "status": "passed",
+    "tests": 9,
+    "failed": []
+   }
+  ]
+ },
+ "integration": {
+  "project": "integration",
+  "exit": 1,
+  "suites": 20,
+  "tests": 297,
+  "passed": 296,
+  "failed": 1,
+  "files": [
+   {
+    "file": "test/passport-v2-g5.int.spec.ts",
+    "status": "passed",
+    "tests": 31,
+    "failed": []
+   },
+   {
+    "file": "test/passport-v3-g2.int.spec.ts",
+    "status": "passed",
+    "tests": 28,
+    "failed": []
+   },
+   {
+    "file": "test/passport-v2-g4.int.spec.ts",
+    "status": "passed",
+    "tests": 13,
+    "failed": []
+   },
+   {
+    "file": "test/passport-v2-g7.int.spec.ts",
+    "status": "passed",
+    "tests": 20,
+    "failed": []
+   },
+   {
+    "file": "test/passport-v2-g6.int.spec.ts",
+    "status": "passed",
+    "tests": 19,
+    "failed": []
+   },
+   {
+    "file": "test/flag-off.contract.int.spec.ts",
+    "status": "passed",
+    "tests": 88,
+    "failed": []
+   },
+   {
+    "file": "test/passport-v3-g4.int.spec.ts",
+    "status": "passed",
+    "tests": 17,
+    "failed": []
+   },
+   {
+    "file": "test/passport-v3-g3.int.spec.ts",
+    "status": "failed",
+    "tests": 9,
+    "failed": [
+     "passport v3 g3 (app control and marketplace participation) participation is refused where the service is not open for this person (lab, other district, other country)"
+    ],
+    "rerun": {
+     "passed": 9,
+     "failed": 0,
+     "tests": 9,
+     "status": "passed",
+     "note": "isolated rerun of the same file by g6 after the full run (same command restricted to passport-v3-g3), 9/9"
+    }
+   },
+   {
+    "file": "test/flag-approval-tickets.int.spec.ts",
+    "status": "passed",
+    "tests": 8,
+    "failed": []
+   },
+   {
+    "file": "test/flag-rename.int.spec.ts",
+    "status": "passed",
+    "tests": 5,
+    "failed": []
+   },
+   {
+    "file": "test/passport-v3-g5.int.spec.ts",
+    "status": "passed",
+    "tests": 7,
+    "failed": []
+   },
+   {
+    "file": "test/passport-v2-g1-hub.int.spec.ts",
+    "status": "passed",
+    "tests": 8,
+    "failed": []
+   },
+   {
+    "file": "test/flag-off.new-features.contract.int.spec.ts",
+    "status": "passed",
+    "tests": 10,
+    "failed": []
+   },
+   {
+    "file": "test/flag-definition-sync.int.spec.ts",
+    "status": "passed",
+    "tests": 5,
+    "failed": []
+   },
+   {
+    "file": "test/locked-flags.int.spec.ts",
+    "status": "passed",
+    "tests": 7,
+    "failed": []
+   },
+   {
+    "file": "test/flag-off.home-visits.contract.int.spec.ts",
+    "status": "passed",
+    "tests": 6,
+    "failed": []
+   },
+   {
+    "file": "test/flag-gate-parity.int.spec.ts",
+    "status": "passed",
+    "tests": 3,
+    "failed": []
+   },
+   {
+    "file": "test/growth-flags.int.spec.ts",
+    "status": "passed",
+    "tests": 4,
+    "failed": []
+   },
+   {
+    "file": "test/well-known-single-owner.int.spec.ts",
+    "status": "passed",
+    "tests": 4,
+    "failed": []
+   },
+   {
+    "file": "test/kiorly-pay-product-flags.int.spec.ts",
+    "status": "passed",
+    "tests": 5,
+    "failed": []
+   }
+  ]
+ },
+ "finding": "V3-T01: one order-dependent failure in the full in-band run (passport-v3-g3 \"participation is refused where the service is not open\", ApiError PREVIEW_ERRORS from propose); the file passes 9/9 alone. Cause not isolated; owner g3."
+}
