@@ -32,7 +32,7 @@ async function seed(tag: string) {
   const second = await patient("two");
   const problem = async (patientId: string, labelEn: string) =>
     (await prisma.patientActiveProblem.create({ data: { tenantId, patientId, labelEn } })).id;
-  return { tenantId, otherClinicId, first, second, firstProblem: await problem(first, "Synthetic problem one"), secondProblem: await problem(second, "Synthetic problem two") };
+  return { tenantId, clinicId, otherClinicId, first, second, firstProblem: await problem(first, "Synthetic problem one"), secondProblem: await problem(second, "Synthetic problem two") };
 }
 
 describe("health twin marks", () => {
@@ -54,6 +54,8 @@ describe("health twin marks", () => {
     for (const t of [a, b])
       for (const role of Object.values(UserRole))
         await prisma.user.create({ data: { id: `u-${role}-${t.tenantId}`, tenantId: t.tenantId, email: `${role}.${t.tenantId}@example.com`.toLowerCase(), displayName: "Synthetic", passwordHash: "x", role } });
+    // D-45/D-46: the tenant physician is explicitly assigned to its clinic through an active HR Employee record.
+    for (const t of [a, b]) await prisma.employee.create({ data: { tenantId: t.tenantId, userId: `u-${UserRole.PHYSICIAN}-${t.tenantId}`, clinicId: t.clinicId, employeeNumber: `HT-DOC-${t.tenantId}`, firstNameEn: "Synthetic", lastNameEn: "Doctor", phone: "201000000408", jobTitle: "Physician", employmentType: "FULL_TIME", hireDate: new Date(), salaryBase: 0 } });
     for (const [t, p] of [[a, a.first], [a, a.second], [b, b.first]] as const) await grant(t.tenantId, p, true);
   });
   after(async () => {

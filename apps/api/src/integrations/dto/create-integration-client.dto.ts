@@ -20,7 +20,9 @@ export class CreateIntegrationClientDto {
   scopes?: IntegrationScope[];
 
   @ApiPropertyOptional({
-    description: "Restrict bookings to these clinic ids; empty = all active clinics in the organization",
+    description:
+      'Clinic ids this integration client may access. Omitted or [] means NO clinic access (fail closed, D-50). ' +
+      'Send ["*"] to explicitly grant every active clinic in the organization (tenant-wide administrators only).',
     type: [String],
   })
   @IsOptional()

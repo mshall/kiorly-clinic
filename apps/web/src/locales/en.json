@@ -3250,9 +3250,11 @@
       "scopes": "API scopes",
       "scopesRequired": "Select at least one scope",
       "clinics": "Allowed clinics",
-      "clinicsHint": "Leave all unchecked to allow every active clinic in the organization.",
+      "clinicsHint": "Choose the clinics this client may access. Tick “All clinics” to explicitly allow every active clinic in the organization. With none selected, the client has no clinic access.",
       "colClinics": "Clinics",
       "allClinics": "All clinics",
+      "allClinicsOption": "All active clinics in the organization",
+      "noClinics": "No clinic access",
       "rotate": "Rotate secret",
       "rotated": "Secret rotated",
       "deactivate": "Deactivate",
@@ -7814,5 +7816,25 @@
     "f_directions": "Directions",
     "f_publicContact": "Public contact",
     "f_physicians": "Physicians"
+  },
+  "mfaEnroll": {
+    "title": "Set up two-factor authentication",
+    "stepOf": "Step {{current}} of {{total}}",
+    "forcedBody": "Your enrollment period has ended. Your role requires two-factor authentication to protect patient and billing data. Set it up now to continue; it takes about two minutes.",
+    "graceBody": "Your role requires two-factor authentication. Set it up before your enrollment period ends to keep full access.",
+    "countdown": "Time left: {{days}} d {{hours}} h {{minutes}} min",
+    "bannerCountdown": "{{days}} d {{hours}} h left",
+    "scan": "1. Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Authy…)",
+    "enterCode": "2. Enter the 6-digit code shown in the app",
+    "invalidCode": "That code is not valid. Check the code in your authenticator app and try again.",
+    "retry": "Try again",
+    "recoveryTitle": "Save your recovery codes",
+    "recoveryBody": "Two-factor authentication is on. If you lose your phone, each of these one-time codes can sign you in once. They are shown only now: store them somewhere safe.",
+    "copyCodes": "Copy codes",
+    "codesCopied": "Recovery codes copied.",
+    "downloadCodes": "Download as text file",
+    "savedConfirm": "I have saved these recovery codes.",
+    "continue": "Continue",
+    "later": "Remind me later"
   }
 }

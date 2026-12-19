@@ -1,11 +1,9 @@
 import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
-import { UserRole } from "@prisma/client";
+import { decideCapability } from "../auth/authorization-matrix";
 import type { JwtUser } from "../auth/jwt-user";
-import { hasAnyRoleInSet } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditChain, type Baseline, compareWithBaseline, type AuditRowLite } from "./audit-integrity";
 
-const ADMIN_ROLES: Set<UserRole> = new Set([UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN]);
 const PAGE = 5000;
 const MAX_ROWS = 5_000_000;
 
@@ -60,7 +58,8 @@ export class AuditIntegrityService {
   }
 
   assertAdmin(user: JwtUser): string {
-    if (!user.tenantId || !hasAnyRoleInSet(user, ADMIN_ROLES)) throw new UnauthorizedException("Only organization administrators can verify the audit log");
+    // D-53: `audit_integrity.verify` row of the authoritative capability matrix.
+    if (!user.tenantId || !decideCapability(user, "audit_integrity.verify").allowed) throw new UnauthorizedException("Only organization administrators can verify the audit log");
     return user.tenantId;
   }
 

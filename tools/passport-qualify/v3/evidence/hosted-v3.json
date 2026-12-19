@@ -1,0 +1,74 @@
+{
+ "schema": 1,
+ "label": "VERIFIED_TEST for the rows marked PASS (unauthenticated hosted probes only); authenticated journeys, flag-on behaviour, native app and devices are NOT covered",
+ "at": "2026-12-18T20:25:53.078Z",
+ "expect_marketplace": "e6616794e393ca5ff666e30e4f237ce9f2b4a5b6",
+ "expect_clinic": null,
+ "rows": [
+  {
+   "id": "V3H01.marketplace.build",
+   "tests": [
+    "T04",
+    "T12"
+   ],
+   "status": "PASS",
+   "evidence": "https://admin.test.kiorly.com/build-id.json",
+   "note": "buildId e6616794e393ca5ff666e30e4f237ce9f2b4a5b6 built 2026-12-18T20:10:19.275Z; expected e6616794e393ca5ff666e30e4f237ce9f2b4a5b6"
+  },
+  {
+   "id": "V3H02.marketplace.health",
+   "tests": [
+    "T03"
+   ],
+   "status": "PASS",
+   "evidence": "https://api.test.kiorly.com/api/v1/health/ready",
+   "note": "HTTP 200"
+  },
+  {
+   "id": "V3H03.clinic.build",
+   "tests": [
+    "T01"
+   ],
+   "status": "PASS",
+   "evidence": "https://clinics.test.kiorly.com/build-id.json",
+   "note": "buildId 3ffea9103915b8ae39a9f8bddbfb34e998be5ef9"
+  },
+  {
+   "id": "V3H04.auth-enforced",
+   "tests": [
+    "T08",
+    "T06"
+   ],
+   "status": "PASS",
+   "evidence": "16 routes under https://api.test.kiorly.com/api/v1",
+   "note": "16 routes refuse an anonymous caller (401/403)"
+  },
+  {
+   "id": "V3H05.links-default-off",
+   "tests": [
+    "T08"
+   ],
+   "status": "PASS",
+   "evidence": "https://api.test.kiorly.com/api/v1/public/passport-v3/links/:ref/preview",
+   "note": "links flag KX_PASSPORT_V3_G4_LINKS is OFF on TEST: preview 403 FEATURE_DISABLED, issue 403 FEATURE_DISABLED; x-robots-tag noindex, nofollow; safe default confirmed, link behaviour behind the flag is NOT exercised here"
+  },
+  {
+   "id": "V3H06.association-files",
+   "tests": [
+    "T08"
+   ],
+   "status": "BLOCKED",
+   "evidence": "https://app.test.kiorly.com/.well-known/{apple-app-site-association,assetlinks.json}",
+   "note": "served (HTTP 200/200) but placeholders=true and com.kiorly.app listed=false; Apple Team ID and Android SHA-256 fingerprints missing, so Universal Links/App Links are not verifiable"
+  },
+  {
+   "id": "V3H07.security-headers",
+   "tests": [
+    "T08"
+   ],
+   "status": "PASS",
+   "evidence": "https://api.test.kiorly.com/api/v1/me/passport-v3/navigation",
+   "note": "referrer-policy no-referrer, x-robots-tag noindex, nofollow"
+  }
+ ]
+}

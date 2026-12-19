@@ -33,14 +33,14 @@
     "PRODUCT": "UNVERIFIED",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
-    "HOSTED": "UNVERIFIED"
+    "HOSTED": "PASS"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 01,03,04: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "not executed by this tool; owner rows in sections 01,03,04: 10 reported, 0 MERGED or beyond",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
-    "HOSTED": "no hosted flag-on journey run by this tool"
+    "HOSTED": "hosted-test: unauthenticated TEST probes 2026-12-18T20:25Z: V3H03.clinic.build PASS; authenticated and flag-on journeys NOT run"
    },
    "steps": [
     {
@@ -93,7 +93,7 @@
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 01,03: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "not executed by this tool; owner rows in sections 01,03: 6 reported, 0 MERGED or beyond",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
     "HOSTED": "no hosted flag-on journey run by this tool"
@@ -147,17 +147,17 @@
    "status": "UNVERIFIED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
-    "HOSTED": "UNVERIFIED"
+    "HOSTED": "PASS"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 04,05,08: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 9 integration tests in passport-v3-g3 passed (fixture level, private local Postgres, not hosted); NOTE test/passport-v3-g3.int.spec.ts failed once in the full in-band run and passed on isolated rerun (V3-T01, order-dependent, owner g3); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
-    "HOSTED": "no hosted flag-on journey run by this tool"
+    "HOSTED": "hosted-test: unauthenticated TEST probes 2026-12-18T20:25Z: V3H02.marketplace.health PASS; authenticated and flag-on journeys NOT run"
    },
    "steps": [
     {
@@ -204,17 +204,17 @@
    "status": "UNVERIFIED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
-    "HOSTED": "UNVERIFIED"
+    "HOSTED": "PASS"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 05,07: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 37 integration tests in passport-v3-g2, passport-v3-g3 passed (fixture level, private local Postgres, not hosted); NOTE test/passport-v3-g3.int.spec.ts failed once in the full in-band run and passed on isolated rerun (V3-T01, order-dependent, owner g3); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
-    "HOSTED": "no hosted flag-on journey run by this tool"
+    "HOSTED": "hosted-test: unauthenticated TEST probes 2026-12-18T20:25Z: V3H01.marketplace.build PASS; authenticated and flag-on journeys NOT run"
    },
    "steps": [
     {
@@ -333,14 +333,14 @@
    "status": "UNVERIFIED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
     "HOSTED": "UNVERIFIED"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 06,08: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 37 integration tests in passport-v3-g2, passport-v3-g3 passed (fixture level, private local Postgres, not hosted); NOTE test/passport-v3-g3.int.spec.ts failed once in the full in-band run and passed on isolated rerun (V3-T01, order-dependent, owner g3); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
     "HOSTED": "no hosted flag-on journey run by this tool"
@@ -372,17 +372,17 @@
    "status": "UNVERIFIED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
-    "HOSTED": "UNVERIFIED"
+    "HOSTED": "PASS"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 07,09: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 54 integration tests in passport-v3-g2, passport-v3-g3, passport-v3-g4 passed (fixture level, private local Postgres, not hosted); NOTE test/passport-v3-g3.int.spec.ts failed once in the full in-band run and passed on isolated rerun (V3-T01, order-dependent, owner g3); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
-    "HOSTED": "no hosted flag-on journey run by this tool"
+    "HOSTED": "hosted-test: unauthenticated TEST probes 2026-12-18T20:25Z: V3H04.auth-enforced PASS; authenticated and flag-on journeys NOT run"
    },
    "steps": [
     {
@@ -421,14 +421,14 @@
    "status": "UNVERIFIED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
     "HOSTED": "UNVERIFIED"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 08: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 37 integration tests in passport-v3-g3, passport-v3-g2 passed (fixture level, private local Postgres, not hosted); NOTE test/passport-v3-g3.int.spec.ts failed once in the full in-band run and passed on isolated rerun (V3-T01, order-dependent, owner g3); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
     "HOSTED": "no hosted flag-on journey run by this tool"
@@ -484,20 +484,20 @@
    "sections": [
     "09"
    ],
-   "status": "UNVERIFIED",
+   "status": "BLOCKED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
-    "HOSTED": "UNVERIFIED"
+    "HOSTED": "BLOCKED"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 09: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 17 integration tests in passport-v3-g4 passed (fixture level, private local Postgres, not hosted); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
-    "HOSTED": "no hosted flag-on journey run by this tool"
+    "HOSTED": "hosted-test: unauthenticated TEST probes 2026-12-18T20:25Z: V3H04.auth-enforced PASS, V3H05.links-default-off PASS, V3H06.association-files BLOCKED, V3H07.security-headers PASS; authenticated and flag-on journeys NOT run"
    },
    "steps": [
     {
@@ -553,14 +553,14 @@
    "status": "UNVERIFIED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
     "HOSTED": "UNVERIFIED"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 04,07: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 9 integration tests in passport-v3-g3 passed (fixture level, private local Postgres, not hosted); NOTE test/passport-v3-g3.int.spec.ts failed once in the full in-band run and passed on isolated rerun (V3-T01, order-dependent, owner g3); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
     "HOSTED": "no hosted flag-on journey run by this tool"
@@ -667,14 +667,14 @@
    "status": "UNVERIFIED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
     "HOSTED": "UNVERIFIED"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 06,11: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 35 integration tests in passport-v3-g5, passport-v3-g2 passed (fixture level, private local Postgres, not hosted); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
     "HOSTED": "no hosted flag-on journey run by this tool"
@@ -709,17 +709,17 @@
    "status": "UNVERIFIED",
    "layers": {
     "MODEL": "PASS",
-    "PRODUCT": "UNVERIFIED",
+    "PRODUCT": "PASS",
     "NATIVE_BUILD": "UNVERIFIED",
     "DEVICE": "UNVERIFIED",
-    "HOSTED": "UNVERIFIED"
+    "HOSTED": "PASS"
    },
    "layer_notes": {
     "MODEL": "reference model executed",
-    "PRODUCT": "not executed by this tool; owner rows in sections 03,07: 0 reported, 0 MERGED or beyond",
+    "PRODUCT": "marketplace-merged: merged marketplace e6616794: 9 integration tests in passport-v3-g3 passed (fixture level, private local Postgres, not hosted); NOTE test/passport-v3-g3.int.spec.ts failed once in the full in-band run and passed on isolated rerun (V3-T01, order-dependent, owner g3); covers the marketplace side only, no native app",
     "NATIVE_BUILD": "no signed canonical test binary (BLOCKED: signing profile/approved mobile pipeline)",
     "DEVICE": "no device/emulator run recorded",
-    "HOSTED": "no hosted flag-on journey run by this tool"
+    "HOSTED": "hosted-test: unauthenticated TEST probes 2026-12-18T20:25Z: V3H01.marketplace.build PASS; authenticated and flag-on journeys NOT run"
    },
    "steps": [
     {
