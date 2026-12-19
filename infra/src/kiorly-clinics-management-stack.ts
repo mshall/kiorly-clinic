@@ -204,7 +204,8 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
       credentials: rds.Credentials.fromGeneratedSecret("clinicapp"),
       databaseName: "clinic",
       /** RDS automated backup window (AWS max 35d). Longer medical-record retention uses snapshot/export runbooks. */
-      backupRetention: cdk.Duration.days(isDemoEnv ? 1 : 35),
+      backupRetention: cdk.Duration.days(35),
+      ...(isDemoEnv ? { backupRetention: cdk.Duration.days(1) } : {}),
       deleteAutomatedBackups: isDemoEnv,
       removalPolicy: isDemoEnv ? cdk.RemovalPolicy.DESTROY : cdk.RemovalPolicy.SNAPSHOT,
       deletionProtection: !isDemoEnv,
