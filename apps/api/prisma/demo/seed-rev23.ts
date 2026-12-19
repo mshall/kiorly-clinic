@@ -14,6 +14,7 @@
  *   - care plans (agency client), nursing visit records, vitals (one critical + escalation), doctor orders + MAR, private-duty shifts
  * The Kiorly side of every origin=KIOREX visit lives in kiorex-platform (same demo-home-visits.json). Gates are NOT recorded here.
  */
+import { ensureDemoMarketplaceClient } from "./demo-marketplace-client";
 import { PrismaClient } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { createHash } from "node:crypto";
@@ -67,8 +68,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
   // seed-all.sh exports DEMO_SEED_NOW so the Kiorly seed anchors the live (relative-time) visits to the same instant
   const now = process.env.DEMO_SEED_NOW ? new Date(process.env.DEMO_SEED_NOW) : new Date();
   const market = await prisma.market.findFirstOrThrow({ where: { code: "EG" } });
-  const mp = await prisma.platformIntegrationClient.findUnique({ where: { clientKey: "kx_dev_client" } });
-  if (!mp) throw new Error("kx_dev_client missing: run `npm run db:seed -w api` first");
+  const mp = await ensureDemoMarketplaceClient(prisma);
   const ctx: Ctx = { prisma, marketId: market.id, mpClientId: mp.id, now, at };
   const hvJson = JSON.parse(readFileSync(join(__dirname, "demo-home-visits.json"), "utf8")) as HvJson;
   const passwordHash = bcrypt.hashSync(NURSE_DEMO_PASSWORD, 10);
