@@ -22,9 +22,10 @@ describe("App Runner infra naming", () => {
     const live = appRunnerPhysicalNames("frankfurt");
     assert.deepEqual(d, {
       vpcConnectorName: "kiorly-conn-frankfurt-demo",
-      autoScalingName: "kiorly-api-autoscale-frankfurt-demo",
+      autoScalingName: "kiorly-api-as-frankfurt-demo",
       observabilityName: "kiorly-api-obs-frankfurt-demo",
     });
+    for (const v of Object.values(d)) assert.ok(v.length <= 32, `${v} exceeds the App Runner 32 char limit`);
     for (const k of Object.keys(d) as (keyof typeof d)[]) assert.notEqual(d[k], live[k]);
   });
 
