@@ -27,7 +27,10 @@ describe("E12 FHIR export", () => {
       const tenantId = (await prisma.tenant.create({ data: { name: `E12 ${tag} ${stamp}`, deploymentCell: base.tenant.deploymentCell, marketId: base.tenant.marketId } })).id;
       const clinicId = (await prisma.clinic.create({ data: { tenantId, nameEn: `E12 ${tag}`, nameAr: "فرع", country: base.country, city: base.city, addressEn: "S", addressAr: "ش", locationUrl: "https://maps.example/e12", timezone: base.timezone, phone: base.phone, email: `e12.${tag}.${stamp}@example.com`, licenseNumber: `E12${tag}-${stamp}`, defaultCurrency: base.defaultCurrency } })).id;
       const mk = async (role: UserRole, n: string) => { const u = await prisma.user.create({ data: { tenantId, email: `e12.${tag}.${n}.${stamp}@example.com`, passwordHash: "x", displayName: n, role } }); return user(tenantId, u.id, role, u.email); };
-      return { tenantId, clinicId, admin: await mk(UserRole.GROUP_ADMIN, "admin"), desk: await mk(UserRole.RECEPTIONIST, "desk"), doc: await mk(UserRole.PHYSICIAN, "doc") };
+      const admin = await mk(UserRole.GROUP_ADMIN, "admin"), desk = await mk(UserRole.RECEPTIONIST, "desk"), doc = await mk(UserRole.PHYSICIAN, "doc");
+      // D-45/D-46: a physician's clinic scope comes from an explicit active HR assignment; without it the export is denied.
+      await prisma.employee.create({ data: { tenantId, clinicId, userId: doc.userId, employeeNumber: `E12-${tag}-${stamp}`, firstNameEn: "E12", lastNameEn: "Doc", phone: "+201077712009", jobTitle: "Physician", employmentType: "FULL_TIME", hireDate: new Date(), salaryBase: 0 } });
+      return { tenantId, clinicId, admin, desk, doc };
     };
     const A = await mkOrg("A"); const B = await mkOrg("B");
     const patient = await prisma.patient.create({ data: { tenantId: A.tenantId, mrn: `E12-${stamp}`, firstNameEn: "Fhir", lastNameEn: "Test", gender: "F", phone: "+201077712001", dob: new Date("1985-03-04"), nationalId: "29001010101010" } });
