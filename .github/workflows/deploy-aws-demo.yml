@@ -35,6 +35,9 @@ jobs:
         with:
           include-infra: "true"
           cache-key-prefix: workspace-infra
+      - name: Launch block (fail closed, V20 G19/G20)
+        run: node launch-gates/launch-guard.mjs --target clinic-demo-test --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)" --resources "kiorly-clinics-management-demo"
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:

@@ -1,0 +1,42 @@
+# V20 launch gates: negative tests for the release evaluator and the deploy-boundary guard.
+# Zero cost: standard runner on a public repo, no AWS credentials, no deploy. The real-manifest verdict is printed
+# for information only (it is NO_GO until every gate is a current PASS); only the tests decide this job.
+name: Launch gates
+
+on:
+  pull_request:
+    paths:
+      - "launch-gates/**"
+      - ".github/workflows/launch-gates.yml"
+      - ".github/workflows/deploy*.yml"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launch-gates-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Evaluator, guard and tool tests (no skips allowed)
+        run: node --test launch-gates/tests/*.test.mjs
+      - name: Every deploy workflow in this repo has the guard before credentials
+        run: |
+          set -euo pipefail
+          for f in deploy-aws.yml deploy-aws-demo.yml deploy.yml release.yml; do
+            g=$(grep -n 'launch-guard.mjs' ".github/workflows/$f" | head -1 | cut -d: -f1)
+            c=$(grep -n 'configure-aws-credentials' ".github/workflows/$f" | head -1 | cut -d: -f1)
+            [ -n "$g" ] && [ -n "$c" ] && [ "$g" -lt "$c" ] || { echo "::error::$f: guard missing or after credentials"; exit 1; }
+          done
+      - name: Current verdict (informational; NO_GO expected while gates are open)
+        run: node launch-gates/launch-eval.mjs || true

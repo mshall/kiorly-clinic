@@ -185,6 +185,9 @@ jobs:
             exit 1
           fi
 
+      - name: Launch block (fail closed, V20 G19/G20)
+        run: node launch-gates/launch-guard.mjs --target clinic-live-pilot --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
