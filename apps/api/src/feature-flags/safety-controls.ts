@@ -61,6 +61,7 @@ export const SAFETY_CONTROLS: readonly SafetyControl[] = [
       "auth/privileged-mfa-enforcement.ts",
       "auth/privileged-mfa-policy.service.ts",
       "auth/mfa.service.ts",
+      "auth/privileged-mfa-synthetic-test.ts",
     ],
     forbiddenKeyTokens: ["privileged_mfa", "mfa"],
   },
