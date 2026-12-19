@@ -21,7 +21,7 @@ describe("forced privileged-MFA enrollment (synthetic account)", () => {
   let tenantId: string;
   let userId: string;
   let jwt: JwtUser;
-  const prev = { enforce: process.env.PRIVILEGED_MFA_ENFORCE, grace: process.env.PRIVILEGED_MFA_GRACE_DAYS, smoke: process.env.PRIVILEGED_MFA_SMOKE_EMAILS };
+  const prev = { enforce: process.env.PRIVILEGED_MFA_ENFORCE, grace: process.env.PRIVILEGED_MFA_GRACE_DAYS, smoke: process.env.PRIVILEGED_MFA_SMOKE_EMAILS, pilot: process.env.PRIVILEGED_MFA_SYNTHETIC_TEST };
 
   const req = (path: string) => ({ user: jwt, originalUrl: path, path });
   const blocked = (path: string) =>
@@ -40,7 +40,10 @@ describe("forced privileged-MFA enrollment (synthetic account)", () => {
     process.env.PRIVILEGED_MFA_ENFORCE = "on";
     delete process.env.PRIVILEGED_MFA_GRACE_DAYS;
     delete process.env.PRIVILEGED_MFA_SMOKE_EMAILS;
-    const tenant = await prisma.tenant.create({ data: { name: `MFA-ENROLL ${suffix}`, deploymentCell: "frankfurt" } });
+    // D-52: this test exercises the default (non-pilot) enrollment path on an isolated synthetic
+    // `[TEST]` tenant; the synthetic-admin TEST pilot flag stays off here.
+    delete process.env.PRIVILEGED_MFA_SYNTHETIC_TEST;
+    const tenant = await prisma.tenant.create({ data: { name: `[TEST] MFA-ENROLL ${suffix}`, deploymentCell: "frankfurt" } });
     tenantId = tenant.id;
     const u = await prisma.user.create({
       data: {
@@ -57,7 +60,7 @@ describe("forced privileged-MFA enrollment (synthetic account)", () => {
   });
 
   after(async () => {
-    for (const [k, v] of [["PRIVILEGED_MFA_ENFORCE", prev.enforce], ["PRIVILEGED_MFA_GRACE_DAYS", prev.grace], ["PRIVILEGED_MFA_SMOKE_EMAILS", prev.smoke]] as const) {
+    for (const [k, v] of [["PRIVILEGED_MFA_ENFORCE", prev.enforce], ["PRIVILEGED_MFA_GRACE_DAYS", prev.grace], ["PRIVILEGED_MFA_SMOKE_EMAILS", prev.smoke], ["PRIVILEGED_MFA_SYNTHETIC_TEST", prev.pilot]] as const) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
