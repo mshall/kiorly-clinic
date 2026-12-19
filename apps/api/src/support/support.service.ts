@@ -4,6 +4,8 @@ import type { JwtUser } from "../auth/jwt-user";
 import { resolveAuditLogCreatedAtFilter } from "../common/audit-log-query-bounds";
 import { paginate, parsePageParams } from "../common/pagination";
 import { PrismaService } from "../prisma/prisma.service";
+import type { SupportPhiAccess } from "./support-access";
+import { maskMrn, maskPhone } from "./support-mask";
 import { mapResourceToSupportModule, resolveHints } from "./support-resolution-hints";
 import type { CreateSupportTicketDto } from "./dto/create-support-ticket.dto";
 import type { PatchSupportTicketDto } from "./dto/patch-support-ticket.dto";
@@ -16,7 +18,26 @@ import {
   supportMacroById,
 } from "./support-sla";
 
-function serializeTicket(row: Awaited<ReturnType<SupportService["findTicket"]>>) {
+/**
+ * D-48 fail-closed guard: raw PHI is returned only when the caller supplies BOTH the
+ * unmasked flag and the approved session id that authorized it. A malformed context
+ * (unmasked without a session) stays masked rather than producing an unaudited read.
+ */
+function isUnmaskedAccess(access?: SupportPhiAccess): access is SupportPhiAccess & { sessionId: string } {
+  return Boolean(access?.unmasked && access.sessionId);
+}
+
+/**
+ * D-48 — serializes a support ticket for the support view.
+ *
+ * `masked` is the default. In the masked view the structured patient identifiers are
+ * masked/withheld: patientId, patientMrn, sourcePhone, resourceId and event metadata
+ * (which can carry WhatsApp `fromPhone`, patient references or clinical hints). The raw
+ * record is returned only for a caller holding an approved, unexpired unmasking session.
+ * Ticket prose (title/description/messages/notes) is operational content and is not
+ * rewritten here.
+ */
+function serializeTicket(row: Awaited<ReturnType<SupportService["findTicket"]>>, masked: boolean) {
   if (!row) return null;
   const sla = measureFirstResponseSla({
     createdAt: row.createdAt,
@@ -32,11 +53,11 @@ function serializeTicket(row: Awaited<ReturnType<SupportService["findTicket"]>>)
     priority: row.priority,
     status: row.status,
     channel: row.channel,
-    sourcePhone: row.sourcePhone,
+    sourcePhone: masked ? maskPhone(row.sourcePhone) : row.sourcePhone,
     clinicId: row.clinicId,
-    patientId: row.patientId,
+    patientId: masked ? null : row.patientId,
     resourceType: row.resourceType,
-    resourceId: row.resourceId,
+    resourceId: masked ? null : row.resourceId,
     linkedAuditLogId: row.linkedAuditLogId,
     resolutionNotes: row.resolutionNotes,
     reporterUserId: row.reporterUserId,
@@ -46,7 +67,7 @@ function serializeTicket(row: Awaited<ReturnType<SupportService["findTicket"]>>)
     assigneeDisplayName: row.assignee?.displayName ?? null,
     assigneeEmail: row.assignee?.email ?? null,
     clinicNameEn: row.clinic?.nameEn ?? null,
-    patientMrn: row.patient?.mrn ?? null,
+    patientMrn: masked ? maskMrn(row.patient?.mrn) : row.patient?.mrn ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
@@ -64,7 +85,7 @@ function serializeTicket(row: Awaited<ReturnType<SupportService["findTicket"]>>)
       id: e.id,
       eventType: e.eventType,
       message: e.message,
-      metadata: e.metadata === null ? null : (e.metadata as Record<string, unknown>),
+      metadata: masked || e.metadata === null ? null : (e.metadata as Record<string, unknown>),
       actorDisplayName: e.actor?.displayName ?? null,
       createdAt: e.createdAt.toISOString(),
     })),
@@ -74,6 +95,43 @@ function serializeTicket(row: Awaited<ReturnType<SupportService["findTicket"]>>)
 @Injectable()
 export class SupportService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * D-48 — every unmasked ticket read is audited: one SupportAccessReadLog row (per
+   * ticket, with the session that authorized it) and one AuditLog row. Masked reads
+   * write nothing. Must only be called after access.unmasked was proven from an
+   * APPROVED, unexpired session.
+   */
+  private async recordUnmaskedTicketRead(
+    tenantId: string,
+    access: SupportPhiAccess,
+    tickets: Array<{ id: string; patientId: string | null }>,
+  ) {
+    if (!access.unmasked || !access.sessionId) return;
+    const sessionId = access.sessionId;
+    for (const ticket of tickets) {
+      await this.prisma.supportAccessReadLog.create({
+        data: {
+          sessionId,
+          patientId: ticket.patientId,
+          resource: "SupportTicket",
+          resourceId: ticket.id,
+          action: "support.ticket.read",
+          masked: false,
+        },
+      });
+      await this.prisma.auditLog.create({
+        data: {
+          tenantId,
+          actorId: access.actorUserId,
+          action: "support.ticket_phi_unmasked",
+          resource: "SupportTicket",
+          resourceId: ticket.id,
+          metadata: { sessionId, masked: false },
+        },
+      });
+    }
+  }
 
   private async nextTicketNo(tx: Prisma.TransactionClient, tenantId: string): Promise<string> {
     const count = await tx.supportTicket.count({ where: { tenantId } });
@@ -92,7 +150,9 @@ export class SupportService {
       q?: string;
       assigneeUserId?: string;
     },
+    access?: SupportPhiAccess,
   ) {
+    const masked = !isUnmaskedAccess(access);
     const { page, pageSize, skip } = parsePageParams(query.page, query.pageSize);
     const q = query.q?.trim() ?? "";
     const where: Prisma.SupportTicketWhereInput = {
@@ -125,7 +185,14 @@ export class SupportService {
         },
       }),
     ]);
-    const items = rows.map((r) => serializeTicket({ ...r, events: [] }));
+    const items = rows.map((r) => serializeTicket({ ...r, events: [] }, masked));
+    if (!masked && access) {
+      await this.recordUnmaskedTicketRead(
+        tenantId,
+        access,
+        rows.map((r) => ({ id: r.id, patientId: r.patientId })),
+      );
+    }
     return paginate(items.filter(Boolean), total, page, pageSize);
   }
 
@@ -145,17 +212,21 @@ export class SupportService {
     });
   }
 
-  async getTicket(tenantId: string, id: string) {
+  async getTicket(tenantId: string, id: string, access?: SupportPhiAccess) {
     const row = await this.findTicket(tenantId, id);
     if (!row) throw new NotFoundException("Support ticket not found");
-    return serializeTicket(row);
+    const masked = !isUnmaskedAccess(access);
+    if (!masked && access) {
+      await this.recordUnmaskedTicketRead(tenantId, access, [{ id: row.id, patientId: row.patientId }]);
+    }
+    return serializeTicket(row, masked);
   }
 
   listMacros() {
     return SUPPORT_MACROS.map((m) => ({ ...m }));
   }
 
-  async createTicket(tenantId: string, actor: JwtUser, dto: CreateSupportTicketDto) {
+  async createTicket(tenantId: string, actor: JwtUser, dto: CreateSupportTicketDto, access?: SupportPhiAccess) {
     const priority = dto.priority ?? "MEDIUM";
     const now = new Date();
     const dueAt = computeFirstResponseDueAt(now, priority, DEFAULT_SUPPORT_SLA);
@@ -190,7 +261,7 @@ export class SupportService {
       });
       return ticket;
     });
-    return this.getTicket(tenantId, created.id);
+    return this.getTicket(tenantId, created.id, access);
   }
 
   /**
@@ -277,7 +348,13 @@ export class SupportService {
     return { created: true, ticketId: created.id, tenantId };
   }
 
-  async patchTicket(tenantId: string, actor: JwtUser, id: string, dto: PatchSupportTicketDto) {
+  async patchTicket(
+    tenantId: string,
+    actor: JwtUser,
+    id: string,
+    dto: PatchSupportTicketDto,
+    access?: SupportPhiAccess,
+  ) {
     const existing = await this.prisma.supportTicket.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException("Support ticket not found");
 
@@ -314,10 +391,16 @@ export class SupportService {
         });
       }
     });
-    return this.getTicket(tenantId, id);
+    return this.getTicket(tenantId, id, access);
   }
 
-  async addEvent(tenantId: string, actor: JwtUser, ticketId: string, dto: CreateSupportTicketEventDto) {
+  async addEvent(
+    tenantId: string,
+    actor: JwtUser,
+    ticketId: string,
+    dto: CreateSupportTicketEventDto,
+    access?: SupportPhiAccess,
+  ) {
     const exists = await this.prisma.supportTicket.findFirst({ where: { id: ticketId, tenantId } });
     if (!exists) throw new NotFoundException("Support ticket not found");
     const eventType = dto.eventType.trim();
@@ -352,23 +435,41 @@ export class SupportService {
         });
       }
     });
-    return this.getTicket(tenantId, ticketId);
+    return this.getTicket(tenantId, ticketId, access);
   }
 
-  async applyMacro(tenantId: string, actor: JwtUser, ticketId: string, macroId: string) {
+  async applyMacro(
+    tenantId: string,
+    actor: JwtUser,
+    ticketId: string,
+    macroId: string,
+    access?: SupportPhiAccess,
+  ) {
     const macro = supportMacroById(macroId);
     if (!macro) throw new BadRequestException("Unknown support macro");
-    return this.addEvent(tenantId, actor, ticketId, {
-      eventType: "MACRO",
-      message: `[${macro.titleEn}] ${macro.bodyEn}`,
-    });
+    return this.addEvent(
+      tenantId,
+      actor,
+      ticketId,
+      {
+        eventType: "MACRO",
+        message: `[${macro.titleEn}] ${macro.bodyEn}`,
+      },
+      access,
+    );
   }
 
-  async escalateToEngineering(tenantId: string, actor: JwtUser, ticketId: string, note?: string) {
+  async escalateToEngineering(
+    tenantId: string,
+    actor: JwtUser,
+    ticketId: string,
+    note?: string,
+    access?: SupportPhiAccess,
+  ) {
     const exists = await this.prisma.supportTicket.findFirst({ where: { id: ticketId, tenantId } });
     if (!exists) throw new NotFoundException("Support ticket not found");
     if (exists.escalatedToEngineeringAt) {
-      return this.getTicket(tenantId, ticketId);
+      return this.getTicket(tenantId, ticketId, access);
     }
     const trimmed = note?.trim() || "Escalated to engineering";
     await this.prisma.$transaction(async (tx) => {
@@ -401,7 +502,7 @@ export class SupportService {
         });
       }
     });
-    return this.getTicket(tenantId, ticketId);
+    return this.getTicket(tenantId, ticketId, access);
   }
 
   async trackingLogs(
@@ -417,7 +518,9 @@ export class SupportService {
       to?: string;
       clinicId?: string;
     },
+    access?: SupportPhiAccess,
   ) {
+    const masked = !isUnmaskedAccess(access);
     const { page, pageSize, skip } = parsePageParams(query.page, query.pageSize);
     const q = (query.q?.trim() ?? "").slice(0, 200);
     const createdAt = resolveAuditLogCreatedAtFilter(query.from, query.to);
@@ -459,35 +562,57 @@ export class SupportService {
         id: r.id,
         action: r.action,
         resource: r.resource,
-        resourceId: r.resourceId,
+        resourceId: masked ? null : r.resourceId,
         clinicId: r.clinicId,
         createdAt: r.createdAt.toISOString(),
         actorId: r.actorId,
         actorDisplayName: r.actor?.displayName ?? null,
         actorEmail: r.actor?.email ?? null,
         actorRole: r.actor?.role ?? null,
-        metadata: r.metadata === null ? null : (r.metadata as Record<string, unknown>),
+        metadata: masked || r.metadata === null ? null : (r.metadata as Record<string, unknown>),
         suggestedModule: mapResourceToSupportModule(r.resource),
         resolution: hints,
       };
     });
 
+    if (!masked && access?.sessionId) {
+      await this.prisma.auditLog.create({
+        data: {
+          tenantId,
+          actorId: access.actorUserId,
+          action: "support.tracking_logs_phi_viewed",
+          resource: "AuditLog",
+          resourceId: null,
+          metadata: { sessionId: access.sessionId, masked: false, rows: rows.length },
+        },
+      });
+    }
     return paginate(items, total, page, pageSize);
   }
 
-  async createTicketFromAuditLog(tenantId: string, actor: JwtUser, auditLogId: string) {
+  async createTicketFromAuditLog(
+    tenantId: string,
+    actor: JwtUser,
+    auditLogId: string,
+    access?: SupportPhiAccess,
+  ) {
     const log = await this.prisma.auditLog.findFirst({ where: { id: auditLogId, tenantId } });
     if (!log) throw new NotFoundException("Audit log not found");
     const hints = resolveHints(log.action, log.resource);
-    return this.createTicket(tenantId, actor, {
-      title: `${log.action} on ${log.resource}`,
-      description: `Auto-created from audit log ${log.id}.\n\nSuggested: ${hints.summary}`,
-      module: mapResourceToSupportModule(log.resource) as SupportProductModule,
-      priority: hints.severity === "critical" ? "URGENT" : hints.severity === "warning" ? "HIGH" : "MEDIUM",
-      clinicId: log.clinicId ?? undefined,
-      resourceType: log.resource,
-      resourceId: log.resourceId ?? undefined,
-      linkedAuditLogId: log.id,
-    });
+    return this.createTicket(
+      tenantId,
+      actor,
+      {
+        title: `${log.action} on ${log.resource}`,
+        description: `Auto-created from audit log ${log.id}.\n\nSuggested: ${hints.summary}`,
+        module: mapResourceToSupportModule(log.resource) as SupportProductModule,
+        priority: hints.severity === "critical" ? "URGENT" : hints.severity === "warning" ? "HIGH" : "MEDIUM",
+        clinicId: log.clinicId ?? undefined,
+        resourceType: log.resource,
+        resourceId: log.resourceId ?? undefined,
+        linkedAuditLogId: log.id,
+      },
+      access,
+    );
   }
 }

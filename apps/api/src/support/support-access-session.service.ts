@@ -9,6 +9,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { isPlatformSuperAdmin } from "../common/platform-super-admin";
 import { hasRole, isTenantOwnerPrincipal } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
+import type { SupportPhiAccess } from "./support-access";
 import { maskMrn, maskName, maskNationalId, maskPhone } from "./support-mask";
 
 const DEFAULT_DURATION_MIN = 60;
@@ -124,6 +125,105 @@ export class SupportAccessSessionService {
     return this.mapSession(row);
   }
 
+  /**
+   * D-48 — tenant-side support staff ask for time-boxed unmasking of support-ticket
+   * patient identifiers. The request is always for PHI unmasking, must carry a
+   * reason and is recorded in the audit log. It has no effect until the tenant
+   * owner / group admin approves it through the existing decide() path; the
+   * requester can never approve their own request.
+   */
+  async requestTicketUnmask(
+    user: JwtUser,
+    body: {
+      reason: string;
+      durationMinutes?: number;
+    },
+  ) {
+    const tenantId = user.tenantId?.trim();
+    if (!tenantId) throw new ForbiddenException("Tenant membership required");
+    const reason = (body.reason ?? "").trim();
+    if (!reason) throw new BadRequestException("reason is required");
+    const durationMinutes = Math.min(
+      Math.max(Number(body.durationMinutes ?? DEFAULT_DURATION_MIN) || DEFAULT_DURATION_MIN, 15),
+      MAX_DURATION_MIN,
+    );
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true } });
+    if (!tenant) throw new NotFoundException("Organization not found");
+
+    const row = await this.prisma.supportAccessSession.create({
+      data: {
+        tenantId,
+        requesterUserId: user.userId,
+        reason,
+        durationMinutes,
+        requestedUnmaskPhi: true,
+        status: SupportAccessStatus.PENDING,
+      },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId,
+        actorId: user.userId,
+        action: "support.ticket_unmask_requested",
+        resource: "SupportAccessSession",
+        resourceId: row.id,
+        metadata: { reason, durationMinutes, requestedUnmaskPhi: true, scope: "support_tickets" },
+      },
+    });
+    return this.mapSession(row);
+  }
+
+  /** D-48 — a tenant support user lists their own ticket-unmasking requests (status, expiry). */
+  async listMyTicketUnmaskRequests(user: JwtUser) {
+    const tenantId = user.tenantId?.trim();
+    if (!tenantId) throw new ForbiddenException("Tenant membership required");
+    const rows = await this.prisma.supportAccessSession.findMany({
+      where: { tenantId, requesterUserId: user.userId, requestedUnmaskPhi: true },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+    const mapped = [];
+    for (const row of rows) {
+      const fresh = (await this.expireIfNeeded(row.id)) ?? row;
+      mapped.push(this.mapSession(fresh));
+    }
+    return mapped;
+  }
+
+  /**
+   * D-48 — resolves whether the calling user may see raw patient identifiers in the
+   * support ticket / tracking views for this tenant. Masked unless the caller holds
+   * an APPROVED, phiUnmasked session for the same tenant that has not expired.
+   * Sessions past their expiry are lazily marked EXPIRED and never authorize a read.
+   */
+  async resolveTicketPhiAccess(user: JwtUser, tenantId: string): Promise<SupportPhiAccess> {
+    const masked: SupportPhiAccess = { actorUserId: user.userId, unmasked: false, sessionId: null };
+    if (!tenantId || user.tenantId !== tenantId) return masked;
+    const sessions = await this.prisma.supportAccessSession.findMany({
+      where: {
+        tenantId,
+        requesterUserId: user.userId,
+        status: SupportAccessStatus.APPROVED,
+        phiUnmasked: true,
+      },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    });
+    for (const s of sessions) {
+      const fresh = await this.expireIfNeeded(s.id);
+      if (
+        fresh &&
+        fresh.status === SupportAccessStatus.APPROVED &&
+        fresh.phiUnmasked &&
+        fresh.expiresAt &&
+        fresh.expiresAt.getTime() > Date.now()
+      ) {
+        return { actorUserId: user.userId, unmasked: true, sessionId: fresh.id };
+      }
+    }
+    return masked;
+  }
+
   async listForTenant(user: JwtUser, tenantId: string) {
     this.assertOwnerApprover(user, tenantId);
     const rows = await this.prisma.supportAccessSession.findMany({
@@ -162,6 +262,10 @@ export class SupportAccessSessionService {
     const row = await this.prisma.supportAccessSession.findUnique({ where: { id: sessionId } });
     if (!row) throw new NotFoundException("Support access request not found");
     this.assertOwnerApprover(user, row.tenantId);
+    // Separation of duties: an approver can never approve (or deny) their own request.
+    if (row.requesterUserId === user.userId) {
+      throw new ForbiddenException("A support access request cannot be decided by its requester");
+    }
     if (row.status !== SupportAccessStatus.PENDING) {
       throw new BadRequestException("Request is no longer pending");
     }
@@ -216,10 +320,14 @@ export class SupportAccessSessionService {
   async revoke(user: JwtUser, sessionId: string) {
     const row = await this.prisma.supportAccessSession.findUnique({ where: { id: sessionId } });
     if (!row) throw new NotFoundException("Support access request not found");
-    const isOwner = user.tenantId === row.tenantId;
-    const isRequester = isPlatformSuperAdmin(user) && user.userId === row.requesterUserId;
-    if (isOwner) this.assertOwnerApprover(user, row.tenantId);
-    else if (!isRequester) throw new ForbiddenException("Cannot revoke this session");
+    const sameTenant = user.tenantId === row.tenantId;
+    // The requester may always withdraw their own request/session (platform or tenant side);
+    // any other caller must be the owning tenant's owner / group admin.
+    const isRequester = user.userId === row.requesterUserId;
+    if (!isRequester) {
+      if (sameTenant) this.assertOwnerApprover(user, row.tenantId);
+      else throw new ForbiddenException("Cannot revoke this session");
+    }
     if (row.status !== SupportAccessStatus.APPROVED && row.status !== SupportAccessStatus.PENDING) {
       throw new BadRequestException("Session cannot be revoked");
     }
