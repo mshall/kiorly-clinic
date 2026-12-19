@@ -11,7 +11,7 @@ import { RequiresFeature } from "../feature-flags/requires-feature.decorator";
 import { ForbiddenException } from "@nestjs/common";
 import { AcquisitionInviteService } from "./acquisition-invite.service";
 import { MARKETPLACE_ACQUISITION_FLAG } from "./marketplace-acquisition.service";
-import { assertDataUseAllowed } from "../compliance/compliance-public";
+import { assertDataUseAllowed } from "../compliance/data-use-matrix.contract";
 import type { InvitePermissionAction } from "./acquisition-invite";
 
 const STAFF = [UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN, UserRole.BRANCH_MANAGER, UserRole.RECEPTIONIST] as const;

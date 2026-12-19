@@ -9,4 +9,3 @@ export {
   voidPostedRevenuesWithFiscalReturns,
   reducePostedRevenueNetWithFiscal,
 } from "./void-revenue-adjustments";
-export { assertDataUseAllowed, decideDataUse, decideRetention, minimizeData } from "./data-use-matrix";
