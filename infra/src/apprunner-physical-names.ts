@@ -2,11 +2,21 @@
  * App Runner connector / autoscale / observability names are unique per AWS account+region.
  * Frankfurt keeps stable legacy names that match the live stack — avoid renaming (replacement churn).
  */
-export function appRunnerPhysicalNames(hostCell: string): {
+export function appRunnerPhysicalNames(hostCell: string, envSlug?: string): {
   vpcConnectorName: string;
   autoScalingName: string;
   observabilityName: string;
 } {
+  if (envSlug) {
+    // Separate named stack (e.g. the synthetic Demo test environment): never reuse the live names.
+    const e = envSlug.replace(/[^a-z0-9-]/gi, "-").toLowerCase();
+    const c = hostCell.replace(/[^a-z0-9-]/gi, "-").toLowerCase();
+    return {
+      vpcConnectorName: `kiorly-conn-${c}-${e}`,
+      autoScalingName: `kiorly-api-autoscale-${c}-${e}`,
+      observabilityName: `kiorly-api-obs-${c}-${e}`,
+    };
+  }
   if (hostCell === "frankfurt") {
     return {
       vpcConnectorName: "kiorly-clinic-connector",
