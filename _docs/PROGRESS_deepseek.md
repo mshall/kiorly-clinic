@@ -1,5 +1,5 @@
 <!-- STATUS_BLOCK v1 -->
-Agent: DeepSeek | Updated: 2026-12-19T14:08:00Z | Overall: RUNNING — closure32 + Clinic hardening + marketplace naming fixes
+Agent: DeepSeek | Updated: 2026-12-19T20:45:00Z | Overall: RUNNING — closure32 evidence + Clinic hardening (marketplace paused per 20:10Z rules)
 DONE (merged/deployed/verified):
 - Clinic merged (main f6e28791): D-15 data-use matrix (#363), D-48 support masking (#359), D-51 export auth (#360), D-52 MFA pilot (#361), D-53 capability matrix (#362), D-45/46 physician scope (#355), D-47 record share (#358), D-50 clinic scope (#354), D-44 boundary import fix (#364).
 - Marketplace merged (main 6719?/31b3c9e6+): D-34 flag governance (#397), D-37 hierarchy (#398), D-61 credit (#400), D-62 fees (#402), D-65 usage (#404), D-67 rejection reasons (#401), D-69 diagnostics (#399), D-71 health (#403), D-72 root-cause (#405), D-73 workload (#407).
