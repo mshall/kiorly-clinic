@@ -1,10 +1,12 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { effectiveRoles } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthOtpChallengeService } from "./auth-otp-challenge.service";
 import { OTP_PURPOSE_LOGIN } from "./otp-purposes";
 import { AuthService, type LoginSessionMeta } from "./auth.service";
+import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
+import { PASSPORT_SIGNIN_FLAG } from "./passport-signin";
 
 @Injectable()
 export class AuthOtpLoginService {
@@ -12,7 +14,26 @@ export class AuthOtpLoginService {
     private readonly prisma: PrismaService,
     private readonly otp: AuthOtpChallengeService,
     private readonly auth: AuthService,
+    private readonly flags?: FeatureFlagsService,
   ) {}
+
+  /**
+   * clinic.passport_signin_v1 (launch-locked, per organisation, OFF): Passport is the only place a sign-in code is sent and checked, so Clinic's own phone-code login refuses
+   * (a stable code that points to Passport) before sending or checking anything. A number that is not a physician account falls through to the unchanged answer below.
+   */
+  private async refuseWhenPassportOnly(normalizedPhone: string): Promise<void> {
+    if (!this.flags) return;
+    let tenantId: string | null;
+    try {
+      const userId = await this.resolvePhysicianUserId(normalizedPhone);
+      tenantId = (await this.prisma.user.findUnique({ where: { id: userId }, select: { tenantId: true } }))?.tenantId ?? null;
+    } catch {
+      return;
+    }
+    if ((await this.flags.evaluate(tenantId, PASSPORT_SIGNIN_FLAG)).effective) {
+      throw new ConflictException({ message: "Phone sign-in now goes through Kiorly Passport", errorCode: "USE_PASSPORT_SIGN_IN" });
+    }
+  }
 
   private async resolvePhysicianUserId(phone: string): Promise<string> {
     const employees = await this.prisma.employee.findMany({
@@ -38,6 +59,7 @@ export class AuthOtpLoginService {
 
   async request(phone: string, clientIp?: string) {
     const normalized = this.otp.normalizePhone(phone);
+    await this.refuseWhenPassportOnly(normalized);
     const userId = await this.resolvePhysicianUserId(normalized);
     const tenantId = (await this.prisma.user.findUnique({ where: { id: userId }, select: { tenantId: true } }))?.tenantId ?? null;
     await this.otp.sendOtp(normalized, OTP_PURPOSE_LOGIN, clientIp, tenantId);
@@ -46,6 +68,7 @@ export class AuthOtpLoginService {
 
   async verify(phone: string, code: string, mfaCode: string | undefined, meta: LoginSessionMeta) {
     const normalized = this.otp.normalizePhone(phone);
+    await this.refuseWhenPassportOnly(normalized);
     await this.otp.verifyOtp(normalized, code.trim(), OTP_PURPOSE_LOGIN);
     const userId = await this.resolvePhysicianUserId(normalized);
     return this.auth.issueLoginSession(userId, mfaCode, meta);
