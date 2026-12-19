@@ -9,7 +9,10 @@ import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr_assets from "aws-cdk-lib/aws-ecr-assets";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as rds from "aws-cdk-lib/aws-rds";
+import * as route53 from "aws-cdk-lib/aws-route53";
+import * as r53targets from "aws-cdk-lib/aws-route53-targets";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
@@ -24,6 +27,11 @@ export interface KiorlyClinicsManagementStackProps extends cdk.StackProps {
   hostCell: string;
   /** API/RDS clock timezone for the cell. */
   runtimeTimezone: string;
+  /**
+   * Separate non-production environment slug (e.g. "demo"): own database, buckets, secrets and App Runner, synthetic data only, destroyable,
+   * no shared secrets/wiring with the live stack. Undefined = the live stack exactly as before.
+   */
+  envSlug?: string;
 }
 
 function resolveWebBuildId(scope: Construct, assetPath: string): string | undefined {
@@ -45,13 +53,14 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: KiorlyClinicsManagementStackProps) {
     super(scope, id, props);
 
-    const { deploymentRegion, hostCell, runtimeTimezone } = props;
+    const { deploymentRegion, hostCell, runtimeTimezone, envSlug } = props;
+    const isDemoEnv = Boolean(envSlug);
 
     // Do not use Tags.of(stack) — it tags App Runner resources and CloudFormation replaces them (AlreadyExists).
     const tagCellResources = (scope: Construct) => {
       cdk.Tags.of(scope).add("KiorlyHostCell", hostCell);
       cdk.Tags.of(scope).add("KiorlyDataRegion", deploymentRegion);
-      cdk.Tags.of(scope).add("KiorlyStackRole", "clinic-platform-cell");
+      cdk.Tags.of(scope).add("KiorlyStackRole", isDemoEnv ? "clinic-demo-test-env" : "clinic-platform-cell");
     };
 
     const vpc = new ec2.Vpc(this, "Vpc", {
@@ -99,7 +108,9 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
       enforceSSL: true,
       versioned: true,
       // Keep live tenant uploads (Dr Ahmed Shall Group PHI docs) across stack updates/deletes.
-      removalPolicy: cdk.RemovalPolicy.RETAIN,
+      // The synthetic demo environment holds no real data and is destroyable.
+      removalPolicy: isDemoEnv ? cdk.RemovalPolicy.DESTROY : cdk.RemovalPolicy.RETAIN,
+      ...(isDemoEnv ? { autoDeleteObjects: true } : {}),
       lifecycleRules: [
         {
           id: "abort-incomplete-multipart",
@@ -163,11 +174,10 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
      * JSON field `apiKey`. Created/updated by scripts/configure-apprunner-openai.sh
      * (import by name so re-deploy does not fail when the secret already exists).
      */
-    const openAiSecret = secretsmanager.Secret.fromSecretNameV2(
-      this,
-      "OpenAiApiKey",
-      `${id}/openai-api-key`,
-    );
+    // The demo environment has no AI key at all (providers stay mock; the API tolerates a missing key).
+    const openAiSecret = isDemoEnv
+      ? undefined
+      : secretsmanager.Secret.fromSecretNameV2(this, "OpenAiApiKey", `${id}/openai-api-key`);
 
     const dbParams = new rds.ParameterGroup(this, "DbParams", {
       engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.VER_16 }),
@@ -190,14 +200,14 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
       publiclyAccessible: false,
       // NOTE 1 Dec 2026: the LIVE instance was switched to single-AZ out of band (ModifyDBInstance, KX_TEST_COST_RIGHTSIZING_PLAN Step A, founder-approved). This value is deliberately left
       // unchanged so a deploy never touches the database resource; CloudFormation only applies properties that change in the template. Set false here in a separate, reviewed change.
-      multiAz: true,
+      multiAz: !isDemoEnv,
       credentials: rds.Credentials.fromGeneratedSecret("clinicapp"),
       databaseName: "clinic",
       /** RDS automated backup window (AWS max 35d). Longer medical-record retention uses snapshot/export runbooks. */
-      backupRetention: cdk.Duration.days(35),
-      deleteAutomatedBackups: false,
-      removalPolicy: cdk.RemovalPolicy.SNAPSHOT,
-      deletionProtection: true,
+      backupRetention: cdk.Duration.days(isDemoEnv ? 1 : 35),
+      deleteAutomatedBackups: isDemoEnv,
+      removalPolicy: isDemoEnv ? cdk.RemovalPolicy.DESTROY : cdk.RemovalPolicy.SNAPSHOT,
+      deletionProtection: !isDemoEnv,
       cloudwatchLogsExports: ["postgresql"],
     });
     cdk.Tags.of(db).add("KiorlyDataClass", "primary-database");
@@ -267,12 +277,20 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
     );
     kmsEndpoint.connections.allowFrom(dbSeedLambdaSg, ec2.Port.tcp(443), "Seed Lambda KMS decrypt for Secrets Manager");
 
+    // The GHA build cache only exists inside GitHub Actions; a local demo deploy builds without it.
+    const useGhaCache = !isDemoEnv || process.env.GITHUB_ACTIONS === "true";
     const dbSeedFn = new lambda.DockerImageFunction(this, "DbSeedFn", {
       code: lambda.DockerImageCode.fromImageAsset(path.join(__dirname, "..", ".."), {
         file: "apps/api/Dockerfile.seed",
         platform: ecr_assets.Platform.LINUX_AMD64,
-        cacheFrom: [{ type: "gha", params: { scope: "kiorly-seed-image" } }],
-        cacheTo: { type: "gha", params: { mode: "max", scope: "kiorly-seed-image" } },
+        // Demo environment: same image, demo-data seed entry (migrate, base, demo) instead of the live idempotent seed.
+        ...(isDemoEnv ? { cmd: ["demo-seed.handler"] } : {}),
+        ...(useGhaCache
+          ? {
+              cacheFrom: [{ type: "gha", params: { scope: "kiorly-seed-image" } }],
+              cacheTo: { type: "gha", params: { mode: "max", scope: "kiorly-seed-image" } },
+            }
+          : {}),
       }),
       timeout: cdk.Duration.minutes(15),
       memorySize: 3008,
@@ -286,6 +304,8 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
         // "false": the post-deploy seed never re-sets the password of an existing account (the live organisation's
         // logins must not fall back to the published demo password on every deploy). See Docs/Test_Data_Users.md.
         PRISMA_SEED_ENSURE_DEMO_PASSWORDS: "false",
+        // Demo environment only: the demo-seed guard (non-production declared + explicit allow). The live stack never sets these.
+        ...(isDemoEnv ? { DEMO_SEED_ALLOWED: "true", KIORLY_ENV: envSlug! } : {}),
       },
     });
     db.secret!.grantRead(dbSeedFn);
@@ -297,7 +317,7 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
     // so App Runner env values never embed "HostedZoneId:host" URL quirks.
     const stsVpceHost = vpceHostnameFromEndpoint(stsEndpoint);
 
-    const appRunnerNames = appRunnerPhysicalNames(hostCell);
+    const appRunnerNames = appRunnerPhysicalNames(hostCell, envSlug);
     const publicSubnetIds = vpc
       .selectSubnets({ subnetType: ec2.SubnetType.PUBLIC })
       .subnetIds.slice()
@@ -317,8 +337,12 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
       // App Runner provisions x86_64 instances for this service shape; ARM-only images fail health checks.
       platform: ecr_assets.Platform.LINUX_AMD64,
       // GitHub Actions Buildx GHA cache — cuts cold `npm ci` layers on API image rebuilds.
-      cacheFrom: [{ type: "gha", params: { scope: "kiorly-api-image" } }],
-      cacheTo: { type: "gha", params: { mode: "max", scope: "kiorly-api-image" } },
+      ...(useGhaCache
+        ? {
+            cacheFrom: [{ type: "gha", params: { scope: "kiorly-api-image" } }],
+            cacheTo: { type: "gha", params: { mode: "max", scope: "kiorly-api-image" } },
+          }
+        : {}),
     });
 
     const accessRole = new iam.Role(this, "AppRunnerEcrAccess", {
@@ -337,11 +361,12 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
     );
     db.secret!.grantRead(instanceRole);
     jwtSecret.grantRead(instanceRole);
-    openAiSecret.grantRead(instanceRole);
+    openAiSecret?.grantRead(instanceRole);
 
     // Environment wiring (Passport, CORS, Kiorly URLs, partner registration): values from infra/config/*.json (generated from the URL
     // registry, no secrets), secrets by reference (Secrets Manager name + JSON key). No config file = nothing added.
-    const wiring = loadClinicEnvConfig(path.join(__dirname, "..", "config"));
+    // The demo environment loads NO wiring: no Passport, marketplace, webhook or shared-secret references to the live stack.
+    const wiring = isDemoEnv ? null : loadClinicEnvConfig(path.join(__dirname, "..", "config"));
     const wiringSecrets = new Map(
       wiringSecretNames(wiring).map((name, i) => {
         const secret = secretsmanager.Secret.fromSecretNameV2(this, `WiringSecret${i}`, name);
@@ -353,7 +378,7 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
 
     // App Runner: reference JSON key so JWT_SECRET is a plain string (matches JwtModule + Passport JwtStrategy).
     const jwtSecretFieldArn = `${jwtSecret.secretArn}:jwt::`;
-    const openAiApiKeyFieldArn = `${openAiSecret.secretArn}:apiKey::`;
+    const openAiApiKeyFieldArn = openAiSecret ? `${openAiSecret.secretArn}:apiKey::` : undefined;
 
     const apiObservability = new apprunner.CfnObservabilityConfiguration(this, "ApiObservability", {
       observabilityConfigurationName: appRunnerNames.observabilityName,
@@ -416,12 +441,13 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
               { name: "UPLOAD_STORAGE", value: "s3" },
               { name: "S3_UPLOAD_BUCKET", value: apiUploadsBucket.bucketName },
               { name: "OPENAI_MODEL", value: "gpt-4o-mini" },
+              ...(isDemoEnv ? [{ name: "KIORLY_ENV", value: envSlug! }] : []),
               ...(webBuildId ? [{ name: "WEB_BUILD_ID", value: webBuildId }] : []),
               ...wiringEnvVars(wiring),
             ],
             runtimeEnvironmentSecrets: [
               { name: "JWT_SECRET", value: jwtSecretFieldArn },
-              { name: "OPENAI_API_KEY", value: openAiApiKeyFieldArn },
+              ...(openAiApiKeyFieldArn ? [{ name: "OPENAI_API_KEY", value: openAiApiKeyFieldArn }] : []),
               ...Object.entries(wiring?.secrets ?? {})
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([name, ref]) => ({ name, value: `${wiringSecrets.get(ref.secretName)!.secretArn}:${ref.key}::` })),
@@ -533,8 +559,17 @@ function handler(event) {
       cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
     };
 
+    // Demo environment only: optional custom host under the TEST zone (certificate ARN from us-east-1, created and DNS-validated beforehand).
+    const siteHost = isDemoEnv ? (this.node.tryGetContext("siteHost") as string | undefined)?.trim() : undefined;
+    const siteCertArn = isDemoEnv ? (this.node.tryGetContext("siteCertArn") as string | undefined)?.trim() : undefined;
+    const siteZoneId = isDemoEnv ? (this.node.tryGetContext("siteZoneId") as string | undefined)?.trim() : undefined;
+    const siteZoneName = isDemoEnv ? (this.node.tryGetContext("siteZoneName") as string | undefined)?.trim() : undefined;
+    const customDomain = siteHost && siteCertArn ? { siteHost, siteCertArn } : undefined;
     const dist = new cloudfront.Distribution(this, "SiteDistribution", {
-      comment: "Kiorly clinic SPA + App Runner API (no ALB/NAT)",
+      comment: isDemoEnv ? "Kiorly clinic DEMO test environment (synthetic data)" : "Kiorly clinic SPA + App Runner API (no ALB/NAT)",
+      ...(customDomain
+        ? { domainNames: [customDomain.siteHost], certificate: acm.Certificate.fromCertificateArn(this, "SiteCert", customDomain.siteCertArn) }
+        : {}),
       defaultRootObject: "index.html",
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
@@ -566,6 +601,14 @@ function handler(event) {
         },
       },
     });
+
+    if (customDomain && siteZoneId && siteZoneName) {
+      new route53.ARecord(this, "SiteAlias", {
+        zone: route53.HostedZone.fromHostedZoneAttributes(this, "SiteZone", { hostedZoneId: siteZoneId, zoneName: siteZoneName }),
+        recordName: customDomain.siteHost,
+        target: route53.RecordTarget.fromAlias(new r53targets.CloudFrontTarget(dist)),
+      });
+    }
 
     new s3deploy.BucketDeployment(this, "WebDeploy", {
       sources: [s3deploy.Source.asset(path.join(assetPath, "apps/web/dist"))],
@@ -600,10 +643,12 @@ function handler(event) {
       value: db.secret!.secretArn,
     });
 
-    new cdk.CfnOutput(this, "OpenAiSecretArn", {
-      value: openAiSecret.secretArn,
-      description: "Secrets Manager ARN for OpenAI apiKey; set with scripts/configure-apprunner-openai.sh",
-    });
+    if (openAiSecret) {
+      new cdk.CfnOutput(this, "OpenAiSecretArn", {
+        value: openAiSecret.secretArn,
+        description: "Secrets Manager ARN for OpenAI apiKey; set with scripts/configure-apprunner-openai.sh",
+      });
+    }
 
     new cdk.CfnOutput(this, "DbSeedFunctionName", {
       value: dbSeedFn.functionName,
