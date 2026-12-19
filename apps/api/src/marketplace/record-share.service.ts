@@ -9,8 +9,9 @@ import { PrismaService } from "../prisma/prisma.service";
 import { OUTBOX_EVENT, OUTBOX_STATUS, OUTBOX_TARGET_MARKETPLACE } from "../messaging/outbox-event-types";
 import {
   isActiveShareGrant,
+  isRecordShareScopeWired,
   isRecordShareScope,
-  RECORD_SHARE_SCOPES,
+  WIRED_RECORD_SHARE_SCOPES,
 } from "./record-share.scopes";
 import { publishConsentChange, recordSharePurposeCode } from "../compliance/consent-events.service";
 import { cancelQueuedSharesOnRevoke } from "../compliance/consent-share-guard.service";
@@ -55,7 +56,9 @@ export class RecordShareService {
       where: { tenantId, patientId },
     });
     const byScope = new Map(rows.map((r) => [r.scope, r]));
-    return RECORD_SHARE_SCOPES.map((scope) => {
+    // D-47: only scopes with a wired, enforceable share flow are offered; an unwired scope (SHARE_WITH_OTHER_CLINICS) is default-deny
+    // and is no longer shown as a grantable capability. Its legacy rows stay revocable through upsertConsents({ granted: false }).
+    return WIRED_RECORD_SHARE_SCOPES.map((scope) => {
       const row = byScope.get(scope);
       return {
         scope,
@@ -85,13 +88,23 @@ export class RecordShareService {
         throw new BadRequestException(`Unknown record-share scope: ${item.scope}`);
       }
       const scope = item.scope as RecordShareScope;
+      // D-47 default-deny: a scope with no wired share flow (no event, no scoped record set, no expiry) cannot be granted.
+      // Revocation (granted: false) still passes, so a legacy row can always be withdrawn.
+      if (item.granted && !isRecordShareScopeWired(scope)) {
+        throw new BadRequestException({
+          code: "RECORD_SHARE_SCOPE_NOT_WIRED",
+          message: `Record-share scope ${scope} has no enforceable share flow and cannot be granted`,
+        });
+      }
       // G-P0-02: the consent row, the PatientConsentGranted/Revoked event, the KX-11 deletion request and the cancellation of queued
       // shares are ONE transaction: either the revocation and its effects all happen, or none does.
       await this.prisma.$transaction(async (tx) => {
         const existing = await tx.patientRecordShareConsent.findUnique({
           where: { patientId_scope: { patientId, scope } },
         });
-        const wasActive = isActiveShareGrant(existing);
+        // Stored state, not the authorization decision: revoking a legacy grant on an unwired scope must still publish its
+        // revocation (was granted -> not granted) and emit the deletion request, even though the grant authorises nothing.
+        const wasActive = Boolean(existing && existing.granted && !existing.revokedAt);
         const now = new Date();
         let row: { id: string };
         if (item.granted) {
