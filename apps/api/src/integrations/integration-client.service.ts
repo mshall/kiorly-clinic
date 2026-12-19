@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { ClinicRecordStatus, IntegrationScope, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { PrismaService } from "../prisma/prisma.service";
@@ -10,13 +10,20 @@ import {
   hashIntegrationSecret,
   verifyIntegrationSecret,
 } from "./integration-token";
-import { hasAnyRole, hasAnyRoleInSet, hasRole } from "../common/effective-roles";
+import { hasAnyRoleInSet, hasRole, isTenantOwnerPrincipal } from "../common/effective-roles";
 import {
+  ALL_CLINICS_SCOPE,
   findInvalidClinicAllowlistIds,
+  isClinicAllowed,
   normalizeAllowedClinicIds,
 } from "./integration-clinic-allowlist";
 
 const ADMIN_ROLES: Set<UserRole> = new Set([UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN]);
+
+/** D-50: granting every clinic is an explicit, tenant-wide administrator decision. */
+function canGrantAllClinics(user: JwtUser): boolean {
+  return isTenantOwnerPrincipal(user) || hasRole(user, UserRole.GROUP_ADMIN);
+}
 
 @Injectable()
 export class IntegrationClientService {
@@ -46,7 +53,8 @@ export class IntegrationClientService {
       tenantId: row.tenantId,
       name: row.name,
       scopes: row.scopes,
-      allowedClinicIds: row.allowedClinicIds ?? [],
+      // D-50: a missing/blank allowlist authenticates as NO clinic access (never as "all clinics").
+      allowedClinicIds: normalizeAllowedClinicIds(row.allowedClinicIds),
     };
   }
 
@@ -67,9 +75,27 @@ export class IntegrationClientService {
     });
   }
 
-  private async resolveAllowedClinicIds(tenantId: string, allowedClinicIds: string[] | undefined): Promise<string[]> {
+  private async resolveAllowedClinicIds(
+    tenantId: string,
+    allowedClinicIds: string[] | undefined,
+    actor: JwtUser,
+  ): Promise<string[]> {
     const normalized = normalizeAllowedClinicIds(allowedClinicIds);
+    // D-50: empty/missing scope is stored as [] and grants NO clinic access — it is never a wildcard.
     if (!normalized.length) return [];
+    if (normalized.includes(ALL_CLINICS_SCOPE)) {
+      if (normalized.length > 1) {
+        throw new BadRequestException(
+          `Wildcard clinic scope "${ALL_CLINICS_SCOPE}" cannot be combined with explicit clinic ids`,
+        );
+      }
+      if (!canGrantAllClinics(actor)) {
+        throw new ForbiddenException(
+          "Only tenant-wide administrators (organization owner or group admin) may grant an integration client access to every clinic",
+        );
+      }
+      return [ALL_CLINICS_SCOPE];
+    }
     const clinics = await this.prisma.clinic.findMany({
       where: { tenantId, recordStatus: ClinicRecordStatus.ACTIVE, id: { in: normalized } },
       select: { id: true },
@@ -91,7 +117,7 @@ export class IntegrationClientService {
     const secret = generateClientSecret();
     const secretHash = await hashIntegrationSecret(secret);
     const scopes = body.scopes?.length ? body.scopes : [IntegrationScope.APPOINTMENTS_READ, IntegrationScope.APPOINTMENTS_WRITE];
-    const allowedClinicIds = await this.resolveAllowedClinicIds(tenantId, body.allowedClinicIds);
+    const allowedClinicIds = await this.resolveAllowedClinicIds(tenantId, body.allowedClinicIds, actor);
     const row = await this.prisma.integrationClient.create({
       data: {
         tenantId,
@@ -134,7 +160,7 @@ export class IntegrationClientService {
   }
 
   clinicAllowed(principal: IntegrationPrincipal, clinicId: string): boolean {
-    if (!principal.allowedClinicIds.length) return true;
-    return principal.allowedClinicIds.includes(clinicId);
+    // D-50: empty/missing allowedClinicIds deny; only an explicit clinic id or the explicit wildcard allows.
+    return isClinicAllowed(principal.allowedClinicIds, clinicId);
   }
 }

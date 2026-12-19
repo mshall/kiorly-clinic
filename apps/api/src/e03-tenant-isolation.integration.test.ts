@@ -306,7 +306,13 @@ describe("E03 tenant isolation (cross-tenant, real HTTP)", { skip: !MAY_MUTATE ?
   it("machine API: an integration client of A cannot read B's clinics or appointments, and A's own works", async () => {
     const svc = new IntegrationClientService(prisma as unknown as PrismaService);
     const aUser = (await prisma.$queryRawUnsafe<{ id: string; tenantId: string; email: string; role: string }[]>(`select id, "tenantId", email, role::text as role from "User" where "tenantId"=$1 and "isTenantOwner"=true limit 1`, tenantA))[0]!;
-    const created = await svc.createClient(tenantA, { userId: aUser.id, tenantId: tenantA, email: aUser.email, role: aUser.role as never }, { name: `e03-${Date.now()}` });
+    // D-50: an omitted allowlist now means NO clinic access; this tenant-isolation fixture keeps its
+    // original "every clinic of tenant A" scope by asking for the explicit all-clinics wildcard.
+    const created = await svc.createClient(
+      tenantA,
+      { userId: aUser.id, tenantId: tenantA, email: aUser.email, role: aUser.role as never, isTenantOwner: true },
+      { name: `e03-${Date.now()}`, allowedClinicIds: ["*"] },
+    );
     const intOps = ops.filter((o) => o.security === "integration");
     assert.ok(intOps.length >= 5, "documented integration routes");
     const bad: string[] = [];
