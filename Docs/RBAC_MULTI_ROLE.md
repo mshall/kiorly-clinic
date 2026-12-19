@@ -36,3 +36,16 @@ JWT/session payload includes `roles[]`, `additionalRoles`, `isTenantOwner`. Nav 
 
 - Plan-based seat limits for additional roles (currently capped at 3 in API).
 - Per-role nav tab grants when user holds multiple roles (today: union of tenant role presets).
+## Capability authorization matrix (D-53)
+
+`apps/api/src/auth/authorization-matrix.ts` is the authoritative register for the 12 role-gated capabilities tracked by the E02 golden table; `decideCapability(principal, capability, context?)` is the resolver.
+
+- **Primary role** in the row's `primaryRoles` grants the capability.
+- **Additional roles** grant a capability only when the row sets `additionalRoleAccess: "approved"`. The four GM-16 sensitive capabilities (`invoice.generate`, `operation.admin_edit_completed`, `employee.manage`, `employee.archive`) are `"primary-only"`, which is also the default for any row that omits the field.
+- **Explicit denials** (`explicitDenials`) override every grant — primary role, approved additional role and the tenant-owner flag. `PLATFORM_SUPER_ADMIN` and `SALES_REP` are explicitly denied on every row.
+- **Separation of duties** (`makerChecker`): `money.approve_refund` is maker-checker. Pass `{ requestedByUserId }` to `decideCapability` and the requester is denied on their own request (the engine's `NOT_SELF` rule); the live refund service keeps its own explicit self-approval check.
+- **Fail-closed:** absent principal, unknown capability, cross-tenant subject (when `context.tenantId` is passed), ungranted role, non-approved additional role and maker-checker conflict are all denials.
+
+Live helpers route through the matrix: `common/invoice-generate-roles.ts`, `operation-admin-roles.ts`, `employee-manage-roles.ts`, `org-clinical-delete-roles.ts`, `group-admin-role-policy.ts`, `billing/patient-money.ts` (`canApproveRefunds`, `canHandlePatientMoney`), `patient-identity/self-registration-access.ts` (`selfRegistrationRoleDefault`), and the `assertAdmin*` gates of integration clients, audit integrity and inbound DLQ. Every role × additional-role decision is unchanged from before the matrix (parity oracle: `apps/api/src/auth/authorization-matrix.node.test.ts`); the only difference is that a platform role explicitly denied on a row now also loses a primary-role, additional-role or tenant-owner grant.
+
+Not routed through the matrix yet: nav-tab/module access, growth/marketing, mobile, billing-platform, support-access approval, clinic scope and other roles outside the E02 table; web-side role mirrors stay cosmetic, the API is authoritative.
