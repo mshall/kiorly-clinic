@@ -13,7 +13,8 @@ export function appRunnerPhysicalNames(hostCell: string, envSlug?: string): {
     const c = hostCell.replace(/[^a-z0-9-]/gi, "-").toLowerCase();
     return {
       vpcConnectorName: `kiorly-conn-${c}-${e}`,
-      autoScalingName: `kiorly-api-autoscale-${c}-${e}`,
+      // App Runner limits AutoScalingConfigurationName to 32 chars: keep the demo name short.
+      autoScalingName: `kiorly-api-as-${c}-${e}`,
       observabilityName: `kiorly-api-obs-${c}-${e}`,
     };
   }
