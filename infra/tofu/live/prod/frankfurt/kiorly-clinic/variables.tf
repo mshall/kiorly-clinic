@@ -13,6 +13,8 @@ variable "git_sha" {
   default     = "unset"
 }
 
+# Placeholder-stack switch kept for the shared stack interface; this stack always deploys, so it is intentionally unread.
+# tflint-ignore: terraform_unused_declarations
 variable "enabled" {
   description = "false = placeholder stack (product ships later); nothing is created."
   type        = bool
