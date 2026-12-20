@@ -150,6 +150,7 @@ jobs:
       # ADR-039: two real browser contexts (doctor + patient link) over native P2P WebRTC with fake camera/mic
       # (--use-fake-ui-for-media-stream --use-fake-device-for-media-stream, set in the spec). STUN-only: no Cloudflare secret in CI.
       - name: E2E telehealth P2P (Playwright, two browser contexts)
+        if: ${{ inputs.run_e2e }}
         run: npm run test:e2e -w web -- telehealth-p2p.spec.ts --project=chromium
         env:
           SEED_PILOT_TENANTS: "true"
