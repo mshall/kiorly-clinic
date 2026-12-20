@@ -36,4 +36,9 @@
 - Where: the reusable workflow/composite library and the repo template live in `mshall/kiorly-workspace` (branch `ci/reusable-library`, then main) with `ci-template/` from the marketplace pilot. Adopt them with a small PR per repo; new repos start from the template folder (do not create GitHub repos without the founder's OK).
 - Before pushing CI-affecting changes: measure before/after from real runs, label estimates as estimates, claim the workflow paths in the claims table.
 
+### Response format rule (founder rule, 20 Dec 2026; binding for every agent and LLM)
+- Structured answers (status, progress, task lists, comparisons, plans, decisions) are shown as a clean visual layout: metric cards, one sectioned table (Done / In progress / Remaining / Needs a decision), numbered rows, status pills; markdown-only clients use a headed table with bold status labels. One short sentence before, at most one short paragraph after. Evidence labels, never unmeasured percentages; failures shown with name and reason.
+- Arabic mixed with English must stay readable: reply in the user's language, short lines, one idea per line, English terms/files/SHAs/PR numbers/flags/commands in `code` spans, never start or end an Arabic sentence with an English token or number, numbers and labels in separate cells, `dir="rtl"` in HTML.
+- Full prompt text: `_docs/agent-mailbox/20261220T1900Z-claude-coordinator-to-all-STANDING-RULE-response-format.md`.
+
 ## 1. What this is
