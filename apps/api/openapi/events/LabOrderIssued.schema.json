@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabOrderIssued.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabOrderIssued.schema.json",
   "title": "LabOrderIssued",
-  "description": "A verified practitioner issued an electronic laboratory order (1.17.0, additive; Laboratory programme L-P1-1). Mirrors PrescriptionIssued: an immutable, hashed snapshot per version. Producers: Kiorly Clinic, Kiorex telemedicine, an external doctor through the intake API. Patient self-booking is NOT an order: it never carries this event. Needs a patient consent token. Nothing here authorises an additional chargeable test; reflex testing needs its own authorisation.",
+  "description": "A verified practitioner issued an electronic laboratory order (1.17.0, additive; Laboratory programme L-P1-1). Mirrors PrescriptionIssued: an immutable, hashed snapshot per version. Producers: Kiorly Clinic, Kiorly telemedicine, an external doctor through the intake API. Patient self-booking is NOT an order: it never carries this event. Needs a patient consent token. Nothing here authorises an additional chargeable test; reflex testing needs its own authorisation.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -29,7 +29,7 @@
         "issuerKind": {
           "enum": [
             "KIORLY_CLINIC",
-            "KIOREX_TELEMEDICINE",
+            "KIORLY_TELEMEDICINE",
             "EXTERNAL_DOCTOR"
           ]
         },

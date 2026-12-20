@@ -1,4 +1,3 @@
-import { toWire } from "../common/contract-wire";
 import { Injectable } from "@nestjs/common";
 import { AppointmentStatus, BookingSource, Prisma } from "@prisma/client";
 import { OutboxEventService } from "./outbox-event.service";
@@ -74,7 +73,7 @@ export class AppointmentOutboxService {
           clinicId: params.clinicId,
           previousStatus: params.previousStatus,
           nextStatus: params.nextStatus,
-          bookingSource: toWire(params.bookingSource),
+          bookingSource: params.bookingSource,
           ...params.metadata,
           ...(await acquisitionPayload(tx, params.appointmentId)),
           ...(await visitTimesPayload(tx, params.appointmentId, params.nextStatus)),
@@ -93,7 +92,7 @@ export class AppointmentOutboxService {
           payload: {
             appointmentId: params.appointmentId,
             clinicId: params.clinicId,
-            bookingSource: toWire(params.bookingSource),
+            bookingSource: params.bookingSource,
           },
         },
         tx,

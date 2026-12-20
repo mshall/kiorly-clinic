@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabOrderCancelled.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabOrderCancelled.schema.json",
   "title": "LabOrderCancelled",
   "description": "The issuer cancelled an electronic laboratory order (1.17.0, additive). The laboratory must stop collection and processing of tests not yet started; results already released are unaffected and handled by the correction workflow. Ids and a closed reason code only.",
   "x-producer": "kiorly-clinic",

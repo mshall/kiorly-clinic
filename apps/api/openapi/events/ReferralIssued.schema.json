@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/ReferralIssued.schema.json",
+  "$id": "https://contracts.kiorly.com/events/ReferralIssued.schema.json",
   "title": "ReferralIssued",
-  "description": "A clinic issued a referral to a clinic of another tenant (e.g. physiotherapy, PT04) through Kiorex. A patient consent token is required (KX-09 §04). Carries a secure link and ids only; the referral content is fetched by the receiver with the consent token, never embedded here.",
+  "description": "A clinic issued a referral to a clinic of another tenant (e.g. physiotherapy, PT04) through Kiorly. A patient consent token is required (KX-09 §04). Carries a secure link and ids only; the referral content is fetched by the receiver with the consent token, never embedded here.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -32,7 +32,7 @@
         "toClinicId": {
           "type": "string",
           "minLength": 1,
-          "description": "Receiving clinic when the patient chose one; otherwise the receiver is resolved by Kiorex."
+          "description": "Receiving clinic when the patient chose one; otherwise the receiver is resolved by Kiorly."
         },
         "toProfession": {
           "enum": [
@@ -46,7 +46,7 @@
         "patientRef": {
           "type": "string",
           "minLength": 1,
-          "description": "Kiorex subject or Kiorly patient reference; never a national ID."
+          "description": "Kiorly subject or Kiorly patient reference; never a national ID."
         },
         "referrerId": {
           "type": "string",

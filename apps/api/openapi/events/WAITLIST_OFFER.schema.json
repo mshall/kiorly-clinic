@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/WAITLIST_OFFER.schema.json",
+  "$id": "https://contracts.kiorly.com/events/WAITLIST_OFFER.schema.json",
   "title": "WAITLIST_OFFER",
-  "description": "A slot opened (cancellation) and Kiorly's FS-03 auto-fill offers it to a Kiorex-sourced waitlist entry. Kiorex notifies the patient, who accepts/declines via POST /waitlist/offers/{offerId}/accept|decline before expiresAt. Additive in 1.1.0.",
+  "description": "A slot opened (cancellation) and Kiorly's FS-03 auto-fill offers it to a Kiorly-sourced waitlist entry. Kiorly notifies the patient, who accepts/declines via POST /waitlist/offers/{offerId}/accept|decline before expiresAt. Additive in 1.1.0.",
   "x-producer": "kiorly-clinic",
   "x-status": "emitted",
   "allOf": [

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabOrderPlaced.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabOrderPlaced.schema.json",
   "title": "LabOrderPlaced",
-  "description": "Kiorly Clinic handed a lab order to Kiorly Lab via Kiorex (KCV204, clinic.lab_order_handoff). A patient consent token (LAB_RESULTS record-share grant) is required. One event per order. Additive in 1.1.0; 1.6.0 adds the optional Nurse-edition fields (originEdition, prescriberName, identifiersChecked, patient, nurseCollection).",
+  "description": "Kiorly Clinic handed a lab order to Kiorly Lab via Kiorly (KCV204, clinic.lab_order_handoff). A patient consent token (LAB_RESULTS record-share grant) is required. One event per order. Additive in 1.1.0; 1.6.0 adds the optional Nurse-edition fields (originEdition, prescriberName, identifiersChecked, patient, nurseCollection).",
   "x-producer": "kiorly-clinic",
   "x-status": "emitted",
   "allOf": [
@@ -53,7 +53,7 @@
         "appointmentId": {
           "type": "string",
           "minLength": 1,
-          "description": "Optional (1.13.0): the Clinic appointment of the visit the order was placed in (id only). Absent = Kiorex infers the visit within 7 days."
+          "description": "Optional (1.13.0): the Clinic appointment of the visit the order was placed in (id only). Absent = Kiorly infers the visit within 7 days."
         },
         "items": {
           "type": "array",
@@ -119,7 +119,7 @@
         },
         "patient": {
           "type": "object",
-          "description": "Minimum demographics the lab needs to accession a nurse-collected sample, sent only under the consent token. Kiorex relays it to the lab and does not store it (receipt payload is redacted). Never a national id.",
+          "description": "Minimum demographics the lab needs to accession a nurse-collected sample, sent only under the consent token. Kiorly relays it to the lab and does not store it (receipt payload is redacted). Never a national id.",
           "properties": {
             "fullName": {
               "type": "string",
@@ -142,7 +142,9 @@
             "preferredLocale": {
               "enum": [
                 "ar",
-                "en"
+                "en",
+                "fr",
+                "es"
               ]
             }
           },

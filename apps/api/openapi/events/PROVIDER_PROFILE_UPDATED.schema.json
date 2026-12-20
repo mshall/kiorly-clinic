@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/PROVIDER_PROFILE_UPDATED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/PROVIDER_PROFILE_UPDATED.schema.json",
   "title": "PROVIDER_PROFILE_UPDATED",
-  "description": "Published provider profile changed. Kiorex reindexes search.",
+  "description": "Published provider profile changed. Kiorly reindexes search.",
   "x-producer": "kiorly-clinic",
   "x-status": "emitted",
   "allOf": [
@@ -67,7 +67,7 @@
             "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?$",
             "maxLength": 255
           },
-          "description": "Exact https origins the organisation allows to embed the Kiorex booking widget (no wildcard, at most 10). Additive in 1.10.0; absent = none."
+          "description": "Exact https origins the organisation allows to embed the Kiorly booking widget (no wildcard, at most 10). Additive in 1.10.0; absent = none."
         },
         "aggregateType": {
           "type": "string",

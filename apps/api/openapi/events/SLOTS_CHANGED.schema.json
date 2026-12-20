@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/SLOTS_CHANGED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/SLOTS_CHANGED.schema.json",
   "title": "SLOTS_CHANGED",
   "description": "Slot availability changed for a clinician. Cache invalidation only. Kiorly sets aggregateType=Clinic and aggregateId=clinicianId.",
   "x-producer": "kiorly-clinic",

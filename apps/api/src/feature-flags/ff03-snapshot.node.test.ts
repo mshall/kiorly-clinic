@@ -1,3 +1,4 @@
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER } from "@kiorly/contracts";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { UnauthorizedException } from "@nestjs/common";
@@ -11,7 +12,6 @@ import {
 } from "./kiorly-flag-snapshot";
 import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 import { KiorlyFlagWebhookController } from "./kiorly-flag-webhook.controller";
-import { PRODUCT_KEY_HEADER } from "../common/contract-wire";
 
 const SECRET = "ff_dev_secret_change_me";
 
@@ -93,7 +93,7 @@ describe("FF03 snapshot client (ETag, fail-static)", () => {
 
     assert.equal(await svc.refresh("poll"), true);
     assert.match(calls[0]!.url, /\/api\/v1\/control\/v1\/flags\/snapshot\?product=kiorly-clinic$/);
-    assert.equal(calls[0]!.headers[PRODUCT_KEY_HEADER], "ff_kiorly-clinic_dev");
+    assert.equal(calls[0]!.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER], "ff_kiorly-clinic_dev");
     assert.ok(calls[0]!.headers["X-Kiorly-Signature"] && calls[0]!.headers["X-Kiorly-Nonce"]);
     assert.ok(!Object.values(calls[0]!.headers).includes(SECRET), "secret must never be sent");
     assert.equal(svc.getSnapshot()?.version, 2);

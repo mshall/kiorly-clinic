@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/HOME_VISIT_EN_ROUTE.schema.json",
+  "$id": "https://contracts.kiorly.com/events/HOME_VISIT_EN_ROUTE.schema.json",
   "title": "HOME_VISIT_EN_ROUTE",
   "description": "The assigned clinician tapped 'On my way' (address is revealed to them at this point; it is never in this event). Ordered per appointment aggregate. Optional coarse ETA only: no coordinates, no address, no phone.",
   "x-producer": "kiorly-clinic",
@@ -34,7 +34,7 @@
             "string",
             "null"
           ],
-          "description": "Kiorex booking reference (kx_bk_...) for marketplace bookings."
+          "description": "Kiorly booking reference (kx_bk_...) for marketplace bookings."
         },
         "serviceLocation": {
           "const": "HOME"

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/PrescriptionClarificationRequested.schema.json",
+  "$id": "https://contracts.kiorly.com/events/PrescriptionClarificationRequested.schema.json",
   "title": "PrescriptionClarificationRequested",
   "description": "An authorised pharmacy asks the prescribing Clinic to clarify a prescription before it can be filled (1.87.0, additive; Depth Master 06.06). A closed reason code only: no free text, no drug names, no patient name. The pharmacy never changes, substitutes or fills the prescription on its own; the answer is a new version, a cancellation or a confirmation by the prescriber. Relayed by the Platform rx-relay. Idempotent on eventId and clarificationId.",
   "x-producer": "kiorly-pharmacy",

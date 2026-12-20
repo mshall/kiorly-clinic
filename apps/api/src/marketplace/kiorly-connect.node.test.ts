@@ -1,10 +1,10 @@
+import { INTAKE_ENROLMENT_HEADER } from "@kiorly/contracts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ListingStatus, SubscriptionStatus, VerificationStatus } from "@prisma/client";
 import { MARKETPLACE_BLOCKER, evaluateMarketplaceListingEligibility } from "./marketplace-listing-eligibility";
 import { canRequestGoLive, computeConnectSteps, connectProgressPct, connectionGateFromSettings, type ConnectFacts } from "./kiorly-connect.logic";
 import { deriveIntakeSigningKey, enrolmentIdOf, intakeHeaders, marketplaceApiBase, newIntakeNonce, signConnectBody } from "./kiorly-connect.service";
-import { ENROLMENT_HEADER } from "../common/contract-wire";
 
 const doctor = (o: Partial<ConnectFacts["doctors"][number]> = {}): ConnectFacts["doctors"][number] => ({ listingId: "l1", clinicianId: "u1", name: "Dr A", verification: "VERIFIED", hasAvailability: true, profilePercent: 90, profileMissing: [], status: "DRAFT", pausedReason: null, ...o });
 const facts = (o: Partial<ConnectFacts> = {}): ConnectFacts => ({ connectStatus: "CONSENTED", subscription: "ACTIVE", entitlementOn: true, bookableTypes: 1, bookableTypesWithFee: 1, doctors: [doctor()], profileMin: 80, consentGiven: true, edition: "CLINIC", optionConfigured: false, ...o });
@@ -79,8 +79,8 @@ describe("signed request to Kiorly", () => {
     assert.equal(deriveIntakeSigningKey(code), "a0ce8b1dc66e4970ef3b844867fabe228c276e5bfffaccfe2ace5e67232adac3");
     const h = intakeHeaders(code, 1700000000, '{"a":1}', code);
     assert.equal(h["X-Kiorly-Signature"], "sha256=0f75288125b5933d50f18d797e51ff3160081300fb82c2b8753a22711baf3e14");
-    assert.equal(h[ENROLMENT_HEADER], "kxe_AAAAAAAA");
-    assert.equal(intakeHeaders("kxi_secret", 1, "{}")[ENROLMENT_HEADER], undefined);
+    assert.equal(h[INTAKE_ENROLMENT_HEADER], "kxe_AAAAAAAA");
+    assert.equal(intakeHeaders("kxi_secret", 1, "{}")[INTAKE_ENROLMENT_HEADER], undefined);
     assert.equal(enrolmentIdOf("kxe_short"), undefined);
     assert.match(newIntakeNonce(), /^[A-Za-z0-9_-]{16,64}$/);
   });

@@ -11,8 +11,8 @@ dependencies live in code). Scopes: G global · M market · O organization.
 
 | Key | Class | Scopes | Depends on / gate | Enforced in |
 |-----|-------|--------|-------------------|-------------|
-| `clinic.kiorex_listing` | Module | G M O | kiorly.marketplace | profile controller + listing recompute (PAUSED); **re-derived immediately on every snapshot version change or org switch** (OFF pauses, ON restores) |
-| `clinic.commission_settlement` | Commercial | G M | clinic.kiorex_listing | commission charge capture (new charges stop) |
+| `clinic.kiorly_listing` | Module | G M O | kiorly.marketplace | profile controller + listing recompute (PAUSED); **re-derived immediately on every snapshot version change or org switch** (OFF pauses, ON restores) |
+| `clinic.commission_settlement` | Commercial | G M | clinic.kiorly_listing | commission charge capture (new charges stop) |
 | `clinic.kiorly_pay_deposits` | Commercial | G M O | — | deposit-link / deposit-policy controller |
 | `whatsapp_reminders` | Integration | G M O | — | reminder schedulers (existing) |
 | `clinic.whatsapp_inbound` | Integration | G M O | whatsapp_reminders | inbound reply handler (routes to inbox) |
@@ -72,7 +72,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `nurse.payroll_draft` | Launch-locked | G M | nurse.edition; gate: V5.1 employer/accountant review (NEEDS_HUMAN) | `GET /nurse/workforce/payroll-draft` (OFF = 403); draft only, never pays or files payroll tax |
 | `nurse.private_duty_shifts` | Module | G M O | nurse.edition | shift booking |
 | `nurse.family_updates` | Integration | G M O | whatsapp_reminders | post-visit family WhatsApp updates |
-| `nurse.individual_kiorex_listing` | Launch-locked | G M | kiorly.home_visits · gate: GKN2 | listing of SOLO nurses on Kiorly (agencies list under `clinic.kiorex_listing`) |
+| `nurse.individual_kiorly_listing` | Launch-locked | G M | kiorly.home_visits · gate: GKN2 | listing of SOLO nurses on Kiorly (agencies list under `clinic.kiorly_listing`) |
 | `nurse.online_booking` | Module | G M O | orgScope NURSE edition | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `clinic.physio_online_booking` | Module | G M O | orgScope pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `clinic.physio_waitlist` | Module | G M O | orgScope pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
@@ -203,7 +203,7 @@ The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`,
 
 ### Beyond the guard: derived state and event hand-offs
 
-- **Listing status** follows `clinic.kiorex_listing` without waiting for a read: `KiorlyFlagSnapshotService.onChange` fires on every new
+- **Listing status** follows `clinic.kiorly_listing` without waiting for a read: `KiorlyFlagSnapshotService.onChange` fires on every new
   snapshot version (and on an org-scope switch) and `MarketplaceListingService` recomputes LIVE/PAUSED, emitting `LISTING_STATUS_CHANGED`.
 - **Hand-offs** (`clinic.eprescription_handoff`, `clinic.lab_order_handoff`) are guarded controller actions that write one outbox event
   to Kiorly each; the patient's active record-share grant supplies an opaque `consentToken` (`rsc_…`) and there is no hand-off without it.

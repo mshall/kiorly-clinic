@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/ProviderCreditExpired.schema.json",
+  "$id": "https://contracts.kiorly.com/events/ProviderCreditExpired.schema.json",
   "title": "ProviderCreditExpired",
-  "description": "INTERNAL to the Clinic (aggregate-only toward Kiorex ops). Provider credit wallet event ProviderCreditExpired (the existing CR-05 wallet: fee offsets, waivers, dispute-win credit, promotion credit). Tenant reference, category and amount only; it is a different ledger from the patient credit and never carries a patient identity (1.12.0).",
+  "description": "INTERNAL to the Clinic (aggregate-only toward Kiorly ops). Provider credit wallet event ProviderCreditExpired (the existing CR-05 wallet: fee offsets, waivers, dispute-win credit, promotion credit). Tenant reference, category and amount only; it is a different ledger from the patient credit and never carries a patient identity (1.12.0).",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [

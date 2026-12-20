@@ -27,7 +27,7 @@ describe("marketplace acquisition Clinic adapter (ADR-110)", () => {
       messagingConsentForInviteChannel: true,
       priorInvitationCount: 0,
       patientOptedOut: false,
-      alreadyLinkedToKiorex: false,
+      alreadyLinkedToKiorly: false,
     });
     assert.equal(r.eligible, false);
     assert.ok(r.reasons.includes("ACQUISITION_DISABLED"));

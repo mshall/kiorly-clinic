@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/MedicationOrderShared.schema.json",
+  "$id": "https://contracts.kiorly.com/events/MedicationOrderShared.schema.json",
   "title": "MedicationOrderShared",
-  "description": "A doctor's signed medication order was shared with a Nurse-edition tenant through Kiorex consent (a nurse may only administer against a doctor's order, BR57; MAR checks are never a flag). Carries the signed order version, expiry and a secure link only: medicine lines, doses and clinical text are never embedded.",
+  "description": "A doctor's signed medication order was shared with a Nurse-edition tenant through Kiorly consent (a nurse may only administer against a doctor's order, BR57; MAR checks are never a flag). Carries the signed order version, expiry and a secure link only: medicine lines, doses and clinical text are never embedded.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -37,7 +37,7 @@
         "patientRef": {
           "type": "string",
           "minLength": 1,
-          "description": "Kiorex subject or Kiorly patient reference; never a national ID."
+          "description": "Kiorly subject or Kiorly patient reference; never a national ID."
         },
         "prescriberId": {
           "type": "string",

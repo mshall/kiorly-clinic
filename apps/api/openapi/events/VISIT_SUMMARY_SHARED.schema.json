@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/VISIT_SUMMARY_SHARED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/VISIT_SUMMARY_SHARED.schema.json",
   "title": "VISIT_SUMMARY_SHARED",
-  "description": "Signed visit summary pushed to the Kiorex record vault after patient consent (KX-11). Not in KX-09 §04. Contains clinical content: never log it.",
+  "description": "Signed visit summary pushed to the Kiorly record vault after patient consent (KX-11). Not in KX-09 §04. Contains clinical content: never log it.",
   "x-producer": "kiorly-clinic",
   "x-status": "kiorly-extra",
   "allOf": [
@@ -91,7 +91,7 @@
         },
         "signature": {
           "type": "string",
-          "description": "hex HMAC-SHA256 over JSON.stringify(summary) with KIOREX_RECORD_SHARE_HMAC_SECRET."
+          "description": "hex HMAC-SHA256 over JSON.stringify(summary) with KIORLY_RECORD_SHARE_HMAC_SECRET."
         },
         "followUp": {
           "type": "object",

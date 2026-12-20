@@ -13,7 +13,7 @@
     "signedAt": "2027-03-05T15:00:00.000Z",
     "secureLink": "https://lab.kiorly.com/r/abc123",
     "channels": [
-      "KIOREX_VAULT"
+      "KIORLY_VAULT"
     ]
   }
 }

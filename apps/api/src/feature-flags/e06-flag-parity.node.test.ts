@@ -14,7 +14,7 @@ import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 delete process.env.KIORLY_CONTROL_PLANE_URL;
 delete process.env.KIORLY_FLAGS_URL;
 
-const PARENT = "clinic.kiorex_listing";
+const PARENT = "clinic.kiorly_listing";
 const CHILD = "clinic.commission_settlement"; // depends on PARENT; the matrix makes it launch-locked through the snapshot row
 const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
 const PAST = new Date(Date.now() - 86_400_000).toISOString();

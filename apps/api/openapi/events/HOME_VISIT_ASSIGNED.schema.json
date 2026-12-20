@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/HOME_VISIT_ASSIGNED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/HOME_VISIT_ASSIGNED.schema.json",
   "title": "HOME_VISIT_ASSIGNED",
   "description": "A clinician was assigned to a HOME visit (Clinic or Nurse edition; for agencies this is the dispatcher's assignment, shown to the patient before arrival, KNKX01). Carries the assignee's display name, photo URL and verification badge only. Never a phone number, address or coordinates (KX-09 §04). Ordered per appointment aggregate.",
   "x-producer": "kiorly-clinic",
@@ -34,7 +34,7 @@
             "string",
             "null"
           ],
-          "description": "Kiorex booking reference (kx_bk_...) for marketplace bookings."
+          "description": "Kiorly booking reference (kx_bk_...) for marketplace bookings."
         },
         "serviceLocation": {
           "const": "HOME"

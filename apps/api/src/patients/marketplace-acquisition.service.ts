@@ -72,7 +72,7 @@ export class MarketplaceAcquisitionService {
       messagingConsentForInviteChannel: messagingOk,
       priorInvitationCount: prior,
       patientOptedOut: false,
-      alreadyLinkedToKiorex: false, // @kiorly/engines 0.26.0 input field: renamed with the engines 1.0.0 consumption PR
+      alreadyLinkedToKiorly: false,
     });
 
     if (result.eligible) {

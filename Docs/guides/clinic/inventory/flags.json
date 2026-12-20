@@ -1,6 +1,6 @@
 [
  {
-  "key": "clinic.kiorex_listing",
+  "key": "clinic.kiorly_listing",
   "product": "kiorly-clinic",
   "class": "Module",
   "scopes": [
@@ -26,7 +26,7 @@
   "launchLocked": false,
   "gate": null,
   "dependsOn": [
-   "clinic.kiorex_listing"
+   "clinic.kiorly_listing"
   ],
   "whenOffEn": "New commission charges stop; invoices are subscription only; confirmed charges still settle"
  },
@@ -890,7 +890,7 @@
   "whenOffEn": "No family messages"
  },
  {
-  "key": "nurse.individual_kiorex_listing",
+  "key": "nurse.individual_kiorly_listing",
   "product": "kiorly-nurse",
   "class": "Launch-locked",
   "scopes": [

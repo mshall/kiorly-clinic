@@ -10,7 +10,6 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, describe, it } from "node:test";
 import { verifyKiorlyRequest } from "@kiorly/contracts";
-import { PROVIDER_ONBOARDING_SPEC_FILE } from "../../common/contract-wire";
 import { providerOnboarding as po, providerOnboardingWorkflow as wf } from "@kiorly/engines";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
@@ -19,7 +18,7 @@ import { createRequire } from "node:module";
 import { LiveProviderApplicationPort, PlatformApplicationError } from "./provider-application.port";
 
 const req = createRequire(__filename);
-const spec = JSON.parse(readFileSync(req.resolve(`@kiorly/contracts/openapi/${PROVIDER_ONBOARDING_SPEC_FILE}`), "utf8")) as {
+const spec = JSON.parse(readFileSync(req.resolve(`@kiorly/contracts/openapi/${"kiorly-provider-onboarding.v1.openapi.json"}`), "utf8")) as {
   servers: { url: string }[]; paths: Record<string, Record<string, { operationId: string; requestBody?: { content: { "application/json": { schema: unknown } } }; responses: Record<string, { content?: { "application/json": { schema: unknown } } }>; parameters?: Array<{ name: string; in: string; required?: boolean }> }>>;
 };
 const ajv = new Ajv2020({ strict: false, allErrors: true });

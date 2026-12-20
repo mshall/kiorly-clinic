@@ -123,19 +123,11 @@ export function refusalFromResponse(status: number, body: unknown): PassportRefu
   return "PASSPORT_UNAVAILABLE";
 }
 
-/**
- * TEMPORARY (readers-first deploy sequencing, 20 Dec 2026): the marketplace still emits the legacy-spelled key on the redeem
- * and poll response until its rename PR merges. Prefer kiorlyPatientRef; fall back to the old key ONLY here.
- * TODO(remove with the marketplace passport-redeem rename PR): delete the fallback so only kiorlyPatientRef is read.
- */
-export function readRedeemPatientRef(b: Record<string, unknown>): unknown {
-  return b.kiorlyPatientRef ?? b.kiorexPatientRef;
-}
 
 /** Platform answer to the shape this module uses; fields not granted are absent, nothing is guessed. */
 export function normalizeGranted(body: unknown): PassportGranted | null {
   const b = body as Record<string, unknown> | null;
-  if (!b || typeof b !== "object" || typeof readRedeemPatientRef(b) !== "string") return null;
+  if (!b || typeof b !== "object" || typeof b.kiorlyPatientRef !== "string") return null;
   const f = (b.fields && typeof b.fields === "object" ? b.fields : {}) as Record<string, unknown>;
   const name = f.name as { ar?: unknown; en?: unknown } | undefined;
   const fields: PassportReleasedFields = {};
@@ -146,7 +138,7 @@ export function normalizeGranted(body: unknown): PassportGranted | null {
   if (typeof f.nationalIdLast4 === "string") fields.nationalIdLast4 = f.nationalIdLast4;
   if (typeof f.nationalIdFull === "string") fields.nationalIdFull = f.nationalIdFull;
   const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-  return { kind: "GRANTED", kiorlyPatientRef: readRedeemPatientRef(b) as string, subjectKind: b.subjectKind === "DEPENDANT" ? "DEPENDANT" : "SELF", purpose: typeof b.purpose === "string" ? b.purpose : undefined, grantedFields: strs(b.grantedFields), notGrantedFields: strs(b.notGrantedFields), fields };
+  return { kind: "GRANTED", kiorlyPatientRef: b.kiorlyPatientRef as string, subjectKind: b.subjectKind === "DEPENDANT" ? "DEPENDANT" : "SELF", purpose: typeof b.purpose === "string" ? b.purpose : undefined, grantedFields: strs(b.grantedFields), notGrantedFields: strs(b.notGrantedFields), fields };
 }
 
 export class RealMarketplacePassportClient implements MarketplacePassportClient {

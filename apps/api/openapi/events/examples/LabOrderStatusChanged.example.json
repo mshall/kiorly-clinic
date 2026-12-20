@@ -3,12 +3,12 @@
   "type": "LabOrderStatusChanged",
   "aggregateType": "LabOrder",
   "aggregateId": "lord_01JF3ZF000",
-  "target": "KIOREX",
+  "target": "KIORLY",
   "occurredAt": "2027-03-04T09:12:44.000Z",
   "data": {
     "orderId": "lord_01JF3ZF000",
     "orderNumber": "LAB-2027-000123",
-    "source": "KIOREX_BOOKING",
+    "source": "KIORLY_BOOKING",
     "sourceRef": "bk_01JF3ZG000",
     "previousStatus": "AWAITING_COLLECTION",
     "nextStatus": "COLLECTED"

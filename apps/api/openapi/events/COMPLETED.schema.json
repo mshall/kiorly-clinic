@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/COMPLETED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/COMPLETED.schema.json",
   "title": "COMPLETED",
   "description": "Visit completed. Drives commission confirmation and review eligibility.",
   "x-producer": "kiorly-clinic",
@@ -48,8 +48,8 @@
             "PHONE",
             "WALK_IN",
             "CLINIC_LINK",
-            "KIOREX_MARKETPLACE",
-            "KIOREX_WHATSAPP",
+            "KIORLY_MARKETPLACE",
+            "KIORLY_WHATSAPP",
             "INTEGRATION",
             "IMPORT"
           ]
@@ -59,7 +59,7 @@
             "string",
             "null"
           ],
-          "description": "Kiorex booking reference (kx_bk_...) for marketplace bookings."
+          "description": "Kiorly booking reference (kx_bk_...) for marketplace bookings."
         },
         "source": {
           "type": "string",
@@ -89,7 +89,7 @@
             "MARKETPLACE",
             "UNATTRIBUTED"
           ],
-          "description": "Commission-relevant acquisition origin decided by the Kiorex attribution function (additive in 1.10.0). Absent = UNATTRIBUTED and today's rules apply."
+          "description": "Commission-relevant acquisition origin decided by the Kiorly attribution function (additive in 1.10.0). Absent = UNATTRIBUTED and today's rules apply."
         },
         "aggregateType": {
           "type": "string",
@@ -107,7 +107,7 @@
         "completedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Optional (1.13.0): when the visit was completed. With checkedInAt it gives the visit length for the Kiorex short-visit fraud rule; a time only, never a fee input."
+          "description": "Optional (1.13.0): when the visit was completed. With checkedInAt it gives the visit length for the Kiorly short-visit fraud rule; a time only, never a fee input."
         }
       },
       "required": [

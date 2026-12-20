@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/RadiologyReferralIssued.schema.json",
+  "$id": "https://contracts.kiorly.com/events/RadiologyReferralIssued.schema.json",
   "title": "RadiologyReferralIssued",
   "description": "A verified practitioner issued an electronic radiology referral (1.19.0, additive). Immutable hashed snapshot per version; same trust model as the Prescription and Lab order events. The opaque referral reference is NEVER in the event: it is shown to the patient only. Needs patient consent; patient self-booking never uses this event.",
   "x-producer": "kiorly-clinic",

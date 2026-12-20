@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/telehealth.session.missed.schema.json",
+  "$id": "https://contracts.kiorly.com/events/telehealth.session.missed.schema.json",
   "title": "telehealth.session.missed",
   "description": "Nobody, or one party, joined before the window closed. Doctor absent: needsStaffReview true, the appointment stays open and the patient is never charged; patient absent: the usual NO_SHOW follows. Kiorly Clinic telehealth (ADR-039), additive 1.29.0. Ids, times and closed codes only; never a name, phone, note or clinical content.",
   "x-producer": "kiorly-clinic",

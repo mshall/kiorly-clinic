@@ -1,3 +1,4 @@
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER } from "@kiorly/contracts";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
@@ -16,7 +17,6 @@ import {
   type SnapshotChange,
   type SnapshotFlag,
 } from "./kiorly-flag-snapshot";
-import { PRODUCT_KEY_HEADER } from "../common/contract-wire";
 
 export type SnapshotRefreshSource = "startup" | "poll" | "webhook" | "manual";
 
@@ -309,7 +309,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
     const signature = signControlPlaneRequest({ secret, timestamp, nonce, method: "POST", path, body: Buffer.from(raw) });
     const res = await fetch(`${base}${path}`, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json", [PRODUCT_KEY_HEADER]: this.productKey(), "X-Kiorly-Timestamp": timestamp, "X-Kiorly-Nonce": nonce, "X-Kiorly-Signature": signature },
+      headers: { Accept: "application/json", "Content-Type": "application/json", [CONTROL_PLANE_PRODUCT_KEY_HEADER]: this.productKey(), "X-Kiorly-Timestamp": timestamp, "X-Kiorly-Nonce": nonce, "X-Kiorly-Signature": signature },
       body: raw,
       signal: AbortSignal.timeout(8000),
     });
@@ -330,7 +330,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       const signature = signControlPlaneRequest({ secret, timestamp, nonce, method: "GET", path: SNAPSHOT_PATH });
       const headers: Record<string, string> = {
         Accept: "application/json",
-        [PRODUCT_KEY_HEADER]: this.productKey(),
+        [CONTROL_PLANE_PRODUCT_KEY_HEADER]: this.productKey(),
         "X-Kiorly-Timestamp": timestamp,
         "X-Kiorly-Nonce": nonce,
         "X-Kiorly-Signature": signature,

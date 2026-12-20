@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/ReferralLinkCreated.schema.json",
+  "$id": "https://contracts.kiorly.com/events/ReferralLinkCreated.schema.json",
   "title": "ReferralLinkCreated",
-  "description": "A provider created a referral link or QR. Since 1.11.0 the Clinic delivers it to Kiorex through its outbox with the organisation reference (`orgRef`), so the link registry knows a code before its first signed token. Link code, scope, channel and organisation reference only: never patient data.",
+  "description": "A provider created a referral link or QR. Since 1.11.0 the Clinic delivers it to Kiorly through its outbox with the organisation reference (`orgRef`), so the link registry knows a code before its first signed token. Link code, scope, channel and organisation reference only: never patient data.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [

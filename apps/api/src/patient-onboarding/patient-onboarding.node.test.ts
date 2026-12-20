@@ -100,9 +100,6 @@ describe("real Kiorly passport client (signed partner request)", () => {
     const g = normalizeGranted({ kiorlyPatientRef: "kxpr_1", grantedFields: ["name"], fields: { name: { en: "A B" }, phone: 5, extra: "x" } })!;
     assert.deepEqual(g.fields, { name: { en: "A B" } });
     assert.equal(normalizeGranted({ nope: 1 }), null);
-    assert.equal(normalizeGranted({ kiorlyPatientRef: "kxpr_new", kiorexPatientRef: "kxpr_old", fields: {} })!.kiorlyPatientRef, "kxpr_new", "the new key wins");
-    // TEMPORARY fallback (readRedeemPatientRef): removed with the marketplace redeem rename PR
-    assert.equal(normalizeGranted({ kiorexPatientRef: "kxpr_old", fields: {} })!.kiorlyPatientRef, "kxpr_old");
   });
 });
 

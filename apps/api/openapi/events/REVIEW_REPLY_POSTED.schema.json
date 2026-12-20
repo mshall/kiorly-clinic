@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/REVIEW_REPLY_POSTED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/REVIEW_REPLY_POSTED.schema.json",
   "title": "REVIEW_REPLY_POSTED",
   "description": "Clinic replied to a verified review.",
   "x-producer": "kiorly-clinic",
@@ -16,12 +16,12 @@
       "const": "REVIEW_REPLY_POSTED"
     },
     "aggregateType": {
-      "const": "KiorexReview"
+      "const": "KiorlyReview"
     },
     "data": {
       "type": "object",
       "properties": {
-        "kiorexReviewId": {
+        "kiorlyReviewId": {
           "type": "string",
           "minLength": 1
         },
@@ -46,7 +46,7 @@
         }
       },
       "required": [
-        "kiorexReviewId",
+        "kiorlyReviewId",
         "clinicId",
         "replyText",
         "repliedAt"

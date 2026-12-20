@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/COMMISSION_CHARGE_REVERSED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/COMMISSION_CHARGE_REVERSED.schema.json",
   "title": "COMMISSION_CHARGE_REVERSED",
   "description": "Commission charge reversed (check-in reverted, dispute upheld, etc.).",
   "x-producer": "kiorly-clinic",
@@ -56,7 +56,7 @@
         "decisionRef": {
           "type": "string",
           "minLength": 1,
-          "description": "Id of the Kiorex AttributionDecision (or the Clinic CommissionDecision) that explains the outcome. Additive in 1.10.0."
+          "description": "Id of the Kiorly AttributionDecision (or the Clinic CommissionDecision) that explains the outcome. Additive in 1.10.0."
         },
         "origin": {
           "enum": [
@@ -64,7 +64,7 @@
             "MARKETPLACE",
             "UNATTRIBUTED"
           ],
-          "description": "Commission-relevant acquisition origin decided by the Kiorex attribution function (additive in 1.10.0). Absent = UNATTRIBUTED and today's rules apply."
+          "description": "Commission-relevant acquisition origin decided by the Kiorly attribution function (additive in 1.10.0). Absent = UNATTRIBUTED and today's rules apply."
         },
         "policyVersion": {
           "type": "string",
@@ -75,7 +75,7 @@
         "feeBasisMinor": {
           "type": "integer",
           "minimum": 0,
-          "description": "Fee the Kiorex fee was computed on, before any sponsored discount (additive, 1.12.0; policy SPONSORED_PROMOTION_POLICY.commissionBasis)."
+          "description": "Fee the Kiorly fee was computed on, before any sponsored discount (additive, 1.12.0; policy SPONSORED_PROMOTION_POLICY.commissionBasis)."
         },
         "sponsoredDiscountMinor": {
           "type": "integer",
@@ -91,7 +91,7 @@
         "tenantId": {
           "type": "string",
           "minLength": 1,
-          "description": "Organisation (Clinic tenant) that owns the charge; the reference Kiorex collects against (additive, 1.13.0)."
+          "description": "Organisation (Clinic tenant) that owns the charge; the reference Kiorly collects against (additive, 1.13.0)."
         },
         "clinicId": {
           "type": "string",

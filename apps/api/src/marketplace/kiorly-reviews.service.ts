@@ -1,4 +1,3 @@
-import { REVIEW_REPLY_REVIEW_ID_FIELD, toWire } from "../common/contract-wire";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
@@ -187,9 +186,9 @@ export class MarketplaceReviewsService {
         {
           tenantId: review.tenantId,
           type: OUTBOX_EVENT.REVIEW_REPLY_POSTED,
-          aggregateType: toWire("KiorlyReview"),
+          aggregateType: "KiorlyReview",
           aggregateId: review.id,
-          payload: { [REVIEW_REPLY_REVIEW_ID_FIELD]: review.kiorlyReviewId, clinicId: review.clinicId, replyText, repliedAt: now.toISOString() },
+          payload: { ["kiorlyReviewId"]: review.kiorlyReviewId, clinicId: review.clinicId, replyText, repliedAt: now.toISOString() },
         },
         tx,
       );

@@ -47,7 +47,7 @@ export function computeConnectSteps(f: ConnectFacts): ConnectStep[] {
   const steps: ConnectStep[] = [];
   const sub = f.subscription;
   steps.push({ key: "subscription", status: sub === "ACTIVE" || sub === "TRIALING" ? "done" : sub === "PAST_DUE" || sub === "GRACE" ? "action_needed" : "blocked", link: "/admin", detail: { subscription: sub } });
-  steps.push({ key: "entitlement", status: f.entitlementOn ? "done" : "blocked", detail: { flag: "clinic.kiorex_listing" } });
+  steps.push({ key: "entitlement", status: f.entitlementOn ? "done" : "blocked", detail: { flag: "clinic.kiorly_listing" } });
   steps.push({ key: "credentials", status: verified > 0 ? "done" : pending > 0 ? "waiting_kiorly" : "action_needed", link: "/profile/verification", detail: { verified, pending, total: docs.length } });
   steps.push({ key: "appointment_types", status: f.bookableTypesWithFee > 0 ? "done" : "action_needed", link: "/kiorly", detail: { bookable: f.bookableTypes, withFee: f.bookableTypesWithFee } });
   steps.push({ key: "availability", status: withAvail > 0 ? "done" : "action_needed", link: "/clinics/:clinicId", detail: { doctors: withAvail, total: docs.length } });

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/telehealth.session.created.schema.json",
+  "$id": "https://contracts.kiorly.com/events/telehealth.session.created.schema.json",
   "title": "telehealth.session.created",
   "description": "A telehealth session was created for a VIDEO visit (one per appointment). Kiorly Clinic telehealth (ADR-039), additive 1.29.0. Ids, times and closed codes only; never a name, phone, note or clinical content.",
   "x-producer": "kiorly-clinic",

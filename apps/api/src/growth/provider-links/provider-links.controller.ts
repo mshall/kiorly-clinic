@@ -7,7 +7,7 @@ import { FeatureGuard, RequiresFeature } from "../../feature-flags/feature-flags
 import { GrowthInsightsService } from "./growth-insights.service";
 import { ProviderLinksService, type CreateLinkBody, type PutWidgetBody, type UpdateLinkBody } from "./provider-links.service";
 
-/** Growth & Marketing workspace API (GRW-P1-D1). Links work standalone: no Kiorly connection or `clinic.kiorex_listing` entitlement is required. */
+/** Growth & Marketing workspace API (GRW-P1-D1). Links work standalone: no Kiorly connection or `clinic.kiorly_listing` entitlement is required. */
 @ApiTags("growth")
 @ApiBearerAuth("bearer")
 @UseGuards(JwtAuthGuard, FeatureGuard)

@@ -1,4 +1,4 @@
-import { ENROLMENT_HEADER } from "../common/contract-wire";
+import { INTAKE_ENROLMENT_HEADER } from "@kiorly/contracts";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ describe("intake signing helpers match the @kiorly/contracts 1.9.0 vectors (Clin
     assert.equal(deriveIntakeSigningKey(vectors.enrolmentCode), vectors.derivedKey);
     const h = intakeHeaders(vectors.enrolmentCode, vectors.timestamp, vectors.body, vectors.enrolmentCode);
     assert.equal(h["X-Kiorly-Signature"], vectors.signature);
-    assert.equal(h[ENROLMENT_HEADER], vectors.enrolmentHeader);
+    assert.equal(h[INTAKE_ENROLMENT_HEADER], vectors.enrolmentHeader);
     assert.match(newIntakeNonce(), /^[A-Za-z0-9_-]{16,64}$/);
   });
   it("when the sibling contracts build is present the two implementations agree on random input", async () => {

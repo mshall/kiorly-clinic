@@ -23,7 +23,7 @@ export function NurseOnboardingPage() {
   const kind = q.data?.kind ?? ctx.data?.kind ?? null;
   const done = q.data?.steps.filter((s) => s.done).length ?? 0;
   const total = q.data?.steps.length ?? 0;
-  const listingOn = ctx.data?.features["nurse.individual_kiorex_listing"];
+  const listingOn = ctx.data?.features["nurse.individual_kiorly_listing"];
   return (
     <PageShell title={t("nurse.onboarding.title")} subtitle={kind ? t(`nurse.onboarding.kind.${kind}`) : undefined} testId="nurse-onboarding">
       <OnboardingChecklist variant="page" />

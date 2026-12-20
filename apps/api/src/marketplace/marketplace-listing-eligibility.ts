@@ -9,7 +9,7 @@ export const MARKETPLACE_BLOCKER = {
   OWNER: "owner",
   PROFILE: "profile",
   QUALITY: "quality",
-  /** KX-23 KNKX02 / ADR-032: a SOLO nurse lists only when nurse.individual_kiorex_listing is effective (launch-locked, gate GKN2) AND PRVER04 evidence was checked. */
+  /** KX-23 KNKX02 / ADR-032: a SOLO nurse lists only when nurse.individual_kiorly_listing is effective (launch-locked, gate GKN2) AND PRVER04 evidence was checked. */
   SOLO_NURSE: "solo_nurse_listing",
   /** ADR-040: an organisation that started standalone lists only after it asked to connect and Kiorly ops approved it. */
   CONNECTION: "connection",
@@ -25,9 +25,9 @@ export type MarketplaceListingEligibilityInput = {
   profileCompletenessPercent: number;
   ownerPaused?: boolean;
   /**
-   * Set only for SOLO nurse organizations (Nurse edition, ADR-032). `flagEffective` is the nurse.individual_kiorex_listing flag
+   * Set only for SOLO nurse organizations (Nurse edition, ADR-032). `flagEffective` is the nurse.individual_kiorly_listing flag
    * (launch-locked behind gate GKN2, a human gate never recorded by code); `prver04Checked` = the verification was submitted as solo,
-   * so the ID selfie match and criminal-record certificate checklist applied. Agencies list under clinic.kiorex_listing instead.
+   * so the ID selfie match and criminal-record certificate checklist applied. Agencies list under clinic.kiorly_listing instead.
    */
   soloNurse?: { flagEffective: boolean; prver04Checked: boolean };
   /** ADR-040: undefined = legacy organisation, never gated. */

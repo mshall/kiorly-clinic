@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/PrescriptionIssued.schema.json",
+  "$id": "https://contracts.kiorly.com/events/PrescriptionIssued.schema.json",
   "title": "PrescriptionIssued",
-  "description": "Kiorly Clinic issued an e-prescription for hand-off to Kiorly Pharmacy via Kiorex. A patient consent token is required (KPRX01). Emitted by Kiorly Clinic (KCV203, clinic.eprescription_handoff) when staff hand off a signed Rx; one event per encounter (prescriptionId = encounterId). Until 1.15.0 Kiorly had no pack count, so item quantity was the placeholder 1; from 1.15.0 the optional quantitySource says whether the quantity is the prescriber's, derived, or that legacy placeholder, and validUntil, validityDays and prescriber (name, licence, facility) are additive optional fields. From 1.22.0 an optional `signature` carries the detached ES256 JWS of the snapshot digest.",
+  "description": "Kiorly Clinic issued an e-prescription for hand-off to Kiorly Pharmacy via Kiorly. A patient consent token is required (KPRX01). Emitted by Kiorly Clinic (KCV203, clinic.eprescription_handoff) when staff hand off a signed Rx; one event per encounter (prescriptionId = encounterId). Until 1.15.0 Kiorly had no pack count, so item quantity was the placeholder 1; from 1.15.0 the optional quantitySource says whether the quantity is the prescriber's, derived, or that legacy placeholder, and validUntil, validityDays and prescriber (name, licence, facility) are additive optional fields. From 1.22.0 an optional `signature` carries the detached ES256 JWS of the snapshot digest.",
   "x-producer": "kiorly-clinic",
   "x-status": "emitted",
   "allOf": [
@@ -35,7 +35,7 @@
         },
         "patientRef": {
           "type": "string",
-          "description": "Kiorex subject or Kiorly patient reference; never a national ID."
+          "description": "Kiorly subject or Kiorly patient reference; never a national ID."
         },
         "prescriberId": {
           "type": "string",

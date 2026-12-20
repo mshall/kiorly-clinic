@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabStructuredResultsShared.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabStructuredResultsShared.schema.json",
   "title": "LabStructuredResultsShared",
-  "description": "Structured results of a released report version for the patient's Kiorex Diagnostic Wallet (1.17.0, additive; L-P1-2). Unlike LabResultReleased this carries result values, so it is sent only to a consenting vault (consentToken, channel KIOREX_VAULT). Original value, original unit, original reference interval, performing laboratory and method are preserved; a consumer may add a normalised unit but must not replace the original. Comparability across reports is the consumer's decision and requires the same method and unit family.",
+  "description": "Structured results of a released report version for the patient's Kiorly Diagnostic Wallet (1.17.0, additive; L-P1-2). Unlike LabResultReleased this carries result values, so it is sent only to a consenting vault (consentToken, channel KIORLY_VAULT). Original value, original unit, original reference interval, performing laboratory and method are preserved; a consumer may add a normalised unit but must not replace the original. Comparability across reports is the consumer's decision and requires the same method and unit family.",
   "x-producer": "kiorly-lab",
   "x-status": "v2-draft",
   "allOf": [
@@ -55,7 +55,7 @@
                 "PATIENT_LINK_OTP",
                 "KIORLY_CLINIC_IMPORT",
                 "KIORLY_NURSE_IMPORT",
-                "KIOREX_VAULT"
+                "KIORLY_VAULT"
               ]
             },
             "scope": {
@@ -63,7 +63,7 @@
               "description": "1.34.0 (additive): KIORLY_CLINIC_IMPORT and KIORLY_NURSE_IMPORT for a copy sent directly to the ordering Kiorly Clinic or Nurse under that release consent (ADR-080 amendment, G-XP-05). A consumer accepts only the scope that names itself.",
               "items": {
                 "enum": [
-                  "KIOREX_VAULT",
+                  "KIORLY_VAULT",
                   "KIORLY_CLINIC_IMPORT",
                   "KIORLY_NURSE_IMPORT"
                 ]

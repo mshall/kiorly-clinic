@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/CHECK_IN_REVERTED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/CHECK_IN_REVERTED.schema.json",
   "title": "CHECK_IN_REVERTED",
   "description": "Check-in undone (previous status CHECKED_IN, next status neither CHECKED_IN nor COMPLETED).",
   "x-producer": "kiorly-clinic",
@@ -46,8 +46,8 @@
             "PHONE",
             "WALK_IN",
             "CLINIC_LINK",
-            "KIOREX_MARKETPLACE",
-            "KIOREX_WHATSAPP",
+            "KIORLY_MARKETPLACE",
+            "KIORLY_WHATSAPP",
             "INTEGRATION",
             "IMPORT"
           ]
@@ -57,7 +57,7 @@
             "string",
             "null"
           ],
-          "description": "Kiorex booking reference (kx_bk_...) for marketplace bookings."
+          "description": "Kiorly booking reference (kx_bk_...) for marketplace bookings."
         },
         "source": {
           "type": "string",
@@ -87,7 +87,7 @@
             "MARKETPLACE",
             "UNATTRIBUTED"
           ],
-          "description": "Commission-relevant acquisition origin decided by the Kiorex attribution function (additive in 1.10.0). Absent = UNATTRIBUTED and today's rules apply."
+          "description": "Commission-relevant acquisition origin decided by the Kiorly attribution function (additive in 1.10.0). Absent = UNATTRIBUTED and today's rules apply."
         },
         "aggregateType": {
           "type": "string",

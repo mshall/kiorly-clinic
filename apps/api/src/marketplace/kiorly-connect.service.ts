@@ -1,3 +1,4 @@
+import { INTAKE_ENROLMENT_HEADER } from "@kiorly/contracts";
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { decryptClinicianNationalId as openField, encryptClinicianNationalId as sealField } from "../clinician-verification/field-crypto";
@@ -17,7 +18,6 @@ import { MarketplaceListingService } from "./marketplace-listing.service";
 import { disconnectSummaryCsv, summariseDisconnect } from "./kiorly-disconnect.logic";
 import { PROVIDER_PROFILE_COMPLETENESS_MIN, parseProviderProfileJson, providerProfileCompletenessPercent } from "./provider-profile-schema";
 import { breakerFetch } from "./marketplace-circuit";
-import { ENROLMENT_HEADER } from "../common/contract-wire";
 
 interface ConnectDoc {
   status: ConnectStatus;
@@ -52,7 +52,7 @@ export const newIntakeNonce = (): string => randomBytes(18).toString("base64url"
 export const enrolmentIdOf = (code: string): string | undefined => /^(kxe_[A-Za-z0-9_-]{8,16})\.[A-Za-z0-9_-]{32,64}$/.exec(code.trim())?.[1];
 export function intakeHeaders(secret: string, ts: number, body: string, enrolmentCode?: string): Record<string, string> {
   const h: Record<string, string> = { "content-type": "application/json", "X-Kiorly-Timestamp": String(ts), "X-Kiorly-Signature": signConnectBody(deriveIntakeSigningKey(secret), ts, body) };
-  const id = enrolmentCode ? enrolmentIdOf(enrolmentCode) : undefined; if (id) { h[ENROLMENT_HEADER] = id; }
+  const id = enrolmentCode ? enrolmentIdOf(enrolmentCode) : undefined; if (id) { h[INTAKE_ENROLMENT_HEADER] = id; }
   return h;
 }
 
@@ -133,7 +133,7 @@ export class MarketplaceConnectService {
       this.prisma.clinicianTelehealthSetting.count({ where: { tenantId, offersTelehealth: true } }),
       this.prisma.clinicianHomeSettings.count({ where: { tenantId, acceptsHomeVisits: true } }),
       this.prisma.marketplaceListing.findMany({ where: { clinicId }, select: { id: true, profileJson: true } }),
-      flagOn(this.flags, tenantId, "clinic.kiorex_listing"),
+      flagOn(this.flags, tenantId, "clinic.kiorly_listing"),
     ]);
     const pack = resolveProfessionPack(clinic.tenant.market);
     const vBy = new Map(verifs.map((v) => [v.userId, v]));

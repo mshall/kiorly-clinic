@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/CARE_PLAN_ENDED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/CARE_PLAN_ENDED.schema.json",
   "title": "CARE_PLAN_ENDED",
-  "description": "DRAFT (phase P3, Nurse edition): a confirmed care plan ended. Follow-up visits of a care plan are never charged a Kiorex fee (KX-23). IDs and counts only.",
+  "description": "DRAFT (phase P3, Nurse edition): a confirmed care plan ended. Follow-up visits of a care plan are never charged a Kiorly fee (KX-23). IDs and counts only.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -34,7 +34,7 @@
             "string",
             "null"
           ],
-          "description": "requestRef of the Kiorex care-plan request, when it originated there."
+          "description": "requestRef of the Kiorly care-plan request, when it originated there."
         },
         "endedAt": {
           "type": "string",
