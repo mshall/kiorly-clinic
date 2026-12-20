@@ -15,6 +15,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Docs-only PRs (agent handoff and mailbox files that no test reads) skip the long suites (integration, unit, E2E) but the
+  # required check "CI test / CI test" still runs and reports (install, prisma generate, typecheck, passport gate).
+  # Any other path, including all other _docs files that tests read, runs everything. Detection fails safe to code=true.
+  # The tracked-secret scan still runs on every PR, docs-only or not.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.c.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Block tracked OpenAI API keys in repo (always runs)
+        run: bash scripts/check-no-openai-secrets-in-git.sh
+      - id: c
+        uses: mshall/kiorly-workspace/.github/actions/changes@48179f42512f9631b972e648716e553bdc32052d
+        with:
+          docs-regex: '^_docs/LLM_HANDOFF\.md$|^_docs/agent-mailbox/'
+
   ci_test:
     name: CI test
+    needs: changes
     uses: ./.github/workflows/ci-test-reusable.yml
+    with:
+      run_integration: ${{ needs.changes.outputs.code != 'false' }}
+      run_e2e: ${{ needs.changes.outputs.code != 'false' }}
+      run_web_unit: ${{ needs.changes.outputs.code != 'false' }}
+      run_api_unit: ${{ needs.changes.outputs.code != 'false' }}
