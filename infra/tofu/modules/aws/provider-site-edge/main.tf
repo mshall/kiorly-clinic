@@ -48,6 +48,8 @@ resource "aws_acm_certificate_validation" "wildcard" {
 }
 
 # ---- Expiry alarms (30/14/7 by default) ------------------------------------------------------------------------
+# Encryption needs a CMK with publisher key policy: tracked follow-up (AWS-managed SNS key blocks CloudWatch/EventBridge publishers).
+# trivy:ignore:AVD-AWS-0095
 resource "aws_sns_topic" "cert_alerts" {
   count    = var.alarm_topic_arn == null ? 1 : 0
   provider = aws.us_east_1

@@ -169,7 +169,6 @@ locals {
   staging_subjects = [for repo, _ in var.github_repos : "repo:${repo}:environment:staging"]
   prod_subjects    = [for repo, _ in var.github_repos : "repo:${repo}:environment:production"]
 
-  state_bucket_arns = flatten([for b in values(aws_s3_bucket.state) : [b.arn, "${b.arn}/*"]])
   state_object_arns = [for b in values(aws_s3_bucket.state) : "${b.arn}/*"]
   lock_object_arns  = [for b in values(aws_s3_bucket.state) : "${b.arn}/*.tflock"]
 }
