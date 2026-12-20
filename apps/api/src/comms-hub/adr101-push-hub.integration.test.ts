@@ -194,19 +194,19 @@ describe("ADR-101 browser Web Push through the hub (channel WEB_PUSH, contracts 
   it("OFF: the direct browser path as before (mock: dev inbox + skip audit), nothing reaches the hub", async () => {
     const hub = fakeHub();
     const { PushService } = await import("../push/push.service");
-    const before0 = await audits("push.kiorex_booking_skipped_no_vapid");
-    await new PushService(p, audit, hubService(false, hub.http)).notifyKiorexBooking(params());
+    const before0 = await audits("push.kiorly_booking_skipped_no_vapid");
+    await new PushService(p, audit, hubService(false, hub.http)).notifyKiorlyBooking(params());
     assert.equal(hub.calls.length, 0);
-    assert.equal(await audits("push.kiorex_booking_skipped_no_vapid"), before0 + 1);
+    assert.equal(await audits("push.kiorly_booking_skipped_no_vapid"), before0 + 1);
   });
 
   it("SHADOW: the direct path runs once and the hub gets one dryRun WEB_PUSH request (https subscriptions only); the comparison is audited", async () => {
     await prisma.tenant.update({ where: { id: tenantId }, data: { commsHubMode: "SHADOW" } });
     const hub = fakeHub();
     const { PushService } = await import("../push/push.service");
-    const before0 = await audits("push.kiorex_booking_skipped_no_vapid");
-    await new PushService(p, audit, hubService(true, hub.http)).notifyKiorexBooking(params());
-    assert.equal(await audits("push.kiorex_booking_skipped_no_vapid"), before0 + 1, "legacy path ran");
+    const before0 = await audits("push.kiorly_booking_skipped_no_vapid");
+    await new PushService(p, audit, hubService(true, hub.http)).notifyKiorlyBooking(params());
+    assert.equal(await audits("push.kiorly_booking_skipped_no_vapid"), before0 + 1, "legacy path ran");
     assert.equal(hub.calls.length, 1);
     const c = hub.calls[0]!;
     assert.equal(c.dryRun, true);
@@ -222,11 +222,11 @@ describe("ADR-101 browser Web Push through the hub (channel WEB_PUSH, contracts 
     const hub = fakeHub();
     const comms = hubService(true, hub.http);
     const { PushService } = await import("../push/push.service");
-    const before0 = await audits("push.kiorex_booking_skipped_no_vapid");
-    const r = await new PushService(p, audit, comms).notifyKiorexBooking(params());
+    const before0 = await audits("push.kiorly_booking_skipped_no_vapid");
+    const r = await new PushService(p, audit, comms).notifyKiorlyBooking(params());
     assert.equal(r.queued, 1);
-    assert.equal(await audits("push.kiorex_booking_skipped_no_vapid"), before0, "the direct path did not run");
-    assert.equal(await audits("push.kiorex_booking_handed_off"), 1);
+    assert.equal(await audits("push.kiorly_booking_skipped_no_vapid"), before0, "the direct path did not run");
+    assert.equal(await audits("push.kiorly_booking_handed_off"), 1);
     const key = `clinic.webpush.booking.${appt}.${userId}`;
     assert.ok(await prisma.commsOutbox.findFirst({ where: { tenantId, idempotencyKey: key } }));
     await comms.tick();

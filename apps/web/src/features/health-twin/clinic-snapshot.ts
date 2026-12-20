@@ -7,7 +7,7 @@ import {
   type CapabilityState,
   type PatientHealthSnapshot,
   type Provenance,
-} from "@kiorex/health-twin/contracts";
+} from "@kiorly/health-twin/contracts";
 
 export interface ClinicPatient {
   firstNameEn: string;

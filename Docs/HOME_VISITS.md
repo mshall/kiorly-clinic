@@ -68,7 +68,7 @@ Kiorly ops are told through the outbox (`SAFETY_ALERT_RAISED`, Kiorly bookings o
 - District list is free-form until the market pack ships one (NH-040); polygons later.
 - Cash-at-home reconciliation uses the existing cashier shift; no separate per-visit cash screen yet.
 - `clinic.home_route_view` map rendering in the web is a navigation link list (no embedded map until the real maps adapter exists).
-- Kiorly-side consumption of the events is kiorex-platform's job (`fake-kiorly.ts` there mirrors the shapes).
+- Kiorly-side consumption of the events is kiorly-marketplace's job (`fake-kiorly.ts` there mirrors the shapes).
 
 **V5 P1 fixture (13 Dec 2026):** late-visit reassignment + stale device sync + scoped family update — `apps/api/src/home-visits/v5-reassignment.node.test.ts` (FIXTURE_TESTED, flags OFF, synthetic). Integration coverage remains `nurse/k1-nursing-day.integration.test.ts`.
 

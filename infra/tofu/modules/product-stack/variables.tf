@@ -1,6 +1,6 @@
 # --- Identity of the stack ---------------------------------------------------------------------------
 variable "product" {
-  description = "Product id: kiorly-clinic | kiorex-platform | kiorex-account | kiorly-pharmacy | kiorly-lab."
+  description = "Product id: kiorly-clinic | kiorly-platform | kiorly-account | kiorly-pharmacy | kiorly-lab."
   type        = string
 }
 
@@ -84,13 +84,13 @@ variable "enable_email" {
 }
 
 variable "enable_opensearch" {
-  description = "OpenSearch domain (Kiorex search, from M9). Disabled by default."
+  description = "OpenSearch domain (Kiorly search, from M9). Disabled by default."
   type        = bool
   default     = false
 }
 
 variable "enable_redis" {
-  description = "ElastiCache Redis (Kiorex slot cache). Disabled by default."
+  description = "ElastiCache Redis (Kiorly slot cache). Disabled by default."
   type        = bool
   default     = false
 }
@@ -276,7 +276,7 @@ variable "telehealth_turn_secret" {
 }
 
 variable "lead_signing_secret" {
-  description = "ADR-040 front door: create the EMPTY Secrets Manager container for the partner-lead signing secret (kiorex-platform: /kiorex-platform/<env>/partner-lead-signing = PARTNER_LEAD_SIGNING_SECRET; products: /<product>/<env>/kiorex-lead-signing = KIORLY_LEAD_SIGNING_SECRET). The value is written ONLY by kiorex-platform scripts/setup-partner-lead-secret.sh, never by OpenTofu."
+  description = "ADR-040 front door: create the EMPTY Secrets Manager container for the partner-lead signing secret (kiorly-platform: /kiorly-platform/<env>/partner-lead-signing = PARTNER_LEAD_SIGNING_SECRET; products: /<product>/<env>/kiorly-lead-signing = KIORLY_LEAD_SIGNING_SECRET). The value is written ONLY by kiorly-marketplace scripts/setup-partner-lead-secret.sh, never by OpenTofu."
   type        = bool
   default     = false
 }
@@ -353,7 +353,7 @@ variable "budget_usd" {
 
 # --- Safety-alert delivery alarms ------------------------------------------------------------------------------
 variable "safety_alerts" {
-  description = "Safety-alert delivery alarms (KX-09: delivered <= 60 s, on-call alarm if undelivered). role = producer (Kiorly Clinic / Nurse) or consumer (Kiorex ops). Reads structured JSON application logs, so it is provider-mode agnostic. alarm_emails / alarm_webhook_urls = dedicated safety on-call rota (NEEDS_HUMAN)."
+  description = "Safety-alert delivery alarms (KX-09: delivered <= 60 s, on-call alarm if undelivered). role = producer (Kiorly Clinic / Nurse) or consumer (Kiorly ops). Reads structured JSON application logs, so it is provider-mode agnostic. alarm_emails / alarm_webhook_urls = dedicated safety on-call rota (NEEDS_HUMAN)."
   type = object({
     enabled              = optional(bool, false)
     role                 = optional(string, "producer")

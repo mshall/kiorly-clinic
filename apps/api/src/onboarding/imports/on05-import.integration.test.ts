@@ -121,7 +121,7 @@ describe("ON-05 data import", () => {
     assert.equal(await newPatients.isNewToTenant(tenantId, p.phone, null), false);
     const stamp = await newPatients.stampNewPatientAtBooking(tenantId, p.id, new Date());
     assert.equal(stamp.isNewPatientAtBooking, false);
-    assert.equal(isCommissionChargeableBooking(BookingSource.KIOREX_MARKETPLACE, stamp.isNewPatientAtBooking), false);
+    assert.equal(isCommissionChargeableBooking(BookingSource.KIORLY_MARKETPLACE, stamp.isNewPatientAtBooking), false);
     assert.equal(await newPatients.hadPriorAttendedVisit(tenantId, p.id, new Date()), true);
   });
 

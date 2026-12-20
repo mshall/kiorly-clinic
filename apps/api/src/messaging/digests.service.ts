@@ -20,8 +20,8 @@ import type { OwnerRecipient } from "./owner-notifications.service";
 
 export const DOCTOR_TOMORROW_TEMPLATE = "doctor_tomorrow_digest";
 export const OWNER_WEEKLY_TEMPLATE = "owner_weekly_insights";
-export const MARKETPLACE_PROGRESS_TEMPLATE = "kiorex_progress_nudge";
-export const MONTHLY_RECAP_TEMPLATE = "kiorex_monthly_recap";
+export const MARKETPLACE_PROGRESS_TEMPLATE = "kiorly_progress_nudge";
+export const MONTHLY_RECAP_TEMPLATE = "kiorly_monthly_recap";
 
 const SCAN_MS = 60_000;
 const DOCTOR_SEND_HOUR = 20;
@@ -128,7 +128,7 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
         doctor += await this.sendDoctorDigests(t.id, now);
         weekly += await this.sendOwnerWeekly(t.id, now);
         recap += await this.sendMonthlyRecaps(t.id, now);
-        nudges += await this.deliverPendingKiorexNudges(t.id, now);
+        nudges += await this.deliverPendingKiorlyNudges(t.id, now);
       } catch (e) {
         this.log.warn(`digest tick ${t.id}: ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -234,11 +234,11 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
       where: {
         tenantId,
         startsAt: { gte: weekStart, lt: now },
-        bookingSource: { in: ["KIOREX_MARKETPLACE", "KIOREX_WHATSAPP"] },
+        bookingSource: { in: ["KIORLY_MARKETPLACE", "KIORLY_WHATSAPP"] },
         status: { not: AppointmentStatus.CANCELLED },
       },
     });
-    const freeNudge = await this.prisma.kiorexProgressNudge.findFirst({
+    const freeNudge = await this.prisma.kiorlyProgressNudge.findFirst({
       where: { tenantId, threshold: 100 },
       orderBy: { createdAt: "desc" },
     });
@@ -253,7 +253,7 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
         titleAr: "ملخص العيادة الأسبوعي",
         bodyEn: body,
         bodyAr: body,
-        metadata: { visits, noShows, revenue: rev, kiorexPatients: marketplacePatients, progressPct, week },
+        metadata: { visits, noShows, revenue: rev, kiorlyPatients: marketplacePatients, progressPct, week },
       });
       await this.messaging.queueMessage(tenantId, {
         channel: MessageChannel.WHATSAPP,
@@ -265,7 +265,7 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
           visits: String(visits),
           revenue: `${rev} ${market.currency}`,
           noshows: String(noShows),
-          kiorex: String(marketplacePatients),
+          kiorly: String(marketplacePatients),
           progress: `${progressPct}`,
         },
         metadata: { kind: "owner_weekly", recipientUserId: r.userId, week },
@@ -290,7 +290,7 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
     const [py, pm] = prev.split("-").map(Number);
     const periodStart = new Date(Date.UTC(py!, pm! - 1, 1));
     const periodEnd = new Date(Date.UTC(pm === 12 ? py! + 1 : py!, pm === 12 ? 0 : pm!, 1));
-    const commissionSum = await this.prisma.kiorexCommissionCharge.aggregate({
+    const commissionSum = await this.prisma.kiorlyCommissionCharge.aggregate({
       where: { tenantId, status: { in: ["CONFIRMED", "BILLED"] }, createdAt: { gte: periodStart, lt: periodEnd } },
       _sum: { amount: true },
     });
@@ -322,14 +322,14 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Deliver WhatsApp + in-app for KiorexProgressNudge rows that exist but have not been messaged yet
-   * (tracked via DigestSendLog kind kiorex_progress + periodKey-threshold).
+   * Deliver WhatsApp + in-app for KiorlyProgressNudge rows that exist but have not been messaged yet
+   * (tracked via DigestSendLog kind kiorly_progress + periodKey-threshold).
    */
-  async deliverPendingKiorexNudges(tenantId: string, now = new Date()): Promise<number> {
+  async deliverPendingKiorlyNudges(tenantId: string, now = new Date()): Promise<number> {
     if (!(await this.featureFlags.isEnabled(tenantId, "whatsapp_reminders"))) return 0;
     const market = await resolveMarketForTenant(this.prisma, tenantId);
     const hour = localHour(now, market.timezone);
-    const nudges = await this.prisma.kiorexProgressNudge.findMany({
+    const nudges = await this.prisma.kiorlyProgressNudge.findMany({
       where: { tenantId },
       orderBy: { createdAt: "desc" },
       take: 20,
@@ -339,16 +339,16 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
     for (const n of nudges) {
       for (const r of recipients) {
         const prefs = await this.prefsFor(r.userId);
-        if (!mayDeliverDigest(prefs, "kiorex_progress", hour)) continue;
+        if (!mayDeliverDigest(prefs, "kiorly_progress", hour)) continue;
         const periodKey = `${n.periodKey}:${n.threshold}`;
-        if (!(await this.claimSend(tenantId, r.userId, "kiorex_progress", periodKey))) continue;
+        if (!(await this.claimSend(tenantId, r.userId, "kiorly_progress", periodKey))) continue;
         const titleEn = n.threshold >= 100 ? "Kiorly is free this month" : `Kiorly free progress ${n.threshold}%`;
         const titleAr = n.threshold >= 100 ? "كيورلي مجاني هذا الشهر" : `تقدم كيورلي المجاني ${n.threshold}%`;
         const bodyEn =
           n.threshold >= 100
             ? `Congratulations — Kiorly marketplace commission has covered your Kiorly subscription for ${n.periodKey}.`
             : `You have reached ${n.threshold}% of the commission needed for free Kiorly in ${n.periodKey}. Keep accepting Kiorly marketplace bookings.`;
-        await this.createNotice(tenantId, r.userId, "kiorex_progress", {
+        await this.createNotice(tenantId, r.userId, "kiorly_progress", {
           titleEn,
           titleAr,
           bodyEn,
@@ -361,7 +361,7 @@ export class DigestsService implements OnModuleInit, OnModuleDestroy {
           templateKey: MARKETPLACE_PROGRESS_TEMPLATE,
           body: bodyEn,
           variables: { name: r.displayName, period: n.periodKey, threshold: String(n.threshold) },
-          metadata: { kind: "kiorex_progress", recipientUserId: r.userId, periodKey: n.periodKey, threshold: n.threshold },
+          metadata: { kind: "kiorly_progress", recipientUserId: r.userId, periodKey: n.periodKey, threshold: n.threshold },
         });
         sent += 1;
       }

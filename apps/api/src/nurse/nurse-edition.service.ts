@@ -33,7 +33,7 @@ export class NurseEditionService {
   /** Edition for a not-yet-signed-in surface (login / sign-up): decided by the host. */
   publicEdition(host: string | undefined) {
     const edition = resolveEdition({ host });
-    return { edition, brand: edition === "NURSE" ? NURSE_BRAND : CLINIC_BRAND, defaultSignIn: edition === "NURSE" ? "KIOREX_PASSPORT" : "PASSWORD_OR_PASSPORT" };
+    return { edition, brand: edition === "NURSE" ? NURSE_BRAND : CLINIC_BRAND, defaultSignIn: edition === "NURSE" ? "KIORLY_PASSPORT" : "PASSWORD_OR_PASSPORT" };
   }
 
   /** KNED02 — edition context for the signed-in organization: brand, terminology, navigation, enabled Nurse modules. */
@@ -52,7 +52,7 @@ export class NurseEditionService {
       navigation: navigationFor(edition, kind),
       hiddenModules: edition === "NURSE" ? NURSE_HIDDEN_MODULES : [],
       features,
-      defaultSignIn: edition === "NURSE" ? "KIOREX_PASSPORT" : "PASSWORD_OR_PASSPORT",
+      defaultSignIn: edition === "NURSE" ? "KIORLY_PASSPORT" : "PASSWORD_OR_PASSPORT",
     };
   }
 

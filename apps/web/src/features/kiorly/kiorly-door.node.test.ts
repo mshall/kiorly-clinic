@@ -26,11 +26,11 @@ describe("Kiorly front door (ADR-040): wording and bundles", () => {
     for (const v of [...values(marketingEn), ...values(marketingAr)]) assert.equal(/[0-9٠-٩]/.test(v.replace(/\{\{\w+\}\}/g, "")), false, v);
     assert.equal(/(EGP|SAR|AED|USD|\$|£|جنيه)/i.test(values(marketingEn).join(" ") + values(marketingAr).join(" ")), false);
   });
-  it("every static kiorexMarketing / kiorexDoor key used by the front-door files exists in both languages", () => {
-    const keys = new Set([...flat(marketingEn).map((k) => `kiorexMarketing.${k}`), ...flat(doorEn).map((k) => `kiorexDoor.${k}`), ...flat(connectEn).map((k) => `kiorexConnect.${k}`)]);
+  it("every static kiorlyMarketing / kiorlyDoor key used by the front-door files exists in both languages", () => {
+    const keys = new Set([...flat(marketingEn).map((k) => `kiorlyMarketing.${k}`), ...flat(doorEn).map((k) => `kiorlyDoor.${k}`), ...flat(connectEn).map((k) => `kiorlyConnect.${k}`)]);
     const used = new Set<string>();
     for (const f of readdirSync(here).filter((x) => /^kiorly-(landing|progress-panel|live-dashboard|home-card|page)\.tsx$/.test(x))) {
-      for (const m of readFileSync(join(here, f), "utf8").matchAll(/\bt\(\s*["'`]((?:kiorexMarketing|kiorexDoor|kiorexConnect)\.[a-zA-Z0-9_.]+)["'`]/g)) used.add(m[1]!);
+      for (const m of readFileSync(join(here, f), "utf8").matchAll(/\bt\(\s*["'`]((?:kiorlyMarketing|kiorlyDoor|kiorlyConnect)\.[a-zA-Z0-9_.]+)["'`]/g)) used.add(m[1]!);
     }
     assert.ok(used.size > 25);
     assert.deepEqual([...used].filter((k) => !keys.has(k)), []);

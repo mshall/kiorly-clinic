@@ -17,7 +17,7 @@ import type { MarketplaceOidcPort } from "./kiorly-oidc.port";
 const ISSUER = "http://localhost:4400";
 const CLIENT = "kiorly-clinic";
 const BACKCHANNEL = "http://schemas.openid.net/event/backchannel-logout";
-const SUBJECT_DELETED = "https://schemas.kiorex.com/event/subject.deleted";
+const SUBJECT_DELETED = "https://schemas.kiorly.com/event/subject.deleted";
 
 type Call = { op: string; args?: unknown; inTransaction: boolean };
 
@@ -44,24 +44,24 @@ function fakePrisma(opts: {
   const auditEvents: Array<{ userId: string; action: string }> = [];
 
   const prisma = {
-    kiorexLogoutTokenSeen: {
+    kiorlyLogoutTokenSeen: {
       create: async (args: unknown) => {
-        calls.push({ op: "kiorexLogoutTokenSeen.create", args, inTransaction: false });
+        calls.push({ op: "kiorlyLogoutTokenSeen.create", args, inTransaction: false });
         return {};
       },
       deleteMany: async (args: unknown) => {
-        calls.push({ op: "kiorexLogoutTokenSeen.deleteMany", args, inTransaction: false });
+        calls.push({ op: "kiorlyLogoutTokenSeen.deleteMany", args, inTransaction: false });
         return { count: 0 };
       },
     },
-    kiorexIdentityLink: {
+    kiorlyIdentityLink: {
       findUnique: async (args: unknown) => {
-        calls.push({ op: "kiorexIdentityLink.findUnique", args, inTransaction: false });
+        calls.push({ op: "kiorlyIdentityLink.findUnique", args, inTransaction: false });
         const link = opts.link === undefined ? { userId: "user-1", tenantId: "tenant-1" } : opts.link;
         return link ? { userId: link.userId, user: { tenantId: link.tenantId } } : null;
       },
       delete: async (args: unknown) => {
-        calls.push({ op: "kiorexIdentityLink.delete", args, inTransaction: false });
+        calls.push({ op: "kiorlyIdentityLink.delete", args, inTransaction: false });
         return {};
       },
     },
@@ -150,7 +150,7 @@ describe("S22 OIDC subject-wide back-channel logout removes push subscriptions",
     assert.deepEqual(r, { revoked: 3 }, "returns the UserSession count, not the PushSubscription count");
     const txIndex = calls.findIndex((c) => c.op === "$transaction");
     assert.ok(txIndex >= 0, "subject-wide logout must batch the two writes in $transaction");
-    const lookupIndex = calls.findIndex((c) => c.op === "kiorexIdentityLink.findUnique");
+    const lookupIndex = calls.findIndex((c) => c.op === "kiorlyIdentityLink.findUnique");
     assert.ok(lookupIndex >= 0 && lookupIndex < txIndex, "the link lookup precedes the transaction");
     const writes = calls.filter((c) => c.op === "userSession.updateMany" || c.op === "pushSubscription.deleteMany");
     assert.deepEqual(
@@ -167,7 +167,7 @@ describe("S22 OIDC subject-wide back-channel logout removes push subscriptions",
 
     const cleanup = writes.find((c) => c.op === "pushSubscription.deleteMany")!;
     assert.deepEqual(cleanup.args, { where: { userId: "user-1" } }, "deletes only the revoked user's subscriptions");
-    assert.equal(calls.some((c) => c.op === "kiorexIdentityLink.delete"), false, "sub-only logout keeps the link");
+    assert.equal(calls.some((c) => c.op === "kiorlyIdentityLink.delete"), false, "sub-only logout keeps the link");
   });
 
   it("subjectDeleted: also deletes the user's push subscriptions, removes the link and audits the deletion", async () => {
@@ -181,9 +181,9 @@ describe("S22 OIDC subject-wide back-channel logout removes push subscriptions",
     assert.deepEqual(writes.map((c) => c.op), ["userSession.updateMany", "pushSubscription.deleteMany"]);
     assert.ok(writes.every((c) => c.inTransaction));
     assert.deepEqual(writes.find((c) => c.op === "pushSubscription.deleteMany")!.args, { where: { userId: "user-1" } });
-    assert.equal(calls.some((c) => c.op === "kiorexIdentityLink.delete"), true, "subjectDeleted still removes the link");
-    assert.equal(calls.find((c) => c.op === "kiorexIdentityLink.delete")!.inTransaction, false, "link delete keeps its existing post-revoke position");
-    assert.deepEqual(auditEvents, [{ userId: "user-1", action: "KIOREX_IDENTITY_SUBJECT_DELETED" }]);
+    assert.equal(calls.some((c) => c.op === "kiorlyIdentityLink.delete"), true, "subjectDeleted still removes the link");
+    assert.equal(calls.find((c) => c.op === "kiorlyIdentityLink.delete")!.inTransaction, false, "link delete keeps its existing post-revoke position");
+    assert.deepEqual(auditEvents, [{ userId: "user-1", action: "KIORLY_IDENTITY_SUBJECT_DELETED" }]);
   });
 
   it("sid-only: revokes just that session and never deletes push subscriptions", async () => {
@@ -196,8 +196,8 @@ describe("S22 OIDC subject-wide back-channel logout removes push subscriptions",
     assert.equal(calls.some((c) => c.op === "pushSubscription.deleteMany"), false, "single-session logout must keep the other devices' subscriptions");
     assert.equal(calls.some((c) => c.op === "$transaction"), false, "sid branch stays a single updateMany");
     const revoke = calls.find((c) => c.op === "userSession.updateMany")!;
-    assert.equal((revoke.args as { where: { kiorexSid: string } }).where.kiorexSid, "sid-1");
-    assert.equal(calls.some((c) => c.op === "kiorexIdentityLink.findUnique"), false);
+    assert.equal((revoke.args as { where: { kiorlySid: string } }).where.kiorlySid, "sid-1");
+    assert.equal(calls.some((c) => c.op === "kiorlyIdentityLink.findUnique"), false);
   });
 
   it("sid + subjectDeleted: subjectDeleted wins, so push subscriptions are deleted", async () => {

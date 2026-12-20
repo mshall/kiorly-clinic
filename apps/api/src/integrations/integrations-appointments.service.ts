@@ -137,13 +137,13 @@ export class IntegrationsAppointmentsService {
     if (dto.marketplaceConsentGranted) {
       await this.consent.capture(principal.tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE, {
         granted: true,
-        source: "kiorex_booking",
+        source: "kiorly_booking",
       });
     }
     await this.consent.require(principal.tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE);
     const bookingSource = defaultBookingSourceForIntegration({
       marketplaceConsentGranted: dto.marketplaceConsentGranted,
-      kiorexChannel: dto.kiorexChannel,
+      kiorlyChannel: dto.kiorlyChannel,
     });
     const marketplacePlatform = principal.clientKey.startsWith("ic_plt_");
     const created = await this.appointments.createForIntegration(principal.tenantId, {

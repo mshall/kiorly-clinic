@@ -20,7 +20,7 @@ describe("MN-06 split payment helpers", () => {
     assert.deepEqual(r.allocations.map((a) => a.method), ["CASH", "CARD"]);
     assert.throws(() => normalizeAllocations([]), /at least one/);
     assert.throws(() => normalizeAllocations([{ method: "CASH", amount: 0 }]), /positive/);
-    assert.throws(() => normalizeAllocations([{ method: "KIOREX_PAY", amount: 10 }]), /cannot be used/);
+    assert.throws(() => normalizeAllocations([{ method: "KIORLY_PAY", amount: 10 }]), /cannot be used/);
   });
 
   it("transfers and wallets are money transfers with channel + reference", () => {

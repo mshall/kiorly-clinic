@@ -27,7 +27,7 @@ export type NamedPerson = {
 };
 
 export const PATIENT_IDENTITY_CONFLICT = "PATIENT_IDENTITY_CONFLICT";
-export const MARKETPLACE_INTAKE_SHARED_PHONE = "KIOREX_INTAKE_SHARED_PHONE";
+export const MARKETPLACE_INTAKE_SHARED_PHONE = "KIORLY_INTAKE_SHARED_PHONE";
 export const STAFF_SHARED_PHONE_CONFIRMED = "STAFF_SHARED_PHONE_CONFIRMED";
 
 const clean = (s?: string | null): string => (s ?? "").trim();

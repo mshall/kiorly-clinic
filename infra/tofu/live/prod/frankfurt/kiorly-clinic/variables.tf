@@ -158,7 +158,7 @@ variable "telehealth_turn_secret" {
 }
 
 variable "lead_signing_secret" {
-  description = "ADR-040: create the EMPTY partner-lead signing secret container (value via kiorex-platform scripts/setup-partner-lead-secret.sh)."
+  description = "ADR-040: create the EMPTY partner-lead signing secret container (value via kiorly-marketplace scripts/setup-partner-lead-secret.sh)."
   type        = bool
   default     = false
 }

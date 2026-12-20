@@ -177,14 +177,14 @@ describe("E31 ledger invariants: B. behaviour (fresh organisation)", () => {
     const g1 = await wallet.grantInTransaction({ tenantId, amount: new Prisma.Decimal("100.10"), reason: CreditReason.PROMO, idempotencyKey: `e31-grant-${stamp}` });
     const g2 = await wallet.grantInTransaction({ tenantId, amount: new Prisma.Decimal("100.10"), reason: CreditReason.PROMO, idempotencyKey: `e31-grant-${stamp}` });
     assert.equal(g1.id, g2.id, "replay returns the first entry");
-    const c1 = await wallet.consume(tenantId, "30.05", CreditReason.KIOREX_FEE_OFFSET, { untyped: true, idempotencyKey: `e31-use-${stamp}` });
-    const c2 = await wallet.consume(tenantId, "30.05", CreditReason.KIOREX_FEE_OFFSET, { untyped: true, idempotencyKey: `e31-use-${stamp}` });
+    const c1 = await wallet.consume(tenantId, "30.05", CreditReason.KIORLY_FEE_OFFSET, { untyped: true, idempotencyKey: `e31-use-${stamp}` });
+    const c2 = await wallet.consume(tenantId, "30.05", CreditReason.KIORLY_FEE_OFFSET, { untyped: true, idempotencyKey: `e31-use-${stamp}` });
     assert.equal(c1.id, c2.id);
     const w = await prisma.creditWallet.findUniqueOrThrow({ where: { tenantId }, include: { entries: true } });
     assert.equal(w.entries.length, 2, "one grant and one consume, not four");
     assert.equal(w.balance.toFixed(2), "70.05");
     assert.equal(w.entries.reduce((s, e) => s.add(e.amount), new Prisma.Decimal(0)).toFixed(2), w.balance.toFixed(2), "balance = sum of entries");
-    await assert.rejects(wallet.consume(tenantId, "70.06", CreditReason.KIOREX_FEE_OFFSET, { untyped: true }), "spending more than the balance is refused");
+    await assert.rejects(wallet.consume(tenantId, "70.06", CreditReason.KIORLY_FEE_OFFSET, { untyped: true }), "spending more than the balance is refused");
     const after = await prisma.creditWallet.findUniqueOrThrow({ where: { tenantId } });
     assert.equal(after.balance.toFixed(2), "70.05", "a refused consume changes nothing");
     const rec = await new CreditReconcileService(svc, wallet).run();

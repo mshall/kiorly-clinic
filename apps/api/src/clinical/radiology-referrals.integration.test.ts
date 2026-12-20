@@ -30,7 +30,7 @@ const validators = new Map<string, ReturnType<typeof ajv.compile>>();
 const validate = (ev: { type: string; aggregateType: string; aggregateId: string; payload: unknown }) => {
   if (!validators.has(ev.type)) validators.set(ev.type, ajv.compile(schema(ev.type)));
   const v = validators.get(ev.type)!;
-  assert.ok(v({ eventId: "e", type: ev.type, aggregateType: ev.aggregateType, aggregateId: ev.aggregateId, target: "KIOREX", occurredAt: new Date().toISOString(), data: ev.payload }), `${ev.type}: ${JSON.stringify(v.errors)}`);
+  assert.ok(v({ eventId: "e", type: ev.type, aggregateType: ev.aggregateType, aggregateId: ev.aggregateId, target: "KIORLY", occurredAt: new Date().toISOString(), data: ev.payload }), `${ev.type}: ${JSON.stringify(v.errors)}`);
 };
 
 type T = { id: string; clinicId: string; patientId: string; doc: JwtUser; docId: string; other: JwtUser; unverified: JwtUser; supervisor: JwtUser };

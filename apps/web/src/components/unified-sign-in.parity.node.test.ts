@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The unified sign-in card is a VERBATIM copy of kiorex-account/packages/unified-login/unified-sign-in.tsx. Edit the canonical file and run scripts/sync-unified-login.sh in the workspace. */
+/** The unified sign-in card is a VERBATIM copy of kiorly-account/packages/unified-login/unified-sign-in.tsx. Edit the canonical file and run scripts/sync-unified-login.sh in the workspace. */
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "unified-sign-in.tsx"), "utf8");
 test("unified sign-in copy matches the recorded canonical hash", () => {

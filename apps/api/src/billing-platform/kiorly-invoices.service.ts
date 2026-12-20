@@ -69,7 +69,7 @@ export type KiorlyInvoiceDto = {
   settlementSummary: {
     explanationEn: string;
     explanationAr: string;
-    kiorexPatientCount: number;
+    kiorlyPatientCount: number;
     higherOf: string;
   } | null;
 };
@@ -236,7 +236,7 @@ export class KiorlyInvoicesService {
     }
 
     // COM-3: an invoice that collects Kiorly commission follows the invoice-due days Kiorly set on the organisation's rate, when present
-    const hasCommission = (await this.prisma.kiorexCommissionCharge.count({ where: { kiorlyInvoiceId: invoiceId } })) > 0;
+    const hasCommission = (await this.prisma.kiorlyCommissionCharge.count({ where: { kiorlyInvoiceId: invoiceId } })) > 0;
     const dueDays = hasCommission ? invoiceDueDaysWith(kiorlyInvoiceDueDaysFromMarket(tenant.market?.featureDefaults), await loadRateParams(this.prisma, tenantId)) : kiorlyInvoiceDueDaysFromMarket(tenant.market?.featureDefaults);
     const issuedAt = new Date();
     const dueAt = new Date(issuedAt.getTime() + dueDays * 86_400_000);
@@ -529,7 +529,7 @@ function parseSettlementSummary(json: Prisma.JsonValue | null | undefined): Kior
   const explanationEn = typeof o.explanationEn === "string" ? o.explanationEn : null;
   const explanationAr = typeof o.explanationAr === "string" ? o.explanationAr : null;
   const higherOf = typeof o.higherOf === "string" ? o.higherOf : null;
-  const marketplacePatientCount = typeof o.kiorexPatientCount === "number" ? o.kiorexPatientCount : 0;
+  const marketplacePatientCount = typeof o.kiorlyPatientCount === "number" ? o.kiorlyPatientCount : 0;
   if (!explanationEn || !explanationAr || !higherOf) return null;
-  return { explanationEn, explanationAr, kiorexPatientCount: marketplacePatientCount, higherOf };
+  return { explanationEn, explanationAr, kiorlyPatientCount: marketplacePatientCount, higherOf };
 }

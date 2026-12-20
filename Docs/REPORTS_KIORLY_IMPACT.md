@@ -1,6 +1,6 @@
 # Kiorly impact report (RP-03)
 
-`GET /api/v1/reports/kiorex?period=YYYY-MM`
+`GET /api/v1/reports/kiorly?period=YYYY-MM`
 
 | Field | Source |
 |-------|--------|

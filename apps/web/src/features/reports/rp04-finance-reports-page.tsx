@@ -25,9 +25,9 @@ type BranchDto = {
   reconcilesWithBilling: boolean;
 };
 type PayoutsDto = {
-  totals: { kiorex: number | null; doctor: number | null; combined: number | null };
+  totals: { kiorly: number | null; doctor: number | null; combined: number | null };
   totalsByCurrency: { currency: string; combined: number }[];
-  kiorexPayouts: { payoutRef: string; amount: number; currency: string; paidAt: string | null }[];
+  kiorlyPayouts: { payoutRef: string; amount: number; currency: string; paidAt: string | null }[];
   doctorPayouts: { periodKey: string; amount: number; currency: string; paidAt: string | null }[];
 };
 
@@ -179,7 +179,7 @@ export function Rp04FinanceReportsPage({ embedded = false }: Rp04Props) {
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p>
-            Kiorly: {payouts.data?.kiorexPayouts.length ?? 0} · {t("rp04.doctor")}:{" "}
+            Kiorly: {payouts.data?.kiorlyPayouts.length ?? 0} · {t("rp04.doctor")}:{" "}
             {payouts.data?.doctorPayouts.length ?? 0}
           </p>
         </CardContent>

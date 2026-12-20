@@ -13,7 +13,7 @@ import { createPrismaClient } from "../prisma/create-prisma-client";
 
 const prisma = createPrismaClient();
 
-describe("CR-07 kiorex progress nudges", () => {
+describe("CR-07 kiorly progress nudges", () => {
   const suffix = `cr07-${Date.now()}`;
   let tenantId: string;
   let progress: MarketplaceProgressService;
@@ -53,7 +53,7 @@ describe("CR-07 kiorex progress nudges", () => {
   after(async () => {
     if (tenantId) {
       await prisma.auditLog.deleteMany({ where: { tenantId } });
-      await prisma.kiorexProgressNudge.deleteMany({ where: { tenantId } });
+      await prisma.kiorlyProgressNudge.deleteMany({ where: { tenantId } });
       await prisma.tenant.deleteMany({ where: { id: tenantId } });
     }
     await prisma.$disconnect();
@@ -64,7 +64,7 @@ describe("CR-07 kiorex progress nudges", () => {
     const second = await progress.recordThresholdNudges(tenantId, periodKey, 85);
     assert.deepEqual(first.sort(), [50, 80]);
     assert.deepEqual(second, []);
-    const rows = await prisma.kiorexProgressNudge.findMany({
+    const rows = await prisma.kiorlyProgressNudge.findMany({
       where: { tenantId, periodKey },
       orderBy: { threshold: "asc" },
     });

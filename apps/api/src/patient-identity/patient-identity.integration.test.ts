@@ -450,7 +450,7 @@ describe("Kiorly intake on a real database: a phone is not an identity", () => {
     assert.equal(again, mother);
     assert.equal(await prisma.patient.count({ where: { tenantId: A.tenantId, phone } }), 2);
     const flag = await prisma.auditLog.findFirst({ where: { tenantId: A.tenantId, action: "PATIENT_DUPLICATE_REVIEW_FLAGGED", resourceId: child } });
-    assert.equal((flag!.metadata as { reasonCode: string }).reasonCode, "KIOREX_INTAKE_SHARED_PHONE");
+    assert.equal((flag!.metadata as { reasonCode: string }).reasonCode, "KIORLY_INTAKE_SHARED_PHONE");
   });
 });
 

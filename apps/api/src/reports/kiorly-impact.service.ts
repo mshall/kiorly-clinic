@@ -47,7 +47,7 @@ export class MarketplaceImpactService {
           isNewPatientAtBooking: true,
         },
       }),
-      this.prisma.kiorexCommissionCharge.findMany({
+      this.prisma.kiorlyCommissionCharge.findMany({
         where: { tenantId, attendedAt: range },
         select: { amount: true, status: true, attendedAt: true, currency: true },
       }),

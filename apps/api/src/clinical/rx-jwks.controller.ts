@@ -8,7 +8,7 @@ import { jwksCacheControl, jwksEnabled, jwksEtag, loadJwks } from "./rx-signing"
  * Clinic exposes nothing new until a signing key exists. Rotation: the old key stays in the set for the 10 year retention floor. Served outside the `api/v1` prefix.
  */
 @ApiTags("public")
-@Controller(".well-known/kiorex-erx")
+@Controller(".well-known/kiorly-erx")
 export class RxJwksController {
   constructor(private readonly prisma: PrismaService) {}
 

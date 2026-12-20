@@ -8,7 +8,7 @@ BLOCKED: - P21-V2-R005 shared-phone index (g2/identity); P26-V2-R009 live per-pr
 
 # Progress g1 (V2 sections 01, 26, 21)
 
-Branches: marketplace `passport/v2-g1` (worktree kiorex-v2/_wt/v2-g1), Clinic docs `passport/v2-g1-clinic` (worktree kiorex-v2/_wt/v2-g1-clinic). Migration prefix 20271218100000. Private defect notes (none so far): _private-findings/passport-v2/g1/.
+Branches: marketplace `passport/v2-g1` (worktree kiorly-v2/_wt/v2-g1), Clinic docs `passport/v2-g1-clinic` (worktree kiorly-v2/_wt/v2-g1-clinic). Migration prefix 20271218100000. Private defect notes (none so far): _private-findings/passport-v2/g1/.
 
 ## Reconciliation (parent, existing, delta, owner)
 - SDK wraps ps-02 identity claims (`/passport-identity/*`), ps-03 portal and check-in (`/passport-portal/*`), ps-04 consent, family and vault (`/passport-consent/*`) and the marketplace partner Passport redeem route. No second Passport, patient app, identity, calendar or ledger; the sandbox implements the PORT those services will sit behind.
@@ -55,7 +55,7 @@ P21-V2-R011 | V2 s21 / ADR-101 single communication layer | producer product, Me
 P21-V2-R012 | V2 s21 / ADR-101 single communication layer | producer product, Messaging Hub worker, ops | env PASSPORT_V2_HUB_ENABLED=true; test sink only | message to the wrong person, lock-screen disclosure, duplicate or promotional send without consent | Product-to-Hub signed ingress (partner HMAC) and Control Center UI | platform MessagingHub (single sender) is not changed; this adds the canonical Passport event layer in front of it | hub/ module | marketplace apps/api/src/passport-v2-g1/hub/ ; prisma migration 20271218100000_passport_v2_g1_hub_events ; test/passport-v2-g1-hub.int.spec.ts | none | none | PassportV2HubEvent / PassportV2HubDelivery rows | only internal service call and super-admin test publish route exist; signed partner route and UI NOT built: BLOCKED/DEFERRED, owner g1 + g7 (Control Center queues) | https://github.com/mshall/kiorly-marketplace/pull/342; 12 unit + 8 integration on private Postgres 16 | g1 | set PASSPORT_V2_HUB_ENABLED=false; migration is additive (two tables) | DEFERRED
 
 ## Checkpoint
-Resume: `cd /Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g1 && git fetch && git merge origin/main` (keep both sides in app.module.ts, schema, workspaces; regenerate OpenAPI with `npm run openapi:export` in apps/api, `node scripts/naming-gate.mjs`, `npx ts-node --transpile-only scripts/passport-sdk-docs.ts`). Tests: `npx jest --selectProjects unit --testPathPatterns passport-v2-g1`; integration needs TEST_DATABASE_URL to a private Postgres.
+Resume: `cd /Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g1 && git fetch && git merge origin/main` (keep both sides in app.module.ts, schema, workspaces; regenerate OpenAPI with `npm run openapi:export` in apps/api, `node scripts/naming-gate.mjs`, `npx ts-node --transpile-only scripts/passport-sdk-docs.ts`). Tests: `npx jest --selectProjects unit --testPathPatterns passport-v2-g1`; integration needs TEST_DATABASE_URL to a private Postgres.
 
 ## Needs founder gate
 None. No registry flag created or changed. Env switch PASSPORT_V2_HUB_ENABLED (code default OFF, ON in kx-test template; delivery is to a test sink only).

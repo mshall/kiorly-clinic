@@ -211,15 +211,15 @@ describe("KX-02 provider profile", () => {
   it("Kiorly can fully resync via paged providers endpoint", async () => {
     // Page through everything (the DB may hold more providers than one page, e.g. after the demo seeds).
     const pageSize = 10;
-    const first = await profiles.listProvidersForKiorex({ page: 1, pageSize });
+    const first = await profiles.listProvidersForKiorly({ page: 1, pageSize });
     assert.ok(first.total >= 1);
     const seen = [...first.items];
     const pages = Math.ceil(first.total / pageSize);
     for (let page = 2; page <= pages; page++) {
-      seen.push(...(await profiles.listProvidersForKiorex({ page, pageSize })).items);
+      seen.push(...(await profiles.listProvidersForKiorly({ page, pageSize })).items);
     }
     assert.equal(seen.length, first.total, "every provider is returned exactly once across the pages");
-    const beyond = await profiles.listProvidersForKiorex({ page: pages + 1, pageSize });
+    const beyond = await profiles.listProvidersForKiorly({ page: pages + 1, pageSize });
     assert.equal(beyond.items.length, 0);
   });
 });

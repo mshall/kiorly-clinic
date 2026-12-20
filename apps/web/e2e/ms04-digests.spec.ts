@@ -12,7 +12,7 @@ test("MS-04 profile digest preferences: quiet hours and opt-out save", async ({ 
       doctorTomorrowList: true,
       ownerWeeklyInsights: true,
       ownerShiftSummaries: true,
-      kiorexProgressNudges: true,
+      kiorlyProgressNudges: true,
       quietHoursStart: 22,
       quietHoursEnd: 7,
     },

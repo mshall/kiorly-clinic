@@ -10,7 +10,7 @@ export const COMMISSION_POLICY_ID = "CP1";
 
 /**
  * Policy version = policy id + the effective date of the newest fee rate IN FORCE at attendance (validFrom <= at < validTo), read from the existing
- * KiorexCommissionRate rows. When a rate is superseded or ended the version changes, so a re-check-in under new rates appends a fresh decision.
+ * KiorlyCommissionRate rows. When a rate is superseded or ended the version changes, so a re-check-in under new rates appends a fresh decision.
  */
 export function commissionPolicyVersion(rates: ReadonlyArray<{ validFrom: Date; validTo?: Date | null }>, at: Date): string {
   let best: Date | null = null;
@@ -26,7 +26,7 @@ export const DECISION_REASON = {
   SOURCE_NOT_COMMISSIONABLE: "SOURCE_NOT_COMMISSIONABLE",
   NO_RATE_CONFIGURED: "NO_RATE_CONFIGURED",
   NO_MARKET: "NO_MARKET",
-  KIOREX_NEW_PATIENT: "KIOREX_NEW_PATIENT",
+  KIORLY_NEW_PATIENT: "KIORLY_NEW_PATIENT",
   MARKETPLACE_ORIGIN: "MARKETPLACE_ORIGIN",
   UNATTRIBUTED_TREATED_AS_MARKETPLACE: "UNATTRIBUTED_TREATED_AS_MARKETPLACE",
   PROVIDER_LED_EVIDENCE: "PROVIDER_LED_EVIDENCE",
@@ -50,7 +50,7 @@ export function decideCommissionGate(i: GateInput): { decision: "CHARGE" | "NO_C
   if (!i.isNewPatient) r.push(DECISION_REASON.RETURNING_PATIENT);
   if (i.bookingSource !== BookingSource.CLINIC_LINK && !isCommissionChargeableBooking(i.bookingSource, true, null)) r.push(DECISION_REASON.SOURCE_NOT_COMMISSIONABLE);
   if (r.length) return { decision: "NO_CHARGE", reasonCodes: r };
-  return { decision: "CHARGE", reasonCodes: [DECISION_REASON.KIOREX_NEW_PATIENT, i.origin === AcquisitionOrigin.MARKETPLACE ? DECISION_REASON.MARKETPLACE_ORIGIN : DECISION_REASON.UNATTRIBUTED_TREATED_AS_MARKETPLACE] };
+  return { decision: "CHARGE", reasonCodes: [DECISION_REASON.KIORLY_NEW_PATIENT, i.origin === AcquisitionOrigin.MARKETPLACE ? DECISION_REASON.MARKETPLACE_ORIGIN : DECISION_REASON.UNATTRIBUTED_TREATED_AS_MARKETPLACE] };
 }
 
 export interface DecisionRowInput {
@@ -65,7 +65,7 @@ export interface DecisionRowInput {
   decision: CommissionDecisionKind;
   reasonCodes: string[];
   rateId?: string | null;
-  /** COM-2: KIOREX_DEFAULT | KIOREX_OVERRIDE when the Kiorly rate of the organisation priced the charge (rateId is then null). */
+  /** COM-2: KIORLY_DEFAULT | KIORLY_OVERRIDE when the Kiorly rate of the organisation priced the charge (rateId is then null). */
   rateSource?: string | null;
   amount?: string | null;
   currency?: string | null;
@@ -101,7 +101,7 @@ export function decisionInputsHash(i: DecisionRowInput): string {
  * first outcome for a policy version stands. Returns the stored row (the existing one on a retry).
  */
 export async function writeCommissionDecision(tx: Prisma.TransactionClient, i: DecisionRowInput) {
-  await tx.kiorexCommissionDecision.createMany({
+  await tx.kiorlyCommissionDecision.createMany({
     data: [
       {
         tenantId: i.tenantId,
@@ -125,10 +125,10 @@ export async function writeCommissionDecision(tx: Prisma.TransactionClient, i: D
     ],
     skipDuplicates: true,
   });
-  return tx.kiorexCommissionDecision.findUniqueOrThrow({ where: { appointmentId_policyVersion: { appointmentId: i.appointmentId, policyVersion: i.policyVersion } } });
+  return tx.kiorlyCommissionDecision.findUniqueOrThrow({ where: { appointmentId_policyVersion: { appointmentId: i.appointmentId, policyVersion: i.policyVersion } } });
 }
 
-/** Market handling of cancelled / no-show / refunded visits (`featureDefaults.kiorex.commissionHandling`); defaults equal today's behaviour. */
+/** Market handling of cancelled / no-show / refunded visits (`featureDefaults.kiorly.commissionHandling`); defaults equal today's behaviour. */
 export interface CommissionHandling {
   /** REVERSE (default): a cancelled or no-show visit reverses its charge. KEEP: the charge stands. */
   cancelledNoShow: "REVERSE" | "KEEP";
@@ -139,7 +139,7 @@ export const DEFAULT_COMMISSION_HANDLING: CommissionHandling = { cancelledNoShow
 
 export function resolveCommissionHandling(featureDefaults: unknown): CommissionHandling {
   const root = featureDefaults && typeof featureDefaults === "object" && !Array.isArray(featureDefaults) ? (featureDefaults as Record<string, unknown>) : {};
-  const k = root.kiorex && typeof root.kiorex === "object" ? (root.kiorex as Record<string, unknown>) : {};
+  const k = root.kiorly && typeof root.kiorly === "object" ? (root.kiorly as Record<string, unknown>) : {};
   const h = k.commissionHandling && typeof k.commissionHandling === "object" ? (k.commissionHandling as Record<string, unknown>) : {};
   return {
     cancelledNoShow: h.cancelledNoShow === "KEEP" ? "KEEP" : "REVERSE",

@@ -53,20 +53,20 @@ export class MarketplaceFamilyGrantVerifier implements FamilyGrantVerifier {
   async verify(g: { grantRef: string; orgRef: string; patientRef: string }) {
     const base = marketplaceApiBase(this.env);
     const secret = statementSigningSecret(this.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim() ?? "", this.env);
-    if (!base || !secret) return { active: false, reason: "KIOREX_NOT_CONFIGURED" };
+    if (!base || !secret) return { active: false, reason: "KIORLY_NOT_CONFIGURED" };
     const url = new URL(`${base}/vertical/grants/verify`);
     const raw = JSON.stringify({ grantRef: g.grantRef, orgRef: g.orgRef, patientRef: g.patientRef });
     const headers = signEvidenceRequest({ secret, clientKey: this.env.KIORLY_PASSPORT_CLIENT_KEY?.trim() || this.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || this.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "POST", path: url.pathname, orgRef: g.orgRef, body: raw });
     try {
       const res = await this.fetchImpl(url, { method: "POST", headers: { ...headers, accept: "application/json", "content-type": "application/json" }, body: raw, signal: AbortSignal.timeout(5000) });
-      if (res.status !== 200) return { active: false, reason: `KIOREX_${res.status}` };
+      if (res.status !== 200) return { active: false, reason: `KIORLY_${res.status}` };
       const b = (await res.json().catch(() => null)) as { status?: unknown; scopes?: unknown; expiresAt?: unknown } | null;
       const scopes = Array.isArray(b?.scopes) ? (b!.scopes as unknown[]) : [];
       const notExpired = typeof b?.expiresAt !== "string" || Date.parse(b.expiresAt as string) > Date.now();
       if (b?.status === "ACTIVE" && scopes.includes("VIEW") && notExpired) return { active: true };
       return { active: false, reason: typeof b?.status === "string" ? `GRANT_${b.status}` : "GRANT_UNKNOWN" };
     } catch {
-      return { active: false, reason: "KIOREX_UNREACHABLE" };
+      return { active: false, reason: "KIORLY_UNREACHABLE" };
     }
   }
 }
@@ -79,7 +79,7 @@ export const familyGrantVerifier = (env: Record<string, string | undefined> = pr
 /**
  * contracts 1.57.0 patient-side reads Kiorly calls on Kiorly Clinic for NURSE-edition and pack_physio organisations (`/vertical/v1`, HMAC-signed by the
  * marketplace guard). A general clinic is never a vertical provider: every organisation route answers 404 for it, so nothing changes for general clinics.
- * Patients are addressed only by the organisation-local Kiorly pseudonym (PatientExternalRef `kiorex-passport`); responses carry no names or contacts.
+ * Patients are addressed only by the organisation-local Kiorly pseudonym (PatientExternalRef `kiorly-passport`); responses carry no names or contacts.
  */
 @Injectable()
 export class VerticalV1Service {
@@ -385,7 +385,7 @@ export class VerticalV1Service {
     void slotHold;
     if (createdHere) {
       const patientId = h.patientRef ? await this.patient(tenantId, h.patientRef).catch(() => null) : null;
-      await emitVerticalEvent(this.ve(), { tenantId, type: VERTICAL_EVENT.BOOKING_HELD, aggregateId: h.id, data: { holdId: h.holdRef, serviceRef: h.serviceRef, startsAt: h.startsAt.toISOString(), endsAt: h.endsAt.toISOString(), holdExpiresAt: h.expiresAt.toISOString(), channel: ["KIOREX_APP", "WEB_WIDGET", "STAFF"].includes(b.channel) ? b.channel : "KIOREX_APP", patientRef: patientId ?? undefined, ...(deposit.minor ? { depositRequiredMinor: deposit.minor, currency: deposit.currency } : {}) } });
+      await emitVerticalEvent(this.ve(), { tenantId, type: VERTICAL_EVENT.BOOKING_HELD, aggregateId: h.id, data: { holdId: h.holdRef, serviceRef: h.serviceRef, startsAt: h.startsAt.toISOString(), endsAt: h.endsAt.toISOString(), holdExpiresAt: h.expiresAt.toISOString(), channel: ["KIORLY_APP", "WEB_WIDGET", "STAFF"].includes(b.channel) ? b.channel : "KIORLY_APP", patientRef: patientId ?? undefined, ...(deposit.minor ? { depositRequiredMinor: deposit.minor, currency: deposit.currency } : {}) } });
     }
     return this.holdView(h, deposit);
   }

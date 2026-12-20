@@ -57,7 +57,7 @@ function bookingStack() {
     appointmentOutbox,
     slots,
     new NewPatientService(prismaSvc),
-    { notifyKiorexBooking: async () => ({ queued: 0 }) } as never,
+    { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never,
   );
   return { bookings, holds, slots, capacity: new SlotCapacityService(prismaSvc, slots), consent };
 }
@@ -231,8 +231,8 @@ describe("KX-04 marketplace booking", () => {
     const parallelEnd = "2026-08-10T06:30:00.000Z";
     const slotBody = () => ({ ...body(), startsAt: parallelStart, endsAt: parallelEnd });
     const results = await Promise.allSettled([
-      bookings.createBooking(client, `KIOREX-${suffix}-p1`, slotBody()),
-      bookings.createBooking(client, `KIOREX-${suffix}-p2`, slotBody()),
+      bookings.createBooking(client, `KIORLY-${suffix}-p1`, slotBody()),
+      bookings.createBooking(client, `KIORLY-${suffix}-p2`, slotBody()),
     ]);
     const ok = results.filter((r) => r.status === "fulfilled");
     const failed = results.filter((r) => r.status === "rejected");
@@ -251,7 +251,7 @@ describe("KX-04 marketplace booking", () => {
 
   it("retrying the same booking returns the same appointment", async () => {
     const { bookings } = bookingStack();
-    const key = `KIOREX-${suffix}-1`;
+    const key = `KIORLY-${suffix}-1`;
     const first = await bookings.createBooking(client, key, body());
     const second = await bookings.createBooking(client, key, body());
     assert.equal(first.appointmentId, second.appointmentId);
@@ -279,7 +279,7 @@ describe("KX-04 marketplace booking", () => {
       endsAt,
       externalRef: `HOLD-${suffix}-v4`,
     });
-    const key = `KIOREX-${suffix}-v4`;
+    const key = `KIORLY-${suffix}-v4`;
     const booked = await bookings.createBooking(client, key, {
       ...body(),
       startsAt,
@@ -304,13 +304,13 @@ describe("KX-04 marketplace booking", () => {
       undefined,
       undefined,
       undefined,
-      BookingSource.KIOREX_MARKETPLACE,
+      BookingSource.KIORLY_MARKETPLACE,
       reception,
     );
     const row1 = page1.items.find((a: { id: string }) => a.id === booked.appointmentId);
     assert.ok(row1, "reception list must include the marketplace appointment");
     assert.equal(row1.status, AppointmentStatus.CONFIRMED);
-    assert.equal(row1.bookingSource, BookingSource.KIOREX_MARKETPLACE);
+    assert.equal(row1.bookingSource, BookingSource.KIORLY_MARKETPLACE);
     // SoT: Clinic Appointment.externalReference == marketplace idempotency key (Kiorly booking id)
     const sot = await prisma.appointment.findUniqueOrThrow({ where: { id: booked.appointmentId } });
     assert.equal(sot.externalReference, key);
@@ -331,7 +331,7 @@ describe("KX-04 marketplace booking", () => {
       undefined,
       undefined,
       undefined,
-      BookingSource.KIOREX_MARKETPLACE,
+      BookingSource.KIORLY_MARKETPLACE,
       reception,
     );
     const row2 = page2.items.find((a: { id: string }) => a.id === booked.appointmentId);
@@ -374,7 +374,7 @@ describe("KX-04 marketplace booking", () => {
       endsAt,
       externalRef: `HOLD-${suffix}-reload`,
     });
-    const key = `KIOREX-${suffix}-reload`;
+    const key = `KIORLY-${suffix}-reload`;
     const booked = await bookings.createBooking(client, key, { ...body(), startsAt, endsAt, holdId: hold.id });
     assert.equal(booked.status, AppointmentStatus.CONFIRMED);
 
@@ -397,13 +397,13 @@ describe("KX-04 marketplace booking", () => {
       undefined,
       undefined,
       undefined,
-      BookingSource.KIOREX_MARKETPLACE,
+      BookingSource.KIORLY_MARKETPLACE,
       reception,
     );
     const row = page.items.find((a: { id: string }) => a.id === booked.appointmentId);
     assert.ok(row, "reload-equivalent list must include the confirmed marketplace appointment");
     assert.equal(row.status, AppointmentStatus.CONFIRMED);
-    assert.equal(row.bookingSource, BookingSource.KIOREX_MARKETPLACE);
+    assert.equal(row.bookingSource, BookingSource.KIORLY_MARKETPLACE);
   });
 
   it("withdrawing marketplace consent after booking publishes PatientConsentRevoked and require() fails", async () => {
@@ -421,7 +421,7 @@ describe("KX-04 marketplace booking", () => {
       endsAt,
       externalRef: `HOLD-${suffix}-consent`,
     });
-    const booked = await bookings.createBooking(client, `KIOREX-${suffix}-consent`, { ...body(), startsAt, endsAt, holdId: hold.id });
+    const booked = await bookings.createBooking(client, `KIORLY-${suffix}-consent`, { ...body(), startsAt, endsAt, holdId: hold.id });
     const patientId = (await prisma.appointment.findUniqueOrThrow({ where: { id: booked.appointmentId }, select: { patientId: true } })).patientId;
     await consent.require(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE);
     await consent.capture(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE, { granted: false, source: "staff" });

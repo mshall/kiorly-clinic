@@ -86,7 +86,7 @@ export class LinkFollowUpDto {
 export class LabInboundEventDto {
   @ApiProperty({ enum: ["LabOrderStatusChanged", "LabResultReleased", "LabStructuredResultsShared", "LabCriticalEscalated", "LabReportRevoked", "LabReportCorrected"] }) @IsString() @MaxLength(60) type!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) eventId?: string;
-  @ApiProperty({ type: Object, description: "The event data exactly as in kiorex-contracts 1.17.0" }) @IsDefined() @IsObject() data!: Record<string, unknown>;
+  @ApiProperty({ type: Object, description: "The event data exactly as in kiorly-contracts 1.17.0" }) @IsDefined() @IsObject() data!: Record<string, unknown>;
 }
 
 @Lenient()
@@ -95,7 +95,7 @@ export class LabDirectoryEntryDto {
   @ApiProperty() @IsString() @MaxLength(200) name!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) nameAr?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) city?: string;
-  @ApiPropertyOptional() @IsOptional() @IsBoolean() verifiedByKiorex?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() verifiedByKiorly?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() acceptsHome?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() active?: boolean;
 }

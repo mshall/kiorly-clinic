@@ -9,8 +9,8 @@ export type StatementReconciliation = ReconciliationStatus | "NO_PAYOUT";
 export type StatementPayout = { payoutRef: string; paidAt: string | null; cashMinor: number; commissionDeductedMinor: number; bankReference: string | null; reconciliation: ReconciliationStatus };
 export type TenderKindFigures = { accruedMinor: number; nettedMinor: number; openMinor: number; charges: number };
 export type StatementView = {
-  /** KIOREX = the figures Kiorly finance sees, fetched from the platform statement API. LOCAL_MIRROR = derived from this product's own mirror of what Kiorly reported (mock mode, or Kiorly unreachable by design in dev). */
-  source: "KIOREX" | "LOCAL_MIRROR";
+  /** KIORLY = the figures Kiorly finance sees, fetched from the platform statement API. LOCAL_MIRROR = derived from this product's own mirror of what Kiorly reported (mock mode, or Kiorly unreachable by design in dev). */
+  source: "KIORLY" | "LOCAL_MIRROR";
   orgRef: string; period: { from: string; to: string }; currency: string; payoutMethod: "BANK_TRANSFER";
   onlineCollectionsMinor: number; cashVisitCommissionAccruedMinor: number; cashVisitCommissionNettedMinor: number; cashVisitCommissionOpenMinor: number; cashVisitCharges: number;
   /** LG-COM-20 (additive): the cash-type totals above split into plain cash and cash transfer (direct bank / InstaPay transfer or card terminal at the clinic), and the visits whose payment method was not reported (an exception shown to both sides, never counted as cash or online). */

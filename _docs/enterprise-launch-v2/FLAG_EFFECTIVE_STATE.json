@@ -597,7 +597,7 @@
       "key": "dental.kiorly_pay",
       "class": "Launch-locked",
       "launchLocked": true,
-      "gate": "Founder enables per organisation once kiorex-platform serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE STANDALONE merchant for the practice, the Dental product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)",
+      "gate": "Founder enables per organisation once kiorly-marketplace serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE STANDALONE merchant for the practice, the Dental product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)",
       "unmanagedDefaultOn": false,
       "safeguardKeepLocked": true,
       "note": "Remains OFF until snapshot/gate or KEEP_LOCKED safeguard"

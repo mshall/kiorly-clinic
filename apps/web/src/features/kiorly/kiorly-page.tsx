@@ -50,16 +50,16 @@ export function MarketplacePage() {
   const connected = !isOrgScope && (state === "LIVE" || state === "ATTENTION");
 
   const settings = useQuery({
-    queryKey: ["kiorex", "settings", activeClinicId],
-    queryFn: () => apiGet<MarketplaceSettingsDto>(`/api/v1/kiorex/settings?clinicId=${encodeURIComponent(activeClinicId)}`),
+    queryKey: ["kiorly", "settings", activeClinicId],
+    queryFn: () => apiGet<MarketplaceSettingsDto>(`/api/v1/kiorly/settings?clinicId=${encodeURIComponent(activeClinicId)}`),
     enabled: Boolean(activeClinicId) && connected,
   });
 
   const branchOptions = [
     {
       value: MARKETPLACE_ORG_SCOPE,
-      label: t("kiorexTab.scopeOrganization", "All organization"),
-      description: t("kiorexTab.scopeOrganizationHint", "Combined Kiorly performance across every branch"),
+      label: t("kiorlyTab.scopeOrganization", "All organization"),
+      description: t("kiorlyTab.scopeOrganizationHint", "Combined Kiorly performance across every branch"),
     },
     ...(clinics.data ?? []).map((c) => ({
       value: c.id,
@@ -73,12 +73,12 @@ export function MarketplacePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("kiorexTab.title", "Kiorly")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("kiorlyTab.title", "Kiorly")}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("kiorexTab.subtitle", "Control how patients find and book you on Kiorly, and see what it brings in.")}
+            {t("kiorlyTab.subtitle", "Control how patients find and book you on Kiorly, and see what it brings in.")}
           </p>
           <Button asChild variant="outline" size="sm" className="mt-2">
-            <Link to="/kiorex/growth" data-testid="kiorex-growth-link">
+            <Link to="/kiorly/growth" data-testid="kiorly-growth-link">
               <Megaphone className="size-4" aria-hidden />
               {t("nav.growth", "Growth & Marketing")}
             </Link>
@@ -86,14 +86,14 @@ export function MarketplacePage() {
         </div>
         {showBranchFilter ? (
           <div className="w-full max-w-xs space-y-1.5 sm:w-auto sm:min-w-[16rem]">
-            <Label htmlFor="kiorex-clinic">{t("kiorexTab.clinic", "Branch")}</Label>
+            <Label htmlFor="kiorly-clinic">{t("kiorlyTab.clinic", "Branch")}</Label>
             <FilterSelect
-              id="kiorex-clinic"
-              label={t("kiorexTab.clinic", "Branch")}
+              id="kiorly-clinic"
+              label={t("kiorlyTab.clinic", "Branch")}
               value={clinicId ?? MARKETPLACE_ORG_SCOPE}
               onChange={setClinicId}
               options={branchOptions}
-              data-testid="kiorex-clinic"
+              data-testid="kiorly-clinic"
               triggerClassName="min-w-[16rem]"
             />
           </div>
@@ -105,22 +105,22 @@ export function MarketplacePage() {
       ) : (
         <>
           {door.isError ? (
-            <p className="text-sm text-destructive" data-testid="kiorex-load-error">
-              {t("kiorexDoor.unavailable")}
+            <p className="text-sm text-destructive" data-testid="kiorly-load-error">
+              {t("kiorlyDoor.unavailable")}
             </p>
           ) : null}
           {activeClinicId && !door.data && door.isLoading ? (
             <p className="text-sm text-muted-foreground" role="status">
-              {t("kiorexDoor.loading")}
+              {t("kiorlyDoor.loading")}
             </p>
           ) : null}
           {door.data ? (
             <p
               className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium"
-              data-testid="kiorex-state"
+              data-testid="kiorly-state"
               data-state={door.data.state}
             >
-              {t(`kiorexDoor.state.${door.data.state}`)}
+              {t(`kiorlyDoor.state.${door.data.state}`)}
             </p>
           ) : null}
           {state === "NOT_CONNECTED" && door.data ? (
@@ -133,10 +133,10 @@ export function MarketplacePage() {
                   data-testid="home-card-show"
                   onClick={() => {
                     setCardDismissed(false);
-                    toast.success(t("kiorexMarketing.homeCard.shown"));
+                    toast.success(t("kiorlyMarketing.homeCard.shown"));
                   }}
                 >
-                  {t("kiorexMarketing.homeCard.show")}
+                  {t("kiorlyMarketing.homeCard.show")}
                 </Button>
               ) : null}
             </>
@@ -151,7 +151,7 @@ export function MarketplacePage() {
           ) : null}
           {settings.isError ? (
             <p className="text-sm text-destructive">
-              {t("kiorexTab.loadError", "Kiorly settings are available to clinic owners and managers.")}
+              {t("kiorlyTab.loadError", "Kiorly settings are available to clinic owners and managers.")}
             </p>
           ) : null}
           {connected && settings.data ? (

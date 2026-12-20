@@ -12,7 +12,7 @@
 - Before any work, read `_docs/agent-mailbox/README.md` and `_docs/LLM_HANDOFF.md` section 0b: claim your paths, use your own worktree and migration prefix, talk to other agents through the mailbox (and PR comments), never overwrite or force-push, one deploy at a time.
 
 ## Shared repos and worktrees (all agents)
-- Every agent works on the same canonical repos (Clinic here, marketplace in `kiorex-v2/kiorex-platform`, product repos under `mshall`). Do not clone or copy a repo to make your own.
+- Every agent works on the same canonical repos (Clinic here, marketplace in `kiorly-v2/kiorly-marketplace`, product repos under `mshall`). Do not clone or copy a repo to make your own.
 - Never edit the shared main checkout. Work in a git worktree of the same repo, created from `origin/main` with `git worktree add`.
 - Worktree location: ONE root outside every repo: `/Users/shall/Documents/Peraonal/Work/_worktrees/<repo>/<agent>-<task>`. Never create `.wt-*`, `_wt` or similar folders inside a repo root, `/tmp` or the home folder. Branch name: `<agent>/<task>`.
 - Before creating one, run `git worktree list` and reuse a worktree for the same task. When your work is finished (PR merged or abandoned) you MUST delete your own worktree: `git worktree remove <path>` then `git worktree prune`, and delete your merged branch. A finished agent that leaves a worktree behind has not finished. Never remove another agent's worktree.

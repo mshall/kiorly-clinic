@@ -200,7 +200,7 @@ describe("CL-03 prescription verification & WhatsApp share", () => {
     assert.equal(first.alreadyHandedOff, false);
     const row = await prisma.outboxEvent.findUniqueOrThrow({ where: { id: first.eventId } });
     assert.equal(row.type, "PrescriptionIssued");
-    assert.equal(row.target, "KIOREX");
+    assert.equal(row.target, "KIORLY");
     const data = row.payload as Record<string, unknown>;
     assert.match(String(data.consentToken), /^rsc_/);
     assert.equal(data.patientRef, patientId);

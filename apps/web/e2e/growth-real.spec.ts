@@ -30,7 +30,7 @@ const api = async (page: Page, path: string, init?: { method?: string; data?: un
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return { status: res.status(), body: (await res.json().catch(() => null)) as any };
 };
-const open = async (page: Page, tab = "links") => { await page.goto(`/kiorex/growth?tab=${tab}`); await expect(page.getByTestId("growth-page")).toBeVisible({ timeout: 60_000 }); };
+const open = async (page: Page, tab = "links") => { await page.goto(`/kiorly/growth?tab=${tab}`); await expect(page.getByTestId("growth-page")).toBeVisible({ timeout: 60_000 }); };
 const axe = async (page: Page, scope: string) => {
   const r = await new AxeBuilder({ page }).include(scope).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
@@ -45,7 +45,7 @@ test.describe("Growth on real data (private stack)", () => {
     const cid = fx.org.clinicId;
     const perf = (await api(page, `/growth/performance?clinicId=${cid}&days=30`)).body;
     await expect(page.getByTestId("growth-stat-visits")).toContainText(String(perf.links.visits));
-    await expect(page.getByTestId("growth-stat-kiorex")).toContainText(String(perf.marketplaceOriginated.bookings));
+    await expect(page.getByTestId("growth-stat-kiorly")).toContainText(String(perf.marketplaceOriginated.bookings));
     const prev = (await api(page, `/growth/profile-preview?clinicId=${cid}`)).body;
     expect(prev.page).not.toBeNull();
     const card = page.getByTestId("profile-preview");

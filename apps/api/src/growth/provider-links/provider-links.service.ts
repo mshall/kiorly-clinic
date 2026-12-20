@@ -528,7 +528,7 @@ export class ProviderLinksService {
       }),
       this.prisma.appointmentType.count({ where: { clinicId: clinic.id, isActive: true, marketplaceBookable: true } }),
       this.prisma.clinic.findFirst({ where: { id: clinic.id, tenantId }, select: { openingTime: true, closingTime: true, locationUrl: true, timezone: true } }),
-      this.prisma.kiorexReview.aggregate({ where: { tenantId, clinicId: clinic.id, moderationStatus: "VISIBLE" }, _avg: { rating: true }, _count: { _all: true } }),
+      this.prisma.kiorlyReview.aggregate({ where: { tenantId, clinicId: clinic.id, moderationStatus: "VISIBLE" }, _avg: { rating: true }, _count: { _all: true } }),
       this.prisma.providerVerificationUpdateRequest.findMany({ where: { tenantId, clinicId: clinic.id, status: { in: ["SUBMITTED", "NEEDS_INFO"] } }, select: { field: true, status: true } }),
       this.prisma.clinicianAvailabilityTemplate.findMany({ where: { tenantId, clinicId: clinic.id }, select: { clinicianId: true, weekJson: true } }),
     ]);

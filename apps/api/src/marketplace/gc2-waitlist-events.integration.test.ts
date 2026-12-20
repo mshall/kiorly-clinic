@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { AppointmentWaitlistStatus, ListingStatus, WaitlistOpenSlotStatus } from "@prisma/client";
-import { ensureKiorexDevIntegration, KX_DEV_CLIENT_KEY, KX_DEV_TENANT_NAME } from "../../prisma/kiorly-dev.seed";
+import { ensureKiorlyDevIntegration, KX_DEV_CLIENT_KEY, KX_DEV_TENANT_NAME } from "../../prisma/kiorly-dev.seed";
 import { AuditService } from "../audit/audit.service";
 import { ConsentPolicyService } from "../compliance/consent-policy.service";
 import { AppointmentOutboxService } from "../messaging/appointment-outbox.service";
@@ -27,7 +27,7 @@ describe("GRW-GC-2 waitlist offer events (real Postgres)", () => {
 
   before(async () => {
     await prisma.$connect();
-    await ensureKiorexDevIntegration(prisma);
+    await ensureKiorlyDevIntegration(prisma);
     tenantId = (await prisma.tenant.findFirstOrThrow({ where: { name: KX_DEV_TENANT_NAME } })).id;
     const l = await prisma.marketplaceListing.findFirstOrThrow({ where: { tenantId, status: ListingStatus.LIVE } });
     clinicId = l.clinicId;
@@ -63,7 +63,7 @@ describe("GRW-GC-2 waitlist offer events (real Postgres)", () => {
     for (const f of ["offerId", "waitlistRef", "clinicId", "clinicianId", "startsAt", "expiresAt"]) assert.ok(c[f], f);
     assert.equal(c.waitlistRef, ref);
     assert.equal(c.offerId, (legacy.payload as Record<string, unknown>).offerId, "same offer in both events");
-    assert.equal(created.target, "KIOREX");
+    assert.equal(created.target, "KIORLY");
     assert.ok(!JSON.stringify(c).match(/phone|patient|Hana/i), "no patient data in the event");
 
     await prisma.waitlistSlotOffer.update({ where: { id: offer.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });

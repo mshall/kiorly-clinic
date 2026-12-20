@@ -3,7 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { AppointmentStatus, LeaveStatus, ListingStatus } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import {
-  ensureKiorexDevIntegration,
+  ensureKiorlyDevIntegration,
   KX_DEV_CLIENT_KEY,
   KX_DEV_CLIENT_SECRET,
   KX_DEV_DOCTORS,
@@ -23,7 +23,7 @@ const prismaSvc = prisma as unknown as PrismaService;
 describe("KX-DEV local Kiorly integration seed", () => {
   before(async () => {
     await prisma.$connect();
-    await ensureKiorexDevIntegration(prisma);
+    await ensureKiorlyDevIntegration(prisma);
   });
   after(async () => {
     await prisma.$disconnect();
@@ -37,7 +37,7 @@ describe("KX-DEV local Kiorly integration seed", () => {
       types: await prisma.appointmentType.count({ where: { tenant: { name: KX_DEV_TENANT_NAME } } }),
     });
     const before = await count();
-    await ensureKiorexDevIntegration(prisma);
+    await ensureKiorlyDevIntegration(prisma);
     assert.deepEqual(await count(), before);
     assert.deepEqual(before, { clients: 1, tenants: 1, listings: 3, types: 4 });
   });

@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const raw = readFileSync(join(here, "growth-parity.json"), "utf8");
 const manifest = JSON.parse(raw) as { concepts: Record<string, { en: string; ar: string; keys: { clinic: string; lab: string; pharmacy: string } }> };
 const flat = (o: unknown, p = ""): Record<string, string> => (o && typeof o === "object" ? Object.entries(o).reduce<Record<string, string>>((a, [k, v]) => ({ ...a, ...flat(v, p ? `${p}.${k}` : k) }), {}) : { [p]: String(o) });
-const locale = (l: "en" | "ar") => flat({ kiorexCom: (JSON.parse(readFileSync(join(here, `../../locales/${l}.json`), "utf8")) as { kiorexCom: unknown }).kiorexCom, growth: l === "en" ? growthEn : growthAr });
+const locale = (l: "en" | "ar") => flat({ kiorlyCom: (JSON.parse(readFileSync(join(here, `../../locales/${l}.json`), "utf8")) as { kiorlyCom: unknown }).kiorlyCom, growth: l === "en" ? growthEn : growthAr });
 
 test("the parity manifest copy matches the recorded canonical hash", () => {
   assert.equal(createHash("sha256").update(raw).digest("hex"), readFileSync(join(here, "growth-parity.sha256"), "utf8").trim(), "diverged: run scripts/sync-growth-parity.sh in the workspace");

@@ -18,7 +18,7 @@ const check = (n: string) => {
   return compiled.get(n)!;
 };
 
-const env = (type: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: "LabOrderDocument", aggregateId: "ord1", target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "LabOrderDocument", aggregateId: "ord1" } });
+const env = (type: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: "LabOrderDocument", aggregateId: "ord1", target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "LabOrderDocument", aggregateId: "ord1" } });
 
 function snap(version: number, tests: Parameters<typeof buildLabSnapshotContent>[0]["tests"]) {
   const issuedAt = new Date("2026-11-30T10:00:00Z");
@@ -31,7 +31,7 @@ function snap(version: number, tests: Parameters<typeof buildLabSnapshotContent>
 }
 const extra = { encounterId: "enc1", clinicId: "c1", patientRef: "p1", consentToken: "rsc_x" };
 
-describe("L-P1-1 Clinic events validate against kiorex-contracts v1.17.0 (vendored)", () => {
+describe("L-P1-1 Clinic events validate against kiorly-contracts v1.17.0 (vendored)", () => {
   it("LabOrderIssued v1 with mapped and unmapped tests (unmapped is allowed: no loinc)", () => {
     const v = check("LabOrderIssued");
     const d = labOrderIssuedData(snap(1, [{ nameEn: "Glucose", loincNum: "2345-7", code: "GLU", specimenType: "Serum", fasting: true, unmapped: false }, { nameEn: "Some local test", unmapped: true }]), extra);

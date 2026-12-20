@@ -87,7 +87,7 @@ describe("KX-10 Kiorly tab (settings + performance)", () => {
     });
     marketId = market.id;
     rateId = (
-      await prisma.kiorexCommissionRate.create({
+      await prisma.kiorlyCommissionRate.create({
         data: { marketId, feeType: FeeType.FLAT, amount: 60, validFrom: new Date("2020-01-01") },
       })
     ).id;
@@ -164,9 +164,9 @@ describe("KX-10 Kiorly tab (settings + performance)", () => {
   });
 
   after(async () => {
-    await prisma.kiorexCommissionCharge.deleteMany({ where: { tenantId } }).catch(() => undefined);
+    await prisma.kiorlyCommissionCharge.deleteMany({ where: { tenantId } }).catch(() => undefined);
     await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined);
-    await prisma.kiorexCommissionRate.delete({ where: { id: rateId } }).catch(() => undefined);
+    await prisma.kiorlyCommissionRate.delete({ where: { id: rateId } }).catch(() => undefined);
     await prisma.market.delete({ where: { id: marketId } }).catch(() => undefined);
     await prisma.platformIntegrationClient.delete({ where: { id: client.id } }).catch(() => undefined);
     await prisma.$disconnect();
@@ -237,13 +237,13 @@ describe("KX-10 Kiorly tab (settings + performance)", () => {
     assert.equal(paused.doctors[0]!.pausedReason, "owner");
 
     const actions = (
-      await prisma.auditLog.findMany({ where: { tenantId, action: { startsWith: "kiorex.settings." } }, select: { action: true } })
+      await prisma.auditLog.findMany({ where: { tenantId, action: { startsWith: "kiorly.settings." } }, select: { action: true } })
     ).map((a) => a.action);
     for (const a of [
-      "kiorex.settings.auto_confirm_updated",
-      "kiorex.settings.daily_cap_updated",
-      "kiorex.settings.appointment_type_updated",
-      "kiorex.settings.listing_toggled",
+      "kiorly.settings.auto_confirm_updated",
+      "kiorly.settings.daily_cap_updated",
+      "kiorly.settings.appointment_type_updated",
+      "kiorly.settings.listing_toggled",
     ]) {
       assert.ok(actions.includes(a), a);
     }
@@ -255,19 +255,19 @@ describe("KX-10 Kiorly tab (settings + performance)", () => {
   });
 
   it("overview numbers reconcile with appointments, commission charges and settlement for the period", async () => {
-    await visit(BookingSource.KIOREX_MARKETPLACE, AppointmentStatus.COMPLETED, "06", true);
-    await visit(BookingSource.KIOREX_MARKETPLACE, AppointmentStatus.CHECKED_IN, "07", true);
-    await visit(BookingSource.KIOREX_WHATSAPP, AppointmentStatus.COMPLETED, "08", true);
-    await visit(BookingSource.KIOREX_MARKETPLACE, AppointmentStatus.COMPLETED, "08", false);
+    await visit(BookingSource.KIORLY_MARKETPLACE, AppointmentStatus.COMPLETED, "06", true);
+    await visit(BookingSource.KIORLY_MARKETPLACE, AppointmentStatus.CHECKED_IN, "07", true);
+    await visit(BookingSource.KIORLY_WHATSAPP, AppointmentStatus.COMPLETED, "08", true);
+    await visit(BookingSource.KIORLY_MARKETPLACE, AppointmentStatus.COMPLETED, "08", false);
     await visit(BookingSource.CLINIC_LINK, AppointmentStatus.COMPLETED, "09", true);
-    await visit(BookingSource.KIOREX_MARKETPLACE, AppointmentStatus.NO_SHOW, "10", true);
-    await visit(BookingSource.KIOREX_MARKETPLACE, AppointmentStatus.CANCELLED, "11", true);
+    await visit(BookingSource.KIORLY_MARKETPLACE, AppointmentStatus.NO_SHOW, "10", true);
+    await visit(BookingSource.KIORLY_MARKETPLACE, AppointmentStatus.CANCELLED, "11", true);
     await visit(BookingSource.FRONT_DESK, AppointmentStatus.COMPLETED, "12", true);
-    await visit(BookingSource.KIOREX_MARKETPLACE, AppointmentStatus.COMPLETED, "13", true).then(async () => {
-      const c = await prisma.kiorexCommissionCharge.findFirstOrThrow({ where: { tenantId }, orderBy: { attendedAt: "desc" } });
-      await prisma.kiorexCommissionCharge.update({ where: { id: c.id }, data: { status: CommissionChargeStatus.REVERSED } });
+    await visit(BookingSource.KIORLY_MARKETPLACE, AppointmentStatus.COMPLETED, "13", true).then(async () => {
+      const c = await prisma.kiorlyCommissionCharge.findFirstOrThrow({ where: { tenantId }, orderBy: { attendedAt: "desc" } });
+      await prisma.kiorlyCommissionCharge.update({ where: { id: c.id }, data: { status: CommissionChargeStatus.REVERSED } });
     });
-    await prisma.kiorexCommissionCharge.updateMany({
+    await prisma.kiorlyCommissionCharge.updateMany({
       where: { tenantId, status: CommissionChargeStatus.PENDING, attendedAt: { lt: new Date("2026-07-08T00:00:00.000Z") } },
       data: { status: CommissionChargeStatus.CONFIRMED, confirmedAt: new Date("2026-07-09T00:00:00.000Z") },
     });
@@ -287,7 +287,7 @@ describe("KX-10 Kiorly tab (settings + performance)", () => {
     const o = await overview.overview(admin, clinicId, period);
 
     const range = { gte: new Date("2026-07-01T00:00:00.000Z"), lt: new Date("2026-08-01T00:00:00.000Z") };
-    const marketplaceSources = [BookingSource.KIOREX_MARKETPLACE, BookingSource.KIOREX_WHATSAPP, BookingSource.CLINIC_LINK];
+    const marketplaceSources = [BookingSource.KIORLY_MARKETPLACE, BookingSource.KIORLY_WHATSAPP, BookingSource.CLINIC_LINK];
     const appts = await prisma.appointment.findMany({
       where: { tenantId, clinicId, startsAt: range, bookingSource: { in: marketplaceSources } },
     });
@@ -300,7 +300,7 @@ describe("KX-10 Kiorly tab (settings + performance)", () => {
     assert.equal(o.cancelled, appts.filter((a) => a.status === AppointmentStatus.CANCELLED).length);
     assert.equal(o.newPatients, attended.filter((a) => a.isNewPatientAtBooking).length);
 
-    const chargeRows = await prisma.kiorexCommissionCharge.findMany({
+    const chargeRows = await prisma.kiorlyCommissionCharge.findMany({
       where: {
         tenantId,
         clinicId,
@@ -316,7 +316,7 @@ describe("KX-10 Kiorly tab (settings + performance)", () => {
 
     const preview = await settlement.previewForTenant(admin, tenantId, period);
     assert.ok(o.freeProgress, "free progress should be available");
-    assert.equal(o.freeProgress.patientsAttended, preview.calculation.summary.kiorexPatientCount);
+    assert.equal(o.freeProgress.patientsAttended, preview.calculation.summary.kiorlyPatientCount);
     assert.equal(o.freeProgress.patientsAttended, 2);
     assert.equal(o.creditOffset, Number(preview.calculation.summary.offsetAmount));
 

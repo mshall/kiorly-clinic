@@ -57,8 +57,8 @@ describe("GRW-P2-W guards W-1 to W-8", () => {
     assert.equal(one.id, two.id);
     assert.equal(two.amount.toFixed(2), "10.00");
     await assert.rejects(() => prisma.creditLedgerEntry.create({ data: { walletId: one.walletId, type: "GRANT", reason: "GOODWILL", amount: D(1), idempotencyKey: `k1:${suffix}` } }), /Unique constraint/);
-    const c1 = await wallet.consume(a, 5, CreditReason.KIOREX_FEE_OFFSET, { idempotencyKey: `kc:${suffix}` });
-    const c2 = await wallet.consume(a, 5, CreditReason.KIOREX_FEE_OFFSET, { idempotencyKey: `kc:${suffix}` });
+    const c1 = await wallet.consume(a, 5, CreditReason.KIORLY_FEE_OFFSET, { idempotencyKey: `kc:${suffix}` });
+    const c2 = await wallet.consume(a, 5, CreditReason.KIORLY_FEE_OFFSET, { idempotencyKey: `kc:${suffix}` });
     assert.equal(c1.id, c2.id);
   });
 
@@ -74,7 +74,7 @@ describe("GRW-P2-W guards W-1 to W-8", () => {
   it("W-8: no reference may name a patient ledger object", async () => {
     for (const ref of ["patient:abc", "reward:r1", "pcl_1"]) {
       await assert.rejects(() => wallet.grantInTransaction({ tenantId: a, amount: D(1), reason: CreditReason.GOODWILL, sourceRef: ref }), /patient ledger/);
-      await assert.rejects(() => wallet.consume(a, 1, CreditReason.KIOREX_FEE_OFFSET, { sourceRef: ref }), /patient ledger/);
+      await assert.rejects(() => wallet.consume(a, 1, CreditReason.KIORLY_FEE_OFFSET, { sourceRef: ref }), /patient ledger/);
     }
   });
 

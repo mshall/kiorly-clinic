@@ -32,7 +32,7 @@ export function sha256BodyHex(body: Buffer | undefined): string {
 
 /**
  * Bytes the client signed. Express/Nest parse bodyless requests (GET/DELETE) to `req.body = {}`, which must NOT be hashed as the
- * two bytes "{}": the published contract (kiorex-contracts hmac-vectors) signs the empty body as sha256("").
+ * two bytes "{}": the published contract (kiorly-contracts hmac-vectors) signs the empty body as sha256("").
  */
 export function marketplaceSignedBody(rawBody: Buffer | undefined, parsedBody: unknown): Buffer | undefined {
   if (rawBody?.length) return rawBody;

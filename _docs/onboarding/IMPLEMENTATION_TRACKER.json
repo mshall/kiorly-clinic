@@ -6,7 +6,7 @@
   "tasks": [
     {
       "task": "Discovery + gap analysis",
-      "repository": "kiorex-workspace",
+      "repository": "kiorly-workspace",
       "component": "_docs/onboarding/PROVIDER_ONBOARDING_GAP_ANALYSIS_2026-12-04.md",
       "priority": "P0",
       "dependencies": [],
@@ -18,7 +18,7 @@
     },
     {
       "task": "Shared pure provider-onboarding engine (EG policy, risk, gates, doc fixture, gov gate, Mode D, Passport scaffold)",
-      "repository": "kiorex-engines / platform/engines",
+      "repository": "kiorly-engines / platform/engines",
       "component": "provider-onboarding.ts",
       "priority": "P0",
       "dependencies": [],
@@ -30,7 +30,7 @@
     },
     {
       "task": "Extend partner ConnKind to RADIOLOGY + DENTAL",
-      "repository": "kiorex-platform",
+      "repository": "kiorly-marketplace",
       "component": "partner-onboarding/steps.ts",
       "priority": "P0",
       "dependencies": ["radiology.partner_api", "dental.marketplace flags"],
@@ -66,7 +66,7 @@
     },
     {
       "task": "WhatsApp provider onboarding via MessagingHub",
-      "repository": "kiorex-platform",
+      "repository": "kiorly-marketplace",
       "component": "comms",
       "priority": "P1",
       "dependencies": ["ADR-101", "templates"],
@@ -78,7 +78,7 @@
     },
     {
       "task": "Mode D enterprise / multi-vertical policy advice",
-      "repository": "kiorex-platform + engines",
+      "repository": "kiorly-marketplace + engines",
       "component": "enterpriseApplicationDraft + enterprisePolicyAdvice + ops Mode D panel",
       "priority": "P1",
       "dependencies": ["engines pack"],
@@ -90,7 +90,7 @@
     },
     {
       "task": "Radiology Passport handshake (simulated path)",
-      "repository": "kiorex-platform",
+      "repository": "kiorly-marketplace",
       "component": "radiology-handshake.ts",
       "priority": "P1",
       "dependencies": ["G-XP-01 for live"],
@@ -102,7 +102,7 @@
     },
     {
       "task": "Provider Passport reusable credentials",
-      "repository": "kiorex-engines + platform Mode D",
+      "repository": "kiorly-engines + platform Mode D",
       "component": "providerPassportShareEligibility",
       "priority": "P2",
       "dependencies": ["Counsel", "consent"],

@@ -82,7 +82,7 @@ describe("KN* Kiorly Nurse edition (integration)", () => {
     assert.equal(ctx.terminology.clinic.en, "Agency");
     assert.equal(ctx.navigation!.length, 9);
     assert.equal(ctx.features["nurse.care_plans"], true);
-    assert.equal(ctx.defaultSignIn, "KIOREX_PASSPORT");
+    assert.equal(ctx.defaultSignIn, "KIORLY_PASSPORT");
     assert.equal(svc.publicEdition("nurse.kiorly.com").edition, "NURSE");
     assert.equal(svc.publicEdition("app.kiorly.com").edition, "CLINIC");
     await assert.rejects(svc.changeEdition(w.admin.jwt, w.tenantId, "CLINIC"), (e: { getResponse: () => { code: string } }) => e.getResponse().code === "EDITION_CHANGE_FORBIDDEN");
@@ -271,13 +271,13 @@ describe("KN* Kiorly Nurse edition (integration)", () => {
 
   it("BR55: only the first attended visit of a care plan is commissionable (follow-ups, sequence > 1, never)", async () => {
     const { CommissionChargeService } = await import("../kiorly/commission-charge.service");
-    const { appt: a1 } = await seedVisit(prisma, w, { start: new Date(Date.now() + 7 * 3600_000), kiorex: true });
-    const { appt: a2 } = await seedVisit(prisma, w, { start: new Date(Date.now() + 9 * 3600_000), kiorex: true });
+    const { appt: a1 } = await seedVisit(prisma, w, { start: new Date(Date.now() + 7 * 3600_000), kiorly: true });
+    const { appt: a2 } = await seedVisit(prisma, w, { start: new Date(Date.now() + 9 * 3600_000), kiorly: true });
     await prisma.appointment.updateMany({ where: { id: { in: [a1.id, a2.id] } }, data: { isNewPatientAtBooking: true } });
     const plan = await prisma.carePlan.create({ data: { tenantId: w.tenantId, clinicId: w.clinicId, patientId: w.patient.id, title: "Dressing x2", startDate: new Date(), itemsJson: [] } });
     await prisma.carePlanVisit.createMany({ data: [{ carePlanId: plan.id, appointmentId: a1.id, sequence: 1 }, { carePlanId: plan.id, appointmentId: a2.id, sequence: 2 }] });
     const market = await prisma.market.findFirstOrThrow({ where: { code: "EG" } });
-    const rate = await prisma.kiorexCommissionRate.create({ data: { marketId: market.id, feeType: "FLAT", amount: 40, serviceLocation: "HOME", validFrom: new Date("2020-01-01") } });
+    const rate = await prisma.kiorlyCommissionRate.create({ data: { marketId: market.id, feeType: "FLAT", amount: 40, serviceLocation: "HOME", validFrom: new Date("2020-01-01") } });
     try {
       const { MarketplaceCommissionService: MarketplaceCommissionService } = await import("../kiorly/kiorly-commission.service");
       const svc = new CommissionChargeService(p, new MarketplaceCommissionService(p), { enqueue: async () => undefined } as never, {} as never);
@@ -285,13 +285,13 @@ describe("KN* Kiorly Nurse edition (integration)", () => {
         await svc.onCheckIn(tx, w.tenantId, a1.id, new Date());
         await svc.onCheckIn(tx, w.tenantId, a2.id, new Date());
       });
-      const charges = await prisma.kiorexCommissionCharge.findMany({ where: { appointmentId: { in: [a1.id, a2.id] } } });
+      const charges = await prisma.kiorlyCommissionCharge.findMany({ where: { appointmentId: { in: [a1.id, a2.id] } } });
       assert.deepEqual(charges.map((c) => c.appointmentId), [a1.id], "only the first attended visit is charged");
       assert.equal(Number(charges[0]!.amount), 40, "the HOME-narrowed rate applied");
       assert.equal(charges[0]!.rateId, rate.id);
     } finally {
-      await prisma.kiorexCommissionCharge.deleteMany({ where: { tenantId: w.tenantId } });
-      await prisma.kiorexCommissionRate.delete({ where: { id: rate.id } });
+      await prisma.kiorlyCommissionCharge.deleteMany({ where: { tenantId: w.tenantId } });
+      await prisma.kiorlyCommissionRate.delete({ where: { id: rate.id } });
     }
   });
 });

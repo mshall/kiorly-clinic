@@ -21,7 +21,7 @@ import { WcSharedRowsService } from "./wc-shared-rows.service";
 const prisma = createPrismaClient();
 const p = prisma as unknown as PrismaService;
 const suffix = `${Date.now()}`.slice(-9);
-const SECRET = "test-only-kiorex-webhook-secret-0123456789";
+const SECRET = "test-only-kiorly-webhook-secret-0123456789";
 const code = async (x: Promise<unknown>) => {
   try {
     await x;
@@ -99,7 +99,7 @@ describe("general clinics: S08 quality from the Kiorly survey, S12 credential al
     const winner = row.responseId === body.responseId ? body : { ...body, responseId: `resp_${suffix}_b`, nps: 10 };
     assert.equal((await svc.surveyResponseForOrg(g.tenantId, ref, winner)).replayed, true);
     assert.equal(await code(svc.surveyResponseForOrg(g.tenantId, ref, { ...body, responseId: `resp_${suffix}_c` })), "ALREADY_ANSWERED");
-    assert.equal(row.source, "KIOREX_SURVEY");
+    assert.equal(row.source, "KIORLY_SURVEY");
     assert.equal((await prisma.visitSurvey.findUniqueOrThrow({ where: { id: ref } })).state, "ANSWERED");
 
     // a clean low score on a second visit: ticket with SLA dates, then the manager's moves
@@ -114,7 +114,7 @@ describe("general clinics: S08 quality from the Kiorly survey, S12 credential al
     await svc.ticketMove(g.tenantId, g.admin.jwt, f.id, "ACKNOWLEDGED");
     await svc.ticketMove(g.tenantId, g.admin.jwt, f.id, "RESOLVED", "Called the patient and apologised");
     const sum = await svc.feedbackSummary(g.tenantId);
-    assert.ok(sum.responses.fromKiorexSurvey >= 2);
+    assert.ok(sum.responses.fromKiorlySurvey >= 2);
     assert.ok(sum.nps.n >= 2);
     assert.equal(sum.openTickets.some((x) => x.id === f.id), false);
   });
@@ -156,8 +156,8 @@ describe("general clinics: S08 quality from the Kiorly survey, S12 credential al
     assert.equal(JSON.stringify(r.variables).includes(appt.id), false, "no visit id in the message");
     assert.ok((await prisma.visitSurvey.findUniqueOrThrow({ where: { id: a.surveyRef } })).invitedAt);
     const kx = await finished(g);
-    await prisma.appointment.update({ where: { id: kx.id }, data: { bookingSource: "KIOREX_MARKETPLACE" } });
-    assert.equal(await code(withHub.feedbackInvite(g.tenantId, g.admin.jwt, kx.id)), "INVITED_BY_KIOREX");
+    await prisma.appointment.update({ where: { id: kx.id }, data: { bookingSource: "KIORLY_MARKETPLACE" } });
+    assert.equal(await code(withHub.feedbackInvite(g.tenantId, g.admin.jwt, kx.id)), "INVITED_BY_KIORLY");
   });
 
   it("S08 for Nurse and physiotherapy organisations: the same survey with product NURSE or PHYSIO in the link", async () => {

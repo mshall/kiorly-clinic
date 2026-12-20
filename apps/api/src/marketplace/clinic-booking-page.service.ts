@@ -174,7 +174,7 @@ export class ClinicBookingPageService {
       tenantId: clinic.tenantId,
       actorId: user.userId,
       clinicId: clinic.id,
-      action: "kiorex.booking_link.slug_updated",
+      action: "kiorly.booking_link.slug_updated",
       resource: body.listingId ? "MarketplaceListing" : "Clinic",
       resourceId: body.listingId ?? clinic.id,
       metadata: { before, after: slug },

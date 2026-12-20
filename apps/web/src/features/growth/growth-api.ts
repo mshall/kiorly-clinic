@@ -116,7 +116,7 @@ export const useProfilePreview = (clinicId: string) => useQuery({ queryKey: key(
 export const useWidgetSettings = (clinicId: string) => useQuery({ queryKey: key("widget", clinicId), queryFn: () => apiGet<WidgetSettingsDto>(`/api/v1/growth/widget?${q(clinicId)}`), enabled: Boolean(clinicId), retry: false });
 export const usePerformance = (clinicId: string, days: number) => useQuery({ queryKey: key("perf", clinicId, days), queryFn: () => apiGet<PerformanceDto>(`/api/v1/growth/performance?${q(clinicId)}&days=${days}`), enabled: Boolean(clinicId), retry: false });
 export const useRecommendations = (clinicId: string) => useQuery({ queryKey: key("recs", clinicId), queryFn: () => apiGet<{ items: RecommendationDto[] }>(`/api/v1/growth/recommendations?${q(clinicId)}`), enabled: Boolean(clinicId), retry: false });
-export const useStatement = (clinicId: string, period: string) => useQuery({ queryKey: key("statement", clinicId, period), queryFn: () => apiGet<StatementDto>(`/api/v1/kiorex/commission-statement?${q(clinicId)}&period=${period}`), enabled: Boolean(clinicId), retry: false });
+export const useStatement = (clinicId: string, period: string) => useQuery({ queryKey: key("statement", clinicId, period), queryFn: () => apiGet<StatementDto>(`/api/v1/kiorly/commission-statement?${q(clinicId)}&period=${period}`), enabled: Boolean(clinicId), retry: false });
 
 export type CreateLinkInput = { clinicId: string; ownerScope: LinkScope; channelKind: string; label: string; clinicianId?: string; branchRef?: string; deskLabel?: string; tags?: Record<string, string> };
 

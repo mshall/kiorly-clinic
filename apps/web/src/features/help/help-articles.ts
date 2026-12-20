@@ -9,7 +9,7 @@ export type HelpArticle = {
   /** Stable support-question id used in acceptance tests. */
   questionId: string;
   tiers: HelpPlanTier[];
-  category: "gettingStarted" | "scheduling" | "clinical" | "billing" | "team" | "kiorex" | "account";
+  category: "gettingStarted" | "scheduling" | "clinical" | "billing" | "team" | "kiorly" | "account";
   titleEn: string;
   titleAr: string;
   bodyEn: string;
@@ -199,17 +199,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     tagsAr: ["عمولة", "حصة", "كشف"],
   },
   {
-    id: "kiorex-listing",
-    questionId: "q13-kiorex-listing",
+    id: "kiorly-listing",
+    questionId: "q13-kiorly-listing",
     tiers: ["LITE", "PRO", "CLINIC", "GROUP"],
-    category: "kiorex",
+    category: "kiorly",
     titleEn: "How do I list on Kiorly and what is the commission?",
     titleAr: "كيف أنشر على كيورلي وما العمولة؟",
     bodyEn:
       "Kiorly tab → complete provider profile and marketplace listing. Commission is market-pack based and appears on the monthly statement; clinic booking links stay commission-free. Use the marketing calculator to see patients needed to offset SaaS.",
     bodyAr:
       "تبويب كيورلي ← أكمل ملف المزود والقائمة. العمولة من حزمة السوق وتظهر في الكشف الشهري؛ روابط حجز العيادة بدون عمولة. استخدم حاسبة التسويق لمعرفة عدد المرضى لتعويض الاشتراك.",
-    tagsEn: ["kiorex", "commission", "listing"],
+    tagsEn: ["kiorly", "commission", "listing"],
     tagsAr: ["كيورلي", "عمولة", "قائمة"],
   },
   {
@@ -279,7 +279,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       "Reports → pick Operations or Kiorly marketplace period → Export xlsx/PDF. Money columns respect role visibility. Optional weekly schedule digests go to email/WhatsApp for owners who opted in. Hand the export to your accountant: Kiorly never reports to a tax authority, you and your accountant file your own taxes (Docs: NO_TAX_AUTHORITY_REPORTING.md).",
     bodyAr:
       "التقارير ← اختر التشغيل أو فترة كيورلي ← صدّر xlsx/PDF. أعمدة المال تحترم صلاحية الدور. ملخص الجدول الأسبوعي اختياري للبريد/واتساب للملاك المشتركين. سلّم الملف لمحاسبك: لا تُبلّغ Kiorly أي جهة ضريبية، وأنت ومحاسبك تقدّمان إقراراتكما بأنفسكما (الوثيقة: NO_TAX_AUTHORITY_REPORTING.md).",
-    tagsEn: ["reports", "export", "kiorex", "tax", "accountant"],
+    tagsEn: ["reports", "export", "kiorly", "tax", "accountant"],
     tagsAr: ["تقارير", "تصدير", "كيورلي", "ضريبة", "محاسب"],
   },
   {

@@ -11,7 +11,7 @@ import { BadRequestException } from "@nestjs/common";
 @ApiTags("billing")
 @ApiBearerAuth("bearer")
 @UseGuards(JwtAuthGuard)
-@Controller("billing/kiorex-commissions")
+@Controller("billing/kiorly-commissions")
 export class CommissionCollectionsController {
   constructor(private readonly svc: CommissionCollectionsService) {}
 

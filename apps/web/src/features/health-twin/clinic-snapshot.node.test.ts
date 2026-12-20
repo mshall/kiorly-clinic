@@ -4,7 +4,7 @@ import nodeTest from "node:test";
 import type { ClinicSources } from "./clinic-snapshot";
 
 // The engine is a private package: without it (CI, forks) these cases are skipped, not failed.
-const installed = existsSync(new URL("../../../node_modules/@kiorex/health-twin/package.json", import.meta.url));
+const installed = existsSync(new URL("../../../node_modules/@kiorly/health-twin/package.json", import.meta.url));
 const { clinicSnapshot } = installed ? await import("./clinic-snapshot") : ({} as typeof import("./clinic-snapshot"));
 const test = (name: string, fn: () => void) => nodeTest(name, { skip: !installed }, fn);
 

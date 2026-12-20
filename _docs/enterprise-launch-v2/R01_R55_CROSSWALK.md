@@ -20,7 +20,7 @@ Full row store: [`EVIDENCE_INDEX.json`](./EVIDENCE_INDEX.json) + this matrix.
 | R13 | Isolation | P0.06 | PASS partial | L2 | isolation-matrix + E03/E04/E11; gaps documented |
 | R14 | Restore | J10 / P0.13 | BLOCKED | — | isolated restore env |
 | R15 | Performance | P0.12 | NOT_RUN | — | harness pending capacity |
-| R16 | Legacy brand | §08G copy | NOT_RUN | — | كيوريكس / Kiorex sweep remaining |
+| R16 | Legacy brand | §08G copy | NOT_RUN | — | كيوريكس / Kiorly sweep remaining |
 | R17 | Standalone resilience | P0.14 | NOT_RUN | — | marketplace outage fixture |
 | R18 | Identity providers | §07 Account | NOT_RUN | — | Keycloak cutover disabled; Cognito default |
 | R19 | Six price catalogs | 08A | PASS | L2 harness | egypt-market-scan; publish NOT_PUBLISHED |

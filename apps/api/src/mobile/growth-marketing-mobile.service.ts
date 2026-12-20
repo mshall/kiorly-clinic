@@ -79,7 +79,7 @@ export class GrowthMarketingMobileService {
   async statement(u: JwtUser, month: string, clinicId?: string) {
     await this.adminOnly(u);
     const s = await this.statementSvc.statement(u, month, clinicId);
-    return { ...s, webUrl: `${(process.env.APP_WEB_URL?.trim() || "http://localhost:5173").replace(/\/+$/, "")}/kiorex/growth?tab=statement` };
+    return { ...s, webUrl: `${(process.env.APP_WEB_URL?.trim() || "http://localhost:5173").replace(/\/+$/, "")}/kiorly/growth?tab=statement` };
   }
   async verificationList(u: JwtUser, clinicId?: string) { await this.adminOnly(u); return this.verificationSvc.list(u, { clinicId }); }
   async verificationCreate(u: JwtUser, b: VerificationCreateBodyDto) { await this.adminOnly(u); return this.verificationSvc.create(u, b as never); }

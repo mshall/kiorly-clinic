@@ -99,7 +99,7 @@
      "text": "هذا الموعد مكتمل ولا يمكن تعديله."
     },
     {
-     "key": "kiore\u0078Tab.policy.patientRescheduleMinHours",
+     "key": "kiorlyTab.policy.patientRescheduleMinHours",
      "text": "يمكن للمريض إعادة الجدولة حتى (ساعات قبل الموعد)"
     },
     {
@@ -214,7 +214,7 @@
      "text": "This appointment is completed and cannot be edited."
     },
     {
-     "key": "kiore\u0078Tab.policy.patientRescheduleMinHours",
+     "key": "kiorlyTab.policy.patientRescheduleMinHours",
      "text": "Patients can reschedule up to (hours before)"
     },
     {
@@ -329,7 +329,7 @@
      "text": "Ce rendez-vous est terminé et ne peut pas être modifié."
     },
     {
-     "key": "kiore\u0078Tab.policy.patientRescheduleMinHours",
+     "key": "kiorlyTab.policy.patientRescheduleMinHours",
      "text": "Les patients peuvent déplacer leur rendez-vous jusqu'à (heures avant)"
     },
     {
@@ -444,7 +444,7 @@
      "text": "Esta cita está completada y no se puede editar."
     },
     {
-     "key": "kiore\u0078Tab.policy.patientRescheduleMinHours",
+     "key": "kiorlyTab.policy.patientRescheduleMinHours",
      "text": "Los pacientes pueden cambiar la cita hasta (horas antes)"
     },
     {
@@ -522,7 +522,7 @@
   "appointments.statusScheduled",
   "common.cancel",
   "common.save",
-  "kiore\u0078Tab.policy.patientRescheduleMinHours",
+  "kiorlyTab.policy.patientRescheduleMinHours",
   "nav.appointments"
  ],
  "stepIds": [

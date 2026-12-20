@@ -2,7 +2,7 @@ import { Prisma, type ProviderReferralLink } from "@prisma/client";
 
 /**
  * Clinic side of the Clinic -> Kiorly link registry (contracts 1.11.0, ARCH 4.2/6.4): the Clinic owns link codes, Kiorly learns the code -> organisation mapping
- * from `ReferralLinkCreated` and `ReferralLinkRevoked` (outbox, target KIOREX, organisation reference in the payload) and can read any code back through the signed
+ * from `ReferralLinkCreated` and `ReferralLinkRevoked` (outbox, target KIORLY, organisation reference in the payload) and can read any code back through the signed
  * marketplace lookup (`GET /marketplace/v1/referral-links/{code}`). Payloads carry the code, scope, channel and ids only: never a person.
  */
 export const REFERRAL_LINK_CREATED = "ReferralLinkCreated";
@@ -55,7 +55,7 @@ export async function enqueueLinkEvent(
       aggregateType,
       aggregateId: link.id,
       payload: { ...data, aggregateType, aggregateId: link.id } as Prisma.InputJsonValue,
-      target: "KIOREX",
+      target: "KIORLY",
       status: "PENDING",
       attempts: 0,
       nextAttemptAt: new Date(),

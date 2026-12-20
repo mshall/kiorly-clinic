@@ -1,3 +1,4 @@
+import { REVIEW_REPLY_REVIEW_ID_FIELD, toWire } from "../common/contract-wire";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
@@ -53,7 +54,7 @@ export class MarketplaceReviewsService {
     }
     const tenantId = await this.access.resolveTenantForMarketplaceClinic(body.clinicId, body.clinicianId);
     const now = new Date();
-    await this.prisma.kiorexRating.upsert({
+    await this.prisma.kiorlyRating.upsert({
       where: { clinicId_clinicianId: { clinicId: body.clinicId, clinicianId: body.clinicianId } },
       create: {
         tenantId,
@@ -94,13 +95,13 @@ export class MarketplaceReviewsService {
         moderationStatus: r.moderationStatus === "HIDDEN" ? "HIDDEN" : "VISIBLE",
         reviewedAt,
       };
-      await this.prisma.kiorexReview.upsert({
-        where: { kiorexReviewId: r.reviewId },
+      await this.prisma.kiorlyReview.upsert({
+        where: { kiorlyReviewId: r.reviewId },
         create: {
           tenantId,
           clinicId: body.clinicId,
           clinicianId: body.clinicianId,
-          kiorexReviewId: r.reviewId,
+          kiorlyReviewId: r.reviewId,
           appointmentId: r.appointmentId,
           ...data,
         },
@@ -114,7 +115,7 @@ export class MarketplaceReviewsService {
       actorId: null,
       clinicId: body.clinicId,
       action: "marketplace.reviews.synced",
-      resource: "KiorexRating",
+      resource: "KiorlyRating",
       resourceId: body.clinicianId,
       metadata: { platformClientId: client.id, averageRating: avg, reviewCount: count, accepted: accepted.length, rejected },
     });
@@ -129,8 +130,8 @@ export class MarketplaceReviewsService {
     if (!clinic) throw new NotFoundException("Clinic not found");
     this.listings.assertClinicManage(user, clinic.tenantId);
     const [ratings, reviews] = await Promise.all([
-      this.prisma.kiorexRating.findMany({ where: { clinicId }, orderBy: { reviewCount: "desc" } }),
-      this.prisma.kiorexReview.findMany({
+      this.prisma.kiorlyRating.findMany({ where: { clinicId }, orderBy: { reviewCount: "desc" } }),
+      this.prisma.kiorlyReview.findMany({
         where: { clinicId, moderationStatus: "VISIBLE" },
         orderBy: { reviewedAt: "desc" },
         take: 20,
@@ -167,7 +168,7 @@ export class MarketplaceReviewsService {
 
   /** Clinic replies from Kiorly; Kiorly publishes it (and moderates) — sent through the outbox. */
   async reply(user: JwtUser, reviewId: string, text: string) {
-    const review = await this.prisma.kiorexReview.findFirst({
+    const review = await this.prisma.kiorlyReview.findFirst({
       where: { id: reviewId, tenantId: user.tenantId ?? undefined },
     });
     if (!review) throw new NotFoundException("Review not found");
@@ -178,7 +179,7 @@ export class MarketplaceReviewsService {
     }
     const now = new Date();
     const updated = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.kiorexReview.update({
+      const row = await tx.kiorlyReview.update({
         where: { id: review.id },
         data: { replyText, repliedAt: now, repliedByUserId: user.userId },
       });
@@ -186,9 +187,9 @@ export class MarketplaceReviewsService {
         {
           tenantId: review.tenantId,
           type: OUTBOX_EVENT.REVIEW_REPLY_POSTED,
-          aggregateType: "KiorexReview",
+          aggregateType: toWire("KiorlyReview"),
           aggregateId: review.id,
-          payload: { kiorexReviewId: review.kiorexReviewId, clinicId: review.clinicId, replyText, repliedAt: now.toISOString() },
+          payload: { [REVIEW_REPLY_REVIEW_ID_FIELD]: review.kiorlyReviewId, clinicId: review.clinicId, replyText, repliedAt: now.toISOString() },
         },
         tx,
       );
@@ -198,10 +199,10 @@ export class MarketplaceReviewsService {
       tenantId: review.tenantId,
       actorId: user.userId,
       clinicId: review.clinicId,
-      action: "kiorex.review.replied",
-      resource: "KiorexReview",
+      action: "kiorly.review.replied",
+      resource: "KiorlyReview",
       resourceId: review.id,
-      metadata: { kiorexReviewId: review.kiorexReviewId, edited: Boolean(review.replyText) },
+      metadata: { kiorlyReviewId: review.kiorlyReviewId, edited: Boolean(review.replyText) },
     });
     return { id: updated.id, replyText: updated.replyText, repliedAt: updated.repliedAt?.toISOString() ?? null };
   }

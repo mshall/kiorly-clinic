@@ -58,10 +58,10 @@ Escalating `DunningBanner` (en/ar) in app shell; owner **Pay Kiorly invoice** CT
 
 ## Kiorly listing and unpaid commission (SB-05, decided 26 Nov 2026)
 
-**Collection never pauses listing.** The earlier rule (an unpaid Lite/Kiorex commission invoice paused the listing at D+30 through `Tenant.kiorexBillingPausedAt`) conflicted with the commission collection principle (COM-1: collection never pauses listing, booking, plan or care). The founder delegated the choice to the recommendation on 26 Nov 2026 and the pause was removed:
+**Collection never pauses listing.** The earlier rule (an unpaid Lite/Kiorly commission invoice paused the listing at D+30 through `Tenant.kiorlyBillingPausedAt`) conflicted with the commission collection principle (COM-1: collection never pauses listing, booking, plan or care). The founder delegated the choice to the recommendation on 26 Nov 2026 and the pause was removed:
 
 - An unpaid commission is still reminded (D-3, D0), aged (`daysOverdue` in `GET /billing/access-state`), escalated (Lite subscription statuses never escalate; a non-Lite lapse follows the timeline above), disputable, and every timeline record is kept. It no longer touches the listing.
-- `Tenant.kiorexBillingPausedAt` is **legacy**: nothing sets it; `DunningService` clears an old value once (audit `kiorex.listing.billing_resumed`, reason `commission_never_pauses_listing`) and re-evaluates the listings. Listing eligibility ignores it. The `liteCommissionMarketplacePauseDays` market-pack key no longer exists (a stale value is ignored); the Lite fees card carries no pause state.
+- `Tenant.kiorlyBillingPausedAt` is **legacy**: nothing sets it; `DunningService` clears an old value once (audit `kiorly.listing.billing_resumed`, reason `commission_never_pauses_listing`) and re-evaluates the listings. Listing eligibility ignores it. The `liteCommissionMarketplacePauseDays` market-pack key no longer exists (a stale value is ignored); the Lite fees card carries no pause state.
 - What still pauses a listing for billing reasons is the **subscription** state (`READ_ONLY` or `SUSPENDED`, a non-commission lapse, unchanged) plus the usual verification, profile and owner reasons. New Kiorly holds and bookings still require a `LIVE` listing.
 - This is a code rule, not a feature flag (safety controls are never flags). Reversing it is a code change and a new founder decision.
 

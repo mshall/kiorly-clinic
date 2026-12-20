@@ -2,7 +2,7 @@
  * G-P0-02 (traceability gap list): consent changes are published and a revocation takes effect immediately for downstream sharing.
  *
  * Real Postgres (DATABASE_URL from the environment; a private database, never a shared one). Asserts:
- *  - every consent state change writes exactly one PatientConsentGranted / PatientConsentRevoked outbox row (target KIOREX,
+ *  - every consent state change writes exactly one PatientConsentGranted / PatientConsentRevoked outbox row (target KIORLY,
  *    aggregateType PatientConsent) that validates against the contract schema and carries no PII; repeats write nothing;
  *  - record-share, purpose (marketplace / AI / data) and messaging consents all publish;
  *  - revoking a record-share scope cancels the patient's queued shares for that scope in the same transaction, leaves other scopes,
@@ -53,7 +53,7 @@ describe("G-P0-02 consent events and immediate revocation", () => {
   const consentEvents = (patientId: string) =>
     prisma.outboxEvent.findMany({ where: { tenantId, aggregateType: "PatientConsent", payload: { path: ["patientId"], equals: patientId } }, orderBy: { createdAt: "asc" } });
   const queue = (type: string, patientId: string, key: "patientId" | "patientRef" = "patientId", t = tenantId) =>
-    prisma.outboxEvent.create({ data: { tenantId: t, type, aggregateType: "Test", aggregateId: `agg-${++n}`, payload: { [key]: patientId, probe: true }, target: "KIOREX", status: OUTBOX_STATUS.PENDING, nextAttemptAt: new Date(Date.now() - 1000) } });
+    prisma.outboxEvent.create({ data: { tenantId: t, type, aggregateType: "Test", aggregateId: `agg-${++n}`, payload: { [key]: patientId, probe: true }, target: "KIORLY", status: OUTBOX_STATUS.PENDING, nextAttemptAt: new Date(Date.now() - 1000) } });
   /** Runs the real dispatcher until none of the given rows is still due (other rows in the private DB may be due too). */
   const drain = async (ids: string[]) => {
     for (let i = 0; i < 30; i++) {
@@ -83,19 +83,19 @@ describe("G-P0-02 consent events and immediate revocation", () => {
     const pid = await newPatient();
     await shares.upsertConsents(tenantId, pid, [{ scope: "LAB_RESULTS", granted: true }], "CLINIC");
     await shares.upsertConsents(tenantId, pid, [{ scope: "LAB_RESULTS", granted: true }], "CLINIC");
-    await shares.upsertConsents(tenantId, pid, [{ scope: "LAB_RESULTS", granted: false }], "KIOREX");
-    await shares.upsertConsents(tenantId, pid, [{ scope: "LAB_RESULTS", granted: false }], "KIOREX");
+    await shares.upsertConsents(tenantId, pid, [{ scope: "LAB_RESULTS", granted: false }], "KIORLY");
+    await shares.upsertConsents(tenantId, pid, [{ scope: "LAB_RESULTS", granted: false }], "KIORLY");
     const evs = await consentEvents(pid);
     assert.deepEqual(evs.map((e) => e.type), ["PatientConsentGranted", "PatientConsentRevoked"]);
     const consentRow = await prisma.patientRecordShareConsent.findUniqueOrThrow({ where: { patientId_scope: { patientId: pid, scope: "LAB_RESULTS" } } });
     for (const e of evs) {
-      assert.equal(e.target, "KIOREX");
+      assert.equal(e.target, "KIORLY");
       assert.equal(e.aggregateId, consentRow.id);
       const data = e.payload as Record<string, unknown>;
       assert.equal(data.tenantId, tenantId);
       assert.equal(data.purposeCode, "RECORD_SHARE_LAB_RESULTS");
       assertNoPii(data);
-      const env = { eventId: e.id, type: e.type, aggregateType: e.aggregateType, aggregateId: e.aggregateId, target: "KIOREX", occurredAt: e.createdAt.toISOString(), data };
+      const env = { eventId: e.id, type: e.type, aggregateType: e.aggregateType, aggregateId: e.aggregateId, target: "KIORLY", occurredAt: e.createdAt.toISOString(), data };
       const v = validators[e.type as keyof typeof validators];
       assert.ok(v(env), `${e.type}: ${JSON.stringify(v.errors)}`);
     }
@@ -104,8 +104,8 @@ describe("G-P0-02 consent events and immediate revocation", () => {
 
   it("purpose consents (marketplace, AI) publish on change only", async () => {
     const pid = await newPatient();
-    await policy.capture(tenantId, pid, CONSENT_PURPOSE_MARKETPLACE, { granted: true, source: "kiorex_booking" });
-    await policy.capture(tenantId, pid, CONSENT_PURPOSE_MARKETPLACE, { granted: true, source: "kiorex_booking" });
+    await policy.capture(tenantId, pid, CONSENT_PURPOSE_MARKETPLACE, { granted: true, source: "kiorly_booking" });
+    await policy.capture(tenantId, pid, CONSENT_PURPOSE_MARKETPLACE, { granted: true, source: "kiorly_booking" });
     await policy.capture(tenantId, pid, CONSENT_PURPOSE_MARKETPLACE, { granted: false, source: "staff" });
     await policy.capture(tenantId, pid, CONSENT_PURPOSE_AI, { granted: false, source: "staff" }); // never granted: no change
     const evs = await consentEvents(pid);
@@ -134,7 +134,7 @@ describe("G-P0-02 consent events and immediate revocation", () => {
     const rxCancelled = await queue(OUTBOX_EVENT.PRESCRIPTION_CANCELLED, pid, "patientRef");
     const otherVisit = await queue(OUTBOX_EVENT.VISIT_SUMMARY_SHARED, other);
 
-    await shares.upsertConsents(tenantId, pid, [{ scope: "VISIT_SUMMARY", granted: false }, { scope: "LAB_RESULTS", granted: false }], "KIOREX");
+    await shares.upsertConsents(tenantId, pid, [{ scope: "VISIT_SUMMARY", granted: false }, { scope: "LAB_RESULTS", granted: false }], "KIORLY");
 
     assert.equal(await statusOf(visit.id), OUTBOX_STATUS.CANCELLED);
     assert.equal(await statusOf(care.id), OUTBOX_STATUS.CANCELLED);

@@ -37,7 +37,7 @@ describe("contracts pin (G-P1-01)", () => {
   });
 
   it("lags the contracts repo by at most one minor when it is checked out alongside", () => {
-    const candidates = [process.env.KIORLY_CONTRACTS_DIR, join(api, "../../../kiorex-v2/kiorex-contracts"), join(api, "../../../kiorex-contracts")].filter(Boolean) as string[];
+    const candidates = [process.env.KIORLY_CONTRACTS_DIR, join(api, "../../../kiorly-v2/kiorly-contracts"), join(api, "../../../kiorly-contracts")].filter(Boolean) as string[];
     const sibling = candidates.find((c) => existsSync(join(c, "package.json")));
     if (!sibling) return; // CI: the pinned tarball is the guard
     const upstream = JSON.parse(readFileSync(join(sibling, "package.json"), "utf8")).version as string;
@@ -70,7 +70,7 @@ describe("Clinic outbox wire names are registered (G-P1-03)", () => {
     ];
     for (const [type, data] of cases) {
       const v = ajv.compile(load(type));
-      const env = { eventId: "e1", type, aggregateType: "TelehealthSession", aggregateId: "ths_1", target: "KIOREX", occurredAt: t.toISOString(), data: { ...data, aggregateType: "TelehealthSession", aggregateId: "ths_1" } };
+      const env = { eventId: "e1", type, aggregateType: "TelehealthSession", aggregateId: "ths_1", target: "KIORLY", occurredAt: t.toISOString(), data: { ...data, aggregateType: "TelehealthSession", aggregateId: "ths_1" } };
       assert.ok(v(env), `${type}: ${JSON.stringify(v.errors)}`);
       assert.ok(!("patientId" in data), "no patient id in a telehealth event");
     }

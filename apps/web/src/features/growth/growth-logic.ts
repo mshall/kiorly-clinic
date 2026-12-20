@@ -63,14 +63,14 @@ const ACTION_TARGET: Record<RecAction, (clinicId: string) => string> = {
   availability: (c) => `/clinics/${c}?tab=settings`,
   profile: (c) => `/clinics/${c}?tab=settings`,
   bookings: () => "/appointments",
-  links: () => "/kiorex/growth?tab=links",
-  widget: () => "/kiorex/growth?tab=widget",
-  page: () => "/kiorex",
+  links: () => "/kiorly/growth?tab=links",
+  widget: () => "/kiorly/growth?tab=widget",
+  page: () => "/kiorly",
   visit_types: (c) => `/clinics/${c}?tab=settings`,
-  reviews: () => "/kiorex",
-  verification: () => "/kiorex/growth?tab=verification",
-  share: () => "/kiorex/growth?tab=share",
-  statements: () => "/kiorex/growth?tab=statement",
+  reviews: () => "/kiorly",
+  verification: () => "/kiorly/growth?tab=verification",
+  share: () => "/kiorly/growth?tab=share",
+  statements: () => "/kiorly/growth?tab=statement",
 };
 
 /** Profile-type steps open the first doctor who still lacks the thing (their Kiorly profile), everything else the screen named by the rule. */
@@ -83,7 +83,7 @@ export function recommendationTarget(r: { id: string; action: RecAction }, clini
   };
   const need = keysFor[r.id];
   const doctor = need ? doctors.find(need) : undefined;
-  if (doctor) return `/clinics/${encodeURIComponent(clinicId)}/kiorex-listings/${encodeURIComponent(doctor.listingId)}/profile`;
+  if (doctor) return `/clinics/${encodeURIComponent(clinicId)}/kiorly-listings/${encodeURIComponent(doctor.listingId)}/profile`;
   return (ACTION_TARGET[r.action] ?? ACTION_TARGET.profile)(clinicId);
 }
 

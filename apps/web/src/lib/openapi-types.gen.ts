@@ -345,7 +345,7 @@ export interface paths {
         patch: operations["AuthController_changePassword"];
         trace?: never;
     };
-    "/auth/kiorex/config": {
+    "/auth/kiorly/config": {
         parameters: {
             query?: never;
             header?: never;
@@ -353,7 +353,7 @@ export interface paths {
             cookie?: never;
         };
         /** Login page config: is Passport offered, which method is preselected (per ?org=<organisation id> or the deployment/edition default), uniform for unknown orgs */
-        get: operations["KiorexOidcController_config"];
+        get: operations["KiorlyOidcController_config"];
         put?: never;
         post?: never;
         delete?: never;
@@ -362,7 +362,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/kiorex/start": {
+    "/auth/kiorly/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -372,14 +372,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Start Kiorly Passport sign-in (auth code + PKCE); returns the authorization URL */
-        post: operations["KiorexOidcController_start"];
+        post: operations["KiorlyOidcController_start"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/kiorex/callback": {
+    "/auth/kiorly/callback": {
         parameters: {
             query?: never;
             header?: never;
@@ -389,14 +389,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Exchange the authorization code; signs in a linked user or completes an account link */
-        post: operations["KiorexOidcController_callback"];
+        post: operations["KiorlyOidcController_callback"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/kiorex/complete": {
+    "/auth/kiorly/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -406,21 +406,21 @@ export interface paths {
         get?: never;
         put?: never;
         /** Finish a Kiorly Passport sign-in that needs the MFA step-up code */
-        post: operations["KiorexOidcController_complete"];
+        post: operations["KiorlyOidcController_complete"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/kiorex/link": {
+    "/auth/kiorly/link": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["KiorexOidcController_linkStatus"];
+        get: operations["KiorlyOidcController_linkStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -429,7 +429,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/kiorex/link/start": {
+    "/auth/kiorly/link/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -439,14 +439,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Start linking this Kiorly user to a Kiorly Passport (requires password re-authentication) */
-        post: operations["KiorexOidcController_linkStart"];
+        post: operations["KiorlyOidcController_linkStart"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/kiorex/link/remove": {
+    "/auth/kiorly/link/remove": {
         parameters: {
             query?: never;
             header?: never;
@@ -455,14 +455,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["KiorexOidcController_unlink"];
+        post: operations["KiorlyOidcController_unlink"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/kiorex/backchannel-logout": {
+    "/auth/kiorly/backchannel-logout": {
         parameters: {
             query?: never;
             header?: never;
@@ -472,7 +472,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** OIDC Back-Channel Logout receiver (logout_token, form-encoded) */
-        post: operations["KiorexOidcController_backchannelLogout"];
+        post: operations["KiorlyOidcController_backchannelLogout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2735,7 +2735,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/platform/kiorex-rates": {
+    "/admin/platform/kiorly-rates": {
         parameters: {
             query?: never;
             header?: never;
@@ -2743,17 +2743,17 @@ export interface paths {
             cookie?: never;
         };
         /** List Kiorly commission rates (platform super admin) */
-        get: operations["PlatformKiorexRatesController_list"];
+        get: operations["PlatformKiorlyRatesController_list"];
         put?: never;
         /** Create a Kiorly commission rate row */
-        post: operations["PlatformKiorexRatesController_create"];
+        post: operations["PlatformKiorlyRatesController_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/admin/platform/kiorex-rates/market/{marketId}/settings": {
+    "/admin/platform/kiorly-rates/market/{marketId}/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -2767,10 +2767,10 @@ export interface paths {
         options?: never;
         head?: never;
         /** Update Kiorly market settings (target ratio, Lite monthly cap) */
-        patch: operations["PlatformKiorexRatesController_patchMarketSettings"];
+        patch: operations["PlatformKiorlyRatesController_patchMarketSettings"];
         trace?: never;
     };
-    "/admin/platform/kiorex-rates/{id}": {
+    "/admin/platform/kiorly-rates/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2781,11 +2781,11 @@ export interface paths {
         put?: never;
         post?: never;
         /** Delete a Kiorly commission rate */
-        delete: operations["PlatformKiorexRatesController_remove"];
+        delete: operations["PlatformKiorlyRatesController_remove"];
         options?: never;
         head?: never;
         /** Update a Kiorly commission rate */
-        patch: operations["PlatformKiorexRatesController_patch"];
+        patch: operations["PlatformKiorlyRatesController_patch"];
         trace?: never;
     };
     "/admin/platform/disputes": {
@@ -2822,7 +2822,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/kiorex-fees": {
+    "/public/kiorly-fees": {
         parameters: {
             query?: never;
             header?: never;
@@ -2830,7 +2830,7 @@ export interface paths {
             cookie?: never;
         };
         /** Public Kiorly fee card per market (no auth) */
-        get: operations["PublicKiorexFeesController_list"];
+        get: operations["PublicKiorlyFeesController_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2839,7 +2839,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex/charges": {
+    "/billing/kiorly/charges": {
         parameters: {
             query?: never;
             header?: never;
@@ -2847,7 +2847,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Kiorly commission charges for the organization */
-        get: operations["KiorexBillingChargesController_list"];
+        get: operations["KiorlyBillingChargesController_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2856,7 +2856,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex/charges/{id}/dispute": {
+    "/billing/kiorly/charges/{id}/dispute": {
         parameters: {
             query?: never;
             header?: never;
@@ -2866,14 +2866,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Open a dispute on a Kiorly commission charge before the deadline */
-        post: operations["KiorexBillingChargesController_dispute"];
+        post: operations["KiorlyBillingChargesController_dispute"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/access": {
+    "/billing/kiorly-commissions/access": {
         parameters: {
             query?: never;
             header?: never;
@@ -2890,7 +2890,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/summary": {
+    "/billing/kiorly-commissions/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -2907,7 +2907,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/ledger": {
+    "/billing/kiorly-commissions/ledger": {
         parameters: {
             query?: never;
             header?: never;
@@ -2924,7 +2924,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/collections": {
+    "/billing/kiorly-commissions/collections": {
         parameters: {
             query?: never;
             header?: never;
@@ -2941,7 +2941,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/collections/{id}": {
+    "/billing/kiorly-commissions/collections/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2958,7 +2958,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/deductions": {
+    "/billing/kiorly-commissions/deductions": {
         parameters: {
             query?: never;
             header?: never;
@@ -2975,7 +2975,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/disputes": {
+    "/billing/kiorly-commissions/disputes": {
         parameters: {
             query?: never;
             header?: never;
@@ -2992,7 +2992,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/rate": {
+    "/billing/kiorly-commissions/rate": {
         parameters: {
             query?: never;
             header?: never;
@@ -3009,7 +3009,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/statement": {
+    "/billing/kiorly-commissions/statement": {
         parameters: {
             query?: never;
             header?: never;
@@ -3026,7 +3026,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/statement/{period}/export.csv": {
+    "/billing/kiorly-commissions/statement/{period}/export.csv": {
         parameters: {
             query?: never;
             header?: never;
@@ -3043,7 +3043,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/charges/{id}/timeline": {
+    "/billing/kiorly-commissions/charges/{id}/timeline": {
         parameters: {
             query?: never;
             header?: never;
@@ -3060,7 +3060,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/export/{view}.csv": {
+    "/billing/kiorly-commissions/export/{view}.csv": {
         parameters: {
             query?: never;
             header?: never;
@@ -3077,7 +3077,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-commissions/statement/{period}.pdf": {
+    "/billing/kiorly-commissions/statement/{period}.pdf": {
         parameters: {
             query?: never;
             header?: never;
@@ -3094,7 +3094,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/commission-decisions": {
+    "/kiorly/commission-decisions": {
         parameters: {
             query?: never;
             header?: never;
@@ -3111,7 +3111,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/commission-statement": {
+    "/kiorly/commission-statement": {
         parameters: {
             query?: never;
             header?: never;
@@ -3128,7 +3128,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform/kiorex/commission-decisions/override": {
+    "/platform/kiorly/commission-decisions/override": {
         parameters: {
             query?: never;
             header?: never;
@@ -4553,7 +4553,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-payouts": {
+    "/billing/kiorly-payouts": {
         parameters: {
             query?: never;
             header?: never;
@@ -4561,7 +4561,7 @@ export interface paths {
             cookie?: never;
         };
         /** Deposits collected by Kiorly vs payouts received by the clinic (KX-07) */
-        get: operations["PatientMoneyController_kiorexPayouts"];
+        get: operations["PatientMoneyController_kiorlyPayouts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7459,7 +7459,7 @@ export interface paths {
             cookie?: never;
         };
         /** SB-05 Lite plan: Kiorly fees this month, carry-forward and minimum invoice */
-        get: operations["KiorexProgressController_liteKiorexFees"];
+        get: operations["KiorlyProgressController_liteKiorlyFees"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7468,7 +7468,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex-progress": {
+    "/billing/kiorly-progress": {
         parameters: {
             query?: never;
             header?: never;
@@ -7476,7 +7476,7 @@ export interface paths {
             cookie?: never;
         };
         /** CR-07 Kiorly progress toward Kiorly free this month */
-        get: operations["KiorexProgressController_kiorexProgress"];
+        get: operations["KiorlyProgressController_kiorlyProgress"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7725,7 +7725,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/reports/kiorex": {
+    "/reports/kiorly": {
         parameters: {
             query?: never;
             header?: never;
@@ -7733,7 +7733,7 @@ export interface paths {
             cookie?: never;
         };
         /** RP-03 Kiorly impact report for a billing period (all tiers with revenue) */
-        get: operations["ReportsController_kiorex"];
+        get: operations["ReportsController_kiorly"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11537,7 +11537,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorly feed of laboratories a doctor may choose; `verifiedByKiorex` is set only here */
+        /** Kiorly feed of laboratories a doctor may choose; `verifiedByKiorly` is set only here */
         post: operations["MarketplaceLabEventsController_directory"];
         delete?: never;
         options?: never;
@@ -11698,7 +11698,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/overview": {
+    "/kiorly/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -11706,7 +11706,7 @@ export interface paths {
             cookie?: never;
         };
         /** Kiorly performance for a clinic or the whole organization and month: views, bookings, attendance, commission, free progress, rating (KX-10). Omit clinicId or pass clinicId=all for organization scope. */
-        get: operations["KiorexSettingsController_overview"];
+        get: operations["KiorlySettingsController_overview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11715,7 +11715,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/settings": {
+    "/kiorly/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -11723,9 +11723,9 @@ export interface paths {
             cookie?: never;
         };
         /** Kiorly tab settings for a clinic (KX-06 / KX-10) */
-        get: operations["KiorexSettingsController_get"];
+        get: operations["KiorlySettingsController_get"];
         /** Update Kiorly tab settings for a clinic (KX-06 / KX-10) */
-        put: operations["KiorexSettingsController_put"];
+        put: operations["KiorlySettingsController_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -11733,7 +11733,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/ratings": {
+    "/kiorly/ratings": {
         parameters: {
             query?: never;
             header?: never;
@@ -11741,7 +11741,7 @@ export interface paths {
             cookie?: never;
         };
         /** Kiorly ratings per doctor and recent verified reviews (KX-08) */
-        get: operations["KiorexSettingsController_ratings"];
+        get: operations["KiorlySettingsController_ratings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11750,7 +11750,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/reviews/{id}/reply": {
+    "/kiorly/reviews/{id}/reply": {
         parameters: {
             query?: never;
             header?: never;
@@ -11760,14 +11760,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reply to a Kiorly review; Kiorly publishes and moderates it (KX-08) */
-        post: operations["KiorexSettingsController_reply"];
+        post: operations["KiorlySettingsController_reply"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/kiorex/booking-link": {
+    "/kiorly/booking-link": {
         parameters: {
             query?: never;
             header?: never;
@@ -11775,9 +11775,9 @@ export interface paths {
             cookie?: never;
         };
         /** Clinic and per-doctor booking page links (KX-09, commission-free) */
-        get: operations["KiorexSettingsController_bookingLink"];
+        get: operations["KiorlySettingsController_bookingLink"];
         /** Change the clinic or a doctor's booking page slug (KX-09) */
-        put: operations["KiorexSettingsController_updateBookingLink"];
+        put: operations["KiorlySettingsController_updateBookingLink"];
         post?: never;
         delete?: never;
         options?: never;
@@ -11812,7 +11812,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** DRAFT: idempotent, chunk-atomic import of one entity into the organization provisioned for orgId */
-        post: operations["KiorexImportController_records"];
+        post: operations["KiorlyImportController_records"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11829,22 +11829,22 @@ export interface paths {
         get?: never;
         put?: never;
         /** DRAFT: remove everything a batch created (rows and stored files) */
-        post: operations["KiorexImportController_rollback"];
+        post: operations["KiorlyImportController_rollback"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/kiorex/connect": {
+    "/kiorly/connect": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorex / blocked) with deep links, per-doctor progress */
-        get: operations["KiorexConnectController_get"];
+        /** Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorly / blocked) with deep links, per-doctor progress */
+        get: operations["KiorlyConnectController_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11853,7 +11853,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/connect/consent": {
+    "/kiorly/connect/consent": {
         parameters: {
             query?: never;
             header?: never;
@@ -11862,7 +11862,7 @@ export interface paths {
         };
         get?: never;
         /** Accept the marketplace terms and the fee acknowledgement (group admin / clinic admin) */
-        put: operations["KiorexConnectController_consent"];
+        put: operations["KiorlyConnectController_consent"];
         post?: never;
         delete?: never;
         options?: never;
@@ -11870,7 +11870,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/connect/request": {
+    "/kiorly/connect/request": {
         parameters: {
             query?: never;
             header?: never;
@@ -11880,14 +11880,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Request to go live: listings DRAFT -> PENDING_VERIFICATION, then LIVE once Kiorly ops approves */
-        post: operations["KiorexConnectController_request"];
+        post: operations["KiorlyConnectController_request"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/kiorex/connect/refresh": {
+    "/kiorly/connect/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -11897,14 +11897,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Refresh the Kiorly decision now */
-        post: operations["KiorexConnectController_refresh"];
+        post: operations["KiorlyConnectController_refresh"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/kiorex/front-door": {
+    "/kiorly/front-door": {
         parameters: {
             query?: never;
             header?: never;
@@ -11912,7 +11912,7 @@ export interface paths {
             cookie?: never;
         };
         /** Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorly bookings for the live dashboard */
-        get: operations["KiorexFrontDoorController_get"];
+        get: operations["KiorlyFrontDoorController_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11921,7 +11921,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kiorex/front-door/interest": {
+    "/kiorly/front-door/interest": {
         parameters: {
             query?: never;
             header?: never;
@@ -11931,14 +11931,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Privacy-safe funnel marker: the standalone organisation viewed the Kiorly tab (once) */
-        post: operations["KiorexFrontDoorController_interest"];
+        post: operations["KiorlyFrontDoorController_interest"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/kiorex/front-door/start": {
+    "/kiorly/front-door/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -11948,14 +11948,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Start connecting: remember it and mark the funnel */
-        post: operations["KiorexFrontDoorController_start"];
+        post: operations["KiorlyFrontDoorController_start"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/kiorex/front-door/talk": {
+    "/kiorly/front-door/talk": {
         parameters: {
             query?: never;
             header?: never;
@@ -11965,7 +11965,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Talk to us: send a signed lead (name, role, phone/e-mail, preferred time, note, consent) to Kiorly */
-        post: operations["KiorexFrontDoorController_talk"];
+        post: operations["KiorlyFrontDoorController_talk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11980,9 +11980,9 @@ export interface paths {
             cookie?: never;
         };
         /** Signed ping: does this deployment know the organisation, and how many of its listings are ready (counts only) */
-        get: operations["KiorexConnectionController_ping"];
+        get: operations["KiorlyConnectionController_ping"];
         /** Ops decision: IN_REVIEW | CHANGES_REQUESTED | REJECTED | APPROVED | PAUSED. Idempotent; APPROVED recomputes the listings (LIVE when every gate is green) */
-        put: operations["KiorexConnectionController_decide"];
+        put: operations["KiorlyConnectionController_decide"];
         post?: never;
         delete?: never;
         options?: never;
@@ -12955,7 +12955,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex/statements/exports": {
+    "/billing/kiorly/statements/exports": {
         parameters: {
             query?: never;
             header?: never;
@@ -12972,7 +12972,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex/statements/months": {
+    "/billing/kiorly/statements/months": {
         parameters: {
             query?: never;
             header?: never;
@@ -12989,7 +12989,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex/statements": {
+    "/billing/kiorly/statements": {
         parameters: {
             query?: never;
             header?: never;
@@ -13006,7 +13006,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/kiorex/statements/{file}": {
+    "/billing/kiorly/statements/{file}": {
         parameters: {
             query?: never;
             header?: never;
@@ -13570,7 +13570,7 @@ export interface components {
             user: components["schemas"]["AuthUserDto"];
         };
         HandoffLoginDto: {
-            /** @example owner.na@demo.kiorex.test */
+            /** @example owner.na@demo.kiorly.test */
             email: string;
             /** @example Demo@12345 */
             password: string;
@@ -13631,10 +13631,10 @@ export interface components {
             /** @description New password (min 8 characters) */
             newPassword: string;
         };
-        KiorexCallbackDto: Record<string, never>;
-        KiorexCompleteDto: Record<string, never>;
-        KiorexPasswordDto: Record<string, never>;
-        KiorexBackchannelDto: Record<string, never>;
+        KiorlyCallbackDto: Record<string, never>;
+        KiorlyCompleteDto: Record<string, never>;
+        KiorlyPasswordDto: Record<string, never>;
+        KiorlyBackchannelDto: Record<string, never>;
         MessagingSendBodyDto: {
             patientId?: string;
             appointmentId?: string;
@@ -13728,7 +13728,7 @@ export interface components {
              * @description How the patient found the clinic
              * @enum {string}
              */
-            acquisitionChannel: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIOREX" | "OTHER" | "IMPORT";
+            acquisitionChannel: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIORLY" | "OTHER" | "IMPORT";
             /** @description Referring doctor or patient name when acquisitionChannel is DOCTOR_REFERRAL or ANOTHER_PATIENT */
             acquisitionReferralName?: string;
             /** @description Free-text channel when acquisitionChannel is OTHER */
@@ -13828,7 +13828,7 @@ export interface components {
              * @description How the patient found the clinic
              * @enum {string}
              */
-            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIOREX" | "OTHER" | "IMPORT";
+            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIORLY" | "OTHER" | "IMPORT";
             /** @description Referring doctor or patient name when acquisitionChannel is DOCTOR_REFERRAL or ANOTHER_PATIENT */
             acquisitionReferralName?: string;
             /** @description Free-text channel when acquisitionChannel is OTHER */
@@ -14183,7 +14183,7 @@ export interface components {
              */
             frontDeskRoomLabels?: string[];
             /** @description When true, this branch is excluded from the Kiorly marketplace listing (online booking). Stored in clinic providerSettings; can be reversed later in clinic settings. */
-            kiorexExcludedFromMarketplace?: boolean;
+            kiorlyExcludedFromMarketplace?: boolean;
         };
         DeactivateClinicDto: {
             /** @description Last operating day (YYYY-MM-DD). Defaults to today. */
@@ -14242,7 +14242,7 @@ export interface components {
              * @description How the patient found the clinic
              * @enum {string}
              */
-            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIOREX" | "OTHER" | "IMPORT";
+            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIORLY" | "OTHER" | "IMPORT";
             /** @description Referring doctor or patient name when acquisitionChannel is DOCTOR_REFERRAL or ANOTHER_PATIENT */
             acquisitionReferralName?: string;
             /** @description Free-text channel when acquisitionChannel is OTHER */
@@ -14507,7 +14507,7 @@ export interface components {
         RecordShareClinicPutRecordShareConsentBodyDto: {
             consents: Record<string, never>[];
         };
-        PlatformKiorexRatesCreateBodyDto: {
+        PlatformKiorlyRatesCreateBodyDto: {
             marketId: string;
             /** @enum {string|null} */
             specialty?: "POLYCLINIC" | "GENERAL_MEDICINE" | "PAIN_MANAGEMENT" | "ORTHOPEDICS" | "PEDIATRICS" | "DERMATOLOGY" | "DENTISTRY" | "PHYSIO_THERAPY" | "AESTHETICS" | "CARDIOLOGY" | "OBSTETRICS_GYNECOLOGY" | "ENT" | "OPHTHALMOLOGY" | "PSYCHIATRY" | "RADIOLOGY" | "LABORATORY" | "INTERNAL_MEDICINE" | "FAMILY_MEDICINE" | "UROLOGY" | "CUSTOM" | null;
@@ -14524,7 +14524,7 @@ export interface components {
             validFrom?: string;
             validTo?: string | null;
         };
-        PlatformKiorexRatesPatchMarketSettingsBodyDto: {
+        PlatformKiorlyRatesPatchMarketSettingsBodyDto: {
             benchmarkTargetRatio?: number;
             liteMonthlyCap?: number | null;
         };
@@ -14932,7 +14932,7 @@ export interface components {
             /** @description Set when the patient confirmed via WhatsApp quick reply (MS-02) */
             whatsappConfirmedAt?: Record<string, never> | null;
             /** @enum {string} */
-            bookingSource: "FRONT_DESK" | "PHONE" | "WALK_IN" | "CLINIC_LINK" | "KIOREX_MARKETPLACE" | "KIOREX_WHATSAPP" | "INTEGRATION" | "IMPORT";
+            bookingSource: "FRONT_DESK" | "PHONE" | "WALK_IN" | "CLINIC_LINK" | "KIORLY_MARKETPLACE" | "KIORLY_WHATSAPP" | "INTEGRATION" | "IMPORT";
             attributionJson?: Record<string, never> | null;
             /** @description Frozen at booking time for commission attribution */
             isNewPatientAtBooking?: Record<string, never> | null;
@@ -14946,7 +14946,7 @@ export interface components {
             acquisitionOrigin?: "PROVIDER_LED" | "MARKETPLACE" | "UNATTRIBUTED" | null;
             /** @description FS-05 no-show risk (Pro+, upcoming SCHEDULED/CONFIRMED only): rule-based score, band, factors and a suggestion. method stays RULE_BASED until a trained model ships. */
             noShowRisk?: Record<string, never> | null;
-            /** @description KX-07 / FS-04 deposit on this booking: status PENDING | HELD | APPLIED | RELEASED | FORFEITED, source CLINIC | KIOREX_PAY | PAYMENT_LINK. Amount is 0 when money is hidden from the viewer. */
+            /** @description KX-07 / FS-04 deposit on this booking: status PENDING | HELD | APPLIED | RELEASED | FORFEITED, source CLINIC | KIORLY_PAY | PAYMENT_LINK. Amount is 0 when money is hidden from the viewer. */
             deposit?: Record<string, never> | null;
             /** @description PATIENT | CLINIC | SYSTEM (KX-06) */
             cancelledBy?: Record<string, never> | null;
@@ -14998,7 +14998,7 @@ export interface components {
              * @description Defaults to FRONT_DESK for staff-created bookings
              * @enum {string}
              */
-            bookingSource?: "FRONT_DESK" | "PHONE" | "WALK_IN" | "CLINIC_LINK" | "KIOREX_MARKETPLACE" | "KIOREX_WHATSAPP" | "INTEGRATION" | "IMPORT";
+            bookingSource?: "FRONT_DESK" | "PHONE" | "WALK_IN" | "CLINIC_LINK" | "KIORLY_MARKETPLACE" | "KIORLY_WHATSAPP" | "INTEGRATION" | "IMPORT";
             /** @description Kiorly / campaign attribution (search id, campaign, landing page) */
             attributionJson?: Record<string, never>;
         };
@@ -15137,7 +15137,7 @@ export interface components {
         PatientMoneyCancelPackageBodyDto: {
             reason: string;
             /** @enum {string} */
-            method?: "CASH" | "CARD" | "TRANSFER" | "WALLET" | "OTHER" | "KIOREX_PAY";
+            method?: "CASH" | "CARD" | "TRANSFER" | "WALLET" | "OTHER" | "KIORLY_PAY";
         };
         PatientMoneyApplyDepositBodyDto: {
             appointmentId?: string | null;
@@ -15149,7 +15149,7 @@ export interface components {
         };
         PatientMoneyMarkDepositPaidBodyDto: {
             /** @enum {string} */
-            method: "CASH" | "CARD" | "TRANSFER" | "WALLET" | "OTHER" | "KIOREX_PAY";
+            method: "CASH" | "CARD" | "TRANSFER" | "WALLET" | "OTHER" | "KIORLY_PAY";
             reference?: string;
         };
         CashierShiftsOpenBodyDto: {
@@ -15233,7 +15233,7 @@ export interface components {
              * @description How the patient found the clinic
              * @enum {string}
              */
-            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIOREX" | "OTHER" | "IMPORT";
+            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIORLY" | "OTHER" | "IMPORT";
             /** @description Referring doctor or patient name when acquisitionChannel is DOCTOR_REFERRAL or ANOTHER_PATIENT */
             acquisitionReferralName?: string;
             /** @description Free-text channel when acquisitionChannel is OTHER */
@@ -15698,7 +15698,7 @@ export interface components {
              * @description Kiorly connector channel when not inferred from consent
              * @enum {string}
              */
-            kiorexChannel?: "marketplace" | "whatsapp";
+            kiorlyChannel?: "marketplace" | "whatsapp";
             /** @description Kiorly search / campaign attribution */
             attribution?: Record<string, never>;
         };
@@ -15707,7 +15707,7 @@ export interface components {
              * @description How the patient found the clinic
              * @enum {string}
              */
-            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIOREX" | "OTHER" | "IMPORT";
+            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIORLY" | "OTHER" | "IMPORT";
             /** @description Referring doctor or patient name when acquisitionChannel is DOCTOR_REFERRAL or ANOTHER_PATIENT */
             acquisitionReferralName?: string;
             /** @description Free-text channel when acquisitionChannel is OTHER */
@@ -16236,8 +16236,8 @@ export interface components {
             feePerVisit?: number;
             adminHoursSavedPerWeek?: number;
             adminHourlyCost?: number;
-            kiorexPatientsPerMonth?: number;
-            contributionPerKiorexPatient?: number;
+            kiorlyPatientsPerMonth?: number;
+            contributionPerKiorlyPatient?: number;
             planMonthlyAmount?: number;
         };
         PlatformSalesRepsConfirmBodyDto: {
@@ -16284,7 +16284,7 @@ export interface components {
             /** @enum {string} */
             type: "LabOrderStatusChanged" | "LabResultReleased" | "LabStructuredResultsShared" | "LabCriticalEscalated" | "LabReportRevoked";
             eventId?: string;
-            /** @description The event data exactly as in kiorex-contracts 1.17.0 */
+            /** @description The event data exactly as in kiorly-contracts 1.17.0 */
             data: Record<string, never>;
         };
         LabDirectoryEntryDto: {
@@ -16292,7 +16292,7 @@ export interface components {
             name: string;
             nameAr?: string;
             city?: string;
-            verifiedByKiorex?: boolean;
+            verifiedByKiorly?: boolean;
             acceptsHome?: boolean;
             active?: boolean;
         };
@@ -16301,7 +16301,7 @@ export interface components {
         };
         VerificationDecisionBodyDto: {
             requestRef?: string;
-            kiorexRef?: string;
+            kiorlyRef?: string;
             orgRef?: string;
             clinicId?: string;
             /** @enum {string} */
@@ -16311,31 +16311,31 @@ export interface components {
             decidedAt?: string;
         };
         PutProviderProfileDto: Record<string, never>;
-        KiorexSettingsReplyBodyDto: {
+        KiorlySettingsReplyBodyDto: {
             text: string;
         };
-        KiorexImportRollbackBodyDto: {
+        KiorlyImportRollbackBodyDto: {
             orgId?: string;
         };
-        KiorexConnectConsentBodyDto: {
+        KiorlyConnectConsentBodyDto: {
             clinicId: string;
             termsVersion: string;
             feeAcknowledged: boolean;
         };
-        KiorexConnectRequestBodyDto: {
+        KiorlyConnectRequestBodyDto: {
             clinicId: string;
             enrolmentCode?: string;
         };
-        KiorexConnectRefreshBodyDto: {
+        KiorlyConnectRefreshBodyDto: {
             clinicId: string;
         };
-        KiorexFrontDoorInterestBodyDto: {
+        KiorlyFrontDoorInterestBodyDto: {
             clinicId: string;
         };
-        KiorexFrontDoorStartBodyDto: {
+        KiorlyFrontDoorStartBodyDto: {
             clinicId: string;
         };
-        KiorexConnectionDecideBodyDto: {
+        KiorlyConnectionDecideBodyDto: {
             decision: string;
             connectionId?: string;
             reasonCode?: string;
@@ -16926,7 +16926,7 @@ export interface operations {
             };
         };
     };
-    KiorexOidcController_config: {
+    KiorlyOidcController_config: {
         parameters: {
             query: {
                 org: string;
@@ -16948,7 +16948,7 @@ export interface operations {
             };
         };
     };
-    KiorexOidcController_start: {
+    KiorlyOidcController_start: {
         parameters: {
             query?: never;
             header: {
@@ -16968,7 +16968,7 @@ export interface operations {
             };
         };
     };
-    KiorexOidcController_callback: {
+    KiorlyOidcController_callback: {
         parameters: {
             query?: never;
             header?: never;
@@ -16977,7 +16977,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexCallbackDto"];
+                "application/json": components["schemas"]["KiorlyCallbackDto"];
             };
         };
         responses: {
@@ -16989,7 +16989,7 @@ export interface operations {
             };
         };
     };
-    KiorexOidcController_complete: {
+    KiorlyOidcController_complete: {
         parameters: {
             query?: never;
             header?: never;
@@ -16998,7 +16998,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexCompleteDto"];
+                "application/json": components["schemas"]["KiorlyCompleteDto"];
             };
         };
         responses: {
@@ -17010,7 +17010,7 @@ export interface operations {
             };
         };
     };
-    KiorexOidcController_linkStatus: {
+    KiorlyOidcController_linkStatus: {
         parameters: {
             query?: never;
             header?: never;
@@ -17027,7 +17027,7 @@ export interface operations {
             };
         };
     };
-    KiorexOidcController_linkStart: {
+    KiorlyOidcController_linkStart: {
         parameters: {
             query?: never;
             header?: never;
@@ -17036,7 +17036,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexPasswordDto"];
+                "application/json": components["schemas"]["KiorlyPasswordDto"];
             };
         };
         responses: {
@@ -17048,7 +17048,7 @@ export interface operations {
             };
         };
     };
-    KiorexOidcController_unlink: {
+    KiorlyOidcController_unlink: {
         parameters: {
             query?: never;
             header?: never;
@@ -17057,7 +17057,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexPasswordDto"];
+                "application/json": components["schemas"]["KiorlyPasswordDto"];
             };
         };
         responses: {
@@ -17069,7 +17069,7 @@ export interface operations {
             };
         };
     };
-    KiorexOidcController_backchannelLogout: {
+    KiorlyOidcController_backchannelLogout: {
         parameters: {
             query?: never;
             header?: never;
@@ -17078,7 +17078,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexBackchannelDto"];
+                "application/json": components["schemas"]["KiorlyBackchannelDto"];
             };
         };
         responses: {
@@ -20679,7 +20679,7 @@ export interface operations {
             };
         };
     };
-    PlatformKiorexRatesController_list: {
+    PlatformKiorlyRatesController_list: {
         parameters: {
             query: {
                 marketId: string;
@@ -20698,7 +20698,7 @@ export interface operations {
             };
         };
     };
-    PlatformKiorexRatesController_create: {
+    PlatformKiorlyRatesController_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -20707,7 +20707,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformKiorexRatesCreateBodyDto"];
+                "application/json": components["schemas"]["PlatformKiorlyRatesCreateBodyDto"];
             };
         };
         responses: {
@@ -20719,7 +20719,7 @@ export interface operations {
             };
         };
     };
-    PlatformKiorexRatesController_patchMarketSettings: {
+    PlatformKiorlyRatesController_patchMarketSettings: {
         parameters: {
             query?: never;
             header?: never;
@@ -20730,7 +20730,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformKiorexRatesPatchMarketSettingsBodyDto"];
+                "application/json": components["schemas"]["PlatformKiorlyRatesPatchMarketSettingsBodyDto"];
             };
         };
         responses: {
@@ -20742,7 +20742,7 @@ export interface operations {
             };
         };
     };
-    PlatformKiorexRatesController_remove: {
+    PlatformKiorlyRatesController_remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -20761,7 +20761,7 @@ export interface operations {
             };
         };
     };
-    PlatformKiorexRatesController_patch: {
+    PlatformKiorlyRatesController_patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -20824,7 +20824,7 @@ export interface operations {
             };
         };
     };
-    PublicKiorexFeesController_list: {
+    PublicKiorlyFeesController_list: {
         parameters: {
             query: {
                 market: string;
@@ -20843,7 +20843,7 @@ export interface operations {
             };
         };
     };
-    KiorexBillingChargesController_list: {
+    KiorlyBillingChargesController_list: {
         parameters: {
             query: {
                 period: string;
@@ -20865,7 +20865,7 @@ export interface operations {
             };
         };
     };
-    KiorexBillingChargesController_dispute: {
+    KiorlyBillingChargesController_dispute: {
         parameters: {
             query?: never;
             header?: never;
@@ -23335,7 +23335,7 @@ export interface operations {
             };
         };
     };
-    PatientMoneyController_kiorexPayouts: {
+    PatientMoneyController_kiorlyPayouts: {
         parameters: {
             query: {
                 from: string;
@@ -27579,7 +27579,7 @@ export interface operations {
             };
         };
     };
-    KiorexProgressController_liteKiorexFees: {
+    KiorlyProgressController_liteKiorlyFees: {
         parameters: {
             query: {
                 period: string;
@@ -27598,7 +27598,7 @@ export interface operations {
             };
         };
     };
-    KiorexProgressController_kiorexProgress: {
+    KiorlyProgressController_kiorlyProgress: {
         parameters: {
             query: {
                 period: string;
@@ -27944,7 +27944,7 @@ export interface operations {
             };
         };
     };
-    ReportsController_kiorex: {
+    ReportsController_kiorly: {
         parameters: {
             query: {
                 period: string;
@@ -33500,7 +33500,7 @@ export interface operations {
             };
         };
     };
-    KiorexSettingsController_overview: {
+    KiorlySettingsController_overview: {
         parameters: {
             query: {
                 clinicId: string;
@@ -33520,7 +33520,7 @@ export interface operations {
             };
         };
     };
-    KiorexSettingsController_get: {
+    KiorlySettingsController_get: {
         parameters: {
             query: {
                 clinicId: string;
@@ -33539,7 +33539,7 @@ export interface operations {
             };
         };
     };
-    KiorexSettingsController_put: {
+    KiorlySettingsController_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -33556,7 +33556,7 @@ export interface operations {
             };
         };
     };
-    KiorexSettingsController_ratings: {
+    KiorlySettingsController_ratings: {
         parameters: {
             query: {
                 clinicId: string;
@@ -33575,7 +33575,7 @@ export interface operations {
             };
         };
     };
-    KiorexSettingsController_reply: {
+    KiorlySettingsController_reply: {
         parameters: {
             query?: never;
             header?: never;
@@ -33586,7 +33586,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexSettingsReplyBodyDto"];
+                "application/json": components["schemas"]["KiorlySettingsReplyBodyDto"];
             };
         };
         responses: {
@@ -33598,7 +33598,7 @@ export interface operations {
             };
         };
     };
-    KiorexSettingsController_bookingLink: {
+    KiorlySettingsController_bookingLink: {
         parameters: {
             query: {
                 clinicId: string;
@@ -33617,7 +33617,7 @@ export interface operations {
             };
         };
     };
-    KiorexSettingsController_updateBookingLink: {
+    KiorlySettingsController_updateBookingLink: {
         parameters: {
             query?: never;
             header?: never;
@@ -33653,7 +33653,7 @@ export interface operations {
             };
         };
     };
-    KiorexImportController_records: {
+    KiorlyImportController_records: {
         parameters: {
             query?: never;
             header: {
@@ -33678,7 +33678,7 @@ export interface operations {
             };
         };
     };
-    KiorexImportController_rollback: {
+    KiorlyImportController_rollback: {
         parameters: {
             query?: never;
             header: {
@@ -33695,7 +33695,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexImportRollbackBodyDto"];
+                "application/json": components["schemas"]["KiorlyImportRollbackBodyDto"];
             };
         };
         responses: {
@@ -33707,7 +33707,7 @@ export interface operations {
             };
         };
     };
-    KiorexConnectController_get: {
+    KiorlyConnectController_get: {
         parameters: {
             query: {
                 clinicId: string;
@@ -33726,7 +33726,7 @@ export interface operations {
             };
         };
     };
-    KiorexConnectController_consent: {
+    KiorlyConnectController_consent: {
         parameters: {
             query?: never;
             header?: never;
@@ -33735,7 +33735,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexConnectConsentBodyDto"];
+                "application/json": components["schemas"]["KiorlyConnectConsentBodyDto"];
             };
         };
         responses: {
@@ -33747,7 +33747,7 @@ export interface operations {
             };
         };
     };
-    KiorexConnectController_request: {
+    KiorlyConnectController_request: {
         parameters: {
             query?: never;
             header?: never;
@@ -33756,7 +33756,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexConnectRequestBodyDto"];
+                "application/json": components["schemas"]["KiorlyConnectRequestBodyDto"];
             };
         };
         responses: {
@@ -33768,7 +33768,7 @@ export interface operations {
             };
         };
     };
-    KiorexConnectController_refresh: {
+    KiorlyConnectController_refresh: {
         parameters: {
             query?: never;
             header?: never;
@@ -33777,7 +33777,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexConnectRefreshBodyDto"];
+                "application/json": components["schemas"]["KiorlyConnectRefreshBodyDto"];
             };
         };
         responses: {
@@ -33789,7 +33789,7 @@ export interface operations {
             };
         };
     };
-    KiorexFrontDoorController_get: {
+    KiorlyFrontDoorController_get: {
         parameters: {
             query: {
                 clinicId: string;
@@ -33808,7 +33808,7 @@ export interface operations {
             };
         };
     };
-    KiorexFrontDoorController_interest: {
+    KiorlyFrontDoorController_interest: {
         parameters: {
             query?: never;
             header?: never;
@@ -33817,7 +33817,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexFrontDoorInterestBodyDto"];
+                "application/json": components["schemas"]["KiorlyFrontDoorInterestBodyDto"];
             };
         };
         responses: {
@@ -33829,7 +33829,7 @@ export interface operations {
             };
         };
     };
-    KiorexFrontDoorController_start: {
+    KiorlyFrontDoorController_start: {
         parameters: {
             query?: never;
             header?: never;
@@ -33838,7 +33838,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexFrontDoorStartBodyDto"];
+                "application/json": components["schemas"]["KiorlyFrontDoorStartBodyDto"];
             };
         };
         responses: {
@@ -33850,7 +33850,7 @@ export interface operations {
             };
         };
     };
-    KiorexFrontDoorController_talk: {
+    KiorlyFrontDoorController_talk: {
         parameters: {
             query?: never;
             header?: never;
@@ -33867,7 +33867,7 @@ export interface operations {
             };
         };
     };
-    KiorexConnectionController_ping: {
+    KiorlyConnectionController_ping: {
         parameters: {
             query?: never;
             header?: never;
@@ -33886,7 +33886,7 @@ export interface operations {
             };
         };
     };
-    KiorexConnectionController_decide: {
+    KiorlyConnectionController_decide: {
         parameters: {
             query?: never;
             header?: never;
@@ -33897,7 +33897,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorexConnectionDecideBodyDto"];
+                "application/json": components["schemas"]["KiorlyConnectionDecideBodyDto"];
             };
         };
         responses: {

@@ -19,7 +19,7 @@ Labels: OBSERVED = read from the endpoint or GitHub today.
 ## Environment facts
 - AWS TEST (kx-test) is the only marketplace environment. The production stack has `aws_account_id = "REPLACE_WITH_PROD_ACCOUNT_ID"` (NEEDS_HUMAN). Nothing in this assignment may target production.
 - Clinic main push deploys the live pilot unless the message carries `[skip ci]`; deploys here go through `Deploy to AWS` workflow_dispatch.
-- Legacy API host `api.test.kiorex.com` and canonical `api.test.kiorly.com` both answer ready.
+- Legacy API host `api.test.kiorly.com` and canonical `api.test.kiorly.com` both answer ready.
 - `/fr` and `/es` on test.kiorly.com return 200 but serve Arabic until the founder records the MFA gate and `SITE_SERVED_LOCALES`.
 - Merge hygiene seen today: gitleaks fingerprints change on squash for generated inventories (add reviewed per-fingerprint ignores, never loosen rules); OpenAPI export drift fails the `api` check; the naming gate wants regenerated inventories.
 

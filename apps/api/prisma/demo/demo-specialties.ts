@@ -2,7 +2,7 @@
  * Kiorly demo tenant "sp" (Kiorly Specialties Network (DEMO)): two LIVE verified doctors for EVERY one of the 36 Kiorly specialties
  * (the GET /specialties catalogue), so a tester can search and book every specialty end to end. DEV ONLY, all names are synthetic.
  * The specialty strings are the Kiorly codes (lowercase), so the provider sync maps them 1:1 onto Kiorly `Provider.specialty`.
- * Bookings for these doctors live in demo-marketplace-bookings.json (keys sp01..), mirrored byte-identical in kiorex-platform.
+ * Bookings for these doctors live in demo-marketplace-bookings.json (keys sp01..), mirrored byte-identical in kiorly-marketplace.
  */
 import type { ClinicSpec, DocSpec, TenantSpec } from "./demo-data";
 

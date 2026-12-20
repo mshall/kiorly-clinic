@@ -30,8 +30,8 @@ export function MarketplacePayoutsCard({ clinicId }: { clinicId: string }) {
   const locale = localeForLanguage(i18n.language);
   const entitled = useEntitlement("mod_invoices");
   const q = useQuery({
-    queryKey: ["kiorex", "payouts", clinicId],
-    queryFn: () => apiGet<PayoutReport>(`/api/v1/billing/kiorex-payouts?clinicId=${encodeURIComponent(clinicId)}`),
+    queryKey: ["kiorly", "payouts", clinicId],
+    queryFn: () => apiGet<PayoutReport>(`/api/v1/billing/kiorly-payouts?clinicId=${encodeURIComponent(clinicId)}`),
     enabled: Boolean(clinicId) && entitled,
     retry: false,
   });
@@ -39,19 +39,19 @@ export function MarketplacePayoutsCard({ clinicId }: { clinicId: string }) {
   const r = q.data;
   const money = (n: number) => formatMoneyAmount(n, r?.currency ?? "", locale);
   const tiles: { key: keyof PayoutReport["totals"]; label: string }[] = [
-    { key: "collected", label: t("kiorexPayouts.collected", "Deposits collected") },
-    { key: "refunded", label: t("kiorexPayouts.refunded", "Refunded to patients") },
-    { key: "netDue", label: t("kiorexPayouts.netDue", "Due to clinic") },
-    { key: "payoutsReceived", label: t("kiorexPayouts.payoutsReceived", "Payouts received") },
-    { key: "outstanding", label: t("kiorexPayouts.outstanding", "Outstanding") },
+    { key: "collected", label: t("kiorlyPayouts.collected", "Deposits collected") },
+    { key: "refunded", label: t("kiorlyPayouts.refunded", "Refunded to patients") },
+    { key: "netDue", label: t("kiorlyPayouts.netDue", "Due to clinic") },
+    { key: "payoutsReceived", label: t("kiorlyPayouts.payoutsReceived", "Payouts received") },
+    { key: "outstanding", label: t("kiorlyPayouts.outstanding", "Outstanding") },
   ];
   return (
-    <Card data-testid="kiorex-payouts-card">
+    <Card data-testid="kiorly-payouts-card">
       <CardHeader>
-        <CardTitle>{t("kiorexPayouts.title", "Kiorly Pay deposits & payouts")}</CardTitle>
+        <CardTitle>{t("kiorlyPayouts.title", "Kiorly Pay deposits & payouts")}</CardTitle>
         <CardDescription>
           {t(
-            "kiorexPayouts.subtitle",
+            "kiorlyPayouts.subtitle",
             "Deposits patients paid through Kiorly for your bookings, and what Kiorly has paid out to you (last 30 days).",
           )}
         </CardDescription>
@@ -61,32 +61,32 @@ export function MarketplacePayoutsCard({ clinicId }: { clinicId: string }) {
           <>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
               {tiles.map((tile) => (
-                <div key={tile.key} className="rounded-md border px-3 py-2" data-testid={`kiorex-payouts-${tile.key}`}>
+                <div key={tile.key} className="rounded-md border px-3 py-2" data-testid={`kiorly-payouts-${tile.key}`}>
                   <p className="text-xs text-muted-foreground">{tile.label}</p>
                   <p className="text-lg font-semibold ltr-nums">{money(r.totals[tile.key])}</p>
                 </div>
               ))}
             </div>
             {r.deposits.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("kiorexPayouts.empty", "No Kiorly Pay deposits in this period.")}</p>
+              <p className="text-sm text-muted-foreground">{t("kiorlyPayouts.empty", "No Kiorly Pay deposits in this period.")}</p>
             ) : (
               <table className="w-full text-sm">
                 <thead className="text-start text-xs text-muted-foreground">
                   <tr>
-                    <th className="py-1 text-start">{t("kiorexPayouts.colDate", "Date")}</th>
-                    <th className="py-1 text-start">{t("kiorexPayouts.colBooking", "Booking")}</th>
-                    <th className="py-1 text-start">{t("kiorexPayouts.colStatus", "Status")}</th>
-                    <th className="py-1 text-start">{t("kiorexPayouts.colPayout", "Payout")}</th>
-                    <th className="py-1 text-end">{t("kiorexPayouts.colAmount", "Amount")}</th>
+                    <th className="py-1 text-start">{t("kiorlyPayouts.colDate", "Date")}</th>
+                    <th className="py-1 text-start">{t("kiorlyPayouts.colBooking", "Booking")}</th>
+                    <th className="py-1 text-start">{t("kiorlyPayouts.colStatus", "Status")}</th>
+                    <th className="py-1 text-start">{t("kiorlyPayouts.colPayout", "Payout")}</th>
+                    <th className="py-1 text-end">{t("kiorlyPayouts.colAmount", "Amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {r.deposits.map((d) => (
-                    <tr key={d.id} className="border-t" data-testid="kiorex-payouts-row">
+                    <tr key={d.id} className="border-t" data-testid="kiorly-payouts-row">
                       <td className="py-1 ltr-nums">{new Date(d.createdAt).toLocaleDateString(locale)}</td>
                       <td className="py-1 font-mono text-xs">{d.externalRef ?? "—"}</td>
                       <td className="py-1">{t(`depositBadge.status.${d.status}`, d.status)}</td>
-                      <td className="py-1 font-mono text-xs">{d.payoutRef ?? t("kiorexPayouts.unpaid", "Not paid out yet")}</td>
+                      <td className="py-1 font-mono text-xs">{d.payoutRef ?? t("kiorlyPayouts.unpaid", "Not paid out yet")}</td>
                       <td className="py-1 text-end ltr-nums">{formatMoneyAmount(d.amount, d.currency, locale)}</td>
                     </tr>
                   ))}

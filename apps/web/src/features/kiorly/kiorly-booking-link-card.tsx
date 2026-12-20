@@ -37,15 +37,15 @@ p.url { font-family: ui-monospace, monospace; font-size: ${size === "A4" ? 16 : 
 p.note { font-size: 13px; color: #555; }
 </style></head><body>
 <h1>${escapeHtml(name)}</h1>
-<p class="cta">${escapeHtml(tl("kiorexTab.bookingLink.posterCta", "Scan to book your visit online"))}</p>
+<p class="cta">${escapeHtml(tl("kiorlyTab.bookingLink.posterCta", "Scan to book your visit online"))}</p>
 <img src="${qr}" alt="">
 <p class="url">${escapeHtml(link.url)}</p>
-<p class="note">${escapeHtml(tl("kiorexTab.bookingLink.posterNote", "Free to book · Powered by Kiorly"))}</p>
+<p class="note">${escapeHtml(tl("kiorlyTab.bookingLink.posterNote", "Free to book · Powered by Kiorly"))}</p>
 <script>window.onload = () => { window.print(); };</script>
 </body></html>`;
   const w = window.open("", "_blank", "noopener=no");
   if (!w) {
-    toast.error(i18n.t("kiorexTab.bookingLink.popupBlocked", "Allow pop-ups to print the poster"));
+    toast.error(i18n.t("kiorlyTab.bookingLink.popupBlocked", "Allow pop-ups to print the poster"));
     return;
   }
   w.document.open();
@@ -63,7 +63,7 @@ function CopyButton({ value }: { value: string }) {
       onClick={() => {
         void navigator.clipboard
           .writeText(value)
-          .then(() => toast.success(t("kiorexTab.bookingLink.copied", "Link copied")))
+          .then(() => toast.success(t("kiorlyTab.bookingLink.copied", "Link copied")))
           .catch(() => toast.error(t("common.copyFailed", "Could not copy")));
       }}
     >
@@ -83,8 +83,8 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
   const isAr = inst.language.startsWith("ar");
 
   const q = useQuery({
-    queryKey: ["kiorex", "booking-link", clinicId],
-    queryFn: () => apiGet<MarketplaceBookingLinkDto>(`/api/v1/kiorex/booking-link?clinicId=${encodeURIComponent(clinicId)}`),
+    queryKey: ["kiorly", "booking-link", clinicId],
+    queryFn: () => apiGet<MarketplaceBookingLinkDto>(`/api/v1/kiorly/booking-link?clinicId=${encodeURIComponent(clinicId)}`),
     enabled: Boolean(clinicId),
   });
   const data = q.data;
@@ -99,16 +99,16 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
   }, [data?.url]);
 
   const save = useMutation({
-    mutationFn: () => apiPut<MarketplaceBookingLinkDto>("/api/v1/kiorex/booking-link", { clinicId, slug: slugDraft.trim() }),
+    mutationFn: () => apiPut<MarketplaceBookingLinkDto>("/api/v1/kiorly/booking-link", { clinicId, slug: slugDraft.trim() }),
     onSuccess: (next) => {
-      qc.setQueryData(["kiorex", "booking-link", clinicId], next);
-      toast.success(t("kiorexTab.bookingLink.saved", "Booking link updated"));
+      qc.setQueryData(["kiorly", "booking-link", clinicId], next);
+      toast.success(t("kiorlyTab.bookingLink.saved", "Booking link updated"));
     },
     onError: (e: unknown) => toast.error(e instanceof Error ? e.message : String(e)),
   });
 
   function shareWhatsApp(url: string) {
-    const text = t("kiorexTab.bookingLink.shareText", { defaultValue: "Book your visit with us online: {{link}}", link: url });
+    const text = t("kiorlyTab.bookingLink.shareText", { defaultValue: "Book your visit with us online: {{link}}", link: url });
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 
@@ -121,12 +121,12 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
   }
 
   return (
-    <Card data-testid="kiorex-booking-link-card">
+    <Card data-testid="kiorly-booking-link-card">
       <CardHeader>
-        <CardTitle className="text-base">{t("kiorexTab.bookingLink.title", "Your booking link")}</CardTitle>
+        <CardTitle className="text-base">{t("kiorlyTab.bookingLink.title", "Your booking link")}</CardTitle>
         <CardDescription>
           {t(
-            "kiorexTab.bookingLink.hint",
+            "kiorlyTab.bookingLink.hint",
             "Share it on WhatsApp, Instagram and Google Maps. Bookings from your own link are always commission-free.",
           )}
         </CardDescription>
@@ -134,7 +134,7 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
       <CardContent className="space-y-5">
         {q.isPending ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
         {q.isError ? (
-          <p className="text-sm text-destructive">{t("kiorexTab.bookingLink.loadError", "Could not load your booking link.")}</p>
+          <p className="text-sm text-destructive">{t("kiorlyTab.bookingLink.loadError", "Could not load your booking link.")}</p>
         ) : null}
         {data ? (
           <>
@@ -142,29 +142,29 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
               <canvas ref={canvasRef} className="rounded border border-border bg-white p-2" aria-hidden />
               <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex gap-2">
-                  <Input readOnly aria-label={t("kiorexTab.bookingLink.url", "Booking link")} value={data.url} dir="ltr" className="font-mono text-xs" data-testid="kiorex-booking-link-url" />
+                  <Input readOnly aria-label={t("kiorlyTab.bookingLink.url", "Booking link")} value={data.url} dir="ltr" className="font-mono text-xs" data-testid="kiorly-booking-link-url" />
                   <CopyButton value={data.url} />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" size="sm" variant="secondary" onClick={() => shareWhatsApp(data.url)}>
-                    {t("kiorexTab.bookingLink.whatsApp", "Share on WhatsApp")}
+                    {t("kiorlyTab.bookingLink.whatsApp", "Share on WhatsApp")}
                   </Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => void shareNative(data.url)}>
                     <Share2 className="size-4" />
-                    <span className="ms-1">{t("kiorexTab.bookingLink.share", "Share")}</span>
+                    <span className="ms-1">{t("kiorlyTab.bookingLink.share", "Share")}</span>
                   </Button>
                 </div>
-                <p className="text-xs font-medium text-[hsl(var(--success))] " data-testid="kiorex-booking-link-free">
-                  {t("kiorexTab.bookingLink.commissionFree", "No Kiorly marketplace commission on bookings made through this link.")}
+                <p className="text-xs font-medium text-[hsl(var(--success))] " data-testid="kiorly-booking-link-free">
+                  {t("kiorlyTab.bookingLink.commissionFree", "No Kiorly marketplace commission on bookings made through this link.")}
                 </p>
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label htmlFor="kiorex-booking-slug">{t("kiorexTab.bookingLink.slug", "Link name")}</Label>
+              <Label htmlFor="kiorly-booking-slug">{t("kiorlyTab.bookingLink.slug", "Link name")}</Label>
               <div className="flex gap-2">
                 <Input
-                  id="kiorex-booking-slug"
+                  id="kiorly-booking-slug"
                   dir="ltr"
                   value={slugDraft}
                   onChange={(e) => setSlugDraft(e.target.value.toLowerCase())}
@@ -180,16 +180,16 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                {t("kiorexTab.bookingLink.slugHint", "3–40 lowercase letters, digits or hyphens.")}
+                {t("kiorlyTab.bookingLink.slugHint", "3–40 lowercase letters, digits or hyphens.")}
               </p>
             </div>
 
             {data.doctors.length ? (
               <div className="space-y-2">
-                <p className="text-sm font-medium">{t("kiorexTab.bookingLink.doctorLinks", "Doctor links")}</p>
+                <p className="text-sm font-medium">{t("kiorlyTab.bookingLink.doctorLinks", "Doctor links")}</p>
                 <ul className="space-y-2">
                   {data.doctors.map((d) => (
-                    <li key={d.listingId} className="flex flex-wrap items-center gap-2 text-sm" data-testid="kiorex-doctor-link">
+                    <li key={d.listingId} className="flex flex-wrap items-center gap-2 text-sm" data-testid="kiorly-doctor-link">
                       <span className="min-w-32 font-medium">{isAr ? d.nameAr : d.nameEn}</span>
                       <code dir="ltr" className="truncate text-xs text-muted-foreground">
                         {d.url}
@@ -203,9 +203,9 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
 
             <div className="flex flex-wrap items-end gap-3 rounded-md border p-3">
               <div className="space-y-1">
-                <Label htmlFor="kiorex-poster-size">{t("kiorexTab.bookingLink.posterSize", "Poster size")}</Label>
+                <Label htmlFor="kiorly-poster-size">{t("kiorlyTab.bookingLink.posterSize", "Poster size")}</Label>
                 <select
-                  id="kiorex-poster-size"
+                  id="kiorly-poster-size"
                   className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                   value={posterSize}
                   onChange={(e) => setPosterSize(e.target.value as PosterSize)}
@@ -215,9 +215,9 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="kiorex-poster-lang">{t("kiorexTab.bookingLink.posterLanguage", "Poster language")}</Label>
+                <Label htmlFor="kiorly-poster-lang">{t("kiorlyTab.bookingLink.posterLanguage", "Poster language")}</Label>
                 <select
-                  id="kiorex-poster-lang"
+                  id="kiorly-poster-lang"
                   className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                   value={posterLang}
                   onChange={(e) => setPosterLang(e.target.value as PosterLang)}
@@ -228,19 +228,19 @@ export function MarketplaceBookingLinkCard({ clinicId }: { clinicId: string }) {
               </div>
               <Button type="button" size="sm" variant="outline" onClick={() => void printPoster(data, posterSize, posterLang)}>
                 <Printer className="size-4" />
-                <span className="ms-1">{t("kiorexTab.bookingLink.printPoster", "Print QR poster")}</span>
+                <span className="ms-1">{t("kiorlyTab.bookingLink.printPoster", "Print QR poster")}</span>
               </Button>
             </div>
 
-            <details className="rounded-md border p-3 text-sm" data-testid="kiorex-google-guide">
+            <details className="rounded-md border p-3 text-sm" data-testid="kiorly-google-guide">
               <summary className="cursor-pointer font-medium">
-                {t("kiorexTab.bookingLink.googleTitle", "Add a “Book” button on Google")}
+                {t("kiorlyTab.bookingLink.googleTitle", "Add a “Book” button on Google")}
               </summary>
               <ol className="mt-2 list-decimal space-y-1 ps-5 text-muted-foreground">
-                <li>{t("kiorexTab.bookingLink.googleStep1", "Open your Google Business Profile (search your clinic name on Google while signed in).")}</li>
-                <li>{t("kiorexTab.bookingLink.googleStep2", "Choose “Edit profile” → “Business information” → “Bookings” (or “Appointment links”).")}</li>
-                <li>{t("kiorexTab.bookingLink.googleStep3", "Paste your booking link above and save.")}</li>
-                <li>{t("kiorexTab.bookingLink.googleStep4", "Google may take a few days to show the button. Bookings from it stay commission-free.")}</li>
+                <li>{t("kiorlyTab.bookingLink.googleStep1", "Open your Google Business Profile (search your clinic name on Google while signed in).")}</li>
+                <li>{t("kiorlyTab.bookingLink.googleStep2", "Choose “Edit profile” → “Business information” → “Bookings” (or “Appointment links”).")}</li>
+                <li>{t("kiorlyTab.bookingLink.googleStep3", "Paste your booking link above and save.")}</li>
+                <li>{t("kiorlyTab.bookingLink.googleStep4", "Google may take a few days to show the button. Bookings from it stay commission-free.")}</li>
               </ol>
             </details>
           </>

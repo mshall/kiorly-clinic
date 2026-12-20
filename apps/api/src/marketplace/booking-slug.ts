@@ -3,7 +3,7 @@ export const BOOKING_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const BOOKING_SLUG_MIN = 3;
 export const BOOKING_SLUG_MAX = 40;
 
-const RESERVED = new Set(["admin", "api", "app", "b", "book", "kiorex", "kiorly", "login", "public", "www"]);
+const RESERVED = new Set(["admin", "api", "app", "b", "book", "kiorly", "login", "public", "www"]);
 
 export const BOOKING_SLUG_ERROR = {
   INVALID: "INVALID_BOOKING_SLUG",

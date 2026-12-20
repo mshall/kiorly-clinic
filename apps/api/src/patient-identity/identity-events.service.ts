@@ -12,7 +12,7 @@ export type ClinicIdentityEventType = Exclude<EventType, "HealthPassportRedeemed
  * PATIENT_IDENTITY_EVENTS_OUTBOX=on|off, default ON in every environment (founder decision G-XP-03 = 4A, 3 Dec 2026). Every event is also
  * enqueued on the transactional outbox for Kiorly (aggregateType PatientIdentity, data = payload + eventVersion + tenantId + correlationId,
  * exactly the contracts 1.21.0 schema). Only an explicit "off" disables it. Where the Kiorly target is not configured the rows wait PENDING
- * (see heldUntilKiorexConfigured). The audit-trail copy is always written.
+ * (see heldUntilKiorlyConfigured). The audit-trail copy is always written.
  */
 export function identityOutboxEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.PATIENT_IDENTITY_EVENTS_OUTBOX?.trim().toLowerCase() !== "off";

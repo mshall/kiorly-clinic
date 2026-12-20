@@ -5,7 +5,7 @@ export const MONEY_AUDIT_ENTITY_KEYS = [
   "subscription",
   "credit",
   "kiorly_invoice",
-  "kiorex",
+  "kiorly",
   "entitlement",
   "plan_price",
   "market",
@@ -27,10 +27,10 @@ const KIORLY_INVOICE: Prisma.AuditLogWhereInput = {
   OR: [{ action: { startsWith: "kiorly_invoice." } }, { resource: "KiorlyInvoice" }],
 };
 
-const KIOREX: Prisma.AuditLogWhereInput = {
+const KIORLY: Prisma.AuditLogWhereInput = {
   OR: [
-    { action: { startsWith: "kiorex." } },
-    { resource: { in: ["KiorexCommissionCharge", "KiorexCommissionRate"] } },
+    { action: { startsWith: "kiorly." } },
+    { resource: { in: ["KiorlyCommissionCharge", "KiorlyCommissionRate"] } },
   ],
 };
 
@@ -58,7 +58,7 @@ const ENTITY_WHERE: Record<MoneyAuditEntityKey, Prisma.AuditLogWhereInput> = {
   subscription: SUBSCRIPTION,
   credit: CREDIT,
   kiorly_invoice: KIORLY_INVOICE,
-  kiorex: KIOREX,
+  kiorly: KIORLY,
   entitlement: ENTITLEMENT,
   plan_price: PLAN_PRICE,
   market: MARKET,

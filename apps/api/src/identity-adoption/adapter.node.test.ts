@@ -12,8 +12,8 @@ const rows = {
     { id: "c2", parentClinicId: "c1", nameEn: "Branch", nameAr: "فرع", licenseNumber: "", clinicalSpecialty: "POLYCLINIC" },
   ],
   user: [
-    { id: "u1", displayName: "Doctor", role: "PHYSICIAN", profession: "DENTIST", clinicianVerification: { syndicateNumber: "S-9", verifiedName: null }, kiorexIdentityLink: { issuer: "kx", subject: "sub1" } },
-    { id: "u2", displayName: "Nurse", role: "NURSE", profession: null, clinicianVerification: null, kiorexIdentityLink: null },
+    { id: "u1", displayName: "Doctor", role: "PHYSICIAN", profession: "DENTIST", clinicianVerification: { syndicateNumber: "S-9", verifiedName: null }, kiorlyIdentityLink: { issuer: "kx", subject: "sub1" } },
+    { id: "u2", displayName: "Nurse", role: "NURSE", profession: null, clinicianVerification: null, kiorlyIdentityLink: null },
   ],
 };
 const prisma = Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, { findMany: async () => v }])) as unknown as PrismaClient;

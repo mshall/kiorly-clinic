@@ -179,7 +179,7 @@ export class SignupProvisionService {
           salesRepCode: input.salesRepCode?.trim() || null,
           erxRequireVerifiedPrescriber: "ENFORCE",
           // ADR-040: a self-serve organisation starts STANDALONE and joins the Kiorly marketplace only through the Connect to Kiorly wizard
-          providerSettings: { kiorexConnect: { status: "STANDALONE", startedAt: new Date().toISOString() } },
+          providerSettings: { kiorlyConnect: { status: "STANDALONE", startedAt: new Date().toISOString() } },
           ...(input.onBehalfOfSalesRepId
             ? { status: TenantStatus.PENDING_OWNER, createdBySalesRepId: input.onBehalfOfSalesRepId }
             : {}),

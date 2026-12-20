@@ -95,7 +95,7 @@ describe("eRx signature storage, sign-off hook and JWKS (ADR-066)", () => {
 
   it("managed key: sign stores a detached JWS, the hand-off event carries it, a verifier rebuilds and verifies it; amend gives a new version signature", async () => {
     process.env.ERX_SIGNER = "huawei-kms";
-    process.env.ERX_JWKS_PUBLIC_URL = "https://clinic.example/.well-known/kiorex-erx/jwks.json";
+    process.env.ERX_JWKS_PUBLIC_URL = "https://clinic.example/.well-known/kiorly-erx/jwks.json";
     setRxSignerForTests(new HuaweiKmsSigner(fakeKms(), "key-1", "kms-hw-a"));
     const id = await newVisit();
     await encounters().finalize(tenantId, doc, id);

@@ -9,13 +9,13 @@ cd "$ROOT"
 VERSION="0.4.2"
 SHA256="3d57ddd29a79bbeb5f7934fe319bc7b52d7d536e6b130c41acfbb1c2569ff8cf"
 BUCKET="${HEALTH_TWIN_BUCKET:-kx-private-packages-990597228737}"
-DEST="apps/web/node_modules/@kiorex/health-twin"
+DEST="apps/web/node_modules/@kiorly/health-twin"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP" "$ROOT/apps/web/node_modules/@kiorex"' EXIT
+trap 'rm -rf "$TMP" "$ROOT/apps/web/node_modules/@kiorly"' EXIT
 
 with_health_twin() {
   local tgz="$TMP/health-twin.tgz"
-  aws s3 cp "s3://${BUCKET}/health-twin/kiorex-health-twin-${VERSION}.tgz" "$tgz" --region "${AWS_REGION:-eu-central-1}" >/dev/null 2>&1 || return 1
+  aws s3 cp "s3://${BUCKET}/health-twin/kiorly-health-twin-${VERSION}.tgz" "$tgz" --region "${AWS_REGION:-eu-central-1}" >/dev/null 2>&1 || return 1
   echo "${SHA256}  ${tgz}" | { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; } >/dev/null || return 1
   rm -rf "$DEST" && mkdir -p "$DEST"
   tar -xzf "$tgz" -C "$DEST" --strip-components=1 || return 1

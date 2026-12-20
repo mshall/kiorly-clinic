@@ -123,14 +123,14 @@ describe("CR-06 settlement persistence", () => {
       },
     });
 
-    let rate = await prisma.kiorexCommissionRate.findFirst({ where: { marketId: market.id } });
+    let rate = await prisma.kiorlyCommissionRate.findFirst({ where: { marketId: market.id } });
     if (!rate) {
-      rate = await prisma.kiorexCommissionRate.create({
+      rate = await prisma.kiorlyCommissionRate.create({
         data: { marketId: market.id, feeType: FeeType.FLAT, amount: 1200, validFrom: new Date("2020-01-01") },
       });
     }
 
-    await prisma.kiorexCommissionCharge.create({
+    await prisma.kiorlyCommissionCharge.create({
       data: {
         tenantId,
         clinicId: clinic.id,

@@ -49,7 +49,7 @@ import {
   PlatformClinicsTab,
   PlatformDrugDatasetsTab,
   PlatformPlansTab,
-  PlatformKiorexRatesTab,
+  PlatformKiorlyRatesTab,
   PlatformVerificationsTab,
   PlatformCommissionDisputesTab,
   ClinicianVerificationPage,
@@ -58,12 +58,12 @@ import {
   PlatformOrganizationsTab,
   PlatformTenantConsolePage,
   MarketplaceListingProfilePage,
-  KiorexPage,
-  KiorexConnectPage,
+  KiorlyPage,
+  KiorlyConnectPage,
   GrowthPage,
   CreditWalletPage,
   PayPage,
-  KiorexCommissionsPage,
+  KiorlyCommissionsPage,
   PlatformSubscriptionsTab,
   UpgradePlanPage,
   PromotionsPage,
@@ -118,7 +118,7 @@ import {
 } from "@/lib/lazy-pages";
 
 // Rarely used and public pages load on demand, so the sign-in screen and the app shell download less up front (UX pass, 3 Dec 2026).
-const MarketplaceCallbackPage = lazy(() => import("@/features/auth/kiorly-passport").then((m) => ({ default: m.KiorexCallbackPage })));
+const MarketplaceCallbackPage = lazy(() => import("@/features/auth/kiorly-passport").then((m) => ({ default: m.KiorlyCallbackPage })));
 const SignupPage = lazy(() => import("@/features/signup/signup-page").then((m) => ({ default: m.SignupPage })));
 const MarketingHomePage = lazy(() => import("@/features/marketing/marketing-home-page").then((m) => ({ default: m.MarketingHomePage })));
 const LegalDocumentPage = lazy(() => import("@/features/legal/legal-document-page").then((m) => ({ default: m.LegalDocumentPage })));
@@ -183,7 +183,7 @@ function defer(Page: LazyExoticComponent<ComponentType>) {
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   { path: "/mfa-setup", element: <ProtectedRoute><MfaEnrollmentPage /></ProtectedRoute> },
-  { path: "/auth/kiorex/callback", element: <Suspense fallback={<RouteLoadingFallback />}><MarketplaceCallbackPage /></Suspense> },
+  { path: "/auth/kiorly/callback", element: <Suspense fallback={<RouteLoadingFallback />}><MarketplaceCallbackPage /></Suspense> },
   { path: "/signup", element: <Suspense fallback={<RouteLoadingFallback />}><SignupPage /></Suspense> },
   { path: "/marketing", element: <Suspense fallback={<RouteLoadingFallback />}><MarketingHomePage /></Suspense> },
   { path: "/pricing", element: <Suspense fallback={<RouteLoadingFallback />}><MarketingHomePage /></Suspense> },
@@ -329,19 +329,14 @@ export const router = createBrowserRouter([
       { path: "clinics", element: <NavGate tab="clinics">{defer(ClinicsPage)}</NavGate> },
       { path: "clinics/:id", element: <NavGate tab="clinics" orTab="admin">{defer(ClinicDetailPage)}</NavGate> },
       {
-        path: "clinics/:clinicId/kiorex-listings/:listingId/profile",
+        path: "clinics/:clinicId/kiorly-listings/:listingId/profile",
         element: <NavGate tab="clinics" orTab="admin">{defer(MarketplaceListingProfilePage)}</NavGate>,
       },
-      { path: "kiorex", element: <NavGate tab="clinics" orTab="admin">{defer(KiorexPage)}</NavGate> },
-      { path: "kiorex/connect", element: <NavGate tab="clinics" orTab="admin">{defer(KiorexConnectPage)}</NavGate> },
-      { path: "kiorex/growth", element: <NavGate tab="clinics" orTab="admin">{defer(GrowthPage)}</NavGate> },
-      // V4-P0-BRAND: dual-mount Kiorly path aliases (keep /kiorex* until clients migrate)
-      { path: "kiorly", element: <NavGate tab="clinics" orTab="admin">{defer(KiorexPage)}</NavGate> },
-      { path: "kiorly/connect", element: <NavGate tab="clinics" orTab="admin">{defer(KiorexConnectPage)}</NavGate> },
+      { path: "kiorly", element: <NavGate tab="clinics" orTab="admin">{defer(KiorlyPage)}</NavGate> },
+      { path: "kiorly/connect", element: <NavGate tab="clinics" orTab="admin">{defer(KiorlyConnectPage)}</NavGate> },
       { path: "kiorly/growth", element: <NavGate tab="clinics" orTab="admin">{defer(GrowthPage)}</NavGate> },
       { path: "plan", element: <NavGate tab="admin">{defer(UpgradePlanPage)}</NavGate> },
-      { path: "kiorex-commissions", element: defer(KiorexCommissionsPage) },
-      { path: "kiorly-commissions", element: defer(KiorexCommissionsPage) },
+      { path: "kiorly-commissions", element: defer(KiorlyCommissionsPage) },
       { path: "pay", element: <NavGate tab="revenue" orTab="admin">{defer(PayPage)}</NavGate> },
       { path: "credit", element: <NavGate tab="admin">{defer(CreditWalletPage)}</NavGate> },
       { path: "promotions", element: <NavGate tab="admin">{defer(PromotionsPage)}</NavGate> },
@@ -426,8 +421,7 @@ export const router = createBrowserRouter([
           { path: "drug-datasets", element: defer(PlatformDrugDatasetsTab) },
           { path: "plans", element: defer(PlatformPlansTab) },
           { path: "subscriptions", element: defer(PlatformSubscriptionsTab) },
-          { path: "kiorex-rates", element: defer(PlatformKiorexRatesTab) },
-          { path: "kiorly-rates", element: defer(PlatformKiorexRatesTab) },
+          { path: "kiorly-rates", element: defer(PlatformKiorlyRatesTab) },
           { path: "verifications", element: defer(PlatformVerificationsTab) },
           { path: "disputes", element: defer(PlatformCommissionDisputesTab) },
         ],

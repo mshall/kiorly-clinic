@@ -40,7 +40,7 @@ describe("contracts 1.57.0 /vertical/v1 on Kiorly Clinic (Nurse and Physio only)
     physio = await buildWorld(prisma, `${suffix}vp`);
     general = await buildWorld(prisma, `${suffix}vg`, { plan: PlanKey.ENTERPRISE });
     await prisma.tenantEntitlementOverride.create({ data: { tenantId: physio.tenantId, key: "pack_physio", valueJson: true, reason: "test", createdBy: physio.admin.row.id } });
-    for (const w of [nurse, physio, general]) await prisma.patientExternalRef.create({ data: { tenantId: w.tenantId, patientId: w.patient.id, system: "kiorex-passport", value: ref(w) } });
+    for (const w of [nurse, physio, general]) await prisma.patientExternalRef.create({ data: { tenantId: w.tenantId, patientId: w.patient.id, system: "kiorly-passport", value: ref(w) } });
     const kit = await buildKit(prisma);
     v = new VerticalV1Service(p, new SlotService(p, new OutboxEventService(p)), new AuditService(p), kit.flags);
   });

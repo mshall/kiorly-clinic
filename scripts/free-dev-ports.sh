@@ -32,7 +32,7 @@ kill_port() {
   fi
 }
 
-# Free only this branch's own ports so a main stack (3020/5190/5191) and a kiorex
+# Free only this branch's own ports so a main stack (3020/5190/5191) and a kiorly
 # stack (3010/5174/5175) can keep running side by side.
 # Opt in to a wide sweep with KIORLY_FREE_ALL_PORTS=1.
 ports=("$API_PORT" "$WEB_PORT" "$DOCS_PORT")

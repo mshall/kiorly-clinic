@@ -4,13 +4,13 @@ import { AxeBuilder } from "@axe-core/playwright";
 const base = process.env.BASE ?? "http://localhost:5174";
 // A route is "/path" or { route, open: [selectors clicked in order] } to reach detail pages / calendar views.
 const sets = [
-  { email: "owner.na@demo.kiorex.test", routes: ["/", "/patients", "/appointments", "/front-desk/board", "/revenue", "/reports", "/expenses", "/kiorex", "/clinics", "/encounters", "/operations", "/onboarding", "/admin",
+  { email: "owner.na@demo.kiorly.test", routes: ["/", "/patients", "/appointments", "/front-desk/board", "/revenue", "/reports", "/expenses", "/kiorly", "/clinics", "/encounters", "/operations", "/onboarding", "/admin",
     { route: "/patients", open: ["tr[role=link]"] },
     { route: "/appointments", open: ["tr[role=link]"] },
     { route: "/encounters", open: ["tr[role=link], a[href^='/encounters/']"] },
     { route: "/appointments", open: ["role=tab[name=/calendar|التقويم/i]", "[data-testid=calendar-view-week]"] },
     { route: "/appointments", open: ["role=tab[name=/calendar|التقويم/i]", "[data-testid=calendar-view-day]"] } ] },
-  { email: "frontdesk1.na@demo.kiorex.test", routes: ["/appointments", "/front-desk/board", "/front-desk/cash-drawer", "/front-desk/claims"] },
+  { email: "frontdesk1.na@demo.kiorly.test", routes: ["/appointments", "/front-desk/board", "/front-desk/cash-drawer", "/front-desk/claims"] },
   { email: "mona@nurse-demo.kiorly.test", routes: ["/home-visits/today", "/nurse/care-plans", "/nurse/mar", "/nurse/safety", "/nurse/lab", "/nurse/dispatch", "/nurse/shifts", "/nurse/services", "/nurse/inbox", "/nurse/family", "/nurse/reports",
     { route: "/home-visits/today", open: ["a[href^='/nurse/visits/']"] },
     { route: "/nurse/care-plans", open: ["a[href^='/nurse/care-plans/']"] },
@@ -23,7 +23,7 @@ const sets = [
     { route: "/hr?tab=employees", open: ["tr[role=link], a[href^='/hr/employees/']"] },
     { route: "/patients", open: ["role=button[name=/register patient|new patient|تسجيل مريض|مريض جديد/i]"] },
     { route: "/encounters", open: ["role=button[name=/new encounter|زيارة جديدة|مقابلة جديدة/i]"] } ] },
-  { email: "superadmin@kiorly.com", pw: "demo", routes: ["/platform", "/platform/organizations", "/platform/users", "/platform/clinics", "/platform/insights", "/platform/markets", "/platform/plans", "/platform/kiorex-rates", "/platform/verifications", "/platform/disputes"] },
+  { email: "superadmin@kiorly.com", pw: "demo", routes: ["/platform", "/platform/organizations", "/platform/users", "/platform/clinics", "/platform/insights", "/platform/markets", "/platform/plans", "/platform/kiorly-rates", "/platform/verifications", "/platform/disputes"] },
   { anon: true, routes: ["/signup", "/login", "/forgot-password"] },
 ];
 // Env knobs: SETS=owner,mona (email substring filter), LANGS=en, DARK=0|1 (default both), VERBOSE=1 prints node selectors.

@@ -45,8 +45,8 @@ export function MarketingHomePage() {
     queryFn: () => getJson<PlansResponse>("/api/v1/public/plans?market=EG"),
   });
   const feesQ = useQuery({
-    queryKey: ["public", "kiorex-fees", "EG"],
-    queryFn: () => getJson<FeesResponse>("/api/v1/public/kiorex-fees?market=EG"),
+    queryKey: ["public", "kiorly-fees", "EG"],
+    queryFn: () => getJson<FeesResponse>("/api/v1/public/kiorly-fees?market=EG"),
   });
   const cohortQ = useQuery({
     queryKey: ["public", "cohort", "FOUNDING_EG"],

@@ -21,7 +21,7 @@ describe("CM02 SHADOW parity aggregation", () => {
     const r = aggregateParity([
       row("appointment_confirm", sh(false, { hubChannel: "SMS" })),
       row("appointment_confirm", sh(false, { hubSuppressed: true })),
-      row("kiorex_booking", sh(false, { legacySuppressed: true })),
+      row("kiorly_booking", sh(false, { legacySuppressed: true })),
       row("waitlist_slot_offer", sh(false, { hubError: "TEMPLATE_NOT_APPROVED" })),
       ...Array.from({ length: 40 }, () => row("appointment_confirm", sh(true))),
     ], w);

@@ -20,8 +20,8 @@ const SEEN_MAX = 500;
  * We verify, then re-fetch the snapshot immediately (ETag aware). The poll remains the source of truth.
  */
 @ApiExcludeController()
-@Controller("feature-flags/kiorex")
-export class KiorexFlagWebhookController {
+@Controller("feature-flags/kiorly")
+export class KiorlyFlagWebhookController {
   private readonly seen = new Set<string>();
 
   constructor(private readonly snapshots: MarketplaceFlagSnapshotService) {}

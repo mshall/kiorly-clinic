@@ -27,8 +27,8 @@
 
 ## عيوب مفتوحة على TEST (P0)
 
-- واجهة Marketplace HTML ما زالت `canonical`/`og` على **kiorex.com** — إصلاح #292 يحتاج دمج ثم نشر CDN.
-- موقع الأعمال كان يتصل بـ `api.test.kiorex.com` — إصلاح bake عبر `test.kiorly.com` في Account #90 (بعد الدمج والنشر).
+- واجهة Marketplace HTML ما زالت `canonical`/`og` على **kiorly.com** — إصلاح #292 يحتاج دمج ثم نشر CDN.
+- موقع الأعمال كان يتصل بـ `api.test.kiorly.com` — إصلاح bake عبر `test.kiorly.com` في Account #90 (بعد الدمج والنشر).
 - نشر PlanPrice لـ TEST_EG_UNDERCUT_20 · SMOKE_LOGIN/Passport للرحلات E01–E20 المُضيفَة · أجهزة POS · DNS لـ pharmacy/lab/nurse.
 - Keycloak على TEST: قابل للعكس لكن **غير مكتمل** (BLOCKED وليس PASS).
 

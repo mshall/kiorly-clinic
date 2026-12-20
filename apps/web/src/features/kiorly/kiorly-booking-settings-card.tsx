@@ -49,7 +49,7 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
 
   const save = useMutation({
     mutationFn: () =>
-      apiPut<MarketplaceSettingsDto>("/api/v1/kiorex/settings", {
+      apiPut<MarketplaceSettingsDto>("/api/v1/kiorly/settings", {
         clinicId,
         autoConfirm: draft.autoConfirm,
         doctors: settings.doctors.map((d) => {
@@ -72,9 +72,9 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
         }),
       }),
     onSuccess: (next) => {
-      qc.setQueryData(["kiorex", "settings", clinicId], next);
-      void qc.invalidateQueries({ queryKey: ["kiorex", "booking-link", clinicId] });
-      toast.success(t("kiorexTab.booking.saved", "Kiorly marketplace booking settings saved"));
+      qc.setQueryData(["kiorly", "settings", clinicId], next);
+      void qc.invalidateQueries({ queryKey: ["kiorly", "booking-link", clinicId] });
+      toast.success(t("kiorlyTab.booking.saved", "Kiorly marketplace booking settings saved"));
     },
     onError: (e: unknown) => toast.error(e instanceof Error ? e.message : String(e)),
   });
@@ -84,14 +84,14 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
   const setType = (id: string, patch: Partial<TypeDraft>) =>
     setDraft((d) => ({ ...d, types: { ...d.types, [id]: { ...d.types[id]!, ...patch } } }));
 
-  const statusLabel = (status: string) => t(`kiorexTab.booking.status.${status}`, status);
+  const statusLabel = (status: string) => t(`kiorlyTab.booking.status.${status}`, status);
 
   return (
-    <Card data-testid="kiorex-booking-settings-card">
+    <Card data-testid="kiorly-booking-settings-card">
       <CardHeader>
-        <CardTitle className="text-base">{t("kiorexTab.booking.title", "Booking on Kiorly")}</CardTitle>
+        <CardTitle className="text-base">{t("kiorlyTab.booking.title", "Booking on Kiorly")}</CardTitle>
         <CardDescription>
-          {t("kiorexTab.booking.hint", "Choose which doctors and visit types patients can book, and how bookings are confirmed.")}
+          {t("kiorlyTab.booking.hint", "Choose which doctors and visit types patients can book, and how bookings are confirmed.")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -101,30 +101,30 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
             className="size-4"
             checked={draft.autoConfirm}
             onChange={(e) => setDraft((d) => ({ ...d, autoConfirm: e.target.checked }))}
-            data-testid="kiorex-auto-confirm"
+            data-testid="kiorly-auto-confirm"
           />
-          {t("kiorexTab.booking.autoConfirm", "Confirm Kiorly marketplace bookings automatically")}
+          {t("kiorlyTab.booking.autoConfirm", "Confirm Kiorly marketplace bookings automatically")}
         </label>
         {!draft.autoConfirm ? (
           <p className="-mt-4 text-xs text-muted-foreground">
-            {t("kiorexTab.booking.manualHint", "New bookings wait for the front desk to confirm; unconfirmed ones are released automatically.")}
+            {t("kiorlyTab.booking.manualHint", "New bookings wait for the front desk to confirm; unconfirmed ones are released automatically.")}
           </p>
         ) : null}
 
         <section className="space-y-2">
-          <h3 className="text-sm font-medium">{t("kiorexTab.booking.doctors", "Doctors")}</h3>
+          <h3 className="text-sm font-medium">{t("kiorlyTab.booking.doctors", "Doctors")}</h3>
           {settings.doctors.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("kiorexTab.booking.noDoctors", "No doctors at this branch yet.")}</p>
+            <p className="text-sm text-muted-foreground">{t("kiorlyTab.booking.noDoctors", "No doctors at this branch yet.")}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-start text-xs text-muted-foreground">
                   <tr>
-                    <th className="py-1 text-start font-normal">{t("kiorexTab.booking.doctor", "Doctor")}</th>
-                    <th className="py-1 text-start font-normal">{t("kiorexTab.booking.listed", "Listed")}</th>
-                    <th className="py-1 text-start font-normal">{t("kiorexTab.booking.statusCol", "Status")}</th>
-                    <th className="py-1 text-start font-normal">{t("kiorexTab.booking.verification", "Verification")}</th>
-                    <th className="py-1 text-start font-normal">{t("kiorexTab.booking.dailyCap", "Daily cap")}</th>
+                    <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.doctor", "Doctor")}</th>
+                    <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.listed", "Listed")}</th>
+                    <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.statusCol", "Status")}</th>
+                    <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.verification", "Verification")}</th>
+                    <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.dailyCap", "Daily cap")}</th>
                     <th className="py-1"><span className="sr-only">{t("common.actions")}</span></th>
                   </tr>
                 </thead>
@@ -132,18 +132,18 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
                   {settings.doctors.map((d) => {
                     const dd = draft.doctors[d.listingId]!;
                     return (
-                      <tr key={d.listingId} className="border-t" data-testid="kiorex-doctor-row">
+                      <tr key={d.listingId} className="border-t" data-testid="kiorly-doctor-row">
                         <td className="py-2 pe-2">
                           <div className="font-medium">{d.clinicianName}</div>
                           <div className="text-xs text-muted-foreground ltr-nums">
-                            {t("kiorexTab.booking.profilePercent", { defaultValue: "Profile {{percent}}%", percent: d.completenessPercent })}
+                            {t("kiorlyTab.booking.profilePercent", { defaultValue: "Profile {{percent}}%", percent: d.completenessPercent })}
                           </div>
                         </td>
                         <td className="py-2 pe-2">
                           <input
                             type="checkbox"
                             className="size-4"
-                            aria-label={t("kiorexTab.booking.listed", "Listed")}
+                            aria-label={t("kiorlyTab.booking.listed", "Listed")}
                             checked={dd.listed}
                             onChange={(e) => setDoctor(d.listingId, { listed: e.target.checked })}
                           />
@@ -153,20 +153,20 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
                         </td>
                         <td className="py-2 pe-2 text-xs">
                           {d.verificationStatus
-                            ? t(`kiorexTab.booking.verificationStatus.${d.verificationStatus}`, d.verificationStatus)
-                            : t("kiorexTab.booking.verificationStatus.NONE", "Not submitted")}
+                            ? t(`kiorlyTab.booking.verificationStatus.${d.verificationStatus}`, d.verificationStatus)
+                            : t("kiorlyTab.booking.verificationStatus.NONE", "Not submitted")}
                         </td>
                         <td className="py-2 pe-2">
                           {d.dailyCap == null ? (
                             <span className="text-xs text-muted-foreground">
-                              {t("kiorexTab.booking.noAvailability", "Set availability first")}
+                              {t("kiorlyTab.booking.noAvailability", "Set availability first")}
                             </span>
                           ) : (
                             <Input
                               type="number"
                               min={0}
                               max={200}
-                              aria-label={t("kiorexTab.booking.dailyCap", "Daily cap")}
+                              aria-label={t("kiorlyTab.booking.dailyCap", "Daily cap")}
                               className="h-8 w-20"
                               value={dd.dailyCap}
                               onChange={(e) => setDoctor(d.listingId, { dailyCap: e.target.value })}
@@ -175,8 +175,8 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
                         </td>
                         <td className="py-2 text-end">
                           <Button asChild size="sm" variant="ghost">
-                            <Link to={`/clinics/${clinicId}/kiorex-listings/${d.listingId}/profile`}>
-                              {t("kiorexTab.booking.editProfile", "Edit profile")}
+                            <Link to={`/clinics/${clinicId}/kiorly-listings/${d.listingId}/profile`}>
+                              {t("kiorlyTab.booking.editProfile", "Edit profile")}
                             </Link>
                           </Button>
                         </td>
@@ -190,34 +190,34 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
         </section>
 
         <section className="space-y-2">
-          <h3 className="text-sm font-medium">{t("kiorexTab.booking.types", "Visit types")}</h3>
+          <h3 className="text-sm font-medium">{t("kiorlyTab.booking.types", "Visit types")}</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-xs text-muted-foreground">
                 <tr>
-                  <th className="py-1 text-start font-normal">{t("kiorexTab.booking.type", "Visit type")}</th>
-                  <th className="py-1 text-start font-normal">{t("kiorexTab.booking.bookable", "On Kiorly")}</th>
-                  <th className="py-1 text-start font-normal">{t("kiorexTab.booking.minNotice", "Min notice (hours)")}</th>
-                  <th className="py-1 text-start font-normal">{t("kiorexTab.booking.horizon", "Book up to (days)")}</th>
-                  <th className="py-1 text-start font-normal">{t("kiorexTab.booking.deposit", "Deposit")}</th>
+                  <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.type", "Visit type")}</th>
+                  <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.bookable", "On Kiorly")}</th>
+                  <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.minNotice", "Min notice (hours)")}</th>
+                  <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.horizon", "Book up to (days)")}</th>
+                  <th className="py-1 text-start font-normal">{t("kiorlyTab.booking.deposit", "Deposit")}</th>
                 </tr>
               </thead>
               <tbody>
                 {settings.appointmentTypes.map((a) => {
                   const td = draft.types[a.id]!;
                   return (
-                    <tr key={a.id} className="border-t" data-testid="kiorex-type-row">
+                    <tr key={a.id} className="border-t" data-testid="kiorly-type-row">
                       <td className="py-2 pe-2">
                         <div className="font-medium">{isAr ? a.nameAr || a.nameEn : a.nameEn}</div>
                         {a.sharedAcrossBranches ? (
-                          <div className="text-xs text-muted-foreground">{t("kiorexTab.booking.shared", "All branches")}</div>
+                          <div className="text-xs text-muted-foreground">{t("kiorlyTab.booking.shared", "All branches")}</div>
                         ) : null}
                       </td>
                       <td className="py-2 pe-2">
                         <input
                           type="checkbox"
                           className="size-4"
-                          aria-label={t("kiorexTab.booking.bookable", "On Kiorly")}
+                          aria-label={t("kiorlyTab.booking.bookable", "On Kiorly")}
                           checked={td.marketplaceBookable}
                           onChange={(e) => setType(a.id, { marketplaceBookable: e.target.checked })}
                         />
@@ -227,7 +227,7 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
                           type="number"
                           min={0}
                           step="0.5"
-                          aria-label={t("kiorexTab.booking.minNotice", "Min notice (hours)")}
+                          aria-label={t("kiorlyTab.booking.minNotice", "Min notice (hours)")}
                           className="h-8 w-20"
                           value={td.minNoticeHours}
                           onChange={(e) => setType(a.id, { minNoticeHours: e.target.value })}
@@ -238,7 +238,7 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
                           type="number"
                           min={1}
                           max={365}
-                          aria-label={t("kiorexTab.booking.maxDaysAhead", "Max days ahead")}
+                          aria-label={t("kiorlyTab.booking.maxDaysAhead", "Max days ahead")}
                           className="h-8 w-20"
                           value={td.maxDaysAhead}
                           onChange={(e) => setType(a.id, { maxDaysAhead: e.target.value })}
@@ -249,9 +249,9 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
                           type="number"
                           min={0}
                           max={a.feeAmount}
-                          aria-label={t("kiorexTab.booking.deposit", "Deposit")}
+                          aria-label={t("kiorlyTab.booking.deposit", "Deposit")}
                           className="h-8 w-24"
-                          placeholder={t("kiorexTab.booking.noDeposit", "None")}
+                          placeholder={t("kiorlyTab.booking.noDeposit", "None")}
                           value={td.deposit}
                           onChange={(e) => setType(a.id, { deposit: e.target.value })}
                         />
@@ -264,7 +264,7 @@ export function MarketplaceBookingSettingsCard({ clinicId, settings }: { clinicI
           </div>
         </section>
 
-        <Button type="button" onClick={() => save.mutate()} disabled={save.isPending} data-testid="kiorex-booking-save">
+        <Button type="button" onClick={() => save.mutate()} disabled={save.isPending} data-testid="kiorly-booking-save">
           {t("common.save", "Save")}
         </Button>
       </CardContent>

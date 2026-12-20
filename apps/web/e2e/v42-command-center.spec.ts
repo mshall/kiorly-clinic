@@ -5,7 +5,7 @@ import { login } from "./helpers";
  * Command Center, end to end against a local stack with the command center on (the default; the spec is still opt-in, so it is skipped
  * unless E2E_COMMAND_CENTER=1). Signs in with the local demo seed owner; synthetic data only.
  */
-const OWNER = "owner.na@demo.kiorex.test";
+const OWNER = "owner.na@demo.kiorly.test";
 const PASSWORD = "Demo@12345";
 const SHOTS = process.env.E2E_SHOTS_DIR;
 

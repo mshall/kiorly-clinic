@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { familyGrantVerifier, MarketplaceFamilyGrantVerifier } from "./vertical-v1.service";
 
-const env = { NODE_ENV: "test", KIORLY_API_BASE_URL: "https://kiorex.test/api/v1", KIORLY_OUTBOX_WEBHOOK_SECRET: "test-only-shared-secret-0123456789abcdef", KIORLY_PASSPORT_CLIENT_KEY: "kx_clinic_test" };
+const env = { NODE_ENV: "test", KIORLY_API_BASE_URL: "https://kiorly.test/api/v1", KIORLY_OUTBOX_WEBHOOK_SECRET: "test-only-shared-secret-0123456789abcdef", KIORLY_PASSPORT_CLIENT_KEY: "kx_clinic_test" };
 const g = { grantRef: "kx_cf_abc", orgRef: "org_1", patientRef: "kxpr_1" };
 const fake = (status: number, body: unknown, seen?: { url?: string; headers?: Record<string, string>; body?: string }) =>
   (async (url: URL, init: { headers: Record<string, string>; body: string }) => {
@@ -20,7 +20,7 @@ describe("N04 Kiorly family-grant verifier (fail closed)", () => {
     const seen: { url?: string; headers?: Record<string, string>; body?: string } = {};
     const r = await new MarketplaceFamilyGrantVerifier(env, fake(200, { status: "ACTIVE", scopes: ["VIEW"], expiresAt: new Date(Date.now() + 86_400_000).toISOString() }, seen)).verify(g);
     assert.deepEqual(r, { active: true });
-    assert.equal(seen.url, "https://kiorex.test/api/v1/vertical/grants/verify");
+    assert.equal(seen.url, "https://kiorly.test/api/v1/vertical/grants/verify");
     assert.equal(seen.headers!["x-kiorly-org-ref"], "org_1");
     for (const h of ["x-kiorly-client-key", "x-kiorly-timestamp", "x-kiorly-nonce", "x-kiorly-signature"]) assert.ok(seen.headers![h], h);
     assert.deepEqual(JSON.parse(seen.body!), g);
@@ -40,7 +40,7 @@ describe("N04 Kiorly family-grant verifier (fail closed)", () => {
     ];
     for (const [status, body] of cases) assert.equal((await new MarketplaceFamilyGrantVerifier(env, fake(status, body)).verify(g)).active, false, `${status} ${JSON.stringify(body)}`);
     const boom = (async () => { throw new Error("network"); }) as unknown as typeof fetch;
-    assert.deepEqual(await new MarketplaceFamilyGrantVerifier(env, boom).verify(g), { active: false, reason: "KIOREX_UNREACHABLE" });
+    assert.deepEqual(await new MarketplaceFamilyGrantVerifier(env, boom).verify(g), { active: false, reason: "KIORLY_UNREACHABLE" });
     assert.equal((await new MarketplaceFamilyGrantVerifier({ NODE_ENV: "test" }, fake(200, { status: "ACTIVE", scopes: ["VIEW"] })).verify(g)).active, false, "not configured");
   });
 

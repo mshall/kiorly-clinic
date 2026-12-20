@@ -19,7 +19,7 @@ export function MarketplaceConfirmQueuePanel({ clinicId }: Props) {
     sortBy: "startsAt",
     sortOrder: "asc",
     clinicId,
-    bookingSource: "KIOREX_MARKETPLACE",
+    bookingSource: "KIORLY_MARKETPLACE",
     status: "SCHEDULED",
     enabled: Boolean(clinicId),
   });
@@ -28,7 +28,7 @@ export function MarketplaceConfirmQueuePanel({ clinicId }: Props) {
     mutationFn: (id: string) => apiPatch(`/api/v1/appointments/${encodeURIComponent(id)}/status`, { status: "CONFIRMED" }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["appointments"] });
-      toast.success(t("kiorex.confirmQueue.confirmed", "Appointment confirmed"));
+      toast.success(t("kiorly.confirmQueue.confirmed", "Appointment confirmed"));
     },
   });
 
@@ -37,16 +37,16 @@ export function MarketplaceConfirmQueuePanel({ clinicId }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t("kiorex.confirmQueue.title", "Kiorly — confirm bookings")}</CardTitle>
+        <CardTitle className="text-base">{t("kiorly.confirmQueue.title", "Kiorly — confirm bookings")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          {t("kiorex.confirmQueue.hint", "Manual-confirm clinics: approve marketplace bookings before reminders go out.")}
+          {t("kiorly.confirmQueue.hint", "Manual-confirm clinics: approve marketplace bookings before reminders go out.")}
         </p>
         {isLoading ? (
           <p className="text-sm text-muted-foreground">{t("common.loading", "Loading…")}</p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("kiorex.confirmQueue.empty", "No pending Kiorly marketplace bookings")}</p>
+          <p className="text-sm text-muted-foreground">{t("kiorly.confirmQueue.empty", "No pending Kiorly marketplace bookings")}</p>
         ) : (
           <ul className="space-y-2">
             {items.map((a) => {
@@ -65,7 +65,7 @@ export function MarketplaceConfirmQueuePanel({ clinicId }: Props) {
                     </span>
                   </div>
                   <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(a.id)}>
-                    {t("kiorex.confirmQueue.confirm", "Confirm")}
+                    {t("kiorly.confirmQueue.confirm", "Confirm")}
                   </Button>
                 </li>
               );

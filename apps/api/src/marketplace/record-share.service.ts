@@ -39,7 +39,7 @@ export class RecordShareService {
     if (this.flags && consents.some((c) => c.granted)) {
       await requireFeature(this.flags, patient.tenantId, "clinic.record_share_patient_app");
     }
-    return this.upsertConsents(patient.tenantId, patient.id, consents, "KIOREX");
+    return this.upsertConsents(patient.tenantId, patient.id, consents, "KIORLY");
   }
 
   /** Staff UI: the flag gates new grants only; revocations always pass (ADR-025). */
@@ -126,7 +126,7 @@ export class RecordShareService {
             select: { id: true },
           });
           if (wasActive) {
-            await this.enqueueKiorex(tenantId, OUTBOX_EVENT.RECORD_SHARE_REVOKED, "Patient", patientId, {
+            await this.enqueueKiorly(tenantId, OUTBOX_EVENT.RECORD_SHARE_REVOKED, "Patient", patientId, {
               patientId,
               scope,
               action: "DELETE_REQUESTED",
@@ -231,7 +231,7 @@ export class RecordShareService {
         },
       };
       const signature = signPayload(summary);
-      await this.enqueueKiorex(tenantId, OUTBOX_EVENT.VISIT_SUMMARY_SHARED, "Encounter", enc.id, {
+      await this.enqueueKiorly(tenantId, OUTBOX_EVENT.VISIT_SUMMARY_SHARED, "Encounter", enc.id, {
         patientId: enc.patientId,
         scope: RecordShareScope.VISIT_SUMMARY,
         summary,
@@ -249,7 +249,7 @@ export class RecordShareService {
       // contracts 1.15.0: structured lines, prescriber identity and validity come from the immutable snapshot that was just issued (what the PDF shows), not the live rows.
       const snap = await this.prisma.prescriptionSnapshot.findFirst({ where: { tenantId, encounterId: enc.id, status: "ISSUED" }, orderBy: { version: "desc" }, select: { canonicalJson: true } });
       const snapItems = snap ? sharedRxItems(snap.canonicalJson) : [];
-      await this.enqueueKiorex(tenantId, OUTBOX_EVENT.PRESCRIPTION_SHARED, "Encounter", enc.id, {
+      await this.enqueueKiorly(tenantId, OUTBOX_EVENT.PRESCRIPTION_SHARED, "Encounter", enc.id, {
         patientId: enc.patientId,
         scope: RecordShareScope.PRESCRIPTIONS,
         encounterId: enc.id,
@@ -282,7 +282,7 @@ export class RecordShareService {
     if (!(await this.hasActiveConsent(tenantId, enc.patientId, RecordShareScope.VISIT_SUMMARY))) return { suggested: false, reason: "NO_CONSENT" };
     const existing = await this.prisma.outboxEvent.findFirst({ where: { tenantId, type: OUTBOX_EVENT.CARE_PLAN_SUGGESTED, aggregateType: "Encounter", aggregateId: enc.id }, select: { id: true } });
     if (existing) return { suggested: false, reason: "ALREADY_SUGGESTED" };
-    await this.enqueueKiorex(tenantId, OUTBOX_EVENT.CARE_PLAN_SUGGESTED, "Encounter", enc.id, {
+    await this.enqueueKiorly(tenantId, OUTBOX_EVENT.CARE_PLAN_SUGGESTED, "Encounter", enc.id, {
       patientId: enc.patientId,
       encounterId: enc.id,
       clinicId: enc.clinicId,
@@ -292,7 +292,7 @@ export class RecordShareService {
     return { suggested: true };
   }
 
-  private async enqueueKiorex(
+  private async enqueueKiorly(
     tenantId: string,
     type: string,
     aggregateType: string,

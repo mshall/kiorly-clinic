@@ -8,8 +8,8 @@ import { DepositSettlementService } from "./deposit-settlement.service";
 import { DEPOSIT_STATUS, REFUND_STATUS, canApproveRefunds, roundMoney } from "./patient-money";
 import { PatientMoneyService } from "./patient-money.service";
 
-export const MARKETPLACE_PAY_SOURCE = "KIOREX_PAY";
-export const MARKETPLACE_PAY_CHANNEL_KEY = "KIOREX_PAY";
+export const MARKETPLACE_PAY_SOURCE = "KIORLY_PAY";
+export const MARKETPLACE_PAY_CHANNEL_KEY = "KIORLY_PAY";
 
 export type DepositTender = { cardMinor?: number; patientCreditMinor?: number; sponsoredDiscountMinor?: number };
 export type DepositPaidBody = { amount: number; currency?: string; paymentRef: string; paidAt?: string; tender?: DepositTender };
@@ -52,12 +52,12 @@ export type PayoutTotals = {
 export function reconcilePayouts(input: {
   deposits: { amount: number }[];
   releasedDeposits: { amount: number }[];
-  kiorexRefunds: { amount: number }[];
+  kiorlyRefunds: { amount: number }[];
   payouts: { amount: number }[];
 }): PayoutTotals {
   const sum = (xs: { amount: number }[]) => roundMoney(xs.reduce((s, x) => s + x.amount, 0));
   const collected = sum(input.deposits);
-  const refunded = roundMoney(sum(input.releasedDeposits) + sum(input.kiorexRefunds));
+  const refunded = roundMoney(sum(input.releasedDeposits) + sum(input.kiorlyRefunds));
   const netDue = roundMoney(collected - refunded);
   const payoutsReceived = sum(input.payouts);
   return { collected, refunded, netDue, payoutsReceived, outstanding: roundMoney(netDue - payoutsReceived) };
@@ -111,13 +111,13 @@ export class MarketplaceDepositsService {
           appointmentId: apt.id,
           amount,
           currency,
-          method: PaymentMethod.KIOREX_PAY,
+          method: PaymentMethod.KIORLY_PAY,
           source: MARKETPLACE_PAY_SOURCE,
           actorId: null,
           externalRef: paymentRef,
         });
         await this.settlement.settleAppointmentDepositsTx(tx, apt.tenantId, apt.id, null);
-        if (tender) await tx.auditLog.create({ data: { tenantId: apt.tenantId, actorId: null, clinicId: apt.clinicId, action: "KIOREX_DEPOSIT_TENDER", resource: "PatientDeposit", resourceId: d.id, metadata: { paymentRef, ...tender } } });
+        if (tender) await tx.auditLog.create({ data: { tenantId: apt.tenantId, actorId: null, clinicId: apt.clinicId, action: "KIORLY_DEPOSIT_TENDER", resource: "PatientDeposit", resourceId: d.id, metadata: { paymentRef, ...tender } } });
         return tx.patientDeposit.findUniqueOrThrow({ where: { id: d.id } });
       });
       return this.serialize(deposit);
@@ -157,11 +157,11 @@ export class MarketplaceDepositsService {
     if (Number.isNaN(paidAt.getTime())) throw new BadRequestException("Invalid paidAt");
     await this.prisma.$transaction((tx) => this.ensureChannel(tx, tenantId));
     const d = await this.settlement.markLinkPaid(tenantId, null, depositId, {
-      method: PaymentMethod.KIOREX_PAY,
+      method: PaymentMethod.KIORLY_PAY,
       externalRef: paymentRef,
       paidAt,
     });
-    if (tender) await this.prisma.auditLog.create({ data: { tenantId, actorId: null, clinicId: d.clinicId, action: "KIOREX_DEPOSIT_TENDER", resource: "PatientDeposit", resourceId: d.id, metadata: { paymentRef, ...tender } } });
+    if (tender) await this.prisma.auditLog.create({ data: { tenantId, actorId: null, clinicId: d.clinicId, action: "KIORLY_DEPOSIT_TENDER", resource: "PatientDeposit", resourceId: d.id, metadata: { paymentRef, ...tender } } });
     return this.serialize(d);
   }
 
@@ -186,9 +186,9 @@ export class MarketplaceDepositsService {
     const paidAt = body.paidAt ? new Date(body.paidAt) : new Date();
     if (Number.isNaN(paidAt.getTime())) throw new BadRequestException("Invalid paidAt");
     return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.kiorexPayout.findUnique({ where: { tenantId_payoutRef: { tenantId: clinic.tenantId, payoutRef } } });
+      const existing = await tx.kiorlyPayout.findUnique({ where: { tenantId_payoutRef: { tenantId: clinic.tenantId, payoutRef } } });
       if (existing) return { ...existing, amount: Number(existing.amount) };
-      const payout = await tx.kiorexPayout.create({
+      const payout = await tx.kiorlyPayout.create({
         data: { tenantId: clinic.tenantId, clinicId: clinic.id, payoutRef, amount: new Prisma.Decimal(String(amount)), commissionDeducted: new Prisma.Decimal(String(Math.max(0, roundMoney(Number(body.commissionDeducted ?? 0)) || 0))), currency, paidAt, depositRefs: refs },
       });
       if (refs.length) {
@@ -202,8 +202,8 @@ export class MarketplaceDepositsService {
           tenantId: clinic.tenantId,
           actorId: null,
           clinicId: clinic.id,
-          action: "KIOREX_PAYOUT_RECEIVED",
-          resource: "KiorexPayout",
+          action: "KIORLY_PAYOUT_RECEIVED",
+          resource: "KiorlyPayout",
           resourceId: payout.id,
           metadata: { payoutRef, amount, currency, deposits: refs.length },
         },
@@ -235,16 +235,16 @@ export class MarketplaceDepositsService {
         select: { amount: true },
       }),
       this.prisma.billingRefund.findMany({
-        where: { tenantId, method: PaymentMethod.KIOREX_PAY, status: REFUND_STATUS.COMPLETED, decidedAt: range, ...clinic },
+        where: { tenantId, method: PaymentMethod.KIORLY_PAY, status: REFUND_STATUS.COMPLETED, decidedAt: range, ...clinic },
         select: { amount: true },
       }),
-      this.prisma.kiorexPayout.findMany({ where: { tenantId, paidAt: range, ...clinic }, orderBy: { paidAt: "desc" } }),
+      this.prisma.kiorlyPayout.findMany({ where: { tenantId, paidAt: range, ...clinic }, orderBy: { paidAt: "desc" } }),
     ]);
     const n = (x: { amount: Prisma.Decimal }) => ({ amount: Number(x.amount) });
     const totals = reconcilePayouts({
       deposits: deposits.map(n),
       releasedDeposits: released.map(n),
-      kiorexRefunds: refunds.map(n),
+      kiorlyRefunds: refunds.map(n),
       payouts: payouts.map(n),
     });
     return {

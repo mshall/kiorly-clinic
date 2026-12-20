@@ -33,14 +33,14 @@ describe("G-P0-02 consent is withdrawn and published when a patient leaves the r
     await prisma.patientRecordShareConsent.create({ data: { tenantId, patientId: pt.id, scope: RecordShareScope.VISIT_SUMMARY, granted: false, source: "test", revokedAt: new Date() } }); // already withdrawn
     await prisma.patientConsent.create({ data: { tenantId, patientId: pt.id, purpose: "DATA_PROCESSING", granted: true, source: "test" } });
     await prisma.messagingConsent.create({ data: { tenantId, patientId: pt.id, channel: MessageChannel.WHATSAPP, purpose: "MARKETING", granted: true, source: "test" } });
-    await prisma.outboxEvent.create({ data: { tenantId, type: "LabOrderPlaced", aggregateType: "ClinicalOrder", aggregateId: `o-${pt.id}`, payload: { patientId: pt.id }, target: "KIOREX", status: "PENDING", attempts: 0, nextAttemptAt: new Date(Date.now() + 3_600_000) } });
+    await prisma.outboxEvent.create({ data: { tenantId, type: "LabOrderPlaced", aggregateType: "ClinicalOrder", aggregateId: `o-${pt.id}`, payload: { patientId: pt.id }, target: "KIORLY", status: "PENDING", attempts: 0, nextAttemptAt: new Date(Date.now() + 3_600_000) } });
     return pt.id;
   };
   const revoked = (patientId: string) => prisma.outboxEvent.findMany({ where: { tenantId, type: "PatientConsentRevoked", payload: { path: ["patientId"], equals: patientId } } });
   const assertWithdrawn = async (patientId: string) => {
     const ev = await revoked(patientId);
     assert.deepEqual(ev.map((e) => (e.payload as { purposeCode: string }).purposeCode).sort(), ["DATA_PROCESSING", "MESSAGING_MARKETING", "RECORD_SHARE_LAB_RESULTS"], "one Revoked per active consent, none for the already-withdrawn one");
-    assert.ok(ev.every((e) => e.target === "KIOREX" && e.aggregateType === "PatientConsent"));
+    assert.ok(ev.every((e) => e.target === "KIORLY" && e.aggregateType === "PatientConsent"));
     assert.ok(!JSON.stringify(ev.map((e) => e.payload)).includes("Synthetic"), "ids and codes only");
     assert.equal(await prisma.patientRecordShareConsent.count({ where: { patientId, granted: true } }), 0);
     assert.equal(await prisma.patientConsent.count({ where: { patientId, granted: true } }), 0);

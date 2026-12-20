@@ -55,7 +55,7 @@ function bookingStack() {
     appointmentOutbox,
     slots,
     new NewPatientService(prismaSvc),
-    { notifyKiorexBooking: async () => ({ queued: 0 }) } as never,
+    { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never,
   );
   return { bookings, holds, slots };
 }
@@ -195,7 +195,7 @@ describe("E36 marketplace booking: parallel retries and client scope", () => {
 
   it("the same booking key sent 6 times in parallel creates one appointment and every caller gets its id", async () => {
     const { bookings } = bookingStack();
-    const key = `KIOREX-${suffix}-par`;
+    const key = `KIORLY-${suffix}-par`;
     const b = { ...body(), startsAt: "2026-08-11T06:00:00.000Z", endsAt: "2026-08-11T06:30:00.000Z" };
     const r = await Promise.allSettled(Array.from({ length: 6 }, () => bookings.createBooking(client, key, b)));
     const ok = r.filter((x) => x.status === "fulfilled") as PromiseFulfilledResult<{ appointmentId: string }>[];
@@ -210,7 +210,7 @@ describe("E36 marketplace booking: parallel retries and client scope", () => {
     const foreignClinic = await prisma.clinic.findFirst({ where: { tenantId: { not: tenantId } }, select: { id: true } });
     assert.ok(foreignClinic);
     const before = await prisma.appointment.count({ where: { clinicId: foreignClinic!.id } });
-    await assert.rejects(() => bookings.createBooking(client, `KIOREX-${suffix}-foreign`, { ...body(), clinicId: foreignClinic!.id, startsAt: "2026-08-12T06:00:00.000Z", endsAt: "2026-08-12T06:30:00.000Z" }));
+    await assert.rejects(() => bookings.createBooking(client, `KIORLY-${suffix}-foreign`, { ...body(), clinicId: foreignClinic!.id, startsAt: "2026-08-12T06:00:00.000Z", endsAt: "2026-08-12T06:30:00.000Z" }));
     assert.equal(await prisma.appointment.count({ where: { clinicId: foreignClinic!.id } }), before);
   });
 });

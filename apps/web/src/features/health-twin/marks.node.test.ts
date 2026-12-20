@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { PatientHealthSnapshot } from "@kiorex/health-twin/contracts";
+import type { PatientHealthSnapshot } from "@kiorly/health-twin/contracts";
 import { applyMarks, clinicalMarks, marksFor, viewMode, type TwinMarks } from "./marks";
 
 const response: TwinMarks = {

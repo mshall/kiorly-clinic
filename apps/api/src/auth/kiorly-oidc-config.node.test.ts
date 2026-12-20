@@ -27,15 +27,15 @@ describe("Passport (OIDC) configuration is environment-driven", () => {
     const c = readMarketplaceOidcConfig(prod({ APP_WEB_URL: `${WEB}/`, NURSE_WEB_URL: "https://nurse.example.test" }))!;
     assert.equal(c.issuer, ISSUER);
     assert.equal(c.clientId, "kiorly-clinic");
-    assert.equal(c.redirectUri, `${WEB}/auth/kiorex/callback`);
-    assert.equal(c.nurseRedirectUri, "https://nurse.example.test/auth/kiorex/callback");
+    assert.equal(c.redirectUri, `${WEB}/auth/kiorly/callback`);
+    assert.equal(c.nurseRedirectUri, "https://nurse.example.test/auth/kiorly/callback");
     assert.equal(c.postLogoutRedirectUri, `${WEB}/`);
-    assert.equal(c.backchannelLogoutUri, `${WEB}/api/v1/auth/kiorex/backchannel-logout`);
+    assert.equal(c.backchannelLogoutUri, `${WEB}/api/v1/auth/kiorly/backchannel-logout`);
     for (const v of Object.values(c)) assert.doesNotMatch(String(v), /localhost/);
   });
 
   it("WEB_PUBLIC_ORIGIN works as the web origin; explicit variables win over derivation", () => {
-    assert.equal(readMarketplaceOidcConfig(prod({ WEB_PUBLIC_ORIGIN: WEB }))!.redirectUri, `${WEB}/auth/kiorex/callback`);
+    assert.equal(readMarketplaceOidcConfig(prod({ WEB_PUBLIC_ORIGIN: WEB }))!.redirectUri, `${WEB}/auth/kiorly/callback`);
     const c = readMarketplaceOidcConfig(prod({
       KIORLY_OIDC_REDIRECT_URI: "https://a.example.test/cb",
       KIORLY_OIDC_POST_LOGOUT_REDIRECT_URI: "https://a.example.test/bye",
@@ -47,16 +47,16 @@ describe("Passport (OIDC) configuration is environment-driven", () => {
 
   it("local development keeps its historic localhost defaults", () => {
     const c = readMarketplaceOidcConfig({ NODE_ENV: "development", KIORLY_OIDC_ISSUER: "http://localhost:4400" } as never)!;
-    assert.equal(c.redirectUri, "http://localhost:5174/auth/kiorex/callback");
+    assert.equal(c.redirectUri, "http://localhost:5174/auth/kiorly/callback");
     assert.equal(c.clientSecret, "dev-kiorly-clinic-secret");
     assert.equal(c.postLogoutRedirectUri, "http://localhost:5174/");
   });
 
-  it("the Passport client override JSON is derived from the same env and is valid for kiorex-account (https, no wildcard, no fragment)", () => {
+  it("the Passport client override JSON is derived from the same env and is valid for kiorly-account (https, no wildcard, no fragment)", () => {
     const o = passportClientOverride(prod({ APP_WEB_URL: WEB, NURSE_WEB_URL: "https://nurse.example.test" }))!["kiorly-clinic"];
-    assert.deepEqual(o.redirectUris, [`${WEB}/auth/kiorex/callback`, "https://nurse.example.test/auth/kiorex/callback"]);
+    assert.deepEqual(o.redirectUris, [`${WEB}/auth/kiorly/callback`, "https://nurse.example.test/auth/kiorly/callback"]);
     assert.deepEqual(o.postLogoutRedirectUris, [`${WEB}/`]);
-    assert.equal(o.backchannelLogoutUri, `${WEB}/api/v1/auth/kiorex/backchannel-logout`);
+    assert.equal(o.backchannelLogoutUri, `${WEB}/api/v1/auth/kiorly/backchannel-logout`);
     assert.doesNotMatch(JSON.stringify(o), /x{8}/, "the real secret is never emitted");
     for (const u of [...o.redirectUris, ...o.postLogoutRedirectUris, o.backchannelLogoutUri]) assert.match(u, /^https:\/\/[a-z0-9.-]+\/[^#*\s]*$/);
     assert.equal(passportClientOverride({ NODE_ENV: "production" } as never), null);
@@ -69,14 +69,14 @@ describe("Passport (OIDC) configuration is environment-driven", () => {
 });
 
 describe("existing sign-in method stays the default (nothing changes until an admin switches it)", () => {
-  const standalone = { stored: null, linkedToKiorex: false };
+  const standalone = { stored: null, linkedToKiorly: false };
   it("Passport not configured: always PASSWORD, for every organisation", () => {
-    for (const org of [standalone, { stored: "PASSPORT" as const, linkedToKiorex: true }, null])
+    for (const org of [standalone, { stored: "PASSPORT" as const, linkedToKiorly: true }, null])
       assert.deepEqual(resolvePublicSignInConfig({ passportAvailable: false, org, deployment: "PASSWORD" }), { passportAvailable: false, defaultMethod: "PASSWORD" });
   });
   it("Passport configured: an organisation without an explicit choice that is not linked still defaults to PASSWORD; an explicit choice wins", () => {
     assert.equal(effectiveOrgDefault(standalone), "PASSWORD");
-    assert.equal(effectiveOrgDefault({ stored: "PASSWORD", linkedToKiorex: true }), "PASSWORD");
+    assert.equal(effectiveOrgDefault({ stored: "PASSWORD", linkedToKiorly: true }), "PASSWORD");
     assert.equal(resolvePublicSignInConfig({ passportAvailable: true, org: standalone, deployment: "PASSPORT" }).defaultMethod, "PASSWORD", "an org's own automatic value beats the deployment default");
     assert.equal(clinicDeploymentDefault("CLINIC", {}), "PASSWORD");
     assert.equal(clinicDeploymentDefault("NURSE", {}), "PASSPORT", "unchanged Nurse-edition behaviour");

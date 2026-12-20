@@ -1,6 +1,6 @@
 # PROGRESS g8: V2 sections 27 and 28 (qualification, scale and integrity; priorities, release and completion)
 
-Branch `passport/v2-g8-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g8-clinic`, migration prefix 20271218800000 (unused: no migrations). Docs and tooling only, so no deploy is needed from g8.
+Branch `passport/v2-g8-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g8-clinic`, migration prefix 20271218800000 (unused: no migrations). Docs and tooling only, so no deploy is needed from g8.
 
 <!-- STATUS_BLOCK v1 -->
 g8 | 2026-12-18T17:05Z | Overall 88% (21/24 own rows); handover refresh: g1..g7 and flag-sync #346 MERGED; marketplace DEPLOYED_TEST at 42dbdee3 (run 50328068595), Clinic g2/g3 at bd41b76c (run 50242476030)
@@ -45,7 +45,7 @@ P28-V2-R010 | BUILT | HANDOVER_AR_EG.md section scope freeze | research preparat
 ```
 
 ## Checkpoint (resume)
-Branch `passport/v2-g8-clinic`. After other groups merge: `cd /Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g8-clinic && git fetch && git merge origin/main && npm run passport:v2:manifest && npm run passport:v2:qualify && npm run passport:v2:manifest:check && node tools/passport-qualify/v2/context.mjs`, then update `deploy-table.json`, regenerate `HANDOVER_AR_EG.md` numbers by hand, PR with `[skip ci]` in the squash title.
+Branch `passport/v2-g8-clinic`. After other groups merge: `cd /Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g8-clinic && git fetch && git merge origin/main && npm run passport:v2:manifest && npm run passport:v2:qualify && npm run passport:v2:manifest:check && node tools/passport-qualify/v2/context.mjs`, then update `deploy-table.json`, regenerate `HANDOVER_AR_EG.md` numbers by hand, PR with `[skip ci]` in the squash title.
 
 ## Merge update (latest line wins)
 ```

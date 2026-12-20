@@ -13,7 +13,7 @@ Scope: ERX backlog P0-1, P0-2, and the Clinic side of P0-4, plus the minimal fir
 `PrescriptionVerificationToken.revokedAt` / `revokeReason` are now written:
 - amend: all tokens of the visit, reason `AMENDED` (public status `SUPERSEDED`); snapshot `SUPERSEDED`;
 - cancel: `POST /encounters/:id/prescription/cancel {reason}` (scope `rx.prescribe`; the prescribing doctor, signer, or a group supervisor/admin/owner; reason 3 to 500 chars). Snapshot `CANCELLED`, tokens revoked with reason `CANCELLED` (public status `REVOKED`), audit `RX_CANCELLED`. Idempotent. Print/send/hand-off then fail with `RX_CANCELLED`; an amended visit fails with `RX_AMENDED_RESIGN_REQUIRED` until re-signed.
-- Not done yet: telling Pharmacy/Kiorex about a cancellation (needs the contract event, P1-3).
+- Not done yet: telling Pharmacy/Kiorly about a cancellation (needs the contract event, P1-3).
 
 ## Prescriber gate (E-07): setting `erx.require_verified_prescriber`
 `Tenant.erxRequireVerifiedPrescriber` = `OFF | WARN | ENFORCE`.
@@ -32,7 +32,7 @@ Scope: ERX backlog P0-1, P0-2, and the Clinic side of P0-4, plus the minimal fir
 - Public output: clinic name, doctor name, patient initials, items, signed date (date only, no time), expiry date, version and short digest, `legacy` flag. No encounter id, MRN, phone, national id, DOB, diagnosis, notes. Headers: `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`.
 
 ## Events to Pharmacy and Kiorly (P0-5 Clinic half, contracts 1.15.0)
-Vendored schemas: `apps/api/openapi/events/{PrescriptionIssued,PRESCRIPTION_SHARED,envelope}.schema.json` copied from `kiorex-contracts` tag `v1.15.0`; `rx-contract-1150.node.test.ts` validates the real builders against them.
+Vendored schemas: `apps/api/openapi/events/{PrescriptionIssued,PRESCRIPTION_SHARED,envelope}.schema.json` copied from `kiorly-contracts` tag `v1.15.0`; `rx-contract-1150.node.test.ts` validates the real builders against them.
 - Source: the immutable snapshot (schema `kiorly.rx.snapshot/2`; `/1` snapshots still read). Builders: `prescriptionIssuedData`, `sharedRxItems`, `sharedPrescriberAndValidity` in `rx-snapshot.ts`.
 - `prescriber {id, name, licenceNo, licenceVerified, profession, specialty, facility{id,name,nameAr}}`: licence = `ClinicianVerification.syndicateNumber` (else the first `ProfessionalRegistration`), `licenceVerified` = eligible at sign time (VERIFIED, not expired, same profession). No Arabic personal name is held for users yet, so `prescriber.nameAr` is not sent.
 - Quantity, unit and refills are now stored on `EncounterMedication` (optional, API only: `POST /encounters/:id/medications {quantity, quantityUnit, refills}`; no web form field yet, that is backlog P1-7). A doctor-entered quantity travels as `quantitySource: PRESCRIBER`. Where none was entered: `PRESCRIPTION_SHARED` omits `quantity` (quantitySource UNSPECIFIED); `PrescriptionIssued` must carry a number by contract, so it carries the legacy placeholder 1 explicitly labelled `quantitySource: UNSPECIFIED` (the pharmacist confirms). Nothing is derived (DERIVED is never emitted).

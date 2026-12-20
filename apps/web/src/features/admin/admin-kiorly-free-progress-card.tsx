@@ -48,8 +48,8 @@ export function AdminMarketplaceFreeProgressCard({ period = defaultPeriod() }: {
   const { t } = useTranslation();
 
   const progressQuery = useQuery({
-    queryKey: ["billing", "kiorex-progress", period],
-    queryFn: () => apiGet<MarketplaceProgressDto>(`/api/v1/billing/kiorex-progress?period=${encodeURIComponent(period)}`),
+    queryKey: ["billing", "kiorly-progress", period],
+    queryFn: () => apiGet<MarketplaceProgressDto>(`/api/v1/billing/kiorly-progress?period=${encodeURIComponent(period)}`),
   });
 
   const data = progressQuery.data;
@@ -58,14 +58,14 @@ export function AdminMarketplaceFreeProgressCard({ period = defaultPeriod() }: {
     <Card>
       <CardHeader>
         <CardTitle className="text-base flex flex-wrap items-center gap-2">
-          {t("admin.billing.kiorex.freeProgress.title", "Kiorly marketplace — Kiorly is free")}
+          {t("admin.billing.kiorly.freeProgress.title", "Kiorly marketplace — Kiorly is free")}
           {data?.isFreeThisMonth ? (
-            <Badge variant="default">{t("admin.billing.kiorex.freeProgress.freeBadge", "Free this month")}</Badge>
+            <Badge variant="default">{t("admin.billing.kiorly.freeProgress.freeBadge", "Free this month")}</Badge>
           ) : null}
         </CardTitle>
         <CardDescription>
           {t(
-            "admin.billing.kiorex.freeProgress.hint",
+            "admin.billing.kiorly.freeProgress.hint",
             "Kiorly marketplace commission from attended new patients offsets your Kiorly subscription this month.",
           )}
         </CardDescription>
@@ -74,7 +74,7 @@ export function AdminMarketplaceFreeProgressCard({ period = defaultPeriod() }: {
         {progressQuery.isPending ? (
           <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
         ) : progressQuery.isError ? (
-          <p className="text-sm text-destructive">{t("admin.billing.kiorex.freeProgress.loadError")}</p>
+          <p className="text-sm text-destructive">{t("admin.billing.kiorly.freeProgress.loadError")}</p>
         ) : data ? (
           <div className="flex flex-wrap items-center gap-6">
             <div className="relative flex items-center justify-center">
@@ -84,9 +84,9 @@ export function AdminMarketplaceFreeProgressCard({ period = defaultPeriod() }: {
             <div className="space-y-1 text-sm">
               <p className="font-medium">
                 {data.isFreeThisMonth
-                  ? t("admin.billing.kiorex.freeProgress.freeCopy", "Kiorly is free this month — Kiorly marketplace covered your plan.")
+                  ? t("admin.billing.kiorly.freeProgress.freeCopy", "Kiorly is free this month — Kiorly marketplace covered your plan.")
                   : data.patientsTarget > 0
-                    ? t("admin.billing.kiorex.freeProgress.ringCopy", {
+                    ? t("admin.billing.kiorly.freeProgress.ringCopy", {
                         defaultValue:
                           "{{attended}} of {{target}} Kiorly marketplace patients · {{still}} more and Kiorly is free this month",
                         attended: data.patientsAttended,
@@ -94,13 +94,13 @@ export function AdminMarketplaceFreeProgressCard({ period = defaultPeriod() }: {
                         still: data.patientsStillNeeded,
                       })
                     : t(
-                        "admin.billing.kiorex.freeProgress.noTarget",
+                        "admin.billing.kiorly.freeProgress.noTarget",
                         "{{attended}} Kiorly marketplace patients attended · subscription covered by commission when fees add up.",
                         { attended: data.patientsAttended },
                       )}
               </p>
               <p className="text-muted-foreground">
-                {t("admin.billing.kiorex.freeProgress.period", "Period {{period}}", { period: data.periodKey })}
+                {t("admin.billing.kiorly.freeProgress.period", "Period {{period}}", { period: data.periodKey })}
               </p>
             </div>
           </div>

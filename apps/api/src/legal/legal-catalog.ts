@@ -4,7 +4,7 @@ import { PlanKey } from "@prisma/client";
 export const LEGAL_DOC_IDS = [
   "terms_of_service",
   "subscription_terms",
-  "kiorex_marketplace_fees",
+  "kiorly_marketplace_fees",
   "dpa",
   "patient_privacy_notice",
   "acceptable_use",
@@ -36,8 +36,8 @@ export const LEGAL_CATALOG: Record<LegalDocumentId, LegalDocumentMeta> = {
     titleEn: "Subscription terms",
     titleAr: "شروط الاشتراك",
   },
-  kiorex_marketplace_fees: {
-    id: "kiorex_marketplace_fees",
+  kiorly_marketplace_fees: {
+    id: "kiorly_marketplace_fees",
     version: LEGAL_PACK_VERSION,
     titleEn: "Kiorly marketplace fee terms",
     titleAr: "رسوم سوق كيورلي",
@@ -79,7 +79,7 @@ export const SIGNUP_PAID_LEGAL: LegalDocumentId[] = [
   ...SIGNUP_BASE_LEGAL,
   "subscription_terms",
   "refund_policy",
-  "kiorex_marketplace_fees",
+  "kiorly_marketplace_fees",
 ];
 
 export function isPaidPlanKey(planKey: PlanKey | string): boolean {

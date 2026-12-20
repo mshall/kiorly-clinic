@@ -52,7 +52,7 @@ export async function createWorld(tag: string, opts: { plan?: PlanKey | null } =
     new AppointmentOutboxService(outbox),
     slots,
     new NewPatientService(prismaSvc),
-    { notifyKiorexBooking: async () => ({ queued: 0 }) } as never,
+    { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never,
     undefined,
     undefined,
     undefined,
@@ -68,7 +68,7 @@ export async function createWorld(tag: string, opts: { plan?: PlanKey | null } =
   const market = await prisma.market.create({
     data: { code: `G${suffix}`.slice(0, 12), nameEn: `Growth ${suffix}`, hostCell: "frankfurt", defaultCurrency: "EGP", defaultLocale: "en", defaultTimezone: "Africa/Cairo", weekendDays: [5, 6], enabledLanguages: ["en", "ar"], defaultPhoneRegion: "EG" },
   });
-  const rate = await prisma.kiorexCommissionRate.create({ data: { marketId: market.id, feeType: FeeType.FLAT, amount: 40, validFrom: new Date("2020-01-01") } });
+  const rate = await prisma.kiorlyCommissionRate.create({ data: { marketId: market.id, feeType: FeeType.FLAT, amount: 40, validFrom: new Date("2020-01-01") } });
   const client = await prisma.platformIntegrationClient.create({ data: { name: `G ${suffix}`, clientKey: `plt_g_${suffix}`, secretHash: "x", scopes: ["MARKETPLACE"] } });
 
   const mkTenant = async (label: string) => {
@@ -124,12 +124,12 @@ export async function createWorld(tag: string, opts: { plan?: PlanKey | null } =
 
   async function cleanup() {
     for (const t of [A.tenantId, B.tenantId]) {
-      await prisma.kiorexCommissionCharge.deleteMany({ where: { tenantId: t } }).catch(() => undefined);
+      await prisma.kiorlyCommissionCharge.deleteMany({ where: { tenantId: t } }).catch(() => undefined);
       await prisma.appointment.deleteMany({ where: { tenantId: t } }).catch(() => undefined);
       await prisma.tenant.delete({ where: { id: t } }).catch(() => undefined);
     }
     await prisma.user.delete({ where: { id: platformUser.id } }).catch(() => undefined);
-    await prisma.kiorexCommissionRate.delete({ where: { id: rate.id } }).catch(() => undefined);
+    await prisma.kiorlyCommissionRate.delete({ where: { id: rate.id } }).catch(() => undefined);
     await prisma.market.delete({ where: { id: market.id } }).catch(() => undefined);
     await prisma.platformIntegrationClient.delete({ where: { id: client.id } }).catch(() => undefined);
     await prisma.$disconnect();

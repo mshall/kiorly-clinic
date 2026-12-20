@@ -8,7 +8,7 @@ BLOCKED: - Arabic PDF font (design/founder); P08-R005 resolvers for report/presc
 
 # PROGRESS g3: PASSPORT_V2 sections 07, 08, 14, 15 (Clinic)
 
-Owner: Claude V2 g3. Repo `mshall/kiorly-clinic`, branch `passport/v2-g3-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g3-clinic`. Code `apps/api/src/passport-v2-g3/`, migration `20271218300000_passport_v2_g3_commerce` (additive: 8 new tables), flag `clinic.passport_v2_commerce_v1` (launch-locked, OFF, founder gate with MFA; nothing flipped). Updated 18 Dec 2026.
+Owner: Claude V2 g3. Repo `mshall/kiorly-clinic`, branch `passport/v2-g3-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g3-clinic`. Code `apps/api/src/passport-v2-g3/`, migration `20271218300000_passport_v2_g3_commerce` (additive: 8 new tables), flag `clinic.passport_v2_commerce_v1` (launch-locked, OFF, founder gate with MFA; nothing flipped). Updated 18 Dec 2026.
 
 Reconcile (parent, existing, delta): receipts reuse the Clinic Invoice, BillingPayment, BillingRefund records as the posted source (no second ledger) and ps-06 finance is Marketplace-side (read model over Pay), so the Clinic side only freezes a snapshot; the claim QR reuses the ps-04 opaque-challenge pattern (`kqc_` share challenge stays the PATIENT_SHARING handler) and the ps-03 personal code stays the CHECK_IN handler (registry points to them, no fork); cards extend the ps-04 Vault with a read projection; entitlements are a new units ledger beside the MN-01 `PatientServicePackage` (not replaced, not edited) and never hold cash.
 

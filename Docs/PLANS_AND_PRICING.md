@@ -80,7 +80,7 @@ See **[PLANS_AND_ENTITLEMENTS.md](./PLANS_AND_ENTITLEMENTS.md)** for the module 
 
 ## CR-04 Kiorly fees
 
-- See **[KIORLY_FEES.md](./KIORLY_FEES.md)** — commission rates, benchmark guardrail, `GET /public/kiorex-fees`, platform admin UI.
+- See **[KIORLY_FEES.md](./KIORLY_FEES.md)** — commission rates, benchmark guardrail, `GET /public/kiorly-fees`, platform admin UI.
 
 ## CR-05 credit wallet
 
@@ -185,4 +185,4 @@ Admin, Plan and billing links to **/plan** (Upgrade plan): current plan, usage a
 - See **[AUDIT_BILLING.md](./AUDIT_BILLING.md)** — SC-07 billing audit catalog, `GET /admin/platform/audit`, platform org Audit tab.
 ## Marketing site (GT-01)
 
-Public `/marketing` and `/pricing` (same page). Plans from `GET /public/plans`, Kiorly fees from `GET /public/kiorex-fees`, founding seats from `GET /public/cohorts/FOUNDING_EG/remaining`. Calculator: ceil(monthly plan / fee). Display amounts are the API amount strings unchanged.
+Public `/marketing` and `/pricing` (same page). Plans from `GET /public/plans`, Kiorly fees from `GET /public/kiorly-fees`, founding seats from `GET /public/cohorts/FOUNDING_EG/remaining`. Calculator: ceil(monthly plan / fee). Display amounts are the API amount strings unchanged.

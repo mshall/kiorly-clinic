@@ -84,7 +84,7 @@ describe("SB-05 Lite commission invoicing & minimum invoice", () => {
     const carryLine = september.lines.find((l) => l.refId === "carry-forward");
     assert.ok(carryLine, "carry line on next invoice");
     assert.equal(carryLine.amount, 60);
-    assert.equal(carryLine.type, KiorlyLineType.KIOREX_COMMISSION);
+    assert.equal(carryLine.type, KiorlyLineType.KIORLY_COMMISSION);
     assert.equal(september.total, 110);
     assert.equal(september.summary.carryForwardOut, "0.00");
 
@@ -148,7 +148,7 @@ describe("SB-05 Lite commission invoicing & minimum invoice", () => {
       hasAvailability: true,
       profileCompletenessPercent: 100,
       // a stale caller or an old DB value must not be able to pause the listing any more
-      kiorexBillingPaused: true,
+      kiorlyBillingPaused: true,
     } as never);
     assert.equal(out.status, ListingStatus.LIVE);
     assert.deepEqual(out.blockers, []);

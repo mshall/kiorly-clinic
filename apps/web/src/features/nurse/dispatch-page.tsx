@@ -15,7 +15,7 @@ import { AvailabilityEditor, ZonesEditor } from "./availability-zones";
 import { EmptyBlock, ErrorBlock, Field, GateNotice, LoadingBlock, PageShell, PatientPicker, selectClass, StatusPill, type PatientLite, type RosterItem } from "./nurse-shared";
 import { currentPosition, errorCode, fmtDateTime, isGateError, money, todayIso, useErrorText, useNurseContext } from "./nurse-shared-utils";
 
-type HomeVisitRow = { id: string; state: string; plannedStartsAt: string; plannedEndsAt: string; district: string; clinicianId: string | null; patient: { name?: string; id: string }; source: "KIOREX" | "KIORLY" };
+type HomeVisitRow = { id: string; state: string; plannedStartsAt: string; plannedEndsAt: string; district: string; clinicianId: string | null; patient: { name?: string; id: string }; source: "KIORLY" | "CLINIC" };
 type Suggestion = { clinicianId: string; score: number; reasons: string[] };
 type Shift = { id: string; patientId: string; nurseId: string; patientName: string | null; nurseName: string | null; startsAt: string; endsAt: string; durationHours: number; status: "BOOKED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED"; checkInAt: string | null; checkOutAt: string | null; handoverNote: string | null };
 type Pay = { visits: number; shiftHours: number; visitPay: string; shiftPay: string; totalPay: string; cashOwedToAgency: string; payRatesConfigured: boolean };
@@ -74,7 +74,7 @@ function VisitsTab() {
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-muted-foreground tabular-nums">{fmtDateTime(v.plannedStartsAt)}</p>
                     <p className="truncate text-base font-semibold">{v.patient.name ?? v.district}</p>
-                    <p className="text-muted-foreground">{v.district}{v.source === "KIOREX" ? ` · Kiorly` : ""}</p>
+                    <p className="text-muted-foreground">{v.district}{v.source === "KIORLY" ? ` · Kiorly` : ""}</p>
                   </div>
                   <StatusPill tone={v.clinicianId ? "ok" : "warn"}>{v.clinicianId ? t("nurse.dispatch.assignedTo", { name: names.get(v.clinicianId) ?? "-" }) : t("nurse.dispatch.unassigned")}</StatusPill>
                 </div>

@@ -28,7 +28,7 @@ describe("E09 verification decisions happen once", () => {
     await prisma.$connect();
     const base = await prisma.clinic.findFirstOrThrow({ orderBy: { createdAt: "asc" }, include: { tenant: true } });
     tenantId = (await prisma.tenant.create({ data: { name: `E09 ${stamp}`, deploymentCell: base.tenant.deploymentCell, marketId: base.tenant.marketId } })).id;
-    for (const i of [1, 2]) { const u = await prisma.user.create({ data: { tenantId: null, email: `e09.rev${i}.${stamp}@kiorex.test`, passwordHash: "x", displayName: `rev${i}`, role: UserRole.PLATFORM_SUPER_ADMIN } }); reviewers.push({ userId: u.id, tenantId: null, email: u.email, role: UserRole.PLATFORM_SUPER_ADMIN, additionalRoles: [] } as unknown as JwtUser); }
+    for (const i of [1, 2]) { const u = await prisma.user.create({ data: { tenantId: null, email: `e09.rev${i}.${stamp}@kiorly.test`, passwordHash: "x", displayName: `rev${i}`, role: UserRole.PLATFORM_SUPER_ADMIN } }); reviewers.push({ userId: u.id, tenantId: null, email: u.email, role: UserRole.PLATFORM_SUPER_ADMIN, additionalRoles: [] } as unknown as JwtUser); }
     const o = await prisma.user.create({ data: { tenantId, email: `e09.owner.${stamp}@example.com`, passwordHash: "x", displayName: "owner", role: UserRole.GROUP_ADMIN, isTenantOwner: true } });
     owner = { userId: o.id, tenantId, email: o.email, role: UserRole.GROUP_ADMIN, additionalRoles: [], isTenantOwner: true } as unknown as JwtUser;
     admin = reviewers[0]!;

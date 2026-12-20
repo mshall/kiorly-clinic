@@ -894,7 +894,7 @@ export class AdminService {
     const t = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true, defaultSignInMethod: true } });
     if (!t) throw new NotFoundException("Tenant not found");
     const linkedToMarketplace = await tenantLinkedToMarketplace(this.prisma, t.id);
-    return { defaultSignInMethod: t.defaultSignInMethod, effectiveSignInMethod: effectiveOrgDefault({ stored: t.defaultSignInMethod, linkedToKiorex: linkedToMarketplace }), linkedToKiorex: linkedToMarketplace };
+    return { defaultSignInMethod: t.defaultSignInMethod, effectiveSignInMethod: effectiveOrgDefault({ stored: t.defaultSignInMethod, linkedToKiorly: linkedToMarketplace }), linkedToKiorly: linkedToMarketplace };
   }
 
   async setSignInDefault(tenantId: string, user: import("../auth/jwt-user").JwtUser, raw: unknown) {

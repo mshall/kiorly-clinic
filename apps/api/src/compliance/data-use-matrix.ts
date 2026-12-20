@@ -360,7 +360,7 @@ const ROWS: readonly DataUseItem[] = [
       required: true,
       requirement:
         "Append-only commission decision trigger, outbox events and audited commission exports; appointment status outbox.",
-      observedEvidence: ["kiorex_commission_decision_immutable trigger", "KIOREX_COMMISSION_EXPORT"],
+      observedEvidence: ["kiorly_commission_decision_immutable trigger", "KIORLY_COMMISSION_EXPORT"],
     },
     controllers: ["CLINIC"],
     sourceRefs: [`${S12} M2`, "apps/api/src/kiorly/commission-decision.ts", "apps/api/src/appointments/booking-attribution.ts"],
@@ -401,7 +401,7 @@ const ROWS: readonly DataUseItem[] = [
       required: true,
       requirement:
         "Provider terms acceptance audited; provider profile snapshot outbox; refused market changes and verification updates audited.",
-      observedEvidence: ["kiorex.connect.terms_accepted", "provider.market_change_refused"],
+      observedEvidence: ["kiorly.connect.terms_accepted", "provider.market_change_refused"],
     },
     controllers: ["CLINIC", "KIORLY_MARKETPLACE"],
     sourceRefs: [`${S12} M3`, "apps/api/src/marketplace/marketplace-provider-profile.service.ts", "apps/api/src/marketplace/kiorly-connect.service.ts"],
@@ -791,8 +791,8 @@ const ROWS: readonly DataUseItem[] = [
     audit: {
       required: true,
       requirement:
-        "commission.export and partner statement read/export audited; Clinic KIOREX_COMMISSION_EXPORT; append-only decisions and statements.",
-      observedEvidence: ["commission.export", "KIOREX_COMMISSION_EXPORT"],
+        "commission.export and partner statement read/export audited; Clinic KIORLY_COMMISSION_EXPORT; append-only decisions and statements.",
+      observedEvidence: ["commission.export", "KIORLY_COMMISSION_EXPORT"],
     },
     controllers: ["CLINIC", "KIORLY_MARKETPLACE"],
     sourceRefs: [`${S12} M12`, "apps/api/src/kiorly/commission-charge.service.ts", "apps/api/src/kiorly/kiorly-connect.service.ts"],

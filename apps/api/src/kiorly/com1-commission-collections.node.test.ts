@@ -25,7 +25,7 @@ describe("COM-1 who sees Kiorly marketplace commission money views (Clinic)", ()
   });
   it("organisation setting beats the market pack; default is finance only", () => {
     assert.equal(adminViewEnabled(null, null), false);
-    assert.equal(adminViewEnabled({}, { billing: { kiorexCommissionsAdminView: true } }), true);
-    assert.equal(adminViewEnabled({ kiorexCommissions: { adminView: false } }, { billing: { kiorexCommissionsAdminView: true } }), false);
+    assert.equal(adminViewEnabled({}, { billing: { kiorlyCommissionsAdminView: true } }), true);
+    assert.equal(adminViewEnabled({ kiorlyCommissions: { adminView: false } }, { billing: { kiorlyCommissionsAdminView: true } }), false);
   });
 });

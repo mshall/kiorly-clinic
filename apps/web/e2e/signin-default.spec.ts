@@ -18,8 +18,8 @@ const SHOTS = process.env.SIGNIN_SHOTS_DIR ?? "";
 const LOGIN = "/login";
 const METHOD_KEY = "kiorly.signin.method";
 const ORG_KEY = "kiorly.signin.org";
-const CFG = "**/api/v1/auth/kiorex/config*";
-const passportBody = (defaultMethod: "PASSWORD" | "PASSPORT") => ({ enabled: true, edition: "CLINIC", defaultSignIn: defaultMethod === "PASSPORT" ? "KIOREX_PASSPORT" : "PASSWORD", passportAvailable: true, defaultMethod });
+const CFG = "**/api/v1/auth/kiorly/config*";
+const passportBody = (defaultMethod: "PASSWORD" | "PASSPORT") => ({ enabled: true, edition: "CLINIC", defaultSignIn: defaultMethod === "PASSPORT" ? "KIORLY_PASSPORT" : "PASSWORD", passportAvailable: true, defaultMethod });
 
 /** Answers like the API: PASSPORT for ?org=pp-org, PASSWORD for ?org=pw-org, the deployment default (PASSPORT here) otherwise; records the org it was asked about. */
 async function mockConfig(page: Page, opts: { passport?: boolean; deployment?: "PASSWORD" | "PASSPORT" } = {}) {
@@ -73,7 +73,7 @@ test.describe("preselected method: remembered > org default > deployment default
   test("?sso=passport still starts Passport by itself", async ({ page }) => {
     await mockConfig(page);
     let started = false;
-    await page.route("**/api/v1/auth/kiorex/start", (r) => { started = true; return r.fulfill({ json: { authorizationUrl: "http://localhost:1/never" } }); });
+    await page.route("**/api/v1/auth/kiorly/start", (r) => { started = true; return r.fulfill({ json: { authorizationUrl: "http://localhost:1/never" } }); });
     await page.goto(`${LOGIN}?sso=passport`).catch(() => {});
     await expect.poll(() => started).toBe(true);
   });
@@ -130,7 +130,7 @@ test.describe("layout and accessibility", () => {
 });
 
 test.describe("live stack: the org setting drives the real login", () => {
-const EMAIL = "owner.na@demo.kiorex.test", PW = "Demo@12345";
+const EMAIL = "owner.na@demo.kiorly.test", PW = "Demo@12345";
   const session = async (request: APIRequestContext) => {
     const r = await request.post("/api/v1/auth/login", { data: { email: EMAIL, password: PW } });
     expect(r.ok(), await r.text()).toBe(true);
@@ -152,12 +152,12 @@ const EMAIL = "owner.na@demo.kiorex.test", PW = "Demo@12345";
     await expect(tabs(page)).toHaveCount(2);
   });
   test("an unknown org answers exactly like no org", async ({ request }) => {
-    const a = await (await request.get("/api/v1/auth/kiorex/config?org=no-such-org-xyz")).json();
-    const b = await (await request.get("/api/v1/auth/kiorex/config")).json();
+    const a = await (await request.get("/api/v1/auth/kiorly/config?org=no-such-org-xyz")).json();
+    const b = await (await request.get("/api/v1/auth/kiorly/config")).json();
     expect(a).toEqual(b);
   });
   test("only the organisation's group admin may read or change the default", async ({ request }) => {
-    const r = await request.post("/api/v1/auth/login", { data: { email: "frontdesk1.na@demo.kiorex.test", password: PW } });
+    const r = await request.post("/api/v1/auth/login", { data: { email: "frontdesk1.na@demo.kiorly.test", password: PW } });
     const h = { Authorization: `Bearer ${((await r.json()) as { accessToken: string }).accessToken}` };
     expect((await request.put("/api/v1/admin/sign-in-method", { headers: h, data: { defaultSignInMethod: "PASSPORT" } })).status()).toBe(403);
     expect((await request.get("/api/v1/admin/sign-in-method", { headers: h })).status()).toBe(403);

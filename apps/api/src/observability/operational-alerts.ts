@@ -172,7 +172,7 @@ export const OPERATIONAL_DASHBOARDS: OperationalDashboardPanel[] = [
     titleEn: "Flag snapshot freshness",
     titleAr: "حداثة لقطة الأعلام",
     alertIds: ["FLAG_SNAPSHOT_STALE"],
-    queryHint: "KiorexFlagSnapshot.fetchedAt age; log `FLAG_SNAPSHOT_STALE`; GET /admin/platform/feature-flags (snapshot.ageSeconds)",
+    queryHint: "KiorlyFlagSnapshot.fetchedAt age; log `FLAG_SNAPSHOT_STALE`; GET /admin/platform/feature-flags (snapshot.ageSeconds)",
   },
   {
     id: "safety_alerts",

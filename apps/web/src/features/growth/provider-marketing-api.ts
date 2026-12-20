@@ -11,7 +11,7 @@ export type ShareableSlotsDto = { clinicId: string; clinicianId: string; timezon
 export type SlotCard = { clinicId: string; clinicianId: string; locale: "ar" | "en"; link: string; linkCode: string; slots: string[]; caption: string; svg: string; pngBase64?: string };
 export type VerificationField = "LICENSE_NUMBER" | "SPECIALTY" | "ADDRESS" | "DISPLAY_NAME" | "PHOTO" | "DOCUMENT";
 export type VerificationStatus = "SUBMITTED" | "NEEDS_INFO" | "APPROVED" | "REJECTED" | "WITHDRAWN";
-export type VerificationRequest = { id: string; clinicId: string; field: VerificationField; oldRef: string | null; status: VerificationStatus; evidenceCount: number; evidenceFileRefs: string[]; kiorexRef: string | null; decisionNote: string | null; decidedAt: string | null; createdAt: string; updatedAt: string };
+export type VerificationRequest = { id: string; clinicId: string; field: VerificationField; oldRef: string | null; status: VerificationStatus; evidenceCount: number; evidenceFileRefs: string[]; kiorlyRef: string | null; decisionNote: string | null; decidedAt: string | null; createdAt: string; updatedAt: string };
 export type VerificationList = { items: VerificationRequest[]; badge: "VERIFIED" | "UPDATE_UNDER_REVIEW"; policy: { reVerifyOnLicenseChange: boolean } };
 export type StatementLineDto = { appointmentId: string; date: string; isNewPatient: boolean; origin: string; bookingSource: string; decision: "CHARGE" | "NO_CHARGE" | "WAIVED"; reasonCodes: string[]; rate: string | null; amount: string | null; chargeStatus: string | null; dispute: string | null };
 export type StatementV2 = { month: string; zone: string; currency: string; lines: StatementLineDto[]; totals: { active: string; activeCount: number; reversed: string; waived: string; providerLed: number; disputesOpen: number; decisions: Record<string, number> }; statement: string };
@@ -43,8 +43,8 @@ export function useAddVerificationEvidence() {
   return useMutation({ mutationFn: (v: { id: string; evidenceFileRefs: string[] }) => apiPost<VerificationRequest>(`/api/v1/growth/verification-requests/${encodeURIComponent(v.id)}/evidence`, { evidenceFileRefs: v.evidenceFileRefs }), onSuccess: () => void qc.invalidateQueries({ queryKey: key("verification") }) });
 }
 
-export const useStatementV2 = (clinicId: string, month: string) => useQuery({ queryKey: key("statement", clinicId, month), queryFn: () => apiGet<StatementV2>(`/api/v1/billing/kiorex/statements?${q({ month, clinicId })}`), enabled: Boolean(clinicId), retry: false });
-export const useStatementExports = (month: string) => useQuery({ queryKey: key("exports", month), queryFn: () => apiGet<{ items: StatementExportDto[] }>(`/api/v1/billing/kiorex/statements/exports?${q({ month })}`), retry: false });
+export const useStatementV2 = (clinicId: string, month: string) => useQuery({ queryKey: key("statement", clinicId, month), queryFn: () => apiGet<StatementV2>(`/api/v1/billing/kiorly/statements?${q({ month, clinicId })}`), enabled: Boolean(clinicId), retry: false });
+export const useStatementExports = (month: string) => useQuery({ queryKey: key("exports", month), queryFn: () => apiGet<{ items: StatementExportDto[] }>(`/api/v1/billing/kiorly/statements/exports?${q({ month })}`), retry: false });
 export function downloadStatement(month: string, kind: "csv" | "pdf", clinicId?: string) {
-  return apiDownload(`/api/v1/billing/kiorex/statements/${month}.${kind}${clinicId ? `?clinicId=${encodeURIComponent(clinicId)}` : ""}`, `kiorex-statement-${month}.${kind}`);
+  return apiDownload(`/api/v1/billing/kiorly/statements/${month}.${kind}${clinicId ? `?clinicId=${encodeURIComponent(clinicId)}` : ""}`, `kiorly-statement-${month}.${kind}`);
 }

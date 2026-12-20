@@ -6,7 +6,7 @@
 #
 # Env: CLINIC_TEST_BASE_URL, SMOKE_LOGIN_EMAIL/PASSWORD (or CLINIC_E2E_*), J01_ALLOW_SYNTHETIC_WRITES=1 (required for
 # any step that creates data), J01_CLINICIAN_ID, J01_STRICT=1 (exit non-zero on SKIPPED), J01_CURRENCY (default EGP).
-# Step semantics and the SKIPPED/PASS rule: see scripts/j01/lib.sh and kiorex-v2 23_J01_CONNECTED_JOURNEY.md.
+# Step semantics and the SKIPPED/PASS rule: see scripts/j01/lib.sh and kiorly-v2 23_J01_CONNECTED_JOURNEY.md.
 set -uo pipefail
 source "$(dirname "$0")/lib.sh"
 
@@ -17,7 +17,7 @@ j01_assert_synthetic_target
 export J01_IN_JOURNEY=1
 echo "J01 journey: $CLINIC_TEST_BASE_URL  correlation=$J01_CORRELATION_ID  scope=$([[ $CLINIC_ONLY == 1 ]] && echo clinic-only || echo full-01-21)"
 
-NEEDS_X="needs kiorex-v2 e2e (e2e/test/03-booking-golden.e2e.ts) with kx-test HMAC secrets + patient token; not drivable from this repo"
+NEEDS_X="needs kiorly-v2 e2e (e2e/test/03-booking-golden.e2e.ts) with kx-test HMAC secrets + patient token; not drivable from this repo"
 APPT_ID=""; PATIENT_ID=""; CLINIC_ID=""; ENCOUNTER_ID=""
 LOGGED_IN=0
 SKIP_NO_AUTH="no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed"
@@ -294,7 +294,7 @@ needs_appt() { # step title
 
 # --- J01.07 Clinic appointment (staff-API analogue of the marketplace booking) ------------------------------------
 if in_scope 7; then
-  T="Clinic Appointment SoT (staff API, bookingSource=KIOREX_MARKETPLACE; analogue of marketplace booking)"
+  T="Clinic Appointment SoT (staff API, bookingSource=KIORLY_MARKETPLACE; analogue of marketplace booking)"
   if can_run J01.07 "$T" write; then
     J01_CURRENT_STEP=J01.07
     j01_http J01.07a GET "$CLINIC_TEST_BASE_URL/api/v1/clinics"
@@ -308,7 +308,7 @@ if in_scope 7; then
       booked=0
       for attempt in 0 1 2 3 4 5; do
         starts="$(python3 -c "import datetime,random;print((datetime.datetime.utcnow()+datetime.timedelta(minutes=120+$attempt*75+random.randint(0,14400))).strftime('%Y-%m-%dT%H:%M:%S.000Z'))")"
-        payload="$(python3 -c "import json,sys;print(json.dumps({'clinicId':sys.argv[1],'patientId':sys.argv[2],'clinicianId':sys.argv[3],'startsAt':sys.argv[4],'feeAmount':350,'status':'CONFIRMED','bookingSource':'KIOREX_MARKETPLACE'}))" "$CLINIC_ID" "$PATIENT_ID" "$CLIN_ID" "$starts")"
+        payload="$(python3 -c "import json,sys;print(json.dumps({'clinicId':sys.argv[1],'patientId':sys.argv[2],'clinicianId':sys.argv[3],'startsAt':sys.argv[4],'feeAmount':350,'status':'CONFIRMED','bookingSource':'KIORLY_MARKETPLACE'}))" "$CLINIC_ID" "$PATIENT_ID" "$CLIN_ID" "$starts")"
         j01_http J01.07 POST "$CLINIC_TEST_BASE_URL/api/v1/appointments" "$payload"
         if [[ "$J01_HTTP_CODE" == "200" || "$J01_HTTP_CODE" == "201" ]]; then
           APPT_ID="$(j01_json x "d['id']")"; booked=1; break
@@ -329,7 +329,7 @@ fi
 if in_scope 8; then
   T="Reception list after reload (API; fresh list request)"
   if can_run J01.08 "$T" && needs_appt J01.08 "$T"; then
-    j01_http J01.08 GET "$CLINIC_TEST_BASE_URL/api/v1/appointments?pageSize=100&patientId=$PATIENT_ID&bookingSource=KIOREX_MARKETPLACE"
+    j01_http J01.08 GET "$CLINIC_TEST_BASE_URL/api/v1/appointments?pageSize=100&patientId=$PATIENT_ID&bookingSource=KIORLY_MARKETPLACE"
     found="$(j01_json x "any(i.get('id')=='$APPT_ID' for i in (d['items'] if isinstance(d,dict) else d))")"
     if [[ "$J01_HTTP_CODE" == "200" && "$found" == "True" ]]; then
       step_pass J01.08 "$T" "appointment $APPT_ID present in GET /appointments echoed=$J01_ECHOED"

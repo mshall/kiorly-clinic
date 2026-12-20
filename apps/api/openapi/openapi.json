@@ -738,9 +738,9 @@
         ]
       }
     },
-    "/auth/kiorex/config": {
+    "/auth/kiorly/config": {
       "get": {
-        "operationId": "KiorexOidcController_config",
+        "operationId": "KiorlyOidcController_config",
         "parameters": [
           {
             "name": "x-forwarded-host",
@@ -778,9 +778,9 @@
         ]
       }
     },
-    "/auth/kiorex/start": {
+    "/auth/kiorly/start": {
       "post": {
-        "operationId": "KiorexOidcController_start",
+        "operationId": "KiorlyOidcController_start",
         "parameters": [
           {
             "name": "x-forwarded-host",
@@ -810,9 +810,9 @@
         ]
       }
     },
-    "/auth/kiorex/callback": {
+    "/auth/kiorly/callback": {
       "post": {
-        "operationId": "KiorexOidcController_callback",
+        "operationId": "KiorlyOidcController_callback",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -835,9 +835,9 @@
         ]
       }
     },
-    "/auth/kiorex/complete": {
+    "/auth/kiorly/complete": {
       "post": {
-        "operationId": "KiorexOidcController_complete",
+        "operationId": "KiorlyOidcController_complete",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -860,9 +860,9 @@
         ]
       }
     },
-    "/auth/kiorex/link": {
+    "/auth/kiorly/link": {
       "get": {
-        "operationId": "KiorexOidcController_linkStatus",
+        "operationId": "KiorlyOidcController_linkStatus",
         "parameters": [],
         "responses": {
           "200": {
@@ -879,9 +879,9 @@
         ]
       }
     },
-    "/auth/kiorex/link/start": {
+    "/auth/kiorly/link/start": {
       "post": {
-        "operationId": "KiorexOidcController_linkStart",
+        "operationId": "KiorlyOidcController_linkStart",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -909,9 +909,9 @@
         ]
       }
     },
-    "/auth/kiorex/link/remove": {
+    "/auth/kiorly/link/remove": {
       "post": {
-        "operationId": "KiorexOidcController_unlink",
+        "operationId": "KiorlyOidcController_unlink",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -938,9 +938,9 @@
         ]
       }
     },
-    "/auth/kiorex/backchannel-logout": {
+    "/auth/kiorly/backchannel-logout": {
       "post": {
-        "operationId": "KiorexOidcController_backchannelLogout",
+        "operationId": "KiorlyOidcController_backchannelLogout",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -10598,9 +10598,9 @@
         ]
       }
     },
-    "/admin/platform/kiorex-rates": {
+    "/admin/platform/kiorly-rates": {
       "get": {
-        "operationId": "PlatformKiorexRatesController_list",
+        "operationId": "PlatformKiorlyRatesController_list",
         "parameters": [
           {
             "name": "marketId",
@@ -10627,7 +10627,7 @@
         ]
       },
       "post": {
-        "operationId": "PlatformKiorexRatesController_create",
+        "operationId": "PlatformKiorlyRatesController_create",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -10655,9 +10655,9 @@
         ]
       }
     },
-    "/admin/platform/kiorex-rates/market/{marketId}/settings": {
+    "/admin/platform/kiorly-rates/market/{marketId}/settings": {
       "patch": {
-        "operationId": "PlatformKiorexRatesController_patchMarketSettings",
+        "operationId": "PlatformKiorlyRatesController_patchMarketSettings",
         "parameters": [
           {
             "name": "marketId",
@@ -10694,9 +10694,9 @@
         ]
       }
     },
-    "/admin/platform/kiorex-rates/{id}": {
+    "/admin/platform/kiorly-rates/{id}": {
       "patch": {
-        "operationId": "PlatformKiorexRatesController_patch",
+        "operationId": "PlatformKiorlyRatesController_patch",
         "parameters": [
           {
             "name": "id",
@@ -10723,7 +10723,7 @@
         ]
       },
       "delete": {
-        "operationId": "PlatformKiorexRatesController_remove",
+        "operationId": "PlatformKiorlyRatesController_remove",
         "parameters": [
           {
             "name": "id",
@@ -10834,9 +10834,9 @@
         ]
       }
     },
-    "/public/kiorex-fees": {
+    "/public/kiorly-fees": {
       "get": {
-        "operationId": "PublicKiorexFeesController_list",
+        "operationId": "PublicKiorlyFeesController_list",
         "parameters": [
           {
             "name": "market",
@@ -10858,9 +10858,9 @@
         ]
       }
     },
-    "/billing/kiorex/charges": {
+    "/billing/kiorly/charges": {
       "get": {
-        "operationId": "KiorexBillingChargesController_list",
+        "operationId": "KiorlyBillingChargesController_list",
         "parameters": [
           {
             "name": "period",
@@ -10911,9 +10911,9 @@
         ]
       }
     },
-    "/billing/kiorex/charges/{id}/dispute": {
+    "/billing/kiorly/charges/{id}/dispute": {
       "post": {
-        "operationId": "KiorexBillingChargesController_dispute",
+        "operationId": "KiorlyBillingChargesController_dispute",
         "parameters": [
           {
             "name": "id",
@@ -10950,7 +10950,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/access": {
+    "/billing/kiorly-commissions/access": {
       "get": {
         "operationId": "CommissionCollectionsController_access",
         "parameters": [],
@@ -10970,7 +10970,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/summary": {
+    "/billing/kiorly-commissions/summary": {
       "get": {
         "operationId": "CommissionCollectionsController_summary",
         "parameters": [
@@ -10999,7 +10999,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/ledger": {
+    "/billing/kiorly-commissions/ledger": {
       "get": {
         "operationId": "CommissionCollectionsController_ledger",
         "parameters": [
@@ -11052,7 +11052,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/collections": {
+    "/billing/kiorly-commissions/collections": {
       "get": {
         "operationId": "CommissionCollectionsController_collections",
         "parameters": [],
@@ -11072,7 +11072,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/collections/{id}": {
+    "/billing/kiorly-commissions/collections/{id}": {
       "get": {
         "operationId": "CommissionCollectionsController_collection",
         "parameters": [
@@ -11101,7 +11101,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/deductions": {
+    "/billing/kiorly-commissions/deductions": {
       "get": {
         "operationId": "CommissionCollectionsController_deductions",
         "parameters": [],
@@ -11121,7 +11121,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/disputes": {
+    "/billing/kiorly-commissions/disputes": {
       "get": {
         "operationId": "CommissionCollectionsController_disputes",
         "parameters": [],
@@ -11141,7 +11141,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/rate": {
+    "/billing/kiorly-commissions/rate": {
       "get": {
         "operationId": "CommissionCollectionsController_rate",
         "parameters": [],
@@ -11161,7 +11161,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/statement": {
+    "/billing/kiorly-commissions/statement": {
       "get": {
         "operationId": "CommissionCollectionsController_statement",
         "parameters": [
@@ -11190,7 +11190,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/statement/{period}/export.csv": {
+    "/billing/kiorly-commissions/statement/{period}/export.csv": {
       "get": {
         "operationId": "CommissionCollectionsController_statementCsv",
         "parameters": [
@@ -11219,7 +11219,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/charges/{id}/timeline": {
+    "/billing/kiorly-commissions/charges/{id}/timeline": {
       "get": {
         "operationId": "CommissionCollectionsController_timeline",
         "parameters": [
@@ -11248,7 +11248,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/export/{view}.csv": {
+    "/billing/kiorly-commissions/export/{view}.csv": {
       "get": {
         "operationId": "CommissionCollectionsController_csv",
         "parameters": [
@@ -11285,7 +11285,7 @@
         ]
       }
     },
-    "/billing/kiorex-commissions/statement/{period}.pdf": {
+    "/billing/kiorly-commissions/statement/{period}.pdf": {
       "get": {
         "operationId": "CommissionCollectionsController_pdf",
         "parameters": [
@@ -11314,7 +11314,7 @@
         ]
       }
     },
-    "/kiorex/commission-decisions": {
+    "/kiorly/commission-decisions": {
       "get": {
         "operationId": "CommissionDecisionsController_explain",
         "parameters": [
@@ -11339,11 +11339,11 @@
         ],
         "summary": "Decision log for one appointment (append-only; why a fee was or was not applied)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/commission-statement": {
+    "/kiorly/commission-statement": {
       "get": {
         "operationId": "CommissionDecisionsController_statement",
         "parameters": [
@@ -11376,11 +11376,11 @@
         ],
         "summary": "Provider statement for a month: decisions reconciled against charges",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/platform/kiorex/commission-decisions/override": {
+    "/platform/kiorly/commission-decisions/override": {
       "post": {
         "operationId": "CommissionDecisionsController_override",
         "parameters": [],
@@ -11406,7 +11406,7 @@
         ],
         "summary": "Platform super admin only: waive an active charge (GOODWILL_WAIVER or POLICY_CORRECTION); removal only, note required, audited, emits CommissionAdjusted",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
@@ -15067,9 +15067,9 @@
         ]
       }
     },
-    "/billing/kiorex-payouts": {
+    "/billing/kiorly-payouts": {
       "get": {
-        "operationId": "PatientMoneyController_kiorexPayouts",
+        "operationId": "PatientMoneyController_kiorlyPayouts",
         "parameters": [
           {
             "name": "from",
@@ -22773,7 +22773,7 @@
     },
     "/billing/lite-fees": {
       "get": {
-        "operationId": "KiorexProgressController_liteKiorexFees",
+        "operationId": "KiorlyProgressController_liteKiorlyFees",
         "parameters": [
           {
             "name": "period",
@@ -22800,9 +22800,9 @@
         ]
       }
     },
-    "/billing/kiorex-progress": {
+    "/billing/kiorly-progress": {
       "get": {
-        "operationId": "KiorexProgressController_kiorexProgress",
+        "operationId": "KiorlyProgressController_kiorlyProgress",
         "parameters": [
           {
             "name": "period",
@@ -23463,9 +23463,9 @@
         ]
       }
     },
-    "/reports/kiorex": {
+    "/reports/kiorly": {
       "get": {
-        "operationId": "ReportsController_kiorex",
+        "operationId": "ReportsController_kiorly",
         "parameters": [
           {
             "name": "period",
@@ -24601,7 +24601,7 @@
         ]
       }
     },
-    "/.well-known/kiorex-erx/jwks.json": {
+    "/.well-known/kiorly-erx/jwks.json": {
       "get": {
         "operationId": "RxJwksController_jwks",
         "parameters": [],
@@ -38376,7 +38376,7 @@
             "description": ""
           }
         },
-        "summary": "Kiorly feed of laboratories a doctor may choose; `verifiedByKiorex` is set only here",
+        "summary": "Kiorly feed of laboratories a doctor may choose; `verifiedByKiorly` is set only here",
         "tags": [
           "marketplace"
         ]
@@ -38936,9 +38936,9 @@
         ]
       }
     },
-    "/kiorex/overview": {
+    "/kiorly/overview": {
       "get": {
-        "operationId": "KiorexSettingsController_overview",
+        "operationId": "KiorlySettingsController_overview",
         "parameters": [
           {
             "name": "clinicId",
@@ -38969,13 +38969,13 @@
         ],
         "summary": "Kiorly performance for a clinic or the whole organization and month: views, bookings, attendance, commission, free progress, rating (KX-10). Omit clinicId or pass clinicId=all for organization scope.",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/settings": {
+    "/kiorly/settings": {
       "get": {
-        "operationId": "KiorexSettingsController_get",
+        "operationId": "KiorlySettingsController_get",
         "parameters": [
           {
             "name": "clinicId",
@@ -38998,11 +38998,11 @@
         ],
         "summary": "Kiorly tab settings for a clinic (KX-06 / KX-10)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       },
       "put": {
-        "operationId": "KiorexSettingsController_put",
+        "operationId": "KiorlySettingsController_put",
         "parameters": [],
         "responses": {
           "200": {
@@ -39016,13 +39016,13 @@
         ],
         "summary": "Update Kiorly tab settings for a clinic (KX-06 / KX-10)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/ratings": {
+    "/kiorly/ratings": {
       "get": {
-        "operationId": "KiorexSettingsController_ratings",
+        "operationId": "KiorlySettingsController_ratings",
         "parameters": [
           {
             "name": "clinicId",
@@ -39045,13 +39045,13 @@
         ],
         "summary": "Kiorly ratings per doctor and recent verified reviews (KX-08)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/reviews/{id}/reply": {
+    "/kiorly/reviews/{id}/reply": {
       "post": {
-        "operationId": "KiorexSettingsController_reply",
+        "operationId": "KiorlySettingsController_reply",
         "parameters": [
           {
             "name": "id",
@@ -39084,13 +39084,13 @@
         ],
         "summary": "Reply to a Kiorly review; Kiorly publishes and moderates it (KX-08)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/booking-link": {
+    "/kiorly/booking-link": {
       "get": {
-        "operationId": "KiorexSettingsController_bookingLink",
+        "operationId": "KiorlySettingsController_bookingLink",
         "parameters": [
           {
             "name": "clinicId",
@@ -39113,11 +39113,11 @@
         ],
         "summary": "Clinic and per-doctor booking page links (KX-09, commission-free)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       },
       "put": {
-        "operationId": "KiorexSettingsController_updateBookingLink",
+        "operationId": "KiorlySettingsController_updateBookingLink",
         "parameters": [],
         "responses": {
           "200": {
@@ -39131,7 +39131,7 @@
         ],
         "summary": "Change the clinic or a doctor's booking page slug (KX-09)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
@@ -39161,7 +39161,7 @@
     },
     "/marketplace/v1/imports/{batchId}/records": {
       "post": {
-        "operationId": "KiorexImportController_records",
+        "operationId": "KiorlyImportController_records",
         "parameters": [
           {
             "name": "X-Kiorly-Signature",
@@ -39225,7 +39225,7 @@
     },
     "/marketplace/v1/imports/{batchId}/rollback": {
       "post": {
-        "operationId": "KiorexImportController_rollback",
+        "operationId": "KiorlyImportController_rollback",
         "parameters": [
           {
             "name": "X-Kiorly-Signature",
@@ -39297,9 +39297,9 @@
         ]
       }
     },
-    "/kiorex/connect": {
+    "/kiorly/connect": {
       "get": {
-        "operationId": "KiorexConnectController_get",
+        "operationId": "KiorlyConnectController_get",
         "parameters": [
           {
             "name": "clinicId",
@@ -39320,15 +39320,15 @@
             "bearer": []
           }
         ],
-        "summary": "Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorex / blocked) with deep links, per-doctor progress",
+        "summary": "Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorly / blocked) with deep links, per-doctor progress",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/connect/disconnect-summary": {
+    "/kiorly/connect/disconnect-summary": {
       "get": {
-        "operationId": "KiorexConnectController_disconnectSummary",
+        "operationId": "KiorlyConnectController_disconnectSummary",
         "parameters": [
           {
             "name": "clinicId",
@@ -39351,13 +39351,13 @@
         ],
         "summary": "What stays open if the clinic stops being connected: upcoming marketplace appointments, open commission charges, held Kiorly Pay deposits, live listings (counts only), plus the existing exports. Records are never deleted.",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/connect/consent": {
+    "/kiorly/connect/consent": {
       "put": {
-        "operationId": "KiorexConnectController_consent",
+        "operationId": "KiorlyConnectController_consent",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -39381,13 +39381,13 @@
         ],
         "summary": "Accept the marketplace terms and the fee acknowledgement (group admin / clinic admin)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/connect/request": {
+    "/kiorly/connect/request": {
       "post": {
-        "operationId": "KiorexConnectController_request",
+        "operationId": "KiorlyConnectController_request",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -39411,13 +39411,13 @@
         ],
         "summary": "Request to go live: listings DRAFT -> PENDING_VERIFICATION, then LIVE once Kiorly ops approves",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/connect/refresh": {
+    "/kiorly/connect/refresh": {
       "post": {
-        "operationId": "KiorexConnectController_refresh",
+        "operationId": "KiorlyConnectController_refresh",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -39441,13 +39441,13 @@
         ],
         "summary": "Refresh the Kiorly decision now",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/front-door": {
+    "/kiorly/front-door": {
       "get": {
-        "operationId": "KiorexFrontDoorController_get",
+        "operationId": "KiorlyFrontDoorController_get",
         "parameters": [
           {
             "name": "clinicId",
@@ -39470,13 +39470,13 @@
         ],
         "summary": "Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorly marketplace bookings for the live dashboard",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/front-door/interest": {
+    "/kiorly/front-door/interest": {
       "post": {
-        "operationId": "KiorexFrontDoorController_interest",
+        "operationId": "KiorlyFrontDoorController_interest",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -39500,13 +39500,13 @@
         ],
         "summary": "Privacy-safe funnel marker: the standalone organisation viewed the Kiorly tab (once)",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/front-door/start": {
+    "/kiorly/front-door/start": {
       "post": {
-        "operationId": "KiorexFrontDoorController_start",
+        "operationId": "KiorlyFrontDoorController_start",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -39530,13 +39530,13 @@
         ],
         "summary": "Start connecting: remember it and mark the funnel",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
-    "/kiorex/front-door/talk": {
+    "/kiorly/front-door/talk": {
       "post": {
-        "operationId": "KiorexFrontDoorController_talk",
+        "operationId": "KiorlyFrontDoorController_talk",
         "parameters": [],
         "responses": {
           "200": {
@@ -39550,13 +39550,13 @@
         ],
         "summary": "Talk to us: send a signed lead (name, role, phone/e-mail, preferred time, note, consent) to Kiorly",
         "tags": [
-          "kiorex"
+          "kiorly"
         ]
       }
     },
     "/marketplace/v1/connection/{orgRef}": {
       "get": {
-        "operationId": "KiorexConnectionController_ping",
+        "operationId": "KiorlyConnectionController_ping",
         "parameters": [
           {
             "name": "orgRef",
@@ -39578,7 +39578,7 @@
         ]
       },
       "put": {
-        "operationId": "KiorexConnectionController_decide",
+        "operationId": "KiorlyConnectionController_decide",
         "parameters": [
           {
             "name": "orgRef",
@@ -41528,7 +41528,7 @@
         ]
       }
     },
-    "/billing/kiorex/statements/exports": {
+    "/billing/kiorly/statements/exports": {
       "get": {
         "operationId": "ProviderMarketingController_exports",
         "parameters": [
@@ -41557,7 +41557,7 @@
         ]
       }
     },
-    "/billing/kiorex/statements/months": {
+    "/billing/kiorly/statements/months": {
       "get": {
         "operationId": "ProviderMarketingController_months",
         "parameters": [],
@@ -41577,7 +41577,7 @@
         ]
       }
     },
-    "/billing/kiorex/statements": {
+    "/billing/kiorly/statements": {
       "get": {
         "operationId": "ProviderMarketingController_statement",
         "parameters": [
@@ -41614,7 +41614,7 @@
         ]
       }
     },
-    "/billing/kiorex/statements/{file}": {
+    "/billing/kiorly/statements/{file}": {
       "get": {
         "operationId": "ProviderMarketingController_file",
         "parameters": [
@@ -42910,7 +42910,7 @@
         "properties": {
           "email": {
             "type": "string",
-            "example": "owner.na@demo.kiorex.test"
+            "example": "owner.na@demo.kiorly.test"
           },
           "password": {
             "type": "string",
@@ -43534,7 +43534,7 @@
               "WEBSITE_GOOGLE",
               "DOCTOR_REFERRAL",
               "ANOTHER_PATIENT",
-              "KIOREX",
+              "KIORLY",
               "OTHER",
               "IMPORT"
             ],
@@ -43880,7 +43880,7 @@
               "WEBSITE_GOOGLE",
               "DOCTOR_REFERRAL",
               "ANOTHER_PATIENT",
-              "KIOREX",
+              "KIORLY",
               "OTHER",
               "IMPORT"
             ],
@@ -45072,7 +45072,7 @@
               "WEBSITE_GOOGLE",
               "DOCTOR_REFERRAL",
               "ANOTHER_PATIENT",
-              "KIOREX",
+              "KIORLY",
               "OTHER",
               "IMPORT"
             ]
@@ -45898,7 +45898,7 @@
               "type": "string"
             }
           },
-          "kiorexExcludedFromMarketplace": {
+          "kiorlyExcludedFromMarketplace": {
             "type": "boolean",
             "description": "When true, this branch is excluded from the Kiorly marketplace listing (online booking). Stored in clinic providerSettings; can be reversed later in clinic settings."
           }
@@ -46095,7 +46095,7 @@
               "WEBSITE_GOOGLE",
               "DOCTOR_REFERRAL",
               "ANOTHER_PATIENT",
-              "KIOREX",
+              "KIORLY",
               "OTHER",
               "IMPORT"
             ],
@@ -48799,8 +48799,8 @@
               "PHONE",
               "WALK_IN",
               "CLINIC_LINK",
-              "KIOREX_MARKETPLACE",
-              "KIOREX_WHATSAPP",
+              "KIORLY_MARKETPLACE",
+              "KIORLY_WHATSAPP",
               "INTEGRATION",
               "IMPORT"
             ]
@@ -48850,7 +48850,7 @@
           "deposit": {
             "type": "object",
             "nullable": true,
-            "description": "KX-07 / FS-04 deposit on this booking: status PENDING | HELD | APPLIED | RELEASED | FORFEITED, source CLINIC | KIOREX_PAY | PAYMENT_LINK. Amount is 0 when money is hidden from the viewer."
+            "description": "KX-07 / FS-04 deposit on this booking: status PENDING | HELD | APPLIED | RELEASED | FORFEITED, source CLINIC | KIORLY_PAY | PAYMENT_LINK. Amount is 0 when money is hidden from the viewer."
           },
           "cancelledBy": {
             "type": "object",
@@ -49013,8 +49013,8 @@
               "PHONE",
               "WALK_IN",
               "CLINIC_LINK",
-              "KIOREX_MARKETPLACE",
-              "KIOREX_WHATSAPP",
+              "KIORLY_MARKETPLACE",
+              "KIORLY_WHATSAPP",
               "INTEGRATION",
               "IMPORT"
             ],
@@ -49520,7 +49520,7 @@
               "TRANSFER",
               "WALLET",
               "OTHER",
-              "KIOREX_PAY"
+              "KIORLY_PAY"
             ]
           }
         },
@@ -49566,7 +49566,7 @@
               "TRANSFER",
               "WALLET",
               "OTHER",
-              "KIOREX_PAY"
+              "KIORLY_PAY"
             ]
           },
           "reference": {
@@ -49944,7 +49944,7 @@
               "WEBSITE_GOOGLE",
               "DOCTOR_REFERRAL",
               "ANOTHER_PATIENT",
-              "KIOREX",
+              "KIORLY",
               "OTHER",
               "IMPORT"
             ],
@@ -51366,7 +51366,7 @@
             "type": "boolean",
             "description": "When true (Kiorly marketplace booking flow), records MARKETPLACE_SHARING consent for the patient"
           },
-          "kiorexChannel": {
+          "kiorlyChannel": {
             "type": "string",
             "enum": [
               "marketplace",
@@ -51397,7 +51397,7 @@
               "WEBSITE_GOOGLE",
               "DOCTOR_REFERRAL",
               "ANOTHER_PATIENT",
-              "KIOREX",
+              "KIORLY",
               "OTHER",
               "IMPORT"
             ],
@@ -55255,10 +55255,10 @@
           "adminHourlyCost": {
             "type": "number"
           },
-          "kiorexPatientsPerMonth": {
+          "kiorlyPatientsPerMonth": {
             "type": "number"
           },
-          "contributionPerKiorexPatient": {
+          "contributionPerKiorlyPatient": {
             "type": "number"
           },
           "planMonthlyAmount": {
@@ -55375,7 +55375,7 @@
           "channel": {
             "type": "string",
             "enum": [
-              "KIOREX_APP",
+              "KIORLY_APP",
               "WEB_WIDGET"
             ]
           },
@@ -55600,7 +55600,7 @@
           },
           "data": {
             "type": "object",
-            "description": "The event data exactly as in kiorex-contracts 1.17.0"
+            "description": "The event data exactly as in kiorly-contracts 1.17.0"
           }
         },
         "required": [
@@ -55623,7 +55623,7 @@
           "city": {
             "type": "string"
           },
-          "verifiedByKiorex": {
+          "verifiedByKiorly": {
             "type": "boolean"
           },
           "acceptsHome": {
@@ -55658,7 +55658,7 @@
           "requestRef": {
             "type": "string"
           },
-          "kiorexRef": {
+          "kiorlyRef": {
             "type": "string"
           },
           "orgRef": {

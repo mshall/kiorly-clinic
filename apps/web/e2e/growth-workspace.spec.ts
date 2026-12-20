@@ -45,7 +45,7 @@ const PROFILE = (over: Record<string, unknown> = {}) => ({
 });
 async function mockInsights(page: Page, reconciled = true) {
   await page.route(/\/api\/v1\/growth\/performance\?/, (r) => r.fulfill({ json: PERF }));
-  await page.route(/\/api\/v1\/kiorex\/commission-statement\?/, (r) => r.fulfill({ json: STATEMENT(reconciled) }));
+  await page.route(/\/api\/v1\/kiorly\/commission-statement\?/, (r) => r.fulfill({ json: STATEMENT(reconciled) }));
 }
 
 // ------------------------------------------------------------------ GRW-P2-C: provider marketing portal v2 (API mocked so the cards, slots and numbers are exact; the real services are covered by the integration tests)
@@ -69,25 +69,25 @@ const SLOTS = {
 const STATEMENT_V2 = {
   month: "2026-11", zone: "Africa/Cairo", currency: "EGP", statement: "x",
   lines: [
-    { appointmentId: "a1", date: "2026-11-05", isNewPatient: true, origin: "MARKETPLACE", bookingSource: "KIOREX_MARKETPLACE", decision: "CHARGE", reasonCodes: [], rate: "40.00", amount: "40.00", chargeStatus: "CONFIRMED", dispute: null },
+    { appointmentId: "a1", date: "2026-11-05", isNewPatient: true, origin: "MARKETPLACE", bookingSource: "KIORLY_MARKETPLACE", decision: "CHARGE", reasonCodes: [], rate: "40.00", amount: "40.00", chargeStatus: "CONFIRMED", dispute: null },
     { appointmentId: "a2", date: "2026-11-06", isNewPatient: true, origin: "PROVIDER_LED", bookingSource: "CLINIC_LINK", decision: "NO_CHARGE", reasonCodes: ["PROVIDER_LED"], rate: null, amount: null, chargeStatus: null, dispute: null },
   ],
   totals: { active: "40.00", activeCount: 1, reversed: "0.00", waived: "0.00", providerLed: 1, disputesOpen: 0, decisions: { CHARGE: 1, NO_CHARGE: 1, WAIVED: 0 } },
 };
 const VERIFICATION = (badge: "VERIFIED" | "UPDATE_UNDER_REVIEW") => ({
   badge, policy: { reVerifyOnLicenseChange: true },
-  items: [{ id: "vr1", clinicId: "c1", field: "LICENSE_NUMBER", oldRef: null, status: badge === "UPDATE_UNDER_REVIEW" ? "NEEDS_INFO" : "APPROVED", evidenceCount: 1, evidenceFileRefs: ["uploads/lic.pdf"], kiorexRef: "kx1", decisionNote: "Please add a utility bill", decidedAt: null, createdAt: "2026-11-24T10:00:00Z", updatedAt: "2026-11-24T10:00:00Z" }],
+  items: [{ id: "vr1", clinicId: "c1", field: "LICENSE_NUMBER", oldRef: null, status: badge === "UPDATE_UNDER_REVIEW" ? "NEEDS_INFO" : "APPROVED", evidenceCount: 1, evidenceFileRefs: ["uploads/lic.pdf"], kiorlyRef: "kx1", decisionNote: "Please add a utility bill", decidedAt: null, createdAt: "2026-11-24T10:00:00Z", updatedAt: "2026-11-24T10:00:00Z" }],
 });
 async function mockV2(page: Page, lang: "en" | "ar" = "en", badge: "VERIFIED" | "UPDATE_UNDER_REVIEW" = "UPDATE_UNDER_REVIEW") {
   await page.route(/\/api\/v1\/growth\/social\/templates/, (r) => r.fulfill({ json: TEMPLATES(new URL(r.request().url()).searchParams.get("locale") === "ar" ? "ar" : lang) }));
   await page.route(/\/api\/v1\/growth\/shareable-slots\?/, (r) => r.fulfill({ json: SLOTS }));
   await page.route(/\/api\/v1\/growth\/verification-requests(\?|$)/, (r) => (r.request().method() === "GET" ? r.fulfill({ json: VERIFICATION(badge) }) : r.fulfill({ status: 201, json: VERIFICATION(badge).items[0] })));
-  await page.route(/\/api\/v1\/billing\/kiorex\/statements\/exports/, (r) => r.fulfill({ json: { items: [{ id: "e1", month: "2026-11", kind: "CSV", checksum: "a".repeat(64), createdAt: "2026-11-24T10:00:00Z" }] } }));
-  await page.route(/\/api\/v1\/billing\/kiorex\/statements\?/, (r) => r.fulfill({ json: STATEMENT_V2 }));
+  await page.route(/\/api\/v1\/billing\/kiorly\/statements\/exports/, (r) => r.fulfill({ json: { items: [{ id: "e1", month: "2026-11", kind: "CSV", checksum: "a".repeat(64), createdAt: "2026-11-24T10:00:00Z" }] } }));
+  await page.route(/\/api\/v1\/billing\/kiorly\/statements\?/, (r) => r.fulfill({ json: STATEMENT_V2 }));
 }
 
 async function open(page: Page, tab = "links") {
-  await page.goto(`/kiorex/growth?tab=${tab}`);
+  await page.goto(`/kiorly/growth?tab=${tab}`);
   await expect(page.getByTestId("growth-page")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("growth-promise")).toBeVisible();
 }
@@ -102,7 +102,7 @@ test.describe("Growth & Marketing workspace", () => {
     await open(page);
     await expect(page.getByRole("heading", { name: "Growth & Marketing" })).toBeVisible();
     await expect(page.getByTestId("growth-promise")).toContainText("never carry a Kiorly marketplace fee");
-    await expect(page.getByTestId("growth-kiorex-link")).toHaveAttribute("href", "/kiorex");
+    await expect(page.getByTestId("growth-kiorly-link")).toHaveAttribute("href", "/kiorly");
     const name = `PW desk ${uniq()}`;
     await page.getByTestId("link-label").fill(name);
     await page.getByTestId("link-scope").selectOption("DESK");
@@ -248,9 +248,9 @@ test.describe("Growth & Marketing workspace", () => {
   });
 
   test("the Kiorly tab links here and the sidebar has the entry", async ({ page }) => {
-    await page.goto("/kiorex");
-    await page.getByTestId("kiorex-growth-link").click();
-    await expect(page).toHaveURL(/\/kiorex\/growth/);
+    await page.goto("/kiorly");
+    await page.getByTestId("kiorly-growth-link").click();
+    await expect(page).toHaveURL(/\/kiorly\/growth/);
     await expect(page.getByTestId("nav-growth")).toBeVisible();
   });
 
@@ -258,11 +258,11 @@ test.describe("Growth & Marketing workspace", () => {
     let seen = "";
     await page.route(/\/api\/v1\/public\/booking-pages\/pw-clinic/, (r) => {
       seen = r.request().url();
-      return r.fulfill({ json: { slug: "pw-clinic", channel: "CLINIC_LINK", commissionFree: true, tracked: true, lt: "T.S", clinic: { id: "c1", nameEn: "PW Clinic", nameAr: "عيادة", logoUrl: null, brandColor: "white", city: "Cairo", addressEn: "St", addressAr: "ش", locationUrl: "https://maps.example/x", phone: "201000000000", currency: "EGP" }, doctors: [{ clinicianId: "d1", slug: "dr-pw", nameEn: "Dr PW", nameAr: "د. بي", titleEn: null, titleAr: null, specialty: null, widgetUrl: "https://kiorex.example/ar/eg/doctor/dr-pw?lt=T.S" }], appointmentTypes: [], widgetUrl: "https://kiorex.example/ar/eg/clinic/pw-clinic?lt=T.S" } });
+      return r.fulfill({ json: { slug: "pw-clinic", channel: "CLINIC_LINK", commissionFree: true, tracked: true, lt: "T.S", clinic: { id: "c1", nameEn: "PW Clinic", nameAr: "عيادة", logoUrl: null, brandColor: "white", city: "Cairo", addressEn: "St", addressAr: "ش", locationUrl: "https://maps.example/x", phone: "201000000000", currency: "EGP" }, doctors: [{ clinicianId: "d1", slug: "dr-pw", nameEn: "Dr PW", nameAr: "د. بي", titleEn: null, titleAr: null, specialty: null, widgetUrl: "https://kiorly.example/ar/eg/doctor/dr-pw?lt=T.S" }], appointmentTypes: [], widgetUrl: "https://kiorly.example/ar/eg/clinic/pw-clinic?lt=T.S" } });
     });
     await page.goto("/b/pw-clinic?s=7K3M9QXA");
     const book = page.getByTestId("public-booking-book");
-    await expect(book).toHaveAttribute("href", "https://kiorex.example/ar/eg/doctor/dr-pw?lt=T.S");
+    await expect(book).toHaveAttribute("href", "https://kiorly.example/ar/eg/doctor/dr-pw?lt=T.S");
     expect(seen).toContain("?s=7K3M9QXA");
     await page.route(/\/api\/v1\/public\/links\/q\/ZZZZZZZZ/, (r) => r.fulfill({ status: 404, json: { message: "nope" } }));
     await page.goto("/q/ZZZZZZZZ");
@@ -372,7 +372,7 @@ test.describe("GRW-P2-C provider marketing portal v2", () => {
   });
 
   test("statements v2: lines, totals, CSV and PDF downloads, export history; a provider-led visit shows no fee", async ({ page }) => {
-    await page.route(/\/api\/v1\/billing\/kiorex\/statements\/2026-\d\d\.csv/, (r) => r.fulfill({ status: 200, headers: { "content-type": "text/csv", "content-disposition": 'attachment; filename="kiorex-statement.csv"' }, body: "date,appointment\r\n" }));
+    await page.route(/\/api\/v1\/billing\/kiorly\/statements\/2026-\d\d\.csv/, (r) => r.fulfill({ status: 200, headers: { "content-type": "text/csv", "content-disposition": 'attachment; filename="kiorly-statement.csv"' }, body: "date,appointment\r\n" }));
     await open(page, "statement");
     const box = page.getByTestId("statements-v2");
     await expect(box).toBeVisible();
@@ -397,8 +397,8 @@ test.describe("GRW-P2-C provider marketing portal v2", () => {
     await expect(box.getByTestId("rec-STATEMENT_DISPUTE_CLOSING")).toContainText("2 charge(s) can be disputed for only 3 more days");
     await expect(box.getByTestId("rec-window-STATEMENT_DISPUTE_CLOSING")).toContainText("the next 3 days");
     await expect(box.getByTestId("rec-count")).toContainText("2 next step");
-    await expect(box.getByTestId("rec-open-STATEMENT_DISPUTE_CLOSING")).toHaveAttribute("href", "/kiorex/growth?tab=statement");
-    await expect(box.getByTestId("rec-open-PROFILE_PHOTO_MISSING")).toHaveAttribute("href", /^\/clinics\/[^/]+\/kiorex-listings\/l1\/profile$/);
+    await expect(box.getByTestId("rec-open-STATEMENT_DISPUTE_CLOSING")).toHaveAttribute("href", "/kiorly/growth?tab=statement");
+    await expect(box.getByTestId("rec-open-PROFILE_PHOTO_MISSING")).toHaveAttribute("href", /^\/clinics\/[^/]+\/kiorly-listings\/l1\/profile$/);
     await expect(box.getByRole("button", { name: /dismiss|snooze|remind me|mark done/i })).toHaveCount(0);
     await expect(box.locator("[data-testid^=rec-dismiss], [data-testid^=rec-snooze]")).toHaveCount(0);
     await page.reload();
@@ -420,7 +420,7 @@ test.describe("GRW-P2-C provider marketing portal v2", () => {
     await expect(card.getByTestId("profile-price-range")).toContainText("270.00");
     await expect(card.getByTestId("profile-price-range")).toContainText("450.00");
     await expect(card.getByTestId("profile-meter")).toHaveAttribute("aria-valuenow", "70");
-    await expect(card.getByTestId("profile-missing-d1-photo").getByRole("link")).toHaveAttribute("href", /^\/clinics\/[^/]+\/kiorex-listings\/l1\/profile$/);
+    await expect(card.getByTestId("profile-missing-d1-photo").getByRole("link")).toHaveAttribute("href", /^\/clinics\/[^/]+\/kiorly-listings\/l1\/profile$/);
     await expect(card.getByTestId("profile-missing-mapLink").getByRole("link")).toHaveAttribute("href", /^\/clinics\/[^/]+\?tab=settings$/);
     await expect(card.getByTestId("profile-link")).toHaveText("https://kiorly.link/b/nile");
     await expect(page.getByTestId("profile-open")).toHaveCount(0);
@@ -471,7 +471,7 @@ test.describe("GRW-P2-C provider marketing portal v2", () => {
     let seen = "";
     await page.route(/\/api\/v1\/public\/booking-pages\/pw-clinic/, (r) => {
       seen = r.request().url();
-      return r.fulfill({ json: { slug: "pw-clinic", channel: "CLINIC_LINK", commissionFree: true, tracked: true, lt: "T.S", clinic: { id: "c1", nameEn: "PW Clinic", nameAr: "عيادة", logoUrl: null, brandColor: "white", city: "Cairo", addressEn: "St", addressAr: "ش", locationUrl: "https://maps.example/x", phone: "201000000000", currency: "EGP" }, doctors: [], appointmentTypes: [], widgetUrl: "https://kiorex.example/ar/eg/clinic/pw-clinic?lt=T.S&slot=2030-01-10T08%3A00%3A00.000Z" } });
+      return r.fulfill({ json: { slug: "pw-clinic", channel: "CLINIC_LINK", commissionFree: true, tracked: true, lt: "T.S", clinic: { id: "c1", nameEn: "PW Clinic", nameAr: "عيادة", logoUrl: null, brandColor: "white", city: "Cairo", addressEn: "St", addressAr: "ش", locationUrl: "https://maps.example/x", phone: "201000000000", currency: "EGP" }, doctors: [], appointmentTypes: [], widgetUrl: "https://kiorly.example/ar/eg/clinic/pw-clinic?lt=T.S&slot=2030-01-10T08%3A00%3A00.000Z" } });
     });
     await page.goto("/b/pw-clinic?s=ABCD2345&slot=2030-01-10T08%3A00%3A00.000Z");
     await expect(page.getByTestId("public-booking-page")).toBeVisible();
@@ -506,7 +506,7 @@ test.describe("roles", () => {
   test("assistant (marketing) can create links but not touch widget origins; physician sees the not-available state", async ({ page }) => {
     await page.goto("/login");
     await login(page, "assistant@kiorly.com");
-    await page.goto("/kiorex/growth?tab=widget");
+    await page.goto("/kiorly/growth?tab=widget");
     // the assistant may not even reach the Kiorly area in the seed, or reaches it read-limited: either way the widget form is not editable
     const form = page.getByTestId("widget-section");
     if (await form.count()) {
@@ -519,7 +519,7 @@ test.describe("roles", () => {
   test("physician: Growth & Marketing is not available", async ({ page }) => {
     await page.goto("/login");
     await login(page, "physician@kiorly.com");
-    await page.goto("/kiorex/growth");
+    await page.goto("/kiorly/growth");
     await page.waitForLoadState("networkidle");
     const forbidden = page.getByText("Growth & Marketing is available to owners, administrators and marketing staff.");
     const gated = page.getByTestId("growth-page");

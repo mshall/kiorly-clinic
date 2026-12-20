@@ -31,16 +31,16 @@ export class GrowthInsightsService {
     const clinicWhere = q.clinicId ? { clinicId: q.clinicId } : {};
     const [appts, daily, charges, decisions] = await Promise.all([
       this.prisma.appointment.findMany({
-        where: { tenantId, ...clinicWhere, createdAt: { gte: since }, bookingSource: { in: ["CLINIC_LINK", "KIOREX_MARKETPLACE", "KIOREX_WHATSAPP", "INTEGRATION"] } },
+        where: { tenantId, ...clinicWhere, createdAt: { gte: since }, bookingSource: { in: ["CLINIC_LINK", "KIORLY_MARKETPLACE", "KIORLY_WHATSAPP", "INTEGRATION"] } },
         select: { status: true, bookingSource: true, acquisitionOrigin: true, isNewPatientAtBooking: true, feeAmount: true, createdAt: true, checkedInAt: true },
         take: 20000,
       }),
       this.prisma.providerReferralLinkDaily.aggregate({ where: { tenantId, date: { gte: since }, ...(q.clinicId ? { link: { clinicId: q.clinicId } } : {}) }, _sum: { visits: true, bookings: true, attended: true } }),
-      this.prisma.kiorexCommissionCharge.findMany({
+      this.prisma.kiorlyCommissionCharge.findMany({
         where: { tenantId, ...clinicWhere, attendedAt: { gte: since }, status: { in: ["PENDING", "CONFIRMED", "BILLED", "DISPUTED"] } },
         select: { amount: true, currency: true, status: true, attendedAt: true },
       }),
-      this.prisma.kiorexCommissionDecision.groupBy({ by: ["decision"], where: { tenantId, ...clinicWhere, createdAt: { gte: since } }, _count: { _all: true } }),
+      this.prisma.kiorlyCommissionDecision.groupBy({ by: ["decision"], where: { tenantId, ...clinicWhere, createdAt: { gte: since } }, _count: { _all: true } }),
     ]);
     const facts: AppointmentFacts[] = appts.map((a) => ({ ...a, feeAmount: Number(a.feeAmount) }));
     const perf = buildPerformance(facts, { visits: daily._sum.visits ?? 0, bookings: daily._sum.bookings ?? 0, attended: daily._sum.attended ?? 0 });
@@ -78,14 +78,14 @@ export class GrowthInsightsService {
     const clinicWhere = q.clinicId ? { clinicId: q.clinicId } : {};
     const now = new Date();
     const since = new Date(now.getTime() - 30 * 86_400_000);
-    const [listings, bookableTypes, templates, linkRows, widget, kiorex, overdue, clinic, extra] = await Promise.all([
+    const [listings, bookableTypes, templates, linkRows, widget, kiorly, overdue, clinic, extra] = await Promise.all([
       this.prisma.marketplaceListing.findMany({ where: { tenantId, ...clinicWhere, status: ListingStatus.LIVE }, select: { id: true, clinicId: true, clinicianId: true, profileJson: true, tenantId: true } }),
       this.prisma.appointmentType.count({ where: { tenantId, ...(q.clinicId ? { clinicId: q.clinicId } : {}), isActive: true, marketplaceBookable: true } }),
       this.prisma.clinicianAvailabilityTemplate.findMany({ where: { tenantId, ...clinicWhere }, select: { clinicianId: true, weekJson: true } }),
       this.prisma.providerReferralLink.findMany({ where: { tenantId, ...clinicWhere, status: ReferralLinkStatus.ACTIVE }, select: { ownerScope: true } }),
       q.clinicId ? this.prisma.bookingWidgetConfig.findUnique({ where: { clinicId: q.clinicId }, select: { enabled: true } }) : this.prisma.bookingWidgetConfig.findFirst({ where: { tenantId, enabled: true }, select: { enabled: true } }),
-      this.prisma.appointment.groupBy({ by: ["status"], where: { tenantId, ...clinicWhere, createdAt: { gte: since }, bookingSource: { in: ["KIOREX_MARKETPLACE", "KIOREX_WHATSAPP"] } }, _count: { _all: true } }),
-      this.prisma.appointment.count({ where: { tenantId, ...clinicWhere, status: AppointmentStatus.SCHEDULED, marketplaceConfirmationDueAt: { lt: new Date() }, bookingSource: { in: ["KIOREX_MARKETPLACE", "KIOREX_WHATSAPP"] } } }),
+      this.prisma.appointment.groupBy({ by: ["status"], where: { tenantId, ...clinicWhere, createdAt: { gte: since }, bookingSource: { in: ["KIORLY_MARKETPLACE", "KIORLY_WHATSAPP"] } }, _count: { _all: true } }),
+      this.prisma.appointment.count({ where: { tenantId, ...clinicWhere, status: AppointmentStatus.SCHEDULED, marketplaceConfirmationDueAt: { lt: new Date() }, bookingSource: { in: ["KIORLY_MARKETPLACE", "KIORLY_WHATSAPP"] } } }),
       q.clinicId ? this.prisma.clinic.findFirst({ where: { id: q.clinicId, tenantId }, select: { bookingSlug: true } }) : null,
       this.v2Facts(tenantId, q.clinicId, since, now, access.plan),
     ]);
@@ -99,8 +99,8 @@ export class GrowthInsightsService {
       completeness = vals.reduce((s, v) => s + v, 0) / vals.length;
     }
     const profiles = listings.map((l) => parseProviderProfileJson(l.profileJson));
-    const n = (s: AppointmentStatus) => kiorex.find((k) => k.status === s)?._count._all ?? 0;
-    const total = kiorex.reduce((s, k) => s + k._count._all, 0);
+    const n = (s: AppointmentStatus) => kiorly.find((k) => k.status === s)?._count._all ?? 0;
+    const total = kiorly.reduce((s, k) => s + k._count._all, 0);
     const all = buildRecommendations({
       activeLinks: linkRows.length,
       hasDeskLink: linkRows.some((l) => l.ownerScope === ReferralLinkOwnerScope.DESK),
@@ -111,7 +111,7 @@ export class GrowthInsightsService {
       doctorsWithoutAvailability: doctorsWithout,
       bookableTypes,
       avgProfileCompleteness: completeness,
-      kiorexBookings30d: total,
+      kiorlyBookings30d: total,
       cancelled30d: n(AppointmentStatus.CANCELLED),
       noShow30d: n(AppointmentStatus.NO_SHOW),
       overdueConfirmations: overdue,
@@ -132,12 +132,12 @@ export class GrowthInsightsService {
     const idleBefore = new Date(now.getTime() - THRESHOLDS_V2.pausedIdleDays * 86_400_000);
     const closing = new Date(now.getTime() + THRESHOLDS_V2.disputeClosingDays * 86_400_000);
     const [unreplied, verification, daily, idle, shared, disputes] = await Promise.all([
-      this.prisma.kiorexReview.count({ where: { tenantId, ...clinicWhere, moderationStatus: "VISIBLE", reviewedAt: { gte: since }, replyText: null } }),
+      this.prisma.kiorlyReview.count({ where: { tenantId, ...clinicWhere, moderationStatus: "VISIBLE", reviewedAt: { gte: since }, replyText: null } }),
       this.prisma.providerVerificationUpdateRequest.count({ where: { tenantId, ...clinicWhere, status: { in: ["SUBMITTED", "NEEDS_INFO"] } } }),
       this.prisma.providerReferralLinkDaily.aggregate({ where: { tenantId, date: { gte: utcDay(since) }, ...(clinicId ? { link: { clinicId } } : {}) }, _sum: { visits: true, bookings: true } }),
       this.prisma.providerReferralLink.count({ where: { tenantId, ...clinicWhere, status: ReferralLinkStatus.PAUSED, updatedAt: { lt: idleBefore } } }),
       this.prisma.socialShareLog.count({ where: { tenantId, ...clinicWhere, createdAt: { gte: since } } }),
-      this.prisma.kiorexCommissionCharge.count({ where: { tenantId, ...clinicWhere, status: { in: ["PENDING", "CONFIRMED"] }, commissionDispute: null, disputeDeadline: { gt: now, lte: closing } } }),
+      this.prisma.kiorlyCommissionCharge.count({ where: { tenantId, ...clinicWhere, status: { in: ["PENDING", "CONFIRMED"] }, commissionDispute: null, disputeDeadline: { gt: now, lte: closing } } }),
     ]);
     return {
       unrepliedReviews30d: unreplied,

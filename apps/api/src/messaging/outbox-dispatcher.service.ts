@@ -18,7 +18,7 @@ const OUTBOX_CLAIM_LEASE_MS = 120_000;
 
 /** Rows that wait while the Kiorly target is not configured (G-XP-03): excluded from the scan and the lag alert, so they never take batch slots. */
 function heldWhere(): Record<string, unknown> {
-  return marketplaceOutboxConfigured() ? {} : { NOT: { target: "KIOREX", type: { startsWith: HELD_UNTIL_MARKETPLACE_CONFIGURED_PREFIX } } };
+  return marketplaceOutboxConfigured() ? {} : { NOT: { target: "KIORLY", type: { startsWith: HELD_UNTIL_MARKETPLACE_CONFIGURED_PREFIX } } };
 }
 
 function backoffMs(attempts: number): number {
@@ -41,7 +41,7 @@ export class OutboxDispatcherService {
       where: {
         status: { in: [OUTBOX_STATUS.PENDING, OUTBOX_STATUS.FAILED] },
         nextAttemptAt: { lte: now },
-        OR: [{ target: "KIOREX" }, { target: { startsWith: "TENANT_WEBHOOK:" } }],
+        OR: [{ target: "KIORLY" }, { target: { startsWith: "TENANT_WEBHOOK:" } }],
         ...heldWhere(),
       },
       orderBy: [{ aggregateType: "asc" }, { aggregateId: "asc" }, { createdAt: "asc" }],
@@ -84,7 +84,7 @@ export class OutboxDispatcherService {
   async oldestPendingCreatedAt(): Promise<Date | null> {
     const row = await this.prisma.outboxEvent.findFirst({
       // only rows the dispatcher would actually send: INTERNAL topics (front desk, billing) are never dispatched, so they are never "lag"
-      where: { status: OUTBOX_STATUS.PENDING, OR: [{ target: "KIOREX" }, { target: { startsWith: "TENANT_WEBHOOK:" } }], ...heldWhere() },
+      where: { status: OUTBOX_STATUS.PENDING, OR: [{ target: "KIORLY" }, { target: { startsWith: "TENANT_WEBHOOK:" } }], ...heldWhere() },
       orderBy: { createdAt: "asc" },
       select: { createdAt: true },
     });

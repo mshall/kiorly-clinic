@@ -77,7 +77,7 @@ export class RxClarificationService {
       const r = await tx.rxClarification.updateMany({ where: { id: row.id, tenantId, status: "OPEN" }, data: { status: "ANSWERED", outcome, answeredAt: now, answeredByUserId: user.userId } });
       if (r.count !== 1) return false;
       const payload = { clarificationId: row.clarificationId, prescriptionId: row.rxId, clinicId: row.clinicId, pharmacyRef: row.pharmacyRef, outcome, answeredAt: now.toISOString(), answeredBy: { id: user.userId }, aggregateType: "Prescription", aggregateId: row.rxId };
-      await tx.outboxEvent.create({ data: { tenantId, type: OUTBOX_EVENT.PRESCRIPTION_CLARIFICATION_ANSWERED, aggregateType: "Prescription", aggregateId: row.rxId, payload: payload as Prisma.InputJsonValue, target: "KIOREX", status: "PENDING", attempts: 0, nextAttemptAt: now } });
+      await tx.outboxEvent.create({ data: { tenantId, type: OUTBOX_EVENT.PRESCRIPTION_CLARIFICATION_ANSWERED, aggregateType: "Prescription", aggregateId: row.rxId, payload: payload as Prisma.InputJsonValue, target: "KIORLY", status: "PENDING", attempts: 0, nextAttemptAt: now } });
       return true;
     });
     if (!won) return { answered: true, alreadyAnswered: true, outcome };

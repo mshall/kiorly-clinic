@@ -1,5 +1,5 @@
 /**
- * FF03 — Kiorly control-plane snapshot contract helpers (see kiorex-contracts/openapi/kiorex-control-plane.v1.openapi.json).
+ * FF03 — Kiorly control-plane snapshot contract helpers (see kiorly-contracts/openapi/kiorly-control-plane.v1.openapi.json).
  * Pure functions only; the poller lives in `kiorly-flag-snapshot.service.ts`.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";

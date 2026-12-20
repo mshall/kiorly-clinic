@@ -12,7 +12,7 @@
  *   npx tsx scripts/flag-adoption-diff.mts [--state state.json] [--legacy legacy.json] [--out result.json]
  *
  * state.json  = what the control plane holds for this product: { "gates": ["key", ...], "globalOff": ["key", ...], "orgOff": ["key", ...],
- *               "marketOff": { "EG": ["key", ...] } }  (keys as Control Center shows them; kiorly.* or kiorex.*).
+ *               "marketOff": { "EG": ["key", ...] } }  (keys as Control Center shows them; kiorly.* or kiorly.*).
  *               Default = a control plane with no gate recorded and no OFF value (the safe worst case).
  * legacy.json = the pilot's LOCAL layers (read-only export by the operator): { "global": { "card_payments": true, ... },
  *               "marketEG": { "whatsapp_reminders": false, ... } }. Default = the migration seeds (everything ON, Egypt whatsapp_reminders OFF).
@@ -31,7 +31,7 @@ const cpPath = process.env.CP_CATALOGUE;
 if (!cpPath) throw new Error("Set CP_CATALOGUE to the platform flag-catalogue.ts path");
 const cp: any = await import(pathToFileURL(cpPath).href);
 const CATALOGUE: Cat[] = cp.FLAG_CATALOGUE;
-const wire: (k: string) => string = cp.wireFlagKey; // legacy kiorex.* names on the wire (current default)
+const wire: (k: string) => string = cp.wireFlagKey; // legacy kiorly.* names on the wire (current default)
 const canon: (k: string) => string = cp.canonicalFlagKey;
 const state: State = arg("--state") ? JSON.parse(readFileSync(arg("--state")!, "utf8")) : {};
 const legacy: Legacy = arg("--legacy") ? JSON.parse(readFileSync(arg("--legacy")!, "utf8")) : {};

@@ -35,7 +35,7 @@ type KiorlyInvoiceDetail = KiorlyInvoiceRow & {
   settlementSummary: {
     explanationEn: string;
     explanationAr: string;
-    kiorexPatientCount: number;
+    kiorlyPatientCount: number;
     higherOf: string;
   } | null;
   lines: { type: string; descEn: string; amount: string }[];

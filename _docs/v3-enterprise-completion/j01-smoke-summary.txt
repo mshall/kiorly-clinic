@@ -5,7 +5,7 @@ BLOCKED  J01.04   Slot query — public EG bookingOpen=false; set J01_SYNTHETIC_
 BLOCKED  J01.05   Clinic slot hold — requires J01_SYNTHETIC_MARKET_LIVE=1 + J01_SYNTHETIC_PROVIDER_ID + J01_PASSPORT_TOKEN; public EG must stay closed
 BLOCKED  J01.06   Marketplace booking POST — requires scoped synthetic live market + Passport token; refusing to open public EG booking
 SKIPPED  auth.staff Clinic staff login (precondition) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
-SKIPPED  J01.07   Clinic Appointment SoT (staff API, bookingSource=KIOREX_MARKETPLACE; analogue of marketplace booking) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
+SKIPPED  J01.07   Clinic Appointment SoT (staff API, bookingSource=KIORLY_MARKETPLACE; analogue of marketplace booking) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
 SKIPPED  J01.08   Reception list after reload (API; fresh list request) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed
 SKIPPED  J01.09   Reception UI after reload (L4 browser) — apps/web Playwright specs refuse non-localhost hosts and use demo-seed logins; no TEST browser driver. Local-only evidence: 'j01-aws-test-plan.sh playwright-local' (labelled LOCAL, not AWS TEST)
 SKIPPED  J01.10   Confirm (Clinic-side status only; marketplace pending-clinic not exercised) — no synthetic credentials (SMOKE_LOGIN_* / CLINIC_E2E_*) or login failed

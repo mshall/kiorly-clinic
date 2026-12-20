@@ -45,7 +45,7 @@ export class MarketplaceOverviewService {
         continue;
       }
       const day = new Date(`${item.date}T00:00:00.000Z`);
-      await this.prisma.kiorexProfileViewDaily.upsert({
+      await this.prisma.kiorlyProfileViewDaily.upsert({
         where: { clinicId_clinicianId_day: { clinicId: body.clinicId, clinicianId: item.clinicianId, day } },
         create: { tenantId, clinicId: body.clinicId, clinicianId: item.clinicianId, day, views },
         update: { views },
@@ -97,15 +97,15 @@ export class MarketplaceOverviewService {
         },
         select: { startsAt: true, status: true, bookingSource: true, isNewPatientAtBooking: true },
       }),
-      this.prisma.kiorexCommissionCharge.findMany({
+      this.prisma.kiorlyCommissionCharge.findMany({
         where: { tenantId, ...clinicScope, attendedAt: range },
         select: { amount: true, status: true, attendedAt: true, currency: true },
       }),
-      this.prisma.kiorexProfileViewDaily.findMany({
+      this.prisma.kiorlyProfileViewDaily.findMany({
         where: { tenantId, ...clinicScope, day: range },
         select: { day: true, views: true },
       }),
-      this.prisma.kiorexRating.findMany({
+      this.prisma.kiorlyRating.findMany({
         where: { tenantId, ...clinicScope },
         select: { averageRating: true, reviewCount: true },
       }),

@@ -10,12 +10,12 @@ type Tx = Prisma.TransactionClient;
 export interface EvidenceVerdict {
   /** True when the evidence shows a provider touch for THIS organisation that the original decision did not credit. */
   providerLed: boolean;
-  source: "MOCK_LOCAL" | "KIOREX" | "UNAVAILABLE";
+  source: "MOCK_LOCAL" | "KIORLY" | "UNAVAILABLE";
   decisionRef?: string;
   reason?: string;
 }
 
-/** Subset of `Evidence` from kiorex-growth.v1.openapi.json (facts only: decision + ordered touch references). */
+/** Subset of `Evidence` from kiorly-growth.v1.openapi.json (facts only: decision + ordered touch references). */
 export interface MarketplaceEvidence {
   bookingId: string;
   decision: { id: string; origin: "PROVIDER_LED" | "MARKETPLACE" | "UNATTRIBUTED"; reason: string; policyVersion: string; supersedesId?: string | null };
@@ -62,7 +62,7 @@ export class AttributionEvidenceService {
   async verdict(tx: Tx, tenantId: string, appointmentId: string): Promise<EvidenceVerdict> {
     const apt = await tx.appointment.findFirst({ where: { id: appointmentId, tenantId }, select: { id: true, externalReference: true, attributionJson: true } });
     if (!apt) return { providerLed: false, source: "UNAVAILABLE", reason: "APPOINTMENT_NOT_FOUND" };
-    if ((process.env.GROWTH_EVIDENCE_MODE ?? "mock").toLowerCase() === "real") return this.fromKiorex(apt.externalReference, tenantId);
+    if ((process.env.GROWTH_EVIDENCE_MODE ?? "mock").toLowerCase() === "real") return this.fromKiorly(apt.externalReference, tenantId);
     const json = apt.attributionJson && typeof apt.attributionJson === "object" && !Array.isArray(apt.attributionJson) ? (apt.attributionJson as Record<string, unknown>) : {};
     const code = normalizeLinkCode(json.referralLinkCode);
     if (!code) return { providerLed: false, source: "MOCK_LOCAL", reason: "NO_PROVIDER_LINK_ON_BOOKING" };
@@ -70,7 +70,7 @@ export class AttributionEvidenceService {
     return link ? { providerLed: true, source: "MOCK_LOCAL", decisionRef: link.id, reason: "PROVIDER_LINK_ON_BOOKING" } : { providerLed: false, source: "MOCK_LOCAL", reason: "LINK_NOT_FOUND" };
   }
 
-  private async fromKiorex(bookingRef: string | null, orgRef: string): Promise<EvidenceVerdict> {
+  private async fromKiorly(bookingRef: string | null, orgRef: string): Promise<EvidenceVerdict> {
     const base = marketplaceApiBase();
     const secret = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim();
     if (!base || !secret || !bookingRef) return { providerLed: false, source: "UNAVAILABLE", reason: "EVIDENCE_NOT_CONFIGURED" };
@@ -79,9 +79,9 @@ export class AttributionEvidenceService {
       // the signature covers the FULL request path (`/api/v1/growth/v1/evidence/<id>`), exactly as Kiorly verifies it
       const headers = signEvidenceRequest({ secret, clientKey: process.env.KIORLY_EVIDENCE_CLIENT_KEY?.trim() || process.env.KIORLY_MARKETPLACE_CLIENT_KEY?.trim() || "kx_dev_client", method: "GET", path: url.pathname, orgRef });
       const res = await breakerFetch("EVIDENCE", url, { headers, timeoutMs: 5000 });
-      if (!res.ok) return { providerLed: false, source: "UNAVAILABLE", reason: `KIOREX_${res.status}` };
+      if (!res.ok) return { providerLed: false, source: "UNAVAILABLE", reason: `KIORLY_${res.status}` };
       const ev = (await res.json()) as MarketplaceEvidence;
-      return { providerLed: evidenceConfirmsProviderLed(ev), source: "KIOREX", decisionRef: ev.decision?.id, reason: ev.decision?.reason };
+      return { providerLed: evidenceConfirmsProviderLed(ev), source: "KIORLY", decisionRef: ev.decision?.id, reason: ev.decision?.reason };
     } catch (e) {
       this.log.warn(`evidence fetch failed: ${e instanceof Error ? e.message : String(e)}`);
       return { providerLed: false, source: "UNAVAILABLE", reason: "EVIDENCE_FETCH_FAILED" };

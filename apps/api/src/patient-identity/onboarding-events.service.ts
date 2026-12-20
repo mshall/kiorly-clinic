@@ -13,8 +13,8 @@ export interface OnboardingEventInput {
   duplicateConfirmed?: boolean | null;
   /** A NEW patient chart came out of this event. Default true. */
   created?: boolean;
-  /** KIOREX or STANDALONE. */
-  origin?: "KIOREX" | "STANDALONE" | null;
+  /** KIORLY or STANDALONE. */
+  origin?: "KIORLY" | "STANDALONE" | null;
   /** Opaque id of the submission, invite or import job. Never a patient id. */
   refId?: string | null;
   count?: number;

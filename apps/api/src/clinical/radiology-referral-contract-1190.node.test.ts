@@ -32,7 +32,7 @@ const check = (n: string) => {
   if (!compiled.has(n)) compiled.set(n, ajv.compile(load(n)));
   return compiled.get(n)!;
 };
-const env = (type: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: "RadiologyReferral", aggregateId: "rr1", target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "RadiologyReferral", aggregateId: "rr1" } });
+const env = (type: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: "RadiologyReferral", aggregateId: "rr1", target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "RadiologyReferral", aggregateId: "rr1" } });
 
 const issuedAt = new Date("2026-11-30T10:00:00Z");
 const validUntil = new Date("2026-12-30T10:00:00Z");

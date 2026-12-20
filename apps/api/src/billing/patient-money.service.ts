@@ -56,8 +56,8 @@ export type TakeDepositBody = {
   method: PaymentMethod;
 };
 
-/** Methods staff can pick; KIOREX_PAY only ever arrives from Kiorly itself. */
-const PAYMENT_METHODS = new Set<string>(Object.values(PaymentMethod).filter((m) => m !== PaymentMethod.KIOREX_PAY));
+/** Methods staff can pick; KIORLY_PAY only ever arrives from Kiorly itself. */
+const PAYMENT_METHODS = new Set<string>(Object.values(PaymentMethod).filter((m) => m !== PaymentMethod.KIORLY_PAY));
 
 function money(n: number): Prisma.Decimal {
   return new Prisma.Decimal(String(roundMoney(n)));

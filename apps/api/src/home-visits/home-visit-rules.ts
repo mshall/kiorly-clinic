@@ -18,10 +18,10 @@ export function checkGenderRestriction(restrictTo: Gender | null | undefined, pa
  */
 export function checkFirstHomeVisit(input: {
   hasPriorAttendedHomeVisit: boolean;
-  phoneVerifiedByKiorex: boolean;
+  phoneVerifiedByKiorly: boolean;
   depositRequired: boolean;
 }): RuleResult<"FIRST_HOME_VISIT_REQUIRES_VERIFIED_PHONE_OR_DEPOSIT"> {
-  if (input.hasPriorAttendedHomeVisit || input.phoneVerifiedByKiorex || input.depositRequired) return { ok: true };
+  if (input.hasPriorAttendedHomeVisit || input.phoneVerifiedByKiorly || input.depositRequired) return { ok: true };
   return {
     ok: false,
     code: "FIRST_HOME_VISIT_REQUIRES_VERIFIED_PHONE_OR_DEPOSIT",

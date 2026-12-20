@@ -138,7 +138,7 @@
     "dur_p99": 80.8,
     "wall_min": 143
    },
-   "Deploy to AWS (Kiorex)": {
+   "Deploy to AWS (Kiorly)": {
     "runs": 5,
     "conc": {
      "failure": 5

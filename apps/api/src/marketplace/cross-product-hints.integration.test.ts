@@ -9,7 +9,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { RecordShareService } from "./record-share.service";
 
 const prisma = createPrismaClient();
-const contracts = join(__dirname, "../../../../../kiorex-contracts/events");
+const contracts = join(__dirname, "../../../../../kiorly-contracts/events");
 const schema = (n: string) => JSON.parse(readFileSync(join(contracts, `${n}.schema.json`), "utf8")) as { properties: { data: { required: string[]; properties: Record<string, unknown> } } };
 
 /** Contracts 1.13.0 cross-product hints: optional `appointmentId` on PRESCRIPTION_SHARED, the new CARE_PLAN_SUGGESTED event (ids only, consent gated, idempotent). Real Postgres. */
@@ -48,7 +48,7 @@ describe("cross-product hints (appointmentId, CARE_PLAN_SUGGESTED)", () => {
   });
 
   it("the contract lists appointmentId as OPTIONAL on both events and CARE_PLAN_SUGGESTED requires ids and a time only (when the sibling contracts checkout carries 1.13.0)", (t) => {
-    if (!existsSync(join(contracts, "CARE_PLAN_SUGGESTED.schema.json"))) { t.skip("kiorex-contracts 1.13.0 is not checked out beside this repository (it is unpublished)"); return; }
+    if (!existsSync(join(contracts, "CARE_PLAN_SUGGESTED.schema.json"))) { t.skip("kiorly-contracts 1.13.0 is not checked out beside this repository (it is unpublished)"); return; }
     for (const n of ["PRESCRIPTION_SHARED", "LabOrderPlaced"]) {
       const s = schema(n).properties.data;
       assert.ok("appointmentId" in s.properties, n);
@@ -78,7 +78,7 @@ describe("cross-product hints (appointmentId, CARE_PLAN_SUGGESTED)", () => {
     assert.deepEqual(Object.keys(p).sort(), ["aggregateId", "aggregateType", "appointmentId", "clinicId", "encounterId", "patientId", "suggestedAt"]);
     assert.equal(p.appointmentId, appointmentId);
     assert.ok(!JSON.stringify(p).includes("SECRET"), "no clinical content leaves with the prompt");
-    assert.equal(ev.target, "KIOREX");
+    assert.equal(ev.target, "KIORLY");
   });
 
   it("CARE_PLAN_SUGGESTED needs the active visit-summary consent: withdrawn consent sends nothing", async () => {

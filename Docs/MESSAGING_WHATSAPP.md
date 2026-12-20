@@ -65,7 +65,7 @@ Scheduler jobs (market timezone) deliver WhatsApp templates and in-app notices. 
 | Tomorrow's list | Physicians | 20:00 local | `doctor_tomorrow_digest` |
 | Shift cash summary | Owners | After shift close (MN-03) | `owner_shift_summary` |
 | Weekly insights | Owners (Pro+ `mod_messaging`) | Sunday 18:00 local | `owner_weekly_insights` |
-| Kiorly-free progress | Owners | When CR-07 thresholds 50/80/100 are first crossed | `kiorex_progress_nudge` |
-| Monthly recap | Owners | 1st of month 10:00 local | `kiorex_monthly_recap` |
+| Kiorly-free progress | Owners | When CR-07 thresholds 50/80/100 are first crossed | `kiorly_progress_nudge` |
+| Monthly recap | Owners | 1st of month 10:00 local | `kiorly_monthly_recap` |
 
-**Quiet hours** (default 21:00–08:00 local) and **opt-out** skip delivery. `DigestSendLog` keeps each send idempotent per user/kind/period. CR-07 follow-up: threshold rows still write `KiorexProgressNudge` + `AuditLog`; MS-04 also queues WhatsApp and `StaffInAppNotice` copy (not AuditLog-only).
+**Quiet hours** (default 21:00–08:00 local) and **opt-out** skip delivery. `DigestSendLog` keeps each send idempotent per user/kind/period. CR-07 follow-up: threshold rows still write `KiorlyProgressNudge` + `AuditLog`; MS-04 also queues WhatsApp and `StaffInAppNotice` copy (not AuditLog-only).

@@ -25,8 +25,8 @@ for (const lang of ["en", "ar"] as const) for (const [w, h] of SIZES) {
     await page.setViewportSize({ width: w, height: h });
     await pinLocaleAndTheme(page, lang, "light");
     await login(page, set.org.finance);
-    await page.goto("/kiorex-commissions");
-    const panel = page.getByTestId("kiorex-commissions-panel");
+    await page.goto("/kiorly-commissions");
+    const panel = page.getByTestId("kiorly-commissions-panel");
     await expect(panel).toBeVisible({ timeout: 45_000 });
     await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
 
@@ -36,7 +36,7 @@ for (const lang of ["en", "ar"] as const) for (const [w, h] of SIZES) {
     await expect(page.getByTestId("kxc-ledger-rate").first()).toContainText(lang === "ar" ? "الافتراضية" : "Default");
     await page.getByTestId("kxc-charge-timeline-btn").first().click();
     await expect(page.getByTestId("kxc-charge-timeline")).toBeVisible();
-    await axeClean(page, '[data-testid="kiorex-commissions-panel"]');
+    await axeClean(page, '[data-testid="kiorly-commissions-panel"]');
 
     await page.getByTestId("kxc-tab-rate").click();
     await expect(page.getByTestId("kxc-counsel")).toHaveAttribute("data-status", "APPROVED_WITH_CONDITIONS");
@@ -45,7 +45,7 @@ for (const lang of ["en", "ar"] as const) for (const [w, h] of SIZES) {
     const terms = page.getByTestId("kxc-disclosure-termsSummary").locator("p");
     await expect(terms).toHaveAttribute("lang", "en"); await expect(terms).toHaveAttribute("dir", "ltr");
     await expect(page.getByTestId("kxc-rate-params")).toBeVisible();
-    await axeClean(page, '[data-testid="kiorex-commissions-panel"]');
+    await axeClean(page, '[data-testid="kiorly-commissions-panel"]');
 
     await page.getByTestId("kxc-tab-settlement").click();
     const stmt = page.getByTestId("kxc-statement");
@@ -59,9 +59,9 @@ for (const lang of ["en", "ar"] as const) for (const [w, h] of SIZES) {
     await expect(stmt).toContainText(lang === "ar" ? "تحويل بنكي" : "bank transfer");
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("kxc-stmt-csv").click()]);
     expect(dl.suggestedFilename()).toMatch(/^settlement-.*\.csv$/);
-    await axeClean(page, '[data-testid="kiorex-commissions-panel"]');
+    await axeClean(page, '[data-testid="kiorly-commissions-panel"]');
     const text = await panel.innerText();
-    expect(text).not.toMatch(/kiorexCom\.[a-zA-Z.]+/);
+    expect(text).not.toMatch(/kiorlyCom\.[a-zA-Z.]+/);
     expect(text).not.toMatch(/reviewer|conditions secret|DOC-/i);
     await noOverflow(page);
     expect(errors).toEqual([]);
@@ -72,7 +72,7 @@ test("wording not set: no disclosure block, the numbers and the counsel chip rem
   await page.setViewportSize({ width: 1440, height: 900 });
   await pinLocaleAndTheme(page, "en", "light");
   await login(page, unset.org.finance);
-  await page.goto("/kiorex-commissions");
+  await page.goto("/kiorly-commissions");
   await page.getByTestId("kxc-tab-rate").click();
   await expect(page.getByTestId("kxc-rate-effective")).toBeVisible({ timeout: 45_000 });
   await expect(page.getByTestId("kxc-disclosure")).toHaveCount(0);
@@ -82,9 +82,9 @@ test("wording not set: no disclosure block, the numbers and the counsel chip rem
 test("the statement is for finance / owner / admin only: a receptionist gets 403 on the figures and the CSV", async ({ page }) => {
   await pinLocaleAndTheme(page, "en", "light");
   await login(page, set.org.reception);
-  await page.goto("/kiorex-commissions");
+  await page.goto("/kiorly-commissions");
   await expect(page.getByTestId("kxc-no-access")).toBeVisible({ timeout: 45_000 });
-  const codes = await page.evaluate(async () => { const s = JSON.parse(localStorage.getItem("cms-auth") ?? "{}").state; const h = { Authorization: `Bearer ${s?.accessToken}` }; return Promise.all(["/api/v1/billing/kiorex-commissions/statement", "/api/v1/billing/kiorex-commissions/statement/2026-12/export.csv"].map(async (u) => (await fetch(u, { headers: h })).status)); });
+  const codes = await page.evaluate(async () => { const s = JSON.parse(localStorage.getItem("cms-auth") ?? "{}").state; const h = { Authorization: `Bearer ${s?.accessToken}` }; return Promise.all(["/api/v1/billing/kiorly-commissions/statement", "/api/v1/billing/kiorly-commissions/statement/2026-12/export.csv"].map(async (u) => (await fetch(u, { headers: h })).status)); });
   expect(codes).toEqual([403, 403]);
 });
 
@@ -93,8 +93,8 @@ test("the owner (group admin) reads the statement; another organisation's tenant
   await login(page, set.org.admin);
   const out = await page.evaluate(async (other) => {
     const s = JSON.parse(localStorage.getItem("cms-auth") ?? "{}").state; const h = { Authorization: `Bearer ${s?.accessToken}` };
-    const mine = await (await fetch("/api/v1/billing/kiorex-commissions/statement", { headers: h })).json();
-    const foreign = await fetch(`/api/v1/billing/kiorex-commissions/statement?tenantId=${other}&orgRef=${other}`, { headers: h }).then((r) => r.json());
+    const mine = await (await fetch("/api/v1/billing/kiorly-commissions/statement", { headers: h })).json();
+    const foreign = await fetch(`/api/v1/billing/kiorly-commissions/statement?tenantId=${other}&orgRef=${other}`, { headers: h }).then((r) => r.json());
     return { mine: mine.orgRef, foreign: foreign.orgRef };
   }, unset.org.tenantId);
   expect(out.mine).toBe(set.org.tenantId); expect(out.foreign).toBe(set.org.tenantId); // the tenant comes from the token only

@@ -30,7 +30,7 @@ describe("inline public profile (28 Nov 2026)", () => {
     assert.match(weekdayLabel(0, "ar-EG"), /الأحد/);
   });
   it("fix targets: doctor items go to the listing profile, clinic items to the settings", () => {
-    assert.equal(missingTarget("photo", "c1", "l1"), "/clinics/c1/kiorex-listings/l1/profile");
+    assert.equal(missingTarget("photo", "c1", "l1"), "/clinics/c1/kiorly-listings/l1/profile");
     assert.equal(missingTarget("fees", "c1", "l1"), "/clinics/c1?tab=settings");
     assert.equal(missingTarget("geo", "c1"), "/clinics/c1?tab=settings");
   });
@@ -42,9 +42,9 @@ describe("next-step items cannot be hidden", () => {
   });
   it("profile steps open the doctor who lacks the thing; others open the screen named by the rule", () => {
     const d = { clinicianId: "d", listingId: "L9", slug: null, nameEn: "", nameAr: "", titleEn: null, titleAr: null, specialty: null, languages: ["ar"], yearsExperience: null, hasPhoto: false, weekdays: [], completenessPercent: 50, missing: ["photo"] };
-    assert.equal(recommendationTarget({ id: "PROFILE_PHOTO_MISSING", action: "profile" }, "c", [d]), "/clinics/c/kiorex-listings/L9/profile");
-    assert.equal(recommendationTarget({ id: "ADD_LANGUAGE", action: "profile" }, "c", [d]), "/clinics/c/kiorex-listings/L9/profile");
-    assert.equal(recommendationTarget({ id: "PAGE_NOT_READY", action: "page" }, "c", [d]), "/kiorex");
+    assert.equal(recommendationTarget({ id: "PROFILE_PHOTO_MISSING", action: "profile" }, "c", [d]), "/clinics/c/kiorly-listings/L9/profile");
+    assert.equal(recommendationTarget({ id: "ADD_LANGUAGE", action: "profile" }, "c", [d]), "/clinics/c/kiorly-listings/L9/profile");
+    assert.equal(recommendationTarget({ id: "PAGE_NOT_READY", action: "page" }, "c", [d]), "/kiorly");
     assert.equal(recommendationTarget({ id: "X", action: "nope" as never }, "c"), "/clinics/c?tab=settings");
   });
 });

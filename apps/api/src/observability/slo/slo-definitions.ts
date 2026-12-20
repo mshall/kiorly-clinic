@@ -7,7 +7,7 @@ export interface RouteClass { id: string; title: string; match: (key: string) =>
 
 const MACHINE = /^[A-Z]+ \/(marketplace\/v1|integrations|webhooks|\.well-known)/;
 const PUBLIC = /^[A-Z]+ \/(public|v\/|registration|invitations|digests)/;
-const MONEY = /^[A-Z]+ \/(billing|invoices|revenue|revenue-share|credits|expenses|claims|kiorex\/commission|reports)/;
+const MONEY = /^[A-Z]+ \/(billing|invoices|revenue|revenue-share|credits|expenses|claims|kiorly\/commission|reports)/;
 const CLINICAL = /^[A-Z]+ \/(patients|encounters|appointments|clinical|operations|scheduling|front-desk|home-visits|telehealth|nurse|mobile)/;
 const EXCLUDED = /^[A-Z]+ \/(health|platform\/observability)(\/|$)/;
 

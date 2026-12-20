@@ -170,10 +170,10 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   // Staff draft preview of the branded public page: portal admins only, once clinic.passport_portal_v1 is effective ON for the organisation
   if (orgCtx.data?.edition === "CLINIC" && qualityManager && flagOnStrict("clinic.passport_portal_v1")) qualityLinks.push({ to: "/settings/page-preview", on: true, icon: Eye, label: t("portalPreview.nav"), testId: "nav-portal-preview" });
   if (orgCtx.data?.edition === "CLINIC" && (qualityManager || role === "receptionist") && flagOnStrict("clinic.digital_forms")) qualityLinks.push({ to: "/quality/forms", on: true, icon: ClipboardList, label: t("forms.nav"), testId: "nav-quality-forms" });
-  // COM-1: the stand-alone /kiorex-commissions entry is shown only to users the API says may see the figures (same query key as the panel, so it is fetched once)
+  // COM-1: the stand-alone /kiorly-commissions entry is shown only to users the API says may see the figures (same query key as the panel, so it is fetched once)
   const commissionAccess = useQuery({
-    queryKey: ["billing", "kiorex-com", "access"],
-    queryFn: () => apiGet<{ canView: boolean }>("/api/v1/billing/kiorex-commissions/access"),
+    queryKey: ["billing", "kiorly-com", "access"],
+    queryFn: () => apiGet<{ canView: boolean }>("/api/v1/billing/kiorly-commissions/access"),
     enabled: hasToken && orgCtx.data?.edition !== "NURSE",
     staleTime: 5 * 60_000,
     retry: false,
@@ -332,9 +332,9 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
               </NavLink>
             ) : null}
             {showTab("platform_markets") ? (
-              <NavLink to="/platform/kiorex-rates" className={navClass} onClick={go}>
+              <NavLink to="/platform/kiorly-rates" className={navClass} onClick={go}>
                 <Globe2 className="size-4 shrink-0" />
-                {t("nav.platformKiorex", "Kiorly marketplace fees")}
+                {t("nav.platformKiorly", "Kiorly marketplace fees")}
               </NavLink>
             ) : null}
             {showTab("platform_markets") ? (
@@ -467,15 +467,15 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
                   className={({ isActive }) =>
                     navClass({
                       isActive:
-                        (isActive || pathname.startsWith("/kiorex") || pathname.startsWith("/kiorly")) &&
-                        !pathname.startsWith("/kiorex/growth") &&
+                        (isActive || pathname.startsWith("/kiorly")) &&
+                        !pathname.startsWith("/kiorly/growth") &&
                         !pathname.startsWith("/kiorly/growth"),
                     })
                   }
                   onClick={go}
                 >
                   <Sparkles className="size-4 shrink-0" />
-                  {t("nav.kiorex", "Kiorly")}
+                  {t("nav.kiorly", "Kiorly")}
                 </NavLink>
               ) : null}
               {showNetwork ? (
@@ -506,9 +506,9 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 </NavLink>
               ) : null}
               {showCommissions ? (
-                <NavLink to="/kiorly-commissions" className={navClass} onClick={go} data-testid="nav-kiorex-commissions">
+                <NavLink to="/kiorly-commissions" className={navClass} onClick={go} data-testid="nav-kiorly-commissions">
                   <Sparkles className="size-4 shrink-0" />
-                  {t("nav.kiorexCommissions", "Kiorly commissions")}
+                  {t("nav.kiorlyCommissions", "Kiorly commissions")}
                 </NavLink>
               ) : null}
             </NavGroup>

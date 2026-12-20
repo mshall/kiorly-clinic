@@ -4,12 +4,12 @@ import type { CreditCategory, CreditReason } from "@prisma/client";
  * GRW-P2-W (ADR-048, KX-30 14.3): what provider credit may pay for. A "use" is the spending side; a category is the earning side.
  * PROVIDER credit only: nothing here knows a patient, a deposit or a patient ledger.
  */
-export const CREDIT_USES = ["KIOREX_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"] as const;
+export const CREDIT_USES = ["KIORLY_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"] as const;
 export type CreditUse = (typeof CREDIT_USES)[number];
 
 /** Reason -> use (CONSUME side). */
 export const USE_OF_REASON: Partial<Record<CreditReason, CreditUse>> = {
-  KIOREX_FEE_OFFSET: "KIOREX_FEES",
+  KIORLY_FEE_OFFSET: "KIORLY_FEES",
   SUBSCRIPTION_OFFSET: "SUBSCRIPTION",
   USAGE_PURCHASE: "USAGE",
   SPONSORED_PROMOTION: "PROMOTIONS",
@@ -19,7 +19,7 @@ export const USE_OF_REASON: Partial<Record<CreditReason, CreditUse>> = {
 /** Category per GRANT reason (existing reasons keep their meaning; new reasons are additive). */
 export function categoryOfReason(reason: CreditReason): CreditCategory {
   switch (reason) {
-    case "KIOREX_LATE_REVERSAL":
+    case "KIORLY_LATE_REVERSAL":
     case "DISPUTE_WIN":
     case "GOODWILL":
     case "NO_SHOW_GUARANTEE":
@@ -40,11 +40,11 @@ export function categoryOfReason(reason: CreditReason): CreditCategory {
 
 /** Spendable-on list per category. Returned fee credit and recovery credit can pay for anything the provider owes Kiorly or funds itself; promotional credit is for fees and usage. */
 export const SPENDABLE_ON: Record<CreditCategory, readonly CreditUse[]> = {
-  SERVICE_RECOVERY: ["KIOREX_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"],
-  ONBOARDING: ["KIOREX_FEES", "SUBSCRIPTION", "USAGE"],
-  PROMOTIONAL: ["KIOREX_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS"],
-  REFERRAL: ["KIOREX_FEES", "SUBSCRIPTION", "USAGE"],
-  ADJUSTMENT: ["KIOREX_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"],
+  SERVICE_RECOVERY: ["KIORLY_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"],
+  ONBOARDING: ["KIORLY_FEES", "SUBSCRIPTION", "USAGE"],
+  PROMOTIONAL: ["KIORLY_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS"],
+  REFERRAL: ["KIORLY_FEES", "SUBSCRIPTION", "USAGE"],
+  ADJUSTMENT: ["KIORLY_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"],
 };
 
 /** Categories whose credit is promotional: W-4 they always expire, W-3 they are never paid out. */
@@ -86,8 +86,8 @@ export function namesPatientLedgerObject(ref: string | null | undefined): boolea
 export function reasonForFeeReturn(reversalReason: string): CreditReason {
   if (reversalReason === "dispute_approved") return "DISPUTE_WIN";
   if (reversalReason.startsWith("override_")) return "GOODWILL";
-  return "KIOREX_LATE_REVERSAL";
+  return "KIORLY_LATE_REVERSAL";
 }
 
 /** Reasons a platform super admin may grant by hand (the spend-side and engine-only reasons are never grantable by hand). */
-export const MANUAL_GRANT_REASONS: readonly CreditReason[] = ["GOODWILL", "PROMO", "ONBOARDING", "CONNECT_BONUS", "REFERRAL", "DISPUTE_WIN", "KIOREX_LATE_REVERSAL", "NO_SHOW_GUARANTEE", "DOWNGRADE_PRORATION", "ADJUSTMENT"];
+export const MANUAL_GRANT_REASONS: readonly CreditReason[] = ["GOODWILL", "PROMO", "ONBOARDING", "CONNECT_BONUS", "REFERRAL", "DISPUTE_WIN", "KIORLY_LATE_REVERSAL", "NO_SHOW_GUARANTEE", "DOWNGRADE_PRORATION", "ADJUSTMENT"];

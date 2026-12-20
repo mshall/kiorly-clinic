@@ -40,9 +40,9 @@ export type SetupClinicSnap = {
   /** A clinician availability template was saved for this clinic. */
   availabilityConfigured: boolean;
   /** Marketplace listing ready (bookable type + verified physician). */
-  kiorexListingReady: boolean;
+  kiorlyListingReady: boolean;
   /** Owner opted this branch out of Kiorly marketplace listing (providerSettings). */
-  kiorexExcludedFromMarketplace: boolean;
+  kiorlyExcludedFromMarketplace: boolean;
 };
 
 export type SetupSnapshot = {
@@ -62,8 +62,8 @@ export type SetupSnapshot = {
   /** Earliest open (scheduled/confirmed) real appointment: the check-in step deep-links straight to it. */
   checkInAppointmentId?: string | null;
   doctorVerified: boolean;
-  /** providerSettings.kiorexConnect.status */
-  kiorexConnectStatus: string | null;
+  /** providerSettings.kiorlyConnect.status */
+  kiorlyConnectStatus: string | null;
   /** GRW-P1-D1: live (ACTIVE or PAUSED) provider referral links of the organisation; absent in older snapshots = 0. */
   referralLinkCount?: number;
   nurse: { verified: boolean; zones: boolean; services: boolean; prices: boolean; availability: boolean; safetyContact: boolean };
@@ -82,9 +82,9 @@ export type SetupStepKey =
   | "import_patients"
   | "first_appointment"
   | "first_check_in"
-  | "kiorex_profile"
+  | "kiorly_profile"
   | "doctor_verification"
-  | "connect_kiorex"
+  | "connect_kiorly"
   | "growth_links"
   | "nurse_verification"
   | "nurse_zones"
@@ -151,18 +151,18 @@ export const SETUP_DEFS: Def[] = [
     doneOrg: (s) => s.checkedInCount > 0, href: (_id, s) => s?.checkInAppointmentId ? withSetup(`/appointments/${s.checkInAppointmentId}`, "first_check_in") : withSetup("/front-desk/board", "first_check_in") },
   { key: "doctor_verification", scope: "org", required: false, roles: [...ADMINS, "physician"], editions: ["CLINIC"],
     doneOrg: (s) => s.doctorVerified, href: () => withSetup("/profile/verification", "doctor_verification") },
-  { key: "kiorex_profile", scope: "clinic", required: false, roles: ADMINS, editions: ["CLINIC"],
-    doneClinic: (c) => c.kiorexListingReady || c.kiorexExcludedFromMarketplace,
-    href: (id) => withSetup(`/clinics/${id}?tab=settings`, "kiorex_profile", id) },
-  { key: "connect_kiorex", scope: "org", required: false, hideIfCannot: true, roles: ["group_admin", "clinic_admin"], editions: ["CLINIC", "NURSE"],
-    doneOrg: (s) => ["REQUESTED", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED", "PAUSED"].includes(s.kiorexConnectStatus ?? ""),
+  { key: "kiorly_profile", scope: "clinic", required: false, roles: ADMINS, editions: ["CLINIC"],
+    doneClinic: (c) => c.kiorlyListingReady || c.kiorlyExcludedFromMarketplace,
+    href: (id) => withSetup(`/clinics/${id}?tab=settings`, "kiorly_profile", id) },
+  { key: "connect_kiorly", scope: "org", required: false, hideIfCannot: true, roles: ["group_admin", "clinic_admin"], editions: ["CLINIC", "NURSE"],
+    doneOrg: (s) => ["REQUESTED", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED", "PAUSED"].includes(s.kiorlyConnectStatus ?? ""),
     href: (_id, s) => {
-      const live = ["REQUESTED", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED", "PAUSED"].includes(s?.kiorexConnectStatus ?? "");
-      return withSetup(live ? "/kiorex" : "/kiorex/connect", "connect_kiorex");
+      const live = ["REQUESTED", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED", "PAUSED"].includes(s?.kiorlyConnectStatus ?? "");
+      return withSetup(live ? "/kiorly" : "/kiorly/connect", "connect_kiorly");
     } },
   // GRW-P1-D1: links work standalone (no Kiorly connection needed); marketing staff share the step with the admins
   { key: "growth_links", scope: "org", required: false, roles: ADMINS, editions: ["CLINIC"],
-    doneOrg: (s) => (s.referralLinkCount ?? 0) > 0, href: () => withSetup("/kiorex/growth", "growth_links") },
+    doneOrg: (s) => (s.referralLinkCount ?? 0) > 0, href: () => withSetup("/kiorly/growth", "growth_links") },
   // Nurse edition (KNED03): the signed-in nurse's own readiness
   { key: "nurse_verification", scope: "org", required: true, roles: ["nurse", "physician", ...ADMINS], editions: ["NURSE"],
     doneOrg: (s) => s.nurse.verified, href: () => withSetup("/profile/verification", "nurse_verification") },

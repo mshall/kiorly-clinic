@@ -6,11 +6,11 @@ import { effectiveRateAt, NO_RATE_PARAMS, rateParamsOf, type RateHistoryRow, typ
  * built-in defaults WHEN PRESENT; an absent value keeps the current default. Pure functions here, one tiny loader below. SB-05 is untouched: no parameter can pause or hide the listing
  * (there is no such setting), an unpaid commission only runs the reminders and the invoice / retry timeline.
  */
-type Reader = { kiorexCommissionRateView: { findUnique(a: { where: { tenantId: string }; select: { view: true } }): Promise<{ view: unknown } | null> } };
+type Reader = { kiorlyCommissionRateView: { findUnique(a: { where: { tenantId: string }; select: { view: true } }): Promise<{ view: unknown } | null> } };
 
 export async function loadRateParams(db: Reader, tenantId: string, at: Date = new Date()): Promise<RateParams> {
   try {
-    const row = await db.kiorexCommissionRateView.findUnique({ where: { tenantId }, select: { view: true } });
+    const row = await db.kiorlyCommissionRateView.findUnique({ where: { tenantId }, select: { view: true } });
     const history = (row?.view as { history?: RateHistoryRow[] } | null)?.history;
     if (!Array.isArray(history)) return NO_RATE_PARAMS;
     const eff = effectiveRateAt(history, at);

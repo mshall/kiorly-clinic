@@ -11,7 +11,7 @@ import { MARKETPLACE_OVERVIEW_SOURCES } from "./kiorly-overview";
 /** Front door of the Kiorly tab: state, privacy-safe funnel markers and the Talk to us lead (all sent signed to Kiorly, no PHI). */
 @Injectable()
 export class MarketplaceFrontDoorService {
-  private readonly log = new Logger("kiorex-front-door");
+  private readonly log = new Logger("kiorly-front-door");
   constructor(private readonly prisma: PrismaService, private readonly connect: MarketplaceConnectService, private readonly audit: AuditService) {}
 
   private async state(user: JwtUser, clinicId: string) {
@@ -32,7 +32,7 @@ export class MarketplaceFrontDoorService {
         orderBy: { startsAt: "desc" }, take: 8,
         select: { id: true, startsAt: true, status: true, bookingSource: true, clinician: { select: { displayName: true } } },
       });
-      recent = rows.map((r) => ({ id: r.id, startsAt: r.startsAt, status: r.status, channel: r.bookingSource === BookingSource.KIOREX_WHATSAPP ? "whatsapp" : "marketplace", clinicianName: r.clinician.displayName }));
+      recent = rows.map((r) => ({ id: r.id, startsAt: r.startsAt, status: r.status, channel: r.bookingSource === BookingSource.KIORLY_WHATSAPP ? "whatsapp" : "marketplace", clinicianName: r.clinician.displayName }));
     }
     return { clinicId, state: s.state, status: s.status, legacy: s.legacy, started: s.started, interestedAt: s.doc?.interestAt ?? null, leadAt: s.doc?.lead?.at ?? null, recent };
   }
@@ -52,7 +52,7 @@ export class MarketplaceFrontDoorService {
     if (s.legacy || !s.doc) throw new ConflictException({ code: "ALREADY_CONNECTED", message: "This organisation is already connected" });
     if (s.status === "STANDALONE" && !s.doc.wizardStartedAt) {
       await this.connect.saveDoc(s.clinic.tenantId, { ...s.doc, wizardStartedAt: new Date().toISOString() });
-      await this.audit.recordEvent({ tenantId: s.clinic.tenantId, actorId: user.userId, clinicId, action: "kiorex.connect.started", resource: "Tenant", resourceId: s.clinic.tenantId });
+      await this.audit.recordEvent({ tenantId: s.clinic.tenantId, actorId: user.userId, clinicId, action: "kiorly.connect.started", resource: "Tenant", resourceId: s.clinic.tenantId });
       void this.sendFunnel(s.clinic, "STARTED");
     }
     return this.get(user, clinicId);
@@ -64,15 +64,15 @@ export class MarketplaceFrontDoorService {
     if (s.legacy || !s.doc) throw new ConflictException({ code: "ALREADY_CONNECTED", message: "This organisation is already connected" });
     let clean; try { clean = cleanTalkToUs(input ?? {}); } catch (e) { if (e instanceof LeadInputError) throw new BadRequestException({ code: e.code, field: e.field, message: "Check the form" }); throw e; }
     const base = marketplaceApiBase(); const secret = leadSigningSecret();
-    if (!base || !secret) throw new ConflictException({ code: "KIOREX_NOT_CONFIGURED", message: "Kiorly connection is not configured for this deployment" });
+    if (!base || !secret) throw new ConflictException({ code: "KIORLY_NOT_CONFIGURED", message: "Kiorly connection is not configured for this deployment" });
     const t = s.clinic.tenant;
     const body = JSON.stringify({ nonce: newLeadNonce(), kind: t.edition === "NURSE" ? "NURSE" : "CLINIC", orgRef: s.clinic.tenantId, orgName: t.name, ...clean, locale: "en", market: t.market?.code ?? "EG", consent: true });
     let res: Response;
     try { res = await breakerFetch("FRONT_DOOR", `${base}/partners/v1/leads`, { method: "POST", headers: leadHeaders(secret, Math.floor(Date.now() / 1000), body), body, timeoutMs: 8000 }); }
-    catch { throw new ConflictException({ code: "KIOREX_UNREACHABLE", message: "Kiorly could not be reached; nothing was sent. Try again." }); }
-    if (!res.ok) throw new ConflictException({ code: res.status === 429 ? "KIOREX_BUSY" : "KIOREX_REJECTED_REQUEST", status: res.status, message: "Kiorly did not accept the request" });
+    catch { throw new ConflictException({ code: "KIORLY_UNREACHABLE", message: "Kiorly could not be reached; nothing was sent. Try again." }); }
+    if (!res.ok) throw new ConflictException({ code: res.status === 429 ? "KIORLY_BUSY" : "KIORLY_REJECTED_REQUEST", status: res.status, message: "Kiorly did not accept the request" });
     await this.connect.saveDoc(s.clinic.tenantId, { ...s.doc, lead: { at: new Date().toISOString() }, interestAt: s.doc.interestAt ?? new Date().toISOString() });
-    await this.audit.recordEvent({ tenantId: s.clinic.tenantId, actorId: user.userId, clinicId, action: "kiorex.connect.talk_to_us", resource: "Tenant", resourceId: s.clinic.tenantId });
+    await this.audit.recordEvent({ tenantId: s.clinic.tenantId, actorId: user.userId, clinicId, action: "kiorly.connect.talk_to_us", resource: "Tenant", resourceId: s.clinic.tenantId });
     return this.get(user, clinicId);
   }
 

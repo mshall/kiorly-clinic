@@ -37,7 +37,7 @@ describe("reserve admission and the busy answer", () => {
     const prisma = { sponsoredPromotion: { findUnique: async () => ({ tenantId: "t" }) }, marketplaceListing: { count: async () => 1 } };
     const c = new PromotionsMarketplaceController(prisma as never, budget as never, {} as never);
     const headers: Record<string, string> = {};
-    const body = { version: 1, bookingRef: "KIOREX-1", patientRef: "pref1", careType: "IN_CLINIC", amountMinor: 100, currency: "EGP", idempotencyKey: "idem-1234567890" };
+    const body = { version: 1, bookingRef: "KIORLY-1", patientRef: "pref1", careType: "IN_CLINIC", amountMinor: 100, currency: "EGP", idempotencyKey: "idem-1234567890" };
     await assert.rejects(() => c.reserve("p", body, { setHeader: (k: string, v: string) => { headers[k] = v; } } as never), (e: unknown) => e instanceof ServiceUnavailableException && (e.getResponse() as { code?: string }).code === "PROMOTION_RESERVE_BUSY");
     assert.equal(headers["Retry-After"], "3");
   });

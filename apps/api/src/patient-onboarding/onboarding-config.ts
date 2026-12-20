@@ -4,7 +4,7 @@ export const FLAG_KIOSK = "patients.kiosk";
 export const FLAG_OFFLINE_DRAFTS = "patients.offline_drafts";
 
 /** External-id system under which a patient's per-provider pseudonymous Kiorly Health Passport reference is stored. */
-export const PASSPORT_REF_SYSTEM = "kiorex-passport";
+export const PASSPORT_REF_SYSTEM = "kiorly-passport";
 
 /** A scan (and the fields the patient released) is kept for staff to confirm for at most this long, then scrubbed. */
 export const PASSPORT_SCAN_TTL_MS = 30 * 60_000;

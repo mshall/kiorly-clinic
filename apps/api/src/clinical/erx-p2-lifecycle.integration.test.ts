@@ -46,7 +46,7 @@ addFormats(ajv);
 ajv.addSchema(load("envelope"));
 const vCancelled = ajv.compile(load("PrescriptionCancelled"));
 const vSuperseded = ajv.compile(load("PrescriptionSuperseded"));
-const envelope = (type: string, aggregateId: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: "Prescription", aggregateId, target: "KIOREX", occurredAt: new Date().toISOString(), data });
+const envelope = (type: string, aggregateId: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: "Prescription", aggregateId, target: "KIORLY", occurredAt: new Date().toISOString(), data });
 
 describe("ERX P2-6 (clinic): PrescriptionCancelled and PrescriptionSuperseded through the transactional outbox", () => {
   let tenantId: string;
@@ -118,7 +118,7 @@ describe("ERX P2-6 (clinic): PrescriptionCancelled and PrescriptionSuperseded th
     assert.equal(rows.length, 1);
     const row = rows[0]!;
     assert.equal(row.status, "PENDING");
-    assert.equal(row.target, "KIOREX");
+    assert.equal(row.target, "KIORLY");
     assert.equal(row.aggregateType, "Prescription");
     const p = row.payload as Record<string, any>;
     assert.ok(vCancelled(envelope("PrescriptionCancelled", id, p)), JSON.stringify(vCancelled.errors));
@@ -153,7 +153,7 @@ describe("ERX P2-6 (clinic): PrescriptionCancelled and PrescriptionSuperseded th
     assert.equal((await events("PrescriptionCancelled", [local])).length, 0);
     const sample = await newVisit({ patient: samplePatientId });
     await encounters().finalize(tenantId, doc, sample);
-    await prisma.outboxEvent.create({ data: { tenantId, type: "PRESCRIPTION_SHARED", aggregateType: "Encounter", aggregateId: sample, payload: {}, target: "KIOREX", status: "SENT" } });
+    await prisma.outboxEvent.create({ data: { tenantId, type: "PRESCRIPTION_SHARED", aggregateType: "Encounter", aggregateId: sample, payload: {}, target: "KIORLY", status: "SENT" } });
     await rx().cancel(tenantId, sample, doc, "sample cancel", "OTHER");
     assert.equal((await events("PrescriptionCancelled", [sample])).length, 0);
     await prisma.outboxEvent.deleteMany({ where: { tenantId, aggregateId: sample } });
@@ -162,7 +162,7 @@ describe("ERX P2-6 (clinic): PrescriptionCancelled and PrescriptionSuperseded th
   it("the vault copy alone (PRESCRIPTION_SHARED, no pharmacy hand-off) also counts as having left the Clinic", async () => {
     const id = await newVisit();
     await encounters().finalize(tenantId, doc, id);
-    await prisma.outboxEvent.create({ data: { tenantId, type: "PRESCRIPTION_SHARED", aggregateType: "Encounter", aggregateId: id, payload: {}, target: "KIOREX", status: "SENT" } });
+    await prisma.outboxEvent.create({ data: { tenantId, type: "PRESCRIPTION_SHARED", aggregateType: "Encounter", aggregateId: id, payload: {}, target: "KIORLY", status: "SENT" } });
     await rx().cancel(tenantId, id, doc, "vault copy cancelled", "PATIENT_REQUEST");
     const rows = await events("PrescriptionCancelled", [id]);
     assert.equal(rows.length, 1);

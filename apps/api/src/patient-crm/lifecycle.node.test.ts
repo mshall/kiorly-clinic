@@ -25,13 +25,13 @@ describe("segment aggregation", () => {
     const now = d("2026-12-10");
     const { segments, total } = aggregateSegments(
       [
-        { patientId: "a", registeredAt: d("2026-12-01"), lastCompletedVisitAt: null, completedVisitCount: 0, acquisitionChannel: "KIOREX", now },
+        { patientId: "a", registeredAt: d("2026-12-01"), lastCompletedVisitAt: null, completedVisitCount: 0, acquisitionChannel: "KIORLY", now },
         { patientId: "b", registeredAt: d("2025-01-01"), lastCompletedVisitAt: d("2026-11-01"), completedVisitCount: 2, acquisitionChannel: "DOCTOR_REFERRAL", now },
       ],
       now,
     );
     assert.equal(total, 2);
-    assert.ok(segments.some((s) => s.key === "NEW:KIOREX" && s.count === 1));
+    assert.ok(segments.some((s) => s.key === "NEW:KIORLY" && s.count === 1));
     assert.ok(segments.some((s) => s.key === "ACTIVE:DOCTOR_REFERRAL" && s.count === 1));
   });
 });

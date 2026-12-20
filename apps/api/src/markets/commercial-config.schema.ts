@@ -170,7 +170,7 @@ export const SALES_REP_COMMISSION_DEFAULTS = { commissionPercent: 10, retentionD
 export const commercialConfigSchema = z
   .object({
     trial: trialSchema,
-    kiorex: marketplaceSchema,
+    kiorly: marketplaceSchema,
     lite: liteSchema,
     dunning: dunningSchema,
     referral: referralSchema,
@@ -228,7 +228,7 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialConfig = {
     commissionPolicy: "WAIVE_UP_TO_PLAN_PRICE",
     cohorts: [],
   },
-  kiorex: {
+  kiorly: {
     newPatientLookbackMonths: 24,
     disputeWindowDays: 7,
     benchmarkTargetRatio: 0.5,

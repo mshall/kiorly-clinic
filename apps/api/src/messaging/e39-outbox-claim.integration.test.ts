@@ -24,7 +24,7 @@ describe("E39 outbox claim: one delivery per event", () => {
   after(async () => { await prisma.outboxEvent.deleteMany({ where: { tenantId } }).catch(() => undefined); await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined); await prisma.$disconnect(); });
 
   const seed = async (n: number, prefix: string) => {
-    await prisma.outboxEvent.createMany({ data: Array.from({ length: n }, (_, i) => ({ tenantId, type: "APPOINTMENT_CONFIRMED", aggregateType: "Appointment", aggregateId: `${prefix}-${i}`, payload: { a: i }, target: "KIOREX", status: "PENDING", attempts: 0, nextAttemptAt: new Date(Date.now() - 1000) })) });
+    await prisma.outboxEvent.createMany({ data: Array.from({ length: n }, (_, i) => ({ tenantId, type: "APPOINTMENT_CONFIRMED", aggregateType: "Appointment", aggregateId: `${prefix}-${i}`, payload: { a: i }, target: "KIORLY", status: "PENDING", attempts: 0, nextAttemptAt: new Date(Date.now() - 1000) })) });
     return (await prisma.outboxEvent.findMany({ where: { tenantId, aggregateId: { startsWith: prefix } } })).map((r) => r.id);
   };
   const dispatcher = () => new OutboxDispatcherService(prisma as unknown as PrismaService, delivery as never);

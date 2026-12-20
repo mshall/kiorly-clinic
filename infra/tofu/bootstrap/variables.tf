@@ -41,9 +41,9 @@ variable "github_repos" {
     branches = list(string)
   }))
   default = {
-    "mshall/clinics-management" = { branches = ["main", "kiorex"] }
-    "mshall/kiorex-platform"    = { branches = ["main"] }
-    "mshall/kiorex-account"     = { branches = ["main"] }
+    "mshall/clinics-management" = { branches = ["main", "kiorly"] }
+    "mshall/kiorly-marketplace"    = { branches = ["main"] }
+    "mshall/kiorly-account"     = { branches = ["main"] }
     "mshall/kiorly-pharmacy"    = { branches = ["main"] }
     "mshall/kiorly-lab"         = { branches = ["main"] }
   }

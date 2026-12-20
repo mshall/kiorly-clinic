@@ -8,9 +8,9 @@ export type BookingAttributionJson = {
   [key: string]: unknown;
 };
 
-const KIOREX_SOURCES = new Set<BookingSource>([
-  BookingSource.KIOREX_MARKETPLACE,
-  BookingSource.KIOREX_WHATSAPP,
+const KIORLY_SOURCES = new Set<BookingSource>([
+  BookingSource.KIORLY_MARKETPLACE,
+  BookingSource.KIORLY_WHATSAPP,
 ]);
 
 /**
@@ -26,32 +26,28 @@ export function isCommissionChargeableBooking(
   if (acquisitionOrigin === AcquisitionOrigin.PROVIDER_LED) return false;
   if (bookingSource === BookingSource.CLINIC_LINK) return false;
   if (!isNewPatientAtBooking) return false;
-  return KIOREX_SOURCES.has(bookingSource) || bookingSource === BookingSource.INTEGRATION;
+  return KIORLY_SOURCES.has(bookingSource) || bookingSource === BookingSource.INTEGRATION;
 }
 
 export function defaultBookingSourceForIntegration(input: {
   marketplaceConsentGranted?: boolean;
-  kiorexChannel?: "marketplace" | "whatsapp";
+  kiorlyChannel?: "marketplace" | "whatsapp";
 }): BookingSource {
-  if (input.marketplaceConsentGranted || input.kiorexChannel === "marketplace") {
-    return BookingSource.KIOREX_MARKETPLACE;
+  if (input.marketplaceConsentGranted || input.kiorlyChannel === "marketplace") {
+    return BookingSource.KIORLY_MARKETPLACE;
   }
-  if (input.kiorexChannel === "whatsapp") {
-    return BookingSource.KIOREX_WHATSAPP;
+  if (input.kiorlyChannel === "whatsapp") {
+    return BookingSource.KIORLY_WHATSAPP;
   }
   return BookingSource.INTEGRATION;
 }
 
 /**
- * P0.15 / §03.15 — expand / compatible-read for booking source aliases.
- * Canonical persisted enum remains KIOREX_* until a separate cut-over retires aliases.
- * Accepts KIORLY_MARKETPLACE / KIORLY_WHATSAPP on read/filter/write input and maps to storage values.
+ * Booking source filter/write input: case-insensitive parse of the BookingSource names (the stored labels are unchanged in the DB via @map).
  */
 const BOOKING_SOURCE_ALIASES: Record<string, BookingSource> = {
-  KIOREX_MARKETPLACE: BookingSource.KIOREX_MARKETPLACE,
-  KIORLY_MARKETPLACE: BookingSource.KIOREX_MARKETPLACE,
-  KIOREX_WHATSAPP: BookingSource.KIOREX_WHATSAPP,
-  KIORLY_WHATSAPP: BookingSource.KIOREX_WHATSAPP,
+  KIORLY_MARKETPLACE: BookingSource.KIORLY_MARKETPLACE,
+  KIORLY_WHATSAPP: BookingSource.KIORLY_WHATSAPP,
   FRONT_DESK: BookingSource.FRONT_DESK,
   PHONE: BookingSource.PHONE,
   WALK_IN: BookingSource.WALK_IN,
@@ -67,14 +63,7 @@ export function parseBookingSourceInput(raw: string | null | undefined): Booking
   return BOOKING_SOURCE_ALIASES[key] ?? null;
 }
 
-/** Prefer Kiorly-facing label for APIs/UI; storage enum unchanged. */
+/** Kiorly-facing label for APIs/UI (the enum member name). */
 export function bookingSourcePublicLabel(source: BookingSource): string {
-  switch (source) {
-    case BookingSource.KIOREX_MARKETPLACE:
-      return "KIORLY_MARKETPLACE";
-    case BookingSource.KIOREX_WHATSAPP:
-      return "KIORLY_WHATSAPP";
-    default:
-      return source;
-  }
+  return source;
 }

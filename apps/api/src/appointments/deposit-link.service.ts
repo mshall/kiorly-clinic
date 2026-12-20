@@ -34,7 +34,7 @@ import { AppointmentsService } from "./appointments.service";
 import { routeDeposit } from "./deposit-routing";
 
 export const DEPOSIT_LINK_TEMPLATE_KEY = "deposit_payment_link";
-export const DEPOSIT_LINK_PROVIDERS = ["CLINIC", "KIOREX_PAY"] as const;
+export const DEPOSIT_LINK_PROVIDERS = ["CLINIC", "KIORLY_PAY"] as const;
 export type DepositLinkProvider = (typeof DEPOSIT_LINK_PROVIDERS)[number];
 
 const SCAN_MS = 5 * 60_000;
@@ -45,7 +45,7 @@ export type CreateDepositLinkBody = { amount?: number; provider?: DepositLinkPro
 
 /** Kiorly-hosted page for clinic links; Kiorly Pay hosts its own checkout (base URL from env). */
 export function depositLinkUrl(provider: DepositLinkProvider, token: string): string | null {
-  if (provider === "KIOREX_PAY") {
+  if (provider === "KIORLY_PAY") {
     const base = process.env.KIORLY_PAY_LINK_BASE_URL?.trim();
     return base ? `${base.replace(/\/$/, "")}/deposit/${encodeURIComponent(token)}` : null;
   }
@@ -122,8 +122,8 @@ export class DepositLinkService implements OnModuleInit, OnModuleDestroy {
       ...req,
       currency,
       policy,
-      kiorexPayAvailable: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()),
-      suggestedProvider: routeDeposit({ kiorexPayConfigured: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()) }).destination,
+      kiorlyPayAvailable: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()),
+      suggestedProvider: routeDeposit({ kiorlyPayConfigured: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()) }).destination,
       deposit: deposit
         ? { ...deposit, amount: Number(deposit.amount), linkExpiresAt: deposit.linkExpiresAt?.toISOString() ?? null }
         : null,
@@ -135,7 +135,7 @@ export class DepositLinkService implements OnModuleInit, OnModuleDestroy {
     if (!canHandlePatientMoney(user)) throw new ForbiddenException("Front desk or finance role required");
     const requested = body.provider ?? "CLINIC";
     if (requested !== "AUTO" && !DEPOSIT_LINK_PROVIDERS.includes(requested)) throw new BadRequestException("Unknown payment link provider");
-    const routing = routeDeposit({ kiorexPayConfigured: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()) });
+    const routing = routeDeposit({ kiorlyPayConfigured: Boolean(process.env.KIORLY_PAY_LINK_BASE_URL?.trim()) });
     const provider: DepositLinkProvider = requested === "AUTO" ? routing.destination : requested;
     const apt = await this.prisma.appointment.findFirst({
       where: { id: appointmentId, tenantId },
@@ -171,7 +171,7 @@ export class DepositLinkService implements OnModuleInit, OnModuleDestroy {
     const { token, hash } = newDepositLinkToken();
     const url = depositLinkUrl(provider, token);
     if (!url) {
-      throw new BadRequestException({ message: "Kiorly Pay links are not configured", code: "KIOREX_PAY_NOT_CONFIGURED" });
+      throw new BadRequestException({ message: "Kiorly Pay links are not configured", code: "KIORLY_PAY_NOT_CONFIGURED" });
     }
     const reasons: DepositReason[] = req.reasons.length ? req.reasons : ["MANUAL"];
     const expiresAt = depositLinkExpiry(now, apt.startsAt, req.policy);
@@ -187,8 +187,8 @@ export class DepositLinkService implements OnModuleInit, OnModuleDestroy {
         appointmentId: apt.id,
         amount,
         currency: req.currency,
-        method: provider === "KIOREX_PAY" ? PaymentMethod.KIOREX_PAY : PaymentMethod.TRANSFER,
-        source: provider === "KIOREX_PAY" ? MARKETPLACE_PAY_SOURCE : "PAYMENT_LINK",
+        method: provider === "KIORLY_PAY" ? PaymentMethod.KIORLY_PAY : PaymentMethod.TRANSFER,
+        source: provider === "KIORLY_PAY" ? MARKETPLACE_PAY_SOURCE : "PAYMENT_LINK",
         actorId: user.userId,
         linkTokenHash: hash,
         linkExpiresAt: expiresAt,
@@ -258,7 +258,7 @@ export class DepositLinkService implements OnModuleInit, OnModuleDestroy {
         ? this.prisma.appointment.findFirst({ where: { id: d.appointmentId, tenantId: d.tenantId }, select: { startsAt: true } })
         : null,
       this.prisma.tenantPaymentChannel.findMany({
-        where: { tenantId: d.tenantId, NOT: { channelKey: "KIOREX_PAY" } },
+        where: { tenantId: d.tenantId, NOT: { channelKey: "KIORLY_PAY" } },
         select: { channelKey: true, name: true, accountNumber: true, mobileNumber: true },
       }),
       resolveMarketForTenant(this.prisma, d.tenantId),

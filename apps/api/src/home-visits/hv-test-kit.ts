@@ -113,13 +113,13 @@ export async function buildWorld(prisma: PrismaClient, suffix: string, opts: { p
 }
 
 /** A clean HomeVisit (+ appointment) row for lifecycle tests, planned around `start`. */
-export async function seedVisit(prisma: PrismaClient, w: World, opts: { start: Date; minutes?: number; state?: "REQUESTED" | "CONFIRMED"; kiorex?: boolean; clinicianId?: string; district?: string; address?: { district: string; line1: string } } = { start: new Date() }) {
+export async function seedVisit(prisma: PrismaClient, w: World, opts: { start: Date; minutes?: number; state?: "REQUESTED" | "CONFIRMED"; kiorly?: boolean; clinicianId?: string; district?: string; address?: { district: string; line1: string } } = { start: new Date() }) {
   const { encryptVisitAddress } = await import("./address-crypto");
   const end = new Date(opts.start.getTime() + (opts.minutes ?? 30) * 60_000);
   const clientKey = `plt_hv_${Math.random().toString(36).slice(2, 10)}`;
-  const client = opts.kiorex ? await prisma.platformIntegrationClient.create({ data: { name: clientKey, clientKey, secretHash: "x", scopes: ["MARKETPLACE"] } }) : null;
+  const client = opts.kiorly ? await prisma.platformIntegrationClient.create({ data: { name: clientKey, clientKey, secretHash: "x", scopes: ["MARKETPLACE"] } }) : null;
   const appt = await prisma.appointment.create({
-    data: { tenantId: w.tenantId, clinicId: w.clinicId, patientId: w.patient.id, clinicianId: opts.clinicianId ?? w.clinician.row.id, appointmentTypeId: w.homeType.id, startsAt: opts.start, endsAt: end, feeAmount: 300, homeSurchargeAmount: 50, serviceLocation: "HOME", status: AppointmentStatus.CONFIRMED, bookingSource: opts.kiorex ? BookingSource.KIOREX_MARKETPLACE : BookingSource.FRONT_DESK, ...(client ? { platformIntegrationClientId: client.id, externalReference: `kx_bk_${clientKey}` } : {}) },
+    data: { tenantId: w.tenantId, clinicId: w.clinicId, patientId: w.patient.id, clinicianId: opts.clinicianId ?? w.clinician.row.id, appointmentTypeId: w.homeType.id, startsAt: opts.start, endsAt: end, feeAmount: 300, homeSurchargeAmount: 50, serviceLocation: "HOME", status: AppointmentStatus.CONFIRMED, bookingSource: opts.kiorly ? BookingSource.KIORLY_MARKETPLACE : BookingSource.FRONT_DESK, ...(client ? { platformIntegrationClientId: client.id, externalReference: `kx_bk_${clientKey}` } : {}) },
   });
   const address = opts.address ?? { district: opts.district ?? "nasr-city", line1: "12 Example St" };
   const visit = await prisma.homeVisit.create({

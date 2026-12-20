@@ -19,7 +19,7 @@ describe("Credit wording (AR and EN)", () => {
     for (const k of flat(creditsAr)) assert.deepEqual(get(creditsAr, k).replace(/\{\{\w+\}\}/g, "").match(/[A-Za-z][A-Za-z0-9]*/g) ?? [], [], k);
   });
   it("every ledger reason a provider can see has a label (the server enum)", () => {
-    for (const r of ["KIOREX_LATE_REVERSAL", "REFERRAL", "PROMO", "NO_SHOW_GUARANTEE", "GOODWILL", "DOWNGRADE_PRORATION", "ADJUSTMENT", "KIOREX_FEE_OFFSET", "SUBSCRIPTION_OFFSET", "DISPUTE_WIN", "ONBOARDING", "CONNECT_BONUS", "USAGE_PURCHASE", "MARKETING_SPEND", "SPONSORED_PROMOTION", "SPONSORED_PROMOTION_REVERSAL"]) assert.ok(get(creditsEn, `reasons.${r}`), r);
+    for (const r of ["KIORLY_LATE_REVERSAL", "REFERRAL", "PROMO", "NO_SHOW_GUARANTEE", "GOODWILL", "DOWNGRADE_PRORATION", "ADJUSTMENT", "KIORLY_FEE_OFFSET", "SUBSCRIPTION_OFFSET", "DISPUTE_WIN", "ONBOARDING", "CONNECT_BONUS", "USAGE_PURCHASE", "MARKETING_SPEND", "SPONSORED_PROMOTION", "SPONSORED_PROMOTION_REVERSAL"]) assert.ok(get(creditsEn, `reasons.${r}`), r);
   });
   it("never says money, cash out or withdraw as a promise", () => {
     assert.match(creditsEn.intro, /not cash/);

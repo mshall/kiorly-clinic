@@ -78,7 +78,7 @@ export class MarketplaceCommissionService {
 
   async listForPlatform(user: JwtUser, marketId?: string): Promise<MarketplaceRateView[]> {
     this.assertPlatform(user);
-    const rows = await this.prisma.kiorexCommissionRate.findMany({
+    const rows = await this.prisma.kiorlyCommissionRate.findMany({
       where: marketId?.trim() ? { marketId: marketId.trim() } : undefined,
       include: { market: { select: { code: true, defaultCurrency: true, featureDefaults: true } } },
       orderBy: [{ market: { code: "asc" } }, { specialty: "asc" }, { validFrom: "desc" }],
@@ -114,7 +114,7 @@ export class MarketplaceCommissionService {
 
     const auditTenantId = await firstTenantIdInMarket(this.prisma, market.id);
 
-    const row = await this.prisma.kiorexCommissionRate.create({
+    const row = await this.prisma.kiorlyCommissionRate.create({
       data: {
         marketId: market.id,
         specialty: body.specialty ?? null,
@@ -139,8 +139,8 @@ export class MarketplaceCommissionService {
         data: {
           tenantId: auditTenantId,
           actorId: user.userId,
-          action: "kiorex.rate.created",
-          resource: "KiorexCommissionRate",
+          action: "kiorly.rate.created",
+          resource: "KiorlyCommissionRate",
           resourceId: row.id,
           metadata: {
             marketId: market.id,
@@ -173,7 +173,7 @@ export class MarketplaceCommissionService {
     }>,
   ): Promise<MarketplaceRateView> {
     this.assertPlatform(user);
-    const existing = await this.prisma.kiorexCommissionRate.findUnique({
+    const existing = await this.prisma.kiorlyCommissionRate.findUnique({
       where: { id },
       include: { market: { select: { code: true, defaultCurrency: true, featureDefaults: true } } },
     });
@@ -186,7 +186,7 @@ export class MarketplaceCommissionService {
     };
     this.validateFeePayload({ feeType: merged.feeType, amount: merged.amount, percent: merged.percent });
 
-    const row = await this.prisma.kiorexCommissionRate.update({
+    const row = await this.prisma.kiorlyCommissionRate.update({
       where: { id },
       data: {
         ...(body.specialty !== undefined ? { specialty: body.specialty } : {}),
@@ -227,8 +227,8 @@ export class MarketplaceCommissionService {
         data: {
           tenantId: auditTenantId,
           actorId: user.userId,
-          action: "kiorex.rate.updated",
-          resource: "KiorexCommissionRate",
+          action: "kiorly.rate.updated",
+          resource: "KiorlyCommissionRate",
           resourceId: row.id,
           metadata: { marketId: existing.marketId } as Prisma.InputJsonValue,
         },
@@ -239,17 +239,17 @@ export class MarketplaceCommissionService {
 
   async remove(user: JwtUser, id: string): Promise<{ ok: true }> {
     this.assertPlatform(user);
-    const existing = await this.prisma.kiorexCommissionRate.findUnique({ where: { id } });
+    const existing = await this.prisma.kiorlyCommissionRate.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Rate not found");
     const auditTenantId = await firstTenantIdInMarket(this.prisma, existing.marketId);
-    await this.prisma.kiorexCommissionRate.delete({ where: { id } });
+    await this.prisma.kiorlyCommissionRate.delete({ where: { id } });
     if (auditTenantId) {
       await this.prisma.auditLog.create({
         data: {
           tenantId: auditTenantId,
           actorId: user.userId,
-          action: "kiorex.rate.removed",
-          resource: "KiorexCommissionRate",
+          action: "kiorly.rate.removed",
+          resource: "KiorlyCommissionRate",
           resourceId: id,
           metadata: { marketId: existing.marketId } as Prisma.InputJsonValue,
         },
@@ -279,7 +279,7 @@ export class MarketplaceCommissionService {
     await this.prisma.market.update({
       where: { id: market.id },
       data: {
-        featureDefaults: { ...current, kiorex: nextMarketplace } as Prisma.InputJsonValue,
+        featureDefaults: { ...current, kiorly: nextMarketplace } as Prisma.InputJsonValue,
       },
     });
     const auditTenantId = await firstTenantIdInMarket(this.prisma, market.id);
@@ -288,7 +288,7 @@ export class MarketplaceCommissionService {
         data: {
           tenantId: auditTenantId,
           actorId: user.userId,
-          action: "kiorex.market_settings.updated",
+          action: "kiorly.market_settings.updated",
           resource: "Market",
           resourceId: market.id,
           metadata: {
@@ -317,7 +317,7 @@ export class MarketplaceCommissionService {
     const market = await this.prisma.market.findFirst({ where: { code: marketCode.toUpperCase() } });
     if (!market) throw new NotFoundException("Market not found");
 
-    const rows = await this.prisma.kiorexCommissionRate.findMany({
+    const rows = await this.prisma.kiorlyCommissionRate.findMany({
       where: { marketId: market.id },
       include: { market: { select: { code: true, defaultCurrency: true, featureDefaults: true } } },
     });

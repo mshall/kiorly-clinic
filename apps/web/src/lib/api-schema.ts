@@ -34,7 +34,7 @@ export type ClinicDto = components["schemas"]["ClinicDto"] & {
   disabledAt?: string | null;
   createdAt?: string;
   /** Branch opted out of Kiorly marketplace listing (clinic settings / quick setup). */
-  kiorexExcludedFromMarketplace?: boolean;
+  kiorlyExcludedFromMarketplace?: boolean;
 };
 /** OpenAPI snapshot + fields added in API after last codegen */
 export type GroupOverviewKpisDto = components["schemas"]["GroupOverviewKpisDto"] & {

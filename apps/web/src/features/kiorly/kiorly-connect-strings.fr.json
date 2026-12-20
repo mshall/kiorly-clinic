@@ -29,7 +29,7 @@
   "state": {
     "done": "Terminé",
     "action_needed": "Action requise",
-    "waiting_kiore\u0078": "En attente de Kiorly",
+    "waiting_kiorly": "En attente de Kiorly",
     "blocked": "Bloqué"
   },
   "optional": "Facultatif",
@@ -139,8 +139,8 @@
   },
   "err": {
     "CONNECT_NOT_READY": "Terminez d’abord toutes les étapes obligatoires",
-    "KIOR\u0045X_UNREACHABLE": "Impossible de joindre Kiorly. Rien n’a été envoyé. Réessayez.",
-    "KIOR\u0045X_NOT_CONFIGURED": "La connexion à Kiorly n’est pas configurée pour ce déploiement",
+    "KIORLY_UNREACHABLE": "Impossible de joindre Kiorly. Rien n’a été envoyé. Réessayez.",
+    "KIORLY_NOT_CONFIGURED": "La connexion à Kiorly n’est pas configurée pour ce déploiement",
     "FEE_ACK_REQUIRED": "Cochez la case de prise d’acte",
     "TERMS_VERSION_MISMATCH": "Les conditions ont changé : rechargez la page"
   }

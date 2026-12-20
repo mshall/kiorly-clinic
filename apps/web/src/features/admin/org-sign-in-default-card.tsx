@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { apiGet, apiPut } from "@/lib/http";
 
 type Choice = "AUTO" | "PASSPORT" | "PASSWORD";
-interface SignInSettings { defaultSignInMethod: "PASSWORD" | "PASSPORT" | null; effectiveSignInMethod: "PASSWORD" | "PASSPORT"; linkedToKiorex: boolean }
+interface SignInSettings { defaultSignInMethod: "PASSWORD" | "PASSPORT" | null; effectiveSignInMethod: "PASSWORD" | "PASSPORT"; linkedToKiorly: boolean }
 
 /** Org default sign-in method (ADR-038 amendment): which method the login page preselects. Both methods stay available. Group admin (org owner) only. */
 export function OrgSignInDefaultCard() {
@@ -38,7 +38,7 @@ export function OrgSignInDefaultCard() {
             </label>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground" data-testid="signin-default-effective">{data ? `${t("admin.signinEffective", { method: method(data.effectiveSignInMethod) })} · ${data.linkedToKiorex ? t("admin.signinLinked") : t("admin.signinNotLinked")}` : ""}</p>
+        <p className="text-xs text-muted-foreground" data-testid="signin-default-effective">{data ? `${t("admin.signinEffective", { method: method(data.effectiveSignInMethod) })} · ${data.linkedToKiorly ? t("admin.signinLinked") : t("admin.signinNotLinked")}` : ""}</p>
         <Button type="button" disabled={local === null || local === stored || save.isPending} data-testid="signin-default-save" onClick={() => save.mutate(value === "AUTO" ? null : value)}>{t("common.save", "Save")}</Button>
       </CardContent>
     </Card>

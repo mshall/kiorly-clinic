@@ -14,7 +14,7 @@ describe("CR-03 commission charge helpers", () => {
   });
 
   it("resolves dispute deadline days from market pack", () => {
-    assert.equal(resolveDisputeDeadlineDays({ kiorex: { disputeDeadlineDays: 14 } }), 14);
+    assert.equal(resolveDisputeDeadlineDays({ kiorly: { disputeDeadlineDays: 14 } }), 14);
     assert.equal(resolveDisputeDeadlineDays({}), 30);
   });
 });

@@ -59,7 +59,7 @@ export class MarketplaceListingService implements OnModuleInit, OnApplicationBoo
   /** clinic.kiorex_listing (or its parent) changed in a snapshot / org switch: re-derive LIVE/PAUSED right away. */
   onModuleInit(): void {
     this.snapshots?.onChange(async (changes) => {
-      const relevant = changes.filter((c) => c.key === "clinic.kiorex_listing" || c.key === "kiorex.marketplace");
+      const relevant = changes.filter((c) => c.key === "clinic.kiorex_listing" || c.key === "kiorly.marketplace");
       if (!relevant.length) return;
       const orgIds = relevant.filter((c) => c.scope === "org" && c.scopeId).map((c) => c.scopeId as string);
       const broad = relevant.some((c) => c.scope !== "org");

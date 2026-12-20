@@ -16,6 +16,7 @@ import {
   type SnapshotChange,
   type SnapshotFlag,
 } from "./kiorly-flag-snapshot";
+import { PRODUCT_KEY_HEADER } from "../common/contract-wire";
 
 export type SnapshotRefreshSource = "startup" | "poll" | "webhook" | "manual";
 
@@ -63,7 +64,7 @@ const BREAKER_PROBE_MS = 5 * 60 * 1000;
  */
 @Injectable()
 export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDestroy {
-  private readonly log = new Logger("KiorexFlagSnapshot");
+  private readonly log = new Logger("KiorlyFlagSnapshot");
   private snapshot: FlagSnapshot | null = null;
   private byKey = new Map<string, SnapshotFlag>();
   private etag: string | null = null;
@@ -198,7 +199,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
 
   async loadPersisted(): Promise<void> {
     try {
-      const row = await this.prisma.kiorexFlagSnapshot.findUnique({ where: { product: SNAPSHOT_PRODUCT } });
+      const row = await this.prisma.kiorlyFlagSnapshot.findUnique({ where: { product: SNAPSHOT_PRODUCT } });
       if (!row) return;
       const snap = row.payload as unknown as FlagSnapshot;
       if (validateSnapshotShape(snap)) return;
@@ -308,7 +309,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
     const signature = signControlPlaneRequest({ secret, timestamp, nonce, method: "POST", path, body: Buffer.from(raw) });
     const res = await fetch(`${base}${path}`, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json", "X-Kiorex-Product-Key": this.productKey(), "X-Kiorly-Product-Key": this.productKey(), "X-Kiorly-Timestamp": timestamp, "X-Kiorly-Nonce": nonce, "X-Kiorly-Signature": signature },
+      headers: { Accept: "application/json", "Content-Type": "application/json", [PRODUCT_KEY_HEADER]: this.productKey(), "X-Kiorly-Timestamp": timestamp, "X-Kiorly-Nonce": nonce, "X-Kiorly-Signature": signature },
       body: raw,
       signal: AbortSignal.timeout(8000),
     });
@@ -329,7 +330,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       const signature = signControlPlaneRequest({ secret, timestamp, nonce, method: "GET", path: SNAPSHOT_PATH });
       const headers: Record<string, string> = {
         Accept: "application/json",
-        "X-Kiorex-Product-Key": this.productKey(), "X-Kiorly-Product-Key": this.productKey(),
+        [PRODUCT_KEY_HEADER]: this.productKey(),
         "X-Kiorly-Timestamp": timestamp,
         "X-Kiorly-Nonce": nonce,
         "X-Kiorly-Signature": signature,
@@ -397,7 +398,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
         lastAttemptAt: attemptAt,
         lastError: null,
       };
-      await this.prisma.kiorexFlagSnapshot.upsert({
+      await this.prisma.kiorlyFlagSnapshot.upsert({
         where: { product: SNAPSHOT_PRODUCT },
         create: { product: SNAPSHOT_PRODUCT, ...data },
         update: data,
@@ -410,7 +411,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
   private async touchPersisted(attemptAt: Date, error: string | null): Promise<void> {
     if (!this.snapshot) return;
     try {
-      await this.prisma.kiorexFlagSnapshot.updateMany({
+      await this.prisma.kiorlyFlagSnapshot.updateMany({
         where: { product: SNAPSHOT_PRODUCT },
         data: {
           lastAttemptAt: attemptAt,
@@ -430,7 +431,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
     if (unknown.length) this.log.warn(`Snapshot v${next.version} carries unregistered keys (ignored): ${unknown.join(", ")}`);
     const changes: SnapshotChange[] = diffSnapshots(prev, next).filter((c) => !unknown.includes(c.key));
     try {
-      await this.prisma.kiorexFlagAuditEvent.create({
+      await this.prisma.kiorlyFlagAuditEvent.create({
         data: {
           product: SNAPSHOT_PRODUCT,
           fromVersion: prev?.version ?? null,

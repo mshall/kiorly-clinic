@@ -59,13 +59,13 @@ describe("G-XP-03 identity events on by default, Kiorly target not configured", 
     const rows = await mine({ type: "PatientRegistrationCompleted" });
     assert.equal(rows.length, 1);
     assert.equal(rows[0]!.status, "PENDING");
-    assert.equal(rows[0]!.target, "KIOREX");
+    assert.equal(rows[0]!.target, "KIORLY");
   });
 
   it("held rows wait PENDING untouched, quietly, while other outbox traffic keeps flowing past them", async () => {
     // 60 held identity/consent rows, older and sorting first (aggregateType "PatientConsent" < "Visit"), more than one batch of 50
-    await prisma.outboxEvent.createMany({ data: Array.from({ length: 60 }, (_, i) => ({ tenantId, type: i % 2 ? "PatientConsentRevoked" : "PatientIdentityMatched", aggregateType: i % 2 ? "PatientConsent" : "PatientIdentity", aggregateId: `held-${i}`, payload: { i }, target: "KIOREX", status: "PENDING", attempts: 0, nextAttemptAt: OLD, createdAt: OLD })) });
-    await prisma.outboxEvent.createMany({ data: Array.from({ length: 3 }, (_, i) => ({ tenantId, type: "CHECKED_IN", aggregateType: "Visit", aggregateId: `other-${i}`, payload: { i }, target: "KIOREX", status: "PENDING", attempts: 0, nextAttemptAt: new Date(Date.now() - 1000) })) });
+    await prisma.outboxEvent.createMany({ data: Array.from({ length: 60 }, (_, i) => ({ tenantId, type: i % 2 ? "PatientConsentRevoked" : "PatientIdentityMatched", aggregateType: i % 2 ? "PatientConsent" : "PatientIdentity", aggregateId: `held-${i}`, payload: { i }, target: "KIORLY", status: "PENDING", attempts: 0, nextAttemptAt: OLD, createdAt: OLD })) });
+    await prisma.outboxEvent.createMany({ data: Array.from({ length: 3 }, (_, i) => ({ tenantId, type: "CHECKED_IN", aggregateType: "Visit", aggregateId: `other-${i}`, payload: { i }, target: "KIORLY", status: "PENDING", attempts: 0, nextAttemptAt: new Date(Date.now() - 1000) })) });
     const seen: string[] = [];
     const stub = { deliver: async (row: { type: string; tenantId: string }) => { if (row.tenantId === tenantId) seen.push(row.type); return { ok: true as const }; } };
     // Several scheduler ticks. The database is shared with every earlier test, so drain until nothing dispatchable is left (bounded); if the 60 held
@@ -89,7 +89,7 @@ describe("G-XP-03 identity events on by default, Kiorly target not configured", 
     assert.notEqual(oldest?.getTime(), OLD.getTime(), "held rows are not counted as outbox lag");
     assert.ok(!logs.some((l) => l.msg.includes("lag") && l.msg.includes(OLD.toISOString())), "no lag alert for held rows");
     // backstop: even called directly, the unconfigured delivery refuses a Patient* event instead of claiming success
-    const r = await realDelivery().deliver({ id: "x", tenantId, type: "PatientConsentRevoked", aggregateType: "PatientConsent", aggregateId: "a", target: "KIOREX", createdAt: new Date(), payload: {} });
+    const r = await realDelivery().deliver({ id: "x", tenantId, type: "PatientConsentRevoked", aggregateType: "PatientConsent", aggregateId: "a", target: "KIORLY", createdAt: new Date(), payload: {} });
     assert.deepEqual(r, { ok: false, message: "Kiorly outbox target not configured", retryable: true });
   });
 
@@ -112,7 +112,7 @@ describe("G-XP-03 identity events on by default, Kiorly target not configured", 
   });
 
   it("once the target is configured every held row is delivered exactly once, in order, and ends SENT", async () => {
-    process.env.KIORLY_OUTBOX_WEBHOOK_URL = "https://kiorex.invalid/api/v1/webhooks/kiorly";
+    process.env.KIORLY_OUTBOX_WEBHOOK_URL = "https://kiorly.invalid/api/v1/webhooks/kiorly";
     process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = "synthetic-test-secret";
     try {
       const count = new Map<string, number>();

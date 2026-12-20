@@ -15,10 +15,10 @@ import { pinLocaleAndTheme } from "./crash-sweep-helpers";
  */
 const PASSWORD = "Demo@12345";
 const ROLES: Record<string, { email: string; scope: "clinic" | "nurse" }> = {
-  owner: { email: "owner.na@demo.kiorex.test", scope: "clinic" },
-  doctor: { email: "nadia.na@demo.kiorex.test", scope: "clinic" },
-  receptionist: { email: "frontdesk1.na@demo.kiorex.test", scope: "clinic" },
-  nurse: { email: "nurse.na@demo.kiorex.test", scope: "clinic" },
+  owner: { email: "owner.na@demo.kiorly.test", scope: "clinic" },
+  doctor: { email: "nadia.na@demo.kiorly.test", scope: "clinic" },
+  receptionist: { email: "frontdesk1.na@demo.kiorly.test", scope: "clinic" },
+  nurse: { email: "nurse.na@demo.kiorly.test", scope: "clinic" },
   "agency-owner": { email: "owner@nurse-demo.kiorly.test", scope: "nurse" },
 };
 
@@ -99,7 +99,7 @@ test("public pages (booking, registration, sign-in, kiosk)", async ({ page, requ
   test.setTimeout(600_000);
   const owner = await apiLogin(request, ROLES.owner!.email, PASSWORD);
   const clinicId = await firstId(request, owner.accessToken, "/clinics");
-  const linkInfo = clinicId ? await request.get(`${API_BASE}/kiorex/booking-link?clinicId=${clinicId}`, { headers: authHeaders(owner.accessToken) }) : null;
+  const linkInfo = clinicId ? await request.get(`${API_BASE}/kiorly/booking-link?clinicId=${clinicId}`, { headers: authHeaders(owner.accessToken) }) : null;
   const bookingSlug = linkInfo?.ok() ? ((await linkInfo.json()) as { slug?: string }).slug : undefined;
   const linkRes = clinicId ? await request.post(`${API_BASE}/registration/links`, { headers: authHeaders(owner.accessToken), data: { clinicId, kind: "BRANCH_PERMANENT" } }) : null;
   const registrationToken = linkRes?.ok() ? ((await linkRes.json()) as { token?: string }).token : undefined;

@@ -3,7 +3,7 @@
 Stage 1 of the marketplace / provider-services separation (design: marketplace `Docs/SERVICE_SEPARATION_DESIGN.md`, section 8 "control plane down"). Evidence labels: BUILT, FIXTURE_TESTED. Nothing here is DEPLOYED_TEST or VERIFIED_TEST yet.
 
 ## Flag cache (Clinic already had the snapshot client; this adds the missing guarantees)
-Existing: signed snapshot poll (ETag, 30 s), last good copy persisted in `KiorexFlagSnapshot`, reloaded on start, stale alert, `UNMANAGED_DEFAULT_ON` for a deployment with no control plane (unchanged).
+Existing: signed snapshot poll (ETag, 30 s), last good copy persisted in `KiorlyFlagSnapshot`, reloaded on start, stale alert, `UNMANAGED_DEFAULT_ON` for a deployment with no control plane (unchanged).
 
 Added:
 - Cache states (`snapshotMeta().cacheState`): UNMANAGED, COLD, FRESH, STALE, EXPIRED.

@@ -257,7 +257,7 @@ export interface AppointmentDto {
 
 export interface AppointmentDepositView {
   status: "PENDING" | "HELD" | "APPLIED" | "RELEASED" | "FORFEITED" | string;
-  source: "CLINIC" | "KIOREX_PAY" | "PAYMENT_LINK" | string;
+  source: "CLINIC" | "KIORLY_PAY" | "PAYMENT_LINK" | string;
   amount: number;
   currency: string;
   /** FS-04: when an unpaid payment link runs out */
@@ -744,7 +744,7 @@ export interface ReportsPerformanceDto {
   newPatients: number;
   appointmentsCompleted: number;
   /** KX-08 synced Kiorly doctor score (review-count weighted). */
-  kiorexRating?: { averageRating: number | null; reviewCount: number };
+  kiorlyRating?: { averageRating: number | null; reviewCount: number };
 }
 
 export interface ReportsClinicBreakdownItemDto {

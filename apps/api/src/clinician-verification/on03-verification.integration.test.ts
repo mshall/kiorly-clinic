@@ -68,7 +68,7 @@ describe("ON-03 clinician verification", () => {
 
   it("KX-01: unverified tenant cannot enable Kiorly marketplace listing", async () => {
     await assert.rejects(
-      () => service.assertTenantCanEnableKiorexMarketplace(tenantId),
+      () => service.assertTenantCanEnableKiorlyMarketplace(tenantId),
       (e: unknown) => e instanceof ForbiddenException,
     );
   });
@@ -85,7 +85,7 @@ describe("ON-03 clinician verification", () => {
         documentKeys: [],
       },
     });
-    await service.assertTenantCanEnableKiorexMarketplace(tenantId);
+    await service.assertTenantCanEnableKiorlyMarketplace(tenantId);
   });
 
   it("documents are served only via authenticated stream (no presigned public URL)", async () => {

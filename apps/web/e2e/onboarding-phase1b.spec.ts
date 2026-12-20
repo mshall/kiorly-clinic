@@ -35,7 +35,7 @@ test.beforeAll(async () => {
       { ...base, channel: "ID_SCAN", stage: "STARTED", count: 5 }, { ...base, channel: "ID_SCAN", stage: "COMPLETED", durationMs: 40_000, corrected: true, count: 4 },
       { ...base, channel: "QR", stage: "STARTED", count: 8 }, { ...base, channel: "QR", stage: "COMPLETED", created: false, count: 6 }, { ...base, channel: "QR", stage: "ABANDONED", count: 2 },
       { ...base, channel: "IMPORT", stage: "COMPLETED", count: 120, origin: "STANDALONE" }, { ...base, channel: "IMPORT", stage: "FAILED", count: 4, created: false },
-      { ...base, channel: "MARKETPLACE", stage: "COMPLETED", origin: "KIOREX", matchOutcome: "NO_MATCH", count: 7 },
+      { ...base, channel: "MARKETPLACE", stage: "COMPLETED", origin: "KIORLY", matchOutcome: "NO_MATCH", count: 7 },
     ],
   });
 });
@@ -102,7 +102,7 @@ for (const lang of ["en", "ar"] as const) {
       await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
       await expect(page.getByTestId("chart-channel")).toBeVisible();
       await expect(page.getByTestId("analytics-table").locator("tbody tr")).not.toHaveCount(0);
-      // the numbers are the ones seeded: 9 manual + 4 scan + 120 import + 7 kiorex new charts
+      // the numbers are the ones seeded: 9 manual + 4 scan + 120 import + 7 kiorly new charts
       await expect(page.getByTestId("kpi-registrations")).toContainText("140");
       const text = await root.innerText();
       expect(text).not.toMatch(/onb\.[a-zA-Z.]+/);

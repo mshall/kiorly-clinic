@@ -51,7 +51,7 @@ describe("OB-24 credential events", () => {
     assert.ok(!raw.includes("MOH-99887766") && !raw.includes(w.clinician.row.displayName ?? "zz-no-name"), "no licence number, no name");
     for (const e of ev) {
       const payload = e.payload as Record<string, unknown>;
-      const env = { eventId: e.id, type: e.type, aggregateType: e.aggregateType, aggregateId: e.aggregateId, target: "KIOREX", occurredAt: e.createdAt.toISOString(), data: { ...payload, aggregateType: e.aggregateType, aggregateId: e.aggregateId } };
+      const env = { eventId: e.id, type: e.type, aggregateType: e.aggregateType, aggregateId: e.aggregateId, target: "KIORLY", occurredAt: e.createdAt.toISOString(), data: { ...payload, aggregateType: e.aggregateType, aggregateId: e.aggregateId } };
       assert.ok(validateEvent(CREDENTIAL_EVENT, env).valid, "matches contracts");
     }
   });

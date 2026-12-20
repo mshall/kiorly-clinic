@@ -1,6 +1,6 @@
 /**
  * HVBK03 — the visit address carried on a Kiorly hold and stored (encrypted) on HomeVisit.
- * Shape is the contract's `VisitAddress` (kiorex-contracts 1.5.0): {district, line1, building, floor, flat, landmark, lat, lng}.
+ * Shape is the contract's `VisitAddress` (kiorly-contracts 1.5.0): {district, line1, building, floor, flat, landmark, lat, lng}.
  * Only `district` is required by the schema; HOME visit types additionally need line1 (a clinician cannot arrive at a district).
  */
 export type VisitAddress = {

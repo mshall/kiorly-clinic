@@ -225,7 +225,7 @@ export function ClinicianVerificationPage() {
           {t("verification.submit", "Submit for review")}
         </Button>
         <Button type="button" variant="ghost" asChild>
-          <Link to="/clinics">{t("verification.kiorexTab", "Kiorly appointment types")}</Link>
+          <Link to="/clinics">{t("verification.kiorlyTab", "Kiorly appointment types")}</Link>
         </Button>
       </div>
     </div>

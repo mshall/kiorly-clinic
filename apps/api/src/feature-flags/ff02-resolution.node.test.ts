@@ -128,7 +128,7 @@ describe("FF02 FeatureFlagsService with snapshot", () => {
 
   it("platform pages are read-only once managed", async () => {
     const s = service(snap([]));
-    assert.throws(() => s.assertNotManaged(), (e: { response?: { code?: string } }) => e.response?.code === "FLAG_MANAGED_BY_KIOREX");
+    assert.throws(() => s.assertNotManaged(), (e: { response?: { code?: string } }) => e.response?.code === "FLAG_MANAGED_BY_KIORLY");
   });
 
   it("unknown key is never effective", async () => {

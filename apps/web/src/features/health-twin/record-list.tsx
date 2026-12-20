@@ -1,6 +1,6 @@
 /* The readable form of the anatomy view: every record as text with its date, source and confirmed location. Used when
    3D is unavailable or not wanted, and it is where a clinician confirms or withdraws a location with the keyboard. */
-import type { PatientHealthSnapshot, Provenance } from "@kiorex/health-twin/contracts";
+import type { PatientHealthSnapshot, Provenance } from "@kiorly/health-twin/contracts";
 import { useState } from "react";
 import type { TwinMark } from "./marks";
 

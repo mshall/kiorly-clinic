@@ -1,7 +1,7 @@
 /**
  * Kiorly (staff mobile app) demo data, DEV ONLY. Idempotent (deterministic ids). Run after db:seed:demo:
  *   npm run db:seed:mobile -w api
- * Adds: a BASIC (Lite) org to show the upgrade path (owner.basic@ / doctor.basic@ / nurse.basic@demo.kiorex.test) with an open critical-vitals safety alert,
+ * Adds: a BASIC (Lite) org to show the upgrade path (owner.basic@ / doctor.basic@ / nurse.basic@demo.kiorly.test) with an open critical-vitals safety alert,
  * and, in the PRO demo org (na), a critical lab result waiting for the doctor + a critical vitals observation, so the alert inbox and approve flows have data.
  * The existing ENTERPRISE demo org (Kiorly Clinic Group, admin@kiorly.com) and PRO orgs (na, df) are reused. Password for every login: Demo@12345.
  */
@@ -31,15 +31,15 @@ async function main() {
   });
   await prisma.clinic.upsert({
     where: { id: "demo_c_bs_main" }, update: {},
-    create: { id: "demo_c_bs_main", tenantId: tid, nameEn: "Corner Family Clinic", nameAr: "عيادة الزاوية العائلية", country: "EG", city: "Cairo", addressEn: "3 Corner Street, Nasr City, Cairo", addressAr: "٣ شارع الزاوية، مدينة نصر، القاهرة", locationUrl: "https://maps.google.com/?q=30.0561,31.3301", latitude: 30.0561, longitude: 31.3301, phone: "+201000003401", email: "bs.main@demo.kiorex.test", licenseNumber: "DEMO-BS-MAIN", defaultCurrency: "EGP", defaultLanguage: "ar" },
+    create: { id: "demo_c_bs_main", tenantId: tid, nameEn: "Corner Family Clinic", nameAr: "عيادة الزاوية العائلية", country: "EG", city: "Cairo", addressEn: "3 Corner Street, Nasr City, Cairo", addressAr: "٣ شارع الزاوية، مدينة نصر، القاهرة", locationUrl: "https://maps.google.com/?q=30.0561,31.3301", latitude: 30.0561, longitude: 31.3301, phone: "+201000003401", email: "bs.main@demo.kiorly.test", licenseNumber: "DEMO-BS-MAIN", defaultCurrency: "EGP", defaultLanguage: "ar" },
   });
   if (!(await prisma.subscription.findUnique({ where: { tenantId: tid } }))) {
     await prisma.subscription.create({ data: { id: "demo_sub_bs", tenantId: tid, planId: lite.id, status: "ACTIVE", interval: "MONTHLY", clinicianSeats: 1, currentPeriodStart: new Date(now.getTime() - 12 * 864e5), currentPeriodEnd: new Date(now.getTime() + 18 * 864e5), activatedAt: new Date(now.getTime() - 60 * 864e5) } });
   }
   const users: [string, string, string, "GROUP_ADMIN" | "PHYSICIAN" | "NURSE", boolean, string | null][] = [
-    ["demo_u_bs_owner", "owner.basic@demo.kiorex.test", "Ramy Hafez (Basic org owner)", "GROUP_ADMIN", true, null],
-    ["demo_u_bs_doctor", "doctor.basic@demo.kiorex.test", "Dr Heba Lotfy (Basic)", "PHYSICIAN", false, "PHYSICIAN"],
-    ["demo_u_bs_nurse", "nurse.basic@demo.kiorex.test", "Nurse Mervat Adel (Basic)", "NURSE", false, "NURSE"],
+    ["demo_u_bs_owner", "owner.basic@demo.kiorly.test", "Ramy Hafez (Basic org owner)", "GROUP_ADMIN", true, null],
+    ["demo_u_bs_doctor", "doctor.basic@demo.kiorly.test", "Dr Heba Lotfy (Basic)", "PHYSICIAN", false, "PHYSICIAN"],
+    ["demo_u_bs_nurse", "nurse.basic@demo.kiorly.test", "Nurse Mervat Adel (Basic)", "NURSE", false, "NURSE"],
   ];
   for (const [id, email, displayName, role, owner, profession] of users) {
     await prisma.user.upsert({ where: { id }, update: { passwordHash: hash }, create: { id, tenantId: tid, email, passwordHash: hash, displayName, role, isTenantOwner: owner, ...(profession ? { profession: profession as never } : {}) } });
@@ -58,8 +58,8 @@ async function main() {
   const na = await prisma.tenant.findUnique({ where: { id: "demo_t_na" } });
   if (na) {
     const p = await prisma.patient.findFirst({ where: { tenantId: na.id, deletedAt: null }, orderBy: { mrn: "asc" } });
-    const doc = await prisma.user.findFirst({ where: { tenantId: na.id, email: "nadia.na@demo.kiorex.test" } });
-    const nurse = await prisma.user.findFirst({ where: { tenantId: na.id, email: "nurse.na@demo.kiorex.test" } });
+    const doc = await prisma.user.findFirst({ where: { tenantId: na.id, email: "nadia.na@demo.kiorly.test" } });
+    const nurse = await prisma.user.findFirst({ where: { tenantId: na.id, email: "nurse.na@demo.kiorly.test" } });
     if (p && doc) {
       await prisma.clinicalOrder.upsert({
         where: { id: "demo_co_mobile_crit" }, update: { status: "RESULTS_READY", resultsReadyAt: now },

@@ -10,7 +10,7 @@ import { AttributionEvidenceService, signEvidenceRequest } from "./attribution-e
 const LIVE = process.env.GROWTH_EVIDENCE_LIVE === "1";
 const BASE = process.env.KIORLY_API_BASE_URL ?? "http://localhost:4000/api/v1";
 const SECRET = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET ?? "kx_dev_webhook_secret";
-const DB = process.env.KIORLY_LIVE_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5433/kiorex_platform?schema=public";
+const DB = process.env.KIORLY_LIVE_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5433/kiorly_platform?schema=public";
 
 const tx = (bookingId: string) => ({ appointment: { findFirst: async () => ({ id: "apt_live", externalReference: bookingId, attributionJson: null }) } }) as never;
 async function withEnv<T>(env: Record<string, string | undefined>, fn: () => Promise<T>): Promise<T> {
@@ -26,7 +26,7 @@ describe("GrowthEvidence real mode against a live Kiorly", { skip: LIVE ? false 
     assert.equal(h["x-kiorly-timestamp"], "1700000000000");
   });
 
-  it("PROVIDER_LED booking => providerLed true from KIOREX; MARKETPLACE booking => false; another organisation => 404; wrong secret => 401; unreachable => UNAVAILABLE", async () => {
+  it("PROVIDER_LED booking => providerLed true from KIORLY; MARKETPLACE booking => false; another organisation => 404; wrong secret => 401; unreachable => UNAVAILABLE", async () => {
     const { Client } = await import("pg");
     const db = new Client({ connectionString: DB.replace("?schema=public", "") });
     await db.connect();
@@ -42,21 +42,21 @@ describe("GrowthEvidence real mode against a live Kiorly", { skip: LIVE ? false 
     const real = { GROWTH_EVIDENCE_MODE: "real", KIORLY_API_BASE_URL: BASE, KIORLY_OUTBOX_WEBHOOK_SECRET: SECRET };
 
     const a = await withEnv(real, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
-    assert.equal(a.source, "KIOREX");
+    assert.equal(a.source, "KIORLY");
     assert.equal(a.providerLed, true);
     assert.ok(a.decisionRef);
 
     const b = await withEnv(real, () => svc.verdict(tx(mkt!.bookingId), mkt!.tenantId, "apt_live"));
-    assert.equal(b.source, "KIOREX");
+    assert.equal(b.source, "KIORLY");
     assert.equal(b.providerLed, false, "a marketplace decision is never turned into a provider-led one by evidence");
 
     // organisation isolation: another organisation's id cannot read this booking's evidence
     const other = await withEnv(real, () => svc.verdict(tx(led!.bookingId), "org_not_the_owner", "apt_live"));
-    assert.deepEqual([other.source, other.providerLed, other.reason], ["UNAVAILABLE", false, "KIOREX_404"]);
+    assert.deepEqual([other.source, other.providerLed, other.reason], ["UNAVAILABLE", false, "KIORLY_404"]);
 
     // a wrong secret cannot authenticate
     const bad = await withEnv({ ...real, KIORLY_OUTBOX_WEBHOOK_SECRET: "not-the-secret" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));
-    assert.deepEqual([bad.source, bad.providerLed, bad.reason], ["UNAVAILABLE", false, "KIOREX_401"]);
+    assert.deepEqual([bad.source, bad.providerLed, bad.reason], ["UNAVAILABLE", false, "KIORLY_401"]);
 
     // unreachable Kiorly never approves anything
     const down = await withEnv({ ...real, KIORLY_API_BASE_URL: "http://127.0.0.1:1/api/v1" }, () => svc.verdict(tx(led!.bookingId), led!.tenantId, "apt_live"));

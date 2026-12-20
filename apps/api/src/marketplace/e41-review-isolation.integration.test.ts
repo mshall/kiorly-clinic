@@ -1,5 +1,5 @@
 /**
- * E41 Ratings and reputation (Phase 0 estimate-engine test pass): review reading and replying, real Postgres, real KiorexReviewsService.
+ * E41 Ratings and reputation (Phase 0 estimate-engine test pass): review reading and replying, real Postgres, real KiorlyReviewsService.
  * Another organisation cannot list or reply to this organisation's reviews (id guessing); a hidden (moderated) review is never listed; a reply is bounded and
  * leaves exactly one outbox event per post; a role that cannot manage the clinic cannot reply.
  */
@@ -31,7 +31,7 @@ describe("E41 reviews: isolation, moderation and reply rules", () => {
     const clinic = (await prisma.clinic.create({ data: { tenantId: t, nameEn: `E41 ${tag}`, nameAr: "ف", country: base.country, city: base.city, addressEn: "S", addressAr: "ش", locationUrl: "https://maps.example/e41", timezone: base.timezone, phone: base.phone, email: `e41.${tag}.${stamp}@example.com`, licenseNumber: `E41-${tag}-${stamp}`, defaultCurrency: base.defaultCurrency } })).id;
     const mk = async (role: UserRole, n: string) => { const u = await prisma.user.create({ data: { tenantId: t, email: `e41.${tag}.${n}.${stamp}@example.com`, passwordHash: "x", displayName: n, role } }); return { id: u.id, jwt: { userId: u.id, tenantId: t, email: u.email, role, additionalRoles: [], isTenantOwner: role === UserRole.GROUP_ADMIN } as unknown as JwtUser }; };
     const admin = await mk(UserRole.GROUP_ADMIN, "admin"), desk = await mk(UserRole.RECEPTIONIST, "desk"), doc = await mk(UserRole.PHYSICIAN, "dr");
-    const review = (n: string, status: string) => prisma.kiorexReview.create({ data: { tenantId: t, clinicId: clinic, clinicianId: doc.id, kiorexReviewId: `kxr-${tag}-${n}-${stamp}`, appointmentId: `apt-${tag}-${n}`, rating: 5, comment: `c ${tag} ${n}`, moderationStatus: status, reviewedAt: new Date() } }).then((r) => r.id);
+    const review = (n: string, status: string) => prisma.kiorlyReview.create({ data: { tenantId: t, clinicId: clinic, clinicianId: doc.id, kiorlyReviewId: `kxr-${tag}-${n}-${stamp}`, appointmentId: `apt-${tag}-${n}`, rating: 5, comment: `c ${tag} ${n}`, moderationStatus: status, reviewedAt: new Date() } }).then((r) => r.id);
     return { t, clinic, admin: admin.jwt, desk: desk.jwt, visible: await review("v", "VISIBLE"), hidden: await review("h", "HIDDEN") };
   }
   before(async () => { await prisma.$connect(); A = await org("A"); const b = await org("B"); B = { t: b.t, clinic: b.clinic, admin: b.admin, review: b.visible }; });
@@ -45,7 +45,7 @@ describe("E41 reviews: isolation, moderation and reply rules", () => {
 
   it("A cannot reply to B's review by guessing its id, and B's review is unchanged", async () => {
     await assert.rejects(() => svc.reply(A.admin, B.review, "thanks for coming"), refused);
-    assert.equal((await prisma.kiorexReview.findUniqueOrThrow({ where: { id: B.review } })).replyText, null);
+    assert.equal((await prisma.kiorlyReview.findUniqueOrThrow({ where: { id: B.review } })).replyText, null);
     assert.equal(await prisma.outboxEvent.count({ where: { tenantId: B.t } }), 0);
   });
 
@@ -56,6 +56,6 @@ describe("E41 reviews: isolation, moderation and reply rules", () => {
     assert.equal(await prisma.outboxEvent.count({ where: { tenantId: A.t } }), 0);
     await svc.reply(A.admin, A.visible, "thank you for your feedback");
     assert.equal(await prisma.outboxEvent.count({ where: { tenantId: A.t } }), 1);
-    assert.equal((await prisma.kiorexReview.findUniqueOrThrow({ where: { id: A.visible } })).replyText, "thank you for your feedback");
+    assert.equal((await prisma.kiorlyReview.findUniqueOrThrow({ where: { id: A.visible } })).replyText, "thank you for your feedback");
   });
 });

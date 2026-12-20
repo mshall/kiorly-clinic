@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import { signEvidenceRequest } from "./attribution-evidence.service";
 import { canonicalQuery, signStatementQuery, statementSigningSecret } from "./commission-statement-signing";
 
-// Vector produced by the platform verifier (kiorex-platform apps/api/src/commissions/commission-partner-signing.ts, signStatementQuery) for these inputs.
+// Vector produced by the platform verifier (kiorly-marketplace apps/api/src/commissions/commission-partner-signing.ts, signStatementQuery) for these inputs.
 const V = { secret: "0123456789abcdef-secret", timestamp: "1790000000000", nonce: "nonce-abc-123", method: "GET", path: "/api/v1/partner/commissions/settlement-statement", query: "to=2026-12-31T22%3A00%3A00.000Z&from=2026-11-30T22%3A00%3A00.000Z&q=a b&q=a+%26" };
 
 test("canonical query is sorted and percent-encoded exactly as the platform does", () => {
@@ -28,7 +28,7 @@ test("signature binds secret, timestamp, nonce, method, path and query", () => {
 });
 
 test("a request signed like the service signs it carries a query signature over its own timestamp and nonce", () => {
-  const url = new URL("https://kiorex.example/api/v1/partner/commissions/settlement-statement");
+  const url = new URL("https://kiorly.example/api/v1/partner/commissions/settlement-statement");
   url.searchParams.set("from", "2026-11-01T00:00:00.000Z"); url.searchParams.set("to", "2026-12-01T00:00:00.000Z");
   const h = signEvidenceRequest({ secret: V.secret, clientKey: "k", method: "GET", path: url.pathname, orgRef: "org-1" });
   const sig = signStatementQuery(V.secret, { timestamp: h["x-kiorly-timestamp"], nonce: h["x-kiorly-nonce"], method: "GET", path: url.pathname, query: url.searchParams });

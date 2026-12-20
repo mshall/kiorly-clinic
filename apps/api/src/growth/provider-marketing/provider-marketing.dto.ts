@@ -61,7 +61,7 @@ export class VerificationEvidenceBodyDto {
 @Lenient()
 export class VerificationDecisionBodyDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) requestRef?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) kiorexRef?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) kiorlyRef?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) orgRef?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) clinicId?: string;
   @ApiPropertyOptional({ enum: ["APPROVED", "REJECTED", "NEEDS_INFO"] }) @IsOptional() @IsString() @MaxLength(20) decision?: string;

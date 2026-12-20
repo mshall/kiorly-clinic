@@ -9,7 +9,7 @@ export const PATIENT_HAS_NO_CLINICAL_DATA = {
   encounters: { none: {} }, appointments: { none: {} }, operations: { none: {} }, documents: { none: {} }, invoices: { none: {} }, supportTickets: { none: {} },
   allergies: { none: {} }, clinicalLetters: { none: {} }, activeProblems: { none: {} }, clinicalPhotos: { none: {} }, waitlistEntries: { none: {} }, appointmentSeries: { none: {} },
   clinicalOrders: { none: {} }, radiologyReferrals: { none: {} }, dentalChartTeeth: { none: {} }, servicePackages: { none: {} }, billingPayments: { none: {} },
-  satisfactionSurveys: { none: {} }, kiorexCommissionCharges: { none: {} }, externalLabOrders: { none: {} }, externalLabClaimCodes: { none: {} },
+  satisfactionSurveys: { none: {} }, kiorlyCommissionCharges: { none: {} }, externalLabOrders: { none: {} }, externalLabClaimCodes: { none: {} },
   familyLinksFrom: { none: {} }, familyLinksTo: { none: {} },
 } as const satisfies Prisma.PatientWhereInput;
 

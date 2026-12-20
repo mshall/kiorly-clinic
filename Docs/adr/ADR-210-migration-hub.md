@@ -18,7 +18,7 @@ Without a single orchestration surface, sales, ops, and engineering invent paral
 ## Decision
 
 1. **Migration Hub is a Nest orchestration module** (planned path `apps/api/src/migration-hub/` or a nested package under `business-growth` that re-exports the same contracts). It **links** — does not replace — `ImportJob`, `OpsMigrationJob`, and `BgSwitchProject`. No third parallel importer; no new microservice.
-2. **Product name:** **Kiorly Migration Hub** / **Kiorly Switch**. Do **not** brand as Kiorex. Standalone Kiorly for Business tenants must work without Marketplace.
+2. **Product name:** **Kiorly Migration Hub** / **Kiorly Switch**. Do **not** brand as Kiorly. Standalone Kiorly for Business tenants must work without Marketplace.
 3. **Windows extraction agent (later):** contract-first. Ship OpenAPI/schemas and signed install docs before any agent binary. Agent scope = **read-only extraction** of customer-authorized local data; **no remote shell**, no auth bypass, no reverse engineering of competitor products.
 4. **AI assist is optional** and never authoritative: suggestions for column mapping / duplicate hints only. AI **must not invent** clinical values, dosages, diagnoses, inventory quantities, money amounts, national IDs, or other regulated fields. Unverified auto-map of critical fields remains **forbidden**.
 5. **Marketplace never auto-on** after cutover. Marketplace connect stays an explicit operator/provider action with its own flags and entitlements.

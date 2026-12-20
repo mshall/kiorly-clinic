@@ -59,7 +59,7 @@ function toDatetimeLocalValue(iso: string): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-const MARKETPLACE_PATIENT_SOURCES = new Set(["KIOREX_MARKETPLACE", "KIOREX_WHATSAPP", "CLINIC_LINK"]);
+const MARKETPLACE_PATIENT_SOURCES = new Set(["KIORLY_MARKETPLACE", "KIORLY_WHATSAPP", "CLINIC_LINK"]);
 
 function isMarketplacePatientSource(source: string | null | undefined): boolean {
   return Boolean(source && MARKETPLACE_PATIENT_SOURCES.has(source));

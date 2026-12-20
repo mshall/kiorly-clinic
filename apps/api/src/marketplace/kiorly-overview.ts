@@ -3,8 +3,8 @@ import { ACTIVE_COMMISSION_CHARGE_STATUSES } from "../kiorly/commission-charge-s
 
 /** Bookings that came through Kiorly (marketplace, WhatsApp bot) or the clinic's own Kiorly-powered link. */
 export const MARKETPLACE_OVERVIEW_SOURCES: readonly BookingSource[] = [
-  BookingSource.KIOREX_MARKETPLACE,
-  BookingSource.KIOREX_WHATSAPP,
+  BookingSource.KIORLY_MARKETPLACE,
+  BookingSource.KIORLY_WHATSAPP,
   BookingSource.CLINIC_LINK,
 ];
 
@@ -82,8 +82,8 @@ export function summarizeMarketplaceOverview(
     const bucket = daily.get(dayKey(a.startsAt));
     figures.bookings += 1;
     if (bucket) bucket.bookings += 1;
-    if (a.bookingSource === BookingSource.KIOREX_MARKETPLACE) figures.bookingsByChannel.marketplace += 1;
-    else if (a.bookingSource === BookingSource.KIOREX_WHATSAPP) figures.bookingsByChannel.whatsapp += 1;
+    if (a.bookingSource === BookingSource.KIORLY_MARKETPLACE) figures.bookingsByChannel.marketplace += 1;
+    else if (a.bookingSource === BookingSource.KIORLY_WHATSAPP) figures.bookingsByChannel.whatsapp += 1;
     else figures.bookingsByChannel.clinicLink += 1;
     if (ATTENDED.has(a.status)) {
       figures.attended += 1;

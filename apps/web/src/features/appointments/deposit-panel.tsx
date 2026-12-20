@@ -19,9 +19,9 @@ type Requirement = {
   reasons: string[];
   amount: number;
   currency: string;
-  kiorexPayAvailable: boolean;
+  kiorlyPayAvailable: boolean;
   /** Where the Kiorly Pay routing would send this deposit (additive field; older APIs omit it). */
-  suggestedProvider?: "CLINIC" | "KIOREX_PAY";
+  suggestedProvider?: "CLINIC" | "KIORLY_PAY";
   deposit: { id: string; status: string; amount: number; linkExpiresAt: string | null; source: string } | null;
 };
 
@@ -166,7 +166,7 @@ function DepositLinkDialog({
 }) {
   const { t } = useTranslation();
   const [amount, setAmount] = useState(String(requirement.amount || ""));
-  const [provider, setProvider] = useState<"CLINIC" | "KIOREX_PAY" | "AUTO">("CLINIC");
+  const [provider, setProvider] = useState<"CLINIC" | "KIORLY_PAY" | "AUTO">("CLINIC");
   const m = useMutation({
     mutationFn: () =>
       apiPost<CreatedLink>(`/api/v1/appointments/${appointmentId}/deposit-link`, { amount: Number(amount), provider }),
@@ -188,9 +188,9 @@ function DepositLinkDialog({
             </Label>
             <Input id="deposit-link-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </div>
-          {requirement.kiorexPayAvailable ? (
+          {requirement.kiorlyPayAvailable ? (
             <div className="flex flex-wrap gap-2" role="radiogroup">
-              {(["AUTO", "CLINIC", "KIOREX_PAY"] as const).map((p) => (
+              {(["AUTO", "CLINIC", "KIORLY_PAY"] as const).map((p) => (
                 <Button
                   key={p}
                   type="button"
@@ -204,7 +204,7 @@ function DepositLinkDialog({
                     ? t("depositPanel.providerAuto", "Let Kiorly choose")
                     : p === "CLINIC"
                       ? t("depositPanel.providerClinic", "Pay the clinic (InstaPay / transfer)")
-                      : t("payment.kiorexPay", "Kiorly Pay")}
+                      : t("payment.kiorlyPay", "Kiorly Pay")}
                 </Button>
               ))}
             </div>
@@ -212,7 +212,7 @@ function DepositLinkDialog({
           {provider === "AUTO" && requirement.suggestedProvider ? (
             <p className="text-xs text-muted-foreground" data-testid="deposit-route-hint">
               {t("depositPanel.routeHint", "Routing through Kiorly Pay: this deposit would go to")}{" "}
-              <span className="font-medium">{requirement.suggestedProvider === "KIOREX_PAY" ? t("payment.kiorexPay", "Kiorly Pay") : t("depositPanel.providerClinic", "Pay the clinic (InstaPay / transfer)")}</span>
+              <span className="font-medium">{requirement.suggestedProvider === "KIORLY_PAY" ? t("payment.kiorlyPay", "Kiorly Pay") : t("depositPanel.providerClinic", "Pay the clinic (InstaPay / transfer)")}</span>
             </p>
           ) : null}
           <p className="text-xs text-muted-foreground">

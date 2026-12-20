@@ -108,7 +108,7 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
     });
     patientId = patient.id;
 
-    const low = await prisma.kiorexCommissionRate.create({
+    const low = await prisma.kiorlyCommissionRate.create({
       data: {
         marketId,
         feeType: FeeType.FLAT,
@@ -118,7 +118,7 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
     });
     rateIdLow = low.id;
 
-    const high = await prisma.kiorexCommissionRate.create({
+    const high = await prisma.kiorlyCommissionRate.create({
       data: {
         marketId,
         feeType: FeeType.FLAT,
@@ -136,7 +136,7 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
         clinicianId,
         startsAt: new Date(),
         feeAmount: 300,
-        bookingSource: BookingSource.KIOREX_MARKETPLACE,
+        bookingSource: BookingSource.KIORLY_MARKETPLACE,
         isNewPatientAtBooking: true,
         status: AppointmentStatus.CONFIRMED,
       },
@@ -146,13 +146,13 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
 
   after(async () => {
     await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined);
-    await prisma.kiorexCommissionRate.deleteMany({ where: { id: { in: [rateIdLow, rateIdHigh] } } }).catch(() => undefined);
+    await prisma.kiorlyCommissionRate.deleteMany({ where: { id: { in: [rateIdLow, rateIdHigh] } } }).catch(() => undefined);
     await prisma.market.delete({ where: { id: marketId } }).catch(() => undefined);
     await prisma.$disconnect();
   });
 
   async function activeCount() {
-    const rows = await prisma.kiorexCommissionCharge.findMany({ where: { appointmentId } });
+    const rows = await prisma.kiorlyCommissionCharge.findMany({ where: { appointmentId } });
     return rows.filter((r) => isActiveCommissionChargeStatus(r.status)).length;
   }
 
@@ -166,12 +166,12 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
       await charges.onCheckIn(tx, tenantId, appointmentId, t1);
     });
 
-    let row = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
+    let row = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
     assert.equal(row.status, CommissionChargeStatus.PENDING);
     assert.equal(row.amount.toFixed(2), "120.00");
     assert.equal(row.rateId, rateIdHigh);
 
-  await prisma.kiorexCommissionRate.update({
+  await prisma.kiorlyCommissionRate.update({
       where: { id: rateIdHigh },
       data: { validTo: new Date("2025-01-01") },
     });
@@ -184,7 +184,7 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
       });
     });
 
-    row = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
+    row = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
     assert.equal(row.status, CommissionChargeStatus.REVERSED);
     assert.equal(await activeCount(), 0);
 
@@ -197,7 +197,7 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
       await charges.onCheckIn(tx, tenantId, appointmentId, t2);
     });
 
-    row = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
+    row = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
     assert.equal(await activeCount(), 1);
     assert.equal(row.status, CommissionChargeStatus.PENDING);
     assert.equal(row.amount.toFixed(2), "50.00");
@@ -217,7 +217,7 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
     await prisma.$transaction(async (tx) => {
       await charges.onComplete(tx, tenantId, appointmentId);
     });
-    const row = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
+    const row = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
     assert.equal(row.status, CommissionChargeStatus.CONFIRMED);
     assert.ok(row.confirmedAt);
   });

@@ -1,15 +1,17 @@
-# Kiorly naming migration: operator steps (12 Dec 2026)
+# Kiorly naming migration: operator steps (updated 20 Dec 2026)
 
-Done in code (additive, nothing renamed in a live resource):
+Founder rule: every legacy-brand name becomes Kiorly, no standing aliases on wire names, additive for data.
 
-- Configuration keys are read as `KIORLY_*`. `apps/api/src/common/env-alias.ts` runs first in `main.ts` and mirrors any `KIOREX_*` key that has no `KIORLY_*` twin, so deployments that still write the old spelling keep working. `infra/config/kx-test.json` writes the new names.
-- The Clinic sends `X-Kiorly-Product-Key` and `X-Kiorly-Enrolment` next to the legacy `X-Kiorex-*` headers. Drop the legacy headers only after the Platform and Marketplace accept the new ones.
-- `kiorly.*` platform flag keys resolve to the stored `kiorex.*` keys (`resolveFlagAlias`); stored decision keys do not change.
+Done in code (Clinic rename PR):
 
-Left for a human with the right access (live resources, do not rename in code):
+- Configuration keys are read as `KIORLY_*` only. The env alias bridge (`common/env-alias.ts`) is removed: every deployment must write `KIORLY_*` before this release is deployed.
+- Prisma models, fields and enum members use Kiorly names; no table, column or enum label was renamed (`@@map` / `@map`). Migration `20271231210000_brand_values_kiorly` rewrites stored values (batched, idempotent) and JSON keys; it can be re-run after a rolling deploy.
+- Signed-request headers for the product key and the enrolment code come from the pinned `@kiorly/contracts` constants (`apps/api/src/common/contract-wire.ts`); every other header is `X-Kiorly-*`.
+- `apps/api/src/common/contract-wire.ts` is the ONLY file that writes the previous spelling (event enums, two flag keys and their parents, review-reply field, provider-onboarding spec file name). Delete its pairs when the Clinic consumes contracts 2.0.0 and engines 1.0.0.
 
-1. Database objects: Prisma models and tables `Kiorex*`, enum values `KIOREX_MARKETPLACE`, `KIOREX_WHATSAPP`, `KIOREX_COMMISSION`, columns and indexes with `kiorex`. Needs a founder-approved additive migration plan (new name plus view or dual write), never a rename in place.
-2. Secrets Manager: the JSON keys inside the existing secrets (`"key": "KIOREX_*"` in `infra/config/kx-test.json`) and the secret path `.../kiorex-lead-signing`. Add the new key next to the old one, switch the manifest, then remove the old key.
-3. GitHub repository secrets `AWS_KIOREX_ACCESS_KEY_ID` and `AWS_KIOREX_SECRET_ACCESS_KEY`, the workflow file `deploy-aws-kiorex.yml`, and the `kiorex` git branch.
-4. DNS and hosts `*.kiorex.com` (passport, webhooks, book, contracts), SSM paths, queues, the `aws-kiorex-profile` AWS profile.
-5. After every deployment writes `KIORLY_*`, the alias can be deleted and the old keys removed from the environments.
+Left for a human with the right access:
+
+1. Secrets Manager `/kx/test/clinic`: add `KIORLY_OIDC_CLIENT_SECRET`, `KIORLY_OUTBOX_WEBHOOK_SECRET`, `KIORLY_MARKETPLACE_CLIENT_KEY`, `KIORLY_MARKETPLACE_CLIENT_SECRET` (the manifest `infra/config/kx-test.json` now reads them), then remove the old keys. The lead-signing secret container is now `/<product>/<env>/kiorly-lead-signing` (tofu creates it; set the value; remove the old container).
+2. OIDC bearer audience `kiorly-api` must be issued by Passport (kiorly-account config) before tokens are accepted.
+3. OpenTofu state bucket and KMS alias (`kiorex-tofu-state-*`, `alias/kiorex-tofu-state`) and the `kiorex.com` Route 53 zone are physical resources: moving them needs a state migration / plan by the infra owner, so those lines were kept.
+4. Local: AWS CLI profile `aws-kiorly-profile`, the `kiorly` git branch, workspace directory `kiorly-v2`.

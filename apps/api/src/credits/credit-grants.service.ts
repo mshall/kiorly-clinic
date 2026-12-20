@@ -48,7 +48,7 @@ export class CreditGrantsService {
     return this.wallet.grantInTransaction({
       tenantId,
       amount,
-      reason: v2 ? CreditReason.DISPUTE_WIN : CreditReason.KIOREX_LATE_REVERSAL,
+      reason: v2 ? CreditReason.DISPUTE_WIN : CreditReason.KIORLY_LATE_REVERSAL,
       idempotencyKey: v2 ? `dispute:${chargeId}` : undefined,
       sourceRef: chargeId,
       note: `Kiorly marketplace commission returned after a dispute win · appointment ${appointmentId}`,
@@ -62,7 +62,7 @@ export class CreditGrantsService {
     return this.wallet.grantInTransaction({
       tenantId,
       amount,
-      reason: v2 ? CreditReason.GOODWILL : CreditReason.KIOREX_LATE_REVERSAL,
+      reason: v2 ? CreditReason.GOODWILL : CreditReason.KIORLY_LATE_REVERSAL,
       idempotencyKey: v2 ? `waiver:${chargeId}` : undefined,
       sourceRef: chargeId,
       note: `Kiorly marketplace commission waived (${reasonText}) · appointment ${appointmentId}`,

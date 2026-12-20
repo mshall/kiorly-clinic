@@ -29,7 +29,7 @@
   "state": {
     "done": "Hecho",
     "action_needed": "Se requiere acción",
-    "waiting_kiore\u0078": "En espera de Kiorly",
+    "waiting_kiorly": "En espera de Kiorly",
     "blocked": "Bloqueado"
   },
   "optional": "Opcional",
@@ -139,8 +139,8 @@
   },
   "err": {
     "CONNECT_NOT_READY": "Complete primero todos los pasos obligatorios",
-    "KIOR\u0045X_UNREACHABLE": "No se pudo contactar con Kiorly. No se envió nada. Intente de nuevo.",
-    "KIOR\u0045X_NOT_CONFIGURED": "La conexión con Kiorly no está configurada para esta implementación",
+    "KIORLY_UNREACHABLE": "No se pudo contactar con Kiorly. No se envió nada. Intente de nuevo.",
+    "KIORLY_NOT_CONFIGURED": "La conexión con Kiorly no está configurada para esta implementación",
     "FEE_ACK_REQUIRED": "Marque la casilla de confirmación",
     "TERMS_VERSION_MISMATCH": "Los términos cambiaron: recargue la página"
   }

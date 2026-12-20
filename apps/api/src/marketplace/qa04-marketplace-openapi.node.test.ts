@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 
 const API_ROOT = join(__dirname, "../..");
 const SPEC_PATH = join(API_ROOT, "openapi", "marketplace.openapi.json");
-const CONSUMER_PATH = join(API_ROOT, "openapi", "kiorex-consumer-contract.json");
+const CONSUMER_PATH = join(API_ROOT, "openapi", "kiorly-consumer-contract.json");
 const CONTROLLER_PATH = join(__dirname, "marketplace.controller.ts");
 
 type OpenApiOp = {
@@ -81,7 +81,7 @@ describe("QA-04 marketplace OpenAPI contract", () => {
         `missing operationId ${req.operationId} in marketplace.openapi.json`,
       );
     }
-    assert.equal(spec.info.title, "Kiorex Marketplace API");
+    assert.equal(spec.info.title, "Kiorly Marketplace API");
     assert.ok(spec.openapi.startsWith("3."));
     assert.equal(spec.servers[0]?.url, consumer.basePath);
   });
@@ -138,15 +138,15 @@ describe("QA-04 marketplace OpenAPI contract", () => {
     }
   });
 
-  it("booking channel enum keeps MARKETPLACE | CLINIC_LINK (1.6.0 appends KIOREX_WHATSAPP)", () => {
+  it("booking channel enum keeps MARKETPLACE | CLINIC_LINK (1.6.0 appends KIORLY_WHATSAPP)", () => {
     const spec = loadSpec();
     const consumer = loadConsumer();
     const booking = spec.paths["/bookings"]?.post;
     const channelEnum =
       booking?.requestBody?.content?.["application/json"]?.schema?.properties?.channel?.enum ?? [];
-    // contracts 1.12.0 (marketplace 1.6.0) only APPENDS KIOREX_WHATSAPP; the consumer fixture lists what Kiorly sends today, so it may be a subset.
+    // contracts 1.12.0 (marketplace 1.6.0) only APPENDS KIORLY_WHATSAPP; the consumer fixture lists what Kiorly sends today, so it may be a subset.
     const added = (channelEnum as string[]).filter((c) => !(consumer.bookingChannelEnum as string[]).includes(c));
-    assert.deepEqual(added.filter((c) => c !== "KIOREX_WHATSAPP"), [], "breaking: booking.channel enum changed");
+    assert.deepEqual(added.filter((c) => c !== "KIORLY_WHATSAPP"), [], "breaking: booking.channel enum changed");
     for (const c of consumer.bookingChannelEnum as string[]) assert.ok(channelEnum.includes(c), `breaking: booking.channel lost ${c}`);
   });
 
@@ -207,12 +207,12 @@ describe("QA-04 marketplace OpenAPI contract", () => {
       components: { schemas: Record<string, { properties?: Record<string, { enum?: string[]; items?: { enum?: string[] } }> }> };
     };
     assert.match(spec.info.version, /^1\.6\.\d+$/, "the Clinic copy is the 1.6.0 contract");
-    // G-9 KIOREX_WHATSAPP is a documented booking channel AND the service accepts and stores it
+    // G-9 KIORLY_WHATSAPP is a documented booking channel AND the service accepts and stores it
     const channel = spec.paths["/bookings"]?.post && (spec.paths["/bookings"]!.post as never as { requestBody: { content: { "application/json": { schema: { properties: { channel: { enum: string[] } } } } } } }).requestBody.content["application/json"].schema.properties.channel.enum;
-    assert.ok(channel.includes("KIOREX_WHATSAPP"));
+    assert.ok(channel.includes("KIORLY_WHATSAPP"));
     const booking = readFileSync(join(__dirname, "marketplace-booking.service.ts"), "utf8");
     assert.match(booking, /MARKETPLACE_WHATSAPP_CHANNEL/);
-    assert.match(booking, /BookingSource\.KIOREX_WHATSAPP/);
+    assert.match(booking, /BookingSource\.KIORLY_WHATSAPP/);
     // G-8 waitlist join / read / leave / accept / decline are documented and routed (they were already in 1.1.0)
     const routes = parseControllerRoutes(readFileSync(CONTROLLER_PATH, "utf8"));
     for (const [m, p] of [["post", "/waitlist"], ["get", "/waitlist/{externalRef}"], ["delete", "/waitlist/{externalRef}"], ["post", "/waitlist/offers/{offerId}/accept"], ["post", "/waitlist/offers/{offerId}/decline"]] as const) {

@@ -34,13 +34,13 @@ export class PlatformSalesRepsRoiBodyDto {
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  kiorexPatientsPerMonth?: number;
+  kiorlyPatientsPerMonth?: number;
 
   @ApiPropertyOptional({ type: Number })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  contributionPerKiorexPatient?: number;
+  contributionPerKiorlyPatient?: number;
 
   @ApiPropertyOptional({ type: Number })
   @IsOptional()

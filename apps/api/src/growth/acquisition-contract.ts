@@ -1,7 +1,7 @@
 /**
  * Clinic's own copy of the small pieces of @kiorly/contracts 1.10.0 (growth) that the Clinic needs. Clinic does not vendor the package (its Docker build
  * context cannot reach the sibling repo), exactly like the 1.9.0 intake helpers in marketplace/kiorly-connect.service.ts. Equality with the contract is
- * proven by acquisition-contract.node.test.ts against fixtures copied from kiorex-contracts/fixtures/growth-v1.10 (and against the sibling build when present).
+ * proven by acquisition-contract.node.test.ts against fixtures copied from kiorly-contracts/fixtures/growth-v1.10 (and against the sibling build when present).
  * Pure: no I/O, no Prisma.
  */
 import { createHash } from "node:crypto";

@@ -204,9 +204,9 @@ test("deposit checkout routing: the dialog offers Let Kiorly choose, explains wh
   await page.getByRole("radio", { name: "Let Kiorly choose" }).click();
   await expect(page.getByTestId("deposit-route-hint")).toContainText("Kiorly Pay");
   await page.getByRole("button", { name: "Send link" }).click();
-  await expect(page.getByTestId("deposit-link-created")).toContainText("https://pay.kiorex.example/deposit/");
+  await expect(page.getByTestId("deposit-link-created")).toContainText("https://pay.kiorly.example/deposit/");
   const dep = await fx.prisma.patientDeposit.findFirstOrThrow({ where: { tenantId: fx.org.tenantId, appointmentId: apt.id } });
-  expect(dep.method).toBe("KIOREX_PAY");
+  expect(dep.method).toBe("KIORLY_PAY");
 });
 
 test("finance-only: the front desk never reaches the matching queue, the report or the bank rows (screen and API)", async ({ page }) => {

@@ -48,7 +48,7 @@ export async function buildThWorld(prisma: PrismaClient, suffix: string) {
     data: { code: `TH${suffix}`.slice(0, 12), nameEn: `TH market ${suffix}`, hostCell: "frankfurt", defaultCurrency: "EGP", defaultLocale: "en", defaultTimezone: "Africa/Cairo", weekendDays: [5, 6], enabledLanguages: ["en", "ar"], defaultPhoneRegion: "EG" },
   });
   // the existing market rate row: EGP 40 flat per attended new Kiorly patient (NOT a telehealth-specific row)
-  await prisma.kiorexCommissionRate.create({ data: { marketId: market.id, feeType: FeeType.FLAT, amount: 40, validFrom: new Date("2020-01-01") } });
+  await prisma.kiorlyCommissionRate.create({ data: { marketId: market.id, feeType: FeeType.FLAT, amount: 40, validFrom: new Date("2020-01-01") } });
   const tenant = await prisma.tenant.create({ data: { name: `TH ${suffix}`, deploymentCell: "frankfurt", marketId: market.id, baseCurrency: "EGP" } });
   const tenantId = tenant.id;
   const clinic = await prisma.clinic.create({ data: { tenantId, nameEn: "TH Clinic", nameAr: "عيادة", country: "EG", city: "Cairo", addressEn: "St", addressAr: "شارع", locationUrl: "https://maps.example/th", timezone: "Africa/Cairo", phone: "+201000000077", email: `th.${suffix}@example.com`, licenseNumber: "EG-TH", defaultCurrency: "EGP" } });
@@ -77,14 +77,14 @@ export async function clearOtherVisits(prisma: PrismaClient, w: ThWorld, clinici
   });
 }
 
-export async function seedVideoAppointment(prisma: PrismaClient, w: ThWorld, kit: ThKit, opts: { inMin?: number; kiorex?: boolean; notes?: string; clinicianId?: string; minutes?: number } = {}) {
+export async function seedVideoAppointment(prisma: PrismaClient, w: ThWorld, kit: ThKit, opts: { inMin?: number; kiorly?: boolean; notes?: string; clinicianId?: string; minutes?: number } = {}) {
   const startsAt = new Date(Date.now() + (opts.inMin ?? 2) * 60_000);
-  const client = opts.kiorex ? await prisma.platformIntegrationClient.create({ data: { name: `th_${Math.random().toString(36).slice(2, 8)}`, clientKey: `plt_th_${Math.random().toString(36).slice(2, 10)}`, secretHash: "x", scopes: ["MARKETPLACE"] } }) : null;
+  const client = opts.kiorly ? await prisma.platformIntegrationClient.create({ data: { name: `th_${Math.random().toString(36).slice(2, 8)}`, clientKey: `plt_th_${Math.random().toString(36).slice(2, 10)}`, secretHash: "x", scopes: ["MARKETPLACE"] } }) : null;
   const apt = await prisma.appointment.create({
     data: {
       tenantId: w.tenantId, clinicId: w.clinicId, patientId: w.patient.id, clinicianId: opts.clinicianId ?? w.doctor.row.id, appointmentTypeId: w.videoType.id,
       startsAt, endsAt: new Date(startsAt.getTime() + (opts.minutes ?? 20) * 60_000), feeAmount: 250, status: AppointmentStatus.CONFIRMED, serviceLocation: "VIDEO",
-      bookingSource: opts.kiorex ? BookingSource.KIOREX_MARKETPLACE : BookingSource.FRONT_DESK, isNewPatientAtBooking: opts.kiorex ? true : null, notes: opts.notes ?? null,
+      bookingSource: opts.kiorly ? BookingSource.KIORLY_MARKETPLACE : BookingSource.FRONT_DESK, isNewPatientAtBooking: opts.kiorly ? true : null, notes: opts.notes ?? null,
       ...(client ? { platformIntegrationClientId: client.id, externalReference: `kx_th_${client.clientKey}` } : {}),
     },
   });

@@ -492,12 +492,12 @@ export function ReportsPage() {
         </TabsList>
 
         <TabsContent value="tables" className="space-y-4 sm:space-y-6 focus-visible:outline-hidden">
-<Card data-testid="reports-kiorex-impact">
+<Card data-testid="reports-kiorly-impact">
         <CardHeader>
-          <CardTitle className="text-base">{t("reports.kiorexImpactTitle", "Kiorly impact")}</CardTitle>
+          <CardTitle className="text-base">{t("reports.kiorlyImpactTitle", "Kiorly impact")}</CardTitle>
           <CardDescription>
             {t(
-              "reports.kiorexImpactHint",
+              "reports.kiorlyImpactHint",
               "Bookings, new patients, visit revenue, commission, offset, and net cost per new patient (reconciled with the monthly statement).",
             )}{" "}
             <span className="ltr-nums">({marketplacePeriod})</span>
@@ -514,9 +514,9 @@ export function ReportsPage() {
             <TooltipProvider delayDuration={0}>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <OpsKpiTile
-                  label={t("reports.kiorexBookings", "Bookings")}
+                  label={t("reports.kiorlyBookings", "Bookings")}
                   tip={t(
-                    "reports.kiorexBookingsHelp",
+                    "reports.kiorlyBookingsHelp",
                     "Marketplace bookings attributed to Kiorly in the selected month.",
                   )}
                   labelClassName="text-violet-700 dark:text-violet-400"
@@ -525,9 +525,9 @@ export function ReportsPage() {
                   {marketplaceImpact.data?.bookings ?? 0}
                 </OpsKpiTile>
                 <OpsKpiTile
-                  label={t("reports.kiorexNewPatients", "New patients")}
+                  label={t("reports.kiorlyNewPatients", "New patients")}
                   tip={t(
-                    "reports.kiorexNewPatientsHelp",
+                    "reports.kiorlyNewPatientsHelp",
                     "New patients acquired through Kiorly in the selected month.",
                   )}
                   labelClassName="text-emerald-700 dark:text-emerald-400"
@@ -536,9 +536,9 @@ export function ReportsPage() {
                   {marketplaceImpact.data?.newPatients ?? 0}
                 </OpsKpiTile>
                 <OpsKpiTile
-                  label={t("reports.kiorexCommission", "Commission")}
+                  label={t("reports.kiorlyCommission", "Commission")}
                   tip={t(
-                    "reports.kiorexCommissionHelp",
+                    "reports.kiorlyCommissionHelp",
                     "Commission owed for Kiorly marketplace bookings in the selected month.",
                   )}
                   labelClassName="text-amber-800 dark:text-amber-400"
@@ -547,9 +547,9 @@ export function ReportsPage() {
                   {marketplaceImpact.data?.commission ?? 0}
                 </OpsKpiTile>
                 <OpsKpiTile
-                  label={t("reports.kiorexOffset", "Offset")}
+                  label={t("reports.kiorlyOffset", "Offset")}
                   tip={t(
-                    "reports.kiorexOffsetHelp",
+                    "reports.kiorlyOffsetHelp",
                     "Credits or offsets applied against Kiorly marketplace commission.",
                   )}
                   labelClassName="text-sky-700 dark:text-sky-400"
@@ -558,9 +558,9 @@ export function ReportsPage() {
                   {marketplaceImpact.data?.offset ?? 0}
                 </OpsKpiTile>
                 <OpsKpiTile
-                  label={t("reports.kiorexNetCostPerPatient", "Net cost / new patient")}
+                  label={t("reports.kiorlyNetCostPerPatient", "Net cost / new patient")}
                   tip={t(
-                    "reports.kiorexNetCostHelp",
+                    "reports.kiorlyNetCostHelp",
                     "Net Kiorly cost divided by new patients acquired in the month.",
                   )}
                   labelClassName="text-rose-700 dark:text-rose-400"
@@ -568,9 +568,9 @@ export function ReportsPage() {
                   meta={
                     <p className="text-xs text-muted-foreground">
                       {marketplaceImpact.data?.matchesStatement
-                        ? t("reports.kiorexMatchesStatement", "Matches monthly statement (CR-11)")
+                        ? t("reports.kiorlyMatchesStatement", "Matches monthly statement (CR-11)")
                         : t(
-                            "reports.kiorexStatementPending",
+                            "reports.kiorlyStatementPending",
                             "Statement reconcile pending (no confirmed commission yet)",
                           )}
                     </p>
@@ -740,25 +740,25 @@ export function ReportsPage() {
                   >
                     {performanceByCurrency.length}
                   </OpsKpiTile>
-                  {performance.data?.kiorexRating?.averageRating != null ? (
+                  {performance.data?.kiorlyRating?.averageRating != null ? (
                     <OpsKpiTile
-                      label={t("reports.kiorexRating", "Kiorly rating")}
+                      label={t("reports.kiorlyRating", "Kiorly rating")}
                       tip={t(
-                        "reports.kiorexRatingHelp",
+                        "reports.kiorlyRatingHelp",
                         "Average patient rating from Kiorly marketplace reviews linked to this organization.",
                       )}
                       labelClassName="text-rose-700 dark:text-rose-400"
                       valueClassName="text-rose-700 dark:text-rose-400"
                       meta={
                         <p className="text-xs text-muted-foreground">
-                          {t("kiorexTab.ratings.count", "{{count}} reviews", {
-                            count: performance.data.kiorexRating.reviewCount,
+                          {t("kiorlyTab.ratings.count", "{{count}} reviews", {
+                            count: performance.data.kiorlyRating.reviewCount,
                           })}
                         </p>
                       }
                     >
-                      <span data-testid="reports-kiorex-rating">
-                        {performance.data.kiorexRating.averageRating.toFixed(2)}
+                      <span data-testid="reports-kiorly-rating">
+                        {performance.data.kiorlyRating.averageRating.toFixed(2)}
                       </span>
                     </OpsKpiTile>
                   ) : null}

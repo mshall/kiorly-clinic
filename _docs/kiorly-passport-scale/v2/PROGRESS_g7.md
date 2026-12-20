@@ -8,7 +8,7 @@ BLOCKED: admin web UI for console and toolkit, device clients for queue/drafts, 
 
 # PROGRESS g7: V2 sections 22, 23, 24, 25
 
-Worktrees: marketplace `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g7` (branch `passport/v2-g7`, PR 345), docs `.../_wt/v2-g7-clinic` (branch `passport/v2-g7-docs`). Migration prefix 20271218700000 (one migration used). Code: marketplace `apps/api/src/passport-v2-g7/`, tests `apps/api/test/passport-v2-g7.int.spec.ts`. Switches (env, default OFF, TEST template ON; no registry flag created or flipped): `PASSPORT_V2_CONNECTIVITY_ENABLED`, `PASSPORT_V2_OPS_CONSOLE_ENABLED`, `PASSPORT_V2_ACQUISITION_ENABLED`, `PASSPORT_V2_PROVIDER_TOOLKIT_ENABLED`.
+Worktrees: marketplace `/Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g7` (branch `passport/v2-g7`, PR 345), docs `.../_wt/v2-g7-clinic` (branch `passport/v2-g7-docs`). Migration prefix 20271218700000 (one migration used). Code: marketplace `apps/api/src/passport-v2-g7/`, tests `apps/api/test/passport-v2-g7.int.spec.ts`. Switches (env, default OFF, TEST template ON; no registry flag created or flipped): `PASSPORT_V2_CONNECTIVITY_ENABLED`, `PASSPORT_V2_OPS_CONSOLE_ENABLED`, `PASSPORT_V2_ACQUISITION_ENABLED`, `PASSPORT_V2_PROVIDER_TOOLKIT_ENABLED`.
 
 ## Reconciliation (parent reference, existing, delta)
 | Section | Parent | Existing reused | Delta (g7) |
@@ -70,4 +70,4 @@ P25-V2-R008 | P05 | provider | toolkit screens | none | not built (API only) | n
 None created. The four env switches follow the ps-07 mechanism (default OFF in code, TEST template ON). No launch-locked flag is touched.
 
 ## Checkpoint
-Branch `passport/v2-g7` in `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g7`. Next: `gh pr checks 345 --repo mshall/kiorly-marketplace`; on green merge by `gh api -X PUT repos/mshall/kiorly-marketplace/pulls/345/merge -f merge_method=squash`, then run workflow Deploy to kx-test (check no run in progress), verify `https://admin.test.kiorly.com/build-id.json` equals the merged SHA and `https://api.test.kiorly.com/api/v1/health/ready` is 200, then hosted-check `me/passport-v2/connectivity/policy` and `public/passport-v2/join/<code>` with a synthetic seat. Local DB container `v2-g7-pg` (port 55741) can be removed with `docker rm -f v2-g7-pg`.
+Branch `passport/v2-g7` in `/Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g7`. Next: `gh pr checks 345 --repo mshall/kiorly-marketplace`; on green merge by `gh api -X PUT repos/mshall/kiorly-marketplace/pulls/345/merge -f merge_method=squash`, then run workflow Deploy to kx-test (check no run in progress), verify `https://admin.test.kiorly.com/build-id.json` equals the merged SHA and `https://api.test.kiorly.com/api/v1/health/ready` is 200, then hosted-check `me/passport-v2/connectivity/policy` and `public/passport-v2/join/<code>` with a synthetic seat. Local DB container `v2-g7-pg` (port 55741) can be removed with `docker rm -f v2-g7-pg`.

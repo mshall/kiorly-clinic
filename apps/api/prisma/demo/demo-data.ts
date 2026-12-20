@@ -15,7 +15,7 @@ export const FIRST_M: [string, string][] = [["Ahmed", "أحمد"], ["Mohamed", "
 export const FIRST_F: [string, string][] = [["Fatma", "فاطمة"], ["Mariam", "مريم"], ["Nour", "نور"], ["Salma", "سلمى"], ["Heba", "هبة"], ["Dalia", "داليا"], ["Rana", "رنا"], ["Aya", "آية"], ["Mona", "منى"], ["Hoda", "هدى"], ["Sara", "سارة"], ["Nermine", "نرمين"], ["Yasmin", "ياسمين"], ["Reem", "ريم"], ["Dina", "دينا"]];
 export const LAST: [string, string][] = [["Hassan", "حسن"], ["Ibrahim", "إبراهيم"], ["Fouad", "فؤاد"], ["El-Sayed", "السيد"], ["Mansour", "منصور"], ["Abdelrahman", "عبد الرحمن"], ["Nassar", "نصار"], ["Salem", "سالم"], ["Zaki", "زكي"], ["Farouk", "فاروق"], ["Gaber", "جابر"], ["Hegazy", "حجازي"], ["Shehata", "شحاتة"], ["Lotfy", "لطفي"], ["Mourad", "مراد"]];
 
-/** Same people as the Passport demo accounts +20100000 1001..1012 (names mirror kiorex-account/config/seed-users.json). */
+/** Same people as the Passport demo accounts +20100000 1001..1012 (names mirror kiorly-account/config/seed-users.json). */
 export const PERSONAS: { first: [string, string]; last: [string, string]; male: boolean }[] = [
   { first: ["Hoda", "هدى"], last: ["Mahmoud", "محمود"], male: false }, { first: ["Samir", "سمير"], last: ["Nassar", "نصار"], male: true },
   { first: ["Karim", "كريم"], last: ["Mostafa", "مصطفى"], male: true }, { first: ["Nourhan", "نورهان"], last: ["Fathy", "فتحي"], male: false },

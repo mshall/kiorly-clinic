@@ -29,7 +29,7 @@ describe("Kiorly org import receiver", () => {
   before(() => prisma.$connect());
   after(async () => {
     if (tenantId) await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined);
-    await prisma.kiorexImportOrg.deleteMany({ where: { clientId: client.id } });
+    await prisma.kiorlyImportOrg.deleteMany({ where: { clientId: client.id } });
     await prisma.$disconnect();
     rmSync(root, { recursive: true, force: true });
   });
@@ -49,7 +49,7 @@ describe("Kiorly org import receiver", () => {
     assert.equal(r1.created, 2); // the third is a duplicate of the first
     assert.equal(r1.results[2].targetId, r1.results[0].targetId);
     ids.p1 = r1.results[0].targetId; ids.p2 = r1.results[1].targetId;
-    const org = await prisma.kiorexImportOrg.findFirstOrThrow({ where: { clientId: client.id, kiorexOrgId: orgId } });
+    const org = await prisma.kiorlyImportOrg.findFirstOrThrow({ where: { clientId: client.id, kiorlyOrgId: orgId } });
     tenantId = org.tenantId;
     const t = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     assert.equal(t.name, "Nile Clinic");
@@ -87,7 +87,7 @@ describe("Kiorly org import receiver", () => {
   });
 
   it("audits chunks with counts only and never PHI", async () => {
-    const logs = await prisma.auditLog.findMany({ where: { tenantId, action: { startsWith: "KIOREX_IMPORT" } } });
+    const logs = await prisma.auditLog.findMany({ where: { tenantId, action: { startsWith: "KIORLY_IMPORT" } } });
     assert.ok(logs.length >= 4);
     const text = JSON.stringify(logs.map((l) => l.metadata));
     for (const phi of ["Mona", "01012345678", "29001010100011", "scan.pdf", "محمد"]) assert.ok(!text.includes(phi), `audit leaked ${phi}`);

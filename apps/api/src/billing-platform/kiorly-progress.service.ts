@@ -46,14 +46,14 @@ export class MarketplaceProgressService {
     for (const threshold of MARKETPLACE_PROGRESS_NUDGE_THRESHOLDS) {
       if (progressPercent < threshold) continue;
       try {
-        await this.prisma.kiorexProgressNudge.create({
+        await this.prisma.kiorlyProgressNudge.create({
           data: { tenantId, periodKey, threshold },
         });
         await this.prisma.auditLog.create({
           data: {
             tenantId,
-            action: `kiorex.progress.nudge_${threshold}`,
-            resource: "KiorexProgress",
+            action: `kiorly.progress.nudge_${threshold}`,
+            resource: "KiorlyProgress",
             resourceId: periodKey,
             metadata: { periodKey, threshold, progressPercent } as Prisma.InputJsonValue,
           },

@@ -12,9 +12,9 @@ const spec = (o: Partial<RateSpecView> = {}): RateSpecView => ({ feeType: "PERCE
 
 describe("COM-3 tender of a claim", () => {
   it("ONLINE when a Kiorly Pay deposit is held or applied, CASH when collected in cash, null when unknown (nothing guessed)", () => {
-    assert.equal(commissionTender({ deposits: [{ method: "KIOREX_PAY", source: "KIOREX_PAY", status: "HELD" }] }), "ONLINE");
+    assert.equal(commissionTender({ deposits: [{ method: "KIORLY_PAY", source: "KIORLY_PAY", status: "HELD" }] }), "ONLINE");
     assert.equal(commissionTender({ deposits: [{ method: "CARD", source: "PAYMENT_LINK", status: "APPLIED" }] }), "ONLINE");
-    assert.equal(commissionTender({ deposits: [{ method: "KIOREX_PAY", source: "KIOREX_PAY", status: "CANCELLED" }], checkInCollectionMode: "CASH_ON_VISIT" }), "CASH");
+    assert.equal(commissionTender({ deposits: [{ method: "KIORLY_PAY", source: "KIORLY_PAY", status: "CANCELLED" }], checkInCollectionMode: "CASH_ON_VISIT" }), "CASH");
     assert.equal(commissionTender({ checkInCollectionMode: "CASH_ON_VISIT" }), "CASH");
     assert.equal(commissionTender({ allocationMethods: ["CASH"] }), "CASH");
     assert.equal(commissionTender({ checkInCollectionMode: "MONEY_TRANSFER" }), null); // a transfer with no known channel is not guessed
@@ -28,7 +28,7 @@ describe("COM-3 tender of a claim", () => {
     assert.deepEqual(commissionTenderKind({ allocationMethods: ["CARD"] }), { tender: "CASH", tenderMethod: "CASH_TRANSFER", tenderDetail: "CARD_TERMINAL" });
     assert.deepEqual(commissionTenderKind({ allocationMethods: ["TRANSFER"] }), { tender: "CASH", tenderMethod: "CASH_TRANSFER", tenderDetail: "BANK_TRANSFER" });
     assert.deepEqual(commissionTenderKind({ checkInCollectionMode: "CASH_ON_VISIT" }), { tender: "CASH", tenderMethod: "CASH", tenderDetail: null });
-    assert.deepEqual(commissionTenderKind({ deposits: [{ method: "KIOREX_PAY", source: "KIOREX_PAY", status: "HELD" }], checkInCollectionMode: "MONEY_TRANSFER", checkInTransferChannel: "INSTAPAY" }), { tender: "ONLINE", tenderMethod: null, tenderDetail: null });
+    assert.deepEqual(commissionTenderKind({ deposits: [{ method: "KIORLY_PAY", source: "KIORLY_PAY", status: "HELD" }], checkInCollectionMode: "MONEY_TRANSFER", checkInTransferChannel: "INSTAPAY" }), { tender: "ONLINE", tenderMethod: null, tenderDetail: null });
     for (const f of [{}, { checkInCollectionMode: "MONEY_TRANSFER" }, { checkInCollectionMode: "MONEY_TRANSFER", checkInTransferChannel: "ORG_WALLET" }, { allocationMethods: ["WALLET", "OTHER"] }]) assert.equal(commissionTenderKind(f), null);
     assert.deepEqual([transferDetailOf("POS"), transferDetailOf("moon"), transferDetailOf(null)], ["CARD_TERMINAL", null, null]);
     assert.deepEqual([tenderKindName({ tender: "CASH", tenderMethod: "CASH_TRANSFER" }), tenderKindName({ tender: "CASH" }), tenderKindName({ tender: "ONLINE" }), tenderKindName({ tender: null })], ["CASH_TRANSFER", "CASH", "ONLINE", null]);
@@ -48,15 +48,15 @@ describe("COM-3 tender of a claim", () => {
     assert.equal(specForTender(junk, "ONLINE").spec.flatMinor, 0); // malformed amount never becomes a guessed price
   });
   it("a mixed visit counts as ONLINE; asTender is strict", () => {
-    assert.equal(commissionTender({ checkInCollectionMode: "CASH_ON_VISIT", deposits: [{ method: "KIOREX_PAY", source: "CLINIC", status: "HELD" }] }), "ONLINE");
+    assert.equal(commissionTender({ checkInCollectionMode: "CASH_ON_VISIT", deposits: [{ method: "KIORLY_PAY", source: "CLINIC", status: "HELD" }] }), "ONLINE");
     assert.deepEqual([asTender("cash"), asTender("ONLINE"), asTender("x"), asTender(3)], ["CASH", "ONLINE", null, null]);
   });
 });
 
 describe("COM-3 run push claims are read tolerantly", () => {
   it("keeps the extra fields when valid and reads them as null when missing, malformed or unknown", () => {
-    const c = normalizeClaim({ chargeId: "c1", amountMinor: 1000, disputeStatus: "OPEN", disputeDeadline: "2026-12-01T00:00:00Z", tender: "cash", rateSource: "KIOREX_DEFAULT", rateSnapshot: { version: 3 }, brandNew: { x: 1 } });
-    assert.deepEqual([c?.disputeStatus, c?.disputeDeadline, c?.tender, c?.rateSource, c?.rateSnapshot], ["OPEN", "2026-12-01T00:00:00.000Z", "CASH", "KIOREX_DEFAULT", { version: 3 }]);
+    const c = normalizeClaim({ chargeId: "c1", amountMinor: 1000, disputeStatus: "OPEN", disputeDeadline: "2026-12-01T00:00:00Z", tender: "cash", rateSource: "KIORLY_DEFAULT", rateSnapshot: { version: 3 }, brandNew: { x: 1 } });
+    assert.deepEqual([c?.disputeStatus, c?.disputeDeadline, c?.tender, c?.rateSource, c?.rateSnapshot], ["OPEN", "2026-12-01T00:00:00.000Z", "CASH", "KIORLY_DEFAULT", { version: 3 }]);
     assert.equal("brandNew" in (c as object), false);
     const old = normalizeClaim({ chargeId: "c2", amountMinor: 5 });
     assert.deepEqual([old?.disputeStatus, old?.disputeDeadline, old?.tender, old?.rateSource, old?.rateSnapshot], [null, null, null, null, null]);
@@ -123,12 +123,12 @@ describe("COM-3 rate parameters replace the Clinic constants only when present",
     assert.equal(Object.keys(applyRateToDunning(base, NO_RATE_PARAMS)).some((k) => /pause|hide|listing/i.test(k)), false);
   });
   it("loadRateParams reads the effective row of the stored view and never throws", async () => {
-    const db = (view: unknown) => ({ kiorexCommissionRateView: { findUnique: async () => (view === undefined ? null : { view }) } });
+    const db = (view: unknown) => ({ kiorlyCommissionRateView: { findUnique: async () => (view === undefined ? null : { view }) } });
     const h = [{ version: 1, scope: "DEFAULT", kind: "RATE", effectiveFrom: "2020-01-01T00:00:00Z", reason: null, spec: spec({ invoiceDueDays: 9 }) }, { version: 2, scope: "DEFAULT", kind: "RATE", effectiveFrom: "2999-01-01T00:00:00Z", reason: null, spec: spec({ invoiceDueDays: 1 }) }];
     assert.equal((await loadRateParams(db({ history: h }), "t")).invoiceDueDays, 9);
     assert.deepEqual(await loadRateParams(db(undefined), "t"), NO_RATE_PARAMS);
     assert.deepEqual(await loadRateParams(db({ history: "x" }), "t"), NO_RATE_PARAMS);
-    assert.deepEqual(await loadRateParams({ kiorexCommissionRateView: { findUnique: async () => { throw new Error("db"); } } }, "t"), NO_RATE_PARAMS);
+    assert.deepEqual(await loadRateParams({ kiorlyCommissionRateView: { findUnique: async () => { throw new Error("db"); } } }, "t"), NO_RATE_PARAMS);
   });
 });
 
@@ -141,13 +141,13 @@ describe("COM-3 settlement statement", () => {
   });
   it("normalizes the Kiorly shape, drops unknown fields, tolerates missing ones", () => {
     const raw = { orgRef: "t1", period: { from: from.toISOString(), to: to.toISOString() }, currency: "egp", payoutMethod: "BANK_TRANSFER", onlineCollectionsMinor: 10000, cashVisitCommissionAccruedMinor: 3000, cashVisitCommissionNettedMinor: 1000, cashVisitCharges: 3, deductions: { commissionMinor: 1500, feesMinor: null, refundsMinor: 0, chargebacksMinor: 0 }, commission: { totalMinor: 4500, collectedMinor: 2500, openMinor: 2000, disputedOpen: 1 }, netPayableMinor: 8500, paidByBankTransferMinor: 8500, payouts: [{ payoutRef: "po1", paidAt: "2026-12-05T00:00:00Z", cashMinor: 8500, commissionDeductedMinor: 1500, bankReference: "po1", reconciliation: "MATCHED", extra: 1 }, { nope: 1 }], reconciliation: "DISPUTED", notes: { cash: "text" }, newField: 1 };
-    const v = normalizeStatement(raw, "KIOREX", { orgRef: "t1", from, to })!;
+    const v = normalizeStatement(raw, "KIORLY", { orgRef: "t1", from, to })!;
     assert.deepEqual([v.currency, v.cashVisitCommissionAccruedMinor, v.cashVisitCommissionOpenMinor, v.deductions.feesMinor, v.payouts.length, v.reconciliation, v.payouts[0]?.bankReference], ["EGP", 3000, 2000, null, 1, "DISPUTED", "po1"]);
     assert.equal("newField" in (v as object), false);
-    const sparse = normalizeStatement({ onlineCollectionsMinor: 5 }, "KIOREX", { orgRef: "t1", from, to })!;
+    const sparse = normalizeStatement({ onlineCollectionsMinor: 5 }, "KIORLY", { orgRef: "t1", from, to })!;
     assert.deepEqual([sparse.orgRef, sparse.netPayableMinor, sparse.payouts, sparse.reconciliation, sparse.commission.disputedOpen], ["t1", 0, [], "UNMATCHED", 0]);
-    assert.equal(normalizeStatement(null, "KIOREX", { orgRef: "t1", from, to }), null);
-    assert.equal(normalizeStatement("junk", "KIOREX", { orgRef: "t1", from, to }), null);
+    assert.equal(normalizeStatement(null, "KIORLY", { orgRef: "t1", from, to }), null);
+    assert.equal(normalizeStatement("junk", "KIORLY", { orgRef: "t1", from, to }), null);
   });
   it("LG-COM-20 local mirror: cash transfer is cash-type in the totals and its own row; unknown tender is an exception count; a statement from an older Kiorly reads all cash as plain cash", () => {
     const v = localStatement({
@@ -160,9 +160,9 @@ describe("COM-3 settlement statement", () => {
     assert.deepEqual([v.cashBreakdown.cash.accruedMinor, v.cashBreakdown.cash.nettedMinor, v.cashBreakdown.cashTransfer.accruedMinor, v.cashBreakdown.cashTransfer.nettedMinor, v.cashBreakdown.cashTransfer.byDetail.INSTAPAY, v.unknownTender], [3000, 100, 2000, 500, 1, { charges: 1, commissionMinor: 700 }]);
     const csv = statementCsv(v).body;
     assert.match(csv, /cashTransferAccrued,20\.00/); assert.match(csv, /cashOnlyAccrued,30\.00/); assert.match(csv, /unknownTenderCharges,1/); assert.match(csv, /cashVisitCommissionAccrued,50\.00/);
-    const older = normalizeStatement({ onlineCollectionsMinor: 100, cashVisitCommissionAccruedMinor: 4000, cashVisitCommissionNettedMinor: 1000, cashVisitCharges: 2 }, "KIOREX", { orgRef: "t1", from, to })!;
+    const older = normalizeStatement({ onlineCollectionsMinor: 100, cashVisitCommissionAccruedMinor: 4000, cashVisitCommissionNettedMinor: 1000, cashVisitCharges: 2 }, "KIORLY", { orgRef: "t1", from, to })!;
     assert.deepEqual([older.cashBreakdown.cash.accruedMinor, older.cashBreakdown.cashTransfer.accruedMinor, older.unknownTender.charges], [4000, 0, 0]);
-    const newer = normalizeStatement({ cashVisitCommissionAccruedMinor: 5000, cashBreakdown: { cash: { accruedMinor: 3000, nettedMinor: 0, charges: 1 }, cashTransfer: { accruedMinor: 2000, nettedMinor: 500, charges: 1, byDetail: { INSTAPAY: 1, JUNK: 9 } } }, unknownTender: { charges: 3, commissionMinor: 10 } }, "KIOREX", { orgRef: "t1", from, to })!;
+    const newer = normalizeStatement({ cashVisitCommissionAccruedMinor: 5000, cashBreakdown: { cash: { accruedMinor: 3000, nettedMinor: 0, charges: 1 }, cashTransfer: { accruedMinor: 2000, nettedMinor: 500, charges: 1, byDetail: { INSTAPAY: 1, JUNK: 9 } } }, unknownTender: { charges: 3, commissionMinor: 10 } }, "KIORLY", { orgRef: "t1", from, to })!;
     assert.deepEqual([newer.cashBreakdown.cashTransfer.openMinor, newer.cashBreakdown.cashTransfer.byDetail, newer.unknownTender.charges], [1500, { BANK_TRANSFER: 0, INSTAPAY: 1, CARD_TERMINAL: 0 }, 3]);
   });
   it("local mirror: cash accrued and netted, deductions, net payable, reconciliation; and the CSV has the Kiorly rows", () => {

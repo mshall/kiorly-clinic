@@ -70,28 +70,28 @@ export function AdminMarketplaceChargesPanel() {
   const [disputeReason, setDisputeReason] = useState<(typeof DISPUTE_REASONS)[number]>("EXISTING_PATIENT");
   const [disputeNote, setDisputeNote] = useState("");
 
-  const queryKey = useMemo(() => ["billing", "kiorex-charges", period, status], [period, status]);
+  const queryKey = useMemo(() => ["billing", "kiorly-charges", period, status], [period, status]);
 
   const listQuery = useQuery({
     queryKey,
     queryFn: () => {
       const params = new URLSearchParams({ page: "1", pageSize: "50", period });
       if (status) params.set("status", status);
-      return apiGet<ChargeList>(`/api/v1/billing/kiorex/charges?${params.toString()}`);
+      return apiGet<ChargeList>(`/api/v1/billing/kiorly/charges?${params.toString()}`);
     },
   });
 
   const disputeMut = useMutation({
     mutationFn: (payload: { id: string; reason: string; note?: string }) =>
-      apiPost(`/api/v1/billing/kiorex/charges/${payload.id}/dispute`, {
+      apiPost(`/api/v1/billing/kiorly/charges/${payload.id}/dispute`, {
         reason: payload.reason,
         note: payload.note,
       }),
     onSuccess: () => {
-      toast.success(t("admin.billing.kiorex.disputeOpened", "Dispute submitted"));
+      toast.success(t("admin.billing.kiorly.disputeOpened", "Dispute submitted"));
       setDisputeRow(null);
       setDisputeNote("");
-      void qc.invalidateQueries({ queryKey: ["billing", "kiorex-charges"] });
+      void qc.invalidateQueries({ queryKey: ["billing", "kiorly-charges"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -103,15 +103,15 @@ export function AdminMarketplaceChargesPanel() {
       <AdminMarketplaceFreeProgressCard period={period} />
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t("admin.billing.kiorex.title", "Kiorly marketplace commission charges")}</CardTitle>
-        <CardDescription>{t("admin.billing.kiorex.hint")}</CardDescription>
+        <CardTitle className="text-base">{t("admin.billing.kiorly.title", "Kiorly marketplace commission charges")}</CardTitle>
+        <CardDescription>{t("admin.billing.kiorly.hint")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-4">
           <div className="grid gap-1">
-            <Label htmlFor="kiorex-period">{t("admin.billing.kiorex.period", "Period (YYYY-MM)")}</Label>
+            <Label htmlFor="kiorly-period">{t("admin.billing.kiorly.period", "Period (YYYY-MM)")}</Label>
             <Input
-              id="kiorex-period"
+              id="kiorly-period"
               className="w-36"
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
@@ -119,17 +119,17 @@ export function AdminMarketplaceChargesPanel() {
             />
           </div>
           <div className="grid gap-1">
-            <Label htmlFor="kiorex-status">{t("admin.billing.kiorex.filterStatus", "Status")}</Label>
+            <Label htmlFor="kiorly-status">{t("admin.billing.kiorly.filterStatus", "Status")}</Label>
             <select
-              id="kiorex-status"
+              id="kiorly-status"
               className={nativeSelectClassName}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
-              <option value="">{t("admin.billing.kiorex.allStatuses", "All statuses")}</option>
+              <option value="">{t("admin.billing.kiorly.allStatuses", "All statuses")}</option>
               {["PENDING", "CONFIRMED", "DISPUTED", "REVERSED", "BILLED", "WAIVED"].map((s) => (
                 <option key={s} value={s}>
-                  {t(`admin.billing.kiorex.status_${s}`, s)}
+                  {t(`admin.billing.kiorly.status_${s}`, s)}
                 </option>
               ))}
             </select>
@@ -137,16 +137,16 @@ export function AdminMarketplaceChargesPanel() {
         </div>
 
         {listQuery.isError ? (
-          <p className="text-sm text-destructive">{t("admin.billing.kiorex.loadError", "Could not load charges.")}</p>
+          <p className="text-sm text-destructive">{t("admin.billing.kiorly.loadError", "Could not load charges.")}</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("admin.billing.kiorex.colDate", "Date")}</TableHead>
-                <TableHead>{t("admin.billing.kiorex.colDoctor", "Doctor")}</TableHead>
-                <TableHead>{t("admin.billing.kiorex.colPatient", "Patient")}</TableHead>
-                <TableHead>{t("admin.billing.kiorex.colAmount", "Amount")}</TableHead>
-                <TableHead>{t("admin.billing.kiorex.colStatus", "Status")}</TableHead>
+                <TableHead>{t("admin.billing.kiorly.colDate", "Date")}</TableHead>
+                <TableHead>{t("admin.billing.kiorly.colDoctor", "Doctor")}</TableHead>
+                <TableHead>{t("admin.billing.kiorly.colPatient", "Patient")}</TableHead>
+                <TableHead>{t("admin.billing.kiorly.colAmount", "Amount")}</TableHead>
+                <TableHead>{t("admin.billing.kiorly.colStatus", "Status")}</TableHead>
                 <TableHead className="w-[120px]"><span className="sr-only">{t("common.actions")}</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -154,7 +154,7 @@ export function AdminMarketplaceChargesPanel() {
               {rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    {t("admin.billing.kiorex.empty", "No Kiorly charges in this period.")}
+                    {t("admin.billing.kiorly.empty", "No Kiorly charges in this period.")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -173,11 +173,11 @@ export function AdminMarketplaceChargesPanel() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={STATUS_VARIANT[r.status] ?? "outline"}>
-                        {t(`admin.billing.kiorex.status_${r.status}`, r.status)}
+                        {t(`admin.billing.kiorly.status_${r.status}`, r.status)}
                       </Badge>
                       {r.dispute ? (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {t(`admin.billing.kiorex.disputeStatus_${r.dispute.status}`, r.dispute.status)}
+                          {t(`admin.billing.kiorly.disputeStatus_${r.dispute.status}`, r.dispute.status)}
                           {r.dispute.resolution ? ` · ${r.dispute.resolution}` : ""}
                         </p>
                       ) : null}
@@ -195,7 +195,7 @@ export function AdminMarketplaceChargesPanel() {
                             setDisputeNote("");
                           }}
                         >
-                          {t("admin.billing.kiorex.dispute", "Dispute")}
+                          {t("admin.billing.kiorly.dispute", "Dispute")}
                         </Button>
                       ) : null}
                     </TableCell>
@@ -211,11 +211,11 @@ export function AdminMarketplaceChargesPanel() {
       <Dialog open={!!disputeRow} onOpenChange={(open) => !open && setDisputeRow(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{t("admin.billing.kiorex.disputeDialogTitle", "Dispute this charge")}</DialogTitle>
+            <DialogTitle>{t("admin.billing.kiorly.disputeDialogTitle", "Dispute this charge")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-3">
             <div className="grid gap-1">
-              <Label>{t("admin.billing.kiorex.disputeReason", "Reason")}</Label>
+              <Label>{t("admin.billing.kiorly.disputeReason", "Reason")}</Label>
               <select
                 className={nativeSelectClassName}
                 value={disputeReason}
@@ -223,13 +223,13 @@ export function AdminMarketplaceChargesPanel() {
               >
                 {DISPUTE_REASONS.map((reason) => (
                   <option key={reason} value={reason}>
-                    {t(`admin.billing.kiorex.disputeReason_${reason}`, reason)}
+                    {t(`admin.billing.kiorly.disputeReason_${reason}`, reason)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="grid gap-1">
-              <Label>{t("admin.billing.kiorex.disputeNote", "Note (optional)")}</Label>
+              <Label>{t("admin.billing.kiorly.disputeNote", "Note (optional)")}</Label>
               <Textarea value={disputeNote} onChange={(e) => setDisputeNote(e.target.value)} rows={3} />
             </div>
           </div>
@@ -248,7 +248,7 @@ export function AdminMarketplaceChargesPanel() {
                 })
               }
             >
-              {t("admin.billing.kiorex.disputeSubmit", "Submit dispute")}
+              {t("admin.billing.kiorly.disputeSubmit", "Submit dispute")}
             </Button>
           </DialogFooter>
         </DialogContent>

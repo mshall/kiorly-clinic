@@ -4,7 +4,7 @@
  * `paths` lists the code that implements each control. `ff-safety-never-flags.node.test.ts` fails CI when any
  * of those files references the flag machinery (`@RequiresFeature`, `FeatureFlagsService`, `FeatureGuard`,
  * `isEnabled`), and when a registered flag key contains a forbidden token.
- * Token lists mirror `kiorex-contracts/flags/safety-never-flags.json`.
+ * Token lists mirror `kiorly-contracts/flags/safety-never-flags.json`.
  */
 export type SafetyControl = {
   id: string;

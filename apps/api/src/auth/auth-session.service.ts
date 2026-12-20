@@ -58,8 +58,8 @@ export class AuthSessionService {
           userAgent: existing.userAgent,
           ipHash: existing.ipHash,
           // KCV-201: keep the Kiorly Passport `sid` binding on the rotated row, so back-channel logout
-          // (`userSession.updateMany({ where: { kiorexSid: sid } })`) still revokes the session after a refresh.
-          kiorexSid: existing.kiorexSid,
+          // (`userSession.updateMany({ where: { kiorlySid: sid } })`) still revokes the session after a refresh.
+          kiorlySid: existing.kiorlySid,
         },
       });
     });

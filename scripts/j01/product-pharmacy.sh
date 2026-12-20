@@ -3,5 +3,5 @@
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 j01_product_stub pharmacy "${PHARMACY_TEST_BASE_URL:-https://pharmacies.test.kiorly.com}/api/v1/health/ready" "J01.18" \
-  "needs prescription hand-off from a J01.12 encounter + pharmacy staff token; run kiorly-pharmacy e2e / kiorex-v2 e2e"
+  "needs prescription hand-off from a J01.12 encounter + pharmacy staff token; run kiorly-pharmacy e2e / kiorly-v2 e2e"
 j01_summary "product-pharmacy"; j01_exit_code

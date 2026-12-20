@@ -21,7 +21,7 @@ export const HOST_DEFAULTS = Object.freeze({
   /** Parent domains under which `nurse.<env>.<domain>` also means the Nurse edition. */
   nurseParentDomains: ["kiorly.com", "kiorly.link"] as readonly string[],
   /** Embeddable booking widget host (PROPOSED, NEEDS_HUMAN). */
-  widgetBaseUrl: "https://book.kiorex.com",
+  widgetBaseUrl: "https://book.kiorly.com",
   /** Domain of the staff / demo e-mail addresses (`physician@<domain>`), aliased to `@demo.clinic` at sign-in. */
   demoEmailDomain: "kiorly.com",
   /** Pilot (sales) tenant admin e-mail domain, staging seed only. */
@@ -35,7 +35,7 @@ export const HOST_DEFAULTS = Object.freeze({
   /** Public contact address on the marketing page. */
   contactAddress: "hello@kiorly.com",
   /** Frozen schema identifier base of Kiorly events (contracts keep it forever; never a deployment host). */
-  eventSchemaBase: "https://schemas.kiorex.com",
+  eventSchemaBase: "https://schemas.kiorly.com",
   /** Base of the identifier and code-system URIs in the FHIR export (E12). These are names, not endpoints: they must stay stable once a recipient stores them. */
   fhirNamespaceBase: "https://kiorly.com/fhir",
 });

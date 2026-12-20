@@ -11,9 +11,9 @@ type InvoiceLine = { id?: string; type: KiorlyLineType; amount: Prisma.Decimal |
 /** Which use of credit an invoice line is (null = credit never pays it: tax, discounts and offsets already on the invoice). */
 export function useOfInvoiceLine(type: KiorlyLineType): CreditUse | null {
   switch (type) {
-    case KiorlyLineType.KIOREX_COMMISSION:
-    case KiorlyLineType.KIOREX_COMMISSION_OFFSET:
-      return "KIOREX_FEES";
+    case KiorlyLineType.KIORLY_COMMISSION:
+    case KiorlyLineType.KIORLY_COMMISSION_OFFSET:
+      return "KIORLY_FEES";
     case KiorlyLineType.SUBSCRIPTION:
     case KiorlyLineType.SEAT:
     case KiorlyLineType.ADDON:
@@ -26,7 +26,7 @@ export function useOfInvoiceLine(type: KiorlyLineType): CreditUse | null {
 }
 
 export const REASON_OF_USE: Partial<Record<CreditUse, CreditReason>> = {
-  KIOREX_FEES: CreditReason.KIOREX_FEE_OFFSET,
+  KIORLY_FEES: CreditReason.KIORLY_FEE_OFFSET,
   SUBSCRIPTION: CreditReason.SUBSCRIPTION_OFFSET,
 };
 
@@ -55,7 +55,7 @@ export class CreditFeeDrawdownService {
     }
     let ceiling = creditsApplied;
     const byUse = new Map<CreditUse, Prisma.Decimal>();
-    for (const use of ["KIOREX_FEES", "SUBSCRIPTION"] as CreditUse[]) {
+    for (const use of ["KIORLY_FEES", "SUBSCRIPTION"] as CreditUse[]) {
       const owed = net.get(use);
       if (!owed || owed.lte(0) || ceiling.lte(0)) continue;
       const cap = Prisma.Decimal.min(owed, ceiling);
@@ -82,7 +82,7 @@ export class CreditFeeDrawdownService {
       const reason = REASON_OF_USE[use] ?? CreditReason.ADJUSTMENT;
       const o = {
         createdBy: actorUserId, invoiceId: invoice.id, idempotencyKey: `invoice:${invoice.id}:credit:${use}`,
-        note: `Credit applied to ${use === "KIOREX_FEES" ? "Kiorly marketplace fees" : "subscription"} on Kiorly invoice ${invoice.number}`, tx,
+        note: `Credit applied to ${use === "KIORLY_FEES" ? "Kiorly marketplace fees" : "subscription"} on Kiorly invoice ${invoice.number}`, tx,
       };
       try {
         await this.wallet.consume(tenantId, amount.toFixed(2), reason, { ...o, use });

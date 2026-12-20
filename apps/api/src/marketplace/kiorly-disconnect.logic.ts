@@ -24,8 +24,8 @@ export interface DisconnectSummary {
   recordsKept: true;
 }
 export const DISCONNECT_EXPORTS: DisconnectSummary["exports"] = [
-  { key: "commission_statement", route: "GET /billing/kiorex-commissions/statement/:period/export.csv", roles: "billing" },
-  { key: "commission_views", route: "GET /billing/kiorex-commissions/export/:view.csv", roles: "billing" },
+  { key: "commission_statement", route: "GET /billing/kiorly-commissions/statement/:period/export.csv", roles: "billing" },
+  { key: "commission_views", route: "GET /billing/kiorly-commissions/export/:view.csv", roles: "billing" },
   { key: "organisation_backup", route: "GET /admin/org-backup (admin only)", roles: "admin" },
 ];
 export function summariseDisconnect(f: DisconnectFacts): DisconnectSummary {

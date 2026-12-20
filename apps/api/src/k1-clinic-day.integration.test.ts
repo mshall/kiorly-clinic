@@ -83,7 +83,7 @@ describe("K1 Clinic day: capacity, queue, split collection, doctor share vs dail
     const online = await mkPatient("13");
     const results = await Promise.allSettled([
       book(contested, walkIn, { bookingSource: BookingSource.WALK_IN }),
-      kit.appointments.createForIntegration(w.tenantId, { clinicId: w.clinicId, patientId: online, clinicianId: w.doctor.row.id, startsAt: contested.toISOString(), endsAt: new Date(contested.getTime() + 20 * MIN).toISOString(), feeAmount: 500, bookingSource: BookingSource.KIOREX_MARKETPLACE } as never),
+      kit.appointments.createForIntegration(w.tenantId, { clinicId: w.clinicId, patientId: online, clinicianId: w.doctor.row.id, startsAt: contested.toISOString(), endsAt: new Date(contested.getTime() + 20 * MIN).toISOString(), feeAmount: 500, bookingSource: BookingSource.KIORLY_MARKETPLACE } as never),
       kit.appointments.update(w.tenantId, moving.id, { startsAt: contested.toISOString(), endsAt: new Date(contested.getTime() + 20 * MIN).toISOString() } as never, w.admin.jwt),
     ]);
     const ok = results.filter((r) => r.status === "fulfilled").length;

@@ -49,7 +49,7 @@ describe("Kiorly Growth: overview scoping", () => {
     assert.equal(o.commission?.providerLedBookings, 3);
     assert.ok(!("secret" in (o.commission ?? {})));
     assert.equal(o.can.create, true);
-    assert.match(o.webGrowthUrl, /\/kiorex\/growth$/);
+    assert.match(o.webGrowthUrl, /\/kiorly\/growth$/);
   });
   it("supervisor reads but cannot create; marketing creates and has no commission summary", async () => {
     const s = await svc({ links: [link] }).overview(user(UserRole.GROUP_SUPERVISOR));
@@ -63,7 +63,7 @@ describe("Kiorly Growth: overview scoping", () => {
     assert.equal(o.performance, null);
     assert.equal(o.commission, null);
     assert.equal(o.plan, null);
-    assert.match(o.profile.kiorexUrl ?? "", /\/doctor\/dr-x/);
+    assert.match(o.profile.kiorlyUrl ?? "", /\/doctor\/dr-x/);
     assert.equal(o.links.length, 1);
   });
   it("revoked links are not listed; profile is not ready without a slug", async () => {

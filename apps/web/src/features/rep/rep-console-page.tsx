@@ -255,8 +255,8 @@ export function RepConsolePage() {
     feePerVisit: 300,
     adminHoursSavedPerWeek: 4,
     adminHourlyCost: 50,
-    kiorexPatientsPerMonth: 6,
-    contributionPerKiorexPatient: 200,
+    kiorlyPatientsPerMonth: 6,
+    contributionPerKiorlyPatient: 200,
     planMonthlyAmount: 999,
   });
   const roi = useMutation({ mutationFn: () => fetchRepRoi(roiInputs) });
@@ -322,8 +322,8 @@ export function RepConsolePage() {
               ["feePerVisit", "rep.roiFee"],
               ["adminHoursSavedPerWeek", "rep.roiAdminHours"],
               ["adminHourlyCost", "rep.roiAdminCost"],
-              ["kiorexPatientsPerMonth", "rep.roiKiorexPatients"],
-              ["contributionPerKiorexPatient", "rep.roiKiorexContribution"],
+              ["kiorlyPatientsPerMonth", "rep.roiKiorlyPatients"],
+              ["contributionPerKiorlyPatient", "rep.roiKiorlyContribution"],
               ["planMonthlyAmount", "rep.roiPlan"],
             ] as const
           ).map(([key, label]) => (

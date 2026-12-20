@@ -32,14 +32,14 @@ export class MarketplaceLabOrderSync {
   async pushTelemedicine(tenantId: string, orderId: string): Promise<TelemedicineSyncResult> {
     const order = await this.prisma.clinicalOrder.findFirst({ where: { id: orderId, tenantId, kind: ClinicalOrderKind.LAB }, select: { id: true, clinicId: true, patientId: true, encounter: { select: { appointment: { select: { id: true, externalReference: true, bookingSource: true, clinicianId: true, telehealthSession: { select: { id: true } } } } } } } });
     const appt = order?.encounter?.appointment;
-    if (!order || !appt || appt.bookingSource !== "KIOREX_MARKETPLACE" || !appt.telehealthSession || !appt.externalReference || !appt.clinicianId) return { synced: false, reason: "NOT_A_KIOREX_TELEMEDICINE_VISIT" };
+    if (!order || !appt || appt.bookingSource !== "KIORLY_MARKETPLACE" || !appt.telehealthSession || !appt.externalReference || !appt.clinicianId) return { synced: false, reason: "NOT_A_KIORLY_TELEMEDICINE_VISIT" };
     const snap = await this.prisma.labOrderSnapshot.findFirst({ where: { tenantId, orderId, status: "ISSUED" }, orderBy: { version: "desc" } });
     if (!snap) return { synced: false, reason: "NOT_ISSUED" };
     const body = telemedicineOrderBody(orderId, JSON.parse(snap.canonicalJson) as LabSnapshotContent, appt.clinicianId);
     if (!body) { await this.record(tenantId, order, snap.version, "UNMAPPED_TESTS"); return { synced: false, reason: "UNMAPPED_TESTS" }; }
     try {
       const res = await this.flags.signedPost(`/api/v1/telemedicine/clinician/bookings/${encodeURIComponent(appt.externalReference)}/lab-orders`, body);
-      if (!res) return { synced: false, reason: "KIOREX_NOT_CONFIGURED" };
+      if (!res) return { synced: false, reason: "KIORLY_NOT_CONFIGURED" };
       if (res.status >= 200 && res.status < 300) { await this.record(tenantId, order, snap.version, "SYNCED"); return { synced: true }; }
       const code = String(res.data?.code ?? `HTTP_${res.status}`).slice(0, 60);
       await this.record(tenantId, order, snap.version, code);
@@ -52,6 +52,6 @@ export class MarketplaceLabOrderSync {
   }
 
   private record(tenantId: string, order: { id: string; clinicId: string; patientId: string }, version: number, outcome: string) {
-    return this.audit.recordEvent({ tenantId, actorId: null, clinicId: order.clinicId, action: "LAB_ORDER_KIOREX_TELEMEDICINE_SYNC", resource: "ClinicalOrder", resourceId: order.id, metadata: { version, outcome } });
+    return this.audit.recordEvent({ tenantId, actorId: null, clinicId: order.clinicId, action: "LAB_ORDER_KIORLY_TELEMEDICINE_SYNC", resource: "ClinicalOrder", resourceId: order.id, metadata: { version, outcome } });
   }
 }

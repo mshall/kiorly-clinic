@@ -10,7 +10,7 @@ import { LiteFeesService } from "./lite-fees.service";
 @ApiBearerAuth("bearer")
 @UseGuards(JwtAuthGuard)
 @Controller("billing")
-export class KiorexProgressController {
+export class KiorlyProgressController {
   constructor(
     private readonly progress: MarketplaceProgressService,
     private readonly liteFees: LiteFeesService,
@@ -18,13 +18,13 @@ export class KiorexProgressController {
 
   @Get("lite-fees")
   @ApiOperation({ summary: "SB-05 Lite plan: Kiorly marketplace fees this month, carry-forward and minimum invoice" })
-  liteKiorexFees(@CurrentUser() user: JwtUser, @Query("period") period?: string) {
+  liteKiorlyFees(@CurrentUser() user: JwtUser, @Query("period") period?: string) {
     return this.liteFees.getLiteFees(user, period);
   }
 
-  @Get("kiorex-progress")
+  @Get("kiorly-progress")
   @ApiOperation({ summary: "CR-07 Kiorly marketplace progress toward Kiorly free this month" })
-  kiorexProgress(@CurrentUser() user: JwtUser, @Query("period") period?: string) {
+  kiorlyProgress(@CurrentUser() user: JwtUser, @Query("period") period?: string) {
     return this.progress.getProgress(user, period);
   }
 }

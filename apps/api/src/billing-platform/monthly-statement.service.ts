@@ -187,10 +187,10 @@ export class MonthlyStatementService {
     lines: { type: KiorlyLineType; amount: number | string; refId?: string | null }[],
   ): Promise<StatementPatientRow[]> {
     const commissionLines = lines.filter(
-      (l) => l.type === KiorlyLineType.KIOREX_COMMISSION && l.refId && l.refId !== CARRY_FORWARD_REF,
+      (l) => l.type === KiorlyLineType.KIORLY_COMMISSION && l.refId && l.refId !== CARRY_FORWARD_REF,
     );
     if (commissionLines.length === 0) return [];
-    const charges = await this.prisma.kiorexCommissionCharge.findMany({
+    const charges = await this.prisma.kiorlyCommissionCharge.findMany({
       where: { tenantId, id: { in: commissionLines.map((l) => l.refId!) } },
       include: {
         patient: { select: { firstNameEn: true, lastNameEn: true } },

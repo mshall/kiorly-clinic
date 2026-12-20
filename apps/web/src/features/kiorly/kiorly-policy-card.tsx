@@ -29,10 +29,10 @@ export function MarketplacePolicyCard({ clinicId, settings }: { clinicId: string
 
   const save = useMutation({
     mutationFn: (cancellationPolicy: Partial<MarketplaceCancellationPolicy> | null) =>
-      apiPut<MarketplaceSettingsDto>("/api/v1/kiorex/settings", { clinicId, cancellationPolicy }),
+      apiPut<MarketplaceSettingsDto>("/api/v1/kiorly/settings", { clinicId, cancellationPolicy }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["kiorex", "settings", clinicId] });
-      toast.success(t("kiorexTab.policy.saved", "Cancellation policy saved"));
+      void qc.invalidateQueries({ queryKey: ["kiorly", "settings", clinicId] });
+      toast.success(t("kiorlyTab.policy.saved", "Cancellation policy saved"));
     },
     onError: (e: unknown) => toast.error(e instanceof Error ? e.message : String(e)),
   });
@@ -42,7 +42,7 @@ export function MarketplacePolicyCard({ clinicId, settings }: { clinicId: string
     for (const k of FIELDS) {
       const n = Number.parseInt(draft[k] ?? "", 10);
       if (!Number.isFinite(n) || n < 0) {
-        toast.error(t("kiorexTab.policy.invalid", "Enter whole numbers of 0 or more."));
+        toast.error(t("kiorlyTab.policy.invalid", "Enter whole numbers of 0 or more."));
         return;
       }
       next[k] = n;
@@ -51,12 +51,12 @@ export function MarketplacePolicyCard({ clinicId, settings }: { clinicId: string
   };
 
   return (
-    <Card data-testid="kiorex-policy-card">
+    <Card data-testid="kiorly-policy-card">
       <CardHeader>
-        <CardTitle className="text-base">{t("kiorexTab.policy.title", "Reschedule & cancellation policy")}</CardTitle>
+        <CardTitle className="text-base">{t("kiorlyTab.policy.title", "Reschedule & cancellation policy")}</CardTitle>
         <CardDescription>
           {t(
-            "kiorexTab.policy.hint",
+            "kiorlyTab.policy.hint",
             "Applies to Kiorly and booking-link patients. Cancellations by the clinic always refund the deposit and need a reason the patient will see.",
           )}
         </CardDescription>
@@ -65,9 +65,9 @@ export function MarketplacePolicyCard({ clinicId, settings }: { clinicId: string
         <div className="grid gap-4 sm:grid-cols-2">
           {FIELDS.map((k) => (
             <div key={k} className="space-y-1">
-              <Label htmlFor={`kiorex-policy-${k}`}>{t(`kiorexTab.policy.${k}`)}</Label>
+              <Label htmlFor={`kiorly-policy-${k}`}>{t(`kiorlyTab.policy.${k}`)}</Label>
               <Input
-                id={`kiorex-policy-${k}`}
+                id={`kiorly-policy-${k}`}
                 type="number"
                 min={0}
                 inputMode="numeric"
@@ -76,7 +76,7 @@ export function MarketplacePolicyCard({ clinicId, settings }: { clinicId: string
                 onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
               />
               <p className="text-xs text-muted-foreground ltr-nums">
-                {t("kiorexTab.policy.marketDefault", "Market default: {{value}}", {
+                {t("kiorlyTab.policy.marketDefault", "Market default: {{value}}", {
                   value: settings.cancellationPolicy.marketDefault[k],
                 })}
               </p>
@@ -89,7 +89,7 @@ export function MarketplacePolicyCard({ clinicId, settings }: { clinicId: string
           </Button>
           {settings.cancellationPolicy.override ? (
             <Button type="button" variant="outline" onClick={() => save.mutate(null)} disabled={save.isPending}>
-              {t("kiorexTab.policy.reset", "Use market default")}
+              {t("kiorlyTab.policy.reset", "Use market default")}
             </Button>
           ) : null}
         </div>

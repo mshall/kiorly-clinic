@@ -226,7 +226,7 @@ export class ClinicianVerificationService {
     return mapDto(row, await this.loadCtx(row));
   }
 
-  async assertTenantCanEnableKiorexMarketplace(tenantId: string): Promise<void> {
+  async assertTenantCanEnableKiorlyMarketplace(tenantId: string): Promise<void> {
     const rows = await this.prisma.clinicianVerification.findMany({
       where: { tenantId },
       select: {

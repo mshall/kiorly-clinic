@@ -48,7 +48,7 @@ export class CredentialLifecycleService {
       verificationSource: "HUMAN", at: new Date().toISOString(), eventVersion: 1, correlationId: `kiorly-clinic:${tenantId}`, causationId: ctx.eventRef.slice(0, 128),
       actor: change === "EXPIRED" ? { type: "SYSTEM" } : { type: "OPS", ...(ctx.actorId ? { ref: ctx.actorId.slice(0, 128) } : {}) },
     };
-    const envelope = { eventId: randomUUID(), type: CREDENTIAL_EVENT, aggregateType, aggregateId: evidenceId, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType, aggregateId: evidenceId } };
+    const envelope = { eventId: randomUUID(), type: CREDENTIAL_EVENT, aggregateType, aggregateId: evidenceId, target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType, aggregateId: evidenceId } };
     const check = validateEvent(CREDENTIAL_EVENT, envelope);
     if (!check.valid) throw new Error(`does not match the contract: ${check.errors.join("; ")}`);
     await this.outbox.enqueueEvent({ tenantId, type: CREDENTIAL_EVENT, aggregateType, aggregateId: evidenceId, payload: data });

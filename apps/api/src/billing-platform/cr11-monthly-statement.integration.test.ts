@@ -127,9 +127,9 @@ describe("CR-11 monthly statements (persisted invoices)", () => {
       },
     });
 
-    let rate = await prisma.kiorexCommissionRate.findFirst({ where: { marketId: market.id } });
+    let rate = await prisma.kiorlyCommissionRate.findFirst({ where: { marketId: market.id } });
     if (!rate) {
-      rate = await prisma.kiorexCommissionRate.create({
+      rate = await prisma.kiorlyCommissionRate.create({
         data: { marketId: market.id, feeType: FeeType.FLAT, amount: 1200, validFrom: new Date("2020-01-01") },
       });
     }
@@ -160,7 +160,7 @@ describe("CR-11 monthly statements (persisted invoices)", () => {
           checkedInAt: new Date(who[2]!),
         },
       });
-      await prisma.kiorexCommissionCharge.create({
+      await prisma.kiorlyCommissionCharge.create({
         data: {
           tenantId,
           clinicId: clinic.id,
@@ -228,9 +228,9 @@ describe("CR-11 monthly statements (persisted invoices)", () => {
     assert.equal(st.subtotal, invoice.subtotal.toFixed(2));
     assert.equal(st.vat, invoice.tax.toFixed(2));
     assert.equal(st.reconciles, true);
-    assert.equal(st.kiorexPatientCount, 2);
+    assert.equal(st.kiorlyPatientCount, 2);
     assert.deepEqual(
-      st.kiorexPatients.map((p) => [p.attendedAt.slice(0, 10), p.doctorName, p.patientInitials, p.fee]),
+      st.kiorlyPatients.map((p) => [p.attendedAt.slice(0, 10), p.doctorName, p.patientInitials, p.fee]),
       [
         ["2028-03-05", "Dr Sara", "NK", "700.00"],
         ["2028-03-18", "Dr Sara", "OS", "600.00"],

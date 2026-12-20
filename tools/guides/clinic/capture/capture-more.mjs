@@ -15,7 +15,7 @@ for (const locale of locales) {
     await log.run(name, locale, async () => { await login(page, email); await fn(page, (spec) => shoot(page, { locale, role, ...spec }).then((e) => shots.push(e))); });
     await ctx.close();
   };
-  await run("frontdesk1.na@demo.kiorex.test", "receptionist", async (page, take) => {
+  await run("frontdesk1.na@demo.kiorly.test", "receptionist", async (page, take) => {
     await page.goto(BASE + "/appointments/demo_a_na_nadia_50_3"); await page.waitForTimeout(2000);
     const card = page.getByText(L("frontDesk.quickCheckIn", locale)).first();
     await card.waitFor();
@@ -26,11 +26,11 @@ for (const locale of locales) {
     const v = await starts.inputValue(); const d = new Date(v); if (!isNaN(d)) { d.setDate(d.getDate() + 1); const pad = (n) => String(n).padStart(2, "0"); await starts.fill(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`); }
     await take({ id: "clinic.reception.reschedule.2", route: "/appointments/:id", title: "New Starts time entered, not yet saved", targets: [{ locator: () => starts, labelKey: "appointments.starts" }, { locator: (p) => byLabel(p, "common.save", locale), labelKey: "common.save" }] });
   }, "reception-checkin");
-  await run("frontdesk1.na@demo.kiorex.test", "receptionist", async (page, take) => {
+  await run("frontdesk1.na@demo.kiorly.test", "receptionist", async (page, take) => {
     await page.goto(BASE + "/front-desk/board"); await page.waitForTimeout(2500);
     await take({ id: "clinic.reception.manage-queue.1", route: "/front-desk/board", title: "Front desk board", targets: [{ locator: (p) => p.getByText(L("frontDesk.waitingQueue", locale)).first(), labelKey: "frontDesk.waitingQueue" }] });
   }, "reception-queue");
-  await run("nurse.na@demo.kiorex.test", "nurse", async (page, take) => {
+  await run("nurse.na@demo.kiorly.test", "nurse", async (page, take) => {
     await page.goto(BASE + "/encounters"); await page.waitForTimeout(2000);
     const draftRow = page.locator("table tbody tr").filter({ hasText: L("encounters.statusDraft", locale) }).first();
     await ((await draftRow.count()) ? draftRow : page.locator("table tbody tr").first()).click();

@@ -12,15 +12,15 @@ const wantModes = (process.env.MODES ?? "en-light,en-dark,ar-light").split(",");
 const desk = { width: 1440, height: 900 };
 const phone = { width: 414, height: 860 };
 export const sets = [
-  { dir: "kiorly-clinic", email: "frontdesk1.na@demo.kiorex.test", device: desk, prefix: "fd-", routes: [
+  { dir: "kiorly-clinic", email: "frontdesk1.na@demo.kiorly.test", device: desk, prefix: "fd-", routes: [
     "/appointments", "/front-desk/board", "/patients",
     { name: "appointment-detail", route: "/appointments", open: "tr[role=link]" },
     { name: "patient-360", route: "/patients", open: "tr[role=link]" },
     { name: "appointments-calendar", route: "/appointments", open: "role=tab[name=/calendar|التقويم/i]" },
     { name: "appointments-week", route: "/appointments", open: ["role=tab[name=/calendar|التقويم/i]", "[data-testid=calendar-view-week]", "role=button[name=/next|التالي/i]", "role=button[name=/next|التالي/i]"] },
     "/front-desk/cash-drawer", "/front-desk/claims" ] },
-  { dir: "kiorly-clinic", email: "owner.na@demo.kiorex.test", device: desk, prefix: "owner-", routes: [
-    "/", "/revenue", "/reports", "/expenses", "/kiorex", "/clinics", "/encounters", "/operations", "/admin", "/onboarding",
+  { dir: "kiorly-clinic", email: "owner.na@demo.kiorly.test", device: desk, prefix: "owner-", routes: [
+    "/", "/revenue", "/reports", "/expenses", "/kiorly", "/clinics", "/encounters", "/operations", "/admin", "/onboarding",
     { name: "encounter", route: "/encounters", open: "tr[role=link], a[href^='/encounters/']" } ] },
   { dir: "kiorly-nurse", email: "mona@nurse-demo.kiorly.test", device: phone, routes: [
     "/home-visits/today", "/nurse/care-plans", "/nurse/mar", "/nurse/safety", "/nurse/lab", "/nurse/dispatch", "/nurse/services", "/nurse/reports",

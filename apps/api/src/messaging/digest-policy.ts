@@ -4,7 +4,7 @@ export type DigestKind =
   | "doctor_tomorrow"
   | "owner_weekly"
   | "owner_shift"
-  | "kiorex_progress"
+  | "kiorly_progress"
   | "monthly_recap";
 
 export type DigestPrefsLike = {
@@ -12,7 +12,7 @@ export type DigestPrefsLike = {
   doctorTomorrowList: boolean;
   ownerWeeklyInsights: boolean;
   ownerShiftSummaries: boolean;
-  kiorexProgressNudges: boolean;
+  kiorlyProgressNudges: boolean;
   quietHoursStart: number;
   quietHoursEnd: number;
 };
@@ -22,7 +22,7 @@ export const DEFAULT_DIGEST_PREFS: DigestPrefsLike = {
   doctorTomorrowList: true,
   ownerWeeklyInsights: true,
   ownerShiftSummaries: true,
-  kiorexProgressNudges: true,
+  kiorlyProgressNudges: true,
   quietHoursStart: 21,
   quietHoursEnd: 8,
 };
@@ -51,9 +51,9 @@ export function digestChannelEnabled(prefs: DigestPrefsLike, kind: DigestKind): 
       return prefs.ownerWeeklyInsights;
     case "owner_shift":
       return prefs.ownerShiftSummaries;
-    case "kiorex_progress":
+    case "kiorly_progress":
     case "monthly_recap":
-      return prefs.kiorexProgressNudges;
+      return prefs.kiorlyProgressNudges;
     default:
       return false;
   }
@@ -96,7 +96,7 @@ export function normalizeDigestPrefs(input: Partial<DigestPrefsLike> | null | un
     doctorTomorrowList: input.doctorTomorrowList !== false,
     ownerWeeklyInsights: input.ownerWeeklyInsights !== false,
     ownerShiftSummaries: input.ownerShiftSummaries !== false,
-    kiorexProgressNudges: input.kiorexProgressNudges !== false,
+    kiorlyProgressNudges: input.kiorlyProgressNudges !== false,
     quietHoursStart: clampHour(Number(input.quietHoursStart ?? base.quietHoursStart)),
     quietHoursEnd: clampHour(Number(input.quietHoursEnd ?? base.quietHoursEnd)),
   };

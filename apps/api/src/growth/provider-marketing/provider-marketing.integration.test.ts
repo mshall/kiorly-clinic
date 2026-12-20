@@ -146,8 +146,8 @@ describe("GRW-P2-C provider marketing portal (real Postgres)", () => {
       const row = await prisma.appointment.findUniqueOrThrow({ where: { id: b.appointmentId } });
       assert.equal(row.acquisitionOrigin, "PROVIDER_LED");
       await w.checkIn(w.A.tenantId, row.id, new Date());
-      assert.equal(await prisma.kiorexCommissionCharge.count({ where: { appointmentId: row.id } }), 0, "no fee through a shared slot link");
-      const decision = await prisma.kiorexCommissionDecision.findFirstOrThrow({ where: { appointmentId: row.id } });
+      assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: row.id } }), 0, "no fee through a shared slot link");
+      const decision = await prisma.kiorlyCommissionDecision.findFirstOrThrow({ where: { appointmentId: row.id } });
       assert.equal(decision.decision, "NO_CHARGE");
     });
 
@@ -188,7 +188,7 @@ describe("GRW-P2-C provider marketing portal (real Postgres)", () => {
       const data = ev.payload as Record<string, unknown>;
       assert.deepEqual([data.requestRef, data.orgRef, data.clinicId, data.field, data.evidenceCount], [r.id, w.A.tenantId, w.A.clinicId, "LICENSE_NUMBER", 1]);
       assert.ok(!JSON.stringify(data).includes("998877") && !JSON.stringify(data).includes("lic-1.pdf"), "the value and the file names never travel in the event");
-      assert.equal(ev.target, "KIOREX");
+      assert.equal(ev.target, "KIORLY");
       assert.equal(await codeOf(verification.create(w.A.admin, { clinicId: w.A.clinicId, field: "LICENSE_NUMBER", newValue: "other", evidenceFileRefs: [] })), "VERIFICATION_REQUEST_STATE");
       const list = await verification.list(w.A.admin, { clinicId: w.A.clinicId });
       assert.equal(list.badge, "UPDATE_UNDER_REVIEW");
@@ -208,10 +208,10 @@ describe("GRW-P2-C provider marketing portal (real Postgres)", () => {
 
     it("round trip with a fake Kiorly: read the value, ask for more info, add evidence, approve; decisions are idempotent and org-bound", async () => {
       const [first] = (await verification.list(w.A.admin, { clinicId: w.A.clinicId })).items.filter((i) => i.field === "ADDRESS");
-      const read = await verification.readForKiorex(first!.id);
+      const read = await verification.readForKiorly(first!.id);
       assert.equal(read.newValue, "5 Nile St");
       assert.equal(read.orgRef, w.A.tenantId);
-      const needs = await verification.applyDecision({ requestRef: first!.id, kiorexRef: "kx_vr_1", orgRef: w.A.tenantId, clinicId: w.A.clinicId, decision: "NEEDS_INFO", note: "Please add a utility bill", decidedAt: new Date().toISOString() });
+      const needs = await verification.applyDecision({ requestRef: first!.id, kiorlyRef: "kx_vr_1", orgRef: w.A.tenantId, clinicId: w.A.clinicId, decision: "NEEDS_INFO", note: "Please add a utility bill", decidedAt: new Date().toISOString() });
       assert.equal(needs.status, "NEEDS_INFO");
       assert.equal(await codeOf(verification.addEvidence(w.A.marketing, first!.id, { evidenceFileRefs: ["f2"] })), "GROWTH_FORBIDDEN");
       const more = await verification.addEvidence(w.A.admin, first!.id, { evidenceFileRefs: ["uploads/bill.pdf"] });
@@ -220,12 +220,12 @@ describe("GRW-P2-C provider marketing portal (real Postgres)", () => {
       assert.equal((await prisma.outboxEvent.count({ where: { tenantId: w.A.tenantId, type: "ProviderVerificationUpdateRequested", aggregateId: first!.id } })), 2, "re-sent with the same requestRef");
       assert.equal(await codeOf(verification.applyDecision({ requestRef: first!.id, orgRef: w.B.tenantId, decision: "APPROVED" })), "VERIFICATION_REQUEST_NOT_FOUND");
       assert.equal(await codeOf(verification.applyDecision({ requestRef: first!.id, decision: "MAYBE" })), "VERIFICATION_DECISION_INVALID");
-      const ok = await verification.applyDecision({ requestRef: first!.id, kiorexRef: "kx_vr_1", orgRef: w.A.tenantId, decision: "APPROVED", note: "Verified", decidedAt: new Date().toISOString() });
+      const ok = await verification.applyDecision({ requestRef: first!.id, kiorlyRef: "kx_vr_1", orgRef: w.A.tenantId, decision: "APPROVED", note: "Verified", decidedAt: new Date().toISOString() });
       assert.deepEqual([ok.status, ok.duplicate], ["APPROVED", false]);
       const dup = await verification.applyDecision({ requestRef: first!.id, decision: "REJECTED" });
       assert.deepEqual([dup.status, dup.duplicate], ["APPROVED", true], "a closed request is not reopened by a late decision");
       const shown = (await verification.list(w.A.admin, { clinicId: w.A.clinicId })).items.find((i) => i.id === first!.id)!;
-      assert.deepEqual([shown.status, shown.decisionNote, shown.kiorexRef], ["APPROVED", "Verified", "kx_vr_1"]);
+      assert.deepEqual([shown.status, shown.decisionNote, shown.kiorlyRef], ["APPROVED", "Verified", "kx_vr_1"]);
     });
 
     it("withdraw: open only; the badge returns when the licence request is withdrawn", async () => {
@@ -257,7 +257,7 @@ describe("GRW-P2-C provider marketing portal (real Postgres)", () => {
       assert.equal(mine.find((l) => l.appointmentId === led.appointmentId)!.decision, "NO_CHARGE");
       // equals the append-only tables, row for row
       const range = monthRange(month, "Africa/Cairo")!;
-      const ledger = await prisma.kiorexCommissionCharge.findMany({ where: { tenantId: w.A.tenantId, attendedAt: { gte: range.start, lt: range.end } } });
+      const ledger = await prisma.kiorlyCommissionCharge.findMany({ where: { tenantId: w.A.tenantId, attendedAt: { gte: range.start, lt: range.end } } });
       assert.equal(Math.round(ledger.reduce((n, c) => n + Number(c.amount), 0) * 100), s.totals.activeMinor);
       assert.equal(s.totals.activeCount, ledger.length);
       assert.ok(s.totals.providerLed >= 1);
@@ -281,7 +281,7 @@ describe("GRW-P2-C provider marketing portal (real Postgres)", () => {
       await w.checkIn(w.A.tenantId, n2.appointmentId, new Date("2027-06-30T21:30:00Z")); // 00:30 Cairo on 1 July
       const june = await statements.statement(w.A.admin, "2027-06", w.A.clinicId);
       const july = await statements.statement(w.A.admin, "2027-07", w.A.clinicId);
-      assert.ok(june.lines.some((l) => l.appointmentId === n1.appointmentId) || (await prisma.kiorexCommissionDecision.count({ where: { appointmentId: n1.appointmentId } })) > 0);
+      assert.ok(june.lines.some((l) => l.appointmentId === n1.appointmentId) || (await prisma.kiorlyCommissionDecision.count({ where: { appointmentId: n1.appointmentId } })) > 0);
       const chargeIn = (id: string, st: typeof june) => st.lines.find((l) => l.appointmentId === id)?.chargeStatus ?? null;
       assert.ok(chargeIn(n1.appointmentId, june) !== null, "23:30 on 30 June is June");
       assert.equal(chargeIn(n2.appointmentId, june), null, "00:30 on 1 July is not June");

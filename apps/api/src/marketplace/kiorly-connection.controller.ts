@@ -8,7 +8,7 @@ import { MarketplaceConnectionDecideBodyDto } from "./kiorly-connection.controll
 @ApiTags("marketplace")
 @Controller("marketplace/v1/connection")
 @UseGuards(MarketplaceAuthGuard)
-export class KiorexConnectionController {
+export class KiorlyConnectionController {
   constructor(private readonly connect: MarketplaceConnectService) {}
 
   @Get(":orgRef")

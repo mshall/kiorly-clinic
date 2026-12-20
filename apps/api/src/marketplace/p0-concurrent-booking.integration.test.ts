@@ -59,7 +59,7 @@ describe("P0-11 concurrent booking (real Postgres, barrier)", () => {
     const access = new MarketplaceAccessService(p);
     return {
       holds: new SlotHoldService(p, slots, access),
-      bookings: new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorexBooking: async () => ({ queued: 0 }) } as never),
+      bookings: new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never),
     };
   };
   const monday = (daysOut: number) => {

@@ -150,7 +150,7 @@ export class PlatformGrowthService {
       },
       mrr: { amount: Math.round(mrr * 100) / 100, currency },
       arr: { amount: Math.round(arr * 100) / 100, currency },
-      kiorex: {
+      kiorly: {
         liveListings: listingsLive,
         tenantsWithLiveListing: tenantsWithListing.length,
         attachRatePct: marketplaceAttachRate,

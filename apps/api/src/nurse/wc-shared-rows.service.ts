@@ -190,7 +190,7 @@ export class WcSharedRowsService {
       windowDays: days,
       nps: feedback.nps(rows.filter((r) => r.nps != null).map((r) => r.nps!)),
       csatBps: feedback.csatBps(rows.filter((r) => r.rating != null).map((r) => r.rating!)),
-      responses: { total: rows.length, fromKiorexSurvey: rows.filter((r) => r.source === "KIOREX_SURVEY").length, lowScore: rows.filter((r) => r.lowScore).length },
+      responses: { total: rows.length, fromKiorlySurvey: rows.filter((r) => r.source === "KIORLY_SURVEY").length, lowScore: rows.filter((r) => r.lowScore).length },
       openTickets: rows.filter((r) => r.ticketState && ["OPEN", "ACKNOWLEDGED"].includes(r.ticketState)).map((r) => ({ id: r.id, appointmentId: r.appointmentId, state: r.ticketState, nps: r.nps, comment: r.comment, source: r.source, ackOverdue: r.ticketState === "OPEN" && r.ticketAckDue! < now, resolveOverdue: r.ticketResolveDue! < now })),
     };
   }
@@ -254,7 +254,7 @@ export class WcSharedRowsService {
     if (!isAgencyManager(user) && !hasAnyRole(user, [UserRole.RECEPTIONIST])) throw new ForbiddenException({ code: "FRONT_DESK_REQUIRED", message: "The front desk or a manager invites patients" });
     if (!this.hub || (await this.hub.modeFor(tenantId)) !== "PRIMARY") throw new ConflictException({ code: "HUB_NOT_PRIMARY", message: "Patient messages for this organisation do not go through the Kiorly hub yet" });
     const { survey, appt } = await this.openSurvey(tenantId, appointmentId, user.userId);
-    if (appt.bookingSource === "KIOREX_MARKETPLACE") throw new ConflictException({ code: "INVITED_BY_KIOREX", message: "Kiorly invites patients who booked through Kiorly" });
+    if (appt.bookingSource === "KIORLY_MARKETPLACE") throw new ConflictException({ code: "INVITED_BY_KIORLY", message: "Kiorly invites patients who booked through Kiorly" });
     if (survey.state !== "OPEN") throw new ConflictException({ code: "ALREADY_ANSWERED", message: "This visit already has feedback" });
     const patient = await this.prisma.patient.findFirst({ where: { id: appt.patientId, tenantId }, select: { phone: true } });
     const phone = e164(patient?.phone);
@@ -278,7 +278,7 @@ export class WcSharedRowsService {
   async invitable(tenantId: string, now = new Date()) {
     await this.gate(tenantId, F.feedback);
     const appts = await this.prisma.appointment.findMany({
-      where: { tenantId, status: "COMPLETED", startsAt: { gte: new Date(now.getTime() - 7 * 86_400_000), lte: now }, NOT: { bookingSource: "KIOREX_MARKETPLACE" } },
+      where: { tenantId, status: "COMPLETED", startsAt: { gte: new Date(now.getTime() - 7 * 86_400_000), lte: now }, NOT: { bookingSource: "KIORLY_MARKETPLACE" } },
       orderBy: { startsAt: "desc" }, take: 100,
       select: { id: true, startsAt: true, patient: { select: { firstNameEn: true, firstNameAr: true } }, clinician: { select: { displayName: true } } },
     });
@@ -324,9 +324,9 @@ export class WcSharedRowsService {
       const comment = trimText(b.comment, 1000) || null;
       const r: feedback.SurveyResponse = { responseId: b.responseId, surveyId: "visit", surveyVersion: 1, orgRef: tenantId, visitRef: sv.appointmentId, subjectRef: a.patientId, answers: { nps: b.nps, ...(comment ? { comment } : {}) }, submittedAt: answeredAt.toISOString() };
       const low = feedback.isLowScore({ ...VISIT_SURVEY, orgRef: tenantId }, r);
-      const row = await tx.visitFeedback.create({ data: { tenantId, appointmentId: sv.appointmentId, patientId: a.patientId, nps: b.nps, comment, lowScore: low, source: "KIOREX_SURVEY", responseId: b.responseId, answeredAt, ...(low ? complaintTicket(new Date()) : {}) } });
+      const row = await tx.visitFeedback.create({ data: { tenantId, appointmentId: sv.appointmentId, patientId: a.patientId, nps: b.nps, comment, lowScore: low, source: "KIORLY_SURVEY", responseId: b.responseId, answeredAt, ...(low ? complaintTicket(new Date()) : {}) } });
       await tx.visitSurvey.update({ where: { id: sv.id }, data: { state: "ANSWERED", responseId: b.responseId, answeredAt } });
-      await this.audit.recordEvent({ tenantId, actorId: null, clinicId: a.clinicId, action: low ? "feedback.low_score_ticket" : "feedback.recorded", resource: "VisitFeedback", resourceId: row.id, metadata: { nps: b.nps, source: "KIOREX_SURVEY" } });
+      await this.audit.recordEvent({ tenantId, actorId: null, clinicId: a.clinicId, action: low ? "feedback.low_score_ticket" : "feedback.recorded", resource: "VisitFeedback", resourceId: row.id, metadata: { nps: b.nps, source: "KIORLY_SURVEY" } });
       return { surveyRef, recorded: true, replayed: false, lowScore: low };
     });
   }

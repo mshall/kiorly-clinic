@@ -1,6 +1,6 @@
 # Health Twin 3D (shared engine E51) in Kiorly Clinic
 
-This folder is only the product adapter. Rendering, anatomy, layers and UI come from `@kiorex/health-twin`.
+This folder is only the product adapter. Rendering, anatomy, layers and UI come from `@kiorly/health-twin`.
 
 - **How it is built in:** the engine is private (licensed source and anatomy) and this repository is public, so it is
   not in `package.json` or git. `scripts/build-web.sh` with `HEALTH_TWIN=1` (set in `deploy-aws.yml`) fetches the

@@ -140,7 +140,7 @@ export class DunningService {
         await this.subscriptions.transitionStatus(tenantId, SubscriptionStatus.ACTIVE, null, "dunning_cleared", { idempotent: true });
         await this.listings.recomputeTenantListings(tenantId);
       }
-      await this.clearLegacyKiorexBillingPause(tenantId);
+      await this.clearLegacyKiorlyBillingPause(tenantId);
       return true;
     }
 
@@ -166,7 +166,7 @@ export class DunningService {
 
     await this.maybeSendReminders(tenantId, sub.id, anchor, pack, now);
 
-    await this.clearLegacyKiorexBillingPause(tenantId);
+    await this.clearLegacyKiorlyBillingPause(tenantId);
 
     return true;
   }
@@ -212,7 +212,7 @@ export class DunningService {
       await this.subscriptions.transitionStatus(tenantId, SubscriptionStatus.ACTIVE, null, "payment_received", { idempotent: true });
       await this.listings.recomputeTenantListings(tenantId);
     }
-    await this.clearLegacyKiorexBillingPause(tenantId);
+    await this.clearLegacyKiorlyBillingPause(tenantId);
   }
 
   private readonly DUNNING_ESCALATION: SubscriptionStatus[] = [
@@ -354,21 +354,21 @@ export class DunningService {
 
   /**
    * SB-05 (decided 26 Nov 2026): an unpaid commission never pauses or hides the Kiorly listing, so nothing sets
-   * `Tenant.kiorexBillingPausedAt` any more. This clears a flag left by an earlier version (once, audited) and re-evaluates the listings.
+   * `Tenant.kiorlyBillingPausedAt` any more. This clears a flag left by an earlier version (once, audited) and re-evaluates the listings.
    */
-  private async clearLegacyKiorexBillingPause(tenantId: string): Promise<void> {
+  private async clearLegacyKiorlyBillingPause(tenantId: string): Promise<void> {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { kiorexBillingPausedAt: true },
+      select: { kiorlyBillingPausedAt: true },
     });
-    if (!tenant || tenant.kiorexBillingPausedAt == null) return;
+    if (!tenant || tenant.kiorlyBillingPausedAt == null) return;
     await this.prisma.$transaction([
-      this.prisma.tenant.update({ where: { id: tenantId }, data: { kiorexBillingPausedAt: null } }),
+      this.prisma.tenant.update({ where: { id: tenantId }, data: { kiorlyBillingPausedAt: null } }),
       this.prisma.auditLog.create({
         data: {
           tenantId,
           actorId: null,
-          action: "kiorex.listing.billing_resumed",
+          action: "kiorly.listing.billing_resumed",
           resource: "Tenant",
           resourceId: tenantId,
           metadata: { reason: "commission_never_pauses_listing" } as Prisma.InputJsonValue,

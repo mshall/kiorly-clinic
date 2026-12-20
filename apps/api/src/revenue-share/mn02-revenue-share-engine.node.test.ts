@@ -44,7 +44,7 @@ describe("MN-02 revenue-share engine", () => {
     assert.equal(pickLineRule(line({}), [doctor, hi])?.id, "hi");
     const newer = rule({ id: "newer", clinicianId: "doc", percent: 20, createdAt: new Date("2026-02-01T00:00:00Z") });
     assert.equal(pickLineRule(line({}), [doctor, newer])?.id, "newer");
-    assert.equal(pickLineRule(line({ payerKey: "PATIENT" }), [rule({ id: "kx", payerKey: "KIOREX_PAY", percent: 1 })]), null);
+    assert.equal(pickLineRule(line({ payerKey: "PATIENT" }), [rule({ id: "kx", payerKey: "KIORLY_PAY", percent: 1 })]), null);
   });
 
   it("percent of collected net, refunds reduce the share, shares sum to collections", () => {

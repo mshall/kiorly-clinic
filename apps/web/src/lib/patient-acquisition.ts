@@ -5,7 +5,7 @@ export const PATIENT_ACQUISITION_CHANNELS = [
   "WEBSITE_GOOGLE",
   "DOCTOR_REFERRAL",
   "ANOTHER_PATIENT",
-  "KIOREX",
+  "KIORLY",
   "OTHER",
 ] as const;
 
@@ -20,7 +20,7 @@ export function patientAcquisitionLabel(channel: PatientAcquisitionChannel, t: (
     WEBSITE_GOOGLE: "patients.acquisitionWebsiteGoogle",
     DOCTOR_REFERRAL: "patients.acquisitionDoctorReferral",
     ANOTHER_PATIENT: "patients.acquisitionAnotherPatient",
-    KIOREX: "patients.acquisitionKiorex",
+    KIORLY: "patients.acquisitionKiorly",
     OTHER: "patients.acquisitionOther",
     IMPORT: "patients.acquisitionImport",
   };
@@ -31,7 +31,7 @@ export function patientAcquisitionLabel(channel: PatientAcquisitionChannel, t: (
     WEBSITE_GOOGLE: "Website — Google",
     DOCTOR_REFERRAL: "Doctor Referral",
     ANOTHER_PATIENT: "Another Patient",
-    KIOREX: "Kiorly",
+    KIORLY: "Kiorly",
     OTHER: "Other",
     IMPORT: "Imported",
   };

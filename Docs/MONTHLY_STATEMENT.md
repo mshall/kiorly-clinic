@@ -7,16 +7,16 @@
 
 ## Purpose
 
-Owners see exactly **why they paid what they paid** for each calendar month. The statement is derived from the persisted `KiorlyInvoice` (lines, totals, `settlementSummaryJson`), billed `KiorexCommissionCharge` rows and `KiorlyPayment` rows — no separate model, so it can never drift from the invoice.
+Owners see exactly **why they paid what they paid** for each calendar month. The statement is derived from the persisted `KiorlyInvoice` (lines, totals, `settlementSummaryJson`), billed `KiorlyCommissionCharge` rows and `KiorlyPayment` rows — no separate model, so it can never drift from the invoice.
 
 ## Contents (per period)
 
 | Block | Source |
 |-------|--------|
 | Subscription (plan, extra seats, add-ons, usage) | `SUBSCRIPTION` / `SEAT` / `ADDON` / `USAGE_OVERAGE` lines |
-| Kiorly patients — date, doctor, patient initials, fee | `KIOREX_COMMISSION` lines (`refId` = charge) → charge `attendedAt`, clinician `displayName`, patient initials; fee = billed line amount (after Lite cap scaling) |
+| Kiorly patients — date, doctor, patient initials, fee | `KIORLY_COMMISSION` lines (`refId` = charge) → charge `attendedAt`, clinician `displayName`, patient initials; fee = billed line amount (after Lite cap scaling) |
 | Commission total | Σ commission lines (carry-forward line shown separately) |
-| Offset | `KIOREX_COMMISSION_OFFSET` (higher-of, never both) |
+| Offset | `KIORLY_COMMISSION_OFFSET` (higher-of, never both) |
 | Prepaid | `PREPAID` lines |
 | Credits used | `KiorlyInvoice.creditsApplied` |
 | Wallet balance | `CreditWallet.balance` at read time |

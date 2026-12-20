@@ -1,6 +1,6 @@
 # CI patch: security, edge-case, bundle and browser suites (ready to apply)
 
-Status: **proposed, not applied.** The founder owns `.github/` in this repository (a push to `kiorex` can trigger a deploy workflow), so this file only describes the change. The test commands were run locally on 24 Nov 2026 (results in the table); the YAML itself has not been executed on GitHub, and the preview-server start-up in section 2 was not exercised.
+Status: **proposed, not applied.** The founder owns `.github/` in this repository (a push to `kiorly` can trigger a deploy workflow), so this file only describes the change. The test commands were run locally on 24 Nov 2026 (results in the table); the YAML itself has not been executed on GitHub, and the preview-server start-up in section 2 was not exercised.
 
 Target file: `.github/workflows/ci-test-reusable.yml` (the reusable gate, called by `ci-test.yml` for pull requests to `main`). The jobs below are additions; nothing existing changes. Use the same Postgres service, env block and `./.github/actions/setup-node-deps` step as the existing job.
 
@@ -78,4 +78,4 @@ Notes for the person applying it:
 
 ## 4. Known red item that is not Clinic's fault
 
-`src/feature-flags/ff01-registry.node.test.ts` "matches kiorex-contracts flags/catalogue.json" fails while `kiorex-contracts` 1.12.0 lists the flag `growth.provider_marketing_v2` and the Clinic registry (`feature-flags/`) does not define it yet. The fix belongs to the Growth Phase 2 work that introduced the flag (define it in `CLINIC_FLAG_DEFINITIONS`, or add it to `PENDING_CONTRACT_FLAG_KEYS` until the contracts tarball is vendored). It will block a pull request that includes both repos' latest state until then.
+`src/feature-flags/ff01-registry.node.test.ts` "matches kiorly-contracts flags/catalogue.json" fails while `kiorly-contracts` 1.12.0 lists the flag `growth.provider_marketing_v2` and the Clinic registry (`feature-flags/`) does not define it yet. The fix belongs to the Growth Phase 2 work that introduced the flag (define it in `CLINIC_FLAG_DEFINITIONS`, or add it to `PENDING_CONTRACT_FLAG_KEYS` until the contracts tarball is vendored). It will block a pull request that includes both repos' latest state until then.

@@ -90,7 +90,7 @@ export class LabOrdersService {
     private readonly audit: AuditService,
     private readonly recordShare: RecordShareService,
     private readonly outbox: OutboxEventService,
-    @Optional() private readonly kiorexSync?: MarketplaceLabOrderSync,
+    @Optional() private readonly kiorlySync?: MarketplaceLabOrderSync,
   ) {}
 
   // ── catalogue and mapping ───────────────────────────────────────────────────────
@@ -142,7 +142,7 @@ export class LabOrdersService {
   }
 
   async eligibleLabs() {
-    return this.prisma.labDirectoryEntry.findMany({ where: { active: true, verifiedByKiorex: true }, orderBy: { name: "asc" }, select: { labId: true, name: true, nameAr: true, city: true, acceptsHome: true } });
+    return this.prisma.labDirectoryEntry.findMany({ where: { active: true, verifiedByKiorly: true }, orderBy: { name: "asc" }, select: { labId: true, name: true, nameAr: true, city: true, acceptsHome: true } });
   }
 
   // ── resolving tests ─────────────────────────────────────────────────────────────
@@ -209,7 +209,7 @@ export class LabOrdersService {
   private async resolvePreferredLab(id: string | null | undefined) {
     if (!id) return { preferredLabId: null, preferredLabName: null };
     const lab = await this.prisma.labDirectoryEntry.findUnique({ where: { labId: id } });
-    if (!lab || !lab.active || !lab.verifiedByKiorex) throw new UnprocessableEntityException({ message: "That laboratory is not eligible for electronic orders", errorCode: "LAB_NOT_ELIGIBLE" });
+    if (!lab || !lab.active || !lab.verifiedByKiorly) throw new UnprocessableEntityException({ message: "That laboratory is not eligible for electronic orders", errorCode: "LAB_NOT_ELIGIBLE" });
     return { preferredLabId: lab.labId, preferredLabName: lab.name };
   }
 
@@ -498,7 +498,7 @@ export class LabOrdersService {
       return { idempotent: false as const, orderId, version, digest, issuedAt: now, validUntil, verifyToken: raw };
     });
     if (result.idempotent) return this.issuedView(tenantId, orderId, true);
-    if (this.kiorexSync) await this.kiorexSync.pushTelemedicine(tenantId, orderId).catch(() => undefined); // never blocks issuing; audited inside
+    if (this.kiorlySync) await this.kiorlySync.pushTelemedicine(tenantId, orderId).catch(() => undefined); // never blocks issuing; audited inside
     return { alreadyIssued: false, orderId, version: result.version, digestSha256: result.digest, issuedAt: result.issuedAt, validUntil: result.validUntil, trustLevel: "PLATFORM_ATTESTED" as const, verifyUrl: this.verifyUrl(result.verifyToken), warnings: gate.warnings };
   }
 

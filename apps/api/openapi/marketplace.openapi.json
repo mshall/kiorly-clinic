@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Kiorex Marketplace API",
+    "title": "Kiorly Marketplace API",
     "version": "1.6.0",
-    "description": "Platform connector for Kiorex (KX-01). Authenticate with HMAC headers. v1.2.0 (KX-09 Rev 2.3, additive): provider sync profession/edition/home-visit fields, serviceLocation+district on slots, visitAddress on holds, 422 OUT_OF_COVERAGE, care-plan-requests (P3 draft). The same client serves both Kiorly editions (Clinic and Nurse). v1.4.0 (contracts 1.10.0, additive): optional signed `acquisition` block on POST /bookings (growth attribution evidence, ARCH section 6.7); a Clinic that does not know it ignores it and treats the booking as UNATTRIBUTED; booking GET and every response are unchanged. v1.5.0 (contracts 1.11.0, additive): optional Clinic link token `lt` on POST /bookings (GRW-P1-C/D1: a valid, unexpired token of an ACTIVE referral link of the booking organisation makes the booking provider-led; it can only remove a commission); signed link-registry lookup `GET /referral-links/{code}` and reconciliation list `GET /referral-links` (a code is known to Kiorex before its first token; revocations are visible). v1.6.0 (contracts 1.12.0, additive): booking `channel` accepts KIOREX_WHATSAPP; the Kiorex pay-link registration call is documented (`POST /pay/links`, hosted on Kiorex, called by Kiorly); provider listings may declare `modalities` including VIDEO; events WAITLIST_OFFER_CREATED/EXPIRED, optional Rx `items[]` and optional `followUp.intervalDays` on the visit summary; waitlist join/leave and slot capacity were already documented in 1.1.0 and are unchanged. Rewards never reach the clinic: no referral or reward field exists on any marketplace call. Rev 2.6 additions (still 1.6.0, additive): signed promotion commands `POST /promotions/{promotionId}/reserve` and `/release` (provider-sponsored promotions, P2-S: the clinic funds its own discount, it is never a Kiorex discount), optional `sponsoredDiscount` block on `POST /bookings`, optional `tender` on the two deposit-paid calls (gross and funding sources, never a patient identity). Rev 2.7 addition (still 1.6.0, additive): signed `POST /commission-collections` (COM-1: Kiorex reports a commission collection run to the provider's transparency view; idempotent on runId, newest version wins; money is never held by Kiorly)."
+    "description": "Platform connector for Kiorly (KX-01). Authenticate with HMAC headers. v1.2.0 (KX-09 Rev 2.3, additive): provider sync profession/edition/home-visit fields, serviceLocation+district on slots, visitAddress on holds, 422 OUT_OF_COVERAGE, care-plan-requests (P3 draft). The same client serves both Kiorly editions (Clinic and Nurse). v1.4.0 (contracts 1.10.0, additive): optional signed `acquisition` block on POST /bookings (growth attribution evidence, ARCH section 6.7); a Clinic that does not know it ignores it and treats the booking as UNATTRIBUTED; booking GET and every response are unchanged. v1.5.0 (contracts 1.11.0, additive): optional Clinic link token `lt` on POST /bookings (GRW-P1-C/D1: a valid, unexpired token of an ACTIVE referral link of the booking organisation makes the booking provider-led; it can only remove a commission); signed link-registry lookup `GET /referral-links/{code}` and reconciliation list `GET /referral-links` (a code is known to Kiorly before its first token; revocations are visible). v1.6.0 (contracts 1.12.0, additive): booking `channel` accepts KIORLY_WHATSAPP; the Kiorly pay-link registration call is documented (`POST /pay/links`, hosted on Kiorly, called by Kiorly); provider listings may declare `modalities` including VIDEO; events WAITLIST_OFFER_CREATED/EXPIRED, optional Rx `items[]` and optional `followUp.intervalDays` on the visit summary; waitlist join/leave and slot capacity were already documented in 1.1.0 and are unchanged. Rewards never reach the clinic: no referral or reward field exists on any marketplace call. Rev 2.6 additions (still 1.6.0, additive): signed promotion commands `POST /promotions/{promotionId}/reserve` and `/release` (provider-sponsored promotions, P2-S: the clinic funds its own discount, it is never a Kiorly discount), optional `sponsoredDiscount` block on `POST /bookings`, optional `tender` on the two deposit-paid calls (gross and funding sources, never a patient identity). Rev 2.7 addition (still 1.6.0, additive): signed `POST /commission-collections` (COM-1: Kiorly reports a commission collection run to the provider's transparency view; idempotent on runId, newest version wins; money is never held by Kiorly)."
   },
   "servers": [
     {
@@ -14,7 +14,7 @@
     "/deposit-links/{token}/paid": {
       "post": {
         "operationId": "marketplaceDepositLinkPaid",
-        "summary": "Patient paid a clinic deposit link through Kiorex Pay (FS-04); held until check-in, applied via postRevenue",
+        "summary": "Patient paid a clinic deposit link through Kiorly Pay (FS-04); held until check-in, applied via postRevenue",
         "parameters": [
           {
             "name": "token",
@@ -47,7 +47,7 @@
                   "paymentRef": {
                     "type": "string",
                     "maxLength": 120,
-                    "description": "Kiorex payment id — idempotency key"
+                    "description": "Kiorly payment id — idempotency key"
                   },
                   "paidAt": {
                     "type": "string",
@@ -77,7 +77,7 @@
     "/bookings/{externalRef}/deposit-paid": {
       "post": {
         "operationId": "marketplaceDepositPaid",
-        "summary": "Kiorex Pay collected a deposit for this booking; recorded as a held deposit, applied at check-in via postRevenue (KX-07)",
+        "summary": "Kiorly Pay collected a deposit for this booking; recorded as a held deposit, applied at check-in via postRevenue (KX-07)",
         "parameters": [
           {
             "name": "externalRef",
@@ -110,7 +110,7 @@
                   "paymentRef": {
                     "type": "string",
                     "maxLength": 120,
-                    "description": "Kiorex payment id — idempotency key"
+                    "description": "Kiorly payment id — idempotency key"
                   },
                   "paidAt": {
                     "type": "string",
@@ -140,7 +140,7 @@
     "/payouts": {
       "post": {
         "operationId": "marketplaceRecordPayout",
-        "summary": "Kiorex paid out collected deposits to the clinic (KX-07 reconciliation)",
+        "summary": "Kiorly paid out collected deposits to the clinic (KX-07 reconciliation)",
         "requestBody": {
           "required": true,
           "content": {
@@ -193,7 +193,7 @@
     "/commission-collections": {
       "post": {
         "operationId": "marketplaceRecordCommissionCollection",
-        "summary": "Kiorex reports a commission collection run (COM-1); idempotent on runId, the newest version wins, refused when it names another organization's charge",
+        "summary": "Kiorly reports a commission collection run (COM-1); idempotent on runId, the newest version wins, refused when it names another organization's charge",
         "requestBody": {
           "required": true,
           "content": {
@@ -380,7 +380,7 @@
     "/providers": {
       "get": {
         "operationId": "marketplaceListProviders",
-        "summary": "Paged provider profiles for Kiorex resync",
+        "summary": "Paged provider profiles for Kiorly resync",
         "parameters": [
           {
             "name": "updatedSince",
@@ -679,7 +679,7 @@
     "/bookings": {
       "post": {
         "operationId": "marketplaceCreateBooking",
-        "summary": "Idempotent Kiorex booking",
+        "summary": "Idempotent Kiorly booking",
         "requestBody": {
           "content": {
             "application/json": {
@@ -691,9 +691,9 @@
                     "enum": [
                       "MARKETPLACE",
                       "CLINIC_LINK",
-                      "KIOREX_WHATSAPP"
+                      "KIORLY_WHATSAPP"
                     ],
-                    "description": "CLINIC_LINK when booked from the clinic's own booking page (KX-09); never commissioned. KIOREX_WHATSAPP (1.6.0): booked in the Kiorex WhatsApp assistant; commissioned like MARKETPLACE unless PROVIDER_LED evidence applies. A Clinic that does not accept it answers 400 and Kiorex falls back to MARKETPLACE with attribution.source=kiorex_whatsapp."
+                    "description": "CLINIC_LINK when booked from the clinic's own booking page (KX-09); never commissioned. KIORLY_WHATSAPP (1.6.0): booked in the Kiorly WhatsApp assistant; commissioned like MARKETPLACE unless PROVIDER_LED evidence applies. A Clinic that does not accept it answers 400 and Kiorly falls back to MARKETPLACE with attribution.source=kiorly_whatsapp."
                   },
                   "bookingPageSlug": {
                     "type": "string",
@@ -702,7 +702,7 @@
                   "attribution": {
                     "type": "object",
                     "additionalProperties": true,
-                    "description": "Existing free-form display attribution ({source: 'kiorex' | 'kiorex_whatsapp', searchId, campaign, landingPage}); kept as is, never used for commission evidence."
+                    "description": "Existing free-form display attribution ({source: 'kiorly' | 'kiorly_whatsapp', searchId, campaign, landingPage}); kept as is, never used for commission evidence."
                   },
                   "acquisition": {
                     "$ref": "#/components/schemas/AcquisitionBlock"
@@ -710,7 +710,7 @@
                   "lt": {
                     "type": "string",
                     "maxLength": 600,
-                    "description": "Signed link-touch token issued by the Clinic for a provider referral link, QR or widget (`<base64url claims>.<base64url hmac>`, claims {o: organisation, c: 8-character link code, t: issued-at ms, v: 1}, 72 h lifetime; domain-separated HMAC over `kx-lt1\\n` + payload). Kiorex forwards the token it verified at decision time and only when the signed `acquisition.origin` is PROVIDER_LED. The Clinic re-checks the link at booking time (ACTIVE, same organisation); an invalid, expired, other-organisation or revoked token is ignored (the booking is then not attributed to the link) and is never an error. Optional and additive: absent = today's rules. Never a patient or visitor identifier."
+                    "description": "Signed link-touch token issued by the Clinic for a provider referral link, QR or widget (`<base64url claims>.<base64url hmac>`, claims {o: organisation, c: 8-character link code, t: issued-at ms, v: 1}, 72 h lifetime; domain-separated HMAC over `kx-lt1\\n` + payload). Kiorly forwards the token it verified at decision time and only when the signed `acquisition.origin` is PROVIDER_LED. The Clinic re-checks the link at booking time (ACTIVE, same organisation); an invalid, expired, other-organisation or revoked token is ignored (the booking is then not attributed to the link) and is never an error. Optional and additive: absent = today's rules. Never a patient or visitor identifier."
                   },
                   "sponsoredDiscount": {
                     "$ref": "#/components/schemas/SponsoredDiscountBlock"
@@ -834,7 +834,7 @@
     "/analytics/slot-capacity": {
       "get": {
         "operationId": "marketplaceSlotCapacity",
-        "summary": "Open marketplace slots per clinician per clinic-local day, for Kiorex liquidity (slots/day). Counts only, no PHI (additive, 1.1.0)",
+        "summary": "Open marketplace slots per clinician per clinic-local day, for Kiorly liquidity (slots/day). Counts only, no PHI (additive, 1.1.0)",
         "parameters": [
           {
             "name": "from",
@@ -965,7 +965,7 @@
     "/waitlist": {
       "post": {
         "operationId": "marketplaceJoinWaitlist",
-        "summary": "Kiorex patient joins a clinic/doctor waitlist; idempotent on externalRef (additive, 1.1.0). Slots that open are offered via the WAITLIST_OFFER event",
+        "summary": "Kiorly patient joins a clinic/doctor waitlist; idempotent on externalRef (additive, 1.1.0). Slots that open are offered via the WAITLIST_OFFER event",
         "requestBody": {
           "required": true,
           "content": {
@@ -980,7 +980,7 @@
                 "properties": {
                   "externalRef": {
                     "type": "string",
-                    "description": "Kiorex waitlist reference"
+                    "description": "Kiorly waitlist reference"
                   },
                   "clinicId": {
                     "type": "string"
@@ -1051,7 +1051,7 @@
     "/waitlist/{externalRef}": {
       "get": {
         "operationId": "marketplaceGetWaitlist",
-        "summary": "Get a Kiorex waitlist entry (additive, 1.1.0)",
+        "summary": "Get a Kiorly waitlist entry (additive, 1.1.0)",
         "parameters": [
           {
             "name": "externalRef",
@@ -1073,7 +1073,7 @@
       },
       "delete": {
         "operationId": "marketplaceLeaveWaitlist",
-        "summary": "Kiorex patient leaves the waitlist; idempotent, withdraws a pending offer (additive, 1.1.0)",
+        "summary": "Kiorly patient leaves the waitlist; idempotent, withdraws a pending offer (additive, 1.1.0)",
         "parameters": [
           {
             "name": "externalRef",
@@ -1097,7 +1097,7 @@
     "/waitlist/offers/{offerId}/accept": {
       "post": {
         "operationId": "marketplaceAcceptWaitlistOffer",
-        "summary": "Patient accepts a WAITLIST_OFFER: Kiorly books the slot as a KIOREX_MARKETPLACE appointment with externalReference = waitlist ref (additive, 1.1.0)",
+        "summary": "Patient accepts a WAITLIST_OFFER: Kiorly books the slot as a KIORLY_MARKETPLACE appointment with externalReference = waitlist ref (additive, 1.1.0)",
         "parameters": [
           {
             "name": "offerId",
@@ -1145,7 +1145,7 @@
     "/analytics/profile-views": {
       "post": {
         "operationId": "marketplaceSyncProfileViews",
-        "summary": "Kiorex pushes daily profile views per doctor; re-sending a day replaces it (KX-10)",
+        "summary": "Kiorly pushes daily profile views per doctor; re-sending a day replaces it (KX-10)",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1199,7 +1199,7 @@
     "/reviews/aggregate": {
       "post": {
         "operationId": "marketplaceSyncReviews",
-        "summary": "Kiorex pushes a doctor's rating aggregate and recent verified reviews (KX-08)",
+        "summary": "Kiorly pushes a doctor's rating aggregate and recent verified reviews (KX-08)",
         "requestBody": {
           "required": true,
           "content": {
@@ -1414,7 +1414,7 @@
     "/patients/{id}/consents": {
       "post": {
         "operationId": "marketplaceUpsertPatientRecordShareConsents",
-        "summary": "KX-11 — upsert record-share consent scopes from the Kiorex patient app",
+        "summary": "KX-11 — upsert record-share consent scopes from the Kiorly patient app",
         "parameters": [
           {
             "name": "id",
@@ -1552,7 +1552,7 @@
     "/lab-orders/{orderId}/status": {
       "post": {
         "operationId": "marketplaceLabOrderStatus",
-        "summary": "KNLAB01 (Nurse edition, contracts 1.6.0): Kiorex relays the lab's status for a hand-off, with the sanitized chain of custody and (on release) the secure link",
+        "summary": "KNLAB01 (Nurse edition, contracts 1.6.0): Kiorly relays the lab's status for a hand-off, with the sanitized chain of custody and (on release) the secure link",
         "description": "Idempotent; the headline `status` is monotonic (a stale push answers 200 applied:false). `orderId` is the Kiorly LabOrderPlaced orderId (the ClinicalOrder id). Carries no results and no PHI: a status, custody events (type, time, temperature, NURSE|LAB) and, when RELEASED, reportId + secure link.",
         "parameters": [
           {
@@ -1690,7 +1690,7 @@
       "get": {
         "operationId": "marketplaceGetReferralLink",
         "summary": "Signed lookup of one referral link (link registry)",
-        "description": "Kiorex asks the Clinic which organisation owns a link code and whether it is still active. Authenticated like every marketplace call (HMAC). Returns the same record the `ReferralLinkCreated` and `ReferralLinkRevoked` events carry, so a code is known to Kiorex before its first token and a revocation can be read back after a missed event. No patient data.",
+        "description": "Kiorly asks the Clinic which organisation owns a link code and whether it is still active. Authenticated like every marketplace call (HMAC). Returns the same record the `ReferralLinkCreated` and `ReferralLinkRevoked` events carry, so a code is known to Kiorly before its first token and a revocation can be read back after a missed event. No patient data.",
         "parameters": [
           {
             "name": "code",
@@ -1780,13 +1780,13 @@
       "servers": [
         {
           "url": "/api/v1",
-          "description": "Hosted on Kiorex (not under /marketplace/v1)"
+          "description": "Hosted on Kiorly (not under /marketplace/v1)"
         }
       ],
       "post": {
         "operationId": "payRegisterLink",
-        "summary": "Kiorly registers a deposit pay link with Kiorex Pay (product-key HMAC, kiorly-clinic only)",
-        "description": "Documented in 1.6.0 (it has been implemented in Kiorex since PAY-03). Idempotent on `token`. Kiorex later calls POST /deposit-links/{token}/paid when the patient pays.",
+        "summary": "Kiorly registers a deposit pay link with Kiorly Pay (product-key HMAC, kiorly-clinic only)",
+        "description": "Documented in 1.6.0 (it has been implemented in Kiorly since PAY-03). Idempotent on `token`. Kiorly later calls POST /deposit-links/{token}/paid when the patient pays.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1838,7 +1838,7 @@
     "/promotions/{promotionId}/reserve": {
       "post": {
         "operationId": "marketplaceReservePromotion",
-        "summary": "Kiorex asks the Clinic to hold budget of a provider-sponsored promotion for one booking (signed, idempotent)",
+        "summary": "Kiorly asks the Clinic to hold budget of a provider-sponsored promotion for one booking (signed, idempotent)",
         "description": "The Clinic re-checks status, window, eligibility, per-patient limit and writes a RESERVE entry against the budget cap; WALLET_ONLY also needs wallet cover. The reservation lives as long as the hold plus a grace and is released by a sweeper. The wallet is not touched until the visit completes.",
         "parameters": [
           {
@@ -1890,7 +1890,7 @@
     "/promotions/{promotionId}/release": {
       "post": {
         "operationId": "marketplaceReleasePromotion",
-        "summary": "Kiorex releases a reservation (hold expired, booking cancelled or not confirmed)",
+        "summary": "Kiorly releases a reservation (hold expired, booking cancelled or not confirmed)",
         "parameters": [
           {
             "name": "promotionId",
@@ -1924,7 +1924,7 @@
     "/commission-rates": {
       "post": {
         "operationId": "marketplaceRecordCommissionRate",
-        "summary": "Kiorex reports the organization's commission rate view (COM-2, contracts 1.13.0): default per organization type, own rate, history. Read-only in the Clinic. Idempotent, the newest version wins; a malformed view is refused whole.",
+        "summary": "Kiorly reports the organization's commission rate view (COM-2, contracts 1.13.0): default per organization type, own rate, history. Read-only in the Clinic. Idempotent, the newest version wins; a malformed view is refused whole.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2089,11 +2089,11 @@
     }
   },
   "webhooks": {
-    "kiorexOutboxEvent": {
+    "kiorlyOutboxEvent": {
       "post": {
-        "operationId": "kiorexReceiveOutboxEvent",
-        "summary": "Kiorex signed status / marketplace outbox receiver (KX-05)",
-        "description": "Kiorly POSTs JSON envelopes when `KIORLY_OUTBOX_WEBHOOK_URL` is configured. Dedupe on `eventId` (same id = at-most-once processing on Kiorex side).",
+        "operationId": "kiorlyReceiveOutboxEvent",
+        "summary": "Kiorly signed status / marketplace outbox receiver (KX-05)",
+        "description": "Kiorly POSTs JSON envelopes when `KIORLY_OUTBOX_WEBHOOK_URL` is configured. Dedupe on `eventId` (same id = at-most-once processing on Kiorly side).",
         "parameters": [
           {
             "name": "X-Kiorly-Event",
@@ -2383,7 +2383,7 @@
           },
           "externalRef": {
             "type": "string",
-            "description": "Unique per hold (Kiorex booking reference)."
+            "description": "Unique per hold (Kiorly booking reference)."
           },
           "visitAddress": {
             "$ref": "#/components/schemas/VisitAddress"
@@ -2534,7 +2534,7 @@
       },
       "AcquisitionBlock": {
         "type": "object",
-        "description": "Attribution evidence produced by the Kiorex deterministic decision function. Covered by the request HMAC like the rest of the body; evidenceHash is the sha256 inputsHash of the stored decision so the Clinic can later fetch and compare the evidence. The Clinic stores it, never recomputes it, and may only use it to REMOVE a commission (PROVIDER_LED), never to add one. Absent = UNATTRIBUTED and today's rules apply unchanged.",
+        "description": "Attribution evidence produced by the Kiorly deterministic decision function. Covered by the request HMAC like the rest of the body; evidenceHash is the sha256 inputsHash of the stored decision so the Clinic can later fetch and compare the evidence. The Clinic stores it, never recomputes it, and may only use it to REMOVE a commission (PROVIDER_LED), never to add one. Absent = UNATTRIBUTED and today's rules apply unchanged.",
         "required": [
           "origin",
           "decisionId",
@@ -2619,7 +2619,7 @@
             "type": "string"
           }
         },
-        "description": "Malformed acquisition block. A well-formed block from an older or newer Kiorex is never an error; unknown reason codes are accepted."
+        "description": "Malformed acquisition block. A well-formed block from an older or newer Kiorly is never an error; unknown reason codes are accepted."
       },
       "ReferralLinkRecord": {
         "type": "object",

@@ -21,7 +21,7 @@ test("payout reconciliation: collected − refunded = due; due − paid = outsta
   const t = reconcilePayouts({
     deposits: [{ amount: 100 }, { amount: 150.5 }],
     releasedDeposits: [{ amount: 50 }],
-    kiorexRefunds: [{ amount: 20.25 }],
+    kiorlyRefunds: [{ amount: 20.25 }],
     payouts: [{ amount: 100 }],
   });
   assert.deepEqual(t, { collected: 250.5, refunded: 70.25, netDue: 180.25, payoutsReceived: 100, outstanding: 80.25 });

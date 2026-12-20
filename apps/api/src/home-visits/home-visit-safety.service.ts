@@ -88,9 +88,9 @@ export class HomeVisitSafetyService {
       await this.mobilePush.notifyUsers(tenantId, [...mgr.map((m) => m.id), ...(loaded.v.clinicianId ? [loaded.v.clinicianId] : [])], "HOME_SAFETY_ALERT", { alertKey: `hv_${row.id}`, kind });
     }
 
-    const kiorexBooking = loaded.v.appointment.platformIntegrationClientId != null;
-    // Kiorly ops is told through the outbox (5 s dispatch loop) for Kiorly bookings only: non-Kiorex visits have no Kiorly-side consumer.
-    if (kiorexBooking) {
+    const kiorlyBooking = loaded.v.appointment.platformIntegrationClientId != null;
+    // Kiorly ops is told through the outbox (5 s dispatch loop) for Kiorly bookings only: non-Kiorly visits have no Kiorly-side consumer.
+    if (kiorlyBooking) {
       await this.outbox.enqueueEvent({
         tenantId,
         type: OUTBOX_EVENT_V23.SAFETY_ALERT_RAISED,
@@ -104,7 +104,7 @@ export class HomeVisitSafetyService {
           kind: EVENT_KIND[kind],
           raisedAt: now,
           district: loaded.v.districtId,
-          kiorexBooking,
+          kiorlyBooking,
         }),
       });
     }

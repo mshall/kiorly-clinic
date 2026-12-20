@@ -18,7 +18,7 @@ import { FLAG_ENFORCEMENT } from "./flag-enforcement";
 const SRC = join(process.cwd(), "src");
 
 /**
- * Flags registered here before the kiorex-contracts catalogue has them. ADR-039: `telehealth.video` is proposed in
+ * Flags registered here before the kiorly-contracts catalogue has them. ADR-039: `telehealth.video` is proposed in
  * Docs/contracts/telehealth-contract-change.md (a PR against the sibling repo, which this repo must not edit). Remove the key
  * from this list as soon as flags/catalogue.json carries it; the drift test then checks it like every other flag.
  */
@@ -56,7 +56,7 @@ describe("FF01 flag registry", () => {
     for (const d of CLINIC_FLAG_DEFINITIONS) {
       for (const p of d.dependsOn) assert.ok(isKnownOrExternalFlagKey(p), `${d.key} -> ${p}`);
     }
-    assert.ok((EXTERNAL_PARENT_FLAG_KEYS as readonly string[]).includes("kiorex.marketplace"));
+    assert.ok((EXTERNAL_PARENT_FLAG_KEYS as readonly string[]).includes("kiorly.marketplace"));
   });
 
   it("specialty template family accepts concrete codes only", () => {

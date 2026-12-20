@@ -55,7 +55,7 @@ describe("PA-05 growth analytics", () => {
     assert.equal(report.funnel.onboardingStarted, onboardingStarted);
     assert.equal(report.funnel.activated, activated);
     assert.equal(report.funnel.paid, paid);
-    assert.equal(report.kiorex.liveListings, liveListings);
+    assert.equal(report.kiorly.liveListings, liveListings);
     assert.ok(Array.isArray(report.retention));
     assert.ok(Array.isArray(report.byRep));
     assert.ok(Array.isArray(report.cohorts));

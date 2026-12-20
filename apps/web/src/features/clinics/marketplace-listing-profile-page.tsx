@@ -72,7 +72,7 @@ export function MarketplaceListingProfilePage() {
         },
       }),
     onSuccess: async () => {
-      toast.success(t("kiorex.profile.saved", "Profile saved"));
+      toast.success(t("kiorly.profile.saved", "Profile saved"));
       await qc.invalidateQueries({ queryKey: ["marketplace"] });
       void q.refetch();
     },
@@ -86,9 +86,9 @@ export function MarketplaceListingProfilePage() {
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold">{t("kiorex.profile.title", "Kiorly provider profile")}</h1>
+          <h1 className="text-xl font-bold">{t("kiorly.profile.title", "Kiorly provider profile")}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("kiorex.profile.subtitle", "Completeness must be at least 80% to go LIVE on Kiorly.")}
+            {t("kiorly.profile.subtitle", "Completeness must be at least 80% to go LIVE on Kiorly.")}
           </p>
         </div>
         <Button variant="outline" asChild>
@@ -99,7 +99,7 @@ export function MarketplaceListingProfilePage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">
-            {t("kiorex.profile.completeness", "Completeness")}: <span className="ltr-nums">{completeness}%</span>
+            {t("kiorly.profile.completeness", "Completeness")}: <span className="ltr-nums">{completeness}%</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -115,13 +115,13 @@ export function MarketplaceListingProfilePage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{t("kiorex.profile.editor", "Editor")}</CardTitle>
+            <CardTitle className="text-base">{t("kiorly.profile.editor", "Editor")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-3">
-            <VerificationTextField label={t("kiorex.profile.displayNameEn", "Display name (EN)")} value={displayNameEn} onChange={setDisplayNameEn} />
-            <VerificationTextField label={t("kiorex.profile.displayNameAr", "Display name (AR)")} value={displayNameAr} onChange={setDisplayNameAr} />
+            <VerificationTextField label={t("kiorly.profile.displayNameEn", "Display name (EN)")} value={displayNameEn} onChange={setDisplayNameEn} />
+            <VerificationTextField label={t("kiorly.profile.displayNameAr", "Display name (AR)")} value={displayNameAr} onChange={setDisplayNameAr} />
             <div className="space-y-1.5">
-              <Label>{t("kiorex.profile.specialty", "Specialty")}</Label>
+              <Label>{t("kiorly.profile.specialty", "Specialty")}</Label>
               <select className={nativeSelectClassName} value={specialty} onChange={(e) => setSpecialty(e.target.value)}>
                 <option value="">{t("common.select", "Select…")}</option>
                 {CLINICAL_SPECIALTY_VALUES.map((s) => (
@@ -131,12 +131,12 @@ export function MarketplaceListingProfilePage() {
                 ))}
               </select>
             </div>
-            <Label>{t("kiorex.profile.bioEn", "Bio (EN)")}</Label>
+            <Label>{t("kiorly.profile.bioEn", "Bio (EN)")}</Label>
             <Textarea value={bioEn} onChange={(e) => setBioEn(e.target.value)} rows={4} />
-            <Label>{t("kiorex.profile.bioAr", "Bio (AR)")}</Label>
+            <Label>{t("kiorly.profile.bioAr", "Bio (AR)")}</Label>
             <Textarea value={bioAr} onChange={(e) => setBioAr(e.target.value)} rows={4} dir="rtl" />
-            <VerificationTextField label={t("kiorex.profile.yearsExperience", "Years of experience")} value={yearsExperience} onChange={setYearsExperience} />
-            <VerificationTextField label={t("kiorex.profile.languages", "Languages (comma-separated)")} value={languages} onChange={setLanguages} />
+            <VerificationTextField label={t("kiorly.profile.yearsExperience", "Years of experience")} value={yearsExperience} onChange={setYearsExperience} />
+            <VerificationTextField label={t("kiorly.profile.languages", "Languages (comma-separated)")} value={languages} onChange={setLanguages} />
             <Button type="button" disabled={saveMut.isPending} onClick={() => saveMut.mutate()}>
               {t("common.save", "Save")}
             </Button>
@@ -145,7 +145,7 @@ export function MarketplaceListingProfilePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{t("kiorex.profile.preview", "Live preview")}</CardTitle>
+            <CardTitle className="text-base">{t("kiorly.profile.preview", "Live preview")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p className="text-lg font-semibold">

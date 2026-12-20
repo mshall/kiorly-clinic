@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy kiorly-clinics-management CDK stack from CI (GitHub Actions). Expects AWS credentials in env (OIDC or keys).
-# Local / branch: kiorex uses profile aws-kiorex-profile via scripts/resolve-aws-profile.sh
+# Local / branch: kiorly uses profile aws-kiorly-profile via scripts/resolve-aws-profile.sh
 #
 # DEPLOY_SCOPE (optional):
 #   full (default) — API image + web SPA via CDK
@@ -9,7 +9,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Named profiles are for local CLI only. GitHub Actions already injects keys/OIDC into the
-# default credential chain — setting AWS_PROFILE=aws-kiorex-profile there fails (profile missing).
+# default credential chain — setting AWS_PROFILE=aws-kiorly-profile there fails (profile missing).
 RESOLVED_PROFILE="$(bash "$ROOT/scripts/resolve-aws-profile.sh")"
 if [[ -n "$RESOLVED_PROFILE" && -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_SESSION_TOKEN:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]; then
   export AWS_PROFILE="$RESOLVED_PROFILE"

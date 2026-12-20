@@ -33,8 +33,8 @@ export type ClinicPolicyInput = {
   edition: "CLINIC" | "NURSE";
   nurseKind?: "SOLO" | "AGENCY" | null;
   marketCode?: string | null;
-  /** STANDALONE SaaS vs marketplace connect intent from kiorexConnect.status. */
-  kiorexConnectStatus?: string | null;
+  /** STANDALONE SaaS vs marketplace connect intent from kiorlyConnect.status. */
+  kiorlyConnectStatus?: string | null;
   clinicCount: number;
   /** Staff besides the owner (members or open invites). */
   hasStaff?: boolean;
@@ -56,7 +56,7 @@ export function clinicOrganizationType(i: Pick<ClinicPolicyInput, "edition" | "n
 }
 
 export function clinicProviderPolicy(input: ClinicPolicyInput): ClinicProviderPolicyDto {
-  const connect = (input.kiorexConnectStatus ?? "").toUpperCase();
+  const connect = (input.kiorlyConnectStatus ?? "").toUpperCase();
   const marketplaceIntent = ["REQUESTED", "CHANGES_REQUESTED", "APPROVED", "PAUSED", "LIVE"].includes(connect);
   const verticals = clinicVerticals(input);
   const a = providerOnboarding.adviceFor({

@@ -45,7 +45,7 @@ export async function emitVerticalEvent(
   const aggregateType = AGGREGATE[e.type];
   const data = Object.fromEntries(Object.entries({ ...e.data, product, orgRef: e.tenantId }).filter(([, v]) => v !== undefined && v !== null));
   // the envelope exactly as OutboxDeliveryService.buildEnvelope sends it (the outbox injects aggregateType/aggregateId into data)
-  const envelope = { eventId: randomUUID(), type: e.type, aggregateType, aggregateId: e.aggregateId, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType, aggregateId: e.aggregateId } };
+  const envelope = { eventId: randomUUID(), type: e.type, aggregateType, aggregateId: e.aggregateId, target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType, aggregateId: e.aggregateId } };
   const check = validateEvent(e.type, envelope);
   if (!check.valid) throw new Error(`${e.type} does not match the contract: ${check.errors.join("; ")}`);
   await deps.outbox.enqueueEvent({ tenantId: e.tenantId, type: e.type, aggregateType, aggregateId: e.aggregateId, payload: data }, tx);

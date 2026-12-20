@@ -8,7 +8,7 @@
 | Utilisation | booked minutes / available minutes (8h × clinicians × days fallback) |
 | Revenue per doctor-hour | posted revenue ÷ (booked minutes / 60) |
 | New vs returning | `isNewPatientAtBooking` |
-| Booking sources | mix including `KIOREX`, `CLINIC_LINK`, front desk |
+| Booking sources | mix including `KIORLY`, `CLINIC_LINK`, front desk |
 
 Entitlement: `mod_reports`. UI: Reports → Operations KPIs card.
 

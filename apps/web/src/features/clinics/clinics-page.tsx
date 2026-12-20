@@ -188,17 +188,17 @@ export function ClinicsPage() {
                             {c.recordStatus === "INACTIVE" ? (
                               <Badge variant="outline">{t("clinics.disabledBadge", "Disabled")}</Badge>
                             ) : null}
-                            {c.kiorexExcludedFromMarketplace ? (
+                            {c.kiorlyExcludedFromMarketplace ? (
                               <Badge
                                 variant="outline"
                                 className="border-amber-500/50 text-amber-800 dark:text-amber-200"
                                 title={t(
-                                  "clinics.kiorexExcludedHint",
+                                  "clinics.kiorlyExcludedHint",
                                   "Not listed on Kiorly for online booking. Open clinic settings to enable marketplace listing.",
                                 )}
-                                data-testid="clinic-kiorex-excluded"
+                                data-testid="clinic-kiorly-excluded"
                               >
-                                {t("clinics.kiorexExcludedBadge", "Enable Kiorly marketplace booking")}
+                                {t("clinics.kiorlyExcludedBadge", "Enable Kiorly marketplace booking")}
                               </Badge>
                             ) : null}
                           </div>

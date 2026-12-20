@@ -6,7 +6,7 @@ import { hasAnyRole, isTenantOwnerPrincipal, type RolePrincipal } from "../commo
  * COM-1 who may see the Kiorly commission money views of an organisation (charges, collections, deductions, statements, exports).
  *   finance        FINANCE_OFFICER: always (role default)
  *   owner / group  the tenant owner and GROUP_ADMIN: always (they are the contract holder; an override can never lock the owner out)
- *   admins         CLINIC_ADMIN and BRANCH_MANAGER: only when the organisation (or its market) enabled `kiorexCommissions.adminView`
+ *   admins         CLINIC_ADMIN and BRANCH_MANAGER: only when the organisation (or its market) enabled `kiorlyCommissions.adminView`
  *   everyone else  never (front desk, clinicians, nurses, call center, HR)
  * The per-user money override ("operations") can show it to one more person or hide it from one finance/admin user, exactly like the other money screens.
  * Pure function: the controller, the web capability endpoint and the tests use this one table.
@@ -21,10 +21,10 @@ export function canViewMarketplaceCommissions(principal: RolePrincipal, o: { ove
   return moneyVisibilityFromOverride(o.override ?? FinancialVisibilityOverride.ROLE_DEFAULT, roleDefault);
 }
 
-/** `kiorexCommissions.adminView` from the organisation's provider settings, else the market pack (`providerConfig.billing.kiorexCommissionsAdminView`), else false (finance only). */
+/** `kiorlyCommissions.adminView` from the organisation's provider settings, else the market pack (`providerConfig.billing.kiorlyCommissionsAdminView`), else false (finance only). */
 export function adminViewEnabled(tenantSettings: unknown, marketProviderConfig: unknown): boolean {
-  const t = (tenantSettings as { kiorexCommissions?: { adminView?: unknown } } | null)?.kiorexCommissions?.adminView;
+  const t = (tenantSettings as { kiorlyCommissions?: { adminView?: unknown } } | null)?.kiorlyCommissions?.adminView;
   if (typeof t === "boolean") return t;
-  const m = (marketProviderConfig as { billing?: { kiorexCommissionsAdminView?: unknown } } | null)?.billing?.kiorexCommissionsAdminView;
+  const m = (marketProviderConfig as { billing?: { kiorlyCommissionsAdminView?: unknown } } | null)?.billing?.kiorlyCommissionsAdminView;
   return m === true;
 }

@@ -19,7 +19,7 @@ export type CreditSection = {
 };
 
 const ZERO = new Prisma.Decimal(0);
-const RETURN_REASONS: CreditReason[] = ["DISPUTE_WIN", "KIOREX_LATE_REVERSAL", "SPONSORED_PROMOTION_REVERSAL"];
+const RETURN_REASONS: CreditReason[] = ["DISPUTE_WIN", "KIORLY_LATE_REVERSAL", "SPONSORED_PROMOTION_REVERSAL"];
 
 export function buildCreditSection(rows: StatementLedgerRow[], periodStart: Date, periodEnd: Date): CreditSection {
   let opening = ZERO;
@@ -70,6 +70,6 @@ export function buildCreditSection(rows: StatementLedgerRow[], periodStart: Date
 }
 
 export const CREDIT_LABELS = {
-  en: { title: "Credit", opening: "Opening balance", grants: "Credit granted", returns: "Of which returned (dispute wins, reversals)", consumed: "Credit used", expiries: "Credit expired", closing: "Closing balance", uses: { KIOREX_FEES: "Kiorly marketplace fees", SUBSCRIPTION: "Subscription", USAGE: "Usage", PROMOTIONS: "Patient promotions you sponsored", MARKETING: "Marketing", OTHER: "Other" } },
-  ar: { title: "الرصيد", opening: "الرصيد الافتتاحي", grants: "الرصيد الممنوح", returns: "منه مُعاد (كسب النزاعات والعكوس)", consumed: "الرصيد المستخدم", expiries: "الرصيد المنتهي", closing: "الرصيد الختامي", uses: { KIOREX_FEES: "رسوم كيورلي", SUBSCRIPTION: "الاشتراك", USAGE: "الاستخدام", PROMOTIONS: "خصومات المرضى التي ترعاها", MARKETING: "التسويق", OTHER: "أخرى" } },
+  en: { title: "Credit", opening: "Opening balance", grants: "Credit granted", returns: "Of which returned (dispute wins, reversals)", consumed: "Credit used", expiries: "Credit expired", closing: "Closing balance", uses: { KIORLY_FEES: "Kiorly marketplace fees", SUBSCRIPTION: "Subscription", USAGE: "Usage", PROMOTIONS: "Patient promotions you sponsored", MARKETING: "Marketing", OTHER: "Other" } },
+  ar: { title: "الرصيد", opening: "الرصيد الافتتاحي", grants: "الرصيد الممنوح", returns: "منه مُعاد (كسب النزاعات والعكوس)", consumed: "الرصيد المستخدم", expiries: "الرصيد المنتهي", closing: "الرصيد الختامي", uses: { KIORLY_FEES: "رسوم كيورلي", SUBSCRIPTION: "الاشتراك", USAGE: "الاستخدام", PROMOTIONS: "خصومات المرضى التي ترعاها", MARKETING: "التسويق", OTHER: "أخرى" } },
 } as const;

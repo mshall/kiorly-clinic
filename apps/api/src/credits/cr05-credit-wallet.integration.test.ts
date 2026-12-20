@@ -50,7 +50,7 @@ describe("CR-05 credit wallet service", () => {
   it("provider credit events (contracts 1.12.0) are written INTERNAL in the ledger transaction: granted, consumed, expired; tenant, category, reason and amount only", async () => {
     const tenant = await seedTenant("events");
     await walletWithEvents.grantInTransaction({ tenantId: tenant.id, amount: decimalAmount(40), reason: CreditReason.PROMO, note: "promo", expiresAt: new Date(Date.now() + 86_400_000) });
-    await walletWithEvents.consume(tenant.id, 15, CreditReason.KIOREX_FEE_OFFSET, { untyped: true });
+    await walletWithEvents.consume(tenant.id, 15, CreditReason.KIORLY_FEE_OFFSET, { untyped: true });
     await walletWithEvents.grantInTransaction({ tenantId: tenant.id, amount: decimalAmount(10), reason: CreditReason.PROMO, expiresAt: new Date(Date.now() - 1000) });
     await walletWithEvents.runDailyCreditMaintenance();
     const rows = await prisma.outboxEvent.findMany({ where: { tenantId: tenant.id, type: { startsWith: "ProviderCredit" } }, orderBy: { createdAt: "asc" } });

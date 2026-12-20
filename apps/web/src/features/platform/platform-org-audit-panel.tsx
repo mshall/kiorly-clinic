@@ -27,7 +27,7 @@ const ENTITY_OPTIONS = [
   { value: "subscription", key: "subscription" },
   { value: "credit", key: "credit" },
   { value: "kiorly_invoice", key: "kiorly_invoice" },
-  { value: "kiorex", key: "kiorex" },
+  { value: "kiorly", key: "kiorly" },
   { value: "entitlement", key: "entitlement" },
   { value: "plan_price", key: "plan_price" },
   { value: "market", key: "market" },

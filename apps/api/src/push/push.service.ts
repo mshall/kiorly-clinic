@@ -87,7 +87,7 @@ export class PushService {
    * Delivery requires VAPID keys (`WEB_PUSH_VAPID_PUBLIC` / `WEB_PUSH_VAPID_PRIVATE`);
    * without them we audit a skip so CI stays secret-free.
    */
-  async notifyKiorexBooking(params: {
+  async notifyKiorlyBooking(params: {
     tenantId: string;
     clinicianUserId: string;
     appointmentId: string;
@@ -110,7 +110,7 @@ export class PushService {
       const req = await hubReq(false);
       if (req) {
         await this.comms!.queueRequest(req);
-        await this.audit.recordEvent({ tenantId: params.tenantId, actorId: null, clinicId: params.clinicId ?? null, action: "push.kiorex_booking_handed_off", resource: "Appointment", resourceId: params.appointmentId, metadata: { subscriptionCount: req.recipient.webPush?.length ?? 0, externalRef: params.externalRef } });
+        await this.audit.recordEvent({ tenantId: params.tenantId, actorId: null, clinicId: params.clinicId ?? null, action: "push.kiorly_booking_handed_off", resource: "Appointment", resourceId: params.appointmentId, metadata: { subscriptionCount: req.recipient.webPush?.length ?? 0, externalRef: params.externalRef } });
         return { queued: req.recipient.webPush?.length ?? 0 };
       }
     }
@@ -138,7 +138,7 @@ export class PushService {
           channel: "PUSH",
           tenantId: params.tenantId,
           toAddress: params.clinicianUserId,
-          templateKey: "kiorex_booking",
+          templateKey: "kiorly_booking",
           subject: "New Kiorly marketplace booking",
           bodyText: `New Kiorly marketplace booking (${params.externalRef}) starts ${params.startsAt.toISOString()}`,
           relatedId: params.appointmentId,
@@ -149,7 +149,7 @@ export class PushService {
         tenantId: params.tenantId,
         actorId: null,
         clinicId: params.clinicId ?? null,
-        action: "push.kiorex_booking_skipped_no_vapid",
+        action: "push.kiorly_booking_skipped_no_vapid",
         resource: "Appointment",
         resourceId: params.appointmentId,
         metadata: { subscriptionCount: subs.length, externalRef: params.externalRef },
@@ -199,7 +199,7 @@ export class PushService {
       tenantId: params.tenantId,
       actorId: null,
       clinicId: params.clinicId ?? null,
-      action: "push.kiorex_booking_sent",
+      action: "push.kiorly_booking_sent",
       resource: "Appointment",
       resourceId: params.appointmentId,
       metadata: { queued, externalRef: params.externalRef },

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { buildBilingualPdf } from "../../billing-platform/bilingual-pdf";
 import { fromMinor, localDay, monthRange, statementCsv, statementPdfSections, toMinor, totalsOf, zonedMidnight, type StatementLine } from "./statements.logic";
 
-const line = (o: Partial<StatementLine>): StatementLine => ({ appointmentId: "a1", date: "2026-11-05", isNewPatient: true, origin: "MARKETPLACE", bookingSource: "KIOREX_MARKETPLACE", decision: "CHARGE", reasonCodes: ["KIOREX_NEW_PATIENT"], rateMinor: 4000, amountMinor: 4000, chargeStatus: "CONFIRMED", dispute: null, ...o });
+const line = (o: Partial<StatementLine>): StatementLine => ({ appointmentId: "a1", date: "2026-11-05", isNewPatient: true, origin: "MARKETPLACE", bookingSource: "KIORLY_MARKETPLACE", decision: "CHARGE", reasonCodes: ["KIORLY_NEW_PATIENT"], rateMinor: 4000, amountMinor: 4000, chargeStatus: "CONFIRMED", dispute: null, ...o });
 
 describe("GRW-P2-C statements v2", () => {
   const lines: StatementLine[] = [

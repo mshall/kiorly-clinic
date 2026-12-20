@@ -351,9 +351,9 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
     await mkOpenClaim("B", c2, p2, payer2, 900);
 
     // --- payouts: Kiorly payouts per branch (+ one unattributed) and doctors' statements ---
-    kp1 = (await prisma.kiorexPayout.create({ data: { tenantId, clinicId: c1, payoutRef: `W106-KP1-${stamp}`, amount: 40, currency: "EGP", paidAt: feb(16) } })).id;
-    kp2 = (await prisma.kiorexPayout.create({ data: { tenantId, clinicId: c2, payoutRef: `W106-KP2-${stamp}`, amount: 70, currency: "EGP", paidAt: feb(16) } })).id;
-    kpNull = (await prisma.kiorexPayout.create({ data: { tenantId, clinicId: null, payoutRef: `W106-KPN-${stamp}`, amount: 55, currency: "EGP", paidAt: feb(16) } })).id;
+    kp1 = (await prisma.kiorlyPayout.create({ data: { tenantId, clinicId: c1, payoutRef: `W106-KP1-${stamp}`, amount: 40, currency: "EGP", paidAt: feb(16) } })).id;
+    kp2 = (await prisma.kiorlyPayout.create({ data: { tenantId, clinicId: c2, payoutRef: `W106-KP2-${stamp}`, amount: 70, currency: "EGP", paidAt: feb(16) } })).id;
+    kpNull = (await prisma.kiorlyPayout.create({ data: { tenantId, clinicId: null, payoutRef: `W106-KPN-${stamp}`, amount: 55, currency: "EGP", paidAt: feb(16) } })).id;
     stmt1 = (await prisma.doctorStatement.create({ data: { tenantId, clinicianId: doc.id, periodKey: "2027-02", currency: "EGP", totalsJson: { netPayable: 200 }, status: "PAID", paidAt: feb(17) } })).id;
     stmt2 = (await prisma.doctorStatement.create({ data: { tenantId, clinicianId: doc2.id, periodKey: "2027-02", currency: "EGP", totalsJson: { netPayable: 300 }, status: "PAID", paidAt: feb(17) } })).id;
 
@@ -364,8 +364,8 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
 
   after(async () => {
     if (tenantId) {
-      // KiorexPayout and DoctorStatement have no tenant relation: clean them up explicitly.
-      await prisma.kiorexPayout.deleteMany({ where: { tenantId } }).catch(() => undefined);
+      // KiorlyPayout and DoctorStatement have no tenant relation: clean them up explicitly.
+      await prisma.kiorlyPayout.deleteMany({ where: { tenantId } }).catch(() => undefined);
       await prisma.doctorStatement.deleteMany({ where: { tenantId } }).catch(() => undefined);
       await prisma.auditLog.deleteMany({ where: { tenantId } }).catch(() => undefined);
       await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined);
@@ -572,18 +572,18 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
     ];
     for (const [u, ownKp, ownKpAmount, ownStmt, ownStmtAmount] of cases) {
       const report = await reportsSvc.payouts(tenantId, from, to, u);
-      assert.deepEqual(report.kiorexPayouts.map((x) => x.id), [ownKp], `${u.role} Kiorly payouts`);
-      assert.ok(!report.kiorexPayouts.some((x) => x.id === kpNull), "unattributed payout is hidden from scoped roles");
+      assert.deepEqual(report.kiorlyPayouts.map((x) => x.id), [ownKp], `${u.role} Kiorly payouts`);
+      assert.ok(!report.kiorlyPayouts.some((x) => x.id === kpNull), "unattributed payout is hidden from scoped roles");
       assert.deepEqual(report.doctorPayouts.map((x) => x.id), [ownStmt], `${u.role} doctor payouts`);
-      assert.equal(report.totals.kiorex, ownKpAmount);
+      assert.equal(report.totals.kiorly, ownKpAmount);
       assert.equal(report.totals.doctor, ownStmtAmount);
       assert.equal(report.totals.combined, ownKpAmount + ownStmtAmount);
     }
     for (const u of [group, reception]) {
       const report = await reportsSvc.payouts(tenantId, from, to, u);
-      assert.deepEqual(report.kiorexPayouts.map((x) => x.id).sort(), [kp1, kp2, kpNull].sort(), `${u.role} sees all Kiorly payouts`);
+      assert.deepEqual(report.kiorlyPayouts.map((x) => x.id).sort(), [kp1, kp2, kpNull].sort(), `${u.role} sees all Kiorly payouts`);
       assert.deepEqual(report.doctorPayouts.map((x) => x.id).sort(), [stmt1, stmt2].sort(), `${u.role} sees all statements`);
-      assert.equal(report.totals.kiorex, 165);
+      assert.equal(report.totals.kiorly, 165);
       assert.equal(report.totals.doctor, 500);
       assert.equal(report.totals.combined, 665);
     }
@@ -668,9 +668,9 @@ describe("GM-03 branch scope for CLINIC_ADMIN / BRANCH_MANAGER (patients, appoin
     assert.equal(aging.grandTotal, 0);
     assert.equal(aging.openClaimLineTotal, 0);
     const payouts = await reportsSvc.payouts(tenantId, from, to, bmNone);
-    assert.deepEqual(payouts.kiorexPayouts, []);
+    assert.deepEqual(payouts.kiorlyPayouts, []);
     assert.deepEqual(payouts.doctorPayouts, []);
-    assert.equal(payouts.totals.kiorex, 0);
+    assert.equal(payouts.totals.kiorly, 0);
     assert.equal(payouts.totals.doctor, 0);
     assert.equal(payouts.totals.combined, 0);
     const bpl = await reportsSvc.branchPl(tenantId, from, to, bmNone);

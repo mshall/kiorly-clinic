@@ -14,12 +14,12 @@ Migration `20261117302000_cr02_booking_attribution`:
 
 | Field | Notes |
 |-------|--------|
-| `BookingSource` enum | `FRONT_DESK`, `PHONE`, `WALK_IN`, `CLINIC_LINK`, `KIOREX_MARKETPLACE`, `KIOREX_WHATSAPP`, `INTEGRATION`, `IMPORT` |
+| `BookingSource` enum | `FRONT_DESK`, `PHONE`, `WALK_IN`, `CLINIC_LINK`, `KIORLY_MARKETPLACE`, `KIORLY_WHATSAPP`, `INTEGRATION`, `IMPORT` |
 | `Appointment.bookingSource` | Default `FRONT_DESK` |
 | `Appointment.attributionJson` | Kiorly search id, campaign, landing page |
 | `Appointment.isNewPatientAtBooking` | Set once at create |
 | `Appointment.newPatientCheckedAt` | Timestamp of the rule evaluation |
-| `PatientAcquisitionChannel.KIOREX` | Marketing channel enum extension |
+| `PatientAcquisitionChannel.KIORLY` | Marketing channel enum extension |
 
 ## New-patient rule
 
@@ -37,8 +37,8 @@ Migration `20261117302000_cr02_booking_attribution`:
 ## API
 
 - Appointment payloads include `bookingSource`, `attributionJson`, `isNewPatientAtBooking`, `newPatientCheckedAt`, `commissionChargeableAtBooking`.
-- `GET /api/v1/appointments?bookingSource=KIOREX_MARKETPLACE`
-- Integration book: `kiorexChannel`, `attribution`, `marketplaceConsentGranted` → `KIOREX_*` source.
+- `GET /api/v1/appointments?bookingSource=KIORLY_MARKETPLACE`
+- Integration book: `kiorlyChannel`, `attribution`, `marketplaceConsentGranted` → `KIORLY_*` source.
 
 ## Web
 

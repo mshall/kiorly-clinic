@@ -39,7 +39,7 @@ import type { PlatformIntegrationPrincipal } from "./platform-integration-client
 import { NewPatientService } from "../patients/new-patient.service";
 import { assertBookingSlugMatchesClinic, CLINIC_LINK_CHANNEL } from "./clinic-booking-page.service";
 
-export const MARKETPLACE_WHATSAPP_CHANNEL = "KIOREX_WHATSAPP" as const;
+export const MARKETPLACE_WHATSAPP_CHANNEL = "KIORLY_WHATSAPP" as const;
 import { CANCELLATION_REASON_MAX } from "../appointments/kiorly-clinic-cancel";
 import {
   CANCELLED_BY,
@@ -150,7 +150,7 @@ export class MarketplaceBookingService {
     const tenantId = await this.access.resolveTenantForMarketplaceClinic(body.clinicId, body.clinicianId);
     await this.access.assertListingBookable(body.clinicId, body.clinicianId);
     await this.access.assertSameMarket(tenantId, (body as { market?: unknown }).market);
-    // GRW-GC-2 (G-9, contracts 1.12.0): KIOREX_WHATSAPP is accepted; it is commissioned like MARKETPLACE (isCommissionChargeableBooking) unless PROVIDER_LED evidence applies.
+    // GRW-GC-2 (G-9, contracts 1.12.0): KIORLY_WHATSAPP is accepted; it is commissioned like MARKETPLACE (isCommissionChargeableBooking) unless PROVIDER_LED evidence applies.
     if (body.channel !== undefined && body.channel !== CLINIC_LINK_CHANNEL && body.channel !== "MARKETPLACE" && body.channel !== MARKETPLACE_WHATSAPP_CHANNEL) {
       throw new BadRequestException("Invalid channel");
     }
@@ -158,7 +158,7 @@ export class MarketplaceBookingService {
     if (viaClinicLink) {
       await assertBookingSlugMatchesClinic(this.prisma, body.bookingPageSlug, body.clinicId, body.clinicianId);
     }
-    const bookingSource = viaClinicLink ? BookingSource.CLINIC_LINK : body.channel === MARKETPLACE_WHATSAPP_CHANNEL ? BookingSource.KIOREX_WHATSAPP : BookingSource.KIOREX_MARKETPLACE;
+    const bookingSource = viaClinicLink ? BookingSource.CLINIC_LINK : body.channel === MARKETPLACE_WHATSAPP_CHANNEL ? BookingSource.KIORLY_WHATSAPP : BookingSource.KIORLY_MARKETPLACE;
     // GRW-P1-D2: the optional signed `acquisition` block. A malformed block is rejected with the contract's error code; an absent one is UNATTRIBUTED (today's rules).
     let block: AcquisitionBlock | null = null;
     if (body.acquisition !== undefined && body.acquisition !== null) {
@@ -204,13 +204,13 @@ export class MarketplaceBookingService {
     if (body.marketplaceConsentGranted !== false) {
       await this.consent.capture(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE, {
         granted: true,
-        source: "kiorex_booking",
+        source: "kiorly_booking",
       });
     }
     await this.consent.require(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE);
 
     if (body.remindersConsentGranted) {
-      await writeMessagingConsent(this.prisma, { tenantId, patientId, channel: MessageChannel.WHATSAPP, purpose: MESSAGING_CONSENT_TRANSACTIONAL, granted: true, source: "kiorex_booking" });
+      await writeMessagingConsent(this.prisma, { tenantId, patientId, channel: MessageChannel.WHATSAPP, purpose: MESSAGING_CONSENT_TRANSACTIONAL, granted: true, source: "kiorly_booking" });
     }
 
     // ADR-039: a telehealth type needs flag + entitlement + a doctor who offers it; the Appointment and its session are created in ONE transaction.
@@ -256,7 +256,7 @@ export class MarketplaceBookingService {
           endsAt: end,
           address,
           patient: patientRow,
-          source: viaClinicLink ? "FRONT_DESK" : "KIOREX",
+          source: viaClinicLink ? "FRONT_DESK" : "KIORLY",
         });
       } catch (e) {
         // KX-09 §08: zone changed after the hold -> release the hold; Kiorly shows in-zone alternatives.
@@ -334,7 +334,7 @@ export class MarketplaceBookingService {
           throw new ConflictException({ code: SLOT_TAKEN_CODE, message: "Slot already taken" });
         }
 
-        const confirmHours = DEFAULT_COMMERCIAL_CONFIG.kiorex.autoConfirmHours;
+        const confirmHours = DEFAULT_COMMERCIAL_CONFIG.kiorly.autoConfirmHours;
         const autoConfirm = clinic.marketplaceBookingAutoConfirm;
         const status = autoConfirm ? AppointmentStatus.CONFIRMED : AppointmentStatus.SCHEDULED;
         const confirmationDueAt = autoConfirm
@@ -428,7 +428,7 @@ export class MarketplaceBookingService {
 
       // UX-01: web push to the clinician (best-effort; never fails the booking).
       void this.push
-        .notifyKiorexBooking({
+        .notifyKiorlyBooking({
           tenantId,
           clinicianUserId: body.clinicianId,
           appointmentId: created.id,
@@ -476,11 +476,11 @@ export class MarketplaceBookingService {
   ) {
     try {
       const patient = await this.prisma.patient.findUnique({ where: { id: ctx.patientId }, select: { phone: true } });
-      const marketplaceBefore = await this.prisma.appointment.count({ where: { tenantId, patientId: ctx.patientId, id: { not: appt.id }, bookingSource: { in: [BookingSource.KIOREX_MARKETPLACE, BookingSource.KIOREX_WHATSAPP] }, status: { not: AppointmentStatus.CANCELLED } } });
+      const marketplaceBefore = await this.prisma.appointment.count({ where: { tenantId, patientId: ctx.patientId, id: { not: appt.id }, bookingSource: { in: [BookingSource.KIORLY_MARKETPLACE, BookingSource.KIORLY_WHATSAPP] }, status: { not: AppointmentStatus.CANCELLED } } });
       const full = await this.prisma.appointment.findUniqueOrThrow({ where: { id: appt.id }, select: { clinicianId: true, appointmentTypeId: true } });
       const r = await this.prisma.$transaction((tx) => this.promotions!.confirmForBooking(tx, tenantId, {
         promotionId: block.promotionId, promotionVersion: block.promotionVersion, reservationRef: block.reservationRef, amountMinor: block.amountMinor, currency: block.currency, bookingRef, appointmentId: appt.id,
-        facts: { doctorId: full.clinicianId, appointmentTypeId: full.appointmentTypeId ?? "", careType: ctx.careType, startsAt: ctx.start, isNewToClinic: Boolean(ctx.newPatientStamp.isNewPatientAtBooking), kiorexBookingsBefore: marketplaceBefore, channelIsKiorex: ctx.bookingSource === BookingSource.KIOREX_MARKETPLACE || ctx.bookingSource === BookingSource.KIOREX_WHATSAPP, visitFeeMinor: Math.round(Number(appt.feeAmount) * 100) },
+        facts: { doctorId: full.clinicianId, appointmentTypeId: full.appointmentTypeId ?? "", careType: ctx.careType, startsAt: ctx.start, isNewToClinic: Boolean(ctx.newPatientStamp.isNewPatientAtBooking), kiorlyBookingsBefore: marketplaceBefore, channelIsKiorly: ctx.bookingSource === BookingSource.KIORLY_MARKETPLACE || ctx.bookingSource === BookingSource.KIORLY_WHATSAPP, visitFeeMinor: Math.round(Number(appt.feeAmount) * 100) },
         patientPhone: patient?.phone ?? null,
       }));
       return { sponsoredDiscount: { applied: r.applied, promotionId: block.promotionId, reservationRef: block.reservationRef, ...(r.applied ? { amountMinor: r.amountMinor, currency: block.currency } : { reason: r.reason }) } };
@@ -501,10 +501,10 @@ export class MarketplaceBookingService {
   async loadCancellationPolicy(tenantId: string, clinicId: string) {
     const clinic = await this.prisma.clinic.findFirst({
       where: { id: clinicId, tenantId },
-      select: { kiorexCancellationPolicy: true, tenant: { select: { market: { select: { commercialConfig: true } } } } },
+      select: { kiorlyCancellationPolicy: true, tenant: { select: { market: { select: { commercialConfig: true } } } } },
     });
     if (!clinic) throw new NotFoundException("Clinic not found");
-    return resolveMarketplaceCancellationPolicy(clinic.tenant.market?.commercialConfig, clinic.kiorexCancellationPolicy);
+    return resolveMarketplaceCancellationPolicy(clinic.tenant.market?.commercialConfig, clinic.kiorlyCancellationPolicy);
   }
 
   private async findOwnBooking(client: PlatformIntegrationPrincipal, externalRef: string) {
@@ -726,7 +726,7 @@ export class MarketplaceBookingService {
     const now = new Date();
     const rows = await this.prisma.appointment.findMany({
       where: {
-        bookingSource: { in: [BookingSource.KIOREX_MARKETPLACE, BookingSource.KIOREX_WHATSAPP, BookingSource.CLINIC_LINK] },
+        bookingSource: { in: [BookingSource.KIORLY_MARKETPLACE, BookingSource.KIORLY_WHATSAPP, BookingSource.CLINIC_LINK] },
         status: AppointmentStatus.SCHEDULED,
         marketplaceConfirmationDueAt: { lte: now },
       },

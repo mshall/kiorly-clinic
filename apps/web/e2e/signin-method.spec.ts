@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 /** Founder, 24 Nov 2026: exactly two sign-in methods, Kiorly Passport first and the default, Password behind a toggle on the same screen. */
 const KEY = "kiorly.signin.method";
 const offerPassport = (page: Page, enabled: boolean) =>
-  page.route("**/api/v1/auth/kiorex/config*", (r) => r.fulfill({ json: { enabled, edition: "CLINIC", defaultSignIn: "KIOREX_PASSPORT", passportAvailable: enabled, defaultMethod: enabled ? "PASSPORT" : "PASSWORD" } }));
+  page.route("**/api/v1/auth/kiorly/config*", (r) => r.fulfill({ json: { enabled, edition: "CLINIC", defaultSignIn: "KIORLY_PASSPORT", passportAvailable: enabled, defaultMethod: enabled ? "PASSPORT" : "PASSWORD" } }));
 
 test.describe("Login: Passport default, password toggle, last-method memory", () => {
   test("a fresh browser lands on Kiorly Passport; Password is one click away; nothing is remembered until a sign-in succeeds", async ({ page }) => {
@@ -11,11 +11,11 @@ test.describe("Login: Passport default, password toggle, last-method memory", ()
     await page.goto("/login");
     await expect(page.getByTestId("signin-method-passport")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tab")).toHaveCount(2);
-    await expect(page.getByTestId("kiorex-passport-button")).toBeVisible();
+    await expect(page.getByTestId("kiorly-passport-button")).toBeVisible();
     await expect(page.locator("#email")).toHaveCount(0);
     await page.getByTestId("signin-method-password").click();
     await expect(page.locator("#email")).toBeVisible();
-    await expect(page.getByTestId("kiorex-passport-button")).toHaveCount(0);
+    await expect(page.getByTestId("kiorly-passport-button")).toHaveCount(0);
     expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBeNull();
     // keyboard: arrows move between the two tabs
     await page.getByTestId("signin-method-password").focus();
@@ -40,13 +40,13 @@ test.describe("Login: Passport default, password toggle, last-method memory", ()
     await page.goto("/login");
     await expect(page.locator("#email")).toBeVisible();
     await expect(page.getByRole("tab")).toHaveCount(0);
-    await expect(page.getByTestId("kiorex-passport-button")).toHaveCount(0);
+    await expect(page.getByTestId("kiorly-passport-button")).toHaveCount(0);
   });
 
   test("?sso=passport still starts Passport by itself", async ({ page }) => {
     await offerPassport(page, true);
     let started = false;
-    await page.route("**/api/v1/auth/kiorex/start", (r) => { started = true; return r.fulfill({ json: { authorizationUrl: "http://localhost:1/never" } }); });
+    await page.route("**/api/v1/auth/kiorly/start", (r) => { started = true; return r.fulfill({ json: { authorizationUrl: "http://localhost:1/never" } }); });
     await page.goto("/login?sso=passport").catch(() => {});
     await expect.poll(() => started).toBe(true);
   });

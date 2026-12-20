@@ -4,11 +4,11 @@ import { join, relative, sep } from "node:path";
 import { describe, it } from "node:test";
 
 /**
- * ADR-059 rule 1: no domain in application code. Runtime code may name a Kiorex/Kiorly host ONLY in the allow-listed config files below
+ * ADR-059 rule 1: no domain in application code. Runtime code may name a Kiorly host ONLY in the allow-listed config files below
  * (defaults live there and are overridable by environment variables from the service-url registry). A new literal elsewhere fails this test.
  */
 const ROOT = join(__dirname, "..", "..", "..", ".."); // clinics-management
-export const HOST_RE = /\b(kiorex|kiorly)\.(com|link)\b|cloudfront\.net|book\.kiorex/i;
+export const HOST_RE = /\bkiorly\.(com|link)\b|cloudfront\.net|book\.kiorly/i;
 
 /** Paths relative to the repository root. Every entry needs a reason. */
 export const ALLOWED_FILES: Record<string, string> = {
@@ -56,9 +56,9 @@ describe("no host literal in runtime code outside the allow-listed config files"
   it("the scanner itself catches a new literal and ignores comments and allow-listed files", () => {
     assert.equal(findHostLiterals("apps/api/src/x.ts", 'const a = "https://app.kiorly.com";').length, 1);
     assert.equal(findHostLiterals("apps/api/src/x.ts", "const b = \"https://d92iz83i79c05.cloudfront.net\";").length, 1);
-    assert.equal(findHostLiterals("apps/api/src/x.ts", 'const c = "https://book.kiorex.com";').length, 1);
+    assert.equal(findHostLiterals("apps/api/src/x.ts", 'const c = "https://book.kiorly.com";').length, 1);
     assert.equal(findHostLiterals("apps/api/src/x.ts", "// see https://app.kiorly.com\n * nurse.kiorly.com\nconst d = 1; // kiorly.link").length, 0);
-    assert.equal(findHostLiterals("apps/api/src/x.ts", 'const e = "kiorex.commission_charge.created";').length, 0, "audit action names are not hosts");
+    assert.equal(findHostLiterals("apps/api/src/x.ts", 'const e = "kiorly.commission_charge.created";').length, 0, "audit action names are not hosts");
     assert.equal(findHostLiterals("apps/api/src/config/host-config.ts", 'const f = "app.kiorly.com";').length, 0);
   });
 

@@ -33,13 +33,13 @@ export async function clinicIdentityRecords(prisma: PrismaClient, tenantId?: str
       select: {
         id: true, displayName: true, role: true, profession: true,
         clinicianVerification: { select: { syndicateNumber: true, verifiedName: true } },
-        kiorexIdentityLink: { select: { issuer: true, subject: true } },
+        kiorlyIdentityLink: { select: { issuer: true, subject: true } },
       },
       orderBy: { id: "asc" },
     });
     for (const u of users) {
       const profession = u.profession ?? u.role;
-      const link = u.kiorexIdentityLink;
+      const link = u.kiorlyIdentityLink;
       out.push(rec({
         kind: "PRACTITIONER", localOrgId: t.id, localId: u.id, market, nameEn: u.clinicianVerification?.verifiedName ?? u.displayName, classification: profession,
         licences: licences(assumedAuthority.syndicate(market, profession), u.clinicianVerification?.syndicateNumber),

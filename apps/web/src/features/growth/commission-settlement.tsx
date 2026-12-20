@@ -10,7 +10,7 @@ import { RateSection, SettlementStatement, type RateView } from "@/features/admi
 import { useClinicsQuery } from "@/lib/api-hooks";
 import { apiGet } from "@/lib/http";
 
-const B = "/api/v1/billing/kiorex-commissions";
+const B = "/api/v1/billing/kiorly-commissions";
 
 /**
  * COM-2 / COM-3 inside Growth (same card as Pharmacy and Lab): the commission rate Kiorly set (with its disclosure, counsel status and collection timeline) and the monthly settlement statement
@@ -21,23 +21,23 @@ export function CommissionSettlement({ clinicId }: { clinicId: string }) {
   const clinics = useClinicsQuery();
   const currency = clinics.data?.find((c) => c.id === clinicId)?.defaultCurrency ?? clinics.data?.[0]?.defaultCurrency;
   const [period, setPeriod] = useState(() => new Date().toISOString().slice(0, 7));
-  const access = useQuery({ queryKey: ["billing", "kiorex-com", "access"], queryFn: () => apiGet<{ canView: boolean }>(`${B}/access`), retry: false });
-  const rate = useQuery({ queryKey: ["billing", "kiorex-com", "rate", "growth"], queryFn: () => apiGet<RateView>(`${B}/rate`), enabled: access.data?.canView === true, retry: false });
+  const access = useQuery({ queryKey: ["billing", "kiorly-com", "access"], queryFn: () => apiGet<{ canView: boolean }>(`${B}/access`), retry: false });
+  const rate = useQuery({ queryKey: ["billing", "kiorly-com", "rate", "growth"], queryFn: () => apiGet<RateView>(`${B}/rate`), enabled: access.data?.canView === true, retry: false });
   return (
     <Card data-testid="growth-commission" className="min-w-0">
       <CardHeader>
         <CardTitle className="text-base">{t("growth.commission.title")}</CardTitle>
-        <CardDescription>{t("kiorexCom.description")}</CardDescription>
+        <CardDescription>{t("kiorlyCom.description")}</CardDescription>
       </CardHeader>
       <CardContent>
         {access.isPending ? <div className="space-y-2" aria-hidden><Skeleton className="h-10" /><Skeleton className="h-24" /></div> : null}
         {access.isError ? <EmptyState tone="error" compact title={t("growth.loadError")} action={<Button size="sm" variant="outline" onClick={() => void access.refetch()}>{t("growth.retry")}</Button>} /> : null}
-        {access.data && !access.data.canView ? <p className="text-sm text-muted-foreground" data-testid="growth-commission-role">{t("kiorexCom.noAccess")}</p> : null}
+        {access.data && !access.data.canView ? <p className="text-sm text-muted-foreground" data-testid="growth-commission-role">{t("kiorlyCom.noAccess")}</p> : null}
         {access.data?.canView ? (
           <Tabs defaultValue="rate">
             <TabsList>
-              <TabsTrigger value="rate" data-testid="growth-commission-tab-rate">{t("kiorexCom.rate.title")}</TabsTrigger>
-              <TabsTrigger value="statement" data-testid="growth-commission-tab-statement">{t("kiorexCom.stmt.title")}</TabsTrigger>
+              <TabsTrigger value="rate" data-testid="growth-commission-tab-rate">{t("kiorlyCom.rate.title")}</TabsTrigger>
+              <TabsTrigger value="statement" data-testid="growth-commission-tab-statement">{t("kiorlyCom.stmt.title")}</TabsTrigger>
             </TabsList>
             <TabsContent value="rate" className="mt-4">
               {rate.isPending ? <Skeleton className="h-24" /> : null}

@@ -6,7 +6,7 @@ test("Nurse login: Sign in with Kiorly Passport is the default method on the Nur
   await page.goto("http://nurse.localhost:5186/login", { waitUntil: "domcontentloaded" });
   const primary = page.getByTestId("signin-passport-panel");
   await expect(primary).toBeVisible({ timeout: 30_000 });
-  await expect(primary.getByTestId("kiorex-passport-button")).toBeVisible();
+  await expect(primary.getByTestId("kiorly-passport-button")).toBeVisible();
   await expect(page.getByTestId("signin-method-passport")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#email")).toHaveCount(0); // the password form is behind the toggle
   await page.getByTestId("signin-method-password").click();

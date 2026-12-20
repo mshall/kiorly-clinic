@@ -477,7 +477,7 @@ export class PlatformAdminService {
         reason: o.reason,
         createdAt: o.createdAt.toISOString(),
       })),
-      kiorexListings: row.marketplaceListings,
+      kiorlyListings: row.marketplaceListings,
       verifications: row.clinicianVerifications,
       invoices: row.kiorlyInvoices.map((inv) => ({
         id: inv.id,

@@ -3,7 +3,7 @@
   "subtitle": "Haga que sus pacientes vuelvan y atraiga a nuevos: enlaces, códigos QR, un widget de reservas y los resultados que generan.",
   "promise": "Las reservas realizadas a través de sus enlaces nunca llevan una comisión del marketplace de Kiorly.",
   "promiseDetail": "Una comisión del marketplace de Kiorly solo puede aplicarse a un paciente nuevo que lo encontró en Kiorly. Una prueba puede eliminar una comisión, nunca añadirla.",
-  "kiore\u0078Tab": "Pestaña de Kiorly",
+  "kiorlyTab": "Pestaña de Kiorly",
   "clinic": "Sucursal",
   "loading": "Cargando",
   "forbidden": "Crecimiento y marketing está disponible para propietarios, administradores y personal de marketing.",
@@ -15,7 +15,7 @@
     "visits": "Visitas",
     "bookings": "Reservas desde sus enlaces",
     "attended": "Asistieron",
-    "viaKiore\u0078": "Reservado a través de Kiorly"
+    "viaKiorly": "Reservado a través de Kiorly"
   },
   "commission": {
     "title": "Estado de comisiones",

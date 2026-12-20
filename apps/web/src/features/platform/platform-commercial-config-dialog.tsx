@@ -18,7 +18,7 @@ export type CommercialConfig = {
     commissionPolicy: string;
     cohorts?: Array<{ key: string; trialDays: number }>;
   };
-  kiorex: {
+  kiorly: {
     newPatientLookbackMonths: number;
     disputeWindowDays: number;
     benchmarkTargetRatio: number;
@@ -180,29 +180,29 @@ export function PlatformCommercialConfigDialog({ marketId, marketLabel, open, on
             </section>
 
             <section className="space-y-3 rounded-lg border border-border p-3">
-              <h3 className="text-sm font-semibold">{t("platform.commercial.kiorex", "Kiorly")}</h3>
-              <p className="text-xs text-muted-foreground">{t("platform.commercial.kiorexHint")}</p>
+              <h3 className="text-sm font-semibold">{t("platform.commercial.kiorly", "Kiorly")}</h3>
+              <p className="text-xs text-muted-foreground">{t("platform.commercial.kiorlyHint")}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <NumberField
                   label={t("platform.commercial.lookbackMonths")}
-                  value={draft.kiorex.newPatientLookbackMonths}
-                  onChange={(n) => setDraft({ ...draft, kiorex: { ...draft.kiorex, newPatientLookbackMonths: n } })}
+                  value={draft.kiorly.newPatientLookbackMonths}
+                  onChange={(n) => setDraft({ ...draft, kiorly: { ...draft.kiorly, newPatientLookbackMonths: n } })}
                 />
                 <NumberField
                   label={t("platform.commercial.disputeDays")}
-                  value={draft.kiorex.disputeWindowDays}
-                  onChange={(n) => setDraft({ ...draft, kiorex: { ...draft.kiorex, disputeWindowDays: n } })}
+                  value={draft.kiorly.disputeWindowDays}
+                  onChange={(n) => setDraft({ ...draft, kiorly: { ...draft.kiorly, disputeWindowDays: n } })}
                 />
                 <NumberField
                   label={t("platform.commercial.benchmarkRatio")}
-                  value={draft.kiorex.benchmarkTargetRatio}
+                  value={draft.kiorly.benchmarkTargetRatio}
                   step="0.01"
-                  onChange={(n) => setDraft({ ...draft, kiorex: { ...draft.kiorex, benchmarkTargetRatio: n } })}
+                  onChange={(n) => setDraft({ ...draft, kiorly: { ...draft.kiorly, benchmarkTargetRatio: n } })}
                 />
                 <NumberField
                   label={t("platform.commercial.autoConfirmHours")}
-                  value={draft.kiorex.autoConfirmHours}
-                  onChange={(n) => setDraft({ ...draft, kiorex: { ...draft.kiorex, autoConfirmHours: n } })}
+                  value={draft.kiorly.autoConfirmHours}
+                  onChange={(n) => setDraft({ ...draft, kiorly: { ...draft.kiorly, autoConfirmHours: n } })}
                 />
               </div>
             </section>

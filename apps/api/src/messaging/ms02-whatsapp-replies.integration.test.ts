@@ -29,7 +29,7 @@ function webhookService(): WhatsAppWebhookService {
   const scheduling = new SchedulingService(
     prismaSvc,
     {
-      assertTenantCanEnableKiorexMarketplace: async () => undefined,
+      assertTenantCanEnableKiorlyMarketplace: async () => undefined,
     } as never,
     { invalidateAndNotify: async () => undefined } as never,
   );

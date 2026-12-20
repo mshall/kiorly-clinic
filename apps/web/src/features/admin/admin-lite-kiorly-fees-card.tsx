@@ -31,48 +31,48 @@ export function AdminLiteMarketplaceFeesCard({ period = defaultPeriod() }: { per
   const data = feesQuery.data;
 
   return (
-    <Card data-testid="lite-kiorex-fees-card">
+    <Card data-testid="lite-kiorly-fees-card">
       <CardHeader>
-        <CardTitle className="text-base">{t("admin.billing.kiorex.liteFees.title")}</CardTitle>
-        <CardDescription>{t("admin.billing.kiorex.liteFees.hint")}</CardDescription>
+        <CardTitle className="text-base">{t("admin.billing.kiorly.liteFees.title")}</CardTitle>
+        <CardDescription>{t("admin.billing.kiorly.liteFees.hint")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {feesQuery.isPending ? (
           <p className="text-muted-foreground">{t("common.loading")}</p>
         ) : feesQuery.isError ? (
-          <p className="text-destructive">{t("admin.billing.kiorex.liteFees.loadError")}</p>
+          <p className="text-destructive">{t("admin.billing.kiorly.liteFees.loadError")}</p>
         ) : data ? (
           <>
             <dl className="grid gap-2 sm:grid-cols-3">
               <div>
-                <dt className="text-muted-foreground">{t("admin.billing.kiorex.liteFees.fees")}</dt>
+                <dt className="text-muted-foreground">{t("admin.billing.kiorly.liteFees.fees")}</dt>
                 <dd className="text-lg font-semibold ltr-nums" data-testid="lite-fees-this-month">
                   {data.feesThisMonth} {data.currency}
                 </dd>
                 <dd className="text-xs text-muted-foreground">
-                  {t("admin.billing.kiorex.liteFees.patients", { count: data.patientsAttended })}
+                  {t("admin.billing.kiorly.liteFees.patients", { count: data.patientsAttended })}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">{t("admin.billing.kiorex.liteFees.carried")}</dt>
+                <dt className="text-muted-foreground">{t("admin.billing.kiorly.liteFees.carried")}</dt>
                 <dd className="text-lg font-semibold ltr-nums" data-testid="lite-fees-carried">
                   {data.carriedForward} {data.currency}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">{t("admin.billing.kiorex.liteFees.projected")}</dt>
+                <dt className="text-muted-foreground">{t("admin.billing.kiorly.liteFees.projected")}</dt>
                 <dd className="text-lg font-semibold ltr-nums">
                   {data.projectedTotal} {data.currency}
                 </dd>
               </div>
             </dl>
             <p className="text-muted-foreground">
-              {t("admin.billing.kiorex.liteFees.minInvoice", { amount: data.minInvoice, currency: data.currency })}
+              {t("admin.billing.kiorly.liteFees.minInvoice", { amount: data.minInvoice, currency: data.currency })}
             </p>
             <p className="font-medium">
               {data.willInvoice
-                ? t("admin.billing.kiorex.liteFees.willInvoice")
-                : t("admin.billing.kiorex.liteFees.willCarry", {
+                ? t("admin.billing.kiorly.liteFees.willInvoice")
+                : t("admin.billing.kiorly.liteFees.willCarry", {
                     amount: data.carryToNextMonth,
                     currency: data.currency,
                   })}

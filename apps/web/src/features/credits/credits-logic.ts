@@ -1,5 +1,5 @@
 /** GRW-P2-W: pure helpers of the provider credit screens (no React). The server is the authority for every amount; this only shapes what it returns. */
-export const CREDIT_USES = ["KIOREX_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"] as const;
+export const CREDIT_USES = ["KIORLY_FEES", "SUBSCRIPTION", "USAGE", "PROMOTIONS", "MARKETING"] as const;
 export type CreditUseKey = (typeof CREDIT_USES)[number];
 export type CreditCategoryKey = "SERVICE_RECOVERY" | "ONBOARDING" | "PROMOTIONAL" | "REFERRAL" | "ADJUSTMENT";
 

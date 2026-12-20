@@ -29,7 +29,7 @@ describe("setup groups", () => {
     assert.equal(setupGroupForStep("doctor_availability"), "team");
     assert.equal(setupGroupForStep("first_appointment"), "golive");
     assert.equal(setupGroupForStep("clinic_logo"), "optional");
-    assert.equal(setupGroupForStep("connect_kiorex"), "optional");
+    assert.equal(setupGroupForStep("connect_kiorly"), "optional");
     assert.equal(setupGroupForStep("nurse_zones"), "nurse");
   });
 
@@ -39,7 +39,7 @@ describe("setup groups", () => {
         step("clinic_profile"),
         step("clinic_logo", { required: false }),
         step("first_appointment"),
-        step("connect_kiorex", { required: false }),
+        step("connect_kiorly", { required: false }),
       ],
       "first_appointment",
     );
@@ -53,12 +53,12 @@ describe("setup groups", () => {
 
   it("orders wizard steps with optional keys after go-live", () => {
     const ordered = orderedSetupSteps([
-      step("connect_kiorex", { required: false }),
+      step("connect_kiorly", { required: false }),
       step("clinic_profile"),
       step("first_appointment"),
       step("clinic_logo", { required: false }),
     ]).map((s) => s.key);
-    assert.deepEqual(ordered, ["clinic_profile", "first_appointment", "clinic_logo", "connect_kiorex"]);
+    assert.deepEqual(ordered, ["clinic_profile", "first_appointment", "clinic_logo", "connect_kiorly"]);
   });
 
   it("defaults the visible phase to the one with the next action", () => {

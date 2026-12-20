@@ -133,7 +133,7 @@ describe("PA-01 tenant lifecycle console", () => {
     );
     await assert.rejects(
       async () =>
-        svc.putTenantEntitlementOverride(clinicOwner, tenantId, "kiorex", {
+        svc.putTenantEntitlementOverride(clinicOwner, tenantId, "kiorly", {
           valueJson: true,
           reason: "nope",
         }),
@@ -151,7 +151,7 @@ describe("PA-01 tenant lifecycle console", () => {
     assert.equal(before.salesRepCode, "REP-PA01");
     assert.ok(Array.isArray(before.events));
     assert.ok(Array.isArray(before.invoices));
-    assert.ok(Array.isArray(before.kiorexListings));
+    assert.ok(Array.isArray(before.kiorlyListings));
     assert.ok(Array.isArray(before.verifications));
     assert.ok(Array.isArray(before.entitlementOverrides));
 

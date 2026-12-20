@@ -8,7 +8,7 @@ type GrowthDto = {
   funnel: { signup: number; onboardingStarted: number; activated: number; trialEnd: number; paid: number };
   mrr: { amount: number; currency: string };
   arr: { amount: number; currency: string };
-  kiorex: { liveListings: number; tenantsWithLiveListing: number; attachRatePct: number };
+  kiorly: { liveListings: number; tenantsWithLiveListing: number; attachRatePct: number };
   paywallConversions: number;
   byRep: Array<{ salesRepCode: string; signups: number }>;
   cohorts: Array<{ cohortKey: string; subscriptions: number }>;
@@ -82,10 +82,10 @@ export function PlatformGrowthTab() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">{t("platform.growth.kiorexAttach", "Kiorly attach")}</CardTitle>
+            <CardTitle className="text-base">{t("platform.growth.kiorlyAttach", "Kiorly attach")}</CardTitle>
           </CardHeader>
           <CardContent className="text-lg font-semibold ltr-nums">
-            {d.kiorex.attachRatePct}% · {d.kiorex.tenantsWithLiveListing}/{d.funnel.signup}
+            {d.kiorly.attachRatePct}% · {d.kiorly.tenantsWithLiveListing}/{d.funnel.signup}
           </CardContent>
         </Card>
       </div>

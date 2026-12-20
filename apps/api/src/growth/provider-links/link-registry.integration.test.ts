@@ -22,7 +22,7 @@ describe("link registry: ReferralLinkCreated / ReferralLinkRevoked and the signe
     const l = await w.svc.links.create(w.A.admin, { clinicId: w.A.clinicId, ownerScope: "CLINIC", label: "Registry link", channelKind: "QR_POSTER" });
     const rows = await events("ReferralLinkCreated", l.id);
     assert.equal(rows.length, 1);
-    assert.equal(rows[0]!.target, "KIOREX");
+    assert.equal(rows[0]!.target, "KIORLY");
     assert.equal(rows[0]!.tenantId, w.A.tenantId);
     const p = rows[0]!.payload as Record<string, unknown>;
     assert.equal(p.linkCode, l.code);
@@ -83,8 +83,8 @@ describe("link registry: ReferralLinkCreated / ReferralLinkRevoked and the signe
   });
 
   it("the queued payloads validate against the vendored contract shapes (field names and code format)", () => {
-    // Sibling kiorex-contracts is optional locally/CI (same pattern as ff01 / home-visit event schema drift checks).
-    const examplePath = join(process.cwd(), "..", "..", "..", "kiorex-contracts", "events", "examples", "ReferralLinkCreated.example.json");
+    // Sibling kiorly-contracts is optional locally/CI (same pattern as ff01 / home-visit event schema drift checks).
+    const examplePath = join(process.cwd(), "..", "..", "..", "kiorly-contracts", "events", "examples", "ReferralLinkCreated.example.json");
     if (!existsSync(examplePath)) return;
     const ex = JSON.parse(readFileSync(examplePath, "utf8")) as { data: Record<string, unknown> };
     for (const k of ["linkCode", "ownerScope", "channelKind", "orgRef", "clinicRef", "createdAt"]) assert.ok(k in ex.data, `contract example has ${k}`);

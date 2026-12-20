@@ -42,7 +42,7 @@ describe("CR-06 settlePeriod — section 04 worked examples", () => {
       }),
     );
     assert.equal(r.total, 1200);
-    assert.equal(r.summary.kiorexPatientCount, 1);
+    assert.equal(r.summary.kiorlyPatientCount, 1);
   });
 
   it("§04-2 Pro: subscription higher than commission", () => {

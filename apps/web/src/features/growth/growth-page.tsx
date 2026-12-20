@@ -58,7 +58,7 @@ export function GrowthPage() {
               </select>
             </div>
           ) : null}
-          <Button asChild variant="outline" size="sm"><Link to="/kiorex" data-testid="growth-kiorex-link"><Sparkles className="size-4" aria-hidden />{t("growth.kiorexTab")}</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/kiorly" data-testid="growth-kiorly-link"><Sparkles className="size-4" aria-hidden />{t("growth.kiorlyTab")}</Link></Button>
         </div>
       </div>
 

@@ -4,6 +4,7 @@ import { ListingStatus, SubscriptionStatus, VerificationStatus } from "@prisma/c
 import { MARKETPLACE_BLOCKER, evaluateMarketplaceListingEligibility } from "./marketplace-listing-eligibility";
 import { canRequestGoLive, computeConnectSteps, connectProgressPct, connectionGateFromSettings, type ConnectFacts } from "./kiorly-connect.logic";
 import { deriveIntakeSigningKey, enrolmentIdOf, intakeHeaders, marketplaceApiBase, newIntakeNonce, signConnectBody } from "./kiorly-connect.service";
+import { ENROLMENT_HEADER } from "../common/contract-wire";
 
 const doctor = (o: Partial<ConnectFacts["doctors"][number]> = {}): ConnectFacts["doctors"][number] => ({ listingId: "l1", clinicianId: "u1", name: "Dr A", verification: "VERIFIED", hasAvailability: true, profilePercent: 90, profileMissing: [], status: "DRAFT", pausedReason: null, ...o });
 const facts = (o: Partial<ConnectFacts> = {}): ConnectFacts => ({ connectStatus: "CONSENTED", subscription: "ACTIVE", entitlementOn: true, bookableTypes: 1, bookableTypesWithFee: 1, doctors: [doctor()], profileMin: 80, consentGiven: true, edition: "CLINIC", optionConfigured: false, ...o });
@@ -16,22 +17,22 @@ describe("Connect to Kiorly step checklist (ADR-040)", () => {
     assert.equal(st(facts(), "request"), "action_needed");
     assert.equal(canRequestGoLive(steps), true);
   });
-  it("maps each real condition to done / action_needed / waiting_kiorex / blocked with a deep link", () => {
+  it("maps each real condition to done / action_needed / waiting_kiorly / blocked with a deep link", () => {
     assert.equal(st(facts({ subscription: "SUSPENDED" }), "subscription"), "blocked");
     assert.equal(st(facts({ subscription: "PAST_DUE" }), "subscription"), "action_needed");
     assert.equal(st(facts({ entitlementOn: false }), "entitlement"), "blocked");
-    assert.equal(st(facts({ doctors: [doctor({ verification: "PENDING" })] }), "credentials"), "waiting_kiorex");
+    assert.equal(st(facts({ doctors: [doctor({ verification: "PENDING" })] }), "credentials"), "waiting_kiorly");
     assert.equal(st(facts({ doctors: [doctor({ verification: "UNVERIFIED" })] }), "credentials"), "action_needed");
     assert.equal(st(facts({ bookableTypesWithFee: 0 }), "appointment_types"), "action_needed");
     assert.equal(st(facts({ doctors: [doctor({ hasAvailability: false })] }), "availability"), "action_needed");
     const p = computeConnectSteps(facts({ doctors: [doctor({ profilePercent: 40, profileMissing: ["bioAr", "photo"] })] })).find((s) => s.key === "profile")!;
-    assert.equal(p.status, "action_needed"); assert.deepEqual((p.detail as { missing: string[] }).missing, ["bioAr", "photo"]); assert.equal(p.link, "/kiorex");
+    assert.equal(p.status, "action_needed"); assert.deepEqual((p.detail as { missing: string[] }).missing, ["bioAr", "photo"]); assert.equal(p.link, "/kiorly");
     assert.equal(st(facts({ consentGiven: false }), "consent"), "action_needed");
   });
   it("request is blocked until every prerequisite is done, waits on Kiorly once sent and is done when approved and a listing is LIVE", () => {
     assert.equal(st(facts({ consentGiven: false }), "request"), "blocked");
     assert.equal(canRequestGoLive(computeConnectSteps(facts({ consentGiven: false }))), false);
-    assert.equal(st(facts({ connectStatus: "REQUESTED" }), "request"), "waiting_kiorex");
+    assert.equal(st(facts({ connectStatus: "REQUESTED" }), "request"), "waiting_kiorly");
     assert.equal(st(facts({ connectStatus: "CHANGES_REQUESTED" }), "request"), "action_needed");
     const live = facts({ connectStatus: "APPROVED", doctors: [doctor({ status: "LIVE" })] });
     assert.equal(st(live, "request"), "done"); assert.equal(st(live, "live"), "done"); assert.equal(connectProgressPct(computeConnectSteps(live)), 100);
@@ -39,11 +40,11 @@ describe("Connect to Kiorly step checklist (ADR-040)", () => {
   it("nurse edition points the optional step at home visits", () => {
     assert.equal(computeConnectSteps(facts({ edition: "NURSE" })).find((s) => s.key === "options")?.link, "/nurse/services");
   });
-  it("legacy organisations without a kiorexConnect document are never gated", () => {
+  it("legacy organisations without a kiorlyConnect document are never gated", () => {
     assert.equal(connectionGateFromSettings({}), undefined);
     assert.equal(connectionGateFromSettings(null), undefined);
-    assert.deepEqual(connectionGateFromSettings({ kiorexConnect: { status: "STANDALONE" } }), { required: true, requested: false, paused: false });
-    assert.deepEqual(connectionGateFromSettings({ kiorexConnect: { status: "APPROVED" } }), { required: false, requested: false, paused: false });
+    assert.deepEqual(connectionGateFromSettings({ kiorlyConnect: { status: "STANDALONE" } }), { required: true, requested: false, paused: false });
+    assert.deepEqual(connectionGateFromSettings({ kiorlyConnect: { status: "APPROVED" } }), { required: false, requested: false, paused: false });
   });
 });
 
@@ -73,13 +74,13 @@ describe("signed request to Kiorly", () => {
     assert.equal(marketplaceApiBase({}), null);
     assert.match(signConnectBody("s", 1, "{}"), /^sha256=[0-9a-f]{64}$/);
   });
-  it("intake auth (contracts 1.9.0): enrolment code signs the first request, the issued key later ones; same vectors as kiorex-contracts", () => {
+  it("intake auth (contracts 1.9.0): enrolment code signs the first request, the issued key later ones; same vectors as kiorly-contracts", () => {
     const code = "kxe_AAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
     assert.equal(deriveIntakeSigningKey(code), "a0ce8b1dc66e4970ef3b844867fabe228c276e5bfffaccfe2ace5e67232adac3");
     const h = intakeHeaders(code, 1700000000, '{"a":1}', code);
     assert.equal(h["X-Kiorly-Signature"], "sha256=0f75288125b5933d50f18d797e51ff3160081300fb82c2b8753a22711baf3e14");
-    assert.equal(h["X-Kiorex-Enrolment"], "kxe_AAAAAAAA");
-    assert.equal(intakeHeaders("kxi_secret", 1, "{}")["X-Kiorex-Enrolment"], undefined);
+    assert.equal(h[ENROLMENT_HEADER], "kxe_AAAAAAAA");
+    assert.equal(intakeHeaders("kxi_secret", 1, "{}")[ENROLMENT_HEADER], undefined);
     assert.equal(enrolmentIdOf("kxe_short"), undefined);
     assert.match(newIntakeNonce(), /^[A-Za-z0-9_-]{16,64}$/);
   });

@@ -9,15 +9,15 @@ import { PlatformMarketplaceRatesCreateBodyDto, PlatformMarketplaceRatesPatchMar
 
 @ApiTags("admin-platform")
 @ApiBearerAuth("bearer")
-@Controller("admin/platform/kiorex-rates")
+@Controller("admin/platform/kiorly-rates")
 @UseGuards(JwtAuthGuard)
-export class PlatformKiorexRatesController {
-  constructor(private readonly kiorex: MarketplaceCommissionService) {}
+export class PlatformKiorlyRatesController {
+  constructor(private readonly kiorly: MarketplaceCommissionService) {}
 
   @Get()
   @ApiOperation({ summary: "List Kiorly marketplace commission rates (platform super admin)" })
   list(@CurrentUser() user: JwtUser, @Query("marketId") marketId?: string) {
-    return this.kiorex.listForPlatform(user, marketId);
+    return this.kiorly.listForPlatform(user, marketId);
   }
 
   @Post()
@@ -27,7 +27,7 @@ export class PlatformKiorexRatesController {
     @Body()
     body: PlatformMarketplaceRatesCreateBodyDto,
   ) {
-    return this.kiorex.create(user, body);
+    return this.kiorly.create(user, body);
   }
 
   @Patch("market/:marketId/settings")
@@ -37,7 +37,7 @@ export class PlatformKiorexRatesController {
     @Param("marketId") marketId: string,
     @Body() body: PlatformMarketplaceRatesPatchMarketSettingsBodyDto,
   ) {
-    return this.kiorex.patchMarketSettings(user, marketId, body);
+    return this.kiorly.patchMarketSettings(user, marketId, body);
   }
 
   @Patch(":id")
@@ -61,12 +61,12 @@ export class PlatformKiorexRatesController {
       validTo: string | null;
     }>,
   ) {
-    return this.kiorex.patch(user, id, body);
+    return this.kiorly.patch(user, id, body);
   }
 
   @Delete(":id")
   @ApiOperation({ summary: "Delete a Kiorly marketplace commission rate" })
   remove(@CurrentUser() user: JwtUser, @Param("id") id: string) {
-    return this.kiorex.remove(user, id);
+    return this.kiorly.remove(user, id);
   }
 }

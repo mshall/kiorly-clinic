@@ -12,7 +12,7 @@ const NOW = new Date("2027-01-10T10:00:00Z");
 const base = (o: Partial<VersionInput> = {}): VersionInput => ({
   nameAr: "خصم الزيارة الأولى", nameEn: "First visit discount", patientCopyAr: "خصم على سعر الكشف برعاية العيادة", patientCopyEn: "A discount on the visit fee, sponsored by the clinic",
   scope: { doctorIds: ["dr1"], appointmentTypeIds: [], careTypes: ["IN_CLINIC"] }, discount: { kind: "FIXED_MINOR", value: 10_000 }, budgetCapMinor: 100_000, perPatientLimit: 1,
-  eligibility: { newPatientsOnly: true, firstBookingOnly: false, minLeadHours: 2, kiorexOnly: true }, startsAt: new Date("2027-01-11T00:00:00Z"), endsAt: new Date("2027-02-11T00:00:00Z"), fundingMode: "WALLET_ONLY", ...o,
+  eligibility: { newPatientsOnly: true, firstBookingOnly: false, minLeadHours: 2, kiorlyOnly: true }, startsAt: new Date("2027-01-11T00:00:00Z"), endsAt: new Date("2027-02-11T00:00:00Z"), fundingMode: "WALLET_ONLY", ...o,
 });
 
 describe("budget math", () => {
@@ -50,7 +50,7 @@ describe("budget math", () => {
 
 describe("eligibility", () => {
   const scope: PromotionScope = { doctorIds: ["dr1"], appointmentTypeIds: ["t1"], careTypes: ["IN_CLINIC", "VIDEO"] };
-  const v = { status: "ACTIVE", startsAt: new Date("2027-01-01T00:00:00Z"), endsAt: new Date("2027-02-01T00:00:00Z"), scope, eligibility: { newPatientsOnly: true, firstBookingOnly: true, minLeadHours: 4, kiorexOnly: true }, perPatientLimit: 1, perDayLimit: 3 };
+  const v = { status: "ACTIVE", startsAt: new Date("2027-01-01T00:00:00Z"), endsAt: new Date("2027-02-01T00:00:00Z"), scope, eligibility: { newPatientsOnly: true, firstBookingOnly: true, minLeadHours: 4, kiorlyOnly: true }, perPatientLimit: 1, perDayLimit: 3 };
   it("reservable: status, window and care type", () => {
     assert.deepEqual(checkReservable(v, "IN_CLINIC", NOW), { ok: true });
     assert.deepEqual(checkReservable({ ...v, status: "PAUSED" }, "IN_CLINIC", NOW), { ok: false, reason: "PAUSED", detail: "PAUSED" });
@@ -64,10 +64,10 @@ describe("eligibility", () => {
     assert.equal((checkLimits(v, { patientUses: 1, dayUses: 0 }) as { detail: string }).detail, "PER_PATIENT");
     assert.equal((checkLimits(v, { patientUses: 0, dayUses: 3 }) as { detail: string }).detail, "PER_DAY");
   });
-  const bk = (o = {}) => ({ doctorId: "dr1", appointmentTypeId: "t1", careType: "IN_CLINIC", startsAt: new Date(NOW.getTime() + 6 * 3_600_000), isNewToClinic: true, kiorexBookingsBefore: 0, channelIsKiorex: true, visitFeeMinor: 50_000, ...o });
+  const bk = (o = {}) => ({ doctorId: "dr1", appointmentTypeId: "t1", careType: "IN_CLINIC", startsAt: new Date(NOW.getTime() + 6 * 3_600_000), isNewToClinic: true, kiorlyBookingsBefore: 0, channelIsKiorly: true, visitFeeMinor: 50_000, ...o });
   it("booking-time rules (vectors)", () => {
     assert.deepEqual(checkBooking(v, bk(), NOW), { ok: true });
-    for (const [o, d] of [[{ doctorId: "dr9" }, "DOCTOR_NOT_IN_SCOPE"], [{ appointmentTypeId: "t9" }, "TYPE_NOT_IN_SCOPE"], [{ careType: "HOME_VISIT" }, "CARE_TYPE_NOT_IN_SCOPE"], [{ channelIsKiorex: false }, "NOT_A_KIOREX_BOOKING"], [{ isNewToClinic: false }, "NOT_NEW_TO_CLINIC"], [{ kiorexBookingsBefore: 1 }, "NOT_FIRST_KIOREX_BOOKING"], [{ startsAt: new Date(NOW.getTime() + 3_600_000) }, "LEAD_TIME_TOO_SHORT"], [{ visitFeeMinor: 0 }, "NO_VISIT_FEE"]] as const)
+    for (const [o, d] of [[{ doctorId: "dr9" }, "DOCTOR_NOT_IN_SCOPE"], [{ appointmentTypeId: "t9" }, "TYPE_NOT_IN_SCOPE"], [{ careType: "HOME_VISIT" }, "CARE_TYPE_NOT_IN_SCOPE"], [{ channelIsKiorly: false }, "NOT_A_KIORLY_BOOKING"], [{ isNewToClinic: false }, "NOT_NEW_TO_CLINIC"], [{ kiorlyBookingsBefore: 1 }, "NOT_FIRST_KIORLY_BOOKING"], [{ startsAt: new Date(NOW.getTime() + 3_600_000) }, "LEAD_TIME_TOO_SHORT"], [{ visitFeeMinor: 0 }, "NO_VISIT_FEE"]] as const)
       assert.equal((checkBooking(v, bk(o), NOW) as { detail: string }).detail, d);
     assert.deepEqual(checkBooking({ ...v, scope: { ...scope, doctorIds: [], appointmentTypeIds: [] } }, bk({ doctorId: "any", appointmentTypeId: "any" }), NOW), { ok: true }); // empty lists mean all of this clinic
   });
@@ -85,7 +85,7 @@ describe("eligibility", () => {
       assert.equal(parseEligibility({ ...bad }).ok, false);
     }
     assert.equal(parseScope({ careTypes: [] }).ok, false); assert.equal(parseScope({ careTypes: ["TELEPORT"] }).ok, false);
-    assert.deepEqual(parseEligibility({}), { ok: true, eligibility: { newPatientsOnly: false, firstBookingOnly: false, minLeadHours: 0, kiorexOnly: true } });
+    assert.deepEqual(parseEligibility({}), { ok: true, eligibility: { newPatientsOnly: false, firstBookingOnly: false, minLeadHours: 0, kiorlyOnly: true } });
   });
 });
 

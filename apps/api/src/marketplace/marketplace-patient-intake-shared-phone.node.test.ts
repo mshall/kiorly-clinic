@@ -36,7 +36,7 @@ function fake() {
 const T = "tenant-1", C = "clinic-1", PHONE = "01012345678";
 
 describe("Kiorly intake: a phone is not an identity (shared household phone)", () => {
-  it("mother on phone X, then a child on phone X: two patients, flagged KIOREX_INTAKE_SHARED_PHONE", async () => {
+  it("mother on phone X, then a child on phone X: two patients, flagged KIORLY_INTAKE_SHARED_PHONE", async () => {
     const { svc, rows, audits } = fake();
     const mother = await svc.resolveOrCreate(T, C, { phone: PHONE, firstNameEn: "Mona", lastNameEn: "Hassan", firstNameAr: "منى", lastNameAr: "حسن", gender: "FEMALE" });
     const child = await svc.resolveOrCreate(T, C, { phone: PHONE, firstNameEn: "Omar", lastNameEn: "Hassan", firstNameAr: "عمر", lastNameAr: "حسن", gender: "MALE" });
@@ -44,7 +44,7 @@ describe("Kiorly intake: a phone is not an identity (shared household phone)", (
     assert.equal(rows.length, 2);
     assert.equal(audits.length, 1);
     assert.equal(audits[0]!.resourceId, child);
-    assert.equal(audits[0]!.metadata?.reasonCode, "KIOREX_INTAKE_SHARED_PHONE");
+    assert.equal(audits[0]!.metadata?.reasonCode, "KIORLY_INTAKE_SHARED_PHONE");
     assert.deepEqual(audits[0]!.metadata?.existingPatientIds, [mother]);
     // ids only: no name, phone or national id in the audit entry
     assert.ok(!JSON.stringify(audits[0]).includes("Omar") && !JSON.stringify(audits[0]).includes(PHONE));

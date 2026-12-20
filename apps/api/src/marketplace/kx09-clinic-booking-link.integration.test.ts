@@ -45,7 +45,7 @@ const bookings = new MarketplaceBookingService(
   new AppointmentOutboxService(outbox),
   slots,
   new NewPatientService(prismaSvc),
-  { notifyKiorexBooking: async () => ({ queued: 0 }) } as never,
+  { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never,
 );
 const pages = new ClinicBookingPageService(prismaSvc, {
   assertClinicManage(user: JwtUser, tenantId: string) {
@@ -88,7 +88,7 @@ describe("KX-09 clinic-branded booking link (commission-free)", () => {
     });
     marketId = market.id;
     rateId = (
-      await prisma.kiorexCommissionRate.create({
+      await prisma.kiorlyCommissionRate.create({
         data: { marketId, feeType: FeeType.FLAT, amount: 75, validFrom: new Date("2020-01-01") },
       })
     ).id;
@@ -158,10 +158,10 @@ describe("KX-09 clinic-branded booking link (commission-free)", () => {
   });
 
   after(async () => {
-    await prisma.kiorexCommissionCharge.deleteMany({ where: { tenantId } }).catch(() => undefined);
+    await prisma.kiorlyCommissionCharge.deleteMany({ where: { tenantId } }).catch(() => undefined);
     await prisma.appointment.deleteMany({ where: { tenantId } }).catch(() => undefined);
     await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined);
-    await prisma.kiorexCommissionRate.delete({ where: { id: rateId } }).catch(() => undefined);
+    await prisma.kiorlyCommissionRate.delete({ where: { id: rateId } }).catch(() => undefined);
     await prisma.market.delete({ where: { id: marketId } }).catch(() => undefined);
     await prisma.platformIntegrationClient.delete({ where: { id: client.id } }).catch(() => undefined);
     await prisma.$disconnect();
@@ -223,7 +223,7 @@ describe("KX-09 clinic-branded booking link (commission-free)", () => {
     await assert.rejects(pages.updateSlug(admin, { clinicId: otherClinicId, slug: custom }), { status: 409 });
     await assert.rejects(pages.updateSlug(admin, { clinicId, slug: "Bad Slug!" }), { status: 400 });
     const auditRow = await prisma.auditLog.findFirst({
-      where: { tenantId, action: "kiorex.booking_link.slug_updated", resourceId: clinicId },
+      where: { tenantId, action: "kiorly.booking_link.slug_updated", resourceId: clinicId },
     });
     assert.ok(auditRow);
   });
@@ -239,7 +239,7 @@ describe("KX-09 clinic-branded booking link (commission-free)", () => {
     const linkRow = await prisma.appointment.findUniqueOrThrow({ where: { id: viaLink.appointmentId } });
     const mktRow = await prisma.appointment.findUniqueOrThrow({ where: { id: viaMarketplace.appointmentId } });
     assert.equal(linkRow.bookingSource, BookingSource.CLINIC_LINK);
-    assert.equal(mktRow.bookingSource, BookingSource.KIOREX_MARKETPLACE);
+    assert.equal(mktRow.bookingSource, BookingSource.KIORLY_MARKETPLACE);
     assert.equal(linkRow.isNewPatientAtBooking, true);
     assert.equal(mktRow.isNewPatientAtBooking, true);
     assert.equal((linkRow.attributionJson as { bookingPageSlug?: string }).bookingPageSlug, link.slug);
@@ -247,8 +247,8 @@ describe("KX-09 clinic-branded booking link (commission-free)", () => {
     await checkIn(linkRow.id, new Date("2026-08-03T06:05:00.000Z"));
     await checkIn(mktRow.id, new Date("2026-08-03T07:05:00.000Z"));
 
-    assert.equal(await prisma.kiorexCommissionCharge.count({ where: { appointmentId: linkRow.id } }), 0);
-    const control = await prisma.kiorexCommissionCharge.findUnique({ where: { appointmentId: mktRow.id } });
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: linkRow.id } }), 0);
+    const control = await prisma.kiorlyCommissionCharge.findUnique({ where: { appointmentId: mktRow.id } });
     assert.ok(control, "marketplace control booking should be commissioned");
     assert.equal(control.amount.toFixed(2), "75.00");
   });

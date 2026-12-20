@@ -41,7 +41,7 @@ export class MarketplaceController {
     private readonly bookings: MarketplaceBookingService,
     private readonly reviews: MarketplaceReviewsService,
     private readonly overview: MarketplaceOverviewService,
-    private readonly kiorexDeposits: MarketplaceDepositsService,
+    private readonly kiorlyDeposits: MarketplaceDepositsService,
     private readonly commissionCollections: CommissionCollectionsService,
     private readonly recordShare: RecordShareService,
     private readonly slotCapacity: SlotCapacityService,
@@ -98,7 +98,7 @@ export class MarketplaceController {
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
-    return this.profiles.listProvidersForKiorex({
+    return this.profiles.listProvidersForKiorly({
       updatedSince,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,
@@ -207,21 +207,21 @@ export class MarketplaceController {
     @Param("externalRef") externalRef: string,
     @Body() body: DepositPaidBody,
   ) {
-    return this.kiorexDeposits.depositPaid(client.id, externalRef, body);
+    return this.kiorlyDeposits.depositPaid(client.id, externalRef, body);
   }
 
   @Post("deposit-links/:token/paid")
   @HttpCode(200)
   @ApiOperation({ summary: "Patient paid a clinic deposit link through Kiorly Pay (FS-04); idempotent on paymentRef" })
   depositLinkPaid(@Param("token") token: string, @Body() body: DepositPaidBody) {
-    return this.kiorexDeposits.depositLinkPaid(token, body);
+    return this.kiorlyDeposits.depositLinkPaid(token, body);
   }
 
   @Post("payouts")
   @HttpCode(200)
   @ApiOperation({ summary: "Kiorly paid the clinic out for collected deposits (KX-07); idempotent on payoutRef" })
   recordPayout(@Body() body: PayoutBody) {
-    return this.kiorexDeposits.recordPayout(body);
+    return this.kiorlyDeposits.recordPayout(body);
   }
 
   @Post("commission-collections")

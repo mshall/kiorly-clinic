@@ -26,12 +26,12 @@ export interface OrgSignInFacts {
   /** The owner's explicit choice, or null = automatic. */
   stored: SignInDefaultMethod | null;
   /** Linked to Kiorly: marketplace link or at least one Passport-linked staff member. */
-  linkedToKiorex: boolean;
+  linkedToKiorly: boolean;
 }
 
 /** The default an organisation effectively has: explicit choice, else PASSPORT when linked to Kiorly, else PASSWORD. */
 export function effectiveOrgDefault(o: OrgSignInFacts): SignInDefaultMethod {
-  return o.stored ?? (o.linkedToKiorex ? "PASSPORT" : "PASSWORD");
+  return o.stored ?? (o.linkedToKiorly ? "PASSPORT" : "PASSWORD");
 }
 
 /**

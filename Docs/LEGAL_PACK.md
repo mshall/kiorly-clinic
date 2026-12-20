@@ -14,7 +14,7 @@ Egypt **paid launch** also requires PDPC filings in hand — see [SC02_PDPC_EGYP
 |----|----------|
 | `terms_of_service` | Clinic operators |
 | `subscription_terms` | Billing (trial, renewal, dunning) |
-| `kiorex_marketplace_fees` | Marketplace new-patient fees & disputes |
+| `kiorly_marketplace_fees` | Marketplace new-patient fees & disputes |
 | `dpa` | Clinic as controller |
 | `patient_privacy_notice` | Patients (AR template) |
 | `acceptable_use` | Platform use |

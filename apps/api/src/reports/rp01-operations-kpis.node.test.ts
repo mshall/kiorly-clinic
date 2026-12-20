@@ -53,13 +53,13 @@ describe("RP-01 operational KPIs", () => {
   it("new vs returning and booking source mix include Kiorly", () => {
     const start = new Date("2026-11-10T09:00:00.000Z");
     const rows = [
-      row({ id: "1", status: "COMPLETED", startsAt: start, isNewPatientAtBooking: true, bookingSource: "KIOREX" }),
+      row({ id: "1", status: "COMPLETED", startsAt: start, isNewPatientAtBooking: true, bookingSource: "KIORLY" }),
       row({ id: "2", status: "COMPLETED", startsAt: start, isNewPatientAtBooking: false, bookingSource: "FRONT_DESK" }),
       row({ id: "3", status: "COMPLETED", startsAt: start, isNewPatientAtBooking: true, bookingSource: "CLINIC_LINK" }),
     ];
     assert.deepEqual(newVsReturning(rows), { newPatients: 2, returning: 1 });
     const mix = bookingSourceMix(rows);
-    assert.equal(mix.find((m) => m.source === "KIOREX")?.count, 1);
+    assert.equal(mix.find((m) => m.source === "KIORLY")?.count, 1);
     assert.equal(mix.reduce((n, m) => n + m.count, 0), 3);
   });
 });

@@ -63,7 +63,7 @@ export class OutboxEventService {
       : payload.listingId
         ? "MarketplaceListing"
         : payload.chargeId
-          ? "KiorexCommissionCharge"
+          ? "KiorlyCommissionCharge"
           : payload.clinicId
             ? "Clinic"
             : "Tenant";

@@ -1,9 +1,9 @@
 /**
- * ALL marketing wording of the Kiorly front door lives in this ONE namespace (`kiorexMarketing`), so the founder and counsel can edit it in one place.
+ * ALL marketing wording of the Kiorly front door lives in this ONE namespace (`kiorlyMarketing`), so the founder and counsel can edit it in one place.
  * NEEDS_HUMAN: founder and counsel must approve every sentence here (benefits, reassurance, fee line, consent text) before launch.
  * Rules the wording follows: only what the product really does today; no prices, no patient numbers, no promises of volume. The fee sentence is built from the published
  * market fee schedule at run time (never typed here); with no schedule the page says the fees are confirmed by the Kiorly team.
- * Product wording that differs per edition uses the `_CLINIC` / `_NURSE` suffix. Functional labels (dashboard, states) live in `kiorexDoor` in kiorly-door-strings.ts.
+ * Product wording that differs per edition uses the `_CLINIC` / `_NURSE` suffix. Functional labels (dashboard, states) live in `kiorlyDoor` in kiorly-door-strings.ts.
  */
 export const marketingEn = {
   headline: "Reach more patients with Kiorly",
@@ -45,7 +45,7 @@ export const marketingEn = {
   talkTitle: "Talk to the Kiorly team",
   talkIntro: "Leave your details and someone from Kiorly will contact you at the time you choose. Nothing is changed in your account.",
   form: { name: "Your name", role: "Your role", phone: "Phone", email: "E-mail", time: "Best time to contact you", note: "Anything you would like us to know (optional)", consent: "I agree that Kiorly may contact me about connecting my organisation.", send: "Send", cancel: "Cancel", contactHint: "Give a phone number or an e-mail (or both).", sent: "Thank you. The Kiorly team will contact you.", sentAgain: "We already have your request. Send it again to update your details.", times: { MORNING: "Morning", AFTERNOON: "Afternoon", EVENING: "Evening", ANYTIME: "Any time" } },
-  errors: { CONSENT_REQUIRED: "Please agree to be contacted.", CONTACT_REQUIRED: "Give a phone number or an e-mail.", INVALID_FIELD: "Please check the highlighted field.", KIOREX_UNREACHABLE: "Kiorly could not be reached. Nothing was sent. Try again.", KIOREX_BUSY: "Too many requests. Try again in a few minutes.", KIOREX_REJECTED_REQUEST: "Kiorly could not accept the request. Try again later.", KIOREX_NOT_CONFIGURED: "This installation is not connected to Kiorly.", generic: "Something went wrong. Nothing was sent." },
+  errors: { CONSENT_REQUIRED: "Please agree to be contacted.", CONTACT_REQUIRED: "Give a phone number or an e-mail.", INVALID_FIELD: "Please check the highlighted field.", KIORLY_UNREACHABLE: "Kiorly could not be reached. Nothing was sent. Try again.", KIORLY_BUSY: "Too many requests. Try again in a few minutes.", KIORLY_REJECTED_REQUEST: "Kiorly could not accept the request. Try again later.", KIORLY_NOT_CONFIGURED: "This installation is not connected to Kiorly.", generic: "Something went wrong. Nothing was sent." },
   homeCard: { title: "Connect to Kiorly", body: "Optional: let new patients find and book you on Kiorly. Your practice keeps working as it does today.", open: "Learn more", dismiss: "Hide this card", show: "Show the Kiorly card on the home page again", shown: "The card will show on your home page again." },
 } as const;
 
@@ -92,6 +92,6 @@ export const marketingAr: MarketingStrings = {
   talkTitle: "تحدث إلى فريق كيورلي",
   talkIntro: "اترك بياناتك وسيتواصل معك أحد أفراد كيورلي في الوقت الذي تختاره. لا يتغير شيء في حسابك.",
   form: { name: "اسمك", role: "وظيفتك", phone: "الهاتف", email: "البريد الإلكتروني", time: "أنسب وقت للتواصل", note: "أي شيء تريدنا أن نعرفه (اختياري)", consent: "أوافق على أن يتواصل معي كيورلي بشأن ربط منشأتي.", send: "إرسال", cancel: "إلغاء", contactHint: "اكتب رقم هاتف أو بريدا إلكترونيا (أو الاثنين).", sent: "شكرا لك. سيتواصل معك فريق كيورلي.", sentAgain: "لدينا طلبك بالفعل. أرسله مرة أخرى لتحديث بياناتك.", times: { MORNING: "صباحا", AFTERNOON: "بعد الظهر", EVENING: "مساء", ANYTIME: "أي وقت" } },
-  errors: { CONSENT_REQUIRED: "يرجى الموافقة على التواصل معك.", CONTACT_REQUIRED: "اكتب رقم هاتف أو بريدا إلكترونيا.", INVALID_FIELD: "يرجى مراجعة الحقل المحدد.", KIOREX_UNREACHABLE: "تعذر الوصول إلى كيورلي. لم يُرسل شيء. حاول مجددا.", KIOREX_BUSY: "طلبات كثيرة. حاول بعد دقائق.", KIOREX_REJECTED_REQUEST: "تعذر على كيورلي قبول الطلب. حاول لاحقا.", KIOREX_NOT_CONFIGURED: "هذه النسخة غير مرتبطة بكيورلي.", generic: "حدث خطأ. لم يُرسل شيء." },
+  errors: { CONSENT_REQUIRED: "يرجى الموافقة على التواصل معك.", CONTACT_REQUIRED: "اكتب رقم هاتف أو بريدا إلكترونيا.", INVALID_FIELD: "يرجى مراجعة الحقل المحدد.", KIORLY_UNREACHABLE: "تعذر الوصول إلى كيورلي. لم يُرسل شيء. حاول مجددا.", KIORLY_BUSY: "طلبات كثيرة. حاول بعد دقائق.", KIORLY_REJECTED_REQUEST: "تعذر على كيورلي قبول الطلب. حاول لاحقا.", KIORLY_NOT_CONFIGURED: "هذه النسخة غير مرتبطة بكيورلي.", generic: "حدث خطأ. لم يُرسل شيء." },
   homeCard: { title: "اربط منشأتك بكيورلي", body: "اختياري: دع المرضى الجدد يجدونك ويحجزون عندك على كيورلي. تستمر عيادتك في العمل كما هي اليوم.", open: "اعرف المزيد", dismiss: "إخفاء هذه البطاقة", show: "أظهر بطاقة كيورلي في الصفحة الرئيسية مجددا", shown: "ستظهر البطاقة في صفحتك الرئيسية مجددا." },
 };

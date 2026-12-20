@@ -45,7 +45,7 @@ export function LoginPage() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   // Two methods only: Kiorly Passport (default, on every edition) and Password; the last method that signed this browser in is preselected.
-  // Passport availability comes from the API (`/auth/kiorex/config`); when it is not offered only the password form shows.
+  // Passport availability comes from the API (`/auth/kiorly/config`); when it is not offered only the password form shows.
   const kx = useMarketplaceConfig();
   // Passport answered "temporarily unavailable" (503 PASSPORT_SIGN_IN_UNAVAILABLE): hide that option for this page load and show the password form.
   const [passportDown, setPassportDown] = useState(false);
@@ -54,8 +54,8 @@ export function LoginPage() {
     startMarketplacePassportSignIn().catch((e: unknown) => {
       if (isPassportUnavailable(e)) {
         setPassportDown(true);
-        toast.error(t("kiorex.passport.unavailable"));
-      } else toast.error(e instanceof Error ? e.message : t("kiorex.passport.failed"));
+        toast.error(t("kiorly.passport.unavailable"));
+      } else toast.error(e instanceof Error ? e.message : t("kiorly.passport.failed"));
     });
   };
   // Kiorly Home sends `?sso=passport[&edition=NURSE]`: start "Sign in with Kiorly Passport" by itself (once per page load; the Passport SSO session makes it silent).

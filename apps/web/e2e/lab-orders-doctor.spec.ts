@@ -12,7 +12,7 @@ const KX_KEY = "kx_dev_client"; // local-dev seed client (prisma/kiorly-dev.seed
 const KX_SECRET = "kx_dev_secret_change_me";
 const LAB_ORDER_REF = `lab_ord_e2e_${Date.now()}`; // the lab's own order id (unique per run)
 
-async function kiorex(request: APIRequestContext, type: string, data: Record<string, unknown>) {
+async function kiorly(request: APIRequestContext, type: string, data: Record<string, unknown>) {
   // The marketplace routes sit outside the /api/v1 prefix and are called by Kiorly server to server, so the spec talks to the private API port directly.
   const path = "/marketplace/v1/lab-order-documents/events";
   const body = JSON.stringify({ type, eventId: `e2e-${randomBytes(6).toString("hex")}`, data });
@@ -103,16 +103,16 @@ test.describe("L-P1-1 electronic lab order: doctor journey", () => {
     await expect(page.getByTestId("lab-order-status")).toHaveText("Issued");
     await expect(detail).toContainText("Attested by the platform. This is not a legal signature.");
 
-    await kiorex(request, "LabOrderStatusChanged", { orderId: LAB_ORDER_REF, orderNumber: "LAB-E2E-1", source: "KIORLY_CLINIC", sourceRef: orderId, previousStatus: "AWAITING_COLLECTION", nextStatus: "COLLECTED" });
+    await kiorly(request, "LabOrderStatusChanged", { orderId: LAB_ORDER_REF, orderNumber: "LAB-E2E-1", source: "KIORLY_CLINIC", sourceRef: orderId, previousStatus: "AWAITING_COLLECTION", nextStatus: "COLLECTED" });
     await page.reload();
     await expect(page.getByTestId("lab-progress")).toContainText("Collected");
     await expect(page.getByTestId("lab-order-status")).toHaveText("In progress");
   });
 
   test("results arrive: report link and values; trend keeps different units apart; a withdrawn report is marked, never deleted", async ({ page, request }) => {
-    const rel = (id: string, v: number) => kiorex(request, "LabResultReleased", { reportId: id, orderId: LAB_ORDER_REF, labId: "lab_01", patientRef: patientId, reportVersion: v, signedAt: new Date().toISOString(), secureLink: `https://lab.example.test/r/${id}` });
+    const rel = (id: string, v: number) => kiorly(request, "LabResultReleased", { reportId: id, orderId: LAB_ORDER_REF, labId: "lab_01", patientRef: patientId, reportVersion: v, signedAt: new Date().toISOString(), secureLink: `https://lab.example.test/r/${id}` });
     const val = (id: string, value: number, unit: string, at: string) =>
-      kiorex(request, "LabStructuredResultsShared", { reportId: id, orderId: LAB_ORDER_REF, reportVersion: 1, patientRef: patientId, consentToken: "ct", performingLab: { labId: "lab_01", name: "Synthetic Cairo Lab" }, collectedAt: at, releasedAt: at, items: [{ testCode: "GLU", loincNum: "2345-7", analyteName: "Glucose", valueType: "NUMERIC", value, unit, refLow: unit === "mg/dL" ? 70 : 3.9, refHigh: unit === "mg/dL" ? 99 : 5.5, flag: value > 99 && unit === "mg/dL" ? "HIGH" : "NORMAL", method: "Hexokinase" }] });
+      kiorly(request, "LabStructuredResultsShared", { reportId: id, orderId: LAB_ORDER_REF, reportVersion: 1, patientRef: patientId, consentToken: "ct", performingLab: { labId: "lab_01", name: "Synthetic Cairo Lab" }, collectedAt: at, releasedAt: at, items: [{ testCode: "GLU", loincNum: "2345-7", analyteName: "Glucose", valueType: "NUMERIC", value, unit, refLow: unit === "mg/dL" ? 70 : 3.9, refHigh: unit === "mg/dL" ? 99 : 5.5, flag: value > 99 && unit === "mg/dL" ? "HIGH" : "NORMAL", method: "Hexokinase" }] });
     await rel("rep-a", 1); await val("rep-a", 90, "mg/dL", "2027-01-10T08:00:00.000Z");
     await rel("rep-b", 1); await val("rep-b", 120, "mg/dL", "2027-02-10T08:00:00.000Z");
     await rel("rep-c", 1); await val("rep-c", 5.4, "mmol/L", "2027-03-10T08:00:00.000Z");
@@ -126,7 +126,7 @@ test.describe("L-P1-1 electronic lab order: doctor journey", () => {
     await expect(trend.getByTestId("lab-trend-series")).toHaveCount(2);
     await expect(trend).toContainText("mmol/L");
 
-    await kiorex(request, "LabReportRevoked", { reportId: "rep-b", orderId: LAB_ORDER_REF, labId: "lab_01", patientRef: patientId, reportVersion: 1, reasonCode: "WRONG_PATIENT", revokedAt: new Date().toISOString() });
+    await kiorly(request, "LabReportRevoked", { reportId: "rep-b", orderId: LAB_ORDER_REF, labId: "lab_01", patientRef: patientId, reportVersion: 1, reasonCode: "WRONG_PATIENT", revokedAt: new Date().toISOString() });
     await page.reload();
     const w = page.getByTestId("lab-result-rep-b");
     await expect(w).toHaveAttribute("data-status", "WITHDRAWN");
@@ -141,7 +141,7 @@ test.describe("L-P1-1 electronic lab order: doctor journey", () => {
   });
 
   test("critical result: the escalation appears on the critical screen and the doctor's acknowledgement is recorded once", async ({ page, request }) => {
-    await kiorex(request, "LabCriticalEscalated", { alertId: "calert-e2e", orderId: LAB_ORDER_REF, level: 1 });
+    await kiorly(request, "LabCriticalEscalated", { alertId: "calert-e2e", orderId: LAB_ORDER_REF, level: 1 });
     await signIn(page, org);
     await page.goto("/lab-orders?tab=critical");
     const alert = page.getByTestId("lab-critical-calert-e2e");

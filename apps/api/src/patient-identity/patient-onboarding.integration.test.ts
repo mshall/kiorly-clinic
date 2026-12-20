@@ -312,7 +312,7 @@ describe("patient onboarding, phase 1B", () => {
       await onboarding.record({ tenantId: t.tenantId, clinicId: t.clinicId, channel: "MANUAL", stage: "COMPLETED", durationMs: 90_000, matchOutcome: "NO_MATCH", corrected: false });
       await onboarding.record({ tenantId: t.tenantId, clinicId: t.clinicId, channel: "QR", stage: "STARTED", count: 2 });
       await onboarding.record({ tenantId: t.tenantId, clinicId: t.clinicId, channel: "QR", stage: "COMPLETED", created: false });
-      await onboarding.record({ tenantId: t.tenantId, clinicId: t.clinicId, channel: "MARKETPLACE", stage: "COMPLETED", origin: "KIOREX", matchOutcome: "NO_MATCH" });
+      await onboarding.record({ tenantId: t.tenantId, clinicId: t.clinicId, channel: "MARKETPLACE", stage: "COMPLETED", origin: "KIORLY", matchOutcome: "NO_MATCH" });
       await onboarding.record({ tenantId: A.tenantId, clinicId: A.clinicId, channel: "MANUAL", stage: "COMPLETED" });
       const r = await analytics.summary(t.tenantId, t.user, { from: today, to: today });
       assert.equal(r.registrations, 2);
@@ -321,7 +321,7 @@ describe("patient onboarding, phase 1B", () => {
       assert.equal(r.duplicateDetection.rate, 0.3333);
       assert.equal(r.duplicateDetection.confirmedRate, 1);
       assert.equal(r.duration.p50Ms, 30_000);
-      assert.equal(r.origin.kiorex, 1);
+      assert.equal(r.origin.kiorly, 1);
       assert.equal(r.byBranch.length, 1);
       assert.equal(r.byBranch[0]!.clinicId, t.clinicId, "other tenant's events are not counted");
       const json = JSON.stringify(r);
@@ -331,13 +331,13 @@ describe("patient onboarding, phase 1B", () => {
       await prisma.tenant.delete({ where: { id: t.tenantId } });
     });
 
-    it("a Kiorly marketplace booking records a MARKETPLACE event with origin KIOREX and no personal data", async () => {
+    it("a Kiorly marketplace booking records a MARKETPLACE event with origin KIORLY and no personal data", async () => {
       const { MarketplacePatientIntakeService } = await import("../marketplace/marketplace-patient-intake.service");
       const intake = new MarketplacePatientIntakeService(p, audit);
       const id = await intake.resolveOrCreate(A.tenantId, A.clinicId, { firstNameEn: "Hana", lastNameEn: "Salem", phone: "+201007770001", gender: "FEMALE" } as never);
       assert.ok(id);
       const ev = await prisma.onboardingEvent.findFirstOrThrow({ where: { tenantId: A.tenantId, channel: "MARKETPLACE" }, orderBy: { createdAt: "desc" } });
-      assert.equal(ev.origin, "KIOREX"); assert.equal(ev.created, true);
+      assert.equal(ev.origin, "KIORLY"); assert.equal(ev.created, true);
       assert.equal(JSON.stringify(ev).includes("Hana"), false);
     });
 

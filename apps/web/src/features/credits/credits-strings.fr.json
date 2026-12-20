@@ -7,7 +7,7 @@
   "reservedHint": "Mis de côté pour les réservations qui utilisent une remise que vous financez. Il n’est utilisé que si la consultation a lieu.",
   "canPay": "Ce que votre crédit peut payer",
   "uses": {
-    "KIOR\u0045X_FEES": "Frais du marketplace Kiorly",
+    "KIORLY_FEES": "Frais du marketplace Kiorly",
     "SUBSCRIPTION": "Abonnement",
     "USAGE": "Consommation",
     "PROMOTIONS": "Remises patients que vous financez",
@@ -33,14 +33,14 @@
     "ADJUSTMENT": "Ajustement"
   },
   "reasons": {
-    "KIOR\u0045X_LATE_REVERSAL": "Frais remboursés",
+    "KIORLY_LATE_REVERSAL": "Frais remboursés",
     "REFERRAL": "Récompense de parrainage",
     "PROMO": "Promotion",
     "NO_SHOW_GUARANTEE": "Garantie en cas d’absence au rendez-vous",
     "GOODWILL": "Geste commercial",
     "DOWNGRADE_PRORATION": "Changement de formule",
     "ADJUSTMENT": "Ajustement",
-    "KIOR\u0045X_FEE_OFFSET": "Utilisé pour les frais du marketplace Kiorly",
+    "KIORLY_FEE_OFFSET": "Utilisé pour les frais du marketplace Kiorly",
     "SUBSCRIPTION_OFFSET": "Utilisé pour l’abonnement",
     "DISPUTE_WIN": "Litige gagné, frais remboursés",
     "ONBOARDING": "Crédit de bienvenue",

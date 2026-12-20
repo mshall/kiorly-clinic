@@ -27,7 +27,7 @@ import { PatientMoneyApproveRefundBodyDto, PatientMoneyRejectRefundBodyDto, Pati
 export class PatientMoneyController {
   constructor(
     private readonly money: PatientMoneyService,
-    private readonly kiorex: MarketplaceDepositsService,
+    private readonly kiorly: MarketplaceDepositsService,
     private readonly settlement: DepositSettlementService,
   ) {}
 
@@ -111,15 +111,15 @@ export class PatientMoneyController {
     });
   }
 
-  @Get("billing/kiorex-payouts")
+  @Get("billing/kiorly-payouts")
   @ApiOperation({ summary: "Deposits collected by Kiorly vs payouts received by the clinic (KX-07)" })
-  kiorexPayouts(
+  kiorlyPayouts(
     @CurrentUser() user: JwtUser,
     @Query("from") from?: string,
     @Query("to") to?: string,
     @Query("clinicId") clinicId?: string,
   ) {
-    return this.kiorex.payoutReport(requireTenantId(user), user, { from, to, clinicId });
+    return this.kiorly.payoutReport(requireTenantId(user), user, { from, to, clinicId });
   }
 
   @Get("patients/:id/balances")

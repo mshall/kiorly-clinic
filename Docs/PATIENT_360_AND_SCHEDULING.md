@@ -32,7 +32,7 @@
 
 - `bufferBeforeMin` / `bufferAfterMin` — expand clinician conflict checks; stored on the type (not overridden per doctor).
 - `requiresRoom` — booking must include `roomLabel` when true.
-- `marketplaceBookable`, `minNoticeMinutes`, `maxDaysAhead`, `depositAmount`, `newPatientOnly` — channel and booking window rules (Kiorex/marketplace wiring follow-up).
+- `marketplaceBookable`, `minNoticeMinutes`, `maxDaysAhead`, `depositAmount`, `newPatientOnly` — channel and booking window rules (Kiorly/marketplace wiring follow-up).
 - `ClinicianAppointmentTypeOverride` — optional `durationMinutes` and `feeAmount` per clinician + type.
 
 Availability `weekJson` **version 1** shape: `{ "version": 1, "timezone": "<IANA>", "days": [{ "dow": 0-6, "slots": [{ "start": "HH:mm", "end": "HH:mm" }] }] }`. Legacy array-shaped rows are normalized on migrate and on `PUT /availability`.

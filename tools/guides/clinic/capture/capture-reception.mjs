@@ -8,7 +8,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 const args = process.argv.slice(2);
 const locales = (args[args.indexOf("--locales") + 1] ?? "ar,en").split(",");
-const RECEPTION = "frontdesk1.na@demo.kiorex.test";
+const RECEPTION = "frontdesk1.na@demo.kiorly.test";
 const log = makeLog();
 const shots = [];
 const browser = await chromium.launch();

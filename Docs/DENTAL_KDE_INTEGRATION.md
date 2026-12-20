@@ -22,7 +22,7 @@ Pure functions, no Nest module, no Prisma, no OpenAPI change, not imported by an
 
 ## Flags (all launch-locked, effective OFF until gate evidence is recorded in the Kiorly control plane)
 
-`dental.enabled` (GDN1), `dental.marketplace` (GDN2; depends on `kiorex.marketplace`, `dental.enabled`), `dental.imaging`, `dental.lab_work_orders`, `dental.staff_app` (GDN1; depend on `dental.enabled`), `dental.ai` (GDN1; depends on `dental.enabled`, `ai_assistant`). Registered in `feature-flag-keys.ts` (product `kiorly-dental`) and in contracts 1.20.0. Enforcement is `pending` (registered only). Existing dental charts stay readable whatever the flags say. Sterilization, disinfection, consent, guardian and pregnancy-screening rules are safety controls and are never flags (ADR-025).
+`dental.enabled` (GDN1), `dental.marketplace` (GDN2; depends on `kiorly.marketplace`, `dental.enabled`), `dental.imaging`, `dental.lab_work_orders`, `dental.staff_app` (GDN1; depend on `dental.enabled`), `dental.ai` (GDN1; depends on `dental.enabled`, `ai_assistant`). Registered in `feature-flag-keys.ts` (product `kiorly-dental`) and in contracts 1.20.0. Enforcement is `pending` (registered only). Existing dental charts stay readable whatever the flags say. Sterilization, disinfection, consent, guardian and pregnancy-screening rules are safety controls and are never flags (ADR-025).
 
 ## Planned (not built)
 

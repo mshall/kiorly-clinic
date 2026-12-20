@@ -8,11 +8,11 @@ import type { TalkToUsInput } from "./kiorly-front-door.logic";
 import { MarketplaceFrontDoorInterestBodyDto, MarketplaceFrontDoorStartBodyDto } from "./kiorly-front-door.controller.dto";
 
 /** State-aware front door of the Kiorly tab (ADR-040). Owner / admin only (same guard as the Connect wizard). */
-@ApiTags("kiorex")
+@ApiTags("kiorly")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller("kiorex/front-door")
-export class KiorexFrontDoorController {
+@Controller("kiorly/front-door")
+export class KiorlyFrontDoorController {
   constructor(private readonly svc: MarketplaceFrontDoorService) {}
   @Get() @ApiOperation({ summary: "Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorly marketplace bookings for the live dashboard" })
   get(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId: string) { return this.svc.get(user, clinicId); }

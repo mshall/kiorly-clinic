@@ -3,7 +3,7 @@
 Branch `claude/v3-g2` (marketplace PR #355). Worktrees `_worktrees/kiorly-marketplace/claude-v3-g2`, `_worktrees/kiorly-clinics-management/claude-v3-g2`. Migration `20271219200000`. Status label: FIXTURE_TESTED (not merged, not deployed).
 
 ## Dependencies
-- g1 ADR (consolidation): not on origin/main at start (no `v3/` folder, g1 worktree empty). Not blocking: the patient app already hosts Passport (marketplace `apps/mobile`, com.kiorly.app), so extension in place (case A). Open observation for g1: `kiorex-v2/kiorly` (kiorly-business-mobile) also carries bundle id com.kiorly.app in app.json.
+- g1 ADR (consolidation): not on origin/main at start (no `v3/` folder, g1 worktree empty). Not blocking: the patient app already hosts Passport (marketplace `apps/mobile`, com.kiorly.app), so extension in place (case A). Open observation for g1: `kiorly-v2/kiorly` (kiorly-business-mobile) also carries bundle id com.kiorly.app in app.json.
 - g3 module visibility table (s07): not available. Interim single adapter `visibilityFromLaunch` in `passport-v3-g2/stage-core.ts` maps the ps-07 launch ladder to the V3 vocabulary; g3 replaces that one function.
 
 ## Reconciliation

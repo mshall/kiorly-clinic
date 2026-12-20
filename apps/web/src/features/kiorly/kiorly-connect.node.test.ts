@@ -14,11 +14,11 @@ describe("Connect to Kiorly wizard (web)", () => {
     assert.deepEqual(flat(en).sort(), flat(ar).sort());
     for (const v of [...flat(en), ...flat(ar)]) assert.ok(v.length > 0);
   });
-  it("every static kiorexConnect key used by the wizard files exists in both languages", () => {
+  it("every static kiorlyConnect key used by the wizard files exists in both languages", () => {
     const keys = new Set(flat(en));
     const used = new Set<string>();
     for (const f of readdirSync(here).filter((x) => /^kiorly-connect.*\.tsx$/.test(x))) {
-      for (const m of readFileSync(join(here, f), "utf8").matchAll(/\bt\(\s*["'`](kiorexConnect\.[a-zA-Z0-9_.]+)["'`]/g)) used.add(m[1]!.replace("kiorexConnect.", ""));
+      for (const m of readFileSync(join(here, f), "utf8").matchAll(/\bt\(\s*["'`](kiorlyConnect\.[a-zA-Z0-9_.]+)["'`]/g)) used.add(m[1]!.replace("kiorlyConnect.", ""));
     }
     assert.ok(used.size > 10);
     assert.deepEqual([...used].filter((k) => !keys.has(k)), []);
@@ -27,7 +27,7 @@ describe("Connect to Kiorly wizard (web)", () => {
     for (const k of ["subscription", "entitlement", "credentials", "appointment_types", "availability", "profile", "consent", "options", "request", "live"]) {
       assert.ok((en.step as Record<string, unknown>)[k] && (ar.step as Record<string, unknown>)[k], k);
     }
-    for (const s of ["done", "action_needed", "waiting_kiorex", "blocked"]) assert.ok((en.state as Record<string, string>)[s]);
+    for (const s of ["done", "action_needed", "waiting_kiorly", "blocked"]) assert.ok((en.state as Record<string, string>)[s]);
   });
   it("uses brand tokens and logical (RTL-safe) layout, no hard-coded colours", () => {
     for (const f of readdirSync(here).filter((x) => /^kiorly-connect.*\.tsx$/.test(x))) {
@@ -49,6 +49,6 @@ describe("Connect to Kiorly wizard (web)", () => {
     for (const k of ["DRAFT", "PENDING_VERIFICATION", "LIVE", "PAUSED"]) assert.ok((en as any).doctor.listing[k] && (ar as any).doctor.listing[k]);
     assert.doesNotMatch(page, /: \{x\.verification\} ·|: \{x\.status\}/); // raw enum values are never printed
     const router = readFileSync(join(here, "../../app/router.tsx"), "utf8"); // Lite plans have Admin but no Clinics tab: the Kiorly pages must stay reachable
-    for (const c of ["KiorexPage", "KiorexConnectPage", "ClinicDetailPage", "MarketplaceListingProfilePage"]) assert.match(router, new RegExp(`<NavGate tab="clinics" orTab="admin">\\{defer\\(${c}\\)`));
+    for (const c of ["KiorlyPage", "KiorlyConnectPage", "ClinicDetailPage", "MarketplaceListingProfilePage"]) assert.match(router, new RegExp(`<NavGate tab="clinics" orTab="admin">\\{defer\\(${c}\\)`));
   });
 });

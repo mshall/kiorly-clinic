@@ -38,9 +38,9 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
     const mk = (role: UserRole, n: string) => prisma.user.create({ data: { tenantId: tenant.id, email: `${n}-${tag}-${sfx}@t.com`, passwordHash: "x", displayName: n, role } });
     const doc = await mk(UserRole.PHYSICIAN, "doc"); const fin = await mk(UserRole.FINANCE_OFFICER, "fin"); const rec = await mk(UserRole.RECEPTIONIST, "rec"); const adm = await mk(UserRole.CLINIC_ADMIN, "adm");
     const patient = await prisma.patient.create({ data: { tenantId: tenant.id, mrn: `M-${tag}-${sfx}`, firstNameEn: "Sam", lastNameEn: "New", gender: Gender.UNKNOWN, phone: `+2011${String(Math.random()).slice(2, 10)}`, nationalId: `n-${tag}-${sfx}` } });
-    const apt = await prisma.appointment.create({ data: { tenantId: tenant.id, clinicId: clinic.id, patientId: patient.id, clinicianId: doc.id, startsAt: new Date(), feeAmount: 300, bookingSource: BookingSource.KIOREX_MARKETPLACE, isNewPatientAtBooking: true, status: AppointmentStatus.CONFIRMED, checkInCollectionMode: "CASH_ON_VISIT" } });
-    const rate = await prisma.kiorexCommissionRate.findFirstOrThrow({ where: { marketId } });
-    const charge = await prisma.kiorexCommissionCharge.create({ data: { tenantId: tenant.id, clinicId: clinic.id, appointmentId: apt.id, patientId: patient.id, clinicianId: doc.id, rateId: rate.id, amount: 120, currency: "EGP", status: CommissionChargeStatus.CONFIRMED, attendedAt: new Date(), confirmedAt: new Date(), disputeDeadline: new Date(Date.now() + 9 * 86_400_000) } });
+    const apt = await prisma.appointment.create({ data: { tenantId: tenant.id, clinicId: clinic.id, patientId: patient.id, clinicianId: doc.id, startsAt: new Date(), feeAmount: 300, bookingSource: BookingSource.KIORLY_MARKETPLACE, isNewPatientAtBooking: true, status: AppointmentStatus.CONFIRMED, checkInCollectionMode: "CASH_ON_VISIT" } });
+    const rate = await prisma.kiorlyCommissionRate.findFirstOrThrow({ where: { marketId } });
+    const charge = await prisma.kiorlyCommissionCharge.create({ data: { tenantId: tenant.id, clinicId: clinic.id, appointmentId: apt.id, patientId: patient.id, clinicianId: doc.id, rateId: rate.id, amount: 120, currency: "EGP", status: CommissionChargeStatus.CONFIRMED, attendedAt: new Date(), confirmedAt: new Date(), disputeDeadline: new Date(Date.now() + 9 * 86_400_000) } });
     const u = (id: string, role: UserRole) => ({ userId: id, tenantId: tenant.id, email: "x", role });
     return { tenantId: tenant.id, clinicId: clinic.id, chargeId: charge.id, appointmentId: apt.id, finance: u(fin.id, UserRole.FINANCE_OFFICER), reception: u(rec.id, UserRole.RECEPTIONIST), admin: u(adm.id, UserRole.CLINIC_ADMIN) };
   }
@@ -54,7 +54,7 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
     svc = new CommissionCollectionsService(svcPrisma);
     const m = await prisma.market.create({ data: { code: `C${Date.now().toString(36)}`.toUpperCase().slice(0, 8), nameEn: `COM3 ${sfx}`, hostCell: "frankfurt", defaultCurrency: "EGP", defaultLocale: "en", defaultTimezone: "Africa/Cairo", weekendDays: [5, 6], enabledLanguages: ["en", "ar"], defaultPhoneRegion: "EG" } });
     marketId = m.id;
-    await prisma.kiorexCommissionRate.create({ data: { marketId, feeType: FeeType.FLAT, amount: 120, validFrom: new Date("2020-01-01") } });
+    await prisma.kiorlyCommissionRate.create({ data: { marketId, feeType: FeeType.FLAT, amount: 120, validFrom: new Date("2020-01-01") } });
     a = await org("a"); b = await org("b");
     fake = createServer((req, res) => {
       seen.push({ path: req.url ?? "", headers: req.headers });
@@ -68,14 +68,14 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
   after(async () => {
     await new Promise((r) => fake.close(r));
     for (const t of [a, b]) await prisma.tenant.delete({ where: { id: t.tenantId } }).catch(() => undefined);
-    await prisma.kiorexCommissionRate.deleteMany({ where: { marketId } }).catch(() => undefined);
+    await prisma.kiorlyCommissionRate.deleteMany({ where: { marketId } }).catch(() => undefined);
     await prisma.market.delete({ where: { id: marketId } }).catch(() => undefined);
     await prisma.$disconnect();
   });
 
   it("run push with the extra claim fields is stored; an old push without them and a push with unknown fields do not break", async () => {
     assert.equal((await svc.ingest(run(a) as never)).applied, true);
-    const stored = (await prisma.kiorexCommissionCollection.findFirstOrThrow({ where: { tenantId: a.tenantId } })).claims as Array<Record<string, unknown>>;
+    const stored = (await prisma.kiorlyCommissionCollection.findFirstOrThrow({ where: { tenantId: a.tenantId } })).claims as Array<Record<string, unknown>>;
     assert.deepEqual([stored[0]!.tender, stored[0]!.disputeStatus, stored[0]!.rateSource, "someFutureField" in stored[0]!], ["CASH", "OPEN", "DEFAULT", false]);
     const old = run(a, { version: 101, claims: [{ chargeId: a.chargeId, amountMinor: 12000 }] });
     assert.equal((await svc.ingest(old as never)).applied, true);
@@ -112,7 +112,7 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
     r = await svc.rate(a.finance, a.tenantId);
     assert.deepEqual(r.disclosure?.rateDisclosure, { en: "TEST rate text", ar: "نص تجريبي" });
     assert.deepEqual(r.counsel, { status: "APPROVED_WITH_CONDITIONS" });
-    const raw = JSON.stringify((await prisma.kiorexCommissionRateView.findUniqueOrThrow({ where: { tenantId: a.tenantId } })).view);
+    const raw = JSON.stringify((await prisma.kiorlyCommissionRateView.findUniqueOrThrow({ where: { tenantId: a.tenantId } })).view);
     assert.doesNotMatch(raw, /Secret Name|DOC-1|secret conditions/); assert.doesNotMatch(JSON.stringify(r), /Secret Name|DOC-1|secret conditions/);
     await svc.ingestRate(rateView(a, "403", { disclosure: "garbage", counsel: { status: "WHO_KNOWS" } })); // malformed extras never break the view
     r = await svc.rate(a.finance, a.tenantId);
@@ -127,21 +127,21 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
   });
 
   it("tender goes to Kiorly on the claim: CASH for a cash visit, ONLINE for a Kiorly Pay deposit; persisted on the charge", async () => {
-    const pending = await prisma.kiorexCommissionCharge.update({ where: { id: a.chargeId }, data: { status: CommissionChargeStatus.PENDING, confirmedAt: null } });
+    const pending = await prisma.kiorlyCommissionCharge.update({ where: { id: a.chargeId }, data: { status: CommissionChargeStatus.PENDING, confirmedAt: null } });
     await prisma.$transaction((tx) => charges.onComplete(tx, a.tenantId, pending.appointmentId));
     const ev = await prisma.outboxEvent.findFirstOrThrow({ where: { tenantId: a.tenantId, type: "COMMISSION_CHARGE_STATUS_CHANGED" }, orderBy: { createdAt: "desc" } });
     assert.equal((ev.payload as Record<string, unknown>).tender, "CASH");
-    assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: a.chargeId } })).tender, "CASH");
-    await prisma.patientDeposit.create({ data: { tenantId: a.tenantId, clinicId: a.clinicId, patientId: (await prisma.appointment.findUniqueOrThrow({ where: { id: a.appointmentId } })).patientId, appointmentId: a.appointmentId, amount: 100, currency: "EGP", method: "KIOREX_PAY", source: "KIOREX_PAY", status: "HELD" } });
-    await prisma.$transaction(async (tx) => charges.emitStatusChanged(tx, await tx.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: a.chargeId } })));
+    assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: a.chargeId } })).tender, "CASH");
+    await prisma.patientDeposit.create({ data: { tenantId: a.tenantId, clinicId: a.clinicId, patientId: (await prisma.appointment.findUniqueOrThrow({ where: { id: a.appointmentId } })).patientId, appointmentId: a.appointmentId, amount: 100, currency: "EGP", method: "KIORLY_PAY", source: "KIORLY_PAY", status: "HELD" } });
+    await prisma.$transaction(async (tx) => charges.emitStatusChanged(tx, await tx.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: a.chargeId } })));
     const ev2 = await prisma.outboxEvent.findFirstOrThrow({ where: { tenantId: a.tenantId, type: "COMMISSION_CHARGE_STATUS_CHANGED" }, orderBy: { createdAt: "desc" } });
     assert.equal((ev2.payload as Record<string, unknown>).tender, "ONLINE");
   });
 
   it("statement (mock): mirrored from the Clinic's own rows; finance and admin read it, reception never; another organisation is never visible; export is audited", async () => {
-    await prisma.kiorexPayout.create({ data: { tenantId: a.tenantId, payoutRef: "po-local", amount: 80, currency: "EGP", paidAt: new Date(), commissionDeducted: 40 } });
+    await prisma.kiorlyPayout.create({ data: { tenantId: a.tenantId, payoutRef: "po-local", amount: 80, currency: "EGP", paidAt: new Date(), commissionDeducted: 40 } });
     const now = new Date(); const period = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
-    await prisma.kiorexCommissionCharge.update({ where: { id: a.chargeId }, data: { tender: "CASH", status: CommissionChargeStatus.CONFIRMED } });
+    await prisma.kiorlyCommissionCharge.update({ where: { id: a.chargeId }, data: { tender: "CASH", status: CommissionChargeStatus.CONFIRMED } });
     const s = await svc.statement(a.finance, a.tenantId, period);
     assert.deepEqual([s.source, s.payoutMethod, s.onlineCollectionsMinor, s.deductions.commissionMinor, s.netPayableMinor, s.cashVisitCommissionAccruedMinor, s.payouts.length], ["LOCAL_MIRROR", "BANK_TRANSFER", 12000, 4000, 8000, 12000, 1]);
     assert.equal(s.cashVisitCommissionNettedMinor, 4000);
@@ -153,7 +153,7 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
     assert.equal(empty.reconciliation, "NO_PAYOUT");
     const csv = await svc.statementExport(a.finance, a.tenantId, period);
     assert.match(csv.body, /cashVisitCommissionAccrued,120\.00/);
-    assert.ok(await prisma.auditLog.findFirst({ where: { tenantId: a.tenantId, action: "KIOREX_COMMISSION_EXPORT", resourceId: "settlement-statement" } }));
+    assert.ok(await prisma.auditLog.findFirst({ where: { tenantId: a.tenantId, action: "KIORLY_COMMISSION_EXPORT", resourceId: "settlement-statement" } }));
   });
 
   it("statement (real): fetched from the Kiorly statement API with the partner HMAC, normalised tolerantly; an unreachable Kiorly is a clear 503, never invented figures", async () => {
@@ -161,7 +161,7 @@ describe("COM-3 provider side: parity, disclosure, statement, tender, parameters
     process.env.KIORLY_STATEMENT_MODE = "real"; process.env.KIORLY_API_BASE_URL = fakeBase; process.env.KIORLY_OUTBOX_WEBHOOK_SECRET = "test-secret-xyz"; process.env.KIORLY_EVIDENCE_CLIENT_KEY = "kx_test_client";
     try {
       const s = await svc.statement(a.finance, a.tenantId, "2026-12");
-      assert.deepEqual([s.source, s.orgRef, s.onlineCollectionsMinor, s.netPayableMinor, s.reconciliation, s.payouts[0]?.bankReference], ["KIOREX", a.tenantId, 50000, 46000, "MATCHED", "po-1"]);
+      assert.deepEqual([s.source, s.orgRef, s.onlineCollectionsMinor, s.netPayableMinor, s.reconciliation, s.payouts[0]?.bankReference], ["KIORLY", a.tenantId, 50000, 46000, "MATCHED", "po-1"]);
       assert.equal("unknownFutureField" in (s as object), false);
       const call = seen.at(-1)!; const h = call.headers;
       const path = call.path.split("?")[0]!;
