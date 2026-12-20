@@ -378,7 +378,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   }),
   clinic({
     key: "clinic.migration_hub_v1",
-    scopes: GM,
+    scopes: GMO,
     class: "Commercial",
     dependsOn: [],
     descriptionEn:
