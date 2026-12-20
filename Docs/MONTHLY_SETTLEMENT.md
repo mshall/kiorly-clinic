@@ -18,7 +18,7 @@ Turn **subscription**, **Kiorly commissions**, **trial policy**, **prepaid** per
 1. Compute subscription stack (subscription + seats + addons + usage).
 2. Sum **CONFIRMED** Kiorly charges in the period; optional **Lite monthly cap** scales commission line amounts proportionally when capped.
 3. Apply **trial commission policy** to commission for the higher-of comparison.
-4. Bill **`max(subscription, commission)`**, not both — informational `KIOREX_COMMISSION_OFFSET` line for the lower side.
+4. Bill **`max(subscription, commission)`**, not both — informational `KIORLY_COMMISSION_OFFSET` line for the lower side.
 5. Apply **PREPAID**, **CREDIT** wallet, **TAX** (half-up per line, 2 decimals).
 
 ### Trial commission policy
@@ -37,7 +37,7 @@ Commission only (SB-05). An invoice is created only when this month's Kiorly fee
 
 Re-runs are idempotent: `Tenant.kiorlySettlementCarryPeriodKey` + `kiorlySettlementCarryIn` record which period wrote the carry and what went into it, so re-settling the same month never double-counts.
 
-Payment uses the same SB-02 rails (card token, Fawry, InstaPay). Unpaid Lite invoices are reminded and aged but **never pause or hide the Kiorly listing** (decision of 26 Nov 2026: collection never pauses listing; this replaces the earlier D+30 pause and the `liteCommissionMarketplacePauseDays` setting, which no longer exists; reversible by a code change only, never a flag). The Lite subscription itself never escalates to read-only — Kiorly keeps working. See [DUNNING.md](./DUNNING.md#kiorex-listing-and-unpaid-commission-sb-05-decided-26-nov-2026).
+Payment uses the same SB-02 rails (card token, Fawry, InstaPay). Unpaid Lite invoices are reminded and aged but **never pause or hide the Kiorly listing** (decision of 26 Nov 2026: collection never pauses listing; this replaces the earlier D+30 pause and the `liteCommissionMarketplacePauseDays` setting, which no longer exists; reversible by a code change only, never a flag). The Lite subscription itself never escalates to read-only — Kiorly keeps working. See [DUNNING.md](./DUNNING.md#kiorly-listing-and-unpaid-commission-sb-05-decided-26-nov-2026).
 
 `GET /api/v1/billing/lite-fees?period=YYYY-MM` powers the **Kiorly fees this month** card (fees, carried forward, projected total, minimum invoice, pause notice) shown on Plan & billing instead of the subscription block for Lite.
 
@@ -59,7 +59,7 @@ Draft invoices for a `periodKey` are **regenerated** until **ISSUED** (`@@unique
 Migration `20261117308000_cr06_monthly_settlement`:
 
 - `Tenant.kiorlySettlementCarry`
-- SB-05 `20261118235000_sb05_lite_commission_invoicing`: `Tenant.kiorlySettlementCarryPeriodKey`, `kiorlySettlementCarryIn`, `kiorexBillingPausedAt`
+- SB-05 `20261118235000_sb05_lite_commission_invoicing`: `Tenant.kiorlySettlementCarryPeriodKey`, `kiorlySettlementCarryIn`, `kiorlyBillingPausedAt`
 - `KiorlyInvoice.settlementSummaryJson` (explanation EN/AR for UI)
 
 Confirmed charges → `BILLED` with `kiorlyInvoiceId` on settlement.

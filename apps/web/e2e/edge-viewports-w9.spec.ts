@@ -11,8 +11,8 @@ import { login } from "./helpers";
 const PAGES = [
   { key: "credit wallet", path: "/credit", root: "credit-wallet", user: "admin@drahmedshall.com" },
   { key: "promotions", path: "/promotions", root: "promotions-page", user: "admin@drahmedshall.com" },
-  { key: "kiorex commissions", path: "/kiorex-commissions", root: "kiorex-commissions-panel", user: "finance@drahmedshall.com" },
-  { key: "growth workspace", path: "/kiorex/growth?tab=links", root: "growth-page", user: "admin@drahmedshall.com" },
+  { key: "kiorly commissions", path: "/kiorly-commissions", root: "kiorly-commissions-panel", user: "finance@drahmedshall.com" },
+  { key: "growth workspace", path: "/kiorly/growth?tab=links", root: "growth-page", user: "admin@drahmedshall.com" },
 ] as const;
 const VIEWPORTS = [{ w: 320, h: 740 }, { w: 640, h: 450 }, { w: 1440, h: 900 }, { w: 2560, h: 1440 }] as const;
 

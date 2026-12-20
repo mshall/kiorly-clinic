@@ -27,7 +27,7 @@ import {
 } from "./whatsapp-reply-payloads";
 
 const SCAN_MS = 15_000;
-export const MARKETPLACE_WAITLIST_SOURCE = "KIOREX";
+export const MARKETPLACE_WAITLIST_SOURCE = "KIORLY";
 export const DEFAULT_WAITLIST_OFFER_HOLD_MINUTES = 15;
 
 /** Market pack `providerConfig.messaging.waitlist.offerHoldMinutes` (5–120), default 15. */
@@ -155,10 +155,10 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
 
     for (const entry of candidates) {
       const phone = entry.patient.phone?.trim();
-      const viaKiorex = entry.source === MARKETPLACE_WAITLIST_SOURCE;
+      const viaKiorly = entry.source === MARKETPLACE_WAITLIST_SOURCE;
       // Kiorly-sourced entries are reached through the Kiorly patient app (WAITLIST_OFFER event), not WhatsApp,
       // so a clinic-side phone is not required for them.
-      if (entry.patient.isSample || (!viaKiorex && !phone)) {
+      if (entry.patient.isSample || (!viaKiorly && !phone)) {
         await this.recordSkip(slot, entry, now, !phone ? "NO_PHONE" : "SAMPLE_PATIENT");
         continue;
       }
@@ -187,7 +187,7 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
         throw e;
       }
 
-      if (viaKiorex) {
+      if (viaKiorly) {
         try {
           if (!this.outbox) throw new Error("outbox unavailable");
           await this.outbox.enqueueEvent({
@@ -233,7 +233,7 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
           action: "WAITLIST_SLOT_OFFERED",
           resource: "WaitlistSlotOffer",
           resourceId: offerId,
-          metadata: { slotId: slot.id, waitlistEntryId: entry.id, expiresInMinutes: holdMinutes, channel: "KIOREX" },
+          metadata: { slotId: slot.id, waitlistEntryId: entry.id, expiresInMinutes: holdMinutes, channel: "KIORLY" },
         });
         return { offerId };
       }
@@ -293,21 +293,21 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Accept / decline an offer. Shared by the WhatsApp button reply and the Kiorly marketplace endpoints
-   * (`opts.kiorexClientId` set). Kiorly-sourced entries book as KIOREX_MARKETPLACE with the waitlist ref as the
+   * (`opts.kiorlyClientId` set). Kiorly-sourced entries book as KIORLY_MARKETPLACE with the waitlist ref as the
    * booking's external reference and send no WhatsApp messages.
    */
   async respondToOffer(
     offerId: string,
     action: Extract<WhatsAppReplyAction, "waitlist_accept" | "waitlist_decline">,
     now: Date = new Date(),
-    opts: { kiorexClientId?: string } = {},
+    opts: { kiorlyClientId?: string } = {},
   ): Promise<{ handled: boolean; outcome?: "BOOKED" | "DECLINED" | "UNAVAILABLE"; appointmentId?: string }> {
     const offer = await this.prisma.waitlistSlotOffer.findUnique({
       where: { id: offerId },
       include: { slot: true, waitlistEntry: { select: { source: true, externalRef: true } } },
     });
     if (!offer) return { handled: false };
-    const viaKiorex = offer.waitlistEntry.source === MARKETPLACE_WAITLIST_SOURCE;
+    const viaKiorly = offer.waitlistEntry.source === MARKETPLACE_WAITLIST_SOURCE;
 
     if (action === "waitlist_decline") {
       const closed = await this.closeOffer(offer.id, WaitlistOfferStatus.DECLINED, now);
@@ -332,7 +332,7 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
         await this.closeOffer(offer.id, WaitlistOfferStatus.WITHDRAWN, now, "SLOT_TAKEN");
         await this.closeSlot(offer.slotId, WaitlistOpenSlotStatus.FILLED_ELSEWHERE, now);
       }
-      if (offer.status !== WaitlistOfferStatus.ACCEPTED && !viaKiorex) await this.notify(offer, WAITLIST_CLOSED_TEMPLATE_KEY);
+      if (offer.status !== WaitlistOfferStatus.ACCEPTED && !viaKiorly) await this.notify(offer, WAITLIST_CLOSED_TEMPLATE_KEY);
       return { handled: true, outcome: "UNAVAILABLE" };
     }
 
@@ -355,11 +355,11 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
           endsAt: slot.endsAt,
           feeAmount: slot.feeAmount,
           status: AppointmentStatus.CONFIRMED,
-          ...(viaKiorex
+          ...(viaKiorly
             ? {
-                bookingSource: BookingSource.KIOREX_MARKETPLACE,
+                bookingSource: BookingSource.KIORLY_MARKETPLACE,
                 externalReference: offer.waitlistEntry.externalRef,
-                platformIntegrationClientId: opts.kiorexClientId ?? null,
+                platformIntegrationClientId: opts.kiorlyClientId ?? null,
               }
             : { whatsappConfirmedAt: now, bookingSource: BookingSource.FRONT_DESK }),
           attributionJson: { source: "waitlist_autofill", waitlistOfferId: offer.id, slotId: slot.id },
@@ -382,7 +382,7 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
           previousStatus: AppointmentStatus.SCHEDULED,
           nextStatus: AppointmentStatus.CONFIRMED,
           bookingSource: apt.bookingSource,
-          metadata: { source: "waitlist_autofill", ...(viaKiorex ? { externalReference: apt.externalReference } : {}) },
+          metadata: { source: "waitlist_autofill", ...(viaKiorly ? { externalReference: apt.externalReference } : {}) },
         },
         tx,
       );
@@ -400,7 +400,7 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
       resourceId: booked.id,
       metadata: { waitlistOfferId: offer.id, slotId: slot.id, sourceAppointmentId: slot.sourceAppointmentId },
     });
-    if (!viaKiorex) await this.notify(offer, WAITLIST_BOOKED_TEMPLATE_KEY);
+    if (!viaKiorly) await this.notify(offer, WAITLIST_BOOKED_TEMPLATE_KEY);
     return { handled: true, outcome: "BOOKED", appointmentId: booked.id };
   }
 

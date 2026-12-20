@@ -12,7 +12,7 @@ provider "aws" {
       Product         = "platform"
       Env             = "shared"
       Owner           = "platform-team"
-      CostCenter      = "kiorex-platform"
+      CostCenter      = "kiorly-platform"
       KiorlyStackRole = "tofu-bootstrap"
       KiorlyDataClass = "iac-state"
       ManagedBy       = "opentofu"
@@ -30,7 +30,7 @@ locals {
 
 # --- KMS key ---------------------------------------------------------------------------------------
 resource "aws_kms_key" "state" {
-  description             = "Kiorex OpenTofu state: bucket SSE + client-side state/plan encryption"
+  description             = "Kiorly OpenTofu state: bucket SSE + client-side state/plan encryption"
   enable_key_rotation     = true
   deletion_window_in_days = 30
 }

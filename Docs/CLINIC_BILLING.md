@@ -52,22 +52,22 @@ Cash close (`POST /billing/cash-close`) adds every non-`PAYMENT` cash movement o
 | POST | `/billing/deposits/:id/release` | `{ reason, outcome?: RELEASED | FORFEITED }` |
 | GET | `/patients/:id/balances` | deposits held, package balances (+ expired flag), refunds, credit notes, refundable items |
 | POST | `/billing/deposits/:id/mark-paid` | FS-04 — `{ method, reference }`; 400 `DEPOSIT_NOT_PENDING` / `DEPOSIT_LINK_EXPIRED` / `DEPOSIT_REFERENCE_REQUIRED` |
-| GET | `/billing/kiorex-payouts?from&to&clinicId` | approvers only — collected, refunded, net due, payouts received, outstanding + deposit rows |
+| GET | `/billing/kiorly-payouts?from&to&clinicId` | approvers only — collected, refunded, net due, payouts received, outstanding + deposit rows |
 | POST | `/marketplace/v1/bookings/:ref/deposit-paid` | Kiorly (platform client) — `{ amount, currency?, paymentRef, paidAt? }`; idempotent per `paymentRef`; 400 `DEPOSIT_EXCEEDS_FEE` / `DEPOSIT_CURRENCY_MISMATCH` |
 | POST | `/marketplace/v1/payouts` | Kiorly — `{ payoutRef, clinicId?, amount, currency?, paidAt?, depositPaymentRefs? }`; idempotent per `payoutRef` |
 
 ## Kiorly Pay deposits (KX-07)
 
-- Payment method `KIOREX_PAY` is in the market pack (`Market.paymentMethods`, no desk transfer channel) and a `TenantPaymentChannel` (`KIOREX_PAY`) is created on the first Kiorly deposit.
-- `deposit-paid` records a `PatientDeposit` (`source=KIOREX_PAY`, `HELD`, `externalRef` = Kiorly payment ref) on the booking. No revenue and no drawer movement — the money sits with Kiorly until payout.
+- Payment method `KIORLY_PAY` is in the market pack (`Market.paymentMethods`, no desk transfer channel) and a `TenantPaymentChannel` (`KIORLY_PAY`) is created on the first Kiorly deposit.
+- `deposit-paid` records a `PatientDeposit` (`source=KIORLY_PAY`, `HELD`, `externalRef` = Kiorly payment ref) on the booking. No revenue and no drawer movement — the money sits with Kiorly until payout.
 - Settlement (`DepositSettlementService`) runs inside front-desk check-in and every 60 s for bookings that ended elsewhere:
   - checked in / completed → a `BillingPayment` (method = deposit method) with one allocation; the allocation's revenue is the `DEPOSIT_APPLIED` row from `postRevenue` (`BillingPaymentAllocation.revenueEntryId`);
   - cancelled → released (refund to patient), or forfeited when the KX-06 cancellation policy made it non-refundable (`Appointment.depositRefundable=false`);
   - no-show → forfeited (`DEPOSIT_FORFEIT` revenue).
 - The visit-fee receivable is reduced by applied deposits (minus refunds), so a fully prepaid visit leaves no balance due.
-- Refunding the converted payment or its allocation row is one shared balance (MN-01 refund flow); the reversal posts negative revenue only — never a drawer `OUT` for `KIOREX_PAY`.
+- Refunding the converted payment or its allocation row is one shared balance (MN-01 refund flow); the reversal posts negative revenue only — never a drawer `OUT` for `KIORLY_PAY`.
 - Cash close ignores payments converted from deposits (cash was counted when the deposit was taken, or never touched the drawer for Kiorly Pay).
-- Payout report: `collected − (released + Kiorex-Pay refunds) = net due`; `net due − payouts = outstanding`. Audit: `KIOREX_DEPOSIT_PAID`, `KIOREX_PAYOUT_RECEIVED`.
+- Payout report: `collected − (released + Kiorly-Pay refunds) = net due`; `net due − payouts = outstanding`. Audit: `KIORLY_DEPOSIT_PAID`, `KIORLY_PAYOUT_RECEIVED`.
 
 ## Cash drawer shifts (MN-03)
 
@@ -106,7 +106,7 @@ Monthly statement per doctor, computed from **collected** revenue only — `POST
 
 - **Doctor attribution:** revenue row → encounter → appointment → operation `clinicianId`. Rows with no doctor (e.g. pharmacy counter sales) are reported as *not linked to a doctor* and stay with the clinic.
 - **Rules (`CommissionRule`):** `PERCENT` (of net collected), `FIXED_PER_VISIT` (per visit that still has positive net after refunds) and `ROOM_RENTAL` (doctor keeps unmatched collections and pays a fixed monthly rental; can go negative). The most specific matching rule wins: doctor 8, visit type 4, revenue category 2, payer 2, branch 1; then `priority`; then newest. No rule → clinic keeps it (`unmatchedNet`).
-- **Payer:** `KIOREX_PAY` when the row came from a Kiorly Pay allocation, otherwise `PATIENT`.
+- **Payer:** `KIORLY_PAY` when the row came from a Kiorly Pay allocation, otherwise `PATIENT`.
 - **Lifecycle (`DoctorStatement`):** `DRAFT` (recomputed on every read; owner/finance may add adjustments) → `APPROVED` (recomputed once, then frozen — later revenue does not move it) → `PAID` (payout recorded with method/reference). Each step writes an `AuditLog` row (`DOCTOR_STATEMENT_ADJUSTED` / `_APPROVED` / `_PAID`, `REVENUE_SHARE_RULE_CREATED` / `_DEACTIVATED`).
 - **Reconciliation:** `GET /revenue-share/reconciliation?period=YYYY-MM` — total collected = Σ doctor statements + not-linked rows (`balanced`).
 - **Access:** gated by `mod_revenue`. Doctors see only their own statement (Doctor revenue page); owners / finance / branch managers see all, approve, pay and manage rules (Revenue page). PDF: `GET /revenue-share/statements/:id/pdf` (EN + AR).
@@ -136,7 +136,7 @@ Monthly statement per doctor, computed from **collected** revenue only — `POST
 
 ## Follow-ups
 
-- MN-02: payer dimension is `PATIENT` / `KIOREX_PAY` only (revenue rows carry no insurer link yet); rules by service catalog item are not applied (revenue rows have no catalog link).
+- MN-02: payer dimension is `PATIENT` / `KIORLY_PAY` only (revenue rows carry no insurer link yet); rules by service catalog item are not applied (revenue rows have no catalog link).
 - MN-02: doctor payouts are recorded, not posted to expenses/payroll automatically.
 
 - Store credit (credit note without cash out) and applying credit to a later visit.

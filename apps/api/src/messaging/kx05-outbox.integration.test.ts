@@ -58,7 +58,7 @@ describe("KX-05 transactional outbox dispatcher", () => {
     await prisma.outboxEvent.delete({ where: { id: eventId } }).catch(() => undefined);
   });
 
-  it("marks KIOREX events SENT when no URL configured (noop) without losing row", async () => {
+  it("marks KIORLY events SENT when no URL configured (noop) without losing row", async () => {
     const prismaSvc = prisma as unknown as PrismaService;
     const outbox = new OutboxEventService(prismaSvc);
     const prevUrl = process.env.KIORLY_OUTBOX_WEBHOOK_URL;

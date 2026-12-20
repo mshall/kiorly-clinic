@@ -43,7 +43,7 @@ export const MARKETPLACE_SETTINGS_LIMITS = {
 function intInRange(v: unknown, min: number, max: number, field: string): number {
   const n = Number(v);
   if (!Number.isInteger(n) || n < min || n > max) {
-    throw new BadRequestException({ code: "INVALID_KIOREX_SETTING", field, message: `${field} must be an integer ${min}–${max}` });
+    throw new BadRequestException({ code: "INVALID_KIORLY_SETTING", field, message: `${field} must be an integer ${min}–${max}` });
   }
   return n;
 }
@@ -64,7 +64,7 @@ export class MarketplaceSettingsService {
       select: {
         id: true,
         tenantId: true,
-        kiorexCancellationPolicy: true,
+        kiorlyCancellationPolicy: true,
         marketplaceBookingAutoConfirm: true,
         tenant: { select: { market: { select: { commercialConfig: true, code: true, clinicalConfig: true } } } },
       },
@@ -150,9 +150,9 @@ export class MarketplaceSettingsService {
         depositAmount: t.depositAmount != null ? Number(t.depositAmount) : null,
       })),
       cancellationPolicy: {
-        effective: resolveMarketplaceCancellationPolicy(clinic.tenant.market?.commercialConfig, clinic.kiorexCancellationPolicy),
-        marketDefault: (marketCfg.success && marketCfg.data.kiorex.cancellationPolicy) || MARKETPLACE_CANCELLATION_POLICY_DEFAULTS,
-        override: clinic.kiorexCancellationPolicy ?? null,
+        effective: resolveMarketplaceCancellationPolicy(clinic.tenant.market?.commercialConfig, clinic.kiorlyCancellationPolicy),
+        marketDefault: (marketCfg.success && marketCfg.data.kiorly.cancellationPolicy) || MARKETPLACE_CANCELLATION_POLICY_DEFAULTS,
+        override: clinic.kiorlyCancellationPolicy ?? null,
       },
     };
   }
@@ -168,22 +168,22 @@ export class MarketplaceSettingsService {
         }
         next = parsed.data as Prisma.InputJsonValue;
       }
-      await this.prisma.clinic.update({ where: { id: clinic.id }, data: { kiorexCancellationPolicy: next } });
+      await this.prisma.clinic.update({ where: { id: clinic.id }, data: { kiorlyCancellationPolicy: next } });
       await this.audit.recordEvent({
         tenantId: clinic.tenantId,
         actorId: user.userId,
         clinicId: clinic.id,
-        action: "kiorex.settings.cancellation_policy_updated",
+        action: "kiorly.settings.cancellation_policy_updated",
         resource: "Clinic",
         resourceId: clinic.id,
-        metadata: { before: clinic.kiorexCancellationPolicy ?? null, after: body.cancellationPolicy },
+        metadata: { before: clinic.kiorlyCancellationPolicy ?? null, after: body.cancellationPolicy },
       });
     }
     if (body.autoConfirm !== undefined) {
       if (typeof body.autoConfirm !== "boolean") throw new BadRequestException("autoConfirm must be a boolean");
       if (body.autoConfirm !== clinic.marketplaceBookingAutoConfirm) {
         await this.prisma.clinic.update({ where: { id: clinic.id }, data: { marketplaceBookingAutoConfirm: body.autoConfirm } });
-        await this.recordSettingsAudit(user, clinic, "kiorex.settings.auto_confirm_updated", "Clinic", clinic.id, {
+        await this.recordSettingsAudit(user, clinic, "kiorly.settings.auto_confirm_updated", "Clinic", clinic.id, {
           before: clinic.marketplaceBookingAutoConfirm,
           after: body.autoConfirm,
         });
@@ -228,7 +228,7 @@ export class MarketplaceSettingsService {
         const wasListed = listing.pausedReason !== "owner";
         if (d.listed !== wasListed) {
           const after = await this.listings.pauseByOwner(user, listing.id, !d.listed);
-          await this.recordSettingsAudit(user, clinic, "kiorex.settings.listing_toggled", "MarketplaceListing", listing.id, {
+          await this.recordSettingsAudit(user, clinic, "kiorly.settings.listing_toggled", "MarketplaceListing", listing.id, {
             listed: d.listed,
             statusBefore: listing.status,
             statusAfter: after.status,
@@ -251,11 +251,11 @@ export class MarketplaceSettingsService {
         }
         if (template.marketplaceDailyCap !== cap) {
           await this.prisma.clinicianAvailabilityTemplate.update({ where: { id: template.id }, data: { marketplaceDailyCap: cap } });
-          await this.recordSettingsAudit(user, clinic, "kiorex.settings.daily_cap_updated", "MarketplaceListing", listing.id, {
+          await this.recordSettingsAudit(user, clinic, "kiorly.settings.daily_cap_updated", "MarketplaceListing", listing.id, {
             before: template.marketplaceDailyCap,
             after: cap,
           });
-          await this.slots.invalidateAndNotify(clinic.tenantId, clinic.id, listing.clinicianId, "kiorex_settings");
+          await this.slots.invalidateAndNotify(clinic.tenantId, clinic.id, listing.clinicianId, "kiorly_settings");
         }
       }
     }
@@ -300,7 +300,7 @@ export class MarketplaceSettingsService {
           const dep = Number(t.depositAmount);
           if (!Number.isFinite(dep) || dep < 0 || dep > Number(row.feeAmount)) {
             throw new BadRequestException({
-              code: "INVALID_KIOREX_SETTING",
+              code: "INVALID_KIORLY_SETTING",
               field: "depositAmount",
               message: "Deposit must be between 0 and the visit fee",
             });
@@ -310,7 +310,7 @@ export class MarketplaceSettingsService {
       }
       if (!Object.keys(data).length) continue;
       await this.prisma.appointmentType.update({ where: { id: row.id }, data });
-      await this.recordSettingsAudit(user, clinic, "kiorex.settings.appointment_type_updated", "AppointmentType", row.id, {
+      await this.recordSettingsAudit(user, clinic, "kiorly.settings.appointment_type_updated", "AppointmentType", row.id, {
         before: {
           marketplaceBookable: row.marketplaceBookable,
           minNoticeMinutes: row.minNoticeMinutes,
@@ -329,7 +329,7 @@ export class MarketplaceSettingsService {
     if (changed) {
       const listings = await this.prisma.marketplaceListing.findMany({ where: { clinicId: clinic.id }, select: { clinicianId: true } });
       for (const l of listings) {
-        await this.slots.invalidateAndNotify(clinic.tenantId, clinic.id, l.clinicianId, "kiorex_settings");
+        await this.slots.invalidateAndNotify(clinic.tenantId, clinic.id, l.clinicianId, "kiorly_settings");
       }
     }
   }

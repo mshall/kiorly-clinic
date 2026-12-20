@@ -2,7 +2,7 @@
 
 Seven launch-critical capability engines were worked in the Clinic. The rule for this change was **additive, tested, default OFF**: no behaviour change for any organisation while the new flags are unset, no change to the live consent, role or ledger code, additive migration only. Nothing was deployed, and none of the engines is "done" in the programme's sense (that needs a kx-test deployment and a signed-in check; see the per-engine "still open").
 
-Plan and scores: `kiorex-v2/_docs/phase0/ENGINE_INTEGRATION_PLAN.md`.
+Plan and scores: `kiorly-v2/_docs/phase0/ENGINE_INTEGRATION_PLAN.md`.
 
 ## Flags (all default OFF; the exact value `true` turns one on)
 

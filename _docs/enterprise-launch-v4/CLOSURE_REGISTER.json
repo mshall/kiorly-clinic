@@ -155,7 +155,7 @@
       "owner": "marketplace",
       "title": "EG prelaunch bookingOpen=false",
       "evidence": "HOSTED_PRELAUNCH_PROBE.json availabilityDecision.bookingOpen=false",
-      "note": "API PRELAUNCH verified; HTML canonical still kiorex.com"
+      "note": "API PRELAUNCH verified; HTML canonical still kiorly.com"
     },
     {
       "id": "V4-P0-J01-CRED",
@@ -194,7 +194,7 @@
       "priority": "P0",
       "status": "IN_PROGRESS",
       "owner": "multi",
-      "title": "Kiorex to Kiorly user-facing sweep",
+      "title": "Kiorly to Kiorly user-facing sweep",
       "prs": [
         "account#88",
         "marketplace#291",
@@ -239,7 +239,7 @@
       "priority": "P0",
       "status": "IN_PROGRESS",
       "owner": "marketplace",
-      "title": "TEST shell canonical/og still kiorex.com",
+      "title": "TEST shell canonical/og still kiorly.com",
       "evidence": "HOSTED_PRELAUNCH_PROBE.json",
       "assigned": "marketplace brand worker",
       "prs": [
@@ -252,7 +252,7 @@
       "priority": "P0",
       "status": "IN_PROGRESS",
       "owner": "account",
-      "title": "Business site still data-endpoint api.test.kiorex.com",
+      "title": "Business site still data-endpoint api.test.kiorly.com",
       "evidence": "HOSTED_PLANS_PROBE.json",
       "prs": [
         "account#90"

@@ -18,7 +18,7 @@ export function AppointmentSourceBadges({
   if (!bookingSource && isNewPatientAtBooking == null && patientProfileComplete !== false) return null;
 
   const isMarketplace =
-    bookingSource === "KIOREX_MARKETPLACE" || bookingSource === "KIOREX_WHATSAPP";
+    bookingSource === "KIORLY_MARKETPLACE" || bookingSource === "KIORLY_WHATSAPP";
 
   return (
     <span className={`inline-flex flex-wrap items-center gap-1 ${className ?? ""}`}>

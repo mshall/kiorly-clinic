@@ -1015,8 +1015,8 @@ export type ReportsOperationsDto = {
 
 export function useReportsMarketplaceImpactQuery(period: string, enabled = true) {
   return useQuery({
-    queryKey: ["reports", "kiorex", period],
-    queryFn: () => apiGet<ReportsMarketplaceImpactDto>(`/api/v1/reports/kiorex?period=${encodeURIComponent(period)}`),
+    queryKey: ["reports", "kiorly", period],
+    queryFn: () => apiGet<ReportsMarketplaceImpactDto>(`/api/v1/reports/kiorly?period=${encodeURIComponent(period)}`),
     enabled: enabled && Boolean(period),
   });
 }

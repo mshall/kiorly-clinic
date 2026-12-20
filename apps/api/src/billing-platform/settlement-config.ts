@@ -72,14 +72,14 @@ export function normalizeTrialCommissionPolicy(raw?: string | null): TrialCommis
 
 export function resolveSettlementMarketPack(featureDefaults: unknown, trialOverride?: unknown): SettlementMarketPack {
   const billing = kiorlyBillingPackFromFeatureDefaults(featureDefaults);
-  const kiorex = marketplacePackFromFeatureDefaults(featureDefaults);
+  const kiorly = marketplacePackFromFeatureDefaults(featureDefaults);
   return {
     liteMinInvoice: billing.liteMinInvoice ?? DEFAULT_LITE_MIN_INVOICE,
-    liteMonthlyCap: kiorex.liteMonthlyCap ?? null,
+    liteMonthlyCap: kiorly.liteMonthlyCap ?? null,
     taxRatePercent: billing.taxRatePercent ?? 0,
     trialCommissionPolicy: trialCommissionPolicyFromMarket(featureDefaults, trialOverride),
   };
 }
 
-/** Unused import guard for eslint — dispute days live in kiorex pack for other features */
+/** Unused import guard for eslint — dispute days live in kiorly pack for other features */
 void DEFAULT_MARKETPLACE_DISPUTE_DEADLINE_DAYS;

@@ -5,7 +5,7 @@
 | CR-04 Kiorly fee config, benchmark guardrail, public fees API | **Done** |
 | CR-03 Kiorly commission charge capture & lifecycle | **Done** — see [KIORLY_COMMISSION_CHARGES.md](./KIORLY_COMMISSION_CHARGES.md) |
 | CR-08 Commission disputes & adjustments | **Done** — see [KIORLY_COMMISSION_CHARGES.md](./KIORLY_COMMISSION_CHARGES.md) |
-| CR-07 “Kiorly is free” progress meter & owner nudges | **Done** — `GET /billing/kiorex-progress`, Admin billing + Kiorly charges ring |
+| CR-07 “Kiorly is free” progress meter & owner nudges | **Done** — `GET /billing/kiorly-progress`, Admin billing + Kiorly charges ring |
 
 ## Purpose
 
@@ -13,28 +13,28 @@ Configurable Kiorly booking commission per **market** and optional **clinical sp
 
 ## Data model
 
-Migration `20261117303000_cr04_kiorex_commission_rates`:
+Migration `20261117303000_cr04_kiorly_commission_rates`:
 
 - `FeeType`: `FLAT` | `PERCENT`
-- `KiorexCommissionRate` — amount/percent, min/max, benchmark flat/percent, source, `validFrom` / `validTo`
-- Market pack: `Market.featureDefaults.kiorex.benchmarkTargetRatio` (default `0.5`), optional `liteMonthlyCap`
+- `KiorlyCommissionRate` — amount/percent, min/max, benchmark flat/percent, source, `validFrom` / `validTo`
+- Market pack: `Market.featureDefaults.kiorly.benchmarkTargetRatio` (default `0.5`), optional `liteMonthlyCap`
 
 ## Resolution
 
-`resolveKiorexCommissionRate`: active rows only → **specialty** row → **market default** (`specialty` null).  
+`resolveKiorlyCommissionRate`: active rows only → **specialty** row → **market default** (`specialty` null).  
 `applyPercentCommission`: percent of visit fee with min/max clamps.
 
 ## API
 
 | Endpoint | Auth | Notes |
 |----------|------|--------|
-| `GET/POST/PATCH/DELETE /api/v1/admin/platform/kiorex-rates` | Platform super admin | CRUD + `aboveBenchmarkTarget` on list |
-| `PATCH /api/v1/admin/platform/kiorex-rates/market/:marketId/settings` | Platform super admin | Target ratio, Lite monthly cap |
-| `GET /api/v1/public/kiorex-fees?market=EG` | None | Public pricing card data (`Cache-Control` 5m) |
+| `GET/POST/PATCH/DELETE /api/v1/admin/platform/kiorly-rates` | Platform super admin | CRUD + `aboveBenchmarkTarget` on list |
+| `PATCH /api/v1/admin/platform/kiorly-rates/market/:marketId/settings` | Platform super admin | Target ratio, Lite monthly cap |
+| `GET /api/v1/public/kiorly-fees?market=EG` | None | Public pricing card data (`Cache-Control` 5m) |
 
 ## Web
 
-- Platform → **Kiorly fees** (`/platform/kiorex-rates`) — table with red **Above 50% target** chip when applicable (en + ar).
+- Platform → **Kiorly fees** (`/platform/kiorly-rates`) — table with red **Above 50% target** chip when applicable (en + ar).
 
 ## Tests
 

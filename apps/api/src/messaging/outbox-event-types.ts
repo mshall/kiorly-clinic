@@ -84,7 +84,7 @@ export const OUTBOX_STATUS = {
   CANCELLED: "CANCELLED",
 } as const;
 
-export const OUTBOX_TARGET_MARKETPLACE = "KIOREX";
+export const OUTBOX_TARGET_MARKETPLACE = "KIORLY";
 /** In-app / legacy topics not dispatched to HTTP (front desk, billing). */
 export const OUTBOX_TARGET_INTERNAL = "INTERNAL";
 
@@ -112,7 +112,7 @@ export function marketplaceOutboxConfigured(env: NodeJS.ProcessEnv = process.env
 export const OUTBOX_DISPATCH_MAX_ATTEMPTS = 8;
 export const OUTBOX_LAG_ALERT_MS = 2 * 60 * 1000;
 /**
- * Rev 2.3 events (kiorex-contracts 1.5.0, KX-09 §04). Additive to `OUTBOX_EVENT`; payload builders live in
+ * Rev 2.3 events (kiorly-contracts 1.5.0, KX-09 §04). Additive to `OUTBOX_EVENT`; payload builders live in
  * `home-visits/home-visit-events.ts` and are validated against the contract JSON Schemas in CI.
  */
 export const OUTBOX_EVENT_V23 = {

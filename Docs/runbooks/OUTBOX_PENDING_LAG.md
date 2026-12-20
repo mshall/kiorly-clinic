@@ -4,7 +4,7 @@
 
 - API log: `Outbox lag alert: oldest PENDING > 2 minutes`
 - On-call alert **OUTBOX_PENDING_LAG**
-- Kiorex/marketplace events not arriving; `OutboxEvent` PENDING age growing
+- Kiorly/marketplace events not arriving; `OutboxEvent` PENDING age growing
 
 ## First actions
 

@@ -3,8 +3,8 @@ import { AppointmentStatus, BookingSource, Prisma } from "@prisma/client";
 
 /** Bookings the patient made through Kiorly (marketplace, WhatsApp, clinic link) — patient sees clinic cancellations. */
 const MARKETPLACE_PATIENT_SOURCES = new Set<BookingSource>([
-  BookingSource.KIOREX_MARKETPLACE,
-  BookingSource.KIOREX_WHATSAPP,
+  BookingSource.KIORLY_MARKETPLACE,
+  BookingSource.KIORLY_WHATSAPP,
   BookingSource.CLINIC_LINK,
 ]);
 
@@ -34,8 +34,8 @@ export function clinicCancellationPatch(
 ): ClinicCancellationPatch | null {
   if (nextStatus !== AppointmentStatus.CANCELLED || existing.status === AppointmentStatus.CANCELLED) return null;
   const trimmed = (reason ?? "").trim().slice(0, CANCELLATION_REASON_MAX);
-  const kiorex = isMarketplacePatientBooking(existing.bookingSource);
-  if (kiorex && trimmed.length < 3) {
+  const kiorly = isMarketplacePatientBooking(existing.bookingSource);
+  if (kiorly && trimmed.length < 3) {
     throw new BadRequestException({
       code: CANCELLATION_REASON_REQUIRED,
       message: "A cancellation reason is required for Kiorly marketplace bookings (it is shown to the patient).",
@@ -45,7 +45,7 @@ export function clinicCancellationPatch(
     cancelledAt: now,
     cancelledBy: "CLINIC",
     cancellationReason: trimmed || null,
-    ...(kiorex ? { depositRefundable: true } : {}),
+    ...(kiorly ? { depositRefundable: true } : {}),
   };
 }
 

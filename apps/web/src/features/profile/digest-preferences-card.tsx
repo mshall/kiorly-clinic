@@ -16,7 +16,7 @@ type Prefs = {
   doctorTomorrowList: boolean;
   ownerWeeklyInsights: boolean;
   ownerShiftSummaries: boolean;
-  kiorexProgressNudges: boolean;
+  kiorlyProgressNudges: boolean;
   quietHoursStart: number;
   quietHoursEnd: number;
 };
@@ -101,8 +101,8 @@ export function DigestPreferencesCard() {
             {t("digests.ownerShift", "Owner: cash summary after shift close")}
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={prefs.kiorexProgressNudges} disabled={prefs.optOutAll} onChange={() => toggle("kiorexProgressNudges")} />
-            {t("digests.kiorexNudges", "Owner: Kiorly-free progress nudges & monthly recap")}
+            <input type="checkbox" checked={prefs.kiorlyProgressNudges} disabled={prefs.optOutAll} onChange={() => toggle("kiorlyProgressNudges")} />
+            {t("digests.kiorlyNudges", "Owner: Kiorly-free progress nudges & monthly recap")}
           </label>
           <div className="grid max-w-sm grid-cols-2 gap-3">
             <div className="space-y-1">

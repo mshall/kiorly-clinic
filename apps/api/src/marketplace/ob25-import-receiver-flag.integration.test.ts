@@ -34,8 +34,8 @@ describe("OB-25 org-import receiver behind clinic.org_import_receiver", () => {
     await prisma.$connect();
   });
   after(async () => {
-    const org = await prisma.kiorexImportOrg.findFirst({ where: { kiorexOrgId: body.orgId } });
-    await prisma.kiorexImportOrg.deleteMany({ where: { clientId } });
+    const org = await prisma.kiorlyImportOrg.findFirst({ where: { kiorlyOrgId: body.orgId } });
+    await prisma.kiorlyImportOrg.deleteMany({ where: { clientId } });
     if (org) await prisma.tenant.delete({ where: { id: org.tenantId } }).catch(() => undefined);
     await prisma.$disconnect();
   });
@@ -44,7 +44,7 @@ describe("OB-25 org-import receiver behind clinic.org_import_receiver", () => {
     const off = await svc(false);
     assert.equal(await code(off.importRecords(client(), `b-${suffix}`, body as never)), "FEATURE_DISABLED");
     assert.equal(await code(off.rollback(client(), `b-${suffix}`, { orgId: body.orgId })), "FEATURE_DISABLED");
-    assert.equal(await prisma.kiorexImportOrg.count({ where: { kiorexOrgId: body.orgId } }), 0);
+    assert.equal(await prisma.kiorlyImportOrg.count({ where: { kiorlyOrgId: body.orgId } }), 0);
   });
 
   it("ON: the receiver works as built (provisions the organisation, MRN, idempotent replay)", async () => {
@@ -53,7 +53,7 @@ describe("OB-25 org-import receiver behind clinic.org_import_receiver", () => {
     const r2 = (await on.importRecords(client(), `b-${suffix}`, body as never)) as { results: unknown[]; replayed: number };
     assert.deepEqual(r1.results, r2.results, "idempotent replay returns the same target");
     assert.deepEqual([r1.created, r2.replayed], [1, 1]);
-    const org = await prisma.kiorexImportOrg.findFirstOrThrow({ where: { kiorexOrgId: body.orgId } });
+    const org = await prisma.kiorlyImportOrg.findFirstOrThrow({ where: { kiorlyOrgId: body.orgId } });
     const pat = await prisma.patient.findFirstOrThrow({ where: { tenantId: org.tenantId } });
     assert.match(pat.mrn, /^MRN-\d{5}$/);
   });

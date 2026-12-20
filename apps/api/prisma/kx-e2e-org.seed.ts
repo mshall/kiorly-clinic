@@ -108,7 +108,7 @@ export async function ensureKxE2eOrg(prisma: PrismaClient, ownerPassword: string
     specialty: ClinicalSpecialty.GENERAL_MEDICINE, gender: "UNSPECIFIED", languages: ["ar", "en"],
     bioEn: "Throwaway test provider of the kx-test end-to-end suite. Not a real doctor; bookings made here are test bookings and are cancelled after the run.",
     bioAr: "مقدم خدمة تجريبي مؤقت لاختبارات النظام. ليس طبيبًا حقيقيًا؛ الحجوزات هنا تجريبية وتُلغى بعد التشغيل.",
-    education: [{ degreeEn: "Test degree", degreeAr: "شهادة تجريبية" }], yearsExperience: 5, photoRelativePath: "kiorex-dev/kxdev.mona.fahmy.jpg",
+    education: [{ degreeEn: "Test degree", degreeAr: "شهادة تجريبية" }], yearsExperience: 5, photoRelativePath: "kiorly-dev/kxdev.mona.fahmy.jpg",
     feesByAppointmentTypeId: Object.fromEntries(types.map((t) => [t.id, t.fee])), amenities: ["wifi"], parking: false, wheelchairAccess: true,
   };
   const listing = await prisma.marketplaceListing.findUnique({ where: { clinicId_clinicianId: { clinicId: clinic.id, clinicianId: doctor.id } } });

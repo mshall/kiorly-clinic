@@ -7,7 +7,7 @@ import {
   PrismaClient,
   WaitlistOpenSlotStatus,
 } from "@prisma/client";
-import { ensureKiorexDevIntegration, KX_DEV_CLIENT_KEY, KX_DEV_TENANT_NAME } from "../../prisma/kiorly-dev.seed";
+import { ensureKiorlyDevIntegration, KX_DEV_CLIENT_KEY, KX_DEV_TENANT_NAME } from "../../prisma/kiorly-dev.seed";
 import { AuditService } from "../audit/audit.service";
 import { ConsentPolicyService } from "../compliance/consent-policy.service";
 import { FeatureDisabledException } from "../feature-flags/feature-disabled.exception";
@@ -55,7 +55,7 @@ describe("KXW marketplace extras: slot-capacity, waitlist, flag-driven listing s
 
   before(async () => {
     await prisma.$connect();
-    await ensureKiorexDevIntegration(prisma);
+    await ensureKiorlyDevIntegration(prisma);
     const tenant = await prisma.tenant.findFirstOrThrow({ where: { name: KX_DEV_TENANT_NAME } });
     tenantId = tenant.id;
     const l = await prisma.marketplaceListing.findFirstOrThrow({ where: { tenantId, status: ListingStatus.LIVE } });
@@ -165,7 +165,7 @@ describe("KXW marketplace extras: slot-capacity, waitlist, flag-driven listing s
     assert.equal(ok.find((r) => r.scope === "PRESCRIPTIONS")?.granted, true);
   });
 
-  it("waitlist: Kiorly join (idempotent) -> FS-03 offer emits WAITLIST_OFFER -> accept books a KIOREX_MARKETPLACE appointment; leave withdraws", async () => {
+  it("waitlist: Kiorly join (idempotent) -> FS-03 offer emits WAITLIST_OFFER -> accept books a KIORLY_MARKETPLACE appointment; leave withdraws", async () => {
     const audit = new AuditService(prismaSvc);
     const outbox = new OutboxEventService(prismaSvc);
     const consent = new ConsentPolicyService(prismaSvc, audit);
@@ -197,7 +197,7 @@ describe("KXW marketplace extras: slot-capacity, waitlist, flag-driven listing s
     assert.equal(joined.status, "WAITING");
     assert.deepEqual(await svc.join(client, body), joined, "idempotent on externalRef");
     const entry = await prisma.appointmentWaitlistEntry.findUniqueOrThrow({ where: { externalRef: ref } });
-    assert.equal(entry.source, "KIOREX");
+    assert.equal(entry.source, "KIORLY");
 
     // A cancelled slot far enough ahead that the offer hold fits.
     const startsAt = new Date(Date.now() + 5 * 86_400_000 + Math.floor(Math.random() * 600) * 3_600_000);
@@ -242,7 +242,7 @@ describe("KXW marketplace extras: slot-capacity, waitlist, flag-driven listing s
     const accepted = await svc.acceptOffer(client, offer.id);
     assert.equal(accepted.outcome, "BOOKED");
     const appt = await prisma.appointment.findUniqueOrThrow({ where: { id: accepted.appointmentId! } });
-    assert.equal(appt.bookingSource, "KIOREX_MARKETPLACE");
+    assert.equal(appt.bookingSource, "KIORLY_MARKETPLACE");
     assert.equal(appt.externalReference, ref);
     assert.equal(appt.platformIntegrationClientId, client.id);
     assert.equal(appt.status, AppointmentStatus.CONFIRMED);

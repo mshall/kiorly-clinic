@@ -1,0 +1,28 @@
+---
+description: Push a specific fix/feature into kiorly, then switch back to main
+alwaysApply: true
+---
+
+# Push this fix into kiorly (then back to main)
+
+When the user asks to **push this fix / feature into `kiorly`** (or merge “this” change into `kiorly`):
+
+1. **Ship only the work from this task** — commit and push the relevant change to `main` first (with `ci:test` / pre-push gate). Do **not** fold in unrelated local WIP, other branches’ commits you did not make in this task, or drive-by diffs.
+2. On `kiorly`: integrate `origin/kiorly`, then bring **only that change** across:
+   - Prefer **`git cherry-pick <commit(s)>`** of the task’s commit(s) from `main`.
+   - Use `git merge origin/main` only when the user explicitly wants full main→kiorly sync, or when cherry-pick is impractical (huge dependent stack) — still avoid adding unrelated uncommitted work.
+3. **Push `kiorly`** (`git push origin kiorly`). Treat “into kiorly” as authorization to push that branch.
+4. **Checkout `main` again** and leave the working tree on `main`.
+5. Restart local `npm run dev` on `main` when shell access is available.
+
+If push fails, fix and retry. Do not leave unpushed kiorly commits after this flow unless the user cancels.
+
+## Phrasing that triggers this
+
+- “push this fix into kiorly”
+- “push into kiorly branch”
+- “merge this into kiorly”
+- “push to main and kiorly”
+- Similar: ship **this** change to both branches, then return to **main**
+
+When the user says only “push into kiorly” **for the current fix**, still: commit/push the fix on `main` if needed → cherry-pick onto `kiorly` → push `kiorly` → checkout `main`.

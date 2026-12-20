@@ -171,7 +171,7 @@ async function ensureMarketplaceClient(prisma: PrismaClient): Promise<void> {
   });
 }
 
-export async function ensureKiorexDevIntegration(prisma: PrismaClient): Promise<void> {
+export async function ensureKiorlyDevIntegration(prisma: PrismaClient): Promise<void> {
   await ensureMarketplaceClient(prisma);
 
   const market = await prisma.market.findFirst({ where: { code: "EG" } });
@@ -314,7 +314,7 @@ export async function ensureKiorexDevIntegration(prisma: PrismaClient): Promise<
       bioAr: d.bioAr,
       education: [{ degreeEn: "MBBCh, Cairo University", degreeAr: "بكالوريوس الطب والجراحة، جامعة القاهرة" }],
       yearsExperience: d.years,
-      photoRelativePath: `kiorex-dev/${d.email.split("@")[0]}.jpg`,
+      photoRelativePath: `kiorly-dev/${d.email.split("@")[0]}.jpg`,
       feesByAppointmentTypeId: Object.fromEntries(types.map((t) => [t.id, Number(t.feeAmount)])),
       amenities: ["wifi", "ac"],
       parking: true,

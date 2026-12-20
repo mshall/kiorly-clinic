@@ -301,7 +301,7 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
     const dead = Array.isArray(ev.data.deadSubscriptionRefs) ? (ev.data.deadSubscriptionRefs as unknown[]).filter((x): x is string => typeof x === "string" && x.length <= 64) : [];
     if (dead.length) {
       const removed = await this.prisma.pushSubscription.deleteMany({ where: { tenantId: orgId, id: { in: dead.slice(0, 10) } } });
-      if (removed.count) await this.audit?.recordEvent({ tenantId: orgId, actorId: null, clinicId: null, action: "push.web_subscription_removed_dead", resource: "PushSubscription", resourceId: null, metadata: { count: removed.count, source: "kiorex_hub" } }).catch(() => undefined);
+      if (removed.count) await this.audit?.recordEvent({ tenantId: orgId, actorId: null, clinicId: null, action: "push.web_subscription_removed_dead", resource: "PushSubscription", resourceId: null, metadata: { count: removed.count, source: "kiorly_hub" } }).catch(() => undefined);
       if (webPushKey(ev.data.idempotencyKey)) return { applied: removed.count > 0 };
     }
     if (webPushKey(ev.data.idempotencyKey)) return { applied: false }; // a browser notice has no Clinic row to update
@@ -312,7 +312,7 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
       if (!patient) return { applied: false };
       const channels = ev.data.channel === "ALL" ? [MessageChannel.WHATSAPP, MessageChannel.SMS] : ev.data.channel === "WHATSAPP" || ev.data.channel === "SMS" ? [ev.data.channel as MessageChannel] : [];
       // MARKETING and ALL_NON_ESSENTIAL both withdraw marketing; transactional reminders stay (ADR-101 scenario 6).
-      for (const channel of channels) await writeMessagingConsent(this.prisma, { tenantId: orgId, patientId, channel, purpose: MESSAGING_CONSENT_MARKETING, granted: ev.data.lifted === true, source: "kiorex_hub" });
+      for (const channel of channels) await writeMessagingConsent(this.prisma, { tenantId: orgId, patientId, channel, purpose: MESSAGING_CONSENT_MARKETING, granted: ev.data.lifted === true, source: "kiorly_hub" });
       return { applied: channels.length > 0 };
     }
     const key = typeof ev.data.idempotencyKey === "string" ? ev.data.idempotencyKey : null;

@@ -23,7 +23,7 @@ Integration and unit coverage for **patient billing**, **Kiorly SaaS billing**, 
 | Kiorly invoices, saved card pay, credits on issue, void/PDF | `qa02-kiorly-money-path.integration.test.ts`, `sb01-kiorly-invoice.*`, `sb02-kiorly-payments.*` |
 | Settlement + subscription invoice math | `cr06-settlement.*`, `qa03-settlement-matrix.node.test.ts` |
 | Credit wallet (grant, consume, expiry) | `qa02-credit-wallet.integration.test.ts`, `cr05-credit-wallet.*` |
-| Kiorly marketplace commission (revenue share) | `kiorex/cr03-commission-charge.integration.test.ts` (outside the 85% gate modules) |
+| Kiorly marketplace commission (revenue share) | `kiorly/cr03-commission-charge.integration.test.ts` (outside the 85% gate modules) |
 
 Patient payments in integration tests use `submitEta: false` so ETA fiscal setup is not required.
 

@@ -73,7 +73,7 @@ import { BusinessGrowthModule } from "./business-growth/business-growth.module";
 import { FreeForeverModule } from "./free-forever/free-forever.module";
 import { MigrationHubModule } from "./migration-hub/migration-hub.module";
 import { LegalModule } from "./legal/legal.module";
-import { KiorexModule } from "./kiorly/kiorly.module";
+import { KiorlyModule } from "./kiorly/kiorly.module";
 import { MarketplaceModule } from "./marketplace/marketplace.module";
 import { ClinicianVerificationModule } from "./clinician-verification/clinician-verification.module";
 import { CreditsModule } from "./credits/credits.module";
@@ -175,7 +175,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     FreeForeverModule,
     MigrationHubModule,
     LegalModule,
-    KiorexModule,
+    KiorlyModule,
     MarketplaceModule,
     ClinicianVerificationModule,
     CreditsModule,

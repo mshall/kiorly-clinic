@@ -111,7 +111,7 @@ export function OnboardingAnalyticsPage() {
               { label: t("onb.analytics.funnel.created"), value: a.totals.createdPatients }, { label: t("onb.analytics.funnel.abandoned"), value: a.totals.abandoned }, { label: t("onb.analytics.funnel.failed"), value: a.totals.failed },
             ]} />
             <Bars testId="chart-origin" title={t("onb.analytics.charts.origin")} emptyLabel={t("onb.analytics.noData")} rows={[
-              { label: t("onb.analytics.origin.kiorex"), value: a.origin.kiorex }, { label: t("onb.analytics.origin.standalone"), value: a.origin.standalone }, { label: t("onb.analytics.origin.unknown"), value: a.origin.unknown },
+              { label: t("onb.analytics.origin.kiorly"), value: a.origin.kiorly }, { label: t("onb.analytics.origin.standalone"), value: a.origin.standalone }, { label: t("onb.analytics.origin.unknown"), value: a.origin.unknown },
             ]} />
             <Bars testId="chart-invites" title={t("onb.analytics.charts.invites")} emptyLabel={t("onb.analytics.noData")} rows={(["invitesCreated", "sent", "delivered", "opened", "completed", "expired", "failed"] as const).map((k) => ({ label: t(`onb.analytics.invites.${k}`), value: a.whatsapp[k] }))} />
           </div>

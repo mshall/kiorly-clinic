@@ -8,7 +8,7 @@ const env = { ...process.env };
 afterEach(() => { process.env = { ...env }; });
 
 let server: http.Server; let issuer = ""; let priv: CryptoKey; let jwk: JWK;
-const sign = (claims: Record<string, unknown>, aud = "kiorex-api", over: { iss?: string; sub?: string } = {}) =>
+const sign = (claims: Record<string, unknown>, aud = "kiorly-api", over: { iss?: string; sub?: string } = {}) =>
   new SignJWT({ client_id: "kiorly", phone_number: "+201000002001", phone_number_verified: true, ...claims })
     .setProtectedHeader({ alg: "RS256", kid: "k1" }).setIssuer(over.iss ?? issuer).setAudience(aud).setSubject(over.sub ?? "SUB-1").setIssuedAt().setExpirationTime("10m").sign(priv);
 
@@ -31,7 +31,7 @@ function svc(opts: { links?: Row[]; employees?: Row[]; user?: Row | null; sessio
       return row[k] === v;
     });
   const prisma = {
-    kiorexIdentityLink: {
+    kiorlyIdentityLink: {
       findUnique: async ({ where }: { where: { issuer_subject: { subject: string } } }) => links.find((l) => l.subject === where.issuer_subject.subject) ?? null,
       create: async ({ data }: { data: Row }) => { created.push(data); links.push(data); return data; },
     },
@@ -41,7 +41,7 @@ function svc(opts: { links?: Row[]; employees?: Row[]; user?: Row | null; sessio
       findFirst: async ({ where }: { where: Row }) => sessions.find((r) => matches(r, where)) ?? null,
       create: async ({ data }: { data: Row }) => {
         if (sessions.some((r) => r.id === data.id)) { const e = new Error("Unique constraint failed") as Error & { code?: string }; e.code = "P2002"; throw e; }
-        const row: Row = { revokedAt: null, kiorexSid: null, createdAt: new Date(), lastSeenAt: new Date(), ...data };
+        const row: Row = { revokedAt: null, kiorlySid: null, createdAt: new Date(), lastSeenAt: new Date(), ...data };
         sessions.push(row);
         return row;
       },
@@ -100,16 +100,16 @@ describe("Passport bearer authentication", () => {
     await rej(svc({ employees: [emp()] }).s, await sign({ phone_number_verified: false }), "PASSPORT_NOT_LINKED");
     await rej(svc({ employees: [emp(), emp({ userId: "u2" })] }).s, await sign({}), "PASSPORT_NOT_LINKED");
     await rej(svc({ employees: [emp({ phone: "+201999999999" })] }).s, await sign({}), "PASSPORT_NOT_LINKED");
-    await rej(svc({ employees: [emp()] }).s, await sign({ client_id: "kiorex-web" }));
+    await rej(svc({ employees: [emp()] }).s, await sign({ client_id: "kiorly-web" }));
     await rej(svc({ employees: [emp()] }).s, await sign({}, "other-api"));
-    await rej(svc({ employees: [emp()] }).s, await sign({}, "kiorex-api", { iss: "http://evil" }));
+    await rej(svc({ employees: [emp()] }).s, await sign({}, "kiorly-api", { iss: "http://evil" }));
   });
   it("a user with an enrolled second factor needs an MFA assurance in the Passport token (SC-04)", async () => {
     on();
     const mfaUser = { id: "u1", tenantId: "t1", email: "a@b.c", role: "GROUP_ADMIN", additionalRoles: [], isTenantOwner: true, mfaEnabled: true };
     const mk = () => svc({ links: [{ subject: "SUB-1", userId: "u1" }], user: mfaUser }).s;
     await assert.rejects(mk().authenticate(await sign({})), (e: { getResponse?: () => { errorCode?: string } }) => e.getResponse?.().errorCode === "MFA_REQUIRED");
-    assert.equal((await mk().authenticate(await sign({ acr: "urn:kiorex:acr:mfa" }))).userId, "u1");
+    assert.equal((await mk().authenticate(await sign({ acr: "urn:kiorly:acr:mfa" }))).userId, "u1");
   });
   it("a deactivated or deleted user is refused", async () => {
     on();
@@ -133,7 +133,7 @@ describe("Passport bearer session revocation (S22)", () => {
     assert.equal(u.sessionId, sessions[0]!.id);
     assert.equal(sessions[0]!.revokedAt, null);
     // the staff-app client has no back-channel logout URI, so its access tokens carry no sid: the binding is auth_time-based
-    assert.equal(sessions[0]!.kiorexSid, null);
+    assert.equal(sessions[0]!.kiorlySid, null);
     // a refreshed access token of the same Passport login (same auth_time, new jti) reuses the binding
     const refreshed = await sign({ auth_time: T1, jti: "at-2" });
     assert.equal((await s.authenticate(refreshed)).sessionId, u.sessionId);
@@ -170,14 +170,14 @@ describe("Passport bearer session revocation (S22)", () => {
     const t = await sign({ sid: "sid-A", auth_time: T1 });
     await s.authenticate(t);
     assert.equal(sessions.length, 1);
-    assert.equal(sessions[0]!.kiorexSid, "sid-A");
-    // MarketplaceOidcService.backchannelLogout: userSession.updateMany({ where: { kiorexSid: sid, revokedAt: null }, data: { revokedAt } })
-    for (const r of sessions) if (r.kiorexSid === "sid-A") r.revokedAt = new Date();
+    assert.equal(sessions[0]!.kiorlySid, "sid-A");
+    // MarketplaceOidcService.backchannelLogout: userSession.updateMany({ where: { kiorlySid: sid, revokedAt: null }, data: { revokedAt } })
+    for (const r of sessions) if (r.kiorlySid === "sid-A") r.revokedAt = new Date();
     await assert.rejects(s.authenticate(t), is401);
     // an existing revoked row with that sid is honoured even before any local bearer binding exists
     const { s: s2, sessions: sessions2 } = svc({
       links: [{ subject: "SUB-1", userId: "u1" }],
-      sessions: [{ id: "some-other-session", userId: "u1", kiorexSid: "sid-A", revokedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) }],
+      sessions: [{ id: "some-other-session", userId: "u1", kiorlySid: "sid-A", revokedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) }],
     });
     await assert.rejects(s2.authenticate(await sign({ sid: "sid-A", auth_time: T1 })), is401);
     assert.equal(sessions2.length, 1);
@@ -189,7 +189,7 @@ describe("Passport bearer session revocation (S22)", () => {
     const t = await sign({});
     assert.equal((await s.authenticate(t)).userId, "u1");
     assert.equal(sessions.length, 1);
-    assert.equal(sessions[0]!.kiorexSid, null);
+    assert.equal(sessions[0]!.kiorlySid, null);
     revokeAll(sessions);
     await assert.rejects(s.authenticate(await sign({})), is401);
   });

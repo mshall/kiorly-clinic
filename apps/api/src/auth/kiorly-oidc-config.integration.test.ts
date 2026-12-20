@@ -3,7 +3,7 @@ import { after, before, describe, it } from "node:test";
 import type { PrismaService } from "../prisma/prisma.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import { AuditService } from "../audit/audit.service";
-import { KiorexOidcController } from "./kiorly-oidc.controller";
+import { KiorlyOidcController } from "./kiorly-oidc.controller";
 import { MarketplaceOidcService } from "./kiorly-oidc.service";
 import { loginEmailLookupVariants } from "./auth-email.util";
 
@@ -14,7 +14,7 @@ const ISSUER = "https://passport.example.test";
 
 function controller(flagOn = true) {
   const svc = new MarketplaceOidcService(db, {} as never, new AuditService(db), { isEnabledForUser: async () => flagOn } as never);
-  return new KiorexOidcController(svc, db);
+  return new KiorlyOidcController(svc, db);
 }
 
 /** Integration: the live organisation keeps its sign-in method until an admin switches it; Passport config is env-driven. */
@@ -74,9 +74,9 @@ describe("Passport configuration and per-organisation default sign-in (integrati
 
   it("the authorization URL is built from env only (no localhost) when started in production-like configuration", async () => {
     // Port construction needs a reachable issuer; here the pure config is what matters and is covered by the unit suite.
-    const { readMarketplaceOidcConfig: readKiorexOidcConfig } = await import("./kiorly-oidc.port");
-    const cfg = readKiorexOidcConfig({ ...process.env, NODE_ENV: "production" } as never)!;
-    assert.equal(cfg.redirectUri, "https://clinic.example.test/auth/kiorex/callback");
+    const { readMarketplaceOidcConfig: readKiorlyOidcConfig } = await import("./kiorly-oidc.port");
+    const cfg = readKiorlyOidcConfig({ ...process.env, NODE_ENV: "production" } as never)!;
+    assert.equal(cfg.redirectUri, "https://clinic.example.test/auth/kiorly/callback");
     assert.doesNotMatch(JSON.stringify(cfg), /localhost/);
   });
 

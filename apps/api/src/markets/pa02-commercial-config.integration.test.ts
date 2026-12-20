@@ -96,7 +96,7 @@ describe("PA-02 commercial config API service", () => {
       () =>
         commercial.update(platformUser as never, market.id, {
           ...DEFAULT_COMMERCIAL_CONFIG,
-          kiorex: { ...DEFAULT_COMMERCIAL_CONFIG.kiorex, benchmarkTargetRatio: 99 },
+          kiorly: { ...DEFAULT_COMMERCIAL_CONFIG.kiorly, benchmarkTargetRatio: 99 },
         }),
       /COMMERCIAL_CONFIG_INVALID|Bad Request/,
     );

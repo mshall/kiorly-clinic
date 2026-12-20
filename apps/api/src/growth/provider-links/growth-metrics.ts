@@ -13,7 +13,7 @@ export interface AppointmentFacts {
   checkedInAt: Date | null;
 }
 
-const MARKETPLACE_SOURCES = new Set<BookingSource>(["KIOREX_MARKETPLACE", "KIOREX_WHATSAPP", "INTEGRATION"]);
+const MARKETPLACE_SOURCES = new Set<BookingSource>(["KIORLY_MARKETPLACE", "KIORLY_WHATSAPP", "INTEGRATION"]);
 
 /** Provider-led wins: a link/widget booking or a Kiorly booking whose decision says PROVIDER_LED is provider-originated, never charged. */
 export function classifyOrigin(a: Pick<AppointmentFacts, "bookingSource" | "acquisitionOrigin">): Origin {

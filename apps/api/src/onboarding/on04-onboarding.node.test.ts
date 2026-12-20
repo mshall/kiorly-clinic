@@ -28,7 +28,7 @@ const emptySync: OnboardingSyncInput = {
   patientCount: 0,
   appointmentCount: 0,
   checkedInAppointmentCount: 0,
-  kiorexProfileReady: false,
+  kiorlyProfileReady: false,
   doctorVerificationReady: false,
 };
 

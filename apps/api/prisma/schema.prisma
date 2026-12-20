@@ -294,7 +294,7 @@ enum PaymentMethod {
   WALLET
   OTHER
   /// KX-07 — collected by Kiorly on the clinic's behalf, paid out to the clinic later.
-  KIOREX_PAY
+  KIORLY_PAY @map("KIOREX_PAY")
 }
 
 enum VisitCollectionMode {
@@ -464,7 +464,7 @@ enum PatientAcquisitionChannel {
   WEBSITE_GOOGLE
   DOCTOR_REFERRAL
   ANOTHER_PATIENT
-  KIOREX
+  KIORLY @map("KIOREX")
   OTHER
   IMPORT
 }
@@ -479,8 +479,8 @@ enum BookingSource {
   PHONE
   WALK_IN
   CLINIC_LINK
-  KIOREX_MARKETPLACE
-  KIOREX_WHATSAPP
+  KIORLY_MARKETPLACE @map("KIOREX_MARKETPLACE")
+  KIORLY_WHATSAPP @map("KIOREX_WHATSAPP")
   INTEGRATION
   IMPORT
 }
@@ -524,15 +524,15 @@ model Market {
   drugProducts                 DrugProduct[]
   planPrices                   PlanPrice[]
   cohorts                      Cohort[]
-  kiorexCommissionRates        KiorexCommissionRate[]
+  kiorlyCommissionRates        KiorlyCommissionRate[]
   kiorlyInvoiceNumberSequences KiorlyInvoiceNumberSequence[]
 }
 
 /// Clinic market rate table. KEPT AS THE FALLBACK pricing source (rateSource MARKET_ROW): since COM-2 a charge is priced first from the
-/// organisation's Kiorly rate (KiorexCommissionRateView); this table applies only when Kiorly has sent no rate in force, and no
+/// organisation's Kiorly rate (KiorlyCommissionRateView); this table applies only when Kiorly has sent no rate in force, and no
 /// row means no charge (NO_RATE_CONFIGURED). Not retired on purpose: old charges reference it (rateId) and it keeps the Clinic
 /// working when Kiorly is unreachable. Do not add new pricing logic here. See Docs/KIORLY_COMMISSION_CHARGES.md.
-model KiorexCommissionRate {
+model KiorlyCommissionRate {
   id                 String             @id @default(cuid())
   marketId           String
   market             Market             @relation(fields: [marketId], references: [id], onDelete: Cascade)
@@ -554,10 +554,11 @@ model KiorexCommissionRate {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
-  commissionCharges KiorexCommissionCharge[]
+  commissionCharges KiorlyCommissionCharge[]
 
   @@index([marketId, specialty])
   @@index([marketId, validFrom, validTo])
+  @@map("KiorexCommissionRate")
 }
 
 enum CommissionChargeStatus {
@@ -585,7 +586,7 @@ enum CommissionDisputeStatus {
   REJECTED
 }
 
-model KiorexCommissionCharge {
+model KiorlyCommissionCharge {
   id                String                 @id @default(cuid())
   tenantId          String
   tenant            Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -596,11 +597,11 @@ model KiorexCommissionCharge {
   patientId         String
   patient           Patient                @relation(fields: [patientId], references: [id], onDelete: Cascade)
   clinicianId       String
-  clinician         User                   @relation("KiorexCommissionClinician", fields: [clinicianId], references: [id], onDelete: Restrict)
+  clinician         User                   @relation("KiorlyCommissionClinician", fields: [clinicianId], references: [id], onDelete: Restrict)
   /// COM-2: null when the charge was priced by the organisation's Kiorly rate (default per type or own rate; see rateSource) instead of a market rate row.
   rateId            String?
-  rate              KiorexCommissionRate?  @relation(fields: [rateId], references: [id], onDelete: Restrict)
-  /// COM-2: "MARKET_ROW" (Clinic market rate table) or "KIOREX_DEFAULT" / "KIOREX_OVERRIDE" (the rate Kiorly reported for this organisation); never rewritten.
+  rate              KiorlyCommissionRate?  @relation(fields: [rateId], references: [id], onDelete: Restrict)
+  /// COM-2: "MARKET_ROW" (Clinic market rate table) or "KIORLY_DEFAULT" / "KIORLY_OVERRIDE" (the rate Kiorly reported for this organisation); never rewritten.
   rateSource        String?
   rateVersion       Int?
   /// COM-3: how the visit was paid, as reported to Kiorly on the claim: CASH (accrued, netted in the next bank-transfer settlement; Kiorly never holds cash), ONLINE (through the Kiorly Pay layer) or null (not reported).
@@ -626,12 +627,13 @@ model KiorexCommissionCharge {
 
   @@index([tenantId, status, attendedAt])
   @@index([tenantId, attendedAt])
+  @@map("KiorexCommissionCharge")
 }
 
 model CommissionDispute {
   id         String                  @id @default(cuid())
   chargeId   String                  @unique
-  charge     KiorexCommissionCharge  @relation(fields: [chargeId], references: [id], onDelete: Cascade)
+  charge     KiorlyCommissionCharge  @relation(fields: [chargeId], references: [id], onDelete: Cascade)
   tenantId   String
   tenant     Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   reason     CommissionDisputeReason
@@ -665,14 +667,14 @@ enum CreditEntryType {
 }
 
 enum CreditReason {
-  KIOREX_LATE_REVERSAL
+  KIORLY_LATE_REVERSAL @map("KIOREX_LATE_REVERSAL")
   REFERRAL
   PROMO
   NO_SHOW_GUARANTEE
   GOODWILL
   DOWNGRADE_PRORATION
   ADJUSTMENT
-  KIOREX_FEE_OFFSET
+  KIORLY_FEE_OFFSET @map("KIOREX_FEE_OFFSET")
   SUBSCRIPTION_OFFSET
   DISPUTE_WIN
   ONBOARDING
@@ -713,8 +715,8 @@ enum KiorlyLineType {
   SEAT
   ADDON
   USAGE_OVERAGE
-  KIOREX_COMMISSION
-  KIOREX_COMMISSION_OFFSET
+  KIORLY_COMMISSION @map("KIOREX_COMMISSION")
+  KIORLY_COMMISSION_OFFSET @map("KIOREX_COMMISSION_OFFSET")
   PREPAID
   CREDIT
   DISCOUNT
@@ -988,7 +990,7 @@ model UsageMeterDedup {
 }
 
 /// CR-07 — owner nudges at 50/80/100% Kiorly free progress (once per period).
-model KiorexProgressNudge {
+model KiorlyProgressNudge {
   id        String   @id @default(cuid())
   tenantId  String
   periodKey String
@@ -997,6 +999,7 @@ model KiorexProgressNudge {
 
   @@unique([tenantId, periodKey, threshold])
   @@index([tenantId, periodKey])
+  @@map("KiorexProgressNudge")
 }
 
 /// MS-04 — staff WhatsApp digest / CR-07 nudge preferences (quiet hours + opt-out).
@@ -1007,7 +1010,7 @@ model StaffDigestPreference {
   doctorTomorrowList   Boolean  @default(true)
   ownerWeeklyInsights  Boolean  @default(true)
   ownerShiftSummaries  Boolean  @default(true)
-  kiorexProgressNudges Boolean  @default(true)
+  kiorlyProgressNudges Boolean  @default(true) @map("kiorexProgressNudges")
   optOutAll            Boolean  @default(false)
   /// Local hour 0–23 when quiet hours start (inclusive). Default 21.
   quietHoursStart      Int      @default(21)
@@ -1476,7 +1479,7 @@ model Tenant {
   kiorlyInvoices                             KiorlyInvoice[]
   kiorlyPaymentMethods                       KiorlyPaymentMethod[]
   kiorlyPayments                             KiorlyPayment[]
-  kiorexCommissionCharges                    KiorexCommissionCharge[]
+  kiorlyCommissionCharges                    KiorlyCommissionCharge[]
   providerReferralLinks                      ProviderReferralLink[]
   socialShareLogs                            SocialShareLog[]
   providerRecommendationStates               ProviderRecommendationState[]
@@ -1508,16 +1511,16 @@ model Tenant {
   physioAssessments                          PhysioAssessment[]
   physioPlans                                PhysioTreatmentPlan[]
   marketplaceListings                        MarketplaceListing[]
-  kiorexRatings                              KiorexRating[]
-  kiorexReviews                              KiorexReview[]
-  kiorexProfileViews                         KiorexProfileViewDaily[]
+  kiorlyRatings                              KiorlyRating[]
+  kiorlyReviews                              KiorlyReview[]
+  kiorlyProfileViews                         KiorlyProfileViewDaily[]
   kiorlySettlementCarry                      Decimal?                             @db.Decimal(14, 2)
   /// SB-05: period whose settlement last wrote `kiorlySettlementCarry` (re-runs reuse `kiorlySettlementCarryIn`).
   kiorlySettlementCarryPeriodKey             String?
   kiorlySettlementCarryIn                    Decimal?                             @db.Decimal(14, 2)
   /// SB-05: Lite commission unpaid past the market pause window — Kiorly listings paused (Kiorly keeps working).
   /// Legacy (SB-05, decided 26 Nov 2026): an unpaid commission never pauses the Kiorly listing, so this is never set; the dunning job clears any old value.
-  kiorexBillingPausedAt                      DateTime?
+  kiorlyBillingPausedAt                      DateTime? @map("kiorexBillingPausedAt")
   /// ADR-031 — CLINIC | NURSE. Changeable only by the Kiorly super admin (KNED04); never changes DB, API or connector.
   edition                                    OrganizationEdition                  @default(CLINIC)
   /// NURSE edition: SOLO (organization of one) | AGENCY (ADR-032). Null for the Clinic edition.
@@ -1543,8 +1546,8 @@ model Tenant {
   pushSubscriptions                          PushSubscription[]
   createdAt                                  DateTime                             @default(now())
   updatedAt                                  DateTime                             @updatedAt
-  kiorexCommissionCollections                KiorexCommissionCollection[]
-  kiorexCommissionRateView                   KiorexCommissionRateView?
+  kiorlyCommissionCollections                KiorlyCommissionCollection[]
+  kiorlyCommissionRateView                   KiorlyCommissionRateView?
   prescriptionSignatures                     PrescriptionSignature[]
   erxNotices                                 ErxNotice[]
   rxClarifications RxClarification[]
@@ -1715,7 +1718,7 @@ model User {
   employee                        Employee?
   encounters                      Encounter[]                        @relation("EncounterClinician")
   appointments                    Appointment[]                      @relation("AppointmentClinician")
-  kiorexCommissionCharges         KiorexCommissionCharge[]           @relation("KiorexCommissionClinician")
+  kiorlyCommissionCharges         KiorlyCommissionCharge[]           @relation("KiorlyCommissionClinician")
   operationsPerformed             Operation[]                        @relation("OperationClinician")
   operationsCreated               Operation[]                        @relation("OperationCreatedBy")
   invoicesCreated                 Invoice[]                          @relation("InvoiceCreatedBy")
@@ -1760,7 +1763,7 @@ model User {
   updatedAt                       DateTime                           @updatedAt
   deactivatedAt                   DateTime?
   deletedAt                       DateTime?
-  kiorexIdentityLink              KiorexIdentityLink?
+  kiorlyIdentityLink              KiorlyIdentityLink?
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -2015,7 +2018,7 @@ model Clinic {
   clinicianAvailabilityTemplates     ClinicianAvailabilityTemplate[]
   appointmentSeries                  AppointmentSeries[]
   appointmentWaitlist                AppointmentWaitlistEntry[]
-  kiorexCommissionCharges            KiorexCommissionCharge[]
+  kiorlyCommissionCharges            KiorlyCommissionCharge[]
   providerReferralLinks              ProviderReferralLink[]
   socialShareLogs                    SocialShareLog[]
   providerRecommendationStates       ProviderRecommendationState[]
@@ -2027,7 +2030,7 @@ model Clinic {
   /// When false, Kiorly bookings stay SCHEDULED until front desk confirms (KX-04).
   marketplaceBookingAutoConfirm      Boolean                             @default(true)
   /// KX-06: clinic override of the market pack Kiorly cancellation policy (partial JSON; null = market default).
-  kiorexCancellationPolicy           Json?
+  kiorlyCancellationPolicy           Json? @map("kiorexCancellationPolicy")
   /// FS-04 — partial override of market pack `commercialConfig.deposits` (rules, link expiry, auto-cancel).
   depositPolicy                      Json?
   /// KX-09: public clinic booking page slug (commission-free CLINIC_LINK bookings). Shares a namespace with listing slugs.
@@ -2136,7 +2139,7 @@ model Patient {
   fiscalDocuments            FiscalDocument[]
   fiscalSubmissions          FiscalSubmission[]
   satisfactionSurveys        SatisfactionSurveyResponse[]
-  kiorexCommissionCharges    KiorexCommissionCharge[]
+  kiorlyCommissionCharges    KiorlyCommissionCharge[]
   profileDetails             PatientProfileDetails?
   insuranceMemberships       PatientInsuranceMembership[]
   createdAt                  DateTime                       @default(now())
@@ -2732,14 +2735,14 @@ model LabTestPolicy {
   @@index([tenantId, active])
 }
 
-/// Labs a doctor may pick (fed by Kiorly; empty until the feed runs). `verifiedByKiorex` is set only by that feed, never by the Clinic.
+/// Labs a doctor may pick (fed by Kiorly; empty until the feed runs). `verifiedByKiorly` is set only by that feed, never by the Clinic.
 model LabDirectoryEntry {
   id               String   @id @default(cuid())
   labId            String   @unique
   name             String
   nameAr           String?
   city             String?
-  verifiedByKiorex Boolean  @default(false)
+  verifiedByKiorly Boolean  @default(false) @map("verifiedByKiorex")
   acceptsHome      Boolean  @default(false)
   active           Boolean  @default(true)
   updatedAt        DateTime @updatedAt
@@ -3177,8 +3180,8 @@ model Appointment {
   revenueEntries               RevenueEntry[]
   encounters                   Encounter[]
   rescheduleToken              AppointmentRescheduleToken?
-  kiorexCommissionCharge       KiorexCommissionCharge?
-  kiorexCommissionDecisions    KiorexCommissionDecision[]
+  kiorlyCommissionCharge       KiorlyCommissionCharge?
+  kiorlyCommissionDecisions    KiorlyCommissionDecision[]
   createdAt                    DateTime                     @default(now())
   updatedAt                    DateTime                     @updatedAt
 
@@ -3517,7 +3520,7 @@ model MarketplaceListing {
 
 /// KX-08 — aggregate Kiorly rating per doctor at a clinic, synced from Kiorly.
 /// KX-10: daily Kiorly profile views per doctor, pushed by Kiorly (idempotent per day).
-model KiorexProfileViewDaily {
+model KiorlyProfileViewDaily {
   id          String   @id @default(cuid())
   tenantId    String
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -3530,9 +3533,10 @@ model KiorexProfileViewDaily {
 
   @@unique([clinicId, clinicianId, day])
   @@index([tenantId, clinicId, day])
+  @@map("KiorexProfileViewDaily")
 }
 
-model KiorexRating {
+model KiorlyRating {
   id            String   @id @default(cuid())
   tenantId      String
   tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -3546,16 +3550,17 @@ model KiorexRating {
 
   @@unique([clinicId, clinicianId])
   @@index([tenantId])
+  @@map("KiorexRating")
 }
 
 /// KX-08 — individual verified review (completed visit only) synced from Kiorly; clinic may reply once.
-model KiorexReview {
+model KiorlyReview {
   id               String    @id @default(cuid())
   tenantId         String
   tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   clinicId         String
   clinicianId      String
-  kiorexReviewId   String    @unique
+  kiorlyReviewId   String    @unique @map("kiorexReviewId")
   appointmentId    String
   rating           Int
   comment          String?
@@ -3569,6 +3574,7 @@ model KiorexReview {
   updatedAt        DateTime  @updatedAt
 
   @@index([tenantId, clinicId, clinicianId, reviewedAt])
+  @@map("KiorexReview")
 }
 
 model PlatformIntegrationClient {
@@ -3907,9 +3913,9 @@ model AppointmentWaitlistEntry {
   status                      AppointmentWaitlistStatus @default(WAITING)
   offeredSlotAt               DateTime?
   notes                       String?
-  /// CLINIC (front desk) | KIOREX (joined from the Kiorly patient app via marketplace/v1/waitlist).
+  /// CLINIC (front desk) | KIORLY (joined from the Kiorly patient app via marketplace/v1/waitlist).
   source                      String                    @default("CLINIC")
-  /// Kiorly waitlist reference for source=KIOREX (idempotency key for join / leave / offers).
+  /// Kiorly waitlist reference for source=KIORLY (idempotency key for join / leave / offers).
   externalRef                 String?                   @unique
   platformIntegrationClientId String?
   createdAt                   DateTime                  @default(now())
@@ -4512,7 +4518,7 @@ model PatientDeposit {
   amount             Decimal       @db.Decimal(14, 2)
   currency           String
   method             PaymentMethod
-  /// CLINIC | KIOREX_PAY | PAYMENT_LINK
+  /// CLINIC | KIORLY_PAY | PAYMENT_LINK
   source             String        @default("CLINIC")
   /// PENDING | HELD | APPLIED | RELEASED | FORFEITED | EXPIRED | CANCELLED (EXPIRED/CANCELLED: unpaid link voided)
   status             String        @default("HELD")
@@ -4542,7 +4548,7 @@ model PatientDeposit {
 }
 
 /// KX-07 — money Kiorly paid out to the clinic for deposits it collected.
-model KiorexPayout {
+model KiorlyPayout {
   id                 String   @id @default(cuid())
   tenantId           String
   clinicId           String?
@@ -4557,6 +4563,7 @@ model KiorexPayout {
 
   @@unique([tenantId, payoutRef])
   @@index([tenantId, paidAt])
+  @@map("KiorexPayout")
 }
 
 model CashierShiftClose {
@@ -4782,7 +4789,7 @@ model CommissionRule {
   appointmentTypeId    String?
   /// MN-02 — service match on the revenue category (VISIT_FEE, OPERATION_PAYMENT, PACKAGE_SESSION…).
   revenueCategory      String?
-  /// MN-02 — payer match: PATIENT, KIOREX_PAY (deposit collected by Kiorly)…
+  /// MN-02 — payer match: PATIENT, KIORLY_PAY (deposit collected by Kiorly)…
   payerKey             String?
   /// PERCENT | FIXED_PER_VISIT | ROOM_RENTAL
   ruleType             String   @default("PERCENT")
@@ -4955,7 +4962,7 @@ model OutboxEvent {
   aggregateId   String
   type          String
   payload       Json
-  target        String    @default("KIOREX")
+  target        String    @default("KIORLY")
   status        String    @default("PENDING")
   attempts      Int       @default(0)
   nextAttemptAt DateTime  @default(now())
@@ -5250,7 +5257,7 @@ model RecallCampaign {
   @@index([tenantId, kind])
 }
 
-/// Retired by KX-08: Kiorly is the single source of reviews (see KiorexRating / KiorexReview). Kept read-only; no writers.
+/// Retired by KX-08: Kiorly is the single source of reviews (see KiorlyRating / KiorlyReview). Kept read-only; no writers.
 model SatisfactionSurveyResponse {
   id            String       @id @default(cuid())
   tenantId      String
@@ -5481,7 +5488,7 @@ model KiorlyInvoice {
   voidCredits             KiorlyInvoice[]          @relation("KiorlyInvoiceVoid")
   lines                   KiorlyInvoiceLine[]
   payments                KiorlyPayment[]
-  kiorexCommissionCharges KiorexCommissionCharge[]
+  kiorlyCommissionCharges KiorlyCommissionCharge[]
   paymentUnderReview      Boolean                  @default(false)
   autoChargeAttempts      Int                      @default(0)
   nextAutoChargeAt        DateTime?
@@ -5640,15 +5647,15 @@ model UserSession {
   createdAt        DateTime  @default(now())
   lastSeenAt       DateTime  @default(now())
   /// KCV-201 — Kiorly Passport `sid` this session is bound to (back-channel logout revokes by sid).
-  kiorexSid        String?
+  kiorlySid        String? @map("kiorexSid")
 
   @@index([userId, revokedAt])
   @@index([userId, expiresAt])
-  @@index([kiorexSid])
+  @@index([kiorlySid])
 }
 
 /// FF03 — last-known Kiorly control-plane flag snapshot per product (fail-static persistence).
-model KiorexFlagSnapshot {
+model KiorlyFlagSnapshot {
   product       String    @id
   version       Int
   etag          String?
@@ -5659,10 +5666,11 @@ model KiorexFlagSnapshot {
   lastAttemptAt DateTime?
   lastError     String?
   updatedAt     DateTime  @updatedAt
+  @@map("KiorexFlagSnapshot")
 }
 
 /// FF06 — platform-level audit trail of snapshot changes (tenant-scoped AuditLog rows are written for org-scope changes).
-model KiorexFlagAuditEvent {
+model KiorlyFlagAuditEvent {
   id          String   @id @default(cuid())
   product     String
   fromVersion Int?
@@ -5672,10 +5680,11 @@ model KiorexFlagAuditEvent {
   createdAt   DateTime @default(now())
 
   @@index([product, createdAt])
+  @@map("KiorexFlagAuditEvent")
 }
 
 /// KCV-201 — explicit, verified link between a Kiorly user and a Kiorly Passport subject (never auto-merged).
-model KiorexIdentityLink {
+model KiorlyIdentityLink {
   id            String   @id @default(cuid())
   userId        String   @unique
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -5687,19 +5696,21 @@ model KiorexIdentityLink {
   linkedAt      DateTime @default(now())
 
   @@unique([issuer, subject])
+  @@map("KiorexIdentityLink")
 }
 
 /// KCV-201 — jti of every accepted Kiorly Passport logout_token (back-channel-logout replay protection, shared by all API instances). Purged after the token's own expiry.
-model KiorexLogoutTokenSeen {
+model KiorlyLogoutTokenSeen {
   jti       String   @id
   seenAt    DateTime @default(now())
   expiresAt DateTime
 
   @@index([expiresAt])
+  @@map("KiorexLogoutTokenSeen")
 }
 
 /// KCV-201 — short-lived authorization-code + PKCE transaction (state is the primary key) and post-callback MFA ticket.
-model KiorexOidcTransaction {
+model KiorlyOidcTransaction {
   state        String   @id
   nonce        String
   codeVerifier String
@@ -5713,6 +5724,7 @@ model KiorexOidcTransaction {
   expiresAt    DateTime
 
   @@index([expiresAt])
+  @@map("KiorexOidcTransaction")
 }
 
 /// Mock-mode dev inbox (CLAUDE.md: messaging and provider integrations are MOCKED by default). One row per rendered
@@ -6392,7 +6404,7 @@ model LabSampleCollection {
   consentTokenHash   String
   prescriberName     String?
   outboxEventId      String?
-  /// Mirror of the Kiorly push (POST /marketplace/v1/lab-orders/:orderId/status). RECEIVED_BY_KIOREX until the lab answers.
+  /// Mirror of the Kiorly push (POST /marketplace/v1/lab-orders/:orderId/status). RECEIVED_BY_KIORLY until the lab answers.
   labStatus          String          @default("HANDED_OFF")
   labOrderNumber     String?
   labId              String?
@@ -6523,43 +6535,45 @@ model MobileResultReview {
 }
 
 /// Kiorly org-onboarding import (HMAC receiver): one Clinic organization (tenant + clinic) provisioned per (integration client, Kiorly org ref).
-model KiorexImportOrg {
+model KiorlyImportOrg {
   id             String   @id @default(cuid())
   clientId       String
-  kiorexOrgId    String
+  kiorlyOrgId    String @map("kiorexOrgId")
   tenantId       String
   clinicId       String
   importerUserId String
   createdAt      DateTime @default(now())
 
-  batches KiorexImportBatch[]
+  batches KiorlyImportBatch[]
 
-  @@unique([clientId, kiorexOrgId])
+  @@unique([clientId, kiorlyOrgId])
   @@index([tenantId])
+  @@map("KiorexImportOrg")
 }
 
-/// One Kiorly import batch; every row it created is listed in KiorexImportItem so the whole batch can be rolled back.
-model KiorexImportBatch {
+/// One Kiorly import batch; every row it created is listed in KiorlyImportItem so the whole batch can be rolled back.
+model KiorlyImportBatch {
   id            String          @id @default(cuid())
   orgRowId      String
-  org           KiorexImportOrg @relation(fields: [orgRowId], references: [id], onDelete: Cascade)
+  org           KiorlyImportOrg @relation(fields: [orgRowId], references: [id], onDelete: Cascade)
   clientId      String
-  kiorexBatchId String
+  kiorlyBatchId String @map("kiorexBatchId")
   tenantId      String
   status        String          @default("OPEN") // OPEN | ROLLED_BACK
   createdAt     DateTime        @default(now())
   rolledBackAt  DateTime?
 
-  items KiorexImportItem[]
+  items KiorlyImportItem[]
 
-  @@unique([clientId, kiorexBatchId])
+  @@unique([clientId, kiorlyBatchId])
+  @@map("KiorexImportBatch")
 }
 
 /// Idempotency + rollback ledger. `created=false` means the target row already existed (de-duplicated) and must survive a rollback.
-model KiorexImportItem {
+model KiorlyImportItem {
   id             String            @id @default(cuid())
   batchRowId     String
-  batch          KiorexImportBatch @relation(fields: [batchRowId], references: [id], onDelete: Cascade)
+  batch          KiorlyImportBatch @relation(fields: [batchRowId], references: [id], onDelete: Cascade)
   tenantId       String
   entity         String
   idempotencyKey String
@@ -6571,6 +6585,7 @@ model KiorexImportItem {
 
   @@unique([batchRowId, idempotencyKey])
   @@index([batchRowId, entity])
+  @@map("KiorexImportItem")
 }
 
 /// Kiorly Home sign-in handoff (ADR-038): a single-use, 30-second code that Home gets after a password check and the product web redeems for the normal session.
@@ -6591,7 +6606,7 @@ model HandoffCode {
 }
 
 // ───────────────────────── growth engine: provider links, widget settings, commission decisions (GRW-P1-D0, ARCH sections 4.2, 6.7, 11) ─────────────────────────
-// Links work standalone (no Kiorly connection needed) and never carry a Kiorly fee. KiorexCommissionDecision is append-only (DB trigger in migration 20261128110000_growth_links_attribution).
+// Links work standalone (no Kiorly connection needed) and never carry a Kiorly fee. KiorlyCommissionDecision is append-only (DB trigger in migration 20261128110000_growth_links_attribution).
 
 enum ReferralLinkOwnerScope {
   ORG
@@ -6696,7 +6711,7 @@ model BookingWidgetConfig {
 }
 
 /// Append-only explanation of why a Kiorly fee was or was not applied (1:1 per appointment and policy version). Written by the commission service at check-in.
-model KiorexCommissionDecision {
+model KiorlyCommissionDecision {
   id                     String                 @id @default(cuid())
   tenantId               String
   clinicId               String
@@ -6709,7 +6724,7 @@ model KiorexCommissionDecision {
   decision               CommissionDecisionKind
   reasonCodes            String[]
   rateId                 String?
-  /// COM-2: KIOREX_DEFAULT | KIOREX_OVERRIDE when the price came from the Kiorly rate of the organisation (rateId is then null); null = a market rate row.
+  /// COM-2: KIORLY_DEFAULT | KIORLY_OVERRIDE when the price came from the Kiorly rate of the organisation (rateId is then null); null = a market rate row.
   rateSource             String?
   amount                 Decimal?               @db.Decimal(14, 2)
   currency               String?
@@ -6723,6 +6738,7 @@ model KiorexCommissionDecision {
   @@unique([appointmentId, policyVersion])
   @@index([tenantId, createdAt])
   @@index([clinicId, createdAt])
+  @@map("KiorexCommissionDecision")
 }
 
 /// Shared rate-limit counters (PgRateLimiter): one row per (key|windowMs, aligned window). Backs the sign-in and client-secret throttles across API instances; expired rows are swept opportunistically.
@@ -6855,7 +6871,7 @@ model ProviderVerificationUpdateRequest {
   newValueEnc      String
   evidenceFileRefs Json                     @default("[]")
   status           VerificationUpdateStatus @default(SUBMITTED)
-  kiorexRef        String?
+  kiorlyRef        String? @map("kiorexRef")
   decidedAt        DateTime?
   decisionNote     String?
   createdBy        String
@@ -7146,10 +7162,10 @@ model WhatsAppChannelEvent {
 }
 
 /// COM-1: Kiorly's commission collection run for this organisation, as reported by Kiorly (idempotent on runRef, newest `version` wins). The provider-side statement, timeline and exports read it.
-/// Source of truth is Kiorly's ledger; the charge, decision and dispute rows it refers to are this product's own (KiorexCommissionCharge, KiorexCommissionDecision, CommissionDispute).
+/// Source of truth is Kiorly's ledger; the charge, decision and dispute rows it refers to are this product's own (KiorlyCommissionCharge, KiorlyCommissionDecision, CommissionDispute).
 /// COM-2: the organisation's commission rate as Kiorly reports it (default for the organisation type, this organisation's override, history). Read-only here: the rate is set in Kiorly by super admins (maker-checker).
 /// One row per tenant, the newest `version` wins; the effective rate is computed at read time from the history so a future-dated change takes effect on its own.
-model KiorexCommissionRateView {
+model KiorlyCommissionRateView {
   id         String   @id @default(cuid())
   tenantId   String   @unique
   tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -7158,9 +7174,10 @@ model KiorexCommissionRateView {
   view       Json
   receivedAt DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  @@map("KiorexCommissionRateView")
 }
 
-model KiorexCommissionCollection {
+model KiorlyCommissionCollection {
   id             String    @id @default(cuid())
   tenantId       String
   tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -7191,6 +7208,7 @@ model KiorexCommissionCollection {
 
   @@unique([tenantId, runRef])
   @@index([tenantId, periodKey])
+  @@map("KiorexCommissionCollection")
 }
 
 /// Kiorly Pay unified collections (migration 20270303090000): bank IPN / receipt rows offered to the invoice matcher. Low-confidence rows wait for a finance person. Records only; Kiorly never holds money.
@@ -7427,7 +7445,7 @@ model RegistrationSubmission {
   @@index([tenantId, channel, status])
 }
 
-/// Patient onboarding phase 1: a patient's reference at an external system (system `kiorex-passport` holds the per-provider pseudonymous kiorlyPatientRef). Linking only ever stores this reference; nothing on the patient changes.
+/// Patient onboarding phase 1: a patient's reference at an external system (system `kiorly-passport` holds the per-provider pseudonymous kiorlyPatientRef). Linking only ever stores this reference; nothing on the patient changes.
 model PatientExternalRef {
   id              String   @id @default(cuid())
   tenantId        String
@@ -7454,7 +7472,7 @@ model PassportScan {
   workflow           String
   /// PENDING_PATIENT_APPROVAL | RELEASED | DENIED | EXPIRED | REVOKED | CONFIRMED | FAILED
   status             String
-  kiorexApprovalId   String?
+  kiorlyApprovalId   String? @map("kiorexApprovalId")
   kiorlyPatientRef   String?   @map("kiorexPatientRef")
   grantedFields      String[]
   /// Released fields (name, dob, sex, phone, nationalIdLast4) while status = RELEASED; null otherwise.
@@ -7738,7 +7756,7 @@ model OnboardingEvent {
   duplicateConfirmed Boolean?
   /// A NEW patient chart came out of this event (false when an existing chart was reused or the row was skipped).
   created            Boolean           @default(true)
-  /// KIOREX (booked or registered through the marketplace) or STANDALONE.
+  /// KIORLY (booked or registered through the marketplace) or STANDALONE.
   origin             String?
   refId              String?
   count              Int               @default(1)
@@ -8341,7 +8359,7 @@ model VisitFeedback {
   ticketResolveDue DateTime?
   ticketHistory    Json      @default("[]")
   submittedAt      DateTime  @default(now())
-  /// STAFF (recorded in the Clinic) | KIOREX_SURVEY (answer from the shared Kiorly survey page, contracts 1.63.0)
+  /// STAFF (recorded in the Clinic) | KIORLY_SURVEY (answer from the shared Kiorly survey page, contracts 1.63.0)
   source           String    @default("STAFF")
   /// Kiorly response id: the same id replays, another id for the same survey is 409 ALREADY_ANSWERED
   responseId       String?   @unique

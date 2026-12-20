@@ -12,7 +12,7 @@
  *   - home-visit-enabled providers + HOME appointment types, and home bookings in every state (assigned, en route, arrived, finished,
  *     aborted-unsafe, cancelled, no-show, requested), encrypted addresses (masked 24 h after the visit), geostamps, safety alerts, incidents
  *   - care plans (agency client), nursing visit records, vitals (one critical + escalation), doctor orders + MAR, private-duty shifts
- * The Kiorly side of every origin=KIOREX visit lives in kiorex-platform (same demo-home-visits.json). Gates are NOT recorded here.
+ * The Kiorly side of every origin=KIORLY visit lives in kiorly-marketplace (same demo-home-visits.json). Gates are NOT recorded here.
  */
 import { ensureDemoMarketplaceClient } from "./demo-marketplace-client";
 import { PrismaClient } from "@prisma/client";
@@ -31,20 +31,20 @@ const DAY = 86_400_000;
 const MIN = 60_000;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const PASSPORT_ISSUER = process.env.KIORLY_OIDC_ISSUER?.trim().replace(/\/+$/, "") || "http://localhost:4400";
-/** Passport (kiorex-account) subjects of the Nurse demo personas — keep in sync with kiorex-account/config/seed-users.json. */
+/** Passport (kiorly-account) subjects of the Nurse demo personas — keep in sync with kiorly-account/config/seed-users.json. */
 /** AWS staging (Cognito generates the subs): DEMO_SUB_MAP_JSON = { "+201000001001": "<cognito sub>" } from scripts/seed-cognito-demo.mjs; locally the dev IdP subs below. */
 const SUB_MAP: Record<string, string> = (() => { try { return JSON.parse(process.env.DEMO_SUB_MAP_JSON || "{}"); } catch { return {}; } })();
 const sub = (n: number) => SUB_MAP[`+20100000${String(n).padStart(4, "0")}`] ?? `01HZKXD${String(n).padStart(19, "0")}`;
 const NURSE_PASSPORT: Record<string, number> = {
   "mona@nurse-demo.kiorly.test": 3001, "owner@nurse-demo.kiorly.test": 3002, "dispatch@nurse-demo.kiorly.test": 3003, "nurse1@nurse-demo.kiorly.test": 3004,
   "nurse2@nurse-demo.kiorly.test": 3005, "aide@nurse-demo.kiorly.test": 3006, "nurse3@nurse-demo.kiorly.test": 3007, "nurse4@nurse-demo.kiorly.test": 3008, "nurse5@nurse-demo.kiorly.test": 3009,
-  "mai@demo.kiorex.test": 3010,
+  "mai@demo.kiorly.test": 3010,
 };
 
-type Alert = { id: string; kind: "SOS" | "UNSAFE_ABORT" | "TIMER_EXPIRED"; raisedRel: number; kiorlyStatus: string; kiorexStatus: string };
+type Alert = { id: string; kind: "SOS" | "UNSAFE_ABORT" | "TIMER_EXPIRED"; raisedRel: number; kiorlyStatus: string; kiorlyStatus: string };
 export type HvSpec = {
   key: string; provider: string; phone: string; addr?: string; svc: string; dependant?: string; name?: string[]; t: { off?: number; hour?: number; rel?: number };
-  origin: "KIOREX" | "PHONE" | "FRONT_DESK"; appt: string; hv: string; assigned?: string | null; enRouteRel?: number; arrivedRel?: number; etaMinutes?: number;
+  origin: "KIORLY" | "PHONE" | "FRONT_DESK"; appt: string; hv: string; assigned?: string | null; enRouteRel?: number; arrivedRel?: number; etaMinutes?: number;
   abortRel?: number; abortReason?: string; abortCategory?: string; cancelledBy?: string; record?: boolean; criticalVitals?: boolean; alerts?: Alert[];
 };
 export type HvJson = {
@@ -91,8 +91,8 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
 
   // physiotherapists in the two clinic-edition demo tenants (existing users are never touched)
   const physio = [
-    { id: "demo_u_na_mai", tenantId: T.na, email: "mai.na@demo.kiorex.test", displayName: "Dr Mai Hassan" },
-    { id: "demo_u_df_hany", tenantId: T.df, email: "hany.df@demo.kiorex.test", displayName: "Dr Hany Sobhy" },
+    { id: "demo_u_na_mai", tenantId: T.na, email: "mai.na@demo.kiorly.test", displayName: "Dr Mai Hassan" },
+    { id: "demo_u_df_hany", tenantId: T.df, email: "hany.df@demo.kiorly.test", displayName: "Dr Hany Sobhy" },
   ];
   for (const p of physio) {
     if (!(await prisma.user.findUnique({ where: { id: p.id } })) && !(await prisma.user.findFirst({ where: { email: p.email } }))) {
@@ -100,7 +100,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
     }
   }
   U.mai = "demo_u_na_mai"; U.hany = "demo_u_df_hany";
-  const physioEmail = new Map<string, string>([["mai", "mai.na@demo.kiorex.test"]]);
+  const physioEmail = new Map<string, string>([["mai", "mai.na@demo.kiorly.test"]]);
 
   // the nurse clinics have an office address + pin so the Kiorly profile is complete (>= 80 %)
   await prisma.clinic.updateMany({ where: { id: { in: [clinicOf.nsolo, clinicOf.nagy] }, latitude: null }, data: { latitude: 30.0626, longitude: 31.3219 } });
@@ -206,18 +206,18 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
   for (const tk of ["na", "df"]) await prisma.tenantEntitlementOverride.upsert({ where: { tenantId_key: { tenantId: T[tk], key: "pack_physio" } }, create: { tenantId: T[tk], key: "pack_physio", valueJson: true, reason: "DEV demo: physio pack enabled (price PROPOSED, NEEDS_HUMAN)", createdBy: "DEMO_SEED" }, update: {} });
   // Sign in with Kiorly Passport works for the Nurse personas out of the box (identity links normally require an explicit, password-confirmed link)
   for (const [email, n] of Object.entries(NURSE_PASSPORT)) {
-    const u = email === "mai@demo.kiorex.test" ? await prisma.user.findFirst({ where: { email: physioEmail.get("mai")! } }) : uByEmail.get(email);
+    const u = email === "mai@demo.kiorly.test" ? await prisma.user.findFirst({ where: { email: physioEmail.get("mai")! } }) : uByEmail.get(email);
     if (!u) continue;
-    await prisma.kiorexIdentityLink.upsert({ where: { userId: u.id }, create: { userId: u.id, issuer: PASSPORT_ISSUER, subject: sub(n), linkedVia: "DEMO_SEED", phoneVerified: true }, update: {} }).catch(() => undefined);
+    await prisma.kiorlyIdentityLink.upsert({ where: { userId: u.id }, create: { userId: u.id, issuer: PASSPORT_ISSUER, subject: sub(n), linkedVia: "DEMO_SEED", phoneVerified: true }, update: {} }).catch(() => undefined);
   }
   // Nile Care staff who also exist as Passport demo accounts (TEST_DATA.md): their employee record carries the same verified phone, so the Kiorly staff app's
-  // Passport sign-in works out of the box (link seeded) and the phone-match link path (KiorexBearerService) is exercised for any other staff whose phone matches.
-  const NILE_PASSPORT: Record<string, number> = { "owner.na@demo.kiorex.test": 2001, "frontdesk1.na@demo.kiorex.test": 2002, "nadia.na@demo.kiorex.test": 2006, "nurse.na@demo.kiorex.test": 2031 /* multi-workspace demo persona (Kiorly Home): Clinic + Pharmacy + Lab */ };
+  // Passport sign-in works out of the box (link seeded) and the phone-match link path (KiorlyBearerService) is exercised for any other staff whose phone matches.
+  const NILE_PASSPORT: Record<string, number> = { "owner.na@demo.kiorly.test": 2001, "frontdesk1.na@demo.kiorly.test": 2002, "nadia.na@demo.kiorly.test": 2006, "nurse.na@demo.kiorly.test": 2031 /* multi-workspace demo persona (Kiorly Home): Clinic + Pharmacy + Lab */ };
   for (const [email, n] of Object.entries(NILE_PASSPORT)) {
     const u = await prisma.user.findFirst({ where: { email, tenantId: T.na } });
     if (!u) continue;
     await prisma.employee.updateMany({ where: { userId: u.id, tenantId: T.na }, data: { phone: `+20100000${n}` } });
-    await prisma.kiorexIdentityLink.upsert({ where: { userId: u.id }, create: { userId: u.id, issuer: PASSPORT_ISSUER, subject: sub(n), linkedVia: "DEMO_SEED", phoneVerified: true }, update: {} }).catch(() => undefined);
+    await prisma.kiorlyIdentityLink.upsert({ where: { userId: u.id }, create: { userId: u.id, issuer: PASSPORT_ISSUER, subject: sub(n), linkedVia: "DEMO_SEED", phoneVerified: true }, update: {} }).catch(() => undefined);
   }
 
   // ──────────────────────────── 5. roster profiles (agency) ────────────────────────────
@@ -247,11 +247,11 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
     const [tk, phone] = key.split("|"); const id = patientId(tk, phone); if (seenPat.has(id)) continue; seenPat.add(id);
     const v = hvJson.visits.find((x) => x.phone === phone && patientTenant(x.provider) === tk);
     const nm = nameOf(phone, v);
-    patRows.push({ id, tenantId: T[tk], mrn: `${tk.toUpperCase()}-H${phone.slice(-4)}`, firstNameEn: nm.en[0], lastNameEn: nm.en[1], firstNameAr: nm.ar[0], lastNameAr: nm.ar[1], gender: nm.male ? "M" : "F", dob: new Date(Date.UTC(2026 - nm.age, 4, 12)), phone, email: `h${phone.slice(-4)}.${tk}@demo.kiorex.test`, homeBranchId: clinicOf[tk], isSample: false, acquisitionChannel: v?.origin === "KIOREX" ? "KIOREX" : "DOCTOR_REFERRAL" });
+    patRows.push({ id, tenantId: T[tk], mrn: `${tk.toUpperCase()}-H${phone.slice(-4)}`, firstNameEn: nm.en[0], lastNameEn: nm.en[1], firstNameAr: nm.ar[0], lastNameAr: nm.ar[1], gender: nm.male ? "M" : "F", dob: new Date(Date.UTC(2026 - nm.age, 4, 12)), phone, email: `h${phone.slice(-4)}.${tk}@demo.kiorly.test`, homeBranchId: clinicOf[tk], isSample: false, acquisitionChannel: v?.origin === "KIORLY" ? "KIORLY" : "DOCTOR_REFERRAL" });
   }
   // agency clients (a small book of local clients besides the Kiorly personas)
   for (const [i, nm] of [["Wafaa", "Mourad", "وفاء", "مراد", 74], ["Gamal", "Shehata", "جمال", "شحاتة", 79], ["Nadia", "Lotfy", "نادية", "لطفي", 66]].entries()) {
-    patRows.push({ id: `demo_p_nagy_c${i + 1}`, tenantId: T.nagy, mrn: `NAGY-C${i + 1}`, firstNameEn: nm[0], lastNameEn: nm[1], firstNameAr: nm[2], lastNameAr: nm[3], gender: i === 1 ? "M" : "F", dob: new Date(Date.UTC(2026 - (nm[4] as number), 2, 3)), phone: `+20100000500${3 + i}`, email: `client${i + 1}.nagy@demo.kiorex.test`, homeBranchId: clinicOf.nagy, isSample: false, acquisitionChannel: "DOCTOR_REFERRAL" });
+    patRows.push({ id: `demo_p_nagy_c${i + 1}`, tenantId: T.nagy, mrn: `NAGY-C${i + 1}`, firstNameEn: nm[0], lastNameEn: nm[1], firstNameAr: nm[2], lastNameAr: nm[3], gender: i === 1 ? "M" : "F", dob: new Date(Date.UTC(2026 - (nm[4] as number), 2, 3)), phone: `+20100000500${3 + i}`, email: `client${i + 1}.nagy@demo.kiorly.test`, homeBranchId: clinicOf.nagy, isSample: false, acquisitionChannel: "DOCTOR_REFERRAL" });
   }
   await many(prisma, "patient", patRows);
   await many(prisma, "patientAllergy", [{ id: "demo_pal_nabila", tenantId: T.nagy, patientId: patientId("nagy", "+201000001013"), code: "PENICILLIN" }, { id: "demo_pal_mahmoud", tenantId: T.nagy, patientId: patientId("nagy", "+201000001005"), code: "NSAIDS" }]);
@@ -263,7 +263,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
     return { mona: U.mona, agency: U.nurse1, mai: U.mai, nadia: U.nadia, hany: U.hany }[spec.provider]!; // appointment owner for a dispatch-queue visit = the listing clinician
   };
   const addrOf = (phone: string, key?: string) => { const a = hvJson.addresses[phone]; return key ? a?.find((x) => x.key === key) ?? a?.[0] : a?.[0]; };
-  const apptIdOf = (v: { key: string; origin?: string }) => (!v.origin || v.origin === "KIOREX" ? `demo_mk_${v.key}` : `demo_hva_${v.key}`);
+  const apptIdOf = (v: { key: string; origin?: string }) => (!v.origin || v.origin === "KIORLY" ? `demo_mk_${v.key}` : `demo_hva_${v.key}`);
   type Built = { key: string; apptId: string; hvId: string; tenantKey: string; patientId: string; nurseId: string; start: Date; end: Date; spec: HvSpec };
   const built: Built[] = [];
 
@@ -274,10 +274,10 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
     const end = new Date(start.getTime() + type.dur * MIN);
     const pid = patientId(tk, v.phone); const clinician = clinicianOf(v); const addr = addrOf(v.phone, v.addr);
     const apptId = apptIdOf(v); const hvId = `demo_hv_${v.key}`;
-    const kx = v.origin === "KIOREX";
+    const kx = v.origin === "KIORLY";
     const done = v.appt === "COMPLETED"; const ci = v.appt === "CHECKED_IN";
-    const a: any = { id: apptId, tenantId, clinicId, patientId: pid, clinicianId: clinician, appointmentTypeId: type.id, startsAt: start, endsAt: end, feeAmount: type.fee, homeSurchargeAmount: type.surcharge, serviceLocation: "HOME", status: v.appt, bookingSource: kx ? "KIOREX_MARKETPLACE" : v.origin, scheduledCollectionMode: "CASH_ON_VISIT", isNewPatientAtBooking: false, notes: kx ? null : "Demo home visit booked by phone" };
-    if (kx) { a.platformIntegrationClientId = ctx.mpClientId; a.externalReference = `demo_bk_${v.key}`; a.attributionJson = { source: "KIOREX_MARKETPLACE", demo: true, home: true }; }
+    const a: any = { id: apptId, tenantId, clinicId, patientId: pid, clinicianId: clinician, appointmentTypeId: type.id, startsAt: start, endsAt: end, feeAmount: type.fee, homeSurchargeAmount: type.surcharge, serviceLocation: "HOME", status: v.appt, bookingSource: kx ? "KIORLY_MARKETPLACE" : v.origin, scheduledCollectionMode: "CASH_ON_VISIT", isNewPatientAtBooking: false, notes: kx ? null : "Demo home visit booked by phone" };
+    if (kx) { a.platformIntegrationClientId = ctx.mpClientId; a.externalReference = `demo_bk_${v.key}`; a.attributionJson = { source: "KIORLY_MARKETPLACE", demo: true, home: true }; }
     if (done || ci) { a.checkedInAt = v.arrivedRel != null ? new Date(now.getTime() + v.arrivedRel * MIN) : new Date(start.getTime() - 5 * MIN); a.checkInPaymentAmount = type.fee + type.surcharge; a.checkInCollectionMode = "CASH_ON_VISIT"; }
     if (v.appt === "NO_SHOW") a.noShowAt = new Date(start.getTime() + 30 * MIN);
     if (v.appt === "CANCELLED") {
@@ -324,7 +324,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
     for (let i = 0; i < c.count; i++) {
       const off = c.startOff + i; const past = off < 0; if (past) done++;
       const key = `${c.key}_${i + 1}`;
-      addVisit({ key, provider: c.provider, phone: c.phone, addr: c.addr, svc: c.svc, t: { off, hour: c.hour }, origin: "KIOREX", appt: past ? "COMPLETED" : "CONFIRMED", hv: past ? "FINISHED" : "CONFIRMED", assigned: c.nurse, record: past }, { planKey: c.key, seq: i + 1 });
+      addVisit({ key, provider: c.provider, phone: c.phone, addr: c.addr, svc: c.svc, t: { off, hour: c.hour }, origin: "KIORLY", appt: past ? "COMPLETED" : "CONFIRMED", hv: past ? "FINISHED" : "CONFIRMED", assigned: c.nurse, record: past }, { planKey: c.key, seq: i + 1 });
       carePlanVisitRows.push({ id: `demo_cpv_${key}`, carePlanId: `demo_cp_${c.key}`, appointmentId: apptIdOf({ key }), sequence: i + 1 });
     }
     carePlanRows.push({ id: `demo_cp_${c.key}`, tenantId: T[tk], clinicId: clinicOf[tk], patientId: pid, nurseId: U[c.nurse], title: c.title, status: "ACTIVE", startDate: at(c.startOff, 0), itemsJson: [{ appointmentTypeId: type.id, everyDays: 1, durationDays: c.count, timeOfDay: "10:00" }], visitsTotal: c.count, visitsDone: done, requestRef: c.requestRef, createdById: U.dispatch });
@@ -406,7 +406,7 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
   // Record-share consents (the LAB_RESULTS grant supplies the lab hand-off consent token): granted for the Nurse clients, REVOKED for Rana (agency), none for Nourhan (solo)
   // so the "no consent" refusal (LAB_HANDOFF_NO_CONSENT) can be tried. Clinic-edition personas 1..8 are granted too.
   const consentRows: any[] = [];
-  const grant = (pid: string, tenantId: string, scope: string, state: "GRANTED" | "REVOKED") => consentRows.push({ id: `demo_rsc_${pid}_${scope}`, tenantId, patientId: pid, scope, granted: state === "GRANTED", source: "KIOREX", capturedAt: at(-30, 9), revokedAt: state === "REVOKED" ? at(-2, 9) : null });
+  const grant = (pid: string, tenantId: string, scope: string, state: "GRANTED" | "REVOKED") => consentRows.push({ id: `demo_rsc_${pid}_${scope}`, tenantId, patientId: pid, scope, granted: state === "GRANTED", source: "KIORLY", capturedAt: at(-30, 9), revokedAt: state === "REVOKED" ? at(-2, 9) : null });
   for (const p of patRows) {
     const tk = Object.keys(T).find((k) => T[k] === p.tenantId)!; if (tk !== "nagy" && tk !== "nsolo") continue;
     if (p.id.endsWith("h1004") && tk === "nsolo") continue; // Nourhan: never asked

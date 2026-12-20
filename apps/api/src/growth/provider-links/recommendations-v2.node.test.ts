@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildRecommendations, RECOMMENDATION_IDS, THRESHOLDS_V2, type RecommendationInput } from "./growth-recommendations";
 
-const calm: RecommendationInput = { activeLinks: 2, hasDeskLink: true, widgetEnabled: true, widgetEntitled: true, pageReady: true, liveDoctors: 2, doctorsWithoutAvailability: 0, bookableTypes: 3, avgProfileCompleteness: 95, kiorexBookings30d: 40, cancelled30d: 2, noShow30d: 1, overdueConfirmations: 0 };
+const calm: RecommendationInput = { activeLinks: 2, hasDeskLink: true, widgetEnabled: true, widgetEntitled: true, pageReady: true, liveDoctors: 2, doctorsWithoutAvailability: 0, bookableTypes: 3, avgProfileCompleteness: 95, kiorlyBookings30d: 40, cancelled30d: 2, noShow30d: 1, overdueConfirmations: 0 };
 const ids = (o: Partial<RecommendationInput>) => buildRecommendations({ ...calm, ...o }).map((r) => r.id);
 
 describe("GRW-P2-C recommendations v2: deterministic triggers", () => {

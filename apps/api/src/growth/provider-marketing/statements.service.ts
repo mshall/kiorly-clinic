@@ -10,7 +10,7 @@ import { localDay, monthRange, statementCsv, statementPdfSections, toMinor, tota
 
 /**
  * GRW-P2-C commission statements v2 (admin only: a doctor or receptionist never sees fees). The lines come from the append-only decision log and the charge
- * ledger, so the totals equal `KiorexCommissionDecision` and `KiorexCommissionCharge` by construction. Month boundaries are the market's local calendar.
+ * ledger, so the totals equal `KiorlyCommissionDecision` and `KiorlyCommissionCharge` by construction. Month boundaries are the market's local calendar.
  */
 @Injectable()
 export class StatementsService {
@@ -31,7 +31,7 @@ export class StatementsService {
 
   async months(user: JwtUser): Promise<{ items: { month: string; charges: number }[] }> {
     const tenantId = this.tenant(user);
-    const rows = await this.prisma.kiorexCommissionCharge.findMany({ where: { tenantId }, select: { attendedAt: true }, orderBy: { attendedAt: "desc" }, take: 2000 });
+    const rows = await this.prisma.kiorlyCommissionCharge.findMany({ where: { tenantId }, select: { attendedAt: true }, orderBy: { attendedAt: "desc" }, take: 2000 });
     const zone = await this.zone(tenantId);
     const by = new Map<string, number>();
     for (const r of rows) by.set(localDay(r.attendedAt, zone).slice(0, 7), (by.get(localDay(r.attendedAt, zone).slice(0, 7)) ?? 0) + 1);
@@ -46,14 +46,14 @@ export class StatementsService {
     if (!range) throw new BadRequestException({ code: "STATEMENT_MONTH_INVALID", message: "month must be YYYY-MM" });
     const clinicWhere = clinicId ? { clinicId } : {};
     const [decisionIn, chargeIn] = await Promise.all([
-      this.prisma.kiorexCommissionDecision.findMany({ where: { tenantId, ...clinicWhere, createdAt: { gte: range.start, lt: range.end } }, select: { appointmentId: true } }),
-      this.prisma.kiorexCommissionCharge.findMany({ where: { tenantId, ...clinicWhere, attendedAt: { gte: range.start, lt: range.end } }, select: { appointmentId: true } }),
+      this.prisma.kiorlyCommissionDecision.findMany({ where: { tenantId, ...clinicWhere, createdAt: { gte: range.start, lt: range.end } }, select: { appointmentId: true } }),
+      this.prisma.kiorlyCommissionCharge.findMany({ where: { tenantId, ...clinicWhere, attendedAt: { gte: range.start, lt: range.end } }, select: { appointmentId: true } }),
     ]);
     const ids = [...new Set([...decisionIn, ...chargeIn].map((r) => r.appointmentId))];
     const [decisions, charges, appts] = ids.length
       ? await Promise.all([
-          this.prisma.kiorexCommissionDecision.findMany({ where: { tenantId, appointmentId: { in: ids } }, orderBy: { createdAt: "desc" } }),
-          this.prisma.kiorexCommissionCharge.findMany({ where: { tenantId, appointmentId: { in: ids } }, select: { appointmentId: true, amount: true, currency: true, status: true, commissionDispute: { select: { status: true } } } }),
+          this.prisma.kiorlyCommissionDecision.findMany({ where: { tenantId, appointmentId: { in: ids } }, orderBy: { createdAt: "desc" } }),
+          this.prisma.kiorlyCommissionCharge.findMany({ where: { tenantId, appointmentId: { in: ids } }, select: { appointmentId: true, amount: true, currency: true, status: true, commissionDispute: { select: { status: true } } } }),
           this.prisma.appointment.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, startsAt: true } }),
         ])
       : [[], [], []];
@@ -103,14 +103,14 @@ export class StatementsService {
     const s = await this.statement(user, month, clinicId);
     const body = statementCsv(s.month, s.currency, s.lines, s.totals);
     const rec = await this.record(user.tenantId!, user.userId, s.month, StatementExportKind.CSV, body);
-    return { body, filename: `kiorex-statement-${s.month}.csv`, ...rec };
+    return { body, filename: `kiorly-statement-${s.month}.csv`, ...rec };
   }
 
   async pdf(user: JwtUser, month: string | undefined, clinicId?: string) {
     const s = await this.statement(user, month, clinicId);
     const bytes = buildBilingualPdf(statementPdfSections(s.month, s.currency, s.lines, s.totals));
     const rec = await this.record(user.tenantId!, user.userId, s.month, StatementExportKind.PDF, bytes);
-    return { body: bytes, filename: `kiorex-statement-${s.month}.pdf`, ...rec };
+    return { body: bytes, filename: `kiorly-statement-${s.month}.pdf`, ...rec };
   }
 
   async exports(user: JwtUser, month?: string) {

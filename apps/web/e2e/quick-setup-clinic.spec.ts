@@ -113,10 +113,10 @@ test.describe("Quick setup - Clinic journey (fresh Pro organisation)", () => {
 
     await openStep(page, "doctor_verification", /\/profile\/verification/);
     await page.getByTestId("setup-bar-back").click();
-    await openStep(page, "kiorex_profile", /\/clinics\/[^/]+\?tab=settings/);
-    await expect(page.locator('[data-setup-target="kiorex_profile"]')).toBeVisible();
+    await openStep(page, "kiorly_profile", /\/clinics\/[^/]+\?tab=settings/);
+    await expect(page.locator('[data-setup-target="kiorly_profile"]')).toBeVisible();
     await page.getByTestId("setup-bar-back").click();
-    await openStep(page, "connect_kiorex", /\/kiorex\/connect\?.*setup=connect_kiorex/);
+    await openStep(page, "connect_kiorly", /\/kiorly\/connect\?.*setup=connect_kiorly/);
     await page.getByTestId("setup-bar-skip").click();
     await expect(checklist(page)).toBeVisible();
     // persistence after sign-out / sign-in
@@ -199,7 +199,7 @@ test.describe("Quick setup - Clinic multi-entity, roles, plans, locale", () => {
     await expect(row(page, "whatsapp_reminders").getByTestId("setup-ask-owner")).toContainText("Ask the owner");
     await expect(row(page, "whatsapp_reminders").getByTestId("setup-ask-owner")).toContainText("Owner / group admin");
     // Connect is hidden for non-admin (removed from the plan, not merely disabled).
-    await expect(row(page, "connect_kiorex")).toHaveCount(0);
+    await expect(row(page, "connect_kiorly")).toHaveCount(0);
     await revealStep(page, "clinic_profile");
     await expect(row(page, "clinic_profile").getByTestId("setup-cta")).toBeEnabled();
     const login = await request.post(`${API}/auth/login`, { data: { email: bm.email, password: bm.password } });
@@ -241,7 +241,7 @@ test.describe("Quick setup - Clinic multi-entity, roles, plans, locale", () => {
     const ap = await request.post(`${API}/appointments`, { headers: H, data: { clinicId: f.clinicId, patientId: pid, clinicianId: f.userId, appointmentTypeId: types[0]!.id, startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 1200_000).toISOString() } });
     const apId = ((await ap.json()) as { id: string }).id;
     await prisma.appointment.update({ where: { id: apId }, data: { status: "CHECKED_IN" } });
-    await prisma.tenant.update({ where: { id: f.tenantId }, data: { providerSettings: { kiorexConnect: { status: "APPROVED" } } } });
+    await prisma.tenant.update({ where: { id: f.tenantId }, data: { providerSettings: { kiorlyConnect: { status: "APPROVED" } } } });
     const plan = (await (await request.get(`${API}/onboarding`, { headers: H })).json()) as { steps: { key: string; status: string; available: boolean }[] };
     expect(plan.steps.filter((x) => x.available && x.status === "pending").map((x) => x.key), "steps still pending after the data setup").toEqual([]);
     await signIn(page, f);

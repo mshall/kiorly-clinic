@@ -146,7 +146,7 @@ describe("D-51 export-control matrix — consolidated register", () => {
       "admin-org-backup",
       "admin-sync-sql",
       "admin-sync-documents",
-      "kiorex-commissions",
+      "kiorly-commissions",
     ]) {
       assert.ok(ids.includes(expected), `${expected} is in the register`);
     }

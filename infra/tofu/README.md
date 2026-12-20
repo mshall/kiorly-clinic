@@ -27,12 +27,12 @@ tofu init && tofu plan && tofu apply   # local state first; creates state bucket
 ```
 Creates per environment a versioned, TLS-only, KMS-encrypted state bucket (90-day non-current expiry, access limited to the CI
 roles + `admin_principal_arns`), the KMS key, the GitHub OIDC provider and roles `tofu-plan` (read-only, no data-plane reads;
-PRs + main/kiorex branches), `tofu-apply-staging` (GitHub Environment `staging` only) and `tofu-apply-prod`
+PRs + main/kiorly branches), `tofu-apply-staging` (GitHub Environment `staging` only) and `tofu-apply-prod`
 (Environment `production` only). Afterwards optionally migrate bootstrap state into the new bucket.
 
 ## 2. Plan (local, same as CI)
 ```sh
-export AWS_PROFILE=aws-kiorex-profile      # eu-central-1
+export AWS_PROFILE=aws-kiorly-profile      # eu-central-1
 cd infra/tofu/live/staging/frankfurt/kiorly-clinic
 tofu init
 tofu fmt -check -recursive && tofu validate
@@ -94,7 +94,7 @@ Validated offline only (`tofu fmt`, `init -backend=false`, `validate`); **nothin
 CloudFront alternate domain, and A/AAAA alias records in `zone_name` (`kiorly.com`). Preconditions enforce a primary domain and that every
 alias sits inside `zone_name`. Apply order: `live/prod/global/dns` first. Adding a SAN replaces the certificate (`create_before_destroy`, so
 no outage). Application side (separate work, not infra): nurse host handling, edition-aware OIDC client / redirect URIs for `nurse.kiorly.com`
-in kiorex-account, CORS/cookie origin allow-list.
+in kiorly-account, CORS/cookie origin allow-list.
 
 **Amazon Location** is the *real-provider* counterpart of the mock-default maps/routing adapter (CLAUDE.md mock providers,
 `KIORLY_PROVIDER_MODE=mock|real`). With `enable_location = false` nothing exists in AWS. When true it creates one map and one route
@@ -110,7 +110,7 @@ publishes to a dedicated SNS topic `<product>-<env>-safety-oncall` (and to the g
 (raised minus delivered over 5 min, producer only; may flap at window boundaries, verify against `SafetyAlert`), and `job-runner-errors`
 (so a failing geostamp purge is noticed). Log contract the API must emit (PHI-free; ids, channel, numbers only):
 `{"event":"safety_alert.raised"}`, `{"event":"safety_alert.delivered","deliveryLatencyMs":N}`, `{"event":"safety_alert.delivery_failed"}`
-(producer); `safety_alert.received` with `endToEndLatencyMs` and `safety_alert.consume_failed` (consumer, kiorex-platform).
+(producer); `safety_alert.received` with `endToEndLatencyMs` and `safety_alert.consume_failed` (consumer, kiorly-marketplace).
 There is intentionally no switch to disable these alarms: safety controls are never flags (ADR-025).
 
 **Safety on-call (rota notes, NEEDS_HUMAN).** Needs a named rota before field-visit pilots (gate GHV2): primary + secondary, 24/7 while any

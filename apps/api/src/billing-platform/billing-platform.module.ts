@@ -13,7 +13,7 @@ import { KiorlyPaymentScheduler } from "./kiorly-payment.scheduler";
 import { KiorlyPaymentService } from "./kiorly-payment.service";
 import { KiorlyPaymentsWebhookController } from "./kiorly-payments-webhook.controller";
 import { PaymentGatewayRegistry } from "./payment-gateways/payment-gateway.registry";
-import { KiorexProgressController } from "./kiorly-progress.controller";
+import { KiorlyProgressController } from "./kiorly-progress.controller";
 import { MarketplaceProgressService } from "./kiorly-progress.service";
 import { LiteFeesService } from "./lite-fees.service";
 import { MonthlyStatementController } from "./monthly-statement.controller";
@@ -31,7 +31,7 @@ import { SettlementService } from "./settlement.service";
     KiorlyBillingPaymentsController,
     KiorlyPaymentsWebhookController,
     SettlementController,
-    KiorexProgressController,
+    KiorlyProgressController,
     MonthlyStatementController,
     PayBookingMatrixController,
   ],

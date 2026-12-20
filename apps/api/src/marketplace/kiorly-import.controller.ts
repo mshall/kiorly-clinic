@@ -8,7 +8,7 @@ import { MarketplaceImportRollbackBodyDto } from "./kiorly-import.controller.dto
 
 type Principal = Awaited<ReturnType<PlatformIntegrationClientService["authenticate"]>>;
 
-/** DRAFT contract (kiorex-contracts docs/ORG_IMPORT.md): HMAC-signed, needs the ONBOARDING_IMPORT scope on the integration client. */
+/** DRAFT contract (kiorly-contracts docs/ORG_IMPORT.md): HMAC-signed, needs the ONBOARDING_IMPORT scope on the integration client. */
 @ApiTags("marketplace")
 @Controller("marketplace/v1/imports")
 @UseGuards(MarketplaceAuthGuard)
@@ -17,7 +17,7 @@ type Principal = Awaited<ReturnType<PlatformIntegrationClientService["authentica
 @ApiHeader({ name: "X-Kiorly-Timestamp", required: true })
 @ApiHeader({ name: "X-Kiorly-Nonce", required: true })
 @ApiHeader({ name: "X-Kiorly-Signature", required: true })
-export class KiorexImportController {
+export class KiorlyImportController {
   constructor(private readonly imports: MarketplaceImportService) {}
 
   @Post(":batchId/records")

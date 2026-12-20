@@ -1,5 +1,5 @@
 /**
- * Pure builder for the Nurse-edition `LabOrderPlaced` payload (`data` of the contract envelope, kiorex-contracts 1.6.0).
+ * Pure builder for the Nurse-edition `LabOrderPlaced` payload (`data` of the contract envelope, kiorly-contracts 1.6.0).
  * Validated against the vendored JSON Schema in `lab-sample.node.test.ts`. Carries tube labels, times and identifier KINDS; the only
  * demographics are the minimum the lab needs to accession (name, date of birth, sex, phone) and they travel only under the consent
  * token. Never a national id, address or clinical notes.

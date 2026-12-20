@@ -1,16 +1,16 @@
 # Kiorly Clinic test guide (DEV ONLY, branch kiorly)
 
 > **DEV ONLY / synthetic.** All names, phones, e-mails, passwords, OTPs and TOTP seeds below are fake values for the local stack; they are refused when `NODE_ENV=production` and the sign-in page has no quick-pick or demo hint in any build (sign in by typing the seeded credentials). Providers are mocked (dev inbox / logs, PSP `sandbox-fake`, video `mock`). No tax-authority integration.
-> This guide is the repo's slice of the workspace guide `TEST_GUIDE.md` (parent folder `kiorex-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.
+> This guide is the repo's slice of the workspace guide `TEST_GUIDE.md` (parent folder `kiorly-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.
 
 ## Run the stack and seed it
 
 ```bash
-# from the workspace root (kiorex-v2/): Postgres :5433 + the five APIs (Passport :4400, Kiorly :3010, Kiorly :4000, Pharmacy :3100, Lab :3200)
+# from the workspace root (kiorly-v2/): Postgres :5433 + the five APIs (Passport :4400, Kiorly :3010, Kiorly :4000, Pharmacy :3100, Lab :3200)
 e2e/scripts/up.sh --build --seed      # first time; later just e2e/scripts/up.sh (stop: e2e/scripts/down.sh)
 scripts/seed-all.sh                   # idempotent demo data in dependency order (--reset re-creates demo rows only)
 ```
-One service only: `e2e/scripts/up.sh --restart --only=passport|kiorly|kiorex|pharmacy|lab > /tmp/up.log 2>&1`. Never touch ports 3000 / 5173 / 5175. Tests you run change data (a cancel stays cancelled): re-seed for the starting state.
+One service only: `e2e/scripts/up.sh --restart --only=passport|kiorly|kiorly|pharmacy|lab > /tmp/up.log 2>&1`. Never touch ports 3000 / 5173 / 5175. Tests you run change data (a cancel stays cancelled): re-seed for the starting state.
 
 ```bash
 cd clinics-management
@@ -29,13 +29,13 @@ The login page shows no test-user panel, demo hint or prefilled credential in an
 
 | Group | Logins |
 |---|---|
-| Nile Care Medical Center (PRO, 2 branches, Kiorly listings LIVE) | `owner.na@` Ahmed Fawzy (group admin), `manager.na@`, `frontdesk1.na@` / `frontdesk2.na@` (receptionist), `nurse.na@`, `accountant.na@` (finance officer), `callcenter.na@`, doctors `nadia.na@` (paediatrics, also home), `walid.na@` (dermatology), `tamer.na@` (cardiology), `rania.na@`, `khaled.na@`, `hossam.na@`, `ingy.na@`, `sherif.na@`, physio `mai.na@` — all `@demo.kiorex.test` |
+| Nile Care Medical Center (PRO, 2 branches, Kiorly listings LIVE) | `owner.na@` Ahmed Fawzy (group admin), `manager.na@`, `frontdesk1.na@` / `frontdesk2.na@` (receptionist), `nurse.na@`, `accountant.na@` (finance officer), `callcenter.na@`, doctors `nadia.na@` (paediatrics, also home), `walid.na@` (dermatology), `tamer.na@` (cardiology), `rania.na@`, `khaled.na@`, `hossam.na@`, `ingy.na@`, `sherif.na@`, physio `mai.na@` — all `@demo.kiorly.test` |
 | Delta Family Clinics (PRO) | `owner.df@`, `manager.df@`, `frontdesk1.df@`, `nurse.df@`, `accountant.df@`, `callcenter.df@`, doctors `ola.df@`, `medhat.df@`, `samah.df@` (listing PAUSED, licence expired), `hany.df@` |
 | Smile & Skin Studio (Lite base, trialing) | `owner.ss@` (also HR + operations tabs), `lamia.ss@` (listing paused by org flag), `adham.ss@` (verification pending) and the same staff roles with `.ss@` |
 | Corner Family Clinic (**Basic**) | `owner.basic@` Ramy Hafez, `doctor.basic@` Dr Heba Lotfy, `nurse.basic@` Mervat Adel |
 | Nurse edition (`@nurse-demo.kiorly.test`) | `mona@` solo nurse, `owner@` agency owner, `dispatch@` dispatcher, `nurse1@` Heba (verified), `nurse2@` (licence expires in 18 days), `nurse3@` (rejected), `nurse4@` (expired), `nurse5@` (unverified), `aide@` (refused by dispatch) |
 | Older accounts (password: private demo-accounts register) | `admin@kiorly.com` (Enterprise group admin), `superadmin@kiorly.com` (platform super admin: Platform tab, create orgs), `admin@drahmedshall.com` (42 users) |
-| 36 specialties tenant `demo_t_sp` | `<key>.sp@demo.kiorex.test`, owner `owner.sp@` (table in TEST_DATA.md) |
+| 36 specialties tenant `demo_t_sp` | `<key>.sp@demo.kiorly.test`, owner `owner.sp@` (table in TEST_DATA.md) |
 
 The panel lists 26 of these (every group); all 26 were logged in through the API on 23 Nov 2026. First login of a staff user shows the legal-terms banner.
 
@@ -60,7 +60,7 @@ All at http://localhost:5174/login, chips grouped by organisation.
 13. **Accountant limits (`accountant.na@`).** Revenue, Expenses, Reports reachable; no Admin, Clinics, Patients, Encounters.
 14. **Arabic and RTL.** Use the language toggle on the login page or inside the app; the layout mirrors and `dir="rtl"`.
 
-15. **Telehealth (ADR-039).** `npm run db:seed:telehealth -w api` prints two URLs. Sign in as Dr Nadia (`nadia.na@demo.kiorex.test`) and open the doctor URL (`/telehealth/<id>`), then open the patient URL (`/v/<token>`) in a second browser or a private window (allow camera and microphone in both; Chrome can use `--use-fake-device-for-media-stream`). *Expected:* patient sees the visit time in the device timezone, device check, waiting room; both reach "Good connection"; **Audio only** switches both sides; after 3 minutes together the appointment becomes Checked in, one pre-filled **Telehealth** encounter exists (chief complaint from the notes), and for a Kiorly-booked new patient exactly one commission charge (the existing EGP 40 market rate row) appears; **End** shows the end screen on the patient page. Also try: appointment details > **Regenerate link** (old link says "not valid"), edit the time (same link, patient gets "moved to ..."), change the visit type to in-clinic (link says "changed to in-person"), cancel (link says "cancelled"), open the link 30+ minutes early ("opens 10 minutes before"), and never join (after 15 minutes the session is Missed and the patient is a no-show; if the doctor never joined it is flagged for staff review and nobody is charged). Switch flag `telehealth.video` OFF in the ops console: new telehealth options disappear, the scheduled visit stays with a "Telehealth is disabled" banner. Kiorly side: a doctor with "Offers telehealth" (profile page) and a VIDEO service appears with VIDEO slots only while the flag is on.
+15. **Telehealth (ADR-039).** `npm run db:seed:telehealth -w api` prints two URLs. Sign in as Dr Nadia (`nadia.na@demo.kiorly.test`) and open the doctor URL (`/telehealth/<id>`), then open the patient URL (`/v/<token>`) in a second browser or a private window (allow camera and microphone in both; Chrome can use `--use-fake-device-for-media-stream`). *Expected:* patient sees the visit time in the device timezone, device check, waiting room; both reach "Good connection"; **Audio only** switches both sides; after 3 minutes together the appointment becomes Checked in, one pre-filled **Telehealth** encounter exists (chief complaint from the notes), and for a Kiorly-booked new patient exactly one commission charge (the existing EGP 40 market rate row) appears; **End** shows the end screen on the patient page. Also try: appointment details > **Regenerate link** (old link says "not valid"), edit the time (same link, patient gets "moved to ..."), change the visit type to in-clinic (link says "changed to in-person"), cancel (link says "cancelled"), open the link 30+ minutes early ("opens 10 minutes before"), and never join (after 15 minutes the session is Missed and the patient is a no-show; if the doctor never joined it is flagged for staff review and nobody is charged). Switch flag `telehealth.video` OFF in the ops console: new telehealth options disappear, the scheduled visit stays with a "Telehealth is disabled" banner. Kiorly side: a doctor with "Offers telehealth" (profile page) and a VIDEO service appears with VIDEO slots only while the flag is on.
 
 More: `DEMO_DATA.md` (C1-C12), `Docs/TEST_DATA.md`, `Docs/Test_Data_Users.md`.
 

@@ -67,8 +67,8 @@ export type MonthlyStatementDto = {
   preview: boolean;
   invoice: StatementInvoiceRef | null;
   subscription: { subscription: string; seats: string; addons: string; usage: string; total: string };
-  kiorexPatients: StatementPatientRow[];
-  kiorexPatientCount: number;
+  kiorlyPatients: StatementPatientRow[];
+  kiorlyPatientCount: number;
   commissionTotal: string;
   carryForwardIn: string;
   offset: string;
@@ -119,13 +119,13 @@ export function buildMonthlyStatement(src: MonthlyStatementSource): MonthlyState
   const usage = sumLines(lines, (l) => l.type === KiorlyLineType.USAGE_OVERAGE);
   const commission = sumLines(
     lines,
-    (l) => l.type === KiorlyLineType.KIOREX_COMMISSION && l.refId !== CARRY_FORWARD_REF,
+    (l) => l.type === KiorlyLineType.KIORLY_COMMISSION && l.refId !== CARRY_FORWARD_REF,
   );
   const carryIn = sumLines(
     lines,
-    (l) => l.type === KiorlyLineType.KIOREX_COMMISSION && l.refId === CARRY_FORWARD_REF,
+    (l) => l.type === KiorlyLineType.KIORLY_COMMISSION && l.refId === CARRY_FORWARD_REF,
   );
-  const offset = -sumLines(lines, (l) => l.type === KiorlyLineType.KIOREX_COMMISSION_OFFSET);
+  const offset = -sumLines(lines, (l) => l.type === KiorlyLineType.KIORLY_COMMISSION_OFFSET);
   const prepaid = -sumLines(lines, (l) => l.type === KiorlyLineType.PREPAID);
   const promotionExpense = sumLines(lines, (l) => l.type === KiorlyLineType.PROMOTION_EXPENSE);
   const known = new Set<KiorlyLineType>([
@@ -133,8 +133,8 @@ export function buildMonthlyStatement(src: MonthlyStatementSource): MonthlyState
     KiorlyLineType.SEAT,
     KiorlyLineType.ADDON,
     KiorlyLineType.USAGE_OVERAGE,
-    KiorlyLineType.KIOREX_COMMISSION,
-    KiorlyLineType.KIOREX_COMMISSION_OFFSET,
+    KiorlyLineType.KIORLY_COMMISSION,
+    KiorlyLineType.KIORLY_COMMISSION_OFFSET,
     KiorlyLineType.PREPAID,
     KiorlyLineType.PROMOTION_EXPENSE,
     KiorlyLineType.TAX,
@@ -168,8 +168,8 @@ export function buildMonthlyStatement(src: MonthlyStatementSource): MonthlyState
       usage: money(usage),
       total: money(subscription + seats + addons + usage),
     },
-    kiorexPatients: src.patients,
-    kiorexPatientCount: src.patients.length,
+    kiorlyPatients: src.patients,
+    kiorlyPatientCount: src.patients.length,
     commissionTotal: money(commission),
     carryForwardIn: money(carryIn),
     offset: money(offset),
@@ -344,13 +344,13 @@ function statementSection(st: MonthlyStatementDto, lang: "en" | "ar"): PdfSectio
   if (Number(st.subscription.addons) !== 0) rows.push({ kind: "pair", label: L.addons, value: amt(st.subscription.addons) });
   if (Number(st.subscription.usage) !== 0) rows.push({ kind: "pair", label: L.usage, value: amt(st.subscription.usage) });
 
-  rows.push({ kind: "gap" }, { kind: "text", text: `${L.patients} (${st.kiorexPatientCount})`, size: 11, bold: true });
-  if (st.kiorexPatients.length === 0) {
+  rows.push({ kind: "gap" }, { kind: "text", text: `${L.patients} (${st.kiorlyPatientCount})`, size: 11, bold: true });
+  if (st.kiorlyPatients.length === 0) {
     rows.push({ kind: "text", text: L.noPatients, size: 9 });
   } else {
     const widths = [2, 4, 2, 2];
     rows.push({ kind: "columns", cells: [L.date, L.doctor, L.initials, L.fee], widths, size: 9, bold: true });
-    for (const p of st.kiorexPatients) {
+    for (const p of st.kiorlyPatients) {
       rows.push({
         kind: "columns",
         cells: [p.attendedAt.slice(0, 10), p.doctorName, p.patientInitials, amt(p.fee)],

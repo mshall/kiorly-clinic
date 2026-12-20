@@ -1,6 +1,6 @@
 # Wave 2: world-class Nurse and Physiotherapy rows (Kiorly Clinic)
 
-Source of truth: `kiorex-v2/_docs/verticals/WORLD_CLASS_GAP_AUDIT_2026-12-04.md` and `gap-table.json` (status key `wc-clinic-nurse-physio`).
+Source of truth: `kiorly-v2/_docs/verticals/WORLD_CLASS_GAP_AUDIT_2026-12-04.md` and `gap-table.json` (status key `wc-clinic-nurse-physio`).
 Pins: `@kiorly/contracts` 1.69.0, `@kiorly/engines` 0.13.2, `@kiorly/vertical-framework` 1.10.0 (vendored tarballs).
 
 ## Scope rule: general clinics see no change
@@ -45,7 +45,7 @@ Pins: `@kiorly/contracts` 1.69.0, `@kiorly/engines` 0.13.2, `@kiorly/vertical-fr
 | N01 | Scored nursing assessments; triggered care tasks; critical GCS/AVPU blocks signing until escalated | `nurse/assessments.service.ts`, `clinical/instruments/*` | `nurse.assessments` | Morse, 'MUST' licences (recorded by a platform operator) |
 | N02 | Wound care: measurements, area, healing trend, photos outside the DB | `nurse/wounds.service.ts`, `clinical/clinical-media.ts` | `nurse.wound_care` | Production bucket per environment (S26) |
 | N03 | Visit verification: coarse location, one-time code or signature | `nurse/nurse-wc-should.service.ts` | `nurse.visit_verification` | WhatsApp template approval |
-| N04 | Family view for Kiorly (`GET /vertical/v1/patients/{ref}/family-view`); each read checks the family grant with Kiorly (`POST /vertical/grants/verify`, contracts 1.58.0, signed) | `nurse/vertical-v1.service.ts` (`KiorexFamilyGrantVerifier`) | `nurse.family_portal` | Fails closed: anything but ACTIVE + VIEW + unexpired, or any error, is 409 GRANT_NOT_ACTIVE; mock only outside production with `KIORLY_FAMILY_GRANTS=mock`; counsel on consent |
+| N04 | Family view for Kiorly (`GET /vertical/v1/patients/{ref}/family-view`); each read checks the family grant with Kiorly (`POST /vertical/grants/verify`, contracts 1.58.0, signed) | `nurse/vertical-v1.service.ts` (`KiorlyFamilyGrantVerifier`) | `nurse.family_portal` | Fails closed: anything but ACTIVE + VIEW + unexpired, or any error, is 409 GRANT_NOT_ACTIVE; mock only outside production with `KIORLY_FAMILY_GRANTS=mock`; counsel on consent |
 | N05 | Incident register with two-person review | `nurse/incidents.service.ts` | none (ADR-025) | — |
 | N06 | Versioned amendments to signed visit records | `nurse/visit-record-amendments.service.ts` | none | — |
 | N07 | Open shift offers, first verified nurse in zone wins | `nurse/nurse-wc-should.service.ts` | `nurse.shift_offers` | — |
@@ -87,7 +87,7 @@ A general clinic gets 403 VERTICAL_SCOPE_REQUIRED on every shared row above; doc
 
 HMAC-signed like the marketplace API (`nurse/vertical-v1.controller.ts`): providers, services, slots, forms due, plans, programmes, adherence, family view.
 Only NURSE-edition and pack_physio organisations are providers; a general clinic answers 404 on every organisation route. Patients are addressed only by
-the Kiorly pseudonym (`PatientExternalRef` system `kiorex-passport`).
+the Kiorly pseudonym (`PatientExternalRef` system `kiorly-passport`).
 
 ## Staff app (wc-staff-app)
 

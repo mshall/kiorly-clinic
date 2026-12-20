@@ -1,7 +1,7 @@
 {
   "scannedAtAsiaDubai": "2026-12-15T08:38:35+04:00",
   "source": "https://test.kiorly.com/api/v1/public/plans",
-  "businessSiteEndpointStill": "https://api.test.kiorex.com/api/v1/public/plans",
+  "businessSiteEndpointStill": "https://api.test.kiorly.com/api/v1/public/plans",
   "note": "Clinic 699/1599/2999 + Solo annual 6990 present. Pharmacy/Lab prices null (priceStatus likely unpublished). Dental/Nursing/Radiology modules absent from this public contract response.",
   "plans": [
     {

@@ -106,8 +106,8 @@ export class MarketplaceOidcService {
     const nonce = b64url(randomBytes(24));
     const codeVerifier = b64url(randomBytes(48));
     const codeChallenge = b64url(createHash("sha256").update(codeVerifier).digest());
-    await this.prisma.kiorexOidcTransaction.deleteMany({ where: { expiresAt: { lt: new Date() } } });
-    await this.prisma.kiorexOidcTransaction.create({
+    await this.prisma.kiorlyOidcTransaction.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+    await this.prisma.kiorlyOidcTransaction.create({
       data: { state, nonce, codeVerifier, mode, userId: userId ?? null, edition: edition ?? null, expiresAt: new Date(Date.now() + TXN_TTL_MS) },
     });
     return { authorizationUrl: port.authorizationUrl({ state, nonce, codeChallenge, redirectUri: this.redirectUriFor(edition) }) };
@@ -126,13 +126,13 @@ export class MarketplaceOidcService {
     if (!user?.passwordHash || !password || !(await passwordHasher.compare(password, user.passwordHash))) {
       throw new UnauthorizedException("Password confirmation failed");
     }
-    const existing = await this.prisma.kiorexIdentityLink.findUnique({ where: { userId } });
+    const existing = await this.prisma.kiorlyIdentityLink.findUnique({ where: { userId } });
     if (existing) throw new ConflictException("This account is already linked to a Kiorly Passport");
     return this.begin("LINK", userId);
   }
 
   async linkStatus(userId: string) {
-    const link = await this.prisma.kiorexIdentityLink.findUnique({ where: { userId } });
+    const link = await this.prisma.kiorlyIdentityLink.findUnique({ where: { userId } });
     return { enabled: await this.isEnabled(), linked: link != null, linkedAt: link?.linkedAt ?? null };
   }
 
@@ -141,10 +141,10 @@ export class MarketplaceOidcService {
     if (!user?.passwordHash || !(await passwordHasher.compare(password ?? "", user.passwordHash))) {
       throw new UnauthorizedException("Password confirmation failed");
     }
-    const link = await this.prisma.kiorexIdentityLink.findUnique({ where: { userId } });
+    const link = await this.prisma.kiorlyIdentityLink.findUnique({ where: { userId } });
     if (!link) return { linked: false };
-    await this.prisma.kiorexIdentityLink.delete({ where: { userId } });
-    await this.auditLink(user.tenantId, userId, "KIOREX_IDENTITY_UNLINKED", { subject: link.subject });
+    await this.prisma.kiorlyIdentityLink.delete({ where: { userId } });
+    await this.auditLink(user.tenantId, userId, "KIORLY_IDENTITY_UNLINKED", { subject: link.subject });
     return { linked: false };
   }
 
@@ -155,9 +155,9 @@ export class MarketplaceOidcService {
     const { code, state } = input;
     if (!code || !state) throw new BadRequestException("code and state are required");
     // Single use: consume the transaction before anything else.
-    const txn = await this.prisma.kiorexOidcTransaction.findUnique({ where: { state } });
+    const txn = await this.prisma.kiorlyOidcTransaction.findUnique({ where: { state } });
     if (!txn || txn.mode === "MFA_TICKET") throw new UnauthorizedException("Unknown or expired sign-in transaction");
-    await this.prisma.kiorexOidcTransaction.delete({ where: { state } }).catch(() => undefined);
+    await this.prisma.kiorlyOidcTransaction.delete({ where: { state } }).catch(() => undefined);
     if (txn.expiresAt.getTime() < Date.now()) throw new UnauthorizedException("Sign-in transaction expired");
 
     const port = await this.port();
@@ -171,7 +171,7 @@ export class MarketplaceOidcService {
 
     if (txn.mode === "LINK") return this.completeLink(txn.userId, port.issuer, claims);
 
-    const link = await this.prisma.kiorexIdentityLink.findUnique({
+    const link = await this.prisma.kiorlyIdentityLink.findUnique({
       where: { issuer_subject: { issuer: port.issuer, subject: claims.sub } },
     });
     // Never auto-create. An unlinked subject links explicitly from a signed-in session (password re-auth), OR, when the deployment sets KIORLY_PASSPORT_PHONE_LINK=true,
@@ -193,12 +193,12 @@ export class MarketplaceOidcService {
     const employees = await this.prisma.employee.findMany({ where: { deletedAt: null, userId: { not: null } }, select: { userId: true, phone: true }, take: 5000 });
     const userIds = [...new Set(employees.filter((e) => normalizePhoneDigits(e.phone) === digits).map((e) => e.userId!))];
     if (userIds.length !== 1) return null;
-    const user = await this.prisma.user.findFirst({ where: { id: userIds[0], deletedAt: null, deactivatedAt: null }, select: { id: true, tenantId: true, kiorexIdentityLink: { select: { id: true } } } });
-    if (!user || user.kiorexIdentityLink) return null;
+    const user = await this.prisma.user.findFirst({ where: { id: userIds[0], deletedAt: null, deactivatedAt: null }, select: { id: true, tenantId: true, kiorlyIdentityLink: { select: { id: true } } } });
+    if (!user || user.kiorlyIdentityLink) return null;
     try {
-      await this.prisma.kiorexIdentityLink.create({ data: { userId: user.id, issuer, subject: claims.sub, linkedVia: "VERIFIED_PHONE", phoneVerified: true } });
+      await this.prisma.kiorlyIdentityLink.create({ data: { userId: user.id, issuer, subject: claims.sub, linkedVia: "VERIFIED_PHONE", phoneVerified: true } });
     } catch { return null; } // subject already linked elsewhere (unique): never merge
-    await this.auditLink(user.tenantId, user.id, "KIOREX_IDENTITY_LINKED", { subject: claims.sub, linkedVia: "VERIFIED_PHONE", phoneVerified: true });
+    await this.auditLink(user.tenantId, user.id, "KIORLY_IDENTITY_LINKED", { subject: claims.sub, linkedVia: "VERIFIED_PHONE", phoneVerified: true });
     return user.id;
   }
 
@@ -216,13 +216,13 @@ export class MarketplaceOidcService {
     claims: { sub: string; phone_number_verified?: boolean },
   ): Promise<MarketplaceCallbackResult> {
     if (!userId) throw new UnauthorizedException("Link transaction has no user");
-    const taken = await this.prisma.kiorexIdentityLink.findUnique({
+    const taken = await this.prisma.kiorlyIdentityLink.findUnique({
       where: { issuer_subject: { issuer, subject: claims.sub } },
     });
     if (taken) throw new ConflictException("This Kiorly Passport is already linked to another Kiorly user");
     const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { tenantId: true } });
     if (!user) throw new UnauthorizedException("User not found");
-    await this.prisma.kiorexIdentityLink.create({
+    await this.prisma.kiorlyIdentityLink.create({
       data: {
         userId,
         issuer,
@@ -231,7 +231,7 @@ export class MarketplaceOidcService {
         phoneVerified: claims.phone_number_verified === true,
       },
     });
-    await this.auditLink(user.tenantId, userId, "KIOREX_IDENTITY_LINKED", {
+    await this.auditLink(user.tenantId, userId, "KIORLY_IDENTITY_LINKED", {
       subject: claims.sub,
       linkedVia: "PASSWORD_REAUTH",
       phoneVerified: claims.phone_number_verified === true,
@@ -265,7 +265,7 @@ export class MarketplaceOidcService {
       }
       const session = await this.auth.issueSsoSession(userId, mfaCode, meta, passportMfaProven ? { passportMfaProven: true } : undefined);
       if (sid) {
-        await this.prisma.userSession.update({ where: { id: session.sessionId }, data: { kiorexSid: sid } });
+        await this.prisma.userSession.update({ where: { id: session.sessionId }, data: { kiorlySid: sid } });
       }
       return { status: "SESSION", session, ...(endSessionUrl ? { endSessionUrl } : {}) };
     } catch (e) {
@@ -274,7 +274,7 @@ export class MarketplaceOidcService {
         | undefined;
       if (body?.errorCode === "MFA_REQUIRED" && ticketState) {
         // A Kiorly session alone never replaces TOTP step-up (SC-04): hold the verified identity behind a ticket.
-        await this.prisma.kiorexOidcTransaction.create({
+        await this.prisma.kiorlyOidcTransaction.create({
           data: {
             state: ticketState,
             nonce: "-",
@@ -293,12 +293,12 @@ export class MarketplaceOidcService {
   }
 
   async completeWithMfa(ticket: string, mfaCode: string, meta: LoginSessionMeta): Promise<MarketplaceCallbackResult> {
-    const txn = await this.prisma.kiorexOidcTransaction.findUnique({ where: { state: ticket } });
+    const txn = await this.prisma.kiorlyOidcTransaction.findUnique({ where: { state: ticket } });
     if (!txn || txn.mode !== "MFA_TICKET" || !txn.userId || txn.expiresAt.getTime() < Date.now()) {
       throw new UnauthorizedException("Unknown or expired sign-in ticket");
     }
     const res = await this.finishLogin(txn.userId, txn.sid ?? undefined, mfaCode, meta, undefined, txn.codeVerifier.startsWith("http") ? txn.codeVerifier : undefined);
-    if (res.status === "SESSION") await this.prisma.kiorexOidcTransaction.delete({ where: { state: ticket } }).catch(() => undefined);
+    if (res.status === "SESSION") await this.prisma.kiorlyOidcTransaction.delete({ where: { state: ticket } }).catch(() => undefined);
     return res;
   }
 
@@ -335,20 +335,20 @@ export class MarketplaceOidcService {
     // replay cache in Postgres: shared by every API instance (an in-memory map accepted a replay that landed on another instance)
     const now = Date.now();
     try {
-      await this.prisma.kiorexLogoutTokenSeen.create({ data: { jti, expiresAt: new Date(Math.max(((payload.exp ?? 0) as number) * 1000 || now + 120_000, now) + 5 * 60_000) } });
+      await this.prisma.kiorlyLogoutTokenSeen.create({ data: { jti, expiresAt: new Date(Math.max(((payload.exp ?? 0) as number) * 1000 || now + 120_000, now) + 5 * 60_000) } });
     } catch (e) {
       if ((e as { code?: string }).code === "P2002") throw new BadRequestException("logout token replayed");
       throw e;
     }
-    void this.prisma.kiorexLogoutTokenSeen.deleteMany({ where: { expiresAt: { lt: new Date(now) } } }).catch(() => undefined);
+    void this.prisma.kiorlyLogoutTokenSeen.deleteMany({ where: { expiresAt: { lt: new Date(now) } } }).catch(() => undefined);
 
     const subjectDeleted = KX_SUBJECT_DELETED in events;
     const revokedAt = new Date();
     let revoked = 0;
     if (sid && !subjectDeleted) {
-      revoked = (await this.prisma.userSession.updateMany({ where: { kiorexSid: sid, revokedAt: null }, data: { revokedAt } })).count;
+      revoked = (await this.prisma.userSession.updateMany({ where: { kiorlySid: sid, revokedAt: null }, data: { revokedAt } })).count;
     } else if (sub) {
-      const link = await this.prisma.kiorexIdentityLink.findUnique({
+      const link = await this.prisma.kiorlyIdentityLink.findUnique({
         where: { issuer_subject: { issuer: port.issuer, subject: sub } },
         include: { user: { select: { tenantId: true } } },
       });
@@ -362,8 +362,8 @@ export class MarketplaceOidcService {
         ]);
         revoked = revokedSessions.count;
         if (subjectDeleted) {
-          await this.prisma.kiorexIdentityLink.delete({ where: { userId: link.userId } });
-          await this.auditLink(link.user.tenantId, link.userId, "KIOREX_IDENTITY_SUBJECT_DELETED", { subject: sub });
+          await this.prisma.kiorlyIdentityLink.delete({ where: { userId: link.userId } });
+          await this.auditLink(link.user.tenantId, link.userId, "KIORLY_IDENTITY_SUBJECT_DELETED", { subject: sub });
         }
       }
     }

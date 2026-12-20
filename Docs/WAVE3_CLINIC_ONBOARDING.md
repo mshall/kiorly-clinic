@@ -50,7 +50,7 @@ While `clinic.credential_events` is ON, every clinician's licence that is verifi
 - A submission is not an event.
 
 ## OB-25 org-import receiver
-The receiver was already built (`marketplace/kiorex-import.*`, per kiorex-contracts docs/ORG_IMPORT.md):
+The receiver was already built (`marketplace/kiorly-import.*`, per kiorly-contracts docs/ORG_IMPORT.md):
 - HMAC-signed client with the `ONBOARDING_IMPORT` scope;
 - `importBatchId` tags, MRN allocation, dedupe by national id or phone and first name;
 - chunk-atomic and idempotent, with rollback that keeps signed clinical records.
@@ -61,7 +61,7 @@ flag service the receiver is OFF.
 
 ## Kiorly saved application and server-side gates (OB-09, OB-11)
 `ProviderApplicationPort` mirrors the organisation's record to Kiorly's provider application API (contracts 1.78.0
-`openapi/kiorex-provider-onboarding.v1`, product-facing base `/api/v1/partners/v1/provider-applications`), still under
+`openapi/kiorly-provider-onboarding.v1`, product-facing base `/api/v1/partners/v1/provider-applications`), still under
 `clinic.onboarding_engine`.
 
 **LIVE adapter.** It signs every call like other Kiorly partner calls (contracts `signKiorlyRequest` plus `X-Kiorly-Org-Ref`; the platform

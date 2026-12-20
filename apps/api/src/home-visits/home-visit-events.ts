@@ -1,6 +1,7 @@
+import { toWire } from "../common/contract-wire";
 /**
  * Pure builders for the Rev 2.3 outbox payloads (`data` of the contract envelope). Each is validated against the
- * kiorex-contracts 1.5.0 JSON Schema in `home-visit-events.node.test.ts`. By contract these payloads NEVER carry an
+ * kiorly-contracts 1.5.0 JSON Schema in `home-visit-events.node.test.ts`. By contract these payloads NEVER carry an
  * address, coordinates, a phone number, a patient name or free text.
  */
 export type AbortReasonCategory = "THREAT_OR_VIOLENCE" | "UNSAFE_ENVIRONMENT" | "PATIENT_IMPAIRED_OR_AGGRESSIVE" | "OTHER";
@@ -56,7 +57,7 @@ export function homeVisitAbortedUnsafeData(i: Base & { abortedAt: Date; reasonCa
 export type SafetyAlertEventKind = "TIMER_EXPIRED" | "SOS" | "UNSAFE_ABORT";
 
 /** KX-09 §04 — delivered <= 60 s to the org safety contact; Kiorly ops also notified for Kiorly bookings. */
-export function safetyAlertRaisedData(i: { alertId: string; clinicId: string; appointmentId: string; externalReference: string | null; kind: SafetyAlertEventKind; raisedAt: Date; district?: string | null; kiorexBooking: boolean }) {
+export function safetyAlertRaisedData(i: { alertId: string; clinicId: string; appointmentId: string; externalReference: string | null; kind: SafetyAlertEventKind; raisedAt: Date; district?: string | null; kiorlyBooking: boolean }) {
   return {
     alertId: i.alertId,
     clinicId: i.clinicId,
@@ -64,7 +65,7 @@ export function safetyAlertRaisedData(i: { alertId: string; clinicId: string; ap
     externalReference: i.externalReference,
     kind: i.kind,
     raisedAt: iso(i.raisedAt),
-    deliverTo: i.kiorexBooking ? (["ORG_SAFETY_CONTACT", "KIOREX_OPS"] as const) : (["ORG_SAFETY_CONTACT"] as const),
+    deliverTo: i.kiorlyBooking ? (["ORG_SAFETY_CONTACT", toWire("KIORLY_OPS")] as const) : (["ORG_SAFETY_CONTACT"] as const),
     deliverWithinSeconds: 60 as const,
     ...(i.district ? { district: i.district } : {}),
   };

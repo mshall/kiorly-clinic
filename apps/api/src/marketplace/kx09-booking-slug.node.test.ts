@@ -18,7 +18,7 @@ describe("KX-09 booking slugs", () => {
     assert.equal(isValidBookingSlug("Dr-Ahmed"), false);
     assert.equal(isValidBookingSlug("dr--ahmed"), false);
     assert.equal(isValidBookingSlug("ab"), false);
-    assert.equal(isValidBookingSlug("kiorex"), false);
+    assert.equal(isValidBookingSlug("kiorly"), false);
     assert.equal(isValidBookingSlug("a".repeat(BOOKING_SLUG_MAX + 1)), false);
   });
 

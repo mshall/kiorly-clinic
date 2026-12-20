@@ -256,7 +256,7 @@ export class MarketplaceProviderProfileService {
     return this.buildEditorDto(refreshed);
   }
 
-  async listProvidersForKiorex(query: {
+  async listProvidersForKiorly(query: {
     updatedSince?: string;
     page?: number;
     pageSize?: number;

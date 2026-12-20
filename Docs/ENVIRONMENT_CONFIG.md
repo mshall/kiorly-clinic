@@ -19,7 +19,7 @@ Implemented in `apps/api/src/common/cors-policy.ts`, wired in `main.ts`. The API
 
 ## 2. Host literals
 
-All runtime host defaults live in `apps/api/src/config/host-config.ts` (API) and `apps/web/src/lib/host-config.ts` (web). Defaults equal the previous literals. `apps/api/src/config/host-literals.node.test.ts` fails when a Kiorex/Kiorly/cloudfront host appears in runtime code outside those files (and a short, justified allow-list).
+All runtime host defaults live in `apps/api/src/config/host-config.ts` (API) and `apps/web/src/lib/host-config.ts` (web). Defaults equal the previous literals. `apps/api/src/config/host-literals.node.test.ts` fails when a Kiorly/cloudfront host appears in runtime code outside those files (and a short, justified allow-list).
 
 | Variable | Replaces default | Used by |
 |---|---|---|
@@ -46,24 +46,24 @@ Already implemented (KCV-201, ADR-038/-031): auth code + PKCE, back-channel logo
 | `KIORLY_OIDC_ISSUER` | Passport issuer (registry `{issuer}`). Unset = Passport off |
 | `KIORLY_OIDC_CLIENT_ID` | default `kiorly-clinic` |
 | `KIORLY_OIDC_CLIENT_SECRET` | **by reference**: injected from the secret store (App Runner `runtimeEnvironmentSecrets`, path `/clinic/<env>/oidc-client-secret`); required in production; same value as `clientSecret` in Passport's override |
-| `KIORLY_OIDC_REDIRECT_URI` | default `<APP_WEB_URL or WEB_PUBLIC_ORIGIN>/auth/kiorex/callback` |
-| `KIORLY_OIDC_REDIRECT_URI_NURSE` | default `<NURSE_WEB_URL>/auth/kiorex/callback` |
+| `KIORLY_OIDC_REDIRECT_URI` | default `<APP_WEB_URL or WEB_PUBLIC_ORIGIN>/auth/kiorly/callback` |
+| `KIORLY_OIDC_REDIRECT_URI_NURSE` | default `<NURSE_WEB_URL>/auth/kiorly/callback` |
 | `KIORLY_OIDC_POST_LOGOUT_REDIRECT_URI` | default `<web origin>/` |
-| `KIORLY_OIDC_BACKCHANNEL_LOGOUT_URI` | what Passport calls; default `<web origin>/api/v1/auth/kiorex/backchannel-logout` (informational on the Clinic side, registered in Passport) |
+| `KIORLY_OIDC_BACKCHANNEL_LOGOUT_URI` | what Passport calls; default `<web origin>/api/v1/auth/kiorly/backchannel-logout` (informational on the Clinic side, registered in Passport) |
 | `SIGNIN_DEFAULT_METHOD` | deployment default for an unknown organisation, `PASSWORD` when unset |
 
 Production has **no localhost default**: if the web origin (`APP_WEB_URL` / `WEB_PUBLIC_ORIGIN` / `KIORLY_OIDC_REDIRECT_URI`) or the secret is missing, Passport stays OFF and the API logs `[passport] ... missing: <variable names>` at boot. The login page then offers the password only.
 
-### Passport side: `KX_CLIENT_OVERRIDES_JSON` (kiorex-account, `Docs/DEPLOY_DEV.md`)
+### Passport side: `KX_CLIENT_OVERRIDES_JSON` (kiorly-account, `Docs/DEPLOY_DEV.md`)
 
 The `kiorly-clinic` client is already registered there (one client for Clinic and Nurse). To let a kx-test Passport serve this Clinic set, on Passport:
 
 ```
 KX_CLIENT_OVERRIDES_JSON={
   "kiorly-clinic": {
-    "redirectUris": ["https://<clinic host>/auth/kiorex/callback", "https://<nurse host>/auth/kiorex/callback"],
+    "redirectUris": ["https://<clinic host>/auth/kiorly/callback", "https://<nurse host>/auth/kiorly/callback"],
     "postLogoutRedirectUris": ["https://<clinic host>/"],
-    "backchannelLogoutUri": "https://<clinic host>/api/v1/auth/kiorex/backchannel-logout",
+    "backchannelLogoutUri": "https://<clinic host>/api/v1/auth/kiorly/backchannel-logout",
     "clientSecret": "<same 32+ character value as KIORLY_OIDC_CLIENT_SECRET, from the secret store>"
   }
 }

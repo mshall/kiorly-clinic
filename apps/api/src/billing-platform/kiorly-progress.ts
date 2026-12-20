@@ -27,7 +27,7 @@ export function marketplaceFreeProgressFromSettlement(
   const subscriptionAmount = Number(summary.subscriptionForHigherOf);
   const commissionGross = Number(summary.commissionGross);
   const offsetAmount = Number(summary.offsetAmount);
-  const attended = summary.kiorexPatientCount;
+  const attended = summary.kiorlyPatientCount;
 
   const feePerPatient =
     attended > 0 ? roundMoney(commissionGross / attended) : commissionGross > 0 ? commissionGross : 40;

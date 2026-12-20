@@ -98,25 +98,25 @@ export class ProviderMarketingController {
     return new StreamableFile(pdf, { type: "application/pdf", disposition: `attachment; filename="${filename}"` });
   }
 
-  @Get("billing/kiorex/statements/exports")
+  @Get("billing/kiorly/statements/exports")
   @ApiOperation({ summary: "History of statement exports (month, kind, checksum)" })
   exports(@CurrentUser() u: JwtUser, @Query("month") month?: string) {
     return this.statements.exports(u, month);
   }
 
-  @Get("billing/kiorex/statements/months")
+  @Get("billing/kiorly/statements/months")
   @ApiOperation({ summary: "Months that have Kiorly charges" })
   months(@CurrentUser() u: JwtUser) {
     return this.statements.months(u);
   }
 
-  @Get("billing/kiorex/statements")
+  @Get("billing/kiorly/statements")
   @ApiOperation({ summary: "Commission statement of a month (YYYY-MM): one line per appointment, totals equal the decision log and charge ledger" })
   statement(@CurrentUser() u: JwtUser, @Query("month") month?: string, @Query("clinicId") clinicId?: string) {
     return this.statements.statement(u, month, clinicId);
   }
 
-  @Get("billing/kiorex/statements/:file")
+  @Get("billing/kiorly/statements/:file")
   @ApiOperation({ summary: "Statement export: `<YYYY-MM>.csv` or `<YYYY-MM>.pdf` (AR and EN, RTL)" })
   async file(@CurrentUser() u: JwtUser, @Param("file") file: string, @Query("clinicId") clinicId?: string) {
     const m = /^(\d{4}-\d{2})\.(csv|pdf)$/.exec(file);

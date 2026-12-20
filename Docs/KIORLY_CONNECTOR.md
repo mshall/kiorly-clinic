@@ -53,21 +53,21 @@ date, typeId, slotMinutes, openSlots}], totals[{date, openSlots}] }`. Counts onl
 | `POST /marketplace/v1/waitlist` `{ externalRef, clinicId, clinicianId?, typeId?, preferredFrom?, preferredTo?, patient }` | Joins; **idempotent on `externalRef`**; needs a LIVE listing; creates/matches the patient and records marketplace consent |
 | `GET /marketplace/v1/waitlist/:externalRef` | Entry state `WAITING \| OFFERED \| BOOKED \| CANCELLED` |
 | `DELETE /marketplace/v1/waitlist/:externalRef` | Leaves; idempotent; withdraws a pending offer |
-| `POST /marketplace/v1/waitlist/offers/:offerId/accept` / `decline` | Patient answers a `WAITLIST_OFFER`. Accept books the slot as a `KIOREX_MARKETPLACE` appointment, `externalReference` = the waitlist ref, status CONFIRMED (so commission, events and cancellation policy apply as for any Kiorly booking) |
+| `POST /marketplace/v1/waitlist/offers/:offerId/accept` / `decline` | Patient answers a `WAITLIST_OFFER`. Accept books the slot as a `KIORLY_MARKETPLACE` appointment, `externalReference` = the waitlist ref, status CONFIRMED (so commission, events and cancellation policy apply as for any Kiorly booking) |
 
 FS-03 auto-fill (`clinic.waitlist_autofill`) treats Kiorly-sourced entries like any other, in order, but delivers the offer as the
 **`WAITLIST_OFFER` outbox event** `{ offerId, waitlistRef, clinicId, clinicianId, typeId?, startsAt, endsAt?, expiresAt, feeAmount }`
 instead of WhatsApp, so a clinic-side phone is not required. Offers expire after the market's hold window (default 15 min); a late
-accept returns `UNAVAILABLE` and never double-books. Migration `20261120010000_kxw_kiorex_waitlist` (additive columns `source`,
+accept returns `UNAVAILABLE` and never double-books. Migration `20261120010000_kxw_kiorly_waitlist` (additive columns `source`,
 `externalRef`, `platformIntegrationClientId`).
 
 ## Contract version
 
-`@kiorly/contracts` **1.1.0** (additive minor; `npm run pack:local` in kiorex-contracts): the endpoints above, events `WAITLIST_OFFER` and
-`LabOrderPlaced`, `PrescriptionIssued` now emitted, `PRESCRIPTION_SHARED.pdf`. The OpenAPI file here and in kiorex-contracts are kept identical
+`@kiorly/contracts` **1.1.0** (additive minor; `npm run pack:local` in kiorly-contracts): the endpoints above, events `WAITLIST_OFFER` and
+`LabOrderPlaced`, `PrescriptionIssued` now emitted, `PRESCRIPTION_SHARED.pdf`. The OpenAPI file here and in kiorly-contracts are kept identical
 (drift test).
 
-## Rev 2.3 additions (KX-09 v2.3, kiorex-contracts 1.5.0) - Kiorly side
+## Rev 2.3 additions (KX-09 v2.3, kiorly-contracts 1.5.0) - Kiorly side
 
 `apps/api/openapi/marketplace.openapi.json` is the 1.2.0 spec from contracts 1.5.0 (byte-identical; the drift test is back to equality). Both editions (Clinic and Nurse) use the same client and endpoints.
 

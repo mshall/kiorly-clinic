@@ -36,7 +36,7 @@ export type HomeBookingCtx = {
   endsAt: Date;
   address: VisitAddress;
   patient?: { id: string; gender: Gender } | null;
-  source: "KIOREX" | "FRONT_DESK";
+  source: "KIORLY" | "FRONT_DESK";
   /** Internal only (care-plan follow-ups after the first visit passed HVSAF03); never accepted from a client body. */
   skipFirstVisitRule?: boolean;
 };
@@ -158,7 +158,7 @@ export class HomeVisitService {
     if (ctx.patient && !ctx.skipFirstVisitRule) {
       const prior = await this.prisma.homeVisit.count({ where: { tenantId: ctx.tenantId, patientId: ctx.patient.id, state: { in: [HomeVisitState.ARRIVED, HomeVisitState.FINISHED] } } });
       const dep = ctx.type.depositAmount != null && Number(ctx.type.depositAmount) > 0;
-      const first = checkFirstHomeVisit({ hasPriorAttendedHomeVisit: prior > 0, phoneVerifiedByKiorex: ctx.source === "KIOREX", depositRequired: dep });
+      const first = checkFirstHomeVisit({ hasPriorAttendedHomeVisit: prior > 0, phoneVerifiedByKiorly: ctx.source === "KIORLY", depositRequired: dep });
       if (!first.ok) throw new HomeVisitRuleException(first.code, first.message);
     }
     return { settings, timezone: tz };
@@ -272,7 +272,7 @@ export class HomeVisitService {
       finishedAt: v.finishedAt?.toISOString() ?? null,
       abortReason: v.abortReason ?? null,
       fee: v.appointment ? homeFeeBreakdown(Number(v.appointment.feeAmount), v.appointment.homeSurchargeAmount ? Number(v.appointment.homeSurchargeAmount) : null) : undefined,
-      source: v.appointment?.externalReference ? "KIOREX" : "KIORLY",
+      source: v.appointment?.externalReference ? "KIORLY" : "CLINIC",
       ...(v.state === HomeVisitState.ABORTED_UNSAFE ? { noShow: false } : {}),
     };
   }

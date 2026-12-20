@@ -58,7 +58,7 @@ export function buildBody(f: PromotionForm) {
     scope: { doctorIds: [], appointmentTypeIds: [], careTypes: f.careTypes },
     discount: { kind: f.discountKind, value: f.discountKind === "FIXED_MINOR" ? unitsToMinor(value) : Math.round(value * 100), ...(f.maxPerBooking.trim() ? { maxPerBookingMinor: unitsToMinor(Number(f.maxPerBooking)) } : {}) },
     budgetCapMinor: unitsToMinor(Number(f.budget)), perPatientLimit: Number(f.perPatientLimit), ...(f.perDayLimit.trim() ? { perDayLimit: Number(f.perDayLimit) } : {}),
-    eligibility: { newPatientsOnly: f.newPatientsOnly, firstBookingOnly: f.firstBookingOnly, minLeadHours: Number(f.minLeadHours) || 0, kiorexOnly: true },
+    eligibility: { newPatientsOnly: f.newPatientsOnly, firstBookingOnly: f.firstBookingOnly, minLeadHours: Number(f.minLeadHours) || 0, kiorlyOnly: true },
     startsAt: new Date(f.startsAt).toISOString(), endsAt: new Date(f.endsAt).toISOString(), fundingMode: f.fundingMode,
   };
 }

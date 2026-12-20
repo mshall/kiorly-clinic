@@ -16,7 +16,7 @@ const KX_SECRET = "kx_dev_secret_change_me";
 const ORIGIN = process.env.LAB_E2E_API_ORIGIN ?? "http://localhost:3051";
 const LAB_REF = `lab_ord_gp001_${Date.now()}`;
 
-async function kiorex(request: APIRequestContext, type: string, data: Record<string, unknown>, secret = KX_SECRET) {
+async function kiorly(request: APIRequestContext, type: string, data: Record<string, unknown>, secret = KX_SECRET) {
   const path = "/marketplace/v1/lab-order-documents/events";
   const body = JSON.stringify({ type, eventId: `e2e-${randomBytes(6).toString("hex")}`, data });
   const ts = String(Date.now());
@@ -56,10 +56,10 @@ test.describe("Clinic closure: lab correction and consent revocation end to end"
   test.afterAll(async () => { await prisma.$disconnect(); });
 
   test("signed lab events: unsigned/badly signed refused; release v1, correction v2, release v2 accepted", async ({ request }) => {
-    const bad = await kiorex(request, "LabReportCorrected", { reportId: "x", orderId: LAB_REF, reportVersion: 2 }, "wrong-secret");
+    const bad = await kiorly(request, "LabReportCorrected", { reportId: "x", orderId: LAB_REF, reportVersion: 2 }, "wrong-secret");
     expect(bad.status()).toBeGreaterThanOrEqual(401);
     expect(bad.status()).toBeLessThan(404);
-    const ok = async (type: string, data: Record<string, unknown>) => { const r = await kiorex(request, type, data); expect(r.ok(), await r.text()).toBeTruthy(); return r.json(); };
+    const ok = async (type: string, data: Record<string, unknown>) => { const r = await kiorly(request, type, data); expect(r.ok(), await r.text()).toBeTruthy(); return r.json(); };
     await ok("LabOrderStatusChanged", { orderId: LAB_REF, sourceRef: orderId, source: "KIORLY_CLINIC", previousStatus: "AWAITING_COLLECTION", nextStatus: "COLLECTED" });
     await ok("LabResultReleased", { reportId: `${LAB_REF}_rv1`, orderId: LAB_REF, labId: "lab_01", patientRef: patientId, reportVersion: 1, signedAt: new Date().toISOString(), secureLink: "https://lab.example/r/v1", channels: ["CLINIC"] });
     expect((await ok("LabReportCorrected", { reportId: `${LAB_REF}_rv2`, orderId: LAB_REF, reportVersion: 2 })).applied).toBe(true);
@@ -89,7 +89,7 @@ test.describe("Clinic closure: lab correction and consent revocation end to end"
     const relayOrder = (await draft.json()).id as string;
     expect((await request.post(`${API}/clinical/lab-orders/${relayOrder}/issue`, { headers: auth(), data: {} })).ok()).toBeTruthy();
     const labRef = `${LAB_REF}_relay`;
-    const send = async (type: string, data: Record<string, unknown>) => { const r = await kiorex(request, type, { ...data, orderId: labRef, labOrderId: relayOrder, clinicId: org.clinicId }); expect(r.ok(), await r.text()).toBeTruthy(); return r.json(); };
+    const send = async (type: string, data: Record<string, unknown>) => { const r = await kiorly(request, type, { ...data, orderId: labRef, labOrderId: relayOrder, clinicId: org.clinicId }); expect(r.ok(), await r.text()).toBeTruthy(); return r.json(); };
     await send("LabResultReleased", { reportId: `${labRef}_v1`, labId: "lab_01", reportVersion: 1, signedAt: new Date().toISOString(), secureLink: "https://lab.example/r/rv1" });
     expect((await send("LabReportCorrected", { reportId: `${labRef}_v2`, reportVersion: 2 })).applied).toBe(true);
     expect((await send("LabReportCorrected", { reportId: `${labRef}_v2`, reportVersion: 2 })).duplicate).toBe(true);
@@ -117,7 +117,7 @@ test.describe("Clinic closure: lab correction and consent revocation end to end"
   }
 
   test("consent revocation via the staff API: PatientConsentRevoked published and a queued lab hand-off cancelled", async ({ request }) => {
-    const queued = await prisma.outboxEvent.create({ data: { tenantId: org.tenantId, type: "LabOrderPlaced", aggregateType: "LabOrder", aggregateId: `e2e-${Date.now()}`, payload: { patientRef: patientId }, target: "KIOREX", status: "PENDING", nextAttemptAt: new Date(Date.now() + 3_600_000) } });
+    const queued = await prisma.outboxEvent.create({ data: { tenantId: org.tenantId, type: "LabOrderPlaced", aggregateType: "LabOrder", aggregateId: `e2e-${Date.now()}`, payload: { patientRef: patientId }, target: "KIORLY", status: "PENDING", nextAttemptAt: new Date(Date.now() + 3_600_000) } });
     const res = await request.put(`${API}/patients/${patientId}/record-share-consent`, { headers: auth(), data: { consents: [{ scope: "LAB_RESULTS", granted: false }] } });
     expect(res.ok(), await res.text()).toBeTruthy();
     expect((await res.json()).find((c: { scope: string }) => c.scope === "LAB_RESULTS").granted).toBe(false);

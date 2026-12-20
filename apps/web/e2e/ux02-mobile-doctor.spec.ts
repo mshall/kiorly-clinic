@@ -32,7 +32,7 @@ test.describe("UX-02 mobile-first doctor views (360px)", () => {
     );
     expect(overflowEnc).toBeLessThanOrEqual(2);
 
-    await page.goto("/kiorex");
+    await page.goto("/kiorly");
     await expect(page.locator("main")).toBeVisible();
     const overflowKx = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

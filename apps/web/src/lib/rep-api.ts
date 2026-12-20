@@ -56,7 +56,7 @@ export type RepMeDto = {
 export type RepRoiDto = {
   noShowSavings: number;
   adminSavings: number;
-  kiorexContribution: number;
+  kiorlyContribution: number;
   grossMonthlyBenefit: number;
   planMonthlyAmount: number;
   netMonthlyBenefit: number;

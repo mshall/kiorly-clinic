@@ -225,11 +225,11 @@ export const CLINIC_EXPORT_SURFACES: readonly ClinicExportSurface[] = [
     auditActions: ["data_explorer.export_documents"],
   },
   {
-    id: "kiorex-commissions",
+    id: "kiorly-commissions",
     routes: [
-      "GET /api/v1/billing/kiorex-commissions/export/:view.csv",
-      "GET /api/v1/billing/kiorex-commissions/statement/:period/export.csv",
-      "GET /api/v1/billing/kiorex-commissions/statement/:period.pdf",
+      "GET /api/v1/billing/kiorly-commissions/export/:view.csv",
+      "GET /api/v1/billing/kiorly-commissions/statement/:period/export.csv",
+      "GET /api/v1/billing/kiorly-commissions/statement/:period.pdf",
     ],
     roleGate:
       "canViewMarketplaceCommissions: tenant owner, GROUP_ADMIN, FINANCE_OFFICER always; CLINIC_ADMIN/BRANCH_MANAGER only when the organisation enables adminView; money visibility override applies",
@@ -237,7 +237,7 @@ export const CLINIC_EXPORT_SURFACES: readonly ClinicExportSurface[] = [
     fieldSet:
       "Commission ledger, collection runs, deductions, disputes, timeline, settlement statement; no patient identifiers",
     download: "Synchronous authenticated stream (no download token)",
-    auditActions: ["KIOREX_COMMISSION_EXPORT"],
+    auditActions: ["KIORLY_COMMISSION_EXPORT"],
   },
 ];
 

@@ -61,7 +61,7 @@ export type SettlementSummary = {
   subscriptionForHigherOf: string;
   higherOf: string;
   offsetAmount: string;
-  kiorexPatientCount: number;
+  kiorlyPatientCount: number;
   explanationEn: string;
   explanationAr: string;
   carryForwardIn: string;
@@ -125,7 +125,7 @@ export function settlePeriod(input: SettlementCalculatorInput): SettlementCalcul
     }
   }
 
-  const kiorexPatientCount = input.commissionItems.length;
+  const kiorlyPatientCount = input.commissionItems.length;
 
   if (!isLite && input.subscriptionList > 0) {
     lines.push({
@@ -192,7 +192,7 @@ export function settlePeriod(input: SettlementCalculatorInput): SettlementCalcul
       for (const item of commissionLineItems) {
         const amount = roundMoney(item.amount);
         lines.push({
-          type: KiorlyLineType.KIOREX_COMMISSION,
+          type: KiorlyLineType.KIORLY_COMMISSION,
           descEn: `Kiorly new patient (${item.patientInitials ?? "—"})`,
           descAr: `مريض جديد كيورلي (${item.patientInitials ?? "—"})`,
           quantity: 1,
@@ -203,10 +203,10 @@ export function settlePeriod(input: SettlementCalculatorInput): SettlementCalcul
       }
     } else {
       lines.push({
-        type: KiorlyLineType.KIOREX_COMMISSION,
-        descEn: `Kiorly new patients (${kiorexPatientCount})`,
-        descAr: `مرضى جدد من كيورلي (${kiorexPatientCount})`,
-        quantity: kiorexPatientCount || 1,
+        type: KiorlyLineType.KIORLY_COMMISSION,
+        descEn: `Kiorly new patients (${kiorlyPatientCount})`,
+        descAr: `مرضى جدد من كيورلي (${kiorlyPatientCount})`,
+        quantity: kiorlyPatientCount || 1,
         unitAmount: commissionGross,
         amount: commissionGross,
       });
@@ -227,7 +227,7 @@ export function settlePeriod(input: SettlementCalculatorInput): SettlementCalcul
     }
     if (offsetAmount > 0) {
       lines.push({
-        type: KiorlyLineType.KIOREX_COMMISSION_OFFSET,
+        type: KiorlyLineType.KIORLY_COMMISSION_OFFSET,
         descEn:
           commissionForHigherOf === 0 && commissionGross > 0
             ? "Commission offset (trial policy)"
@@ -264,7 +264,7 @@ export function settlePeriod(input: SettlementCalculatorInput): SettlementCalcul
       skippedBelowMinimum = true;
     } else if (input.carryForwardIn > 0) {
       lines.push({
-        type: KiorlyLineType.KIOREX_COMMISSION,
+        type: KiorlyLineType.KIORLY_COMMISSION,
         descEn: "Carried forward balance (prior periods)",
         descAr: "رصيد مرحّل من فترات سابقة",
         quantity: 1,
@@ -312,7 +312,7 @@ export function settlePeriod(input: SettlementCalculatorInput): SettlementCalcul
   );
   const explanation = buildExplanation({
     currency: input.currency,
-    kiorexPatientCount,
+    kiorlyPatientCount,
     commissionGross,
     subscriptionList,
     higherOf,
@@ -338,7 +338,7 @@ export function settlePeriod(input: SettlementCalculatorInput): SettlementCalcul
       subscriptionForHigherOf: subscriptionStack.toFixed(2),
       higherOf: higherOf.toFixed(2),
       offsetAmount: offsetAmount.toFixed(2),
-      kiorexPatientCount,
+      kiorlyPatientCount,
       explanationEn: explanation.en,
       explanationAr: explanation.ar,
       carryForwardIn: roundMoney(isLite ? input.carryForwardIn : 0).toFixed(2),
@@ -351,7 +351,7 @@ export function settlePeriod(input: SettlementCalculatorInput): SettlementCalcul
 
 function buildExplanation(opts: {
   currency: string;
-  kiorexPatientCount: number;
+  kiorlyPatientCount: number;
   commissionGross: number;
   subscriptionList: number;
   higherOf: number;
@@ -375,8 +375,8 @@ function buildExplanation(opts: {
   }
   if (opts.commissionWins && opts.subscriptionList > 0) {
     return {
-      en: `Kiorly sent you ${opts.kiorexPatientCount} new patient(s) (${opts.commissionGross.toFixed(2)} ${opts.currency}). That covers your subscription (${opts.subscriptionList.toFixed(2)} ${opts.currency}), so you pay the higher amount only — not both.`,
-      ar: `كيورلي أحال ${opts.kiorexPatientCount} مريضاً جديداً (${opts.commissionGross.toFixed(2)} ${opts.currency}). ذلك يغطي اشتراكك (${opts.subscriptionList.toFixed(2)} ${opts.currency}) — تدفع الأعلى فقط وليس المجموع.`,
+      en: `Kiorly sent you ${opts.kiorlyPatientCount} new patient(s) (${opts.commissionGross.toFixed(2)} ${opts.currency}). That covers your subscription (${opts.subscriptionList.toFixed(2)} ${opts.currency}), so you pay the higher amount only — not both.`,
+      ar: `كيورلي أحال ${opts.kiorlyPatientCount} مريضاً جديداً (${opts.commissionGross.toFixed(2)} ${opts.currency}). ذلك يغطي اشتراكك (${opts.subscriptionList.toFixed(2)} ${opts.currency}) — تدفع الأعلى فقط وليس المجموع.`,
     };
   }
   if (opts.subscriptionWins && opts.commissionGross > 0) {
@@ -387,8 +387,8 @@ function buildExplanation(opts: {
   }
   if (opts.commissionGross > 0) {
     return {
-      en: `Kiorly marketplace commission: ${opts.commissionGross.toFixed(2)} ${opts.currency} (${opts.kiorexPatientCount} patient(s)).`,
-      ar: `عمولة كيورلي: ${opts.commissionGross.toFixed(2)} ${opts.currency} (${opts.kiorexPatientCount} مريضاً).`,
+      en: `Kiorly marketplace commission: ${opts.commissionGross.toFixed(2)} ${opts.currency} (${opts.kiorlyPatientCount} patient(s)).`,
+      ar: `عمولة كيورلي: ${opts.commissionGross.toFixed(2)} ${opts.currency} (${opts.kiorlyPatientCount} مريضاً).`,
     };
   }
   return {

@@ -14,7 +14,7 @@ export class WorkspaceGateInterceptor implements NestInterceptor {
       const req = context.switchToHttp().getRequest<{ user?: JwtUser; headers: Record<string, string | string[] | undefined> }>();
       const user = req.user;
       if (user?.tenantId) {
-        const link = await this.prisma.kiorexIdentityLink.findUnique({ where: { userId: user.userId }, select: { subject: true } });
+        const link = await this.prisma.kiorlyIdentityLink.findUnique({ where: { userId: user.userId }, select: { subject: true } });
         if (link && await workspaceStale({ sub: link.subject, localOrgId: user.tenantId, contextId: req.headers[WORKSPACE_HEADER] })) {
           throw new ConflictException({ message: "This workspace changed. Open it again from the workspace switcher.", errorCode: "WORKSPACE_STALE" });
         }

@@ -32,11 +32,11 @@ export function ClinicMarketplaceListingsPanel({ clinicId }: Props) {
   });
 
   return (
-    <Card data-setup-target="kiorex_profile" tabIndex={-1}>
+    <Card data-setup-target="kiorly_profile" tabIndex={-1}>
       <CardHeader>
-        <CardTitle className="text-base">{t("kiorex.listings.title", "Kiorly doctor listings")}</CardTitle>
+        <CardTitle className="text-base">{t("kiorly.listings.title", "Kiorly doctor listings")}</CardTitle>
         <CardDescription>
-          {t("kiorex.listings.hint", "Each doctor must be verified, billable, and have marketplace types plus availability before going LIVE.")}
+          {t("kiorly.listings.hint", "Each doctor must be verified, billable, and have marketplace types plus availability before going LIVE.")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -47,14 +47,14 @@ export function ClinicMarketplaceListingsPanel({ clinicId }: Props) {
                 <span className="font-medium">{row.clinicianName}</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground ltr-nums">
-                    {t("kiorex.listings.completeness", "Profile")} {row.completenessPercent}%
+                    {t("kiorly.listings.completeness", "Profile")} {row.completenessPercent}%
                   </span>
                   <Badge variant="secondary" className={tone[row.status] ?? ""}>
-                    {t(`kiorex.listings.status.${row.status}`, row.status)}
+                    {t(`kiorly.listings.status.${row.status}`, row.status)}
                   </Badge>
                   <Button type="button" size="sm" variant="outline" asChild>
-                    <Link to={`/clinics/${clinicId}/kiorex-listings/${row.id}/profile`}>
-                      {t("kiorex.profile.edit", "Edit profile")}
+                    <Link to={`/clinics/${clinicId}/kiorly-listings/${row.id}/profile`}>
+                      {t("kiorly.profile.edit", "Edit profile")}
                     </Link>
                   </Button>
                 </div>
@@ -62,7 +62,7 @@ export function ClinicMarketplaceListingsPanel({ clinicId }: Props) {
               {row.blockers.length > 0 ? (
                 <ul className="mt-2 list-disc ps-5 text-xs text-muted-foreground">
                   {row.blockers.map((b) => (
-                    <li key={b}>{t(`kiorex.listings.blocker.${b}`, b)}</li>
+                    <li key={b}>{t(`kiorly.listings.blocker.${b}`, b)}</li>
                   ))}
                 </ul>
               ) : null}
@@ -70,7 +70,7 @@ export function ClinicMarketplaceListingsPanel({ clinicId }: Props) {
           ))}
         </ul>
         {!q.data?.length ? (
-          <p className="text-sm text-muted-foreground">{t("kiorex.listings.empty", "No physicians assigned to this branch yet.")}</p>
+          <p className="text-sm text-muted-foreground">{t("kiorly.listings.empty", "No physicians assigned to this branch yet.")}</p>
         ) : null}
       </CardContent>
     </Card>

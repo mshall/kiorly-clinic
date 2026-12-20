@@ -55,13 +55,13 @@ const stripSlash = (v: string): string => v.replace(/\/+$/, "");
  *   KIORLY_OIDC_ISSUER                   Passport issuer; unset = Passport sign-in off (button hidden, nothing changes)
  *   KIORLY_OIDC_CLIENT_ID                default `kiorly-clinic`
  *   KIORLY_OIDC_CLIENT_SECRET            injected from the secret store by reference (App Runner runtimeEnvironmentSecrets); never in git
- *   KIORLY_OIDC_REDIRECT_URI             default `<APP_WEB_URL or WEB_PUBLIC_ORIGIN>/auth/kiorex/callback`
- *   KIORLY_OIDC_REDIRECT_URI_NURSE       default `<NURSE_WEB_URL>/auth/kiorex/callback`
+ *   KIORLY_OIDC_REDIRECT_URI             default `<APP_WEB_URL or WEB_PUBLIC_ORIGIN>/auth/kiorly/callback`
+ *   KIORLY_OIDC_REDIRECT_URI_NURSE       default `<NURSE_WEB_URL>/auth/kiorly/callback`
  *   KIORLY_OIDC_POST_LOGOUT_REDIRECT_URI default the origin of the redirect URI + `/`
- *   KIORLY_OIDC_BACKCHANNEL_LOGOUT_URI   the URL Passport calls (registered in Passport, informational here); default `<web origin>/api/v1/auth/kiorex/backchannel-logout`
+ *   KIORLY_OIDC_BACKCHANNEL_LOGOUT_URI   the URL Passport calls (registered in Passport, informational here); default `<web origin>/api/v1/auth/kiorly/backchannel-logout`
  *
  * Outside production the historic localhost defaults stay (local development). In production there is NO localhost default: a missing
- * web origin or secret makes the config unusable (`null` = Passport off, never a half-configured redirect), and `kiorexOidcProblems` names why.
+ * web origin or secret makes the config unusable (`null` = Passport off, never a half-configured redirect), and `kiorlyOidcProblems` names why.
  */
 export function readMarketplaceOidcConfig(env: NodeJS.ProcessEnv = process.env): MarketplaceOidcConfig | null {
   const issuer = env.KIORLY_OIDC_ISSUER?.trim().replace(/\/+$/, "");
@@ -73,7 +73,7 @@ export function readMarketplaceOidcConfig(env: NodeJS.ProcessEnv = process.env):
   const explicitRedirect = env.KIORLY_OIDC_REDIRECT_URI?.trim() || "";
   if (prod && !explicitWeb && !explicitRedirect) return null; // no localhost default in production
   const web = stripSlash(explicitWeb || "http://localhost:5174");
-  const redirectUri = explicitRedirect || `${web}/auth/kiorex/callback`;
+  const redirectUri = explicitRedirect || `${web}/auth/kiorly/callback`;
   const webOrigin = (() => { try { return new URL(redirectUri).origin; } catch { return web; } })();
   return {
     issuer,
@@ -82,9 +82,9 @@ export function readMarketplaceOidcConfig(env: NodeJS.ProcessEnv = process.env):
     redirectUri,
     nurseRedirectUri:
       env.KIORLY_OIDC_REDIRECT_URI_NURSE?.trim() ||
-      `${stripSlash(env.NURSE_WEB_URL?.trim() || (prod ? `https://${HOST_DEFAULTS.nurseWebHost}` : "http://nurse.localhost:5174"))}/auth/kiorex/callback`,
+      `${stripSlash(env.NURSE_WEB_URL?.trim() || (prod ? `https://${HOST_DEFAULTS.nurseWebHost}` : "http://nurse.localhost:5174"))}/auth/kiorly/callback`,
     postLogoutRedirectUri: env.KIORLY_OIDC_POST_LOGOUT_REDIRECT_URI?.trim() || `${webOrigin}/`,
-    backchannelLogoutUri: env.KIORLY_OIDC_BACKCHANNEL_LOGOUT_URI?.trim() || `${webOrigin}/api/v1/auth/kiorex/backchannel-logout`,
+    backchannelLogoutUri: env.KIORLY_OIDC_BACKCHANNEL_LOGOUT_URI?.trim() || `${webOrigin}/api/v1/auth/kiorly/backchannel-logout`,
   };
 }
 
@@ -98,7 +98,7 @@ export function marketplaceOidcProblems(env: NodeJS.ProcessEnv = process.env): s
 }
 
 /**
- * The `KX_CLIENT_OVERRIDES_JSON` entry Passport needs for this Clinic (kiorex-account Docs/DEPLOY_DEV.md): derived from the SAME env the
+ * The `KX_CLIENT_OVERRIDES_JSON` entry Passport needs for this Clinic (kiorly-account Docs/DEPLOY_DEV.md): derived from the SAME env the
  * Clinic reads, so the two cannot drift. The secret is a placeholder: the real value is generated once and injected on both sides by reference.
  */
 export function passportClientOverride(env: NodeJS.ProcessEnv = process.env): { "kiorly-clinic": { redirectUris: string[]; postLogoutRedirectUris: string[]; backchannelLogoutUri: string; clientSecret: string } } | null {
@@ -118,7 +118,7 @@ export function passportClientOverride(env: NodeJS.ProcessEnv = process.env): { 
 export async function createOpenIdClientPort(cfg: MarketplaceOidcConfig): Promise<MarketplaceOidcPort> {
   const oidc = await import("openid-client");
   const { createRemoteJWKSet } = await import("jose");
-  // Dev IdP (kiorex-account) is plain http on localhost; openid-client v6 refuses http unless explicitly allowed.
+  // Dev IdP (kiorly-account) is plain http on localhost; openid-client v6 refuses http unless explicitly allowed.
   const allowHttp = cfg.issuer.startsWith("http://") && process.env.NODE_ENV !== "production";
   const config = await oidc.discovery(
     new URL(cfg.issuer),

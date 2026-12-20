@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
 export class HandoffLoginDto {
-  @ApiProperty({ example: "owner.na@demo.kiorex.test" })
+  @ApiProperty({ example: "owner.na@demo.kiorly.test" })
   @IsEmail()
   email!: string;
 

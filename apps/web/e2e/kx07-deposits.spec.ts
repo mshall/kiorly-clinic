@@ -37,9 +37,9 @@ test("KX-07 deposit badge shows on the appointment", async ({ page, request }) =
 
 test("KX-07 Kiorly tab shows the payouts reconciliation card", async ({ page }) => {
   await login(page, "admin@kiorly.com");
-  await page.goto("/kiorex");
-  const card = page.getByTestId("kiorex-payouts-card");
+  await page.goto("/kiorly");
+  const card = page.getByTestId("kiorly-payouts-card");
   await expect(card).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("kiorex-payouts-netDue")).toBeVisible();
-  await expect(page.getByTestId("kiorex-payouts-outstanding")).toBeVisible();
+  await expect(page.getByTestId("kiorly-payouts-netDue")).toBeVisible();
+  await expect(page.getByTestId("kiorly-payouts-outstanding")).toBeVisible();
 });

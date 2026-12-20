@@ -18,10 +18,10 @@ import { REGISTRATION_MIN_PHONE_DIGITS } from "../patient-identity/registration-
 import { registrationProvenance } from "../patient-identity/registration-provenance.contract";
 
 /**
- * Kiorly org-onboarding import receiver (contract: kiorex-contracts docs/ORG_IMPORT.md).
+ * Kiorly org-onboarding import receiver (contract: kiorly-contracts docs/ORG_IMPORT.md).
  *
  * - Tenant isolation: a (client, orgId) pair only ever maps to a tenant THIS receiver provisioned; it never writes into a pre-existing tenant.
- * - Idempotent: every item is keyed by `idempotencyKey` in KiorexImportItem; a replay returns the stored targetId and writes nothing.
+ * - Idempotent: every item is keyed by `idempotencyKey` in KiorlyImportItem; a replay returns the stored targetId and writes nothing.
  * - Chunk-atomic: all rows of a chunk (and its ledger entries) commit in one transaction; files written before a failed commit are deleted.
  * - Reversible: every created row is in the ledger; rollback deletes them (and their blobs). De-duplicated rows (created=false) are never deleted.
  * - PHI-safe: logs and audit metadata carry ids and counts only, never names, phones, national ids or file names.
@@ -53,7 +53,7 @@ const ARABIC = /[؀-ۿ]/;
 
 @Injectable()
 export class MarketplaceImportService {
-  private readonly log = new Logger("kiorex-import");
+  private readonly log = new Logger("kiorly-import");
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -68,7 +68,7 @@ export class MarketplaceImportService {
    */
   private async assertReceiverOn(client: PlatformIntegrationPrincipal, orgId: string) {
     if (!this.flags) throw new FeatureDisabledException(ORG_IMPORT_RECEIVER_FLAG, "global");
-    const org = await this.prisma.kiorexImportOrg.findUnique({ where: { clientId_kiorexOrgId: { clientId: client.id, kiorexOrgId: orgId } }, select: { tenantId: true } });
+    const org = await this.prisma.kiorlyImportOrg.findUnique({ where: { clientId_kiorlyOrgId: { clientId: client.id, kiorlyOrgId: orgId } }, select: { tenantId: true } });
     const e = await this.flags.evaluate(org?.tenantId ?? null, ORG_IMPORT_RECEIVER_FLAG);
     if (!e.effective) throw new FeatureDisabledException(ORG_IMPORT_RECEIVER_FLAG, e.scope ?? "global");
   }
@@ -81,7 +81,7 @@ export class MarketplaceImportService {
 
   /** Find or provision the organization (tenant + one clinic + a locked importer user that owns legacy appointments/visits). */
   private async ensureOrg(client: PlatformIntegrationPrincipal, orgId: string, orgName: string | undefined, orgNameAr: string | undefined) {
-    const existing = await this.prisma.kiorexImportOrg.findUnique({ where: { clientId_kiorexOrgId: { clientId: client.id, kiorexOrgId: orgId } } });
+    const existing = await this.prisma.kiorlyImportOrg.findUnique({ where: { clientId_kiorlyOrgId: { clientId: client.id, kiorlyOrgId: orgId } } });
     if (existing) return existing;
     if (!orgName) throw new BadRequestException({ code: "ORG_NAME_REQUIRED", message: "orgName is required to provision the organization" });
     const market = await this.prisma.market.findFirst({ where: { code: "EG", status: "LIVE" } });
@@ -130,28 +130,28 @@ export class MarketplaceImportService {
           deactivatedAt: new Date(),
         },
       });
-      return tx.kiorexImportOrg.create({ data: { clientId: client.id, kiorexOrgId: orgId, tenantId: tenant.id, clinicId: clinic.id, importerUserId: importer.id } });
+      return tx.kiorlyImportOrg.create({ data: { clientId: client.id, kiorlyOrgId: orgId, tenantId: tenant.id, clinicId: clinic.id, importerUserId: importer.id } });
     });
     await ensureTenantSubscription(this.prisma as never, created.tenantId, { planKey: PlanKey.LITE, trialDays: 14, trialPlanKey: PlanKey.PRO }).catch(() => undefined);
-    await this.audit.recordEvent({ tenantId: created.tenantId, actorId: null, clinicId: created.clinicId, action: "KIOREX_IMPORT_ORG_PROVISIONED", resource: "Tenant", resourceId: created.tenantId, metadata: { clientId: client.id } });
+    await this.audit.recordEvent({ tenantId: created.tenantId, actorId: null, clinicId: created.clinicId, action: "KIORLY_IMPORT_ORG_PROVISIONED", resource: "Tenant", resourceId: created.tenantId, metadata: { clientId: client.id } });
     this.log.log(`org provisioned tenant=${created.tenantId}`);
     return created;
   }
 
   private async ensureBatch(client: PlatformIntegrationPrincipal, marketplaceBatchId: string, orgRowId: string, tenantId: string) {
-    const found = await this.prisma.kiorexImportBatch.findUnique({ where: { clientId_kiorexBatchId: { clientId: client.id, kiorexBatchId: marketplaceBatchId } } });
+    const found = await this.prisma.kiorlyImportBatch.findUnique({ where: { clientId_kiorlyBatchId: { clientId: client.id, kiorlyBatchId: marketplaceBatchId } } });
     if (found) {
       if (found.orgRowId !== orgRowId) throw new ConflictException({ code: "BATCH_ORG_MISMATCH", message: "Batch belongs to another organization" });
       return found;
     }
     try {
-      return await this.prisma.kiorexImportBatch.create({ data: { orgRowId, clientId: client.id, kiorexBatchId: marketplaceBatchId, tenantId } });
+      return await this.prisma.kiorlyImportBatch.create({ data: { orgRowId, clientId: client.id, kiorlyBatchId: marketplaceBatchId, tenantId } });
     } catch {
-      return this.prisma.kiorexImportBatch.findUniqueOrThrow({ where: { clientId_kiorexBatchId: { clientId: client.id, kiorexBatchId: marketplaceBatchId } } });
+      return this.prisma.kiorlyImportBatch.findUniqueOrThrow({ where: { clientId_kiorlyBatchId: { clientId: client.id, kiorlyBatchId: marketplaceBatchId } } });
     }
   }
 
-  async importRecords(client: PlatformIntegrationPrincipal, kiorexBatchId: string, body: ImportRecordsBody) {
+  async importRecords(client: PlatformIntegrationPrincipal, kiorlyBatchId: string, body: ImportRecordsBody) {
     this.assertScope(client);
     const orgId = str(body?.orgId, 120);
     if (!orgId) throw new BadRequestException({ code: "ORG_REQUIRED", message: "orgId is required" });
@@ -160,7 +160,7 @@ export class MarketplaceImportService {
     if (!MARKETPLACE_IMPORT_ENTITIES.includes(entity)) throw new BadRequestException({ code: "ENTITY_INVALID", message: "entity is invalid" });
     const items = Array.isArray(body.items) ? body.items : [];
     if (!items.length || items.length > MAX_ITEMS) throw new BadRequestException({ code: "ITEMS_INVALID", message: `1..${MAX_ITEMS} items required` });
-    const prefix = `imp:${kiorexBatchId}:${entity}:`;
+    const prefix = `imp:${kiorlyBatchId}:${entity}:`;
     for (const it of items) {
       if (!it?.idempotencyKey || !it.idempotencyKey.startsWith(prefix) || !it.sourceKey || typeof it.data !== "object" || !it.data) {
         throw new BadRequestException({ code: "ITEM_INVALID", message: "each item needs idempotencyKey (imp:<batch>:<entity>:<key>), sourceKey and data" });
@@ -168,7 +168,7 @@ export class MarketplaceImportService {
     }
 
     const org = await this.ensureOrg(client, orgId, str(body.orgName, 200), str(body.orgNameAr, 200));
-    const batch = await this.ensureBatch(client, kiorexBatchId, org.id, org.tenantId);
+    const batch = await this.ensureBatch(client, kiorlyBatchId, org.id, org.tenantId);
     if (batch.status !== "OPEN") throw new ConflictException({ code: "BATCH_NOT_OPEN", message: "Batch was rolled back" });
 
     const writtenBlobs: string[] = [];
@@ -178,17 +178,17 @@ export class MarketplaceImportService {
       const results = await this.prisma.$transaction(
         async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`kx-import:${org.tenantId}`}))`;
-          const fresh = await tx.kiorexImportBatch.findUniqueOrThrow({ where: { id: batch.id }, select: { status: true } });
+          const fresh = await tx.kiorlyImportBatch.findUniqueOrThrow({ where: { id: batch.id }, select: { status: true } });
           if (fresh.status !== "OPEN") throw new ConflictException({ code: "BATCH_NOT_OPEN", message: "Batch was rolled back" });
           const keys = items.map((i) => i.idempotencyKey!);
-          const known = new Map((await tx.kiorexImportItem.findMany({ where: { batchRowId: batch.id, idempotencyKey: { in: keys } } })).map((r) => [r.idempotencyKey, r]));
+          const known = new Map((await tx.kiorlyImportItem.findMany({ where: { batchRowId: batch.id, idempotencyKey: { in: keys } } })).map((r) => [r.idempotencyKey, r]));
           const out: Array<{ sourceKey: string; targetId: string }> = [];
           const ctx = { tx, org, batchId: batch.id, mrn: await this.mrnCursor(tx, org.tenantId), seq: 0 };
           for (const it of items) {
             const prior = known.get(it.idempotencyKey!);
             if (prior) { replayed++; out.push({ sourceKey: it.sourceKey!, targetId: prior.targetId }); continue; }
             const r = await this.createOne(ctx, entity, it, writtenBlobs);
-            await tx.kiorexImportItem.create({ data: { batchRowId: batch.id, tenantId: org.tenantId, entity, idempotencyKey: it.idempotencyKey!, sourceKey: it.sourceKey!, targetId: r.targetId, created: r.created, storageKey: r.storageKey ?? null } });
+            await tx.kiorlyImportItem.create({ data: { batchRowId: batch.id, tenantId: org.tenantId, entity, idempotencyKey: it.idempotencyKey!, sourceKey: it.sourceKey!, targetId: r.targetId, created: r.created, storageKey: r.storageKey ?? null } });
             if (r.created) created++;
             out.push({ sourceKey: it.sourceKey!, targetId: r.targetId });
           }
@@ -196,7 +196,7 @@ export class MarketplaceImportService {
         },
         { timeout: 60_000, maxWait: 10_000 },
       );
-      await this.audit.recordEvent({ tenantId: org.tenantId, actorId: null, clinicId: org.clinicId, action: "KIOREX_IMPORT_CHUNK", resource: "Import", resourceId: batch.id, metadata: { entity, items: items.length, created, replayed } });
+      await this.audit.recordEvent({ tenantId: org.tenantId, actorId: null, clinicId: org.clinicId, action: "KIORLY_IMPORT_CHUNK", resource: "Import", resourceId: batch.id, metadata: { entity, items: items.length, created, replayed } });
       this.log.log(`chunk batch=${batch.id} entity=${entity} items=${items.length} created=${created} replayed=${replayed}`);
       return { results, created, replayed };
     } catch (e) {
@@ -337,7 +337,7 @@ export class MarketplaceImportService {
     const arabic = ARABIC.test(first) || ARABIC.test(lastName);
     const mrn = `MRN-${String(ctx.mrn.next++).padStart(5, "0")}`;
     const row = await tx.patient.create({
-      data: { ...registrationProvenance("KIOREX_IMPORT"),
+      data: { ...registrationProvenance("KIORLY_IMPORT"),
         tenantId: org.tenantId, mrn, firstNameEn: first, lastNameEn: lastName,
         firstNameAr: arabic ? first : null, lastNameAr: arabic ? lastName : null,
         dob: date(d.dob) ?? null, gender, phone, email: str(d.email, 200)?.toLowerCase() ?? null, nationalId,
@@ -347,20 +347,20 @@ export class MarketplaceImportService {
     return { targetId: row.id, created: true };
   }
 
-  async rollback(client: PlatformIntegrationPrincipal, kiorexBatchId: string, body: { orgId?: string }) {
+  async rollback(client: PlatformIntegrationPrincipal, kiorlyBatchId: string, body: { orgId?: string }) {
     this.assertScope(client);
     const orgId = str(body?.orgId, 120);
     if (!orgId) throw new BadRequestException({ code: "ORG_REQUIRED", message: "orgId is required" });
     await this.assertReceiverOn(client, orgId);
-    const org = await this.prisma.kiorexImportOrg.findUnique({ where: { clientId_kiorexOrgId: { clientId: client.id, kiorexOrgId: orgId } } });
-    const batch = org ? await this.prisma.kiorexImportBatch.findUnique({ where: { clientId_kiorexBatchId: { clientId: client.id, kiorexBatchId } } }) : null;
+    const org = await this.prisma.kiorlyImportOrg.findUnique({ where: { clientId_kiorlyOrgId: { clientId: client.id, kiorlyOrgId: orgId } } });
+    const batch = org ? await this.prisma.kiorlyImportBatch.findUnique({ where: { clientId_kiorlyBatchId: { clientId: client.id, kiorlyBatchId } } }) : null;
     if (!org || !batch || batch.orgRowId !== org.id) return { removed: 0 }; // nothing was ever committed: idempotent no-op
     const kept: Partial<Record<"patients" | "visits", number>> = {};
     const removed = await this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`kx-import:${org.tenantId}`}))`;
-        await tx.kiorexImportBatch.update({ where: { id: batch.id }, data: { status: "ROLLED_BACK", rolledBackAt: new Date() } }); // closes the batch to new chunks first
-        const items = await tx.kiorexImportItem.findMany({ where: { batchRowId: batch.id, created: true } });
+        await tx.kiorlyImportBatch.update({ where: { id: batch.id }, data: { status: "ROLLED_BACK", rolledBackAt: new Date() } }); // closes the batch to new chunks first
+        const items = await tx.kiorlyImportItem.findMany({ where: { batchRowId: batch.id, created: true } });
         let n = 0;
         const blobs: string[] = [];
         for (const entity of ENTITY_ORDER) {
@@ -383,13 +383,13 @@ export class MarketplaceImportService {
             if (ids.length - c) kept.patients = (kept.patients ?? 0) + ids.length - c;
           }
         }
-        await tx.kiorexImportItem.deleteMany({ where: { batchRowId: batch.id } });
+        await tx.kiorlyImportItem.deleteMany({ where: { batchRowId: batch.id } });
         for (const key of blobs) await this.uploads.deleteObject("patients", key).catch(() => undefined);
         return n;
       },
       { timeout: 120_000, maxWait: 10_000 },
     );
-    await this.audit.recordEvent({ tenantId: org.tenantId, actorId: null, clinicId: org.clinicId, action: "KIOREX_IMPORT_ROLLBACK", resource: "Import", resourceId: batch.id, metadata: { removed, kept } });
+    await this.audit.recordEvent({ tenantId: org.tenantId, actorId: null, clinicId: org.clinicId, action: "KIORLY_IMPORT_ROLLBACK", resource: "Import", resourceId: batch.id, metadata: { removed, kept } });
     this.log.log(`rollback batch=${batch.id} removed=${removed} kept=${JSON.stringify(kept)}`);
     return { removed, ...(Object.keys(kept).length ? { kept } : {}) };
   }

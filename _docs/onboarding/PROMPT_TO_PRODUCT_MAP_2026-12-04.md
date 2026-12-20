@@ -11,10 +11,10 @@ World-class target: **one shared E09 composition** (`@kiorly/engines` `providerO
 | Partner intake HMAC | platform `partners/v1/connection-requests` | B | BUILT |
 | Two-person marketplace approval | ADR-040 steps `approval` | B/C | BUILT |
 | Clinic/Nurse SaaS checklist + CR-01 | Clinic ON-04 (`OnboardingService`) | A | BUILT (+ policy DTO) |
-| Clinic/Nurse Connect to Kiorly | `KiorexConnectService` | B/C | BUILT |
-| Pharmacy/Lab Connect | product `kiorex-connect` | B | BUILT (prior) |
-| Radiology Connect | `kiorly-radiology` `/v1/kiorex-connect` | B | BUILT (this wave) |
-| Dental Connect | `kiorly-dental` `/v1/kiorex-connect` | B | BUILT (this wave) |
+| Clinic/Nurse Connect to Kiorly | `KiorlyConnectService` | B/C | BUILT |
+| Pharmacy/Lab Connect | product `kiorly-connect` | B | BUILT (prior) |
+| Radiology Connect | `kiorly-radiology` `/v1/kiorly-connect` | B | BUILT (this wave) |
+| Dental Connect | `kiorly-dental` `/v1/kiorly-connect` | B | BUILT (this wave) |
 | Document intelligence OCR | engines fixture + platform `POST …/document-intelligence` + Clinic `POST /onboarding/document-intelligence` + ops/Clinic UI | all | BUILT + FIXTURE_TESTED |
 | Real EMS / EDA / MOH registry | provider-host KYC | all | BLOCKED (advice only) |
 | WhatsApp / AI guided onboarding | MessagingHub `guidedBodies` on partner notify (EMAIL + optional WHATSAPP; MOCK templates) | P1 | BUILT + FIXTURE_TESTED (live Meta UNVERIFIED) |

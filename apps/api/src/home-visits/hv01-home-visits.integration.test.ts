@@ -31,7 +31,7 @@ describe("HV* home visits (integration)", () => {
       off.config.upsertSettings(w.tenantId, w.admin.jwt, w.other.row.id, { acceptsHomeVisits: true, coverageDistrictIds: ["maadi"] }),
       (e: { getStatus: () => number; getResponse: () => { code: string; key: string } }) => e.getStatus() === 403 && e.getResponse().code === "FEATURE_DISABLED" && e.getResponse().key === "clinic.home_visits",
     );
-    await assert.rejects(off.homeVisits.assertBookable({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinician.row.id, type: w.homeType, startsAt: new Date(Date.now() + 86400_000), endsAt: new Date(Date.now() + 86400_000 + 1800_000), address: { district: "nasr-city", line1: "x" }, source: "KIOREX" }), /unavailable/);
+    await assert.rejects(off.homeVisits.assertBookable({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinician.row.id, type: w.homeType, startsAt: new Date(Date.now() + 86400_000), endsAt: new Date(Date.now() + 86400_000 + 1800_000), address: { district: "nasr-city", line1: "x" }, source: "KIORLY" }), /unavailable/);
 
     // an already-booked visit still runs with the flag OFF, including SOS and unsafe-abort
     const { visit } = await seedVisit(prisma, w, { start: new Date(Date.now() - 10 * 60_000) });
@@ -124,7 +124,7 @@ describe("HV* home visits (integration)", () => {
   });
 
   it("HVEXE01-03: depart -> arrive (= check-in) -> finish with coarse geostamps; the field events belong to the assigned clinician only", async () => {
-    const { visit, appt } = await seedVisit(prisma, w, { start: new Date(Date.now() + 1800_000), kiorex: true });
+    const { visit, appt } = await seedVisit(prisma, w, { start: new Date(Date.now() + 1800_000), kiorly: true });
     await assert.rejects(kit.exec.depart(w.tenantId, w.other.jwt, visit.id, {}), /not assigned to you/);
     await assert.rejects(kit.exec.depart(w.tenantId, w.admin.jwt, visit.id, {}), /not assigned to you/, "even admins cannot fake the on-site facts");
     await assert.rejects(kit.exec.arrive(w.tenantId, w.clinician.jwt, visit.id, {}), (e: { getResponse: () => { code: string } }) => e.getResponse().code === "ILLEGAL_TRANSITION");
@@ -155,7 +155,7 @@ describe("HV* home visits (integration)", () => {
   });
 
   it("HVSAF04 (BR61): unsafe abort is never a no-show; the deposit is held for review, the incident is logged and the safety contact is alerted", async () => {
-    const { visit, appt } = await seedVisit(prisma, w, { start: new Date(Date.now() + 1800_000), kiorex: true });
+    const { visit, appt } = await seedVisit(prisma, w, { start: new Date(Date.now() + 1800_000), kiorly: true });
     await kit.exec.depart(w.tenantId, w.clinician.jwt, visit.id, { lat: 30.05, lng: 31.33 });
     await assert.rejects(kit.exec.abortUnsafe(w.tenantId, w.clinician.jwt, visit.id, { reason: "  " }), (e: { getResponse: () => { code: string } }) => e.getResponse().code === "REASON_REQUIRED");
     const out = await kit.exec.abortUnsafe(w.tenantId, w.clinician.jwt, visit.id, { reason: "He shouted and blocked the door at 12 Example St", reasonCategory: "THREAT_OR_VIOLENCE", lat: 30.05, lng: 31.33 });
@@ -285,7 +285,7 @@ describe("HV* home visits (integration)", () => {
     const unverified = await prisma.user.create({ data: { tenantId: w.tenantId, email: `unv.${suffix}@example.com`, passwordHash: "x", displayName: "Unverified Nurse", role: "PHYSICIAN", profession: "NURSE" } });
     await prisma.clinicianHomeSettings.create({ data: { tenantId: w.tenantId, clinicianId: unverified.id, acceptsHomeVisits: true, coverageDistrictIds: ["nasr-city"] } });
     const aide = await prisma.user.create({ data: { tenantId: w.tenantId, email: `aide.${suffix}@example.com`, passwordHash: "x", displayName: "Aide", role: "PHYSICIAN", profession: "ASSISTANT", supervisorUserId: w.clinician.row.id } });
-    const { visit, appt } = await seedVisit(prisma, w, { start: new Date("2031-07-07T09:00:00Z"), kiorex: true, clinicianId: w.other.row.id });
+    const { visit, appt } = await seedVisit(prisma, w, { start: new Date("2031-07-07T09:00:00Z"), kiorly: true, clinicianId: w.other.row.id });
     await prisma.clinicianHomeSettings.create({ data: { tenantId: w.tenantId, clinicianId: w.other.row.id, acceptsHomeVisits: true, coverageDistrictIds: ["nasr-city"] } });
     await assert.rejects(kit.homeVisits.assign(w.tenantId, w.admin.jwt, visit.id, unverified.id), (e: { getResponse: () => { code: string } }) => e.getResponse().code === "CLINICIAN_NOT_VERIFIED");
     await assert.rejects(kit.homeVisits.assign(w.tenantId, w.admin.jwt, visit.id, aide.id), /cannot be assigned|SCOPE|not verified/i);

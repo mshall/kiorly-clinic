@@ -494,7 +494,7 @@
       "files": [
         "src/patient-identity/patient-identity.integration.test.ts"
       ],
-      "note": "expired, revoked, used and foreign registration links answer REGISTRATION_LINK_UNAVAILABLE (candidate pointer was a Kiorex OIDC test)",
+      "note": "expired, revoked, used and foreign registration links answer REGISTRATION_LINK_UNAVAILABLE (candidate pointer was a Kiorly OIDC test)",
       "run": "PASSED"
     },
     "F1-cross-tenant": {
@@ -539,7 +539,7 @@
         "src/compliance/g-p0-02-patient-removal.integration.test.ts"
       ],
       "note": "revocation cancels queued shares, dispatcher re-checks, deletion and merge withdraw and publish",
-      "otherOwner": "kiorex-platform, kiorly-lab, kiorly-radiology, kiorly-pharmacy act on PatientConsentRevoked",
+      "otherOwner": "kiorly-marketplace, kiorly-lab, kiorly-radiology, kiorly-pharmacy act on PatientConsentRevoked",
       "run": "PASSED"
     },
     "F2-hold-expiry": {
@@ -548,7 +548,7 @@
         "src/marketplace/gc2-waitlist-events.integration.test.ts"
       ],
       "note": "Clinic waitlist hold expiry",
-      "otherOwner": "kiorex-platform (marketplace booking holds)",
+      "otherOwner": "kiorly-marketplace (marketplace booking holds)",
       "run": "PASSED"
     },
     "F2-slot-race": {
@@ -576,8 +576,8 @@
         "src/marketplace/edge-policy-boundaries.node.test.ts",
         "src/marketplace/kx06-cancellation-policy.integration.test.ts"
       ],
-      "note": "window and limit edges; reschedule flow through Kiorex",
-      "otherOwner": "kiorex-platform (patient-side reschedule)",
+      "note": "window and limit edges; reschedule flow through Kiorly",
+      "otherOwner": "kiorly-marketplace (patient-side reschedule)",
       "run": "PASSED"
     },
     "F2-cancel-refund": {
@@ -630,7 +630,7 @@
       "verdict": "NOT_CLINIC",
       "files": [],
       "note": "the promotions pointer was not relevant",
-      "otherOwner": "kiorex-platform (listing cache)",
+      "otherOwner": "kiorly-marketplace (listing cache)",
       "run": "NOT_RUN_NOT_CLINIC"
     },
     "F2-standalone": {
@@ -640,7 +640,7 @@
         "src/marketplace/kiorly-connect.node.test.ts",
         "src/messaging/g-xp-03-identity-outbox-unconfigured.integration.test.ts"
       ],
-      "note": "no Kiorex target: events wait, nothing breaks",
+      "note": "no Kiorly target: events wait, nothing breaks",
       "run": "PASSED"
     },
     "F3-controlled": {
@@ -658,7 +658,7 @@
         "src/clinical/erx-p0.integration.test.ts"
       ],
       "note": "Clinic: unverified or expired prescriber blocked under ENFORCE",
-      "otherOwner": "kiorly-pharmacy / kiorex-platform (expired prescription refused at verification)",
+      "otherOwner": "kiorly-pharmacy / kiorly-marketplace (expired prescription refused at verification)",
       "run": "PASSED"
     },
     "F3-replay": {
@@ -831,7 +831,7 @@
       "verdict": "NOT_CLINIC",
       "files": [],
       "note": "",
-      "otherOwner": "kiorly-radiology, kiorex-platform",
+      "otherOwner": "kiorly-radiology, kiorly-marketplace",
       "run": "NOT_RUN_NOT_CLINIC"
     },
     "F6-webhook-retry-dup": {
@@ -851,7 +851,7 @@
         "src/clinical/g-xp-05-lab-structured-direct.integration.test.ts"
       ],
       "note": "late older versions never become live",
-      "otherOwner": "kiorex-platform (Pay transitions)",
+      "otherOwner": "kiorly-marketplace (Pay transitions)",
       "run": "PASSED"
     },
     "F6-amount-currency": {

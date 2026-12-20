@@ -10,9 +10,9 @@ export type SalesRoiInput = {
   /** Fully loaded hourly cost of admin staff. */
   adminHourlyCost: number;
   /** Extra Kiorly marketplace patients per month. */
-  kiorexPatientsPerMonth: number;
+  kiorlyPatientsPerMonth: number;
   /** Average net contribution per Kiorly patient after fee. */
-  contributionPerKiorexPatient: number;
+  contributionPerKiorlyPatient: number;
   /** Monthly SaaS plan price. */
   planMonthlyAmount: number;
 };
@@ -20,7 +20,7 @@ export type SalesRoiInput = {
 export type SalesRoiResult = {
   noShowSavings: number;
   adminSavings: number;
-  kiorexContribution: number;
+  kiorlyContribution: number;
   grossMonthlyBenefit: number;
   planMonthlyAmount: number;
   netMonthlyBenefit: number;
@@ -32,18 +32,18 @@ export function computeSalesRoi(input: SalesRoiInput): SalesRoiResult {
   const noShowSavings = Math.max(0, input.noShowsPreventedPerMonth) * Math.max(0, input.feePerVisit);
   const adminSavings = Math.max(0, input.adminHoursSavedPerWeek) * 4.333 * Math.max(0, input.adminHourlyCost);
   const marketplaceContribution =
-    Math.max(0, input.kiorexPatientsPerMonth) * Math.max(0, input.contributionPerKiorexPatient);
+    Math.max(0, input.kiorlyPatientsPerMonth) * Math.max(0, input.contributionPerKiorlyPatient);
   const grossMonthlyBenefit = round2(noShowSavings + adminSavings + marketplaceContribution);
   const plan = Math.max(0, input.planMonthlyAmount);
   const netMonthlyBenefit = round2(grossMonthlyBenefit - plan);
   const paybackMonths =
     netMonthlyBenefit > 0 ? round2(plan / netMonthlyBenefit) : netMonthlyBenefit === 0 && plan === 0 ? 0 : null;
   const patientsToOffsetPlan =
-    input.contributionPerKiorexPatient > 0 ? Math.ceil(plan / input.contributionPerKiorexPatient) : null;
+    input.contributionPerKiorlyPatient > 0 ? Math.ceil(plan / input.contributionPerKiorlyPatient) : null;
   return {
     noShowSavings: round2(noShowSavings),
     adminSavings: round2(adminSavings),
-    kiorexContribution: round2(marketplaceContribution),
+    kiorlyContribution: round2(marketplaceContribution),
     grossMonthlyBenefit,
     planMonthlyAmount: round2(plan),
     netMonthlyBenefit,

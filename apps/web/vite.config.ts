@@ -60,7 +60,7 @@ const apiDevProxy = {
 
 // Health Twin 3D (E51) is a private package that this public repository never contains. scripts/build-web.sh installs it
 // for the AWS build; every other build (CI, pull requests, forks, local) has no package and gets the empty stub.
-const healthTwinDir = path.resolve(import.meta.dirname, "node_modules/@kiorex/health-twin");
+const healthTwinDir = path.resolve(import.meta.dirname, "node_modules/@kiorly/health-twin");
 const healthTwin = process.env.VITE_HEALTH_TWIN === "1" && existsSync(path.join(healthTwinDir, "package.json"));
 const healthTwinPlugins = healthTwin ? [(await import(pathToFileURL(path.join(healthTwinDir, "vite-plugin.mjs")).href)).default()] : [];
 

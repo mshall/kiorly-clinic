@@ -20,7 +20,7 @@ describe("KX-06 booking policy", () => {
     assert.deepEqual(resolveMarketplaceCancellationPolicy(null, null), MARKETPLACE_CANCELLATION_POLICY_DEFAULTS);
     const market = {
       ...DEFAULT_COMMERCIAL_CONFIG,
-      kiorex: { ...DEFAULT_COMMERCIAL_CONFIG.kiorex, cancellationPolicy: policy },
+      kiorly: { ...DEFAULT_COMMERCIAL_CONFIG.kiorly, cancellationPolicy: policy },
     };
     assert.deepEqual(resolveMarketplaceCancellationPolicy(market, { patientCancelMinHours: 2 }), {
       ...policy,
@@ -63,13 +63,13 @@ describe("KX-06 booking policy", () => {
   });
 
   it("clinic cancel of a Kiorly marketplace booking needs a reason and always refunds the deposit", () => {
-    const kiorex = { status: AppointmentStatus.CONFIRMED, bookingSource: BookingSource.KIOREX_MARKETPLACE };
-    assert.throws(() => clinicCancellationPatch(kiorex, AppointmentStatus.CANCELLED, " "), BadRequestException);
+    const kiorly = { status: AppointmentStatus.CONFIRMED, bookingSource: BookingSource.KIORLY_MARKETPLACE };
+    assert.throws(() => clinicCancellationPatch(kiorly, AppointmentStatus.CANCELLED, " "), BadRequestException);
     assert.throws(
-      () => clinicCancellationPatch({ ...kiorex, bookingSource: BookingSource.CLINIC_LINK }, AppointmentStatus.CANCELLED, ""),
+      () => clinicCancellationPatch({ ...kiorly, bookingSource: BookingSource.CLINIC_LINK }, AppointmentStatus.CANCELLED, ""),
       BadRequestException,
     );
-    const patch = clinicCancellationPatch(kiorex, AppointmentStatus.CANCELLED, "Doctor is ill", now);
+    const patch = clinicCancellationPatch(kiorly, AppointmentStatus.CANCELLED, "Doctor is ill", now);
     assert.deepEqual(patch, {
       cancelledAt: now,
       cancelledBy: "CLINIC",
@@ -78,6 +78,6 @@ describe("KX-06 booking policy", () => {
     });
     const frontDesk = { status: AppointmentStatus.SCHEDULED, bookingSource: BookingSource.FRONT_DESK };
     assert.equal(clinicCancellationPatch(frontDesk, AppointmentStatus.CANCELLED, undefined, now)?.cancellationReason, null);
-    assert.equal(clinicCancellationPatch(kiorex, AppointmentStatus.CHECKED_IN, undefined), null);
+    assert.equal(clinicCancellationPatch(kiorly, AppointmentStatus.CHECKED_IN, undefined), null);
   });
 });

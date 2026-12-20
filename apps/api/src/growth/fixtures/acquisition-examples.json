@@ -1,5 +1,5 @@
 {
-  "_source": "Copied from kiorex-contracts 1.10.0 fixtures/growth-v1.10/ (Clinic does not vendor the package; re-copy when the contract version changes). ARCH section 6.7: acquisition block examples for POST /marketplace/v1/bookings (contracts 1.10.0). Every entry validates against components.schemas.AcquisitionBlock.",
+  "_source": "Copied from kiorly-contracts 1.10.0 fixtures/growth-v1.10/ (Clinic does not vendor the package; re-copy when the contract version changes). ARCH section 6.7: acquisition block examples for POST /marketplace/v1/bookings (contracts 1.10.0). Every entry validates against components.schemas.AcquisitionBlock.",
   "valid": {
     "providerLedExplicitChannel": {
       "origin": "PROVIDER_LED",

@@ -1,6 +1,6 @@
 # Storage growth — working notes
 
-Branch: `feat/storage-growth` (from `kiorex`). No apply / no merge to `main`.
+Branch: `feat/storage-growth` (from `kiorly`). No apply / no merge to `main`.
 
 ## Section 1 — context map (read before coding)
 

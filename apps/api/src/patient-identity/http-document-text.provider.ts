@@ -1,6 +1,6 @@
 /*
- * HttpDocumentTextProvider: talks to the self-hosted kiorex identity ML sidecar (POST /v1/ocr/id, /v1/ocr/insurance, /v1/stt).
- * Adapted from kiorex-identity-ml-eval/adapter. FAIL-SAFE: no method ever throws; timeout, network error, 4xx/5xx, bad JSON or an open
+ * HttpDocumentTextProvider: talks to the self-hosted kiorly identity ML sidecar (POST /v1/ocr/id, /v1/ocr/insurance, /v1/stt).
+ * Adapted from kiorly-identity-ml-eval/adapter. FAIL-SAFE: no method ever throws; timeout, network error, 4xx/5xx, bad JSON or an open
  * circuit breaker give status "unavailable" so manual registration is never blocked. The payload is sent from memory and never stored or logged.
  * The sidecar MUST be hosted in Egypt (patient data residency) and was evaluated on SYNTHETIC data only.
  */
@@ -30,7 +30,7 @@ export interface HttpProviderOptions {
   now?: () => number;
 }
 
-const PROVIDER = "kiorex_identity_ml_sidecar";
+const PROVIDER = "kiorly_identity_ml_sidecar";
 
 export class HttpDocumentTextProvider implements DocumentTextProvider {
   readonly mode = "real" as const;

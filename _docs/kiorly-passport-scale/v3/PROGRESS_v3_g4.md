@@ -29,7 +29,7 @@ Branch `claude/v3-g4` (marketplace worktree `_worktrees/kiorly-marketplace/claud
 ## Blockers / founder
 - Apple Team ID and Play signing SHA-256 (no signing in this programme); verify association files only after supplied.
 - kiorly-account `config/domains.json` appLinks.patient and `config/app-links` mirror need `/l/*` (separate repo, additive; not touched).
-- Legacy `kiorex` scheme and `kiorex-*` Android channel ids remain in existing code (purge programme); registry uses neutral template ids so pushChannelFor picks the channel.
+- Legacy `kiorly` scheme and `kiorly-*` Android channel ids remain in existing code (purge programme); registry uses neutral template ids so pushChannelFor picks the channel.
 - Flags needing founder gate: none created.
 
 ## Resume

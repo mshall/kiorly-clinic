@@ -108,7 +108,7 @@ export async function enqueueRxLifecycleEvent(
       aggregateType: "Prescription",
       aggregateId: input.prescriptionId,
       payload: { ...input.data, aggregateType: "Prescription", aggregateId: input.prescriptionId } as Prisma.InputJsonValue,
-      target: "KIOREX",
+      target: "KIORLY",
       status: "PENDING",
       attempts: 0,
       nextAttemptAt: new Date(),

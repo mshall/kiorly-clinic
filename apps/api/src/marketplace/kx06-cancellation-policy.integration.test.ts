@@ -49,7 +49,7 @@ const bookings = new MarketplaceBookingService(
   appointmentOutbox,
   slots,
   new NewPatientService(prismaSvc),
-  { notifyKiorexBooking: async () => ({ queued: 0 }) } as never,
+  { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never,
 );
 const appointments = new AppointmentsService(
   prismaSvc,
@@ -94,7 +94,7 @@ describe("KX-06 reschedule & cancellation policies", () => {
         startsAt,
         endsAt: new Date(startsAt.getTime() + 30 * 60_000),
         status: AppointmentStatus.CONFIRMED,
-        bookingSource: BookingSource.KIOREX_MARKETPLACE,
+        bookingSource: BookingSource.KIORLY_MARKETPLACE,
         platformIntegrationClientId: client.id,
         externalReference: ref,
         ...extra,

@@ -80,9 +80,9 @@ describe("G-XP-05 LabStructuredResultsShared on the direct Lab -> Clinic path", 
     const now = new Date("2027-02-10T12:00:00.000Z");
     assert.equal(labConsentEvidence(EVIDENCE, now), "CLINIC_IMPORT");
     assert.equal(labConsentEvidence({ ...EVIDENCE, channel: "PRINTED", scope: ["KIORLY_CLINIC_IMPORT"] }, now), "CLINIC_IMPORT", "the scope decides");
-    assert.equal(labConsentEvidence({ ...EVIDENCE, scope: ["KIOREX_VAULT"] }, now), "OTHER", "the channel alone is not enough (contracts 1.34.0)");
+    assert.equal(labConsentEvidence({ ...EVIDENCE, scope: ["KIORLY_VAULT"] }, now), "OTHER", "the channel alone is not enough (contracts 1.34.0)");
     assert.equal(labConsentEvidence({ ...EVIDENCE, channel: "KIORLY_NURSE_IMPORT", scope: ["KIORLY_NURSE_IMPORT"] }, now), "CLINIC_IMPORT", "Nurse edition");
-    assert.equal(labConsentEvidence({ ...EVIDENCE, channel: "KIOREX_VAULT", scope: ["KIOREX_VAULT"] }, now), "OTHER", "vault-only evidence is not a direct import");
+    assert.equal(labConsentEvidence({ ...EVIDENCE, channel: "KIORLY_VAULT", scope: ["KIORLY_VAULT"] }, now), "OTHER", "vault-only evidence is not a direct import");
     assert.equal(labConsentEvidence({ ...EVIDENCE, revoked: true }, now), "INVALID");
     assert.equal(labConsentEvidence({ ...EVIDENCE, expiresAt: "2027-02-10T11:59:59.000Z" }, now), "INVALID");
     assert.equal(labConsentEvidence({ ...EVIDENCE, expiresAt: "2027-03-01T00:00:00.000Z" }, now), "CLINIC_IMPORT");
@@ -188,7 +188,7 @@ describe("G-XP-05 LabStructuredResultsShared on the direct Lab -> Clinic path", 
     assert.equal((await send("xv2", 2, 92)).applied, true);
     await correctedD(o, "xv2", 2);
     assert.equal((await send("xv2", 2, 92)).duplicate, true, "at-least-once redelivery");
-    assert.equal((await send("xv2", 2, 92, "KIOREX_VAULT", "evt_labstruct_")).duplicate, true, "the relay's vault copy of the same version is not stored twice");
+    assert.equal((await send("xv2", 2, 92, "KIORLY_VAULT", "evt_labstruct_")).duplicate, true, "the relay's vault copy of the same version is not stored twice");
     assert.equal((await send("xv1", 1, 85)).duplicate, true, "a lower version never comes back");
     assert.deepEqual(await liveValues(o.id), [92]);
   });

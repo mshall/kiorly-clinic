@@ -98,7 +98,7 @@ export class OpsDepthDailyCloseService {
         paymentGroupId: m?.groupId,
         allocationMethod: m?.method,
         paymentTotalMinor: m ? Math.round(m.total * 100) : undefined,
-        marketplaceSource: r.appointment?.bookingSource === BookingSource.KIOREX_MARKETPLACE,
+        marketplaceSource: r.appointment?.bookingSource === BookingSource.KIORLY_MARKETPLACE,
       };
     });
     const { entries, splitTotals } = revenueRowsToLedger(ledgerRows);

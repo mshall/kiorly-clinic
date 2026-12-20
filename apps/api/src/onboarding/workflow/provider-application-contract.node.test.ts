@@ -1,5 +1,5 @@
 /**
- * Contract test of the LIVE provider-application adapter against contracts 1.78.0 openapi/kiorex-provider-onboarding.v1 (pinned package). An in-process
+ * Contract test of the LIVE provider-application adapter against contracts 1.78.0 openapi/kiorly-provider-onboarding.v1 (pinned package). An in-process
  * fake Kiorly verifies every call like the platform does (contracts verifyKiorlyRequest + X-Kiorly-Org-Ref), checks the operation exists in the OpenAPI,
  * validates the request body against its schema, and answers responses that themselves validate against the OpenAPI. Then the adapter is driven
  * end to end on the product-facing base /api/v1/partners/v1: create (Idempotency-Key, no orgRef in the body), submit, evidence pointers, the server-side
@@ -10,6 +10,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, describe, it } from "node:test";
 import { verifyKiorlyRequest } from "@kiorly/contracts";
+import { PROVIDER_ONBOARDING_SPEC_FILE } from "../../common/contract-wire";
 import { providerOnboarding as po, providerOnboardingWorkflow as wf } from "@kiorly/engines";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
@@ -18,7 +19,7 @@ import { createRequire } from "node:module";
 import { LiveProviderApplicationPort, PlatformApplicationError } from "./provider-application.port";
 
 const req = createRequire(__filename);
-const spec = JSON.parse(readFileSync(req.resolve("@kiorly/contracts/openapi/kiorex-provider-onboarding.v1.openapi.json"), "utf8")) as {
+const spec = JSON.parse(readFileSync(req.resolve(`@kiorly/contracts/openapi/${PROVIDER_ONBOARDING_SPEC_FILE}`), "utf8")) as {
   servers: { url: string }[]; paths: Record<string, Record<string, { operationId: string; requestBody?: { content: { "application/json": { schema: unknown } } }; responses: Record<string, { content?: { "application/json": { schema: unknown } } }>; parameters?: Array<{ name: string; in: string; required?: boolean }> }>>;
 };
 const ajv = new Ajv2020({ strict: false, allErrors: true });

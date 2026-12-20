@@ -17,7 +17,7 @@ describe("GRW-P4-C provider B2B referral, Clinic side (real Postgres)", () => {
     const r = await svc.create(w.A.admin, { clinicId: w.A.clinicId, companyName: "Nile Logistics", sizeBucket: "200_999", contactRef: "ref-hr-1" });
     assert.equal(r.status, "SUBMITTED"); assert.equal(r.sizeBucket, "200_999");
     const ev = await prisma.outboxEvent.findMany({ where: { tenantId: w.A.tenantId, type: "CorporateLeadReferred" } });
-    assert.equal(ev.length, 1); assert.equal(ev[0].target, "KIOREX"); assert.equal(ev[0].aggregateId, r.id);
+    assert.equal(ev.length, 1); assert.equal(ev[0].target, "KIORLY"); assert.equal(ev[0].aggregateId, r.id);
     const p = ev[0].payload as Record<string, unknown>;
     assert.deepEqual(Object.keys(p).sort(), ["aggregateId", "aggregateType", "clinicId", "companyName", "contactRef", "orgRef", "referralId", "referredAt", "sizeBucket"]);
     assert.equal(p.orgRef, w.A.tenantId); assert.equal(p.referralId, r.id);

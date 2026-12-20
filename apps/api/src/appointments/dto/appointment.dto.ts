@@ -156,7 +156,7 @@ export class AppointmentDto {
   @ApiPropertyOptional({
     nullable: true,
     description:
-      "KX-07 / FS-04 deposit on this booking: status PENDING | HELD | APPLIED | RELEASED | FORFEITED, source CLINIC | KIOREX_PAY | PAYMENT_LINK. Amount is 0 when money is hidden from the viewer.",
+      "KX-07 / FS-04 deposit on this booking: status PENDING | HELD | APPLIED | RELEASED | FORFEITED, source CLINIC | KIORLY_PAY | PAYMENT_LINK. Amount is 0 when money is hidden from the viewer.",
   })
   deposit?: AppointmentDepositView | null;
 

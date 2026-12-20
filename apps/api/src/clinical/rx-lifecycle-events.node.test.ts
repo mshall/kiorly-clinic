@@ -14,7 +14,7 @@ addFormats(ajv);
 ajv.addSchema(load("envelope"));
 const cancelled = ajv.compile(load("PrescriptionCancelled"));
 const superseded = ajv.compile(load("PrescriptionSuperseded"));
-const env = (type: string, id: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
+const env = (type: string, id: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: "Prescription", aggregateId: id, target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
 const DIGEST = "a".repeat(64);
 const at = new Date("2026-11-30T10:00:00Z");
 
@@ -69,7 +69,7 @@ describe("ERX P2-6 lifecycle events (contracts 1.16.0)", () => {
     assert.equal(await enqueueRxLifecycleEvent(tx, { ...base, patientIsSample: false }), null, "idempotent");
     assert.equal(rows.length, 1);
     assert.equal(rows[0]!.type, "PrescriptionCancelled");
-    assert.equal(rows[0]!.target, "KIOREX");
+    assert.equal(rows[0]!.target, "KIORLY");
     assert.equal((rows[0]!.payload as Record<string, unknown>).aggregateType, "Prescription");
   });
 });

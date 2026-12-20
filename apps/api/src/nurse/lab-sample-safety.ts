@@ -7,7 +7,7 @@ import type { Gender } from "@prisma/client";
  */
 export const IDENTIFIER_KINDS = ["FULL_NAME", "DATE_OF_BIRTH", "PHONE"] as const;
 export type IdentifierKind = (typeof IDENTIFIER_KINDS)[number];
-/** The contract vocabulary of `LabOrderPlaced.identifiersChecked` (kiorex-contracts 1.6.0 = the Lab's identifier kinds, plus fullName for nurse intake). */
+/** The contract vocabulary of `LabOrderPlaced.identifiersChecked` (kiorly-contracts 1.6.0 = the Lab's identifier kinds, plus fullName for nurse intake). */
 export const CONTRACT_IDENTIFIER_KIND: Record<IdentifierKind, "fullName" | "dateOfBirth" | "phone"> = { FULL_NAME: "fullName", DATE_OF_BIRTH: "dateOfBirth", PHONE: "phone" };
 export type IdentifierInput = { kind: string; value: string };
 
@@ -37,7 +37,7 @@ export class LabSampleRuleError extends Error {
 
 /** Allowed clock skew between the nurse's phone and the server. */
 export const FUTURE_TOLERANCE_MS = 60_000;
-/** Contract tube-label pattern (kiorex-contracts 1.6.0): 3-40 printable ASCII characters. */
+/** Contract tube-label pattern (kiorly-contracts 1.6.0): 3-40 printable ASCII characters. */
 export const TUBE_LABEL_RE = /^[\x21-\x7e]{3,40}$/;
 export const MAX_TUBES = 20;
 

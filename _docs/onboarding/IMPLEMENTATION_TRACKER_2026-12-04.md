@@ -5,8 +5,8 @@
 - [x] Ops + API kinds: RADIOLOGY, DENTAL (enrolment, leads, i18n en/ar)
 - [x] Engines `providerOnboarding` 0.13.3 consumed by platform intake advice + Clinic ON-04
 - [x] Platform intake stamps `readiness.providerPolicy`; ops partner view returns `providerPolicy`
-- [x] Radiology `/v1/kiorex-connect*` Mode B intake (kind RADIOLOGY + handshake creds)
-- [x] Dental `/v1/kiorex-connect*` Mode B intake (kind DENTAL, listing path)
+- [x] Radiology `/v1/kiorly-connect*` Mode B intake (kind RADIOLOGY + handshake creds)
+- [x] Dental `/v1/kiorly-connect*` Mode B intake (kind DENTAL, listing path)
 - [x] Unit tests: policy advice (all ConnKinds), Clinic provider-policy, Rad/Dental step logic
 - [x] Int test: RADIOLOGY + DENTAL enrolment → intake → policy forceManualReview
 - [x] Pharmacy/Lab pin engines 0.13.3 + `providerPolicy` on connect GET

@@ -36,7 +36,7 @@ describe("promotion reserve across two instances (gap closure)", () => {
   const body = (o: Partial<VersionBody> = {}): VersionBody => ({
     nameAr: "خصم الزيارة الأولى", nameEn: "First visit discount", patientCopyAr: "خصم على سعر الكشف برعاية العيادة", patientCopyEn: "A discount on the visit fee, sponsored by the clinic",
     scope: { doctorIds: [doctorId], appointmentTypeIds: [typeId], careTypes: ["IN_CLINIC"] }, discount: { kind: "FIXED_MINOR", value: 10_000 }, budgetCapMinor: 70_000, perPatientLimit: 1,
-    eligibility: { newPatientsOnly: false, firstBookingOnly: false, minLeadHours: 0, kiorexOnly: true }, startsAt: new Date(Date.now() - 3_600_000).toISOString(), endsAt: new Date(Date.now() + 30 * dayMs).toISOString(), fundingMode: "WALLET_ONLY", ...o,
+    eligibility: { newPatientsOnly: false, firstBookingOnly: false, minLeadHours: 0, kiorlyOnly: true }, startsAt: new Date(Date.now() - 3_600_000).toISOString(), endsAt: new Date(Date.now() + 30 * dayMs).toISOString(), fundingMode: "WALLET_ONLY", ...o,
   });
   /** A promotion approved by two Kiorly reviewers' rows and ACTIVE. */
   async function activePromo(o: Partial<VersionBody> = {}) {
@@ -59,8 +59,8 @@ describe("promotion reserve across two instances (gap closure)", () => {
   const balance = async () => Number((await prisma.creditWallet.findUniqueOrThrow({ where: { tenantId } })).balance);
   async function bookedAppointment(promotionId: string, reservationRef: string, o: { status?: AppointmentStatus; checkedInAt?: Date | null; fee?: number } = {}) {
     const r = await prisma.promotionReservation.findUniqueOrThrow({ where: { reservationRef } });
-    const apt = await prisma.appointment.create({ data: { tenantId, clinicId, patientId, clinicianId: doctorId, appointmentTypeId: typeId, startsAt: new Date(Date.now() + 6 * 3_600_000), feeAmount: o.fee ?? 500, bookingSource: BookingSource.KIOREX_MARKETPLACE, isNewPatientAtBooking: true, status: o.status ?? AppointmentStatus.CONFIRMED, checkedInAt: o.checkedInAt ?? null, externalReference: r.bookingRef } });
-    const res = await prisma.$transaction((tx) => budget.confirmForBooking(tx, tenantId, { promotionId, promotionVersion: 1, reservationRef, amountMinor: r.amountMinor, currency: "EGP", bookingRef: r.bookingRef, appointmentId: apt.id, patientPhone: "+201099999999", facts: { doctorId, appointmentTypeId: typeId, careType: "IN_CLINIC", startsAt: apt.startsAt, isNewToClinic: true, kiorexBookingsBefore: 0, channelIsKiorex: true, visitFeeMinor: 50_000 } }));
+    const apt = await prisma.appointment.create({ data: { tenantId, clinicId, patientId, clinicianId: doctorId, appointmentTypeId: typeId, startsAt: new Date(Date.now() + 6 * 3_600_000), feeAmount: o.fee ?? 500, bookingSource: BookingSource.KIORLY_MARKETPLACE, isNewPatientAtBooking: true, status: o.status ?? AppointmentStatus.CONFIRMED, checkedInAt: o.checkedInAt ?? null, externalReference: r.bookingRef } });
+    const res = await prisma.$transaction((tx) => budget.confirmForBooking(tx, tenantId, { promotionId, promotionVersion: 1, reservationRef, amountMinor: r.amountMinor, currency: "EGP", bookingRef: r.bookingRef, appointmentId: apt.id, patientPhone: "+201099999999", facts: { doctorId, appointmentTypeId: typeId, careType: "IN_CLINIC", startsAt: apt.startsAt, isNewToClinic: true, kiorlyBookingsBefore: 0, channelIsKiorly: true, visitFeeMinor: 50_000 } }));
     assert.equal(res.applied, true, JSON.stringify(res));
     return apt.id;
   }

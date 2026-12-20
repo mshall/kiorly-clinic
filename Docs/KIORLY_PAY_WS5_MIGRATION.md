@@ -1,6 +1,6 @@
 # WS5: Kiorly Clinic onto the Kiorly Pay gateway (migration plan)
 
-Status: BUILT, FIXTURE_TESTED (offline mock product API, real Postgres) and JOINT-TESTED against the real WS2 product API (kiorex-platform main 59567052, includes 0a074a4c, 518c0ed3 and c4f93d02) in SIMULATED mode with the synthetic provider (section 9). NOT DEPLOYED with the flag on. No real provider account, product secret or callback secret exists in any environment (UNVERIFIED with a real PSP).
+Status: BUILT, FIXTURE_TESTED (offline mock product API, real Postgres) and JOINT-TESTED against the real WS2 product API (kiorly-marketplace main 59567052, includes 0a074a4c, 518c0ed3 and c4f93d02) in SIMULATED mode with the synthetic provider (section 9). NOT DEPLOYED with the flag on. No real provider account, product secret or callback secret exists in any environment (UNVERIFIED with a real PSP).
 
 Source: Kiorly Pay mandate sections 7, 18, 21, 32 and 41; `@kiorly/pay-contract` 1.3.0 (client SDK, built from tag v1.3.0, 136 tests), product callbacks from platform commit 89dac412.
 
@@ -102,7 +102,7 @@ Turn the flag off. New attempts go back to the legacy providers. In-flight `kior
 
 ## 9. Joint test against the real platform API (4 Dec 2026)
 
-* Setup: kiorex-platform origin/main 59567052 in its own worktree (earlier runs on 9a8582c7 and c6bc29cf). The platform's test harness runs the real Nest app on 127.0.0.1:4467, on its own throw-away database. `KX_PAY_ORCHESTRATION=true`, control plane activated by maker and checker, two merchants: the Kiorly SaaS merchant (`SAAS`, tenantRef = the SaaS org) and a clinic organisation's `STANDALONE` merchant; the billed organisation's saved method registered with MIT consent and the SaaS merchant's id, synthetic provider (SIMULATED), product callbacks to an https URL forwarded byte for byte to the Clinic receiver on 127.0.0.1:3069. The Clinic gateway runs in real mode with the dev product key, against a private Clinic database.
+* Setup: kiorly-marketplace origin/main 59567052 in its own worktree (earlier runs on 9a8582c7 and c6bc29cf). The platform's test harness runs the real Nest app on 127.0.0.1:4467, on its own throw-away database. `KX_PAY_ORCHESTRATION=true`, control plane activated by maker and checker, two merchants: the Kiorly SaaS merchant (`SAAS`, tenantRef = the SaaS org) and a clinic organisation's `STANDALONE` merchant; the billed organisation's saved method registered with MIT consent and the SaaS merchant's id, synthetic provider (SIMULATED), product callbacks to an https URL forwarded byte for byte to the Clinic receiver on 127.0.0.1:3069. The Clinic gateway runs in real mode with the dev product key, against a private Clinic database.
 * Clinic side: `apps/api/src/billing-platform/ws5-kiorly-pay.joint.test.ts` (opt-in with `KIORLY_PAY_JOINT=1`, never in CI). Platform harness and both evidence files: `Docs/evidence/ws5-joint/`.
 * Result: 4/4 passed.
   * Model C checkout: intent created, redirect returned, PENDING until the signed SUCCEEDED callback, invoice paid once.

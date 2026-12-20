@@ -96,8 +96,8 @@ describe("ADR-039 telehealth-only windows + events", () => {
     assert.equal(telehealthBlock(s, a).sessionId, "s");
   });
 
-  it("outbox target: Kiorly marketplace bookings go to KIOREX, clinic-made ones stay INTERNAL", () => {
-    assert.equal(outboxTargetFor("KIOREX_MARKETPLACE", "c1"), "KIOREX");
+  it("outbox target: Kiorly marketplace bookings go to KIORLY, clinic-made ones stay INTERNAL", () => {
+    assert.equal(outboxTargetFor("KIORLY_MARKETPLACE", "c1"), "KIORLY");
     assert.equal(outboxTargetFor("FRONT_DESK", null), "INTERNAL");
   });
 });

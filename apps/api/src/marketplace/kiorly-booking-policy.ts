@@ -29,7 +29,7 @@ export function resolveMarketplaceCancellationPolicy(
   clinicOverride: unknown,
 ): MarketplaceCancellationPolicy {
   const parsed = safeParseCommercialConfig(marketCommercialConfig);
-  const base = (parsed.success && parsed.data.kiorex.cancellationPolicy) || MARKETPLACE_CANCELLATION_POLICY_DEFAULTS;
+  const base = (parsed.success && parsed.data.kiorly.cancellationPolicy) || MARKETPLACE_CANCELLATION_POLICY_DEFAULTS;
   const override = marketplaceCancellationPolicySchema.partial().safeParse(clinicOverride ?? {});
   return { ...base, ...(override.success ? override.data : {}) };
 }

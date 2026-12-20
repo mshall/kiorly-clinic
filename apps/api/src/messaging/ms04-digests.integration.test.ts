@@ -138,34 +138,34 @@ describe("MS-04 digests respect quiet hours and opt-out", () => {
     const ownerUser = { userId: ownerId, tenantId, email: "o", role: UserRole.GROUP_ADMIN } as unknown as JwtUser;
 
     await d.putPreferences(tenantId, ownerUser, { optOutAll: true });
-    await prisma.kiorexProgressNudge.create({ data: { tenantId, periodKey: "2027-09", threshold: 50 } });
+    await prisma.kiorlyProgressNudge.create({ data: { tenantId, periodKey: "2027-09", threshold: 50 } });
     // force a mid-day hour for delivery attempt
     const noon = new Date("2027-09-15T10:00:00.000Z");
-    const blocked = await d.deliverPendingKiorexNudges(tenantId, noon);
+    const blocked = await d.deliverPendingKiorlyNudges(tenantId, noon);
     assert.equal(blocked, 0);
     assert.equal(sent.length, 0);
 
     await d.putPreferences(tenantId, ownerUser, {
       optOutAll: false,
-      kiorexProgressNudges: true,
+      kiorlyProgressNudges: true,
       quietHoursStart: 21,
       quietHoursEnd: 8,
     });
     // Cairo evening quiet — 21:30 Cairo ≈ 19:30 UTC in Sep (UTC+2) / 19:30 UTC summer
     const quiet = new Date("2027-09-15T19:30:00.000Z");
-    const quietSent = await d.deliverPendingKiorexNudges(tenantId, quiet);
+    const quietSent = await d.deliverPendingKiorlyNudges(tenantId, quiet);
     assert.equal(quietSent, 0);
 
     const open = new Date("2027-09-15T12:00:00.000Z"); // 14:00 Cairo
-    const ok = await d.deliverPendingKiorexNudges(tenantId, open);
+    const ok = await d.deliverPendingKiorlyNudges(tenantId, open);
     assert.equal(ok, 1);
-    assert.equal(sent[0]?.templateKey, "kiorex_progress_nudge");
+    assert.equal(sent[0]?.templateKey, "kiorly_progress_nudge");
     const notices = await d.listNotices(tenantId, ownerId);
-    assert.ok(notices.some((n) => n.kind === "kiorex_progress"));
+    assert.ok(notices.some((n) => n.kind === "kiorly_progress"));
 
     // second delivery same threshold is idempotent
     sent.length = 0;
-    assert.equal(await d.deliverPendingKiorexNudges(tenantId, open), 0);
+    assert.equal(await d.deliverPendingKiorlyNudges(tenantId, open), 0);
   });
 
   it("doctor tomorrow digest is skipped when the channel is disabled", async () => {

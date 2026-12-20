@@ -16,26 +16,26 @@ describe("CR-02 booking attribution", () => {
   });
 
   it("Kiorly marketplace is chargeable only when new at booking", () => {
-    assert.equal(isCommissionChargeableBooking(BookingSource.KIOREX_MARKETPLACE, true), true);
-    assert.equal(isCommissionChargeableBooking(BookingSource.KIOREX_MARKETPLACE, false), false);
+    assert.equal(isCommissionChargeableBooking(BookingSource.KIORLY_MARKETPLACE, true), true);
+    assert.equal(isCommissionChargeableBooking(BookingSource.KIORLY_MARKETPLACE, false), false);
   });
 
-  it("P0.15: KIORLY_* aliases expand to stored KIOREX_* enums", () => {
-    assert.equal(parseBookingSourceInput("KIORLY_MARKETPLACE"), BookingSource.KIOREX_MARKETPLACE);
-    assert.equal(parseBookingSourceInput("kiorex_marketplace"), BookingSource.KIOREX_MARKETPLACE);
-    assert.equal(parseBookingSourceInput("KIORLY_WHATSAPP"), BookingSource.KIOREX_WHATSAPP);
+  it("P0.15: KIORLY_* aliases expand to stored KIORLY_* enums", () => {
+    assert.equal(parseBookingSourceInput("KIORLY_MARKETPLACE"), BookingSource.KIORLY_MARKETPLACE);
+    assert.equal(parseBookingSourceInput("kiorly_marketplace"), BookingSource.KIORLY_MARKETPLACE);
+    assert.equal(parseBookingSourceInput("KIORLY_WHATSAPP"), BookingSource.KIORLY_WHATSAPP);
     assert.equal(parseBookingSourceInput("bogus"), null);
-    assert.equal(bookingSourcePublicLabel(BookingSource.KIOREX_MARKETPLACE), "KIORLY_MARKETPLACE");
+    assert.equal(bookingSourcePublicLabel(BookingSource.KIORLY_MARKETPLACE), "KIORLY_MARKETPLACE");
   });
 
   it("integration default source mapping", () => {
     assert.equal(
       defaultBookingSourceForIntegration({ marketplaceConsentGranted: true }),
-      BookingSource.KIOREX_MARKETPLACE,
+      BookingSource.KIORLY_MARKETPLACE,
     );
     assert.equal(
-      defaultBookingSourceForIntegration({ kiorexChannel: "whatsapp" }),
-      BookingSource.KIOREX_WHATSAPP,
+      defaultBookingSourceForIntegration({ kiorlyChannel: "whatsapp" }),
+      BookingSource.KIORLY_WHATSAPP,
     );
     assert.equal(defaultBookingSourceForIntegration({}), BookingSource.INTEGRATION);
   });
@@ -57,6 +57,6 @@ describe("CR-02 booking attribution", () => {
         }
       }
     }
-    assert.equal(chargeable, 3, "exactly KIOREX_MARKETPLACE, KIOREX_WHATSAPP and INTEGRATION with a new patient are chargeable today");
+    assert.equal(chargeable, 3, "exactly KIORLY_MARKETPLACE, KIORLY_WHATSAPP and INTEGRATION with a new patient are chargeable today");
   });
 });

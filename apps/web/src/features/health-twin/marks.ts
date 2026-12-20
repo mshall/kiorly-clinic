@@ -1,6 +1,6 @@
 /* Record locations the API authorized (E51). Only these paint a structure: this file adds nothing of its own.
    Types only from the engine, so it is tested where the private package is not installed. */
-import type { AnatomyRef, ClinicalAnatomyLink, ClinicalFindingView, PatientHealthSnapshot } from "@kiorex/health-twin/contracts";
+import type { AnatomyRef, ClinicalAnatomyLink, ClinicalFindingView, PatientHealthSnapshot } from "@kiorly/health-twin/contracts";
 
 export interface TwinMark {
   confirmationId?: string;

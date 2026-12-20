@@ -3,9 +3,9 @@ import { apiGet } from "@/lib/http";
 import "./kiorly-door-i18n";
 import type { FrontDoorDto } from "./kiorly-door-types";
 
-export const doorKey = (clinicId: string) => ["kiorex", "front-door", clinicId] as const;
+export const doorKey = (clinicId: string) => ["kiorly", "front-door", clinicId] as const;
 export const useFrontDoor = (clinicId: string) =>
-  useQuery({ queryKey: doorKey(clinicId), queryFn: () => apiGet<FrontDoorDto>(`/api/v1/kiorex/front-door?clinicId=${encodeURIComponent(clinicId)}`), enabled: Boolean(clinicId), retry: false, refetchInterval: (q) => (q.state.data?.state === "WAITING" ? 15_000 : false) });
+  useQuery({ queryKey: doorKey(clinicId), queryFn: () => apiGet<FrontDoorDto>(`/api/v1/kiorly/front-door?clinicId=${encodeURIComponent(clinicId)}`), enabled: Boolean(clinicId), retry: false, refetchInterval: (q) => (q.state.data?.state === "WAITING" ? 15_000 : false) });
 
 /** "12 000" style number in the page language. */
 export const fmtNumber = (n: number, lang: string): string => new Intl.NumberFormat(lang.startsWith("ar") ? "ar-EG" : "en").format(n);

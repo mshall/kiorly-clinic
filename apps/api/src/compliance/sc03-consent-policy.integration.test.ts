@@ -81,7 +81,7 @@ describe("SC-03 consent enforcement", () => {
   it("marketplace require blocks without MARKETPLACE_SHARING", async () => {
     const consent = policy();
     await assert.rejects(() => consent.require(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE), ForbiddenException);
-    await consent.capture(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE, { granted: true, source: "kiorex_booking" });
+    await consent.capture(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE, { granted: true, source: "kiorly_booking" });
     await consent.require(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE);
   });
 

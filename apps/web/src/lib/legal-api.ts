@@ -12,7 +12,7 @@ export type LegalCatalogItem = {
 };
 
 const SIGNUP_BASE = ["terms_of_service", "acceptable_use", "dpa", "patient_privacy_notice"] as const;
-const SIGNUP_PAID_EXTRA = ["subscription_terms", "refund_policy", "kiorex_marketplace_fees"] as const;
+const SIGNUP_PAID_EXTRA = ["subscription_terms", "refund_policy", "kiorly_marketplace_fees"] as const;
 
 export function requiredLegalIdsForPlan(planKey: "LITE" | "PRO"): string[] {
   if (planKey === "LITE") return [...SIGNUP_BASE];

@@ -11,7 +11,7 @@ describe("KX-05 outbox delivery envelope", () => {
       type: "APPOINTMENT_CONFIRMED",
       aggregateType: "Appointment",
       aggregateId: "appt_1",
-      target: "KIOREX",
+      target: "KIORLY",
       createdAt: new Date("2026-06-01T10:00:00.000Z"),
       payload: { appointmentId: "appt_1", clinicId: "clinic_1" },
     });
@@ -22,7 +22,7 @@ describe("KX-05 outbox delivery envelope", () => {
       type: "APPOINTMENT_CONFIRMED",
       aggregateType: "Appointment",
       aggregateId: "appt_1",
-      target: "KIOREX",
+      target: "KIORLY",
       createdAt: new Date("2026-06-01T10:00:00.000Z"),
       payload: { appointmentId: "appt_1", clinicId: "clinic_1" },
     });

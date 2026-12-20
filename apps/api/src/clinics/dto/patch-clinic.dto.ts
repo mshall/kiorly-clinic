@@ -136,5 +136,5 @@ export class PatchClinicDto {
   })
   @IsOptional()
   @IsBoolean()
-  kiorexExcludedFromMarketplace?: boolean;
+  kiorlyExcludedFromMarketplace?: boolean;
 }

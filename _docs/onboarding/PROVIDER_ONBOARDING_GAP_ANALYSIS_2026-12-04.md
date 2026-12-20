@@ -8,7 +8,7 @@ Reuse **E09** (`providerOnboarding` in `@kiorly/engines`) + **ADR-040** partner 
 
 1. RADIOLOGY / DENTAL missing from ops enrolment and lead kinds → fixed.
 2. Engine advice not surfaced on intake / ON-04 → `providerPolicy` on platform + Clinic + Pharmacy/Lab/Rad/Dental Connect.
-3. Radiology / Dental Mode B Connect → `/v1/kiorex-connect*`.
+3. Radiology / Dental Mode B Connect → `/v1/kiorly-connect*`.
 4. Document intelligence fixture (ops + Clinic) → always `decisionRequired`.
 5. Guided EMAIL/WhatsApp via MessagingHub (MOCK templates).
 6. Mode D `enterprisePolicyAdvice` + ops endpoint.

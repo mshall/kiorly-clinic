@@ -245,7 +245,7 @@ export class EncountersService {
       const dup = await this.prisma.outboxEvent.findFirst({ where: { tenantId, type: OUTBOX_EVENT.RECALL_INSTRUCTION_ISSUED, aggregateType: "Recall", aggregateId }, select: { id: true } });
       if (dup) return;
       const payload = { ...recallInstructionData({ encounterId: enc.id, clinicId: enc.clinicId, patientRef: enc.patientId, dueAt: due, issuedAt }), aggregateType: "Recall", aggregateId };
-      await this.prisma.outboxEvent.create({ data: { tenantId, type: OUTBOX_EVENT.RECALL_INSTRUCTION_ISSUED, aggregateType: "Recall", aggregateId, payload: payload as Prisma.InputJsonValue, target: "KIOREX", status: "PENDING", attempts: 0, nextAttemptAt: new Date() } });
+      await this.prisma.outboxEvent.create({ data: { tenantId, type: OUTBOX_EVENT.RECALL_INSTRUCTION_ISSUED, aggregateType: "Recall", aggregateId, payload: payload as Prisma.InputJsonValue, target: "KIORLY", status: "PENDING", attempts: 0, nextAttemptAt: new Date() } });
     } catch (e) {
       this.logger.warn(`recall instruction not queued for encounter ${enc.id}: ${e instanceof Error ? e.message.slice(0, 120) : "error"}`);
     }

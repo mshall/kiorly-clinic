@@ -167,10 +167,10 @@ export class OnboardingService {
       nurseKind: snap?.nurseKind ?? null,
       hasStaff: Boolean(snap?.staffInvited),
       marketCode: snap?.marketCode ?? null,
-      kiorexConnectStatus: snap?.kiorexConnectStatus ?? null,
+      kiorlyConnectStatus: snap?.kiorlyConnectStatus ?? null,
       clinicCount: snap?.clinics.length ?? 0,
       doctorVerified: Boolean(snap?.doctorVerified),
-      agreementsSigned: Boolean(snap?.kiorexConnectStatus && snap.kiorexConnectStatus !== "STANDALONE"),
+      agreementsSigned: Boolean(snap?.kiorlyConnectStatus && snap.kiorlyConnectStatus !== "STANDALONE"),
       subscriptionReady: true,
     }) : undefined;
 
@@ -259,7 +259,7 @@ export class OnboardingService {
   private emptySnapshot(): SetupSnapshot {
     return {
       edition: "CLINIC", nurseKind: null, planKey: "LITE", marketCode: "EG", whatsAppEntitled: false, clinics: [], whatsAppRemindersEnabled: false,
-      staffInvited: false, patientCount: 0, appointmentCount: 0, checkedInCount: 0, doctorVerified: false, kiorexConnectStatus: null,
+      staffInvited: false, patientCount: 0, appointmentCount: 0, checkedInCount: 0, doctorVerified: false, kiorlyConnectStatus: null,
       nurse: { verified: false, zones: false, services: false, prices: false, availability: false, safetyContact: false },
     };
   }
@@ -320,7 +320,7 @@ export class OnboardingService {
       const tpl = templates.filter((t) => t.clinicId === c.id);
       const ps = (c.providerSettings ?? {}) as {
         setupHoursConfirmedAt?: string;
-        kiorexExcludedFromMarketplace?: boolean;
+        kiorlyExcludedFromMarketplace?: boolean;
       };
       const hasListingType = listingTypes.some((t) => t.clinicId === c.id || t.clinicId === null);
       return {
@@ -335,12 +335,12 @@ export class OnboardingService {
         hoursConfirmed: Boolean(ps.setupHoursConfirmedAt),
         appointmentTypesConfigured: configured(own, c.createdAt),
         availabilityConfigured: tpl.some((t) => t.updatedAt.getTime() > t.createdAt.getTime() + CONFIGURED_SLACK_MS),
-        kiorexListingReady: hasListingType && verifiedPhysicians > 0,
-        kiorexExcludedFromMarketplace: Boolean(ps.kiorexExcludedFromMarketplace),
+        kiorlyListingReady: hasListingType && verifiedPhysicians > 0,
+        kiorlyExcludedFromMarketplace: Boolean(ps.kiorlyExcludedFromMarketplace),
       };
     });
     void clinicIds;
-    const connect = (tenant.providerSettings as { kiorexConnect?: { status?: string } } | null)?.kiorexConnect;
+    const connect = (tenant.providerSettings as { kiorlyConnect?: { status?: string } } | null)?.kiorlyConnect;
     const planKey = String(ents.plan.key);
     return {
       edition: tenant.edition === "NURSE" ? "NURSE" : "CLINIC",
@@ -356,7 +356,7 @@ export class OnboardingService {
       checkedInCount,
       checkInAppointmentId: checkInAppt?.id ?? null,
       doctorVerified: verifiedPhysicians > 0,
-      kiorexConnectStatus: connect?.status ?? null,
+      kiorlyConnectStatus: connect?.status ?? null,
       referralLinkCount,
       nurse: {
         verified: myVerification?.status === VerificationStatus.VERIFIED,

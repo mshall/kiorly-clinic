@@ -1,7 +1,7 @@
-import { ClinicalSpecialty, FeeType, type KiorexCommissionRate, type Profession, type ServiceLocation } from "@prisma/client";
+import { ClinicalSpecialty, FeeType, type KiorlyCommissionRate, type Profession, type ServiceLocation } from "@prisma/client";
 
 export type RateRow = Pick<
-  KiorexCommissionRate,
+  KiorlyCommissionRate,
   | "id"
   | "marketId"
   | "specialty"

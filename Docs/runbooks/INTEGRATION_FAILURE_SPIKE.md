@@ -16,4 +16,4 @@
 ## Escalation
 
 - **L2:** Integrations engineer — rate limits, schema drift, marketplace HMAC clock skew.
-- **Partner:** Kiorex/call-center ops for booking path outages.
+- **Partner:** Kiorly/call-center ops for booking path outages.

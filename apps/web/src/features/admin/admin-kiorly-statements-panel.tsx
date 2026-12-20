@@ -35,8 +35,8 @@ type MonthlyStatement = {
   preview: boolean;
   invoice: { number: string; status: string } | null;
   subscription: { subscription: string; seats: string; addons: string; usage: string; total: string };
-  kiorexPatients: { chargeId: string; attendedAt: string; doctorName: string; patientInitials: string; fee: string }[];
-  kiorexPatientCount: number;
+  kiorlyPatients: { chargeId: string; attendedAt: string; doctorName: string; patientInitials: string; fee: string }[];
+  kiorlyPatientCount: number;
   commissionTotal: string;
   carryForwardIn: string;
   offset: string;
@@ -200,9 +200,9 @@ export function AdminKiorlyStatementsPanel() {
 
               <div className="space-y-2">
                 <p className="text-sm font-medium">
-                  {t("admin.billing.statements.patients", { count: st.kiorexPatientCount })}
+                  {t("admin.billing.statements.patients", { count: st.kiorlyPatientCount })}
                 </p>
-                {st.kiorexPatients.length === 0 ? (
+                {st.kiorlyPatients.length === 0 ? (
                   <p className="text-xs text-muted-foreground">{t("admin.billing.statements.noPatients")}</p>
                 ) : (
                   <Table>
@@ -215,7 +215,7 @@ export function AdminKiorlyStatementsPanel() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {st.kiorexPatients.map((p) => (
+                      {st.kiorlyPatients.map((p) => (
                         <TableRow key={p.chargeId}>
                           <TableCell className="text-xs">
                             {new Date(p.attendedAt).toLocaleDateString(i18n.language)}

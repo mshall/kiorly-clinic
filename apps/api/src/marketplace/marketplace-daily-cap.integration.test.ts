@@ -52,7 +52,7 @@ function bookingStack() {
     appointmentOutbox,
     slots,
     new NewPatientService(prismaSvc),
-    { notifyKiorexBooking: async () => ({ queued: 0 }) } as never,
+    { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never,
   );
   return { bookings, holds, slots };
 }
@@ -186,7 +186,7 @@ describe("Marketplace daily cap on holds, bookings and reschedules (GAP)", () =>
   });
   const book = (week: number, n: number, tag: string, extra: Record<string, unknown> = {}) => {
     const { start, end } = at(week, n);
-    return bookingStack().bookings.createBooking(client, `KIOREX-${suffix}-${tag}`, { clinicId, clinicianId: physicianId, typeId, startsAt: start, endsAt: end, patient: { ...patient, phone: `+2010${String(week * 100 + n).padStart(8, "0")}` }, marketplaceConsentGranted: true, remindersConsentGranted: true, ...extra });
+    return bookingStack().bookings.createBooking(client, `KIORLY-${suffix}-${tag}`, { clinicId, clinicianId: physicianId, typeId, startsAt: start, endsAt: end, patient: { ...patient, phone: `+2010${String(week * 100 + n).padStart(8, "0")}` }, marketplaceConsentGranted: true, remindersConsentGranted: true, ...extra });
   };
   const hold = (week: number, n: number, ref: string) => {
     const { start, end } = at(week, n);
@@ -223,7 +223,7 @@ describe("Marketplace daily cap on holds, bookings and reschedules (GAP)", () =>
   });
 
   it("a cancelled booking frees its place again", async () => {
-    await prisma.appointment.updateMany({ where: { tenantId, externalReference: `KIOREX-${suffix}-b2` }, data: { status: AppointmentStatus.CANCELLED } });
+    await prisma.appointment.updateMany({ where: { tenantId, externalReference: `KIORLY-${suffix}-b2` }, data: { status: AppointmentStatus.CANCELLED } });
     const again = await book(0, 1, "b2-again");
     assert.ok(again.appointmentId);
   });
@@ -233,8 +233,8 @@ describe("Marketplace daily cap on holds, bookings and reschedules (GAP)", () =>
     await book(2, 0, "r-a");
     await book(2, 1, "r-b");
     await book(3, 0, "r-x");
-    await assert.rejects(() => bookings.rescheduleByPatient(client, `KIOREX-${suffix}-r-x`, { startsAt: at(2, 2).start, endsAt: at(2, 2).end }), capReached);
-    const moved = await bookings.rescheduleByPatient(client, `KIOREX-${suffix}-r-x`, { startsAt: at(3, 1).start, endsAt: at(3, 1).end });
+    await assert.rejects(() => bookings.rescheduleByPatient(client, `KIORLY-${suffix}-r-x`, { startsAt: at(2, 2).start, endsAt: at(2, 2).end }), capReached);
+    const moved = await bookings.rescheduleByPatient(client, `KIORLY-${suffix}-r-x`, { startsAt: at(3, 1).start, endsAt: at(3, 1).end });
     assert.ok(moved);
   });
 });

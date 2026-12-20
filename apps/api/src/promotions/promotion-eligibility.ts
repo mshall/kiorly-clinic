@@ -8,12 +8,12 @@ export type CareType = (typeof CARE_TYPES)[number];
 export const careTypeOfServiceLocation = (loc: string | null | undefined): CareType => (loc === "VIDEO" ? "VIDEO" : loc === "HOME" ? "HOME_VISIT" : "IN_CLINIC");
 
 export interface PromotionScope { doctorIds: string[]; appointmentTypeIds: string[]; careTypes: CareType[] }
-export interface PromotionEligibility { newPatientsOnly: boolean; firstBookingOnly: boolean; minLeadHours: number; kiorexOnly: boolean }
+export interface PromotionEligibility { newPatientsOnly: boolean; firstBookingOnly: boolean; minLeadHours: number; kiorlyOnly: boolean }
 export interface DiscountSpec { kind: "FIXED_MINOR" | "PERCENT_BP"; value: number; maxPerBookingMinor?: number | null }
 
 /** The only keys a scope or an eligibility block may carry (anything else is refused, so no clinical or health attribute can be smuggled in). */
 export const SCOPE_KEYS = ["doctorIds", "appointmentTypeIds", "careTypes"] as const;
-export const ELIGIBILITY_KEYS = ["newPatientsOnly", "firstBookingOnly", "minLeadHours", "kiorexOnly"] as const;
+export const ELIGIBILITY_KEYS = ["newPatientsOnly", "firstBookingOnly", "minLeadHours", "kiorlyOnly"] as const;
 
 export function parseScope(raw: unknown): { ok: true; scope: PromotionScope } | { ok: false; error: string } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "SCOPE_INVALID" };
@@ -31,10 +31,10 @@ export function parseEligibility(raw: unknown): { ok: true; eligibility: Promoti
   if (!o) return { ok: false, error: "ELIGIBILITY_INVALID" };
   for (const k of Object.keys(o)) if (!(ELIGIBILITY_KEYS as readonly string[]).includes(k)) return { ok: false, error: `ELIGIBILITY_KEY_NOT_ALLOWED:${k}` };
   const bool = (v: unknown) => (typeof v === "boolean" ? v : v === undefined ? false : null);
-  const newPatientsOnly = bool(o.newPatientsOnly), firstBookingOnly = bool(o.firstBookingOnly), marketplaceOnly = o.kiorexOnly === undefined ? true : bool(o.kiorexOnly);
+  const newPatientsOnly = bool(o.newPatientsOnly), firstBookingOnly = bool(o.firstBookingOnly), marketplaceOnly = o.kiorlyOnly === undefined ? true : bool(o.kiorlyOnly);
   const lead = o.minLeadHours === undefined ? 0 : o.minLeadHours;
   if (newPatientsOnly === null || firstBookingOnly === null || marketplaceOnly === null || typeof lead !== "number" || !Number.isInteger(lead) || lead < 0 || lead > 720) return { ok: false, error: "ELIGIBILITY_INVALID" };
-  return { ok: true, eligibility: { newPatientsOnly, firstBookingOnly, minLeadHours: lead, kiorexOnly: marketplaceOnly } };
+  return { ok: true, eligibility: { newPatientsOnly, firstBookingOnly, minLeadHours: lead, kiorlyOnly: marketplaceOnly } };
 }
 
 /** Discount for a visit fee. FIXED: value; PERCENT_BP: floor(fee * bp / 10000); both capped by maxPerBooking and by the fee itself (a discount never exceeds the visit fee). */
@@ -64,15 +64,15 @@ export function checkLimits(v: Pick<VersionFacts, "perPatientLimit" | "perDayLim
   return { ok: true };
 }
 
-export interface BookingFacts { doctorId: string; appointmentTypeId: string; careType: string; startsAt: Date; isNewToClinic: boolean; kiorexBookingsBefore: number; channelIsKiorex: boolean; visitFeeMinor: number }
+export interface BookingFacts { doctorId: string; appointmentTypeId: string; careType: string; startsAt: Date; isNewToClinic: boolean; kiorlyBookingsBefore: number; channelIsKiorly: boolean; visitFeeMinor: number }
 /** Booking-time scope and eligibility (the appointment exists now, so doctor, type, lead time and newness can be checked). Empty doctor or type lists mean "all of this clinic". */
 export function checkBooking(v: Pick<VersionFacts, "scope" | "eligibility">, b: BookingFacts, now: Date): { ok: true } | { ok: false; detail: string } {
   if (v.scope.doctorIds.length && !v.scope.doctorIds.includes(b.doctorId)) return { ok: false, detail: "DOCTOR_NOT_IN_SCOPE" };
   if (v.scope.appointmentTypeIds.length && !v.scope.appointmentTypeIds.includes(b.appointmentTypeId)) return { ok: false, detail: "TYPE_NOT_IN_SCOPE" };
   if (!(v.scope.careTypes as readonly string[]).includes(b.careType)) return { ok: false, detail: "CARE_TYPE_NOT_IN_SCOPE" };
-  if (v.eligibility.kiorexOnly && !b.channelIsKiorex) return { ok: false, detail: "NOT_A_KIOREX_BOOKING" };
+  if (v.eligibility.kiorlyOnly && !b.channelIsKiorly) return { ok: false, detail: "NOT_A_KIORLY_BOOKING" };
   if (v.eligibility.newPatientsOnly && !b.isNewToClinic) return { ok: false, detail: "NOT_NEW_TO_CLINIC" };
-  if (v.eligibility.firstBookingOnly && b.kiorexBookingsBefore > 0) return { ok: false, detail: "NOT_FIRST_KIOREX_BOOKING" };
+  if (v.eligibility.firstBookingOnly && b.kiorlyBookingsBefore > 0) return { ok: false, detail: "NOT_FIRST_KIORLY_BOOKING" };
   if (b.startsAt.getTime() - now.getTime() < v.eligibility.minLeadHours * 3_600_000) return { ok: false, detail: "LEAD_TIME_TOO_SHORT" };
   if (b.visitFeeMinor <= 0) return { ok: false, detail: "NO_VISIT_FEE" };
   return { ok: true };

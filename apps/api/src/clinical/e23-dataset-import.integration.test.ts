@@ -15,7 +15,7 @@ const prisma = createPrismaClient();
 const svc = new DrugDatasetImportService(prisma as unknown as PrismaService);
 const stamp = Date.now();
 const code = `Z${String(stamp).slice(-5)}`;
-const su = { userId: "e23-su", tenantId: null, email: "e23@kiorex.test", role: UserRole.PLATFORM_SUPER_ADMIN, additionalRoles: [] } as unknown as JwtUser;
+const su = { userId: "e23-su", tenantId: null, email: "e23@kiorly.test", role: UserRole.PLATFORM_SUPER_ADMIN, additionalRoles: [] } as unknown as JwtUser;
 const product = (brand: string, extra: Record<string, unknown> = {}) => ({ brandNameEn: brand, form: "tablet", strength: "10 mg", ingredients: [{ nameEn: `e23-ing-${brand}` }], ...extra });
 
 describe("E23 drug dataset import", () => {

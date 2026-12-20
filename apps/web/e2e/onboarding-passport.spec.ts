@@ -48,7 +48,7 @@ test("valid code: pending approval with a countdown, then the released fields; N
   const created = await fx.prisma.patient.findFirstOrThrow({ where: { tenantId: fx.org.tenantId, firstNameEn: "Karim" }, include: { externalRefs: true } });
   expect(created.mrn).toMatch(/^MRN-\d+$/);
   expect(created.externalRefs).toHaveLength(1);
-  expect(created.externalRefs[0]!.system).toBe("kiorex-passport");
+  expect(created.externalRefs[0]!.system).toBe("kiorly-passport");
 });
 
 test("an existing similar patient is only a candidate: linking is the staff's own click and changes nothing on the patient", async ({ page }) => {

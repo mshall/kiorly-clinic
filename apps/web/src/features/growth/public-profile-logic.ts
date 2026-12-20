@@ -24,6 +24,6 @@ export function weekdayLabel(weekday: number, locale: string): string {
 
 /** Where a missing item is fixed: the doctor's Kiorly profile, or the clinic settings (address, hours, visit types and fees live there). */
 export function missingTarget(key: string, clinicId: string, listingId?: string): string {
-  if (listingId && key !== "fees" && key !== "geo" && key !== "address" && key !== "mapLink") return `/clinics/${encodeURIComponent(clinicId)}/kiorex-listings/${encodeURIComponent(listingId)}/profile`;
+  if (listingId && key !== "fees" && key !== "geo" && key !== "address" && key !== "mapLink") return `/clinics/${encodeURIComponent(clinicId)}/kiorly-listings/${encodeURIComponent(listingId)}/profile`;
   return `/clinics/${encodeURIComponent(clinicId)}?tab=settings`;
 }

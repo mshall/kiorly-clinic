@@ -21,7 +21,7 @@ describe("E28 home-visit field events under parallel retries", () => {
   after(async () => { await cleanup(prisma, w.tenantId); await cleanup(prisma, other.tenantId); await prisma.$disconnect(); });
 
   it("5 parallel 'on my way' taps: one state change, one geostamp, one Kiorly event", async () => {
-    const { visit, appt } = await seedVisit(prisma, w, { start: new Date(Date.now() + 1800_000), kiorex: true });
+    const { visit, appt } = await seedVisit(prisma, w, { start: new Date(Date.now() + 1800_000), kiorly: true });
     const r = await Promise.allSettled(Array.from({ length: 5 }, () => kit.exec.depart(w.tenantId, w.clinician.jwt, visit.id, { lat: 30.05, lng: 31.33, etaMinutes: 15 })));
     const stamps = await prisma.homeVisitGeostamp.count({ where: { visitId: visit.id, kind: "ON_MY_WAY" } });
     const events = await prisma.outboxEvent.count({ where: { tenantId: w.tenantId, aggregateId: appt.id, type: { contains: "EN_ROUTE" } } });
@@ -29,7 +29,7 @@ describe("E28 home-visit field events under parallel retries", () => {
   });
 
   it("5 parallel 'arrived' taps after departure: one geostamp, the appointment checked in once", async () => {
-    const { visit } = await seedVisit(prisma, w, { start: new Date(Date.now() + 2 * 3600_000), kiorex: true });
+    const { visit } = await seedVisit(prisma, w, { start: new Date(Date.now() + 2 * 3600_000), kiorly: true });
     await kit.exec.depart(w.tenantId, w.clinician.jwt, visit.id, { lat: 30.05, lng: 31.33 });
     const r = await Promise.allSettled(Array.from({ length: 5 }, () => kit.exec.arrive(w.tenantId, w.clinician.jwt, visit.id, { lat: 30.05, lng: 31.33 })));
     const stamps = await prisma.homeVisitGeostamp.count({ where: { visitId: visit.id, kind: "ARRIVED" } });

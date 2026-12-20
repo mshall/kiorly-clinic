@@ -82,7 +82,7 @@ describe("KCV204 lab order handoff emits LabOrderPlaced with a consent token", (
     assert.equal(first.alreadyHandedOff, false);
     const ev = await prisma.outboxEvent.findUniqueOrThrow({ where: { id: first.eventId } });
     assert.equal(ev.type, "LabOrderPlaced");
-    assert.equal(ev.target, "KIOREX");
+    assert.equal(ev.target, "KIORLY");
     assert.equal(ev.aggregateType, "LabOrder");
     const data = ev.payload as Record<string, unknown>;
     assert.match(String(data.consentToken), /^rsc_/);

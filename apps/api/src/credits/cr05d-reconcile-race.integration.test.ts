@@ -80,7 +80,7 @@ describe("W-7 under concurrency: the daily balance repair never loses a grant or
       const ops: Promise<unknown>[] = [];
       for (let i = 0; i < 20; i++) {
         ops.push(live.grantInTransaction({ tenantId: b, amount: D(2), reason: CreditReason.GOODWILL, note: `g${round}-${i}` }).catch(() => undefined));
-        ops.push(live.consume(b, 1, CreditReason.KIOREX_FEE_OFFSET, { idempotencyKey: `c-${suffix}-${round}-${i}` }).catch(() => undefined));
+        ops.push(live.consume(b, 1, CreditReason.KIORLY_FEE_OFFSET, { idempotencyKey: `c-${suffix}-${round}-${i}` }).catch(() => undefined));
         if (i % 5 === 0) ops.push(live.runDailyCreditMaintenance());
       }
       await Promise.all(ops);

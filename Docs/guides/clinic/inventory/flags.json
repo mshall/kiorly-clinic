@@ -1,6 +1,6 @@
 [
  {
-  "key": "clinic.kiore\u0078_listing",
+  "key": "clinic.kiorex_listing",
   "product": "kiorly-clinic",
   "class": "Module",
   "scopes": [
@@ -11,7 +11,7 @@
   "launchLocked": false,
   "gate": null,
   "dependsOn": [
-   "kiore\u0078.marketplace"
+   "kiorly.marketplace"
   ],
   "whenOffEn": "Listings paused on Kiorly; confirmed bookings honoured; booking link still works"
  },
@@ -26,7 +26,7 @@
   "launchLocked": false,
   "gate": null,
   "dependsOn": [
-   "clinic.kiore\u0078_listing"
+   "clinic.kiorex_listing"
   ],
   "whenOffEn": "New commission charges stop; invoices are subscription only; confirmed charges still settle"
  },
@@ -186,7 +186,7 @@
   "launchLocked": true,
   "gate": "ADR-101 cut-over: shadow-mode parity report, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
   "dependsOn": [
-   "kiore\u0078.comms_ingress"
+   "kiorly.comms_ingress"
   ],
   "whenOffEn": "The Clinic sends through its own messaging module (unchanged); nothing goes to the hub"
  },
@@ -232,7 +232,7 @@
   "launchLocked": false,
   "gate": null,
   "dependsOn": [
-   "kiore\u0078.record_vault"
+   "kiorly.record_vault"
   ],
   "whenOffEn": "No new shares; existing shares stay visible to the patient"
  },
@@ -890,7 +890,7 @@
   "whenOffEn": "No family messages"
  },
  {
-  "key": "nurse.individual_kiore\u0078_listing",
+  "key": "nurse.individual_kiorex_listing",
   "product": "kiorly-nurse",
   "class": "Launch-locked",
   "scopes": [
@@ -901,7 +901,7 @@
   "gate": "GKN2",
   "edition": "NURSE",
   "dependsOn": [
-   "kiore\u0078.home_visits"
+   "kiorly.home_visits"
   ],
   "whenOffEn": "Solo nurses not listed on Kiorly"
  },
@@ -930,7 +930,7 @@
   "launchLocked": true,
   "gate": "GDN2",
   "dependsOn": [
-   "kiore\u0078.marketplace",
+   "kiorly.marketplace",
    "dental.enabled"
   ],
   "whenOffEn": "Dental services not shown on the Kiorly listing; booked dental appointments honoured"
@@ -1060,7 +1060,7 @@
   "launchLocked": true,
   "gate": "ADR-101 cut-over: shadow-mode parity report for the product, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
   "dependsOn": [
-   "kiore\u0078.comms_ingress",
+   "kiorly.comms_ingress",
    "dental.enabled"
   ],
   "whenOffEn": "Dental reminders use the existing Notifier port (simulated unless dental.messaging is on)"
@@ -1075,7 +1075,7 @@
    "org"
   ],
   "launchLocked": true,
-  "gate": "Founder enables per organisation once kiore\u0078-platform serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE STANDALONE merchant for the practice, the Dental product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)",
+  "gate": "Founder enables per organisation once kiorly-platform serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE STANDALONE merchant for the practice, the Dental product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)",
   "dependsOn": [],
   "whenOffEn": "No new online invoice payment is started for the practice (FEATURE_DISABLED); payments already made through Kiorly Pay stay serviceable: their signed callbacks are applied and their refunds go through Kiorly Pay"
  },

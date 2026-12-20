@@ -7,7 +7,7 @@ import { clinicDeploymentDefault, orgSignInFacts, resolvePublicSignInConfig, ten
 function fake(o: { tenants: Array<{ id: string; defaultSignInMethod: "PASSWORD" | "PASSPORT" | null }>; links?: string[]; listings?: string[] }) {
   return {
     tenant: { findUnique: async ({ where }: { where: { id: string } }) => o.tenants.find((t) => t.id === where.id) ?? null },
-    kiorexIdentityLink: { count: async ({ where }: { where: { user: { tenantId: string } } }) => (o.links ?? []).filter((x) => x === where.user.tenantId).length },
+    kiorlyIdentityLink: { count: async ({ where }: { where: { user: { tenantId: string } } }) => (o.links ?? []).filter((x) => x === where.user.tenantId).length },
     marketplaceListing: { count: async ({ where }: { where: { tenantId: string } }) => (o.listings ?? []).filter((x) => x === where.tenantId).length },
   } as unknown as PrismaService;
 }
@@ -36,6 +36,6 @@ describe("clinic sign-in default config", () => {
     assert.equal((await answer("tenantStandalone1", "NURSE")).defaultMethod, "PASSWORD", "an org's own default beats the edition default");
   });
   it("Passport unavailable: always PASSWORD", async () => {
-    assert.deepEqual(resolvePublicSignInConfig({ passportAvailable: false, org: { stored: "PASSPORT", linkedToKiorex: true }, deployment: "PASSPORT" }), { passportAvailable: false, defaultMethod: "PASSWORD" });
+    assert.deepEqual(resolvePublicSignInConfig({ passportAvailable: false, org: { stored: "PASSPORT", linkedToKiorly: true }, deployment: "PASSPORT" }), { passportAvailable: false, defaultMethod: "PASSWORD" });
   });
 });

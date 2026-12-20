@@ -170,7 +170,7 @@ export class PromotionBudgetService {
       await this.recordShadow(tx, p.id, farm({ reservationsByPatientInWindow: byPatient, distinctPromotions: 1 }, policy.fraudRuleWeights.PF_FARM), policy, { reservationRef });
       const spent24 = (await tx.promotionBudgetEntry.aggregate({ where: { promotionId: p.id, type: "RESERVE", createdAt: { gte: sinceDay } }, _sum: { amountMinor: true } }))._sum.amountMinor ?? 0;
       await this.recordShadow(tx, p.id, velocity({ burnRatio: burnRatio(spent24, 24, v.budgetCapMinor, Math.max(1, (v.endsAt.getTime() - v.startsAt.getTime()) / 3_600_000)) }, policy.fraudRuleWeights.PF_VELOCITY), policy, { reservationRef });
-      await this.audit(tx, p.id, "kiorex", "reservation.reserved", { reservationRef, bookingRef: i.bookingRef, amountMinor: i.amountMinor });
+      await this.audit(tx, p.id, "kiorly", "reservation.reserved", { reservationRef, bookingRef: i.bookingRef, amountMinor: i.amountMinor });
       await enqueuePromotionEvent(this.outbox, tx, p.tenantId, PROMOTION_EVENT.RESERVED, p.id, discountPayload({ promotionId: p.id, version: v.version, reservationRef, bookingRef: i.bookingRef, amountMinor: i.amountMinor, currency: i.currency }, now));
       await this.syncExhausted(tx, p, v, now);
       return { ok: true, reservationRef, expiresAt, replay: false } as const;

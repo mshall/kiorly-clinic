@@ -31,7 +31,7 @@ describe("identity events on the outbox", () => {
       addFormats(ajv);
       ajv.addSchema(load("envelope"));
       const validate = ajv.compile(load("PatientRegistrationCompleted"));
-      const env = { eventId: "e1", type: enq[0].type, aggregateType: "PatientRegistration", aggregateId: enq[0].aggregateId, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...enq[0].payload, aggregateType: "PatientRegistration", aggregateId: enq[0].aggregateId } };
+      const env = { eventId: "e1", type: enq[0].type, aggregateType: "PatientRegistration", aggregateId: enq[0].aggregateId, target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...enq[0].payload, aggregateType: "PatientRegistration", aggregateId: enq[0].aggregateId } };
       assert.ok(validate(env), JSON.stringify(validate.errors));
       assert.equal(audits[0].metadata.outboxEventId, "ob1");
     } finally {

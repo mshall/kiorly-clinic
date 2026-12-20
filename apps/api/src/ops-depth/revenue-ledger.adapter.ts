@@ -11,7 +11,7 @@ const payMethod = (m: PaymentMethod | null | undefined, collectionMode: VisitCol
   if (m === PaymentMethod.CASH) return "CASH";
   if (m === PaymentMethod.TRANSFER || collectionMode === "MONEY_TRANSFER") return "TRANSFER";
   if (m === PaymentMethod.WALLET) return "WALLET";
-  if (m === PaymentMethod.KIOREX_PAY) return "CARD";
+  if (m === PaymentMethod.KIORLY_PAY) return "CARD";
   return "CASH";
 };
 

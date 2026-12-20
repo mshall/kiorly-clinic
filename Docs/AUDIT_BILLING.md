@@ -13,8 +13,8 @@ Explicit `AuditLog` rows for money-affecting SaaS operations:
 - Kiorly invoice issue/void (`kiorly_invoice.*`)
 - Manual payment verify/reject (`kiorly_payment.*`)
 - Monthly settlement (`kiorly.settlement.*`)
-- Kiorly commission disputes and reversals (`kiorex.commission_charge.*`)
-- Kiorly rate CRUD and market commission settings (`kiorex.rate.*`, `kiorex.market_settings.updated`)
+- Kiorly commission disputes and reversals (`kiorly.commission_charge.*`)
+- Kiorly rate CRUD and market commission settings (`kiorly.rate.*`, `kiorly.market_settings.updated`)
 - Plan price publish (`plan.price.published`)
 - Platform entitlement overrides (`entitlement.override_set`)
 - Per-market commercial config (`market.commercial_config_updated`)
@@ -27,7 +27,7 @@ Market-wide platform actions anchor `tenantId` on the **oldest tenant in that ma
 |--------|------|--------|
 | GET | `/api/v1/admin/platform/audit` | Platform super admin. Query: `entity`, `tenantId`, `page`, `pageSize`, `q`, `from`, `to`. Default date window matches org governance (90-day lookback). |
 
-`entity` values: `subscription`, `credit`, `kiorly_invoice`, `kiorex`, `entitlement`, `plan_price`, `market`, `settlement`, `payment`.
+`entity` values: `subscription`, `credit`, `kiorly_invoice`, `kiorly`, `entitlement`, `plan_price`, `market`, `settlement`, `payment`.
 
 ## UI
 

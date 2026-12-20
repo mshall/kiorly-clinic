@@ -19,14 +19,14 @@ export function commercialConfigToFeatureDefaultsPatch(config: CommercialConfig)
       commissionPolicy: trialPolicy,
       cohorts: config.trial.cohorts ?? [],
     },
-    kiorex: {
-      benchmarkTargetRatio: config.kiorex.benchmarkTargetRatio,
+    kiorly: {
+      benchmarkTargetRatio: config.kiorly.benchmarkTargetRatio,
       liteMonthlyCap: config.lite.commissionMonthlyCap,
-      disputeDeadlineDays: config.kiorex.disputeWindowDays,
-      autoConfirmHours: config.kiorex.autoConfirmHours,
+      disputeDeadlineDays: config.kiorly.disputeWindowDays,
+      autoConfirmHours: config.kiorly.autoConfirmHours,
     },
     newPatient: {
-      lookbackMonths: config.kiorex.newPatientLookbackMonths,
+      lookbackMonths: config.kiorly.newPatientLookbackMonths,
     },
     kiorlyBilling: {
       liteMinInvoice: config.lite.minInvoice,
@@ -87,19 +87,19 @@ export function commercialConfigFromFeatureDefaults(featureDefaults: unknown): C
       .filter((r) => r.key.length > 0);
   }
 
-  const kiorex =
-    root.kiorex && typeof root.kiorex === "object" && !Array.isArray(root.kiorex)
-      ? (root.kiorex as Record<string, unknown>)
+  const kiorly =
+    root.kiorly && typeof root.kiorly === "object" && !Array.isArray(root.kiorly)
+      ? (root.kiorly as Record<string, unknown>)
       : {};
-  base.kiorex.benchmarkTargetRatio = readNumber(kiorex, "benchmarkTargetRatio") ?? base.kiorex.benchmarkTargetRatio;
-  base.kiorex.disputeWindowDays = readNumber(kiorex, "disputeDeadlineDays") ?? base.kiorex.disputeWindowDays;
-  base.kiorex.autoConfirmHours = readNumber(kiorex, "autoConfirmHours") ?? base.kiorex.autoConfirmHours;
+  base.kiorly.benchmarkTargetRatio = readNumber(kiorly, "benchmarkTargetRatio") ?? base.kiorly.benchmarkTargetRatio;
+  base.kiorly.disputeWindowDays = readNumber(kiorly, "disputeDeadlineDays") ?? base.kiorly.disputeWindowDays;
+  base.kiorly.autoConfirmHours = readNumber(kiorly, "autoConfirmHours") ?? base.kiorly.autoConfirmHours;
 
   const np =
     root.newPatient && typeof root.newPatient === "object" && !Array.isArray(root.newPatient)
       ? (root.newPatient as Record<string, unknown>)
       : {};
-  base.kiorex.newPatientLookbackMonths = readNumber(np, "lookbackMonths") ?? base.kiorex.newPatientLookbackMonths;
+  base.kiorly.newPatientLookbackMonths = readNumber(np, "lookbackMonths") ?? base.kiorly.newPatientLookbackMonths;
 
   const billing =
     root.kiorlyBilling && typeof root.kiorlyBilling === "object" && !Array.isArray(root.kiorlyBilling)
@@ -107,9 +107,9 @@ export function commercialConfigFromFeatureDefaults(featureDefaults: unknown): C
       : {};
   base.lite.minInvoice = readNumber(billing, "liteMinInvoice") ?? base.lite.minInvoice;
   base.lite.commissionMonthlyCap =
-    kiorex.liteMonthlyCap === null
+    kiorly.liteMonthlyCap === null
       ? null
-      : (readNumber(kiorex, "liteMonthlyCap") ?? base.lite.commissionMonthlyCap);
+      : (readNumber(kiorly, "liteMonthlyCap") ?? base.lite.commissionMonthlyCap);
 
   const dunning =
     billing.dunning && typeof billing.dunning === "object" && !Array.isArray(billing.dunning)
@@ -190,7 +190,7 @@ export function commercialConfigPreviewDiff(before: CommercialConfig, after: Com
   walk("trial.activation", before.trial.activation, after.trial.activation);
   walk("trial.commissionPolicy", before.trial.commissionPolicy, after.trial.commissionPolicy);
   walk("trial.cohorts", before.trial.cohorts, after.trial.cohorts);
-  walk("kiorex", before.kiorex, after.kiorex);
+  walk("kiorly", before.kiorly, after.kiorly);
   walk("lite", before.lite, after.lite);
   walk("dunning", before.dunning, after.dunning);
   walk("referral", before.referral, after.referral);

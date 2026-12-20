@@ -36,7 +36,7 @@ type TenantLifecycleDto = {
   trial: { endsAt: string | null; activatedAt: string | null };
   wallet: { balance: number; currency: string };
   entitlementOverrides: Array<{ key: string; reason: string; createdAt: string }>;
-  kiorexListings: Array<{ id: string; status: string; clinicianId: string }>;
+  kiorlyListings: Array<{ id: string; status: string; clinicianId: string }>;
   verifications: Array<{ id: string; status: string; userId: string }>;
   invoices: Array<{ id: string; status: string; total: number; currency: string; periodKey: string }>;
   events: Array<{ id: string; action: string; createdAt: string; resource: string }>;
@@ -181,7 +181,7 @@ export function PlatformTenantConsolePage() {
           <TabsTrigger value="wallet">{t("platform.tenantTab.wallet", "Wallet")}</TabsTrigger>
           <TabsTrigger value="invoices">{t("platform.tenantTab.invoices", "Invoices")}</TabsTrigger>
           <TabsTrigger value="entitlements">{t("platform.tenantTab.entitlements", "Entitlements")}</TabsTrigger>
-          <TabsTrigger value="kiorex">{t("platform.tenantTab.kiorex", "Kiorly")}</TabsTrigger>
+          <TabsTrigger value="kiorly">{t("platform.tenantTab.kiorly", "Kiorly")}</TabsTrigger>
           <TabsTrigger value="verification">{t("platform.tenantTab.verification", "Verification")}</TabsTrigger>
           <TabsTrigger value="events">{t("platform.tenantTab.events", "Events")}</TabsTrigger>
           <TabsTrigger value="supportAccess">{t("platform.tenantTab.supportAccess", "Support access")}</TabsTrigger>
@@ -426,16 +426,16 @@ export function PlatformTenantConsolePage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="kiorex">
+        <TabsContent value="kiorly">
           <Card>
             <CardContent className="pt-4">
               <ul className="divide-y text-sm">
-                {d.kiorexListings.map((l) => (
+                {d.kiorlyListings.map((l) => (
                   <li key={l.id} className="py-2 ltr-nums">
                     {l.status} · clinician {l.clinicianId}
                   </li>
                 ))}
-                {d.kiorexListings.length === 0 ? (
+                {d.kiorlyListings.length === 0 ? (
                   <li className="py-2 text-muted-foreground">{t("platform.lifecycleEmpty", "None")}</li>
                 ) : null}
               </ul>

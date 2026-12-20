@@ -1,4 +1,4 @@
-# Kiorex AWS account used by the `kiorex` branch pipeline (profile aws-kiorex-profile, eu-central-1).
+# Kiorly AWS account used by the `kiorly` branch pipeline (profile aws-kiorly-profile, eu-central-1).
 aws_account_id = "599243104052"
 region         = "eu-central-1"
 environments   = ["staging", "prod"] # single account today; split per account with HB05

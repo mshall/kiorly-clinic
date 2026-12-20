@@ -7,7 +7,7 @@
   "reservedHint": "Se aparta para las reservas que usan un descuento que usted patrocina. Solo se utiliza si la visita se realiza.",
   "canPay": "Qué puede pagar su crédito",
   "uses": {
-    "KIOR\u0045X_FEES": "Comisiones del marketplace de Kiorly",
+    "KIORLY_FEES": "Comisiones del marketplace de Kiorly",
     "SUBSCRIPTION": "Suscripción",
     "USAGE": "Uso",
     "PROMOTIONS": "Descuentos de pacientes que usted patrocina",
@@ -33,14 +33,14 @@
     "ADJUSTMENT": "Ajuste"
   },
   "reasons": {
-    "KIOR\u0045X_LATE_REVERSAL": "Comisión devuelta",
+    "KIORLY_LATE_REVERSAL": "Comisión devuelta",
     "REFERRAL": "Recompensa por recomendación",
     "PROMO": "Promoción",
     "NO_SHOW_GUARANTEE": "Garantía por inasistencia a la cita",
     "GOODWILL": "Gesto de cortesía",
     "DOWNGRADE_PRORATION": "Cambio de plan",
     "ADJUSTMENT": "Ajuste",
-    "KIOR\u0045X_FEE_OFFSET": "Usado para comisiones del marketplace de Kiorly",
+    "KIORLY_FEE_OFFSET": "Usado para comisiones del marketplace de Kiorly",
     "SUBSCRIPTION_OFFSET": "Usado para la suscripción",
     "DISPUTE_WIN": "Disputa ganada, comisión devuelta",
     "ONBOARDING": "Crédito de bienvenida",

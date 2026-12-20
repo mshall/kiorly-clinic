@@ -1,6 +1,6 @@
 /** Per-user card dismissal: stored on the server (follows the user across browsers) with browser storage as the fallback and the one-time migration source. */
-export const HOME_CARD_KEY = "kiorex.homeCard";
-const localKey = (userId: string) => `kiorex.homeCard.dismissed.${userId}`;
+export const HOME_CARD_KEY = "kiorly.homeCard";
+const localKey = (userId: string) => `kiorly.homeCard.dismissed.${userId}`;
 
 export const readLocalDismissed = (userId: string): boolean => { try { return window.localStorage.getItem(localKey(userId)) === "1"; } catch { return false; } };
 export const writeLocalDismissed = (userId: string, on: boolean): void => { try { if (on) window.localStorage.setItem(localKey(userId), "1"); else window.localStorage.removeItem(localKey(userId)); } catch { /* storage blocked: the server copy still applies */ } };

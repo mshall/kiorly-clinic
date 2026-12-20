@@ -48,7 +48,7 @@ describe("ADR-039 Flow A: Kiorly books telehealth (hold -> confirm -> reschedule
   const slots = new SlotService(p, outbox);
   const access = new MarketplaceAccessService(p);
   const holds = new SlotHoldService(p, slots, access, undefined, flags, entitlements);
-  const bookings = new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorexBooking: async () => ({ queued: 0 }) } as never, undefined, flags, entitlements);
+  const bookings = new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never, undefined, flags, entitlements);
   const api = new MarketplaceApiService({} as never, access, {} as never, p, slots, undefined, flags, entitlements);
 
   before(async () => {
@@ -120,7 +120,7 @@ describe("ADR-039 Flow A: Kiorly books telehealth (hold -> confirm -> reschedule
     assert.equal((confirmed.payload as { telehealth?: { sessionId: string } }).telehealth?.sessionId, sessions[0]!.id);
     const created = await prisma.outboxEvent.findMany({ where: { tenantId, type: "telehealth.session.created", aggregateId: sessions[0]!.id } });
     assert.equal(created.length, 1);
-    assert.equal(created[0]!.target, "KIOREX");
+    assert.equal(created[0]!.target, "KIORLY");
     const again = (await bookings.createBooking(client, ref, body(start, ref))) as { telehealth?: { sessionId: string } };
     assert.equal(again.telehealth?.sessionId, sessions[0]!.id);
     assert.equal(await prisma.telehealthSession.count({ where: { appointmentId: booked.appointmentId } }), 1);

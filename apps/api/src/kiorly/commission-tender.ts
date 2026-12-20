@@ -1,7 +1,7 @@
 /**
  * COM-3 tender of a commission claim (pure). Kiorly pays providers in Egypt by bank transfer only and never holds or pays cash; a commission on a cash-paid visit is accrued and netted in the
  * provider's next settlement. This product tells Kiorly how the visit was paid so the two sides show the same accrual:
- *   ONLINE  the visit (or its deposit) went through the Kiorly Pay layer (a HELD / APPLIED deposit paid by Kiorly Pay or a payment link, or a KIOREX_PAY allocation)
+ *   ONLINE  the visit (or its deposit) went through the Kiorly Pay layer (a HELD / APPLIED deposit paid by Kiorly Pay or a payment link, or a KIORLY_PAY allocation)
  *   CASH    the visit was paid at the clinic in cash (check-in collection mode CASH_ON_VISIT, or a CASH allocation)
  *   null    not reported: the payment is unknown, or it went straight to the clinic by another route (direct bank transfer, card terminal). Nothing is guessed.
  *
@@ -49,8 +49,8 @@ export const asTenderDetail = (v: unknown): TenderDetail | null => (typeof v ===
 export const tenderKindName = (c: { tender?: string | null; tenderMethod?: string | null }): TenderKindName | null => (c.tender === "ONLINE" ? "ONLINE" : c.tender === "CASH" ? (c.tenderMethod === "CASH_TRANSFER" ? "CASH_TRANSFER" : "CASH") : null);
 
 export function commissionTender(f: TenderFacts): CommissionTender | null {
-  const online = (f.deposits ?? []).some((d) => LIVE_DEPOSIT.has(String(d.status ?? "").toUpperCase()) && (String(d.method ?? "").toUpperCase() === "KIOREX_PAY" || ["KIOREX_PAY", "PAYMENT_LINK"].includes(String(d.source ?? "").toUpperCase())))
-    || (f.allocationMethods ?? []).some((m) => String(m ?? "").toUpperCase() === "KIOREX_PAY");
+  const online = (f.deposits ?? []).some((d) => LIVE_DEPOSIT.has(String(d.status ?? "").toUpperCase()) && (String(d.method ?? "").toUpperCase() === "KIORLY_PAY" || ["KIORLY_PAY", "PAYMENT_LINK"].includes(String(d.source ?? "").toUpperCase())))
+    || (f.allocationMethods ?? []).some((m) => String(m ?? "").toUpperCase() === "KIORLY_PAY");
   if (online) return "ONLINE";
   const cash = String(f.checkInCollectionMode ?? "").toUpperCase() === "CASH_ON_VISIT" || (f.allocationMethods ?? []).some((m) => String(m ?? "").toUpperCase() === "CASH");
   if (cash) return "CASH";

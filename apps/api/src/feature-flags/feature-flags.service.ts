@@ -17,6 +17,7 @@ import {
 import { resolveFlag, type FlagBlockedBy, type FlagResolution, type FlagValue } from "./feature-flag-resolution";
 import type { SnapshotFlag } from "./kiorly-flag-snapshot";
 import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
+import { platformParentKey } from "../common/contract-wire";
 
 export type FeatureFlagLayerView = {
   key: string;
@@ -194,7 +195,7 @@ export class FeatureFlagsService {
     if (this.isManaged()) {
       throw new ConflictException({
         statusCode: 409,
-        code: "FLAG_MANAGED_BY_KIOREX",
+        code: "FLAG_MANAGED_BY_KIORLY",
         message: "Feature flags are managed in the Kiorly super admin.",
       });
     }
@@ -312,7 +313,7 @@ export class FeatureFlagsService {
     }
     if (launchLocked && this.snapshots?.holdsLaunchLockedOff()) gateSatisfied = false;
     this.snapshots?.noteServedFromCache();
-    const deps = def?.dependsOn ?? snap?.dependsOn ?? [];
+    const deps = (def?.dependsOn ?? snap?.dependsOn ?? []).map(platformParentKey);
     const parents = deps.map((p) => {
       const r = this.evalKey(ctx, p, [...path, key]);
       return { key: p, effective: r.effective, blockedBy: r.source as FlagBlockedBy, scope: r.scope };

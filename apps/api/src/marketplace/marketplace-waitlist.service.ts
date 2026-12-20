@@ -89,7 +89,7 @@ export class MarketplaceWaitlistService {
 
     const patientId = await this.patients.resolveOrCreate(tenantId, body.clinicId, body.patient);
     if (body.marketplaceConsentGranted !== false) {
-      await this.consent.capture(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE, { granted: true, source: "kiorex_waitlist" });
+      await this.consent.capture(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE, { granted: true, source: "kiorly_waitlist" });
     }
     await this.consent.require(tenantId, patientId, CONSENT_PURPOSE_MARKETPLACE);
 
@@ -155,13 +155,13 @@ export class MarketplaceWaitlistService {
 
   async acceptOffer(client: PlatformIntegrationPrincipal, offerId: string) {
     await this.assertOfferOwned(client, offerId);
-    const res = await this.autofill.respondToOffer(offerId, "waitlist_accept", new Date(), { kiorexClientId: client.id });
+    const res = await this.autofill.respondToOffer(offerId, "waitlist_accept", new Date(), { kiorlyClientId: client.id });
     return { offerId, outcome: res.outcome ?? "UNAVAILABLE", appointmentId: res.appointmentId ?? null };
   }
 
   async declineOffer(client: PlatformIntegrationPrincipal, offerId: string) {
     await this.assertOfferOwned(client, offerId);
-    const res = await this.autofill.respondToOffer(offerId, "waitlist_decline", new Date(), { kiorexClientId: client.id });
+    const res = await this.autofill.respondToOffer(offerId, "waitlist_decline", new Date(), { kiorlyClientId: client.id });
     return { offerId, outcome: res.outcome ?? "UNAVAILABLE", appointmentId: null };
   }
 

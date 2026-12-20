@@ -18,7 +18,7 @@ import { renderPosterHtml } from "./poster-html";
 import { qrPng, qrSvg } from "./qr-svg";
 import { DEFAULT_WIDGET_SETTINGS, validateWidgetOrigins, validateWidgetSettings, widgetSnippets } from "./widget-settings";
 
-const ENV = { APP_WEB_URL: "https://app.kiorly.test", KIORLY_PATIENT_WEB_URL: "https://kiorex.test" } as NodeJS.ProcessEnv;
+const ENV = { APP_WEB_URL: "https://app.kiorly.test", KIORLY_PATIENT_WEB_URL: "https://kiorly.test" } as NodeJS.ProcessEnv;
 
 describe("GRW-P1-D1 link code", () => {
   it("is 8 Crockford characters without I L O U and matches the contract pattern", () => {
@@ -93,20 +93,20 @@ describe("GRW-P1-D1 URLs and open-redirect protection", () => {
     assert.equal(shortUrl("7K3M9QXA", link), "https://kiorly.link/q/7K3M9QXA");
     assert.equal(pageUrl("dr-ahmed", link), "https://kiorly.link/dr-ahmed");
     const c = new URL(marketplaceCanonicalUrl({ kind: "doctor", slug: "dr-ahmed", country: "EG", lt: "T.S", channelKind: "QR_DESK", tags: { utm_campaign: "x" } }, ENV));
-    assert.equal(c.origin + c.pathname, "https://kiorex.test/ar/eg/doctor/dr-ahmed");
+    assert.equal(c.origin + c.pathname, "https://kiorly.test/ar/eg/doctor/dr-ahmed");
     assert.deepEqual([c.searchParams.get("lt"), c.searchParams.get("utm_source"), c.searchParams.get("utm_medium"), c.searchParams.get("utm_campaign")], ["T.S", "kiorly", "qr", "x"]);
   });
   it("the Book button always has a working destination, and the dedicated widget origin wins when configured", () => {
     const base = { kind: "doctor" as const, slug: "dr-ahmed", pageSlug: "clinic-x", clinicId: "c1", clinicianId: "d1", lt: "T.S" };
-    assert.match(widgetEmbedUrl(base, ENV), /^https:\/\/kiorex\.test\/ar\/eg\/doctor\/dr-ahmed\?lt=T\.S$/);
-    const w = new URL(widgetEmbedUrl(base, { ...ENV, KIORLY_BOOKING_WIDGET_URL: "https://book.kiorex.test/v1/embed" }));
-    assert.equal(w.host, "book.kiorex.test");
+    assert.match(widgetEmbedUrl(base, ENV), /^https:\/\/kiorly\.test\/ar\/eg\/doctor\/dr-ahmed\?lt=T\.S$/);
+    const w = new URL(widgetEmbedUrl(base, { ...ENV, KIORLY_BOOKING_WIDGET_URL: "https://book.kiorly.test/v1/embed" }));
+    assert.equal(w.host, "book.kiorly.test");
     assert.deepEqual([w.searchParams.get("channel"), w.searchParams.get("lt"), w.searchParams.get("clinicianId")], ["CLINIC_LINK", "T.S", "d1"]);
   });
   it("redirects only to configured hosts, https (http on localhost), without credentials", () => {
-    assert.ok(allowedRedirectHosts(ENV).has("kiorex.test"));
-    assert.equal(assertAllowedRedirect("https://kiorex.test/ar/eg/doctor/x?lt=1", ENV), "https://kiorex.test/ar/eg/doctor/x?lt=1");
-    for (const evil of ["https://evil.example/", "//evil.example", "https://kiorex.test.evil.example/", "https://user:pw@kiorex.test/", "http://kiorex.test/", "javascript:alert(1)", "data:text/html,x", "https://kiorex.test@evil.example/", "not a url"]) {
+    assert.ok(allowedRedirectHosts(ENV).has("kiorly.test"));
+    assert.equal(assertAllowedRedirect("https://kiorly.test/ar/eg/doctor/x?lt=1", ENV), "https://kiorly.test/ar/eg/doctor/x?lt=1");
+    for (const evil of ["https://evil.example/", "//evil.example", "https://kiorly.test.evil.example/", "https://user:pw@kiorly.test/", "http://kiorly.test/", "javascript:alert(1)", "data:text/html,x", "https://kiorly.test@evil.example/", "not a url"]) {
       assert.throws(() => assertAllowedRedirect(evil, ENV), /REDIRECT_NOT_ALLOWED/, evil);
     }
     assert.ok(assertAllowedRedirect("http://localhost:5180/x", { ...ENV, KIORLY_PATIENT_WEB_URL: "http://localhost:5180" }));
@@ -141,9 +141,9 @@ describe("GRW-P1-D1 widget settings", () => {
     for (const bad of [{ brandColor: "teal" }, { languages: [] }, { languages: ["fr"] }, { doctorIds: "d1" }, { doctorIds: [""] }]) assert.equal(validateWidgetSettings(bad).ok, false);
   });
   it("snippets contain only public slugs and escape the slug", () => {
-    const s = widgetSnippets({ slug: 'a"><script>', locale: "ar", baseUrl: "https://book.kiorex.test" });
+    const s = widgetSnippets({ slug: 'a"><script>', locale: "ar", baseUrl: "https://book.kiorly.test" });
     assert.ok(!s.script.includes("<script>alert") && !s.iframe.includes('"><script>'));
-    assert.match(widgetSnippets({ slug: "clinic-x", locale: "en", doctorSlug: "dr-a", baseUrl: "https://book.kiorex.test" }).script, /data-org="clinic-x" data-doctor="dr-a" data-locale="en"/);
+    assert.match(widgetSnippets({ slug: "clinic-x", locale: "en", doctorSlug: "dr-a", baseUrl: "https://book.kiorly.test" }).script, /data-org="clinic-x" data-doctor="dr-a" data-locale="en"/);
   });
 });
 
@@ -228,14 +228,14 @@ describe("GRW-P1-D1 roles and plan entitlements", () => {
   });
 });
 
-const facts = (o: Partial<AppointmentFacts>): AppointmentFacts => ({ status: "SCHEDULED", bookingSource: "KIOREX_MARKETPLACE", acquisitionOrigin: null, isNewPatientAtBooking: true, feeAmount: 300, createdAt: new Date("2026-11-03T10:00:00Z"), checkedInAt: null, ...o });
+const facts = (o: Partial<AppointmentFacts>): AppointmentFacts => ({ status: "SCHEDULED", bookingSource: "KIORLY_MARKETPLACE", acquisitionOrigin: null, isNewPatientAtBooking: true, feeAmount: 300, createdAt: new Date("2026-11-03T10:00:00Z"), checkedInAt: null, ...o });
 
 describe("GRW-P1-D1 acquisition performance", () => {
   it("classifies by who brought the patient: provider-led wins, then Kiorly sources, front desk is neither", () => {
     assert.equal(classifyOrigin({ bookingSource: "CLINIC_LINK", acquisitionOrigin: null }), "PROVIDER");
-    assert.equal(classifyOrigin({ bookingSource: "KIOREX_MARKETPLACE", acquisitionOrigin: "PROVIDER_LED" }), "PROVIDER");
-    assert.equal(classifyOrigin({ bookingSource: "KIOREX_MARKETPLACE", acquisitionOrigin: "MARKETPLACE" }), "MARKETPLACE");
-    assert.equal(classifyOrigin({ bookingSource: "KIOREX_WHATSAPP", acquisitionOrigin: null }), "MARKETPLACE");
+    assert.equal(classifyOrigin({ bookingSource: "KIORLY_MARKETPLACE", acquisitionOrigin: "PROVIDER_LED" }), "PROVIDER");
+    assert.equal(classifyOrigin({ bookingSource: "KIORLY_MARKETPLACE", acquisitionOrigin: "MARKETPLACE" }), "MARKETPLACE");
+    assert.equal(classifyOrigin({ bookingSource: "KIORLY_WHATSAPP", acquisitionOrigin: null }), "MARKETPLACE");
     assert.equal(classifyOrigin({ bookingSource: "FRONT_DESK", acquisitionOrigin: null }), "OTHER");
   });
   it("rolls up bookings, attendance, cancellations, incremental revenue (new attended marketplace patients only) and a weekly trend", () => {
@@ -257,7 +257,7 @@ describe("GRW-P1-D1 acquisition performance", () => {
   });
 });
 
-const calm: RecommendationInput = { activeLinks: 2, hasDeskLink: true, widgetEnabled: true, widgetEntitled: true, pageReady: true, liveDoctors: 2, doctorsWithoutAvailability: 0, bookableTypes: 3, avgProfileCompleteness: 95, kiorexBookings30d: 40, cancelled30d: 2, noShow30d: 1, overdueConfirmations: 0 };
+const calm: RecommendationInput = { activeLinks: 2, hasDeskLink: true, widgetEnabled: true, widgetEntitled: true, pageReady: true, liveDoctors: 2, doctorsWithoutAvailability: 0, bookableTypes: 3, avgProfileCompleteness: 95, kiorlyBookings30d: 40, cancelled30d: 2, noShow30d: 1, overdueConfirmations: 0 };
 
 describe("GRW-P1-D1 recommendations", () => {
   it("a healthy clinic gets nothing", () => assert.deepEqual(buildRecommendations(calm), []));
@@ -266,7 +266,7 @@ describe("GRW-P1-D1 recommendations", () => {
     assert.deepEqual(ids.slice(0, 2).sort(), ["AVAILABILITY_MISSING", "RESPONSE_OVERDUE"]);
     for (const id of ["PROFILE_INCOMPLETE", "CANCELLATIONS_HIGH", "NO_SHOW_HIGH", "CREATE_FIRST_LINK", "ENABLE_WIDGET"]) assert.ok(ids.includes(id as never), id);
   });
-  it("small samples never produce a cancellation rate recommendation", () => assert.deepEqual(buildRecommendations({ ...calm, kiorexBookings30d: 5, cancelled30d: 5 }), []));
+  it("small samples never produce a cancellation rate recommendation", () => assert.deepEqual(buildRecommendations({ ...calm, kiorlyBookings30d: 5, cancelled30d: 5 }), []));
   it("guardrail: the catalogue is closed and contains no over-treatment, price-pressure or testimonial tactic", () => {
     assert.deepEqual([...RECOMMENDATION_IDS].sort(), ["AVAILABILITY_MISSING", "AVAILABILITY_NO_BOOKABLE_TYPES", "CANCELLATIONS_HIGH", "CREATE_FIRST_LINK", "ENABLE_WIDGET", "NO_SHOW_HIGH", "PAGE_NOT_READY", "PRINT_RECEPTION_QR", "PROFILE_INCOMPLETE", "RESPONSE_OVERDUE", "PROFILE_PHOTO_MISSING", "PROFILE_BIO_INCOMPLETE", "PUBLISH_MORE_SLOTS", "RESPOND_TO_REVIEW", "ADD_LANGUAGE", "VERIFICATION_PENDING", "LINK_CONVERSION_LOW", "LINK_PAUSED_IDLE", "SOCIAL_TEMPLATE_UNUSED", "STATEMENT_DISPUTE_CLOSING", "PLAN_LIMIT_NEAR"].sort());
     // RESPOND_TO_REVIEW answers a verified patient review; no id may solicit, buy or steer reviews, or push treatment, price or promotion

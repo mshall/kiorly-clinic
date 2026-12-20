@@ -1,11 +1,11 @@
 /* Health Twin 3D (shared engine E51) for one patient. Registered only when VITE_HEALTH_TWIN=1; off by default. */
-import manifest from "@kiorex/health-twin/assets/sagitta-classic-v1.nowasm.manifest.json";
+import manifest from "@kiorly/health-twin/assets/sagitta-classic-v1.nowasm.manifest.json";
 // The WebAssembly-free variant: this app's CSP does not allow 'wasm-unsafe-eval' and is not loosened for it.
-import glbUrl from "@kiorex/health-twin/assets/sagitta-classic-v1.nowasm.glb?url";
-import { validateManifest, type ModelManifest } from "@kiorex/health-twin/contracts";
-import { resolveAssets } from "@kiorex/health-twin/core";
-import { AnatomyExplorer, BRAIN_ASSET_NOWASM, brainPlugin, catalogPlugins, createSpecialtyRegistry, modelFromSnapshots, SDK_VERSION, specialtyFlag } from "@kiorex/health-twin/react";
-import "@kiorex/health-twin/styles.css";
+import glbUrl from "@kiorly/health-twin/assets/sagitta-classic-v1.nowasm.glb?url";
+import { validateManifest, type ModelManifest } from "@kiorly/health-twin/contracts";
+import { resolveAssets } from "@kiorly/health-twin/core";
+import { AnatomyExplorer, BRAIN_ASSET_NOWASM, brainPlugin, catalogPlugins, createSpecialtyRegistry, modelFromSnapshots, SDK_VERSION, specialtyFlag } from "@kiorly/health-twin/react";
+import "@kiorly/health-twin/styles.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

@@ -11,7 +11,7 @@ import { OUTBOX_EVENT, OUTBOX_STATUS, OUTBOX_TARGET_MARKETPLACE } from "../messa
  * - Payload: opaque ids and closed codes only (patientId, consentId = the consent row id, purposeCode, scopeCode on a grant). assertNoPii guards it.
  * - Not a flag: consent withdrawal is a safety control (ADR-025). The Kiorly route acknowledges unknown types, so publication is neutral for
  *   consumers that do not act on it yet.
- * - `PatientConsentUpdated` is a Kiorly-produced event (marketing consent, x-producer kiorex); the Clinic never emits it.
+ * - `PatientConsentUpdated` is a Kiorly-produced event (marketing consent, x-producer kiorly); the Clinic never emits it.
  *
  * purposeCode values: RECORD_SHARE_<scope> for record-share scopes (so a revocation names the scope, the Revoked schema has no scopeCode),
  * the PatientConsent purpose (DATA_PROCESSING, AI_PROCESSING, MARKETPLACE_SHARING), and MESSAGING_<purpose> for messaging consents.

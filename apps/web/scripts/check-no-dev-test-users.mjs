@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const MARKERS = ["Test users", "use password \"demo\"", "any 6 digits", "Test users (dev only)", "مستخدمو الاختبار (للتطوير فقط)", "Demo@12345", "owner.na@demo.kiorex.test", "dev-test-users"];
+const MARKERS = ["Test users", "use password \"demo\"", "any 6 digits", "Test users (dev only)", "مستخدمو الاختبار (للتطوير فقط)", "Demo@12345", "owner.na@demo.kiorly.test", "dev-test-users"];
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 
 // A production build must not point at a local service: no localhost / loopback / .test URL survives, apart from constants INSIDE bundled libraries (listed with the reason).

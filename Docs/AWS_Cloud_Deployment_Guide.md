@@ -61,15 +61,15 @@ Source: `infra/src/kiorly-clinics-management-stack.ts`.
 - One-time: `npx cdk bootstrap aws://ACCOUNT_ID/eu-central-1` from `infra/`.
 - GitHub secret **`AWS_DEPLOY_ROLE_ARN`** with permission to deploy the stack and invoke DbSeedFn.
 
-### Second pipeline (Kiorly account / `kiorex` branch)
+### Second pipeline (Kiorly account / `kiorly` branch)
 
 | Surface | AWS target |
 |---------|------------|
 | Branch **`main`** | Existing **Kiorly** account (OIDC `AWS_DEPLOY_ROLE_ARN`, local default credentials) |
-| Branch **`kiorex`** | Separate **Kiorly** AWS account via local profile **`aws-kiorex-profile`**, or GitHub secrets **`AWS_KIOREX_ACCESS_KEY_ID`** / **`AWS_KIOREX_SECRET_ACCESS_KEY`** |
+| Branch **`kiorly`** | Separate **Kiorly** AWS account via local profile **`aws-kiorly-profile`**, or GitHub secrets **`AWS_KIORLY_ACCESS_KEY_ID`** / **`AWS_KIORLY_SECRET_ACCESS_KEY`** |
 
-- Local: `scripts/resolve-aws-profile.sh` selects `aws-kiorex-profile` when the current branch is `kiorex`; `scripts/deploy-aws.sh` and `scripts/cicd-deploy.sh` honor it. Override with `AWS_PROFILE_OVERRIDE=…`.
-- CI: the retired legacy workflow (removed 18 Dec 2026; deploys use OIDC `Deploy to AWS`) on push to `kiorex` (refuses account `990597228737` so production cannot be overwritten by mistake).
+- Local: `scripts/resolve-aws-profile.sh` selects `aws-kiorly-profile` when the current branch is `kiorly`; `scripts/deploy-aws.sh` and `scripts/cicd-deploy.sh` honor it. Override with `AWS_PROFILE_OVERRIDE=…`.
+- CI: the retired legacy workflow (removed 18 Dec 2026; deploys use OIDC `Deploy to AWS`) on push to `kiorly` (refuses account `990597228737` so production cannot be overwritten by mistake).
 - Do **not** commit access-key CSV files; keep them outside the repo.
 
 ---
@@ -83,11 +83,11 @@ Workflow: **`.github/workflows/deploy-aws.yml`** (Kiorly / `main`)
 | Push to **`main`** | Build API + web → `cdk deploy` → post-deploy seed |
 | **workflow_dispatch** | Same, manual |
 
-Workflow (REMOVED 18 Dec 2026, replaced by `deploy-aws.yml` with the GitHub OIDC role): (Kiorly / `kiorex`)
+Workflow (REMOVED 18 Dec 2026, replaced by `deploy-aws.yml` with the GitHub OIDC role): (Kiorly / `kiorly`)
 
 | Trigger | Action |
 |---------|--------|
-| Push to **`kiorex`** | Same deploy path into the Kiorly AWS account |
+| Push to **`kiorly`** | Same deploy path into the Kiorly AWS account |
 | **workflow_dispatch** | Same, manual |
 
 Steps (summary):

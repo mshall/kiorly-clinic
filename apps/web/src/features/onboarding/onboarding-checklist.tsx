@@ -285,8 +285,8 @@ export function OnboardingChecklist({ variant = "card", onDismiss }: Props) {
             </ul>
             {data.application.restrictedCapabilities.length ? <p className="mt-1 text-[11px] text-amber-800 dark:text-amber-300">{t("onboarding.application.restricted")}</p> : null}
             {data.application.platform.gates.length ? (
-              <div className="mt-2" data-testid="setup-kiorex-gates">
-                <p className="text-[11px] font-medium">{t("onboarding.application.kiorexDecision")}{data.application.platformMirror === "MOCK" ? ` (${t("onboarding.application.mock")})` : ""}</p>
+              <div className="mt-2" data-testid="setup-kiorly-gates">
+                <p className="text-[11px] font-medium">{t("onboarding.application.kiorlyDecision")}{data.application.platformMirror === "MOCK" ? ` (${t("onboarding.application.mock")})` : ""}</p>
                 <ul className="mt-0.5 space-y-0.5 text-[11px] text-muted-foreground">
                   {data.application.platform.gates.map((g) => (
                     <li key={g.gate} className="flex justify-between gap-2">

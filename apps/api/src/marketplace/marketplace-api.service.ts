@@ -121,7 +121,7 @@ export class MarketplaceApiService {
       ...body,
       clinicId,
       marketplaceConsentGranted: true,
-      kiorexChannel: "marketplace",
+      kiorlyChannel: "marketplace",
     });
   }
 

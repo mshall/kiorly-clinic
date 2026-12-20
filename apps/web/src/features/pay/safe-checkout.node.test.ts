@@ -4,14 +4,14 @@ import { safeCheckoutHref } from "./safe-checkout";
 import { cspFor, cspProblems, inlineScriptHashes, withCsp } from "../../../scripts/csp.mjs";
 
 test("pay link: only an https checkout (or localhost in development), never javascript:, data: or credentials; listed hosts enforced", () => {
-  assert.equal(safeCheckoutHref("https://pay.kiorex.example/c/1", ""), "https://pay.kiorex.example/c/1");
+  assert.equal(safeCheckoutHref("https://pay.kiorly.example/c/1", ""), "https://pay.kiorly.example/c/1");
   assert.equal(safeCheckoutHref("javascript:alert(1)", ""), null);
   assert.equal(safeCheckoutHref("data:text/html,x", ""), null);
-  assert.equal(safeCheckoutHref("http://pay.kiorex.example/c", ""), null);
-  assert.equal(safeCheckoutHref("https://a:b@pay.kiorex.example/c", ""), null);
+  assert.equal(safeCheckoutHref("http://pay.kiorly.example/c", ""), null);
+  assert.equal(safeCheckoutHref("https://a:b@pay.kiorly.example/c", ""), null);
   assert.equal(safeCheckoutHref("http://localhost:4000/pay", ""), "http://localhost:4000/pay");
-  assert.equal(safeCheckoutHref("https://evil.example/c", "pay.kiorex.example, *.psp.example"), null);
-  assert.equal(safeCheckoutHref("https://eu.psp.example/c", "pay.kiorex.example, *.psp.example"), "https://eu.psp.example/c");
+  assert.equal(safeCheckoutHref("https://evil.example/c", "pay.kiorly.example, *.psp.example"), null);
+  assert.equal(safeCheckoutHref("https://eu.psp.example/c", "pay.kiorly.example, *.psp.example"), "https://eu.psp.example/c");
   assert.equal(safeCheckoutHref(null), null);
 });
 

@@ -55,8 +55,8 @@ export function NurseOnboardingPage() {
           </ol>
           <Card>
             <CardContent className="space-y-1 p-4 text-sm">
-              <p className="font-medium">{t("nurse.onboarding.kiorexTitle")}</p>
-              <p className="text-muted-foreground">{kind === "AGENCY" ? t("nurse.onboarding.kiorexAgency") : t("nurse.onboarding.kiorexSolo")}</p>
+              <p className="font-medium">{t("nurse.onboarding.kiorlyTitle")}</p>
+              <p className="text-muted-foreground">{kind === "AGENCY" ? t("nurse.onboarding.kiorlyAgency") : t("nurse.onboarding.kiorlySolo")}</p>
               {kind !== "AGENCY" && listingOn === false ? <p className="text-[hsl(var(--warning))] " data-testid="onboarding-listing-paused">{t("nurse.onboarding.listingPaused")}</p> : null}
             </CardContent>
           </Card>

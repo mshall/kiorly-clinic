@@ -3,7 +3,7 @@
 # Egypt in-region pilot: KIORLY_HOST_CELL=cairo AWS_REGION=me-south-1 bash scripts/deploy-aws.sh
 #
 # AWS account selection (local):
-# - branch kiorex → profile aws-kiorex-profile (second AWS account)
+# - branch kiorly → profile aws-kiorly-profile (second AWS account)
 # - branch main   → default credentials (existing Kiorly account)
 # Override: AWS_PROFILE_OVERRIDE=...
 set -euo pipefail

@@ -32,7 +32,7 @@ One row per step: `channel` (MANUAL, ID_SCAN, VOICE, QR, WHATSAPP, KIOSK, PASSPO
 | Human correction rate (`correction.rate`) | corrected / evaluated over COMPLETED events with a non-null `corrected`: scan or voice drafts the staff edited after filling (wizard), and QR or invite submissions where reception changed phone, national id, date of birth, sex or name before creating. Manual typing has no correction value. |
 | QR completion rate (`qr.completionRate`) | channel QR: min(COMPLETED, STARTED) / STARTED. |
 | WhatsApp conversion (`whatsapp.conversionRate`) | From table `RegistrationInvite` created in the range: COMPLETED invites / invites created. Also `sent`, `delivered`, `opened` (rows with the timestamp set), `expired`, `failed` (current status). An invite is counted in the day it was created, even if it completes later. |
-| Kiorly-originated vs standalone (`origin`) | Registrations (COMPLETED, created) by `origin`: `kiorex`, `standalone`, `unknown` (no origin recorded). |
+| Kiorly-originated vs standalone (`origin`) | Registrations (COMPLETED, created) by `origin`: `kiorly`, `standalone`, `unknown` (no origin recorded). |
 | Import success / failure (`import`) | `created`, `skippedDuplicates` (COMPLETED with created false), `failed`; `successRate` = (created + skippedDuplicates) / (created + skippedDuplicates + failed). Failed rows are rows that did not validate or were not written. |
 
 ## Known limits

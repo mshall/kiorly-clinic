@@ -16,7 +16,7 @@ const prisma = createPrismaClient();
 const svc = prisma as unknown as PrismaService;
 const money = new PatientMoneyService(svc);
 const settlement = new DepositSettlementService(svc, money);
-const kiorex = new MarketplaceDepositsService(svc, money, settlement);
+const kiorly = new MarketplaceDepositsService(svc, money, settlement);
 const sent: { templateKey?: string; variables?: Record<string, string>; toPhone: string }[] = [];
 const messaging = {
   queueMessage: async (_tenantId: string, body: { templateKey?: string; variables?: Record<string, string>; toPhone: string }) => {
@@ -292,22 +292,22 @@ describe("FS-04 deposits & payment links for high-risk bookings", () => {
   it("Kiorly Pay links: Kiorly confirms payment once; amount must match", async () => {
     const apt = await booking(flaggedPatientId);
     await assert.rejects(
-      links.createLink(tenantId, desk, apt.id, { amount: 100, provider: "KIOREX_PAY", send: false }),
-      (e: { response?: { code?: string } }) => e.response?.code === "KIOREX_PAY_NOT_CONFIGURED",
+      links.createLink(tenantId, desk, apt.id, { amount: 100, provider: "KIORLY_PAY", send: false }),
+      (e: { response?: { code?: string } }) => e.response?.code === "KIORLY_PAY_NOT_CONFIGURED",
     );
-    process.env.KIORLY_PAY_LINK_BASE_URL = "https://pay.kiorex.example";
-    const link = await links.createLink(tenantId, desk, apt.id, { amount: 100, provider: "KIOREX_PAY", send: false });
-    assert.ok(link.url.startsWith("https://pay.kiorex.example/deposit/"));
+    process.env.KIORLY_PAY_LINK_BASE_URL = "https://pay.kiorly.example";
+    const link = await links.createLink(tenantId, desk, apt.id, { amount: 100, provider: "KIORLY_PAY", send: false });
+    assert.ok(link.url.startsWith("https://pay.kiorly.example/deposit/"));
     const token = tokenOf(link.url);
     await assert.rejects(
-      kiorex.depositLinkPaid(token, { amount: 99, paymentRef: `kp-${stamp}` }),
+      kiorly.depositLinkPaid(token, { amount: 99, paymentRef: `kp-${stamp}` }),
       (e: { response?: { code?: string } }) => e.response?.code === "DEPOSIT_AMOUNT_MISMATCH",
     );
-    const paid = await kiorex.depositLinkPaid(token, { amount: 100, paymentRef: `kp-${stamp}` });
-    const replay = await kiorex.depositLinkPaid(token, { amount: 100, paymentRef: `kp-${stamp}` });
+    const paid = await kiorly.depositLinkPaid(token, { amount: 100, paymentRef: `kp-${stamp}` });
+    const replay = await kiorly.depositLinkPaid(token, { amount: 100, paymentRef: `kp-${stamp}` });
     assert.equal(paid.id, replay.id);
     assert.equal(paid.status, "HELD");
-    assert.equal(paid.method, PaymentMethod.KIOREX_PAY);
+    assert.equal(paid.method, PaymentMethod.KIORLY_PAY);
     assert.ok(!("linkTokenHash" in paid));
   });
   it("AUTO routing: the clinic page when Kiorly Pay is not configured, Kiorly Pay when it is; the explanation is returned; no provider keeps the old default", async () => {
@@ -315,14 +315,14 @@ describe("FS-04 deposits & payment links for high-risk bookings", () => {
     const a = await booking(flaggedPatientId);
     const clinicRoute = await links.createLink(tenantId, desk, a.id, { amount: 100, provider: "AUTO", send: false });
     assert.equal(clinicRoute.provider, "CLINIC"); assert.ok(clinicRoute.url.includes("/pay/"));
-    assert.deepEqual((clinicRoute as { routing: { excluded: unknown[] } }).routing.excluded, [{ psp: "KIOREX_PAY", reason: "DISABLED" }]);
+    assert.deepEqual((clinicRoute as { routing: { excluded: unknown[] } }).routing.excluded, [{ psp: "KIORLY_PAY", reason: "DISABLED" }]);
     assert.equal((await links.requirement(tenantId, a.id)).suggestedProvider, "CLINIC");
-    process.env.KIORLY_PAY_LINK_BASE_URL = "https://pay.kiorex.example";
+    process.env.KIORLY_PAY_LINK_BASE_URL = "https://pay.kiorly.example";
     try {
       const b = await booking(flaggedPatientId);
       const pay = await links.createLink(tenantId, desk, b.id, { amount: 100, provider: "AUTO", send: false });
-      assert.equal(pay.provider, "KIOREX_PAY"); assert.ok(pay.url.startsWith("https://pay.kiorex.example/deposit/"));
-      assert.equal((await links.requirement(tenantId, b.id)).suggestedProvider, "KIOREX_PAY");
+      assert.equal(pay.provider, "KIORLY_PAY"); assert.ok(pay.url.startsWith("https://pay.kiorly.example/deposit/"));
+      assert.equal((await links.requirement(tenantId, b.id)).suggestedProvider, "KIORLY_PAY");
       const c = await booking(flaggedPatientId);
       assert.equal((await links.createLink(tenantId, desk, c.id, { amount: 100, send: false })).provider, "CLINIC", "no provider keeps today's default");
     } finally { delete process.env.KIORLY_PAY_LINK_BASE_URL; }

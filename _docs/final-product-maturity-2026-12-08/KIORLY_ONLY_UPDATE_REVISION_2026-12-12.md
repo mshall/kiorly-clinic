@@ -1,7 +1,7 @@
 # Kiorly-only update revision
 
 **Date:** 12 December 2026  
-**Founder scope:** Stick to **Kiorly** provider products. **Kiorex marketplace / patient OS / Surgical Care on platform are out of active execution** for this programme track.  
+**Founder scope:** Stick to **Kiorly** provider products. **Kiorly marketplace / patient OS / Surgical Care on platform are out of active execution** for this programme track.  
 **Evidence labels only** — SHAs below are tip at revision time; fetch before trusting.
 
 ---
@@ -16,7 +16,7 @@
 | Dental | `kiorly-dental` | `d4f2948` | kx-test via Actions |
 | Radiology | `kiorly-radiology` | `a5cf010` | kx-test via Actions |
 | Staff app | `kiorly` | `137e021` | Mobile field workflows |
-| Shared identity (library) | `kiorex-patient-identity` | `ca0ef10` (**0.3.1+**) | Used by Kiorly products; not marketplace |
+| Shared identity (library) | `kiorly-patient-identity` | `ca0ef10` (**0.3.1+**) | Used by Kiorly products; not marketplace |
 
 Nurse remains an **edition of Clinic**, not a separate repo.
 
@@ -24,13 +24,13 @@ Nurse remains an **edition of Clinic**, not a separate repo.
 
 ## Explicitly out of this track (do not continue as primary work)
 
-- Kiorex marketplace / patient web / Health Passport product UI depth  
+- Kiorly marketplace / patient web / Health Passport product UI depth  
 - Platform Surgical Care & Medical Travel enablement  
 - Marketplace commissions / patient acquisition live invites  
 - Cross-product xp harness as a **launch gate** for Kiorly standalone  
-- Kiorex ops growth / marketplace Control Center as P0 for Kiorly ship  
+- Kiorly ops growth / marketplace Control Center as P0 for Kiorly ship  
 
-Shared packages (`@kiorly/engines`, contracts, patient-identity, pay-contract, KVF) remain **allowed dependencies** for Kiorly products. “Exclude Kiorex” means exclude **marketplace product delivery**, not delete shared libraries.
+Shared packages (`@kiorly/engines`, contracts, patient-identity, pay-contract, KVF) remain **allowed dependencies** for Kiorly products. “Exclude Kiorly” means exclude **marketplace product delivery**, not delete shared libraries.
 
 ---
 
@@ -96,19 +96,19 @@ Shared packages (`@kiorly/engines`, contracts, patient-identity, pay-contract, K
 
 ## Maturity programme (v4.0) — Kiorly remapping
 
-| Original workstream | Kiorex-heavy parts | Kiorly retention |
+| Original workstream | Kiorly-heavy parts | Kiorly retention |
 |---|---|---|
 | WS01 CI / audit | Platform CI, marketplace | Staff audit green; vertical CI; Radiology confirm gate |
 | WS02 EMPI / registration | Passport / marketplace QR depth | Shared library + vertical registration policies; local matching safety |
 | WS03–08 vertical excellence | Connected marketplace journeys | Standalone Clinic/Pharmacy/Lab/Dental/Radiology/Nurse depth (in progress / largely built per tips above) |
-| WS09 Kiorex patient OS | **DEFER / OUT** | — |
+| WS09 Kiorly patient OS | **DEFER / OUT** | — |
 | WS10 Surgical Care (platform) | **DEFER / OUT** | Clinic agency requests only if founder keeps local flag OFF |
 | WS11 Insurance | Live partner APIs | Manual claims desks + appeals in verticals |
 | WS12–13 FI / Action Center | Platform executive surfaces | Vertical finance UIs + shared engines |
 | WS14 Pay / monetization | Marketplace commission | Kiorly Pay client paths in verticals; Gate D still external |
 | WS15–22 pilot / RC | 18-provider + marketplace | **Kiorly provider pilot only** when authorized |
 
-Status for this track: **ENGINEERING CONTINUES ON KIORLY STANDALONE** — not “Kiorex launch ready”.
+Status for this track: **ENGINEERING CONTINUES ON KIORLY STANDALONE** — not “Kiorly launch ready”.
 
 ---
 
@@ -124,6 +124,6 @@ Status for this track: **ENGINEERING CONTINUES ON KIORLY STANDALONE** — not �
 
 ## What this document is not
 
-- Not a claim that Kiorex code was deleted.  
+- Not a claim that Kiorly code was deleted.  
 - Not permission to turn flags ON or go live on Pay/messaging.  
 - Not a maturity score of 90/100 — report per-product L-levels only with fresh evidence.

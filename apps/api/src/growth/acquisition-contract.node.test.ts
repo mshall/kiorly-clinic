@@ -48,7 +48,7 @@ describe("Clinic copy of the @kiorly/contracts 1.10.0 growth helpers matches the
     for (const bad of ["7k2m9x4q", "7K2M9X4I", "7K2M9X4O", "7K2M9X4L", "7K2M9X4U", "7K2M9X4"]) assert.doesNotMatch(bad, LINK_CODE_PATTERN);
   });
   it("when the sibling contracts build is present the two implementations agree", async () => {
-    const dist = join(process.cwd(), "..", "..", "..", "kiorex-contracts", "dist", "index.cjs");
+    const dist = join(process.cwd(), "..", "..", "..", "kiorly-contracts", "dist", "index.cjs");
     if (!existsSync(dist)) return;
     const c = await import(dist);
     if (typeof c.computeAttributionInputsHash !== "function") return; // an older sibling build

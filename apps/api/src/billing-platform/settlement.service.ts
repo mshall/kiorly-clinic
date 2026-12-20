@@ -220,7 +220,7 @@ export class SettlementService {
 
       const chargeIds = input.commissionItems.map((c) => c.chargeId);
       if (invoiceId && chargeIds.length > 0) {
-        await tx.kiorexCommissionCharge.updateMany({
+        await tx.kiorlyCommissionCharge.updateMany({
           where: {
             tenantId,
             id: { in: chargeIds },
@@ -234,7 +234,7 @@ export class SettlementService {
       }
 
       if (invoiceId && input.planKey === PlanKey.LITE && input.carryForwardIn > 0) {
-        await tx.kiorexCommissionCharge.updateMany({
+        await tx.kiorlyCommissionCharge.updateMany({
           where: {
             tenantId,
             status: CommissionChargeStatus.CONFIRMED,
@@ -373,7 +373,7 @@ export class SettlementService {
 
     const referencePlanPrice = sub.planPrice ? Number(sub.planPrice.amount) : 0;
 
-    const charges = await this.prisma.kiorexCommissionCharge.findMany({
+    const charges = await this.prisma.kiorlyCommissionCharge.findMany({
       where: {
         tenantId,
         status: { in: [CommissionChargeStatus.CONFIRMED, CommissionChargeStatus.BILLED] },

@@ -107,7 +107,7 @@ describe("D-52 synthetic-admin MFA pilot — only isolated synthetic administrat
 
   it("allows a (DEMO)-tagged synthetic tenant and a privileged additional role", () => {
     const demo = evaluateSyntheticAdminMfaTestTarget(
-      syntheticAdmin({ email: "admin@demo.kiorex.test", tenantName: "Demo Clinic (DEMO)", role: UserRole.RECEPTIONIST, additionalRoles: [UserRole.CLINIC_ADMIN], isTenantOwner: false }),
+      syntheticAdmin({ email: "admin@demo.kiorly.test", tenantName: "Demo Clinic (DEMO)", role: UserRole.RECEPTIONIST, additionalRoles: [UserRole.CLINIC_ADMIN], isTenantOwner: false }),
       TEST_PILOT,
     );
     assert.equal(demo.eligible, true, JSON.stringify(demo.reasons));

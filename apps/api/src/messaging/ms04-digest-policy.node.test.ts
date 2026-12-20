@@ -28,9 +28,9 @@ describe("MS-04 digest quiet hours & opt-out", () => {
     assert.equal(mayDeliverDigest(base, "doctor_tomorrow", 20), true);
     assert.equal(mayDeliverDigest({ ...base, optOutAll: true }, "doctor_tomorrow", 20), false);
     assert.equal(digestChannelEnabled({ ...base, doctorTomorrowList: false }, "doctor_tomorrow"), false);
-    assert.equal(mayDeliverDigest(base, "kiorex_progress", 22), false, "quiet at 22");
-    assert.equal(mayDeliverDigest(base, "kiorex_progress", 10), true);
-    assert.equal(mayDeliverDigest({ ...base, kiorexProgressNudges: false }, "monthly_recap", 10), false);
+    assert.equal(mayDeliverDigest(base, "kiorly_progress", 22), false, "quiet at 22");
+    assert.equal(mayDeliverDigest(base, "kiorly_progress", 10), true);
+    assert.equal(mayDeliverDigest({ ...base, kiorlyProgressNudges: false }, "monthly_recap", 10), false);
     assert.equal(mayDeliverDigest({ ...base, ownerShiftSummaries: false }, "owner_shift", 14), false);
   });
 });

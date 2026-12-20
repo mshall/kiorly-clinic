@@ -1,5 +1,5 @@
 /**
- * WS5 JOINT test (opt-in, never in CI): the Clinic's REAL-mode Kiorly Pay gateway against the REAL platform product API (kiorex-platform, SIMULATED synthetic provider),
+ * WS5 JOINT test (opt-in, never in CI): the Clinic's REAL-mode Kiorly Pay gateway against the REAL platform product API (kiorly-marketplace, SIMULATED synthetic provider),
  * with the platform's signed product callbacks delivered over HTTP to a Clinic receiver on 127.0.0.1:3069 that calls the same handler as the production route.
  *
  * Run: the platform harness `test/zz-joint-clinic-ws5.int.spec.ts` (kept with the WS5 evidence, see Docs/KIORLY_PAY_WS5_MIGRATION.md) listens on 127.0.0.1:4467 and plays the payer;

@@ -1,11 +1,11 @@
 import type { PrismaService } from "../prisma/prisma.service";
 import { cleanOrgHint, deploymentDefaultMethod, effectiveOrgDefault, resolvePublicSignInConfig, type OrgSignInFacts, type SignInDefaultMethod } from "./sign-in-default";
 
-type Db = Pick<PrismaService, "tenant" | "kiorexIdentityLink" | "marketplaceListing">;
+type Db = Pick<PrismaService, "tenant" | "kiorlyIdentityLink" | "marketplaceListing">;
 
 /** Linked to Kiorly = a user with a Kiorly Passport identity link, or a marketplace listing (the clinic is on the Kiorly marketplace). */
 export async function tenantLinkedToMarketplace(prisma: Db, tenantId: string): Promise<boolean> {
-  if ((await prisma.kiorexIdentityLink.count({ where: { user: { tenantId } } })) > 0) return true;
+  if ((await prisma.kiorlyIdentityLink.count({ where: { user: { tenantId } } })) > 0) return true;
   return (await prisma.marketplaceListing.count({ where: { tenantId } })) > 0;
 }
 
@@ -15,7 +15,7 @@ export async function orgSignInFacts(prisma: Db, orgHint: unknown): Promise<OrgS
   if (!id) return null;
   const t = await prisma.tenant.findUnique({ where: { id }, select: { id: true, defaultSignInMethod: true } });
   if (!t) return null;
-  return { stored: t.defaultSignInMethod, linkedToKiorex: await tenantLinkedToMarketplace(prisma, t.id) };
+  return { stored: t.defaultSignInMethod, linkedToKiorly: await tenantLinkedToMarketplace(prisma, t.id) };
 }
 
 /** The deployment default; the Nurse edition host keeps its Passport-first default (KNED / ADR-031) unless the deployment sets one. */

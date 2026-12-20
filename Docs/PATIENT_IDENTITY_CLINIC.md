@@ -6,7 +6,7 @@ First consumer of `@kiorly/patient-identity` (vendored tarball, currently **0.2.
 
 1. **Safety fix, Kiorly booking intake** (`marketplace/marketplace-patient-intake.service.ts`). A phone is not an identity.
    - Same national id: reuse the chart unless the engine reports a conflict (sex or name clearly differ): `409 PATIENT_IDENTITY_CONFLICT`.
-   - Phone only: reuse a chart on that phone ONLY when the given AND family name agree (Arabic normalisation, transliteration keys, cross-script skeleton only when no same-script pair exists) and the sexes do not conflict; a different national id on a name-agreeing chart is a different person. Otherwise a NEW patient is created on the shared phone and recorded for duplicate review (audit action `PATIENT_DUPLICATE_REVIEW_FLAGGED`, reason `KIOREX_INTAKE_SHARED_PHONE`, ids only). Mother then child on one phone = two patients; the same person re-booking = one; twins = two.
+   - Phone only: reuse a chart on that phone ONLY when the given AND family name agree (Arabic normalisation, transliteration keys, cross-script skeleton only when no same-script pair exists) and the sexes do not conflict; a different national id on a name-agreeing chart is a different person. Otherwise a NEW patient is created on the shared phone and recorded for duplicate review (audit action `PATIENT_DUPLICATE_REVIEW_FLAGGED`, reason `KIORLY_INTAKE_SHARED_PHONE`, ids only). Mother then child on one phone = two patients; the same person re-booking = one; twins = two.
    - The whole resolution runs in one transaction under the same advisory lock as patient registration.
    - `marketplace/kiorly-import.service.ts` had the same phone + first name reuse: now the same rule (a row with no family name only matches a chart without one).
    - `patients/provisional-patient.service.ts` and `patients.service.ts` (create and phone change) keep `PHONE_IN_USE`, but staff may pass `sharedPhoneConfirmed: true` for a DIFFERENT person on a household phone. Refused when any chart on that phone has the same name (same person). Recorded as `STAFF_SHARED_PHONE_CONFIRMED`.
@@ -34,7 +34,7 @@ The draft endpoints, the match search and `registration/submissions/*` are skipp
 
 ## Feature flags (ADR-023: ship ON, OFF answers `403 FEATURE_DISABLED`)
 
-`patients.identity_match`, `patients.self_registration`, `patients.voice_draft`, `patients.id_ocr_draft` (class Module, scopes global/market/org). OFF gates only NEW actions: for self-registration, listing links, revoking and rejecting always work. Ordinary manual registration, search and the phone checks never depend on them. The four keys are in `PENDING_CONTRACT_FLAG_KEYS` until `kiorex-contracts` adds them (NH-PID-3).
+`patients.identity_match`, `patients.self_registration`, `patients.voice_draft`, `patients.id_ocr_draft` (class Module, scopes global/market/org). OFF gates only NEW actions: for self-registration, listing links, revoking and rejecting always work. Ordinary manual registration, search and the phone checks never depend on them. The four keys are in `PENDING_CONTRACT_FLAG_KEYS` until `kiorly-contracts` adds them (NH-PID-3).
 
 ### Marketplace acquisition (ADR-110, contracts 1.79 / engines 0.15)
 

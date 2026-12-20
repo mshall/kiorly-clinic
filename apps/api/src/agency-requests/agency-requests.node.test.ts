@@ -21,7 +21,7 @@ test("real mode signs the call for the organisation and maps refusals", async ()
     seen.push({ url: String(url), headers: init.headers as Record<string, string>, method: init.method! });
     return new Response("[]", { status });
   }) as unknown as typeof fetch;
-  const env = { KIORLY_API_BASE_URL: "http://kiorex.test/api/v1", KIORLY_OUTBOX_WEBHOOK_SECRET: "synthetic-secret-0123456789012345" };
+  const env = { KIORLY_API_BASE_URL: "http://kiorly.test/api/v1", KIORLY_OUTBOX_WEBHOOK_SECRET: "synthetic-secret-0123456789012345" };
   const c = new RealAgencyRequestsClient(env, fake);
   assert.deepEqual(await c.list("org-a"), []);
   const h = seen[0]!.headers;

@@ -2,7 +2,7 @@
 
 Status: **BUILT**, **FIXTURE_TESTED** (unit). **Not enabled.** Flag `clinic.queue_display_v2` is launch-locked and OFF until a Kiorly snapshot records the gate for that organisation.
 
-Founder decision: approve (7 Dec 2026), recorded in `kiorex-v2/_docs/founder-approvals/DECISIONS.json`.
+Founder decision: approve (7 Dec 2026), recorded in `kiorly-v2/_docs/founder-approvals/DECISIONS.json`.
 
 While the flag is OFF, `/front-desk/waiting-room` shows the last called ticket and the waiting count, as today. The board API omits `displayLanes`.
 

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Kiorex consumer contract for Kiorly marketplace/v1",
-  "description": "Consumer-driven expectations Kiorex pins against. Breaking changes to required paths, methods, operationIds, or auth headers fail CI in this repo (QA-04).",
+  "title": "Kiorly consumer contract for Kiorly marketplace/v1",
+  "description": "Consumer-driven expectations Kiorly pins against. Breaking changes to required paths, methods, operationIds, or auth headers fail CI in this repo (QA-04).",
   "provider": "kiorly",
-  "consumer": "kiorex",
+  "consumer": "kiorly",
   "basePath": "/marketplace/v1",
   "authHeaders": [
     "X-Kiorly-Client-Key",

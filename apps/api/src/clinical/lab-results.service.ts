@@ -35,7 +35,7 @@ export function labConsentEvidence(raw: unknown, now = new Date()): LabConsentEv
   }
   // Lab 7ae7fb8 / contracts 1.34.0: channel and scope name the import channel; the Nurse edition (same codebase) uses KIORLY_NURSE_IMPORT
   const named = (v: unknown) => v === "KIORLY_CLINIC_IMPORT" || v === "KIORLY_NURSE_IMPORT";
-  // contracts 1.34.0: "a consumer accepts only the scope that names itself" (the channel alone, or KIOREX_VAULT-only scope, is not enough)
+  // contracts 1.34.0: "a consumer accepts only the scope that names itself" (the channel alone, or KIORLY_VAULT-only scope, is not enough)
   return Array.isArray(ev.scope) && ev.scope.some(named) ? "CLINIC_IMPORT" : "OTHER";
 }
 
@@ -372,11 +372,11 @@ export class LabResultsService {
   }
 
   /** Kiorly feed of laboratories a doctor may choose (verification comes from Kiorly only). */
-  async upsertDirectory(body: { labs: { labId: string; name: string; nameAr?: string; city?: string; verifiedByKiorex?: boolean; acceptsHome?: boolean; active?: boolean }[] }) {
+  async upsertDirectory(body: { labs: { labId: string; name: string; nameAr?: string; city?: string; verifiedByKiorly?: boolean; acceptsHome?: boolean; active?: boolean }[] }) {
     const labs = Array.isArray(body?.labs) ? body.labs.slice(0, 500) : [];
     for (const l of labs) {
       if (!l?.labId || !l?.name) throw new BadRequestException({ message: "labId and name are required", errorCode: "LAB_DIRECTORY_INVALID" });
-      const data = { name: l.name.slice(0, 200), nameAr: l.nameAr?.slice(0, 200) ?? null, city: l.city?.slice(0, 80) ?? null, verifiedByKiorex: l.verifiedByKiorex === true, acceptsHome: l.acceptsHome === true, active: l.active !== false };
+      const data = { name: l.name.slice(0, 200), nameAr: l.nameAr?.slice(0, 200) ?? null, city: l.city?.slice(0, 80) ?? null, verifiedByKiorly: l.verifiedByKiorly === true, acceptsHome: l.acceptsHome === true, active: l.active !== false };
       await this.prisma.labDirectoryEntry.upsert({ where: { labId: l.labId }, create: { labId: l.labId, ...data }, update: data });
     }
     return { upserted: labs.length };

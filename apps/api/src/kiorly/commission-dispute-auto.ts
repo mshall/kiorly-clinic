@@ -21,7 +21,7 @@ export async function findDuplicateCharge(
 ): Promise<{ id: string } | null> {
   const windowStart = new Date(attendedAt);
   windowStart.setUTCDate(windowStart.getUTCDate() - DUPLICATE_WINDOW_DAYS);
-  return tx.kiorexCommissionCharge.findFirst({
+  return tx.kiorlyCommissionCharge.findFirst({
     where: {
       tenantId,
       patientId,

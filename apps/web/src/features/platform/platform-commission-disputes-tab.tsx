@@ -67,9 +67,9 @@ export function PlatformCommissionDisputesTab() {
               <thead className="bg-muted/60">
                 <tr>
                   <th className="px-2 py-2 text-start">{t("platform.disputes.org", "Organization")}</th>
-                  <th className="px-2 py-2 text-start">{t("admin.billing.kiorex.colAmount", "Amount")}</th>
+                  <th className="px-2 py-2 text-start">{t("admin.billing.kiorly.colAmount", "Amount")}</th>
                   <th className="px-2 py-2 text-start">{t("platform.disputes.reason", "Reason")}</th>
-                  <th className="px-2 py-2 text-start">{t("admin.billing.kiorex.colPatient", "Patient")}</th>
+                  <th className="px-2 py-2 text-start">{t("admin.billing.kiorly.colPatient", "Patient")}</th>
                   <th className="px-2 py-2 text-start">{t("common.action", "Action")}</th>
                 </tr>
               </thead>

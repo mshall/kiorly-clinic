@@ -26,7 +26,7 @@ export class CommissionDecisionsService {
   async explain(user: JwtUser, appointmentId: string) {
     const tenantId = this.tenantOf(user);
     if (!appointmentId) throw new BadRequestException("appointmentId is required");
-    const rows = await this.prisma.kiorexCommissionDecision.findMany({ where: { tenantId, appointmentId }, orderBy: { createdAt: "desc" } });
+    const rows = await this.prisma.kiorlyCommissionDecision.findMany({ where: { tenantId, appointmentId }, orderBy: { createdAt: "desc" } });
     if (!rows.length) {
       const exists = await this.prisma.appointment.count({ where: { id: appointmentId, tenantId } });
       if (!exists) throw new NotFoundException("Appointment not found");
@@ -62,14 +62,14 @@ export class CommissionDecisionsService {
     // An appointment belongs to the period when it has a decision created or a charge attended in it; both sides of every such appointment are loaded
     // in full so a backdated check-in or a later adjustment can never make a pair look one-sided.
     const [decisionIn, chargeIn] = await Promise.all([
-      this.prisma.kiorexCommissionDecision.findMany({ where: { tenantId, ...clinicWhere, createdAt: { gte: start, lt: end } }, select: { appointmentId: true } }),
-      this.prisma.kiorexCommissionCharge.findMany({ where: { tenantId, ...clinicWhere, attendedAt: { gte: start, lt: end } }, select: { appointmentId: true } }),
+      this.prisma.kiorlyCommissionDecision.findMany({ where: { tenantId, ...clinicWhere, createdAt: { gte: start, lt: end } }, select: { appointmentId: true } }),
+      this.prisma.kiorlyCommissionCharge.findMany({ where: { tenantId, ...clinicWhere, attendedAt: { gte: start, lt: end } }, select: { appointmentId: true } }),
     ]);
     const ids = [...new Set([...decisionIn, ...chargeIn].map((r) => r.appointmentId))];
     const [all, charges] = ids.length
       ? await Promise.all([
-          this.prisma.kiorexCommissionDecision.findMany({ where: { tenantId, appointmentId: { in: ids } } }),
-          this.prisma.kiorexCommissionCharge.findMany({ where: { tenantId, appointmentId: { in: ids } }, select: { appointmentId: true, amount: true, status: true, reversalReason: true, currency: true } }),
+          this.prisma.kiorlyCommissionDecision.findMany({ where: { tenantId, appointmentId: { in: ids } } }),
+          this.prisma.kiorlyCommissionCharge.findMany({ where: { tenantId, appointmentId: { in: ids } }, select: { appointmentId: true, amount: true, status: true, reversalReason: true, currency: true } }),
         ])
       : [[], []];
     const rec = reconcileStatement(
@@ -108,11 +108,11 @@ export class CommissionDecisionsService {
     await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       intent = await this.charges.onOverrideWaive(tx, apt.tenantId, apt.id, reason, user.userId);
       await tx.auditLog.create({
-        data: { tenantId: apt.tenantId, actorId: user.userId, action: "kiorex.commission_decision.override", resource: "Appointment", resourceId: apt.id, metadata: { reason, note } as Prisma.InputJsonValue },
+        data: { tenantId: apt.tenantId, actorId: user.userId, action: "kiorly.commission_decision.override", resource: "Appointment", resourceId: apt.id, metadata: { reason, note } as Prisma.InputJsonValue },
       });
     });
     if (intent) await this.charges.grantLateReversalCredit(intent);
-    return this.prisma.kiorexCommissionDecision.findMany({ where: { tenantId: apt.tenantId, appointmentId: apt.id }, orderBy: { createdAt: "desc" }, take: 1 }).then((r) => ({ ok: true, decisionId: r[0]?.id ?? null, status: CommissionChargeStatus.REVERSED }));
+    return this.prisma.kiorlyCommissionDecision.findMany({ where: { tenantId: apt.tenantId, appointmentId: apt.id }, orderBy: { createdAt: "desc" }, take: 1 }).then((r) => ({ ok: true, decisionId: r[0]?.id ?? null, status: CommissionChargeStatus.REVERSED }));
   }
 }
 
@@ -124,7 +124,7 @@ const EXPLAIN_EN: Record<string, string> = {
   SOURCE_NOT_COMMISSIONABLE: "The booking did not come through Kiorly.",
   NO_RATE_CONFIGURED: "No Kiorly marketplace fee rate was in force for this visit.",
   NO_MARKET: "The organisation has no market configured.",
-  KIOREX_NEW_PATIENT: "A new patient who found you on Kiorly attended their first visit.",
+  KIORLY_NEW_PATIENT: "A new patient who found you on Kiorly attended their first visit.",
   MARKETPLACE_ORIGIN: "Kiorly attributed the booking to the marketplace.",
   UNATTRIBUTED_TREATED_AS_MARKETPLACE: "A Kiorly marketplace booking without provider evidence is treated as found on Kiorly.",
   PROVIDER_LED_EVIDENCE: "Evidence showed the patient came through your own channel; the fee was removed.",

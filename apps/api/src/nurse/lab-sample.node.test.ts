@@ -68,7 +68,7 @@ describe("KNLAB01 collection safety checks (pure, never flagged)", () => {
   });
 });
 
-describe("Nurse LabOrderPlaced validates against the kiorex-contracts 1.6.0 schema (vendored)", () => {
+describe("Nurse LabOrderPlaced validates against the kiorly-contracts 1.6.0 schema (vendored)", () => {
   const dir = join(process.cwd(), "openapi", "events");
   const load = (n: string) => JSON.parse(readFileSync(join(dir, `${n}.schema.json`), "utf8"));
   const ajv = new Ajv2020({ strict: false, allErrors: true });
@@ -81,7 +81,7 @@ describe("Nurse LabOrderPlaced validates against the kiorex-contracts 1.6.0 sche
     patient: { fullName: "Amira Samy", dateOfBirth: new Date("1990-04-12T00:00:00Z"), sex: "F", phone: "+201000000001" }, visitRef: "apt_1", collectorRef: "u1", collectorName: "Nurse Mona",
     collectedAt: new Date("2026-11-20T09:30:00Z"), handedOverAt: new Date("2026-11-20T09:45:00Z"), temperatureC: 5, samples: [{ label: "NRS-0001-A", specimenType: "BLOOD", container: "EDTA" }],
   });
-  const env = (d: Record<string, unknown>) => ({ eventId: "e1", type: "LabOrderPlaced", aggregateType: "LabOrder", aggregateId: "ord_1", target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...d, aggregateType: "LabOrder", aggregateId: "ord_1" } });
+  const env = (d: Record<string, unknown>) => ({ eventId: "e1", type: "LabOrderPlaced", aggregateType: "LabOrder", aggregateId: "ord_1", target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...d, aggregateType: "LabOrder", aggregateId: "ord_1" } });
   it("is valid and carries no national id, address or clinical notes", () => {
     assert.ok(validate(env(data)), JSON.stringify(validate.errors));
     const text = JSON.stringify(data);

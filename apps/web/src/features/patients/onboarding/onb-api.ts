@@ -42,7 +42,7 @@ export type Analytics = {
   correction: { evaluated: number; corrected: number; rate: number | null };
   qr: { started: number; completed: number; completionRate: number | null };
   whatsapp: { invitesCreated: number; sent: number; delivered: number; opened: number; completed: number; expired: number; failed: number; conversionRate: number | null };
-  origin: { kiorex: number; standalone: number; unknown: number };
+  origin: { kiorly: number; standalone: number; unknown: number };
   import: { created: number; skippedDuplicates: number; failed: number; successRate: number | null };
 };
 export const getAnalytics = (q: { from?: string; to?: string; clinicId?: string }) => {

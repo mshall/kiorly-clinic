@@ -39,7 +39,7 @@ export interface RecommendationInput {
   doctorsWithoutAvailability: number;
   bookableTypes: number;
   avgProfileCompleteness: number | null;
-  kiorexBookings30d: number;
+  kiorlyBookings30d: number;
   cancelled30d: number;
   noShow30d: number;
   overdueConfirmations: number;
@@ -82,9 +82,9 @@ export function buildRecommendations(i: RecommendationInput): Recommendation[] {
   if (i.liveDoctors > 0 && i.doctorsWithoutAvailability > 0) out.push({ id: "AVAILABILITY_MISSING", severity: "high", params: { doctors: i.doctorsWithoutAvailability }, action: "availability" });
   if (i.avgProfileCompleteness != null && i.avgProfileCompleteness < THRESHOLDS.profileMin) out.push({ id: "PROFILE_INCOMPLETE", severity: "medium", params: { percent: Math.round(i.avgProfileCompleteness), target: THRESHOLDS.profileMin }, action: "profile" });
   if (i.overdueConfirmations > 0) out.push({ id: "RESPONSE_OVERDUE", severity: "high", params: { count: i.overdueConfirmations }, action: "bookings" });
-  if (i.kiorexBookings30d >= THRESHOLDS.minBookingsForRates) {
-    const c = i.cancelled30d / i.kiorexBookings30d;
-    const n = i.noShow30d / i.kiorexBookings30d;
+  if (i.kiorlyBookings30d >= THRESHOLDS.minBookingsForRates) {
+    const c = i.cancelled30d / i.kiorlyBookings30d;
+    const n = i.noShow30d / i.kiorlyBookings30d;
     if (c >= THRESHOLDS.cancelRate) out.push({ id: "CANCELLATIONS_HIGH", severity: "medium", params: { percent: Math.round(c * 100) }, action: "bookings" });
     if (n >= THRESHOLDS.noShowRate) out.push({ id: "NO_SHOW_HIGH", severity: "medium", params: { percent: Math.round(n * 100) }, action: "bookings" });
   }

@@ -72,5 +72,5 @@ PharmaFlow ~399–499 and PharmaEdge Basic 1,000 bracket Advanced at **999**. Ju
 - Clinic seed: `apps/api/prisma/plan-catalog-seed.ts`, `plans.seed.ts`
 - Entitlements: `apps/api/src/entitlements/plans-matrix.ts`
 - Migration: `20270408170000_eg_launch_plan_meta`
-- Kiorly proposals: `kiorex-platform/.../plan-price-proposals.service.ts`
+- Kiorly proposals: `kiorly-marketplace/.../plan-price-proposals.service.ts`
 - Public Clinic API: `GET /api/v1/public/plans?market=EG`

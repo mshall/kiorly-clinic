@@ -13,7 +13,7 @@ import { EmptyBlock, ErrorBlock, Field, GateNotice, LoadingBlock, PageShell, sel
 import { fmtDate, fmtDateTime, isGateError, todayIso, useErrorText, useHomeServices, useIsAgency, useNurseContext, useServiceName } from "./nurse-shared-utils";
 
 type PlanRequest = { id: string; requestRef: string; status: "RECEIVED" | "ACCEPTED" | "DECLINED"; clinicianId: string | null; typeId: string | null; preferredStartDate: string | null; notes: string | null; patient: { phone: string; firstNameEn: string; lastNameEn: string }; district: string | null; carePlanId: string | null; declineReason: string | null; createdAt: string };
-type HomeVisitRow = { id: string; state: string; plannedStartsAt: string; district: string; source: "KIOREX" | "KIORLY"; patient: { name?: string; id: string }; clinicianId: string | null };
+type HomeVisitRow = { id: string; state: string; plannedStartsAt: string; district: string; source: "KIORLY" | "CLINIC"; patient: { name?: string; id: string }; clinicianId: string | null };
 
 /** Kiorly requests inbox: home bookings that came through Kiorly (REQUESTED / CONFIRMED) and the P3 care-plan requests (accept creates the plan; decline answers DECLINED). */
 export function RequestsInboxPage() {
@@ -26,7 +26,7 @@ export function RequestsInboxPage() {
     refetchInterval: 30_000,
   });
   const requests = useQuery({ queryKey: ["nurse", "inbox", "plan-requests"], queryFn: () => apiGet<{ items: PlanRequest[] }>("/api/v1/nurse/care-plan-requests"), refetchInterval: 30_000 });
-  const kiorex = (bookings.data?.items ?? []).filter((v) => v.source === "KIOREX" && (v.state === "REQUESTED" || v.state === "CONFIRMED"));
+  const kiorly = (bookings.data?.items ?? []).filter((v) => v.source === "KIORLY" && (v.state === "REQUESTED" || v.state === "CONFIRMED"));
   const [accepting, setAccepting] = useState<PlanRequest | null>(null);
   const [declining, setDeclining] = useState<PlanRequest | null>(null);
   return (
@@ -35,9 +35,9 @@ export function RequestsInboxPage() {
         <h2 id="inbox-bookings" className="text-lg font-semibold">{t("nurse.inbox.bookings")}</h2>
         {bookings.isLoading ? <LoadingBlock /> : null}
         {bookings.isError ? <ErrorBlock error={bookings.error} onRetry={() => void bookings.refetch()} /> : null}
-        {bookings.data && kiorex.length === 0 ? <EmptyBlock message={t("nurse.inbox.noBookings")} /> : null}
+        {bookings.data && kiorly.length === 0 ? <EmptyBlock message={t("nurse.inbox.noBookings")} /> : null}
         <ul className="space-y-2">
-          {kiorex.map((v) => (
+          {kiorly.map((v) => (
             <li key={v.id}>
               <Card data-testid="inbox-booking">
                 <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">

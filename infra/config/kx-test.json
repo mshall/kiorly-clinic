@@ -20,19 +20,19 @@
   "secrets": {
     "KIORLY_OIDC_CLIENT_SECRET": {
       "secretName": "/kx/test/clinic",
-      "key": "KIOREX_OIDC_CLIENT_SECRET"
+      "key": "KIORLY_OIDC_CLIENT_SECRET"
     },
     "KIORLY_OUTBOX_WEBHOOK_SECRET": {
       "secretName": "/kx/test/clinic",
-      "key": "KIOREX_OUTBOX_WEBHOOK_SECRET"
+      "key": "KIORLY_OUTBOX_WEBHOOK_SECRET"
     },
     "KIORLY_MARKETPLACE_CLIENT_KEY": {
       "secretName": "/kx/test/clinic",
-      "key": "KIOREX_MARKETPLACE_CLIENT_KEY"
+      "key": "KIORLY_MARKETPLACE_CLIENT_KEY"
     },
     "KIORLY_MARKETPLACE_CLIENT_SECRET": {
       "secretName": "/kx/test/clinic",
-      "key": "KIOREX_MARKETPLACE_CLIENT_SECRET"
+      "key": "KIORLY_MARKETPLACE_CLIENT_SECRET"
     },
     "PATIENT_REG_LINK_KEYS": {
       "secretName": "/kx/test/clinic",

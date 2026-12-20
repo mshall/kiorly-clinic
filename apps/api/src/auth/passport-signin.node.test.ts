@@ -80,12 +80,12 @@ describe("Clinic phone-code login (AuthOtpLoginService)", () => {
 function oidcHarness(o: { flagOn: boolean; mfaEnabled: boolean; claims: { acr?: string; amr?: string[]; auth_time?: number } }) {
   const seen = { issueArgs: [] as unknown[][], tickets: 0, audits: [] as string[] };
   const prisma = {
-    kiorexOidcTransaction: {
+    kiorlyOidcTransaction: {
       findUnique: async () => ({ state: "s", nonce: "n", codeVerifier: "v", mode: "LOGIN", userId: null, edition: null, expiresAt: new Date(Date.now() + 60_000) }),
       delete: async () => ({}),
       create: async () => { seen.tickets++; return {}; },
     },
-    kiorexIdentityLink: { findUnique: async () => ({ userId: "u1" }) },
+    kiorlyIdentityLink: { findUnique: async () => ({ userId: "u1" }) },
     user: { findUnique: async () => ({ tenantId: "t1", mfaEnabled: o.mfaEnabled }) },
     userSession: { update: async () => ({}) },
   };

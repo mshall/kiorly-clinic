@@ -48,7 +48,7 @@ export class SchedulingService {
     if (!nameEn) throw new BadRequestException("nameEn required");
     const marketplaceBookable = Boolean(body.marketplaceBookable);
     if (marketplaceBookable) {
-      await this.clinicianVerification.assertTenantCanEnableKiorexMarketplace(tenantId);
+      await this.clinicianVerification.assertTenantCanEnableKiorlyMarketplace(tenantId);
     }
     const data = {
       nameEn,
@@ -84,7 +84,7 @@ export class SchedulingService {
     const existing = await this.prisma.appointmentType.findFirst({ where: { id: typeId, tenantId } });
     if (!existing) throw new NotFoundException("Appointment type not found");
     if (body.marketplaceBookable === true && !existing.marketplaceBookable) {
-      await this.clinicianVerification.assertTenantCanEnableKiorexMarketplace(tenantId);
+      await this.clinicianVerification.assertTenantCanEnableKiorlyMarketplace(tenantId);
     }
     const data = patchAppointmentTypeData(body);
     if (Object.keys(data).length === 0) throw new BadRequestException("No fields to update");

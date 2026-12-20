@@ -23,11 +23,11 @@ Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, b
 ![Tax authority](https://img.shields.io/badge/tax--authority%20reporting-never-E8735E)
 ![License](https://img.shields.io/badge/license-private-lightgrey)
 
-[At a glance](#at-a-glance) · [Arabic-first](#arabic-first) · [Standalone vs Integrated](#standalone-vs-integrated) · [Modules](#modules-and-status) · [Nurse edition](#kiorly-nurse-edition) · [Home visits](#home-visits) · [Professions](#professions-and-scope-of-practice) · [Kiorly](#kiorex-integration) · [Plans](#plans-and-entitlements) · [Quick start](#quick-start) · [Docs](#where-to-read-next)
+[At a glance](#at-a-glance) · [Arabic-first](#arabic-first) · [Standalone vs Integrated](#standalone-vs-integrated) · [Modules](#modules-and-status) · [Nurse edition](#kiorly-nurse-edition) · [Home visits](#home-visits) · [Professions](#professions-and-scope-of-practice) · [Kiorly](#kiorly-integration) · [Plans](#plans-and-entitlements) · [Quick start](#quick-start) · [Docs](#where-to-read-next)
 
 </div>
 
-> **Synthetic data only.** Demo logins, URLs and reset steps: [Docs/TEST_DATA.md](TEST_DATA.md) (DEV ONLY, blocked in production). Repository: [github.com/mshall/kiorly-clinics-management](https://github.com/mshall/kiorly-clinics-management). Working branch: **`kiorex`** (never push it without founder approval).
+> **Synthetic data only.** Demo logins, URLs and reset steps: [Docs/TEST_DATA.md](TEST_DATA.md) (DEV ONLY, blocked in production). Repository: [github.com/mshall/kiorly-clinics-management](https://github.com/mshall/kiorly-clinics-management). Working branch: **`kiorly`** (never push it without founder approval).
 > **Demo data for manual testing** (personas, counts, click-path test scripts, role checklists): [DEMO_DATA.md](../DEMO_DATA.md) (DEV ONLY).
 
 ---
@@ -104,7 +104,7 @@ Status icons: :white_check_mark: shipped, :test_tube: shipped on mock providers,
 | Professions and scope | Capability matrix per market pack, `@RequiresScope` | :white_check_mark: CMO sign-off :hourglass_flowing_sand: | [PROFESSIONS_AND_SCOPE](PROFESSIONS_AND_SCOPE.md) |
 | Home visits | Coverage, travel buffers, safety timer, SOS, address privacy | :lock: new bookings behind GHV1 and GHV2 | [HOME_VISITS](HOME_VISITS.md), [FIELD_VISIT](FIELD_VISIT.md) |
 | Kiorly Nurse edition | Care plans, visit records, MAR, shifts, agency dispatch, lab samples | :white_check_mark: structured MAR and care plans :lock: (GKN1) | [NURSE_EDITION](NURSE_EDITION.md) |
-| Kiorly connector | Listings, slots, holds, deposits, reviews, commission, record share, waitlist | :white_check_mark: :test_tube: | [KIOREX_CONNECTOR](KIORLY_CONNECTOR.md) |
+| Kiorly connector | Listings, slots, holds, deposits, reviews, commission, record share, waitlist | :white_check_mark: :test_tube: | [KIORLY_CONNECTOR](KIORLY_CONNECTOR.md) |
 | Self-serve signup and onboarding | Phone OTP signup, trial engine, onboarding wizard, field reps | :white_check_mark: | [PUBLIC_SIGNUP](PUBLIC_SIGNUP.md), [ONBOARDING](ONBOARDING.md), [TRIAL_ENGINE](TRIAL_ENGINE.md) |
 | Compliance and security | Consent, legal pack, audit, residency, backup drills, MFA policy | :white_check_mark: PDPC and counsel gates :hourglass_flowing_sand: | [COMPLIANCE_CONTROLS](COMPLIANCE_CONTROLS.md), [SC02_PDPC_EGYPT](SC02_PDPC_EGYPT.md) |
 | Customer support | Tickets, log tracking with resolution hints | :white_check_mark: | [SUPPORT_OPS](SUPPORT_OPS.md) |
@@ -261,7 +261,7 @@ Video visits (ADR-039, `Docs/adr/ADR-039-telehealth-p2p-webrtc.md`). **Our own p
 
 **Cloudflare setup (one-time per env).** Create an account-scoped API token with *Realtime (Calls) Write*, export `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the shell, then `scripts/setup-telehealth-turn.sh <staging|prod> [--rotate]`. It creates the key `kiorly-clinic-<env>` and pipes `{"turnKeyId","apiToken"}` (stdin only, nothing printed) into the Secrets Manager secret `/kiorly-clinic/<env>/cloudflare-turn`. OpenTofu creates that EMPTY container (`telehealth_turn_secret = true`; product KMS key, 30-day recovery, readable only by the App Runner instance role). See `Docs/SECRETS_INVENTORY.md`.
 
-**Local testing.** `docker compose` / `npm run dev` work as-is with STUN-only. `npm run db:seed:demo -w api` adds the telehealth doctor (`nadia.na@demo.kiorex.test`) and service; `npm run db:seed:telehealth -w api` creates a fresh demo video visit starting in 3 minutes and prints BOTH join URLs (doctor `/telehealth/<id>`, patient `/v/<token>`). Tests: `npm run test:unit -w api`, `node --import tsx --test src/telehealth/*.integration.test.ts`, Playwright two-context test `apps/web/e2e/telehealth-p2p.spec.ts` (Chromium with `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`; CI runs it with `TELEHEALTH_ATTENDANCE_SECONDS=10`).
+**Local testing.** `docker compose` / `npm run dev` work as-is with STUN-only. `npm run db:seed:demo -w api` adds the telehealth doctor (`nadia.na@demo.kiorly.test`) and service; `npm run db:seed:telehealth -w api` creates a fresh demo video visit starting in 3 minutes and prints BOTH join URLs (doctor `/telehealth/<id>`, patient `/v/<token>`). Tests: `npm run test:unit -w api`, `node --import tsx --test src/telehealth/*.integration.test.ts`, Playwright two-context test `apps/web/e2e/telehealth-p2p.spec.ts` (Chromium with `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`; CI runs it with `TELEHEALTH_ATTENDANCE_SECONDS=10`).
 
 **WebView requirements (Kiorly app showing `/v/<token>`).** The page needs no cookies, storage or popups and uses `playsInline`. iOS (WKWebView): `allowsInlineMediaPlayback = true`, `mediaTypesRequiringUserActionForPlayback = []`, `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` in Info.plist (iOS 14.3+ WKWebView can use `getUserMedia`; otherwise open in Safari). Android: `WebChromeClient.onPermissionRequest` granting `RESOURCE_VIDEO_CAPTURE` / `RESOURCE_AUDIO_CAPTURE` after the runtime `CAMERA` and `RECORD_AUDIO` permissions, `setMediaPlaybackRequiresUserGesture(false)`, and `<uses-permission>` for `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`. If a host app cannot grant them the page shows platform-specific help and offers audio only.
 
@@ -289,7 +289,7 @@ Verification per profession (syndicate card, ministry licence, extra documents f
 
 ## Kiorly integration
 
-Kiorly Clinic is the **only system of record for appointments**. Kiorly books against it with holds and idempotency keys. Detail pages: [Docs/KIORLY_CONNECTOR.md](KIORLY_CONNECTOR.md) (hub), [KIOREX_MARKETPLACE](KIORLY_MARKETPLACE.md), [BOOKING_ATTRIBUTION](BOOKING_ATTRIBUTION.md), [KIOREX_FEES](KIORLY_FEES.md), [KIOREX_COMMISSION_CHARGES](KIORLY_COMMISSION_CHARGES.md), [REPORTS_KIOREX_IMPACT](REPORTS_KIORLY_IMPACT.md), [KX11_RECORD_SHARE](KX11_RECORD_SHARE.md), [QA_KIOREX_CONTRACT](QA_KIORLY_CONTRACT.md).
+Kiorly Clinic is the **only system of record for appointments**. Kiorly books against it with holds and idempotency keys. Detail pages: [Docs/KIORLY_CONNECTOR.md](KIORLY_CONNECTOR.md) (hub), [KIORLY_MARKETPLACE](KIORLY_MARKETPLACE.md), [BOOKING_ATTRIBUTION](BOOKING_ATTRIBUTION.md), [KIORLY_FEES](KIORLY_FEES.md), [KIORLY_COMMISSION_CHARGES](KIORLY_COMMISSION_CHARGES.md), [REPORTS_KIORLY_IMPACT](REPORTS_KIORLY_IMPACT.md), [KX11_RECORD_SHARE](KX11_RECORD_SHARE.md), [QA_KIORLY_CONTRACT](QA_KIORLY_CONTRACT.md).
 
 | Capability | Status |
 |---|---|
@@ -471,7 +471,7 @@ Minimal local set; the full commented list is in [`apps/api/.env.example`](../ap
 - **No secrets in git**: `.env` ignored, demo seeds blocked in production (`ALLOW_DEMO_SEED`, `DEMO_SEED_ALLOWED` plus a non-production environment).
 - **Mock providers by default**; real providers are wired in a dedicated pre-launch pass, staging first ([Docs/MOCK_PROVIDERS.md](MOCK_PROVIDERS.md)).
 - **No tax-authority integration** of any kind ([Docs/NO_TAX_AUTHORITY_REPORTING.md](NO_TAX_AUTHORITY_REPORTING.md)).
-- **No deploy** to AWS until the founder says so; pushing `kiorex` needs founder approval.
+- **No deploy** to AWS until the founder says so; pushing `kiorly` needs founder approval.
 
 ## Glossary
 
@@ -897,7 +897,7 @@ Use **Amazon Lightsail** (fixed monthly) **or** one **EC2** instance (e.g. **t4g
 Private / unlicensed unless you add a `LICENSE` file. Confirm ownership and terms with the repository owner before redistribution.
 
 ## Brand ("Kiorly by Kiorly")
-Palette, typography and components come from the shared Kiorly brand kit (`_brand/` in the workspace), vendored into `apps/web/src/brand` and `apps/docs/src/brand` (tokens, Tailwind preset, `KiorexLogo`, shared UI primitives in `ui-kit.tsx`). Jost (Latin) and IBM Plex Sans Arabic are bundled via `@fontsource`. The Nurse edition keeps Nurse Rose `#E11D48` as its single accent (`html[data-edition="nurse"]`, see `brand-bridge.css`). Never redraw the logo: use the SVG/components. UI screenshots: `_docs/ui-review/kiorly-clinic` and `/kiorly-nurse` (`TAG=after node apps/web/scripts/ui-shots.mjs`; filters `ONLY`, `MODES`, `ROUTE`).
+Palette, typography and components come from the shared Kiorly brand kit (`_brand/` in the workspace), vendored into `apps/web/src/brand` and `apps/docs/src/brand` (tokens, Tailwind preset, `KiorlyLogo`, shared UI primitives in `ui-kit.tsx`). Jost (Latin) and IBM Plex Sans Arabic are bundled via `@fontsource`. The Nurse edition keeps Nurse Rose `#E11D48` as its single accent (`html[data-edition="nurse"]`, see `brand-bridge.css`). Never redraw the logo: use the SVG/components. UI screenshots: `_docs/ui-review/kiorly-clinic` and `/kiorly-nurse` (`TAG=after node apps/web/scripts/ui-shots.mjs`; filters `ONLY`, `MODES`, `ROUTE`).
 
 ### Clinical OS UX conventions (apps/web)
 - **Density**: `html[data-density="compact"]` (toggle in the top bar or `Shift+D`) tightens card padding (`--kx-card-pad`) and table rows (`--kx-row-py`); persisted per device (`stores/density-store.ts`).
@@ -916,7 +916,7 @@ Palette, typography and components come from the shared Kiorly brand kit (`_bran
 
 ## Status and documentation (1 Dec 2026)
 
-Kiorly Clinic (NestJS, Prisma, React). Branch rule: every change goes to BOTH `kiorex` and `main`; a push to `main` deploys unless the commit message carries `[skip ci]`.
+Kiorly Clinic (NestJS, Prisma, React). Branch rule: every change goes to BOTH `kiorly` and `main`; a push to `main` deploys unless the commit message carries `[skip ci]`.
 
 | Area | Status |
 |---|---|
@@ -933,4 +933,4 @@ Kiorly Clinic (NestJS, Prisma, React). Branch rule: every change goes to BOTH `k
 
 Run and test: see the sections above (`npm run dev`, `npm test`, integration suites need a PRIVATE database, never the `.env` database). Env flags for the new work: `ERX_SIGNER`, `ERX_TRUST_ENFORCE`, `ERX_DOCTOR_NOTICES`, `clinic.radiology_referral_handoff`.
 
-Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fixtures only), **SIMULATED** (built-in simulator), **OFF** (flag or mode keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel). The live Clinic is deployed (see the deployment row); the other products are deployed only to kx-test. Diagram atlas (system, eRx, Lab, Radiology, provider config, identity, environments): `kiorex-v2/_docs/architecture/SYSTEM_DIAGRAMS.md`. Handoff and remaining work: `kiorex-v2/_docs/LLM_HANDOFF.md` (section 12 and later). Go-live checklist: `kiorex-v2/_docs/LAUNCH_PREPARATION_GUIDE.md`.
+Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fixtures only), **SIMULATED** (built-in simulator), **OFF** (flag or mode keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel). The live Clinic is deployed (see the deployment row); the other products are deployed only to kx-test. Diagram atlas (system, eRx, Lab, Radiology, provider config, identity, environments): `kiorly-v2/_docs/architecture/SYSTEM_DIAGRAMS.md`. Handoff and remaining work: `kiorly-v2/_docs/LLM_HANDOFF.md` (section 12 and later). Go-live checklist: `kiorly-v2/_docs/LAUNCH_PREPARATION_GUIDE.md`.

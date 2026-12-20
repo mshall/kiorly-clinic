@@ -14,7 +14,7 @@ import { createPrismaClient } from "../../src/prisma/create-prisma-client";
 import { ensureTelehealthSession } from "../../src/telehealth/telehealth-sync";
 import { signTelehealthToken } from "../../src/telehealth/telehealth-token";
 
-export const TELEHEALTH_DEMO_DOCTOR = "nadia.na@demo.kiorex.test";
+export const TELEHEALTH_DEMO_DOCTOR = "nadia.na@demo.kiorly.test";
 const DEMO_PATIENT_MRN = "DEMO-TH-001";
 
 export async function seedTelehealthDemo(prisma: PrismaClient, opts: { appointment?: boolean; startInMin?: number } = {}) {
@@ -37,7 +37,7 @@ export async function seedTelehealthDemo(prisma: PrismaClient, opts: { appointme
 
   const patient =
     (await prisma.patient.findFirst({ where: { tenantId, mrn: DEMO_PATIENT_MRN } })) ??
-    (await prisma.patient.create({ data: { tenantId, mrn: DEMO_PATIENT_MRN, firstNameEn: "Salma", lastNameEn: "Telehealth", firstNameAr: "سلمى", lastNameAr: "عن بعد", gender: "F", phone: "+201000007001", email: "salma.th@demo.kiorex.test" } }));
+    (await prisma.patient.create({ data: { tenantId, mrn: DEMO_PATIENT_MRN, firstNameEn: "Salma", lastNameEn: "Telehealth", firstNameAr: "سلمى", lastNameAr: "عن بعد", gender: "F", phone: "+201000007001", email: "salma.th@demo.kiorly.test" } }));
   const startsAt = new Date(Date.now() + (opts.startInMin ?? 3) * 60_000);
   const apt = await prisma.appointment.create({
     data: {

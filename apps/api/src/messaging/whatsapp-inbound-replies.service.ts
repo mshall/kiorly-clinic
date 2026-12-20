@@ -161,9 +161,9 @@ export class WhatsAppInboundRepliesService {
   ): Promise<boolean> {
     const clinic = await tx.clinic.findFirst({
       where: { id: clinicId, tenantId },
-      select: { kiorexCancellationPolicy: true, tenant: { select: { market: { select: { commercialConfig: true } } } } },
+      select: { kiorlyCancellationPolicy: true, tenant: { select: { market: { select: { commercialConfig: true } } } } },
     });
-    const policy = resolveMarketplaceCancellationPolicy(clinic?.tenant.market?.commercialConfig, clinic?.kiorexCancellationPolicy);
+    const policy = resolveMarketplaceCancellationPolicy(clinic?.tenant.market?.commercialConfig, clinic?.kiorlyCancellationPolicy);
     return hoursUntil(startsAt, now) >= policy.depositRefundMinHours;
   }
 

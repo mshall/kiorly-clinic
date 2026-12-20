@@ -132,7 +132,7 @@
     "customerSupport": "Customer support",
     "admin": "Admin",
     "doctorRevenue": "Doctor revenue",
-    "kiore\u0078Commissions": "Kiorly commissions",
+    "kiorlyCommissions": "Kiorly commissions",
     "profile": "Profile",
     "platform": "Platform",
     "platformOverview": "Overview",
@@ -140,7 +140,7 @@
     "platformMarkets": "Market launch",
     "platformDrugDatasets": "Drug datasets",
     "platformPlans": "Plans & pricing",
-    "platformKiore\u0078": "Kiorly marketplace fees",
+    "platformKiorly": "Kiorly marketplace fees",
     "platformVerifications": "Doctor verification",
     "platformDisputes": "Commission disputes",
     "platformOrganizations": "Organizations",
@@ -151,7 +151,7 @@
     "frontDeskBoard": "Front desk board",
     "quickTour": "Quick tour",
     "guideBook": "Guide book",
-    "kiore\u0078": "Kiorly",
+    "kiorly": "Kiorly",
     "growth": "Growth & Marketing",
     "groupPlatform": "Platform",
     "groupOverview": "Overview",
@@ -451,7 +451,7 @@
       "doThis": "Do this step",
       "next": "Next step",
       "finish": "Finish",
-      "excludeKiore\u0078": "Exclude from Kiorly",
+      "excludeKiorly": "Exclude from Kiorly",
       "excludeTitle": "Exclude this branch from Kiorly?",
       "excludeBody": "“{{name}}” will not be listed on Kiorly for online booking. You can turn marketplace listing back on later in clinic settings — the clinics directory will show a reminder until you do.",
       "excludeConfirm": "Exclude from Kiorly",
@@ -505,9 +505,9 @@
       "import_patients": "Import or add patients",
       "first_appointment": "Book your first appointment",
       "first_check_in": "Complete your first check-in",
-      "kiore\u0078_profile": "Publish Kiorly marketplace profile",
+      "kiorly_profile": "Publish Kiorly marketplace profile",
       "doctor_verification": "Verify your doctor credentials for Kiorly",
-      "connect_kiore\u0078": "Connect to Kiorly",
+      "connect_kiorly": "Connect to Kiorly",
       "growth_links": "Create your first booking link",
       "nurse_verification": "Verify your nursing credentials",
       "nurse_zones": "Set your coverage zones",
@@ -573,9 +573,9 @@
       "import_patients": "Bring your patient list from a spreadsheet, or add patients by hand.",
       "first_appointment": "Book a real appointment for a patient.",
       "first_check_in": "Check the patient in at the front desk.",
-      "kiore\u0078_profile": "Make this clinic bookable on Kiorly (needs a verified doctor and a bookable visit type).",
+      "kiorly_profile": "Make this clinic bookable on Kiorly (needs a verified doctor and a bookable visit type).",
       "doctor_verification": "Upload credentials so patients can trust your listing.",
-      "connect_kiore\u0078": "Optional. Let patients find and book you on Kiorly.",
+      "connect_kiorly": "Optional. Let patients find and book you on Kiorly.",
       "growth_links": "Optional. Share it with patients you already see: bookings through it never carry a Kiorly marketplace fee.",
       "nurse_verification": "Upload ID and credentials for review.",
       "nurse_zones": "The districts you travel to.",
@@ -615,7 +615,7 @@
         "NOT_REQUESTED": "Not needed"
       },
       "restricted": "Some services are paused until a licence is renewed. Everything else keeps working.",
-      "kiore\u0078Decision": "Kiorly decision",
+      "kiorlyDecision": "Kiorly decision",
       "mock": "test mode",
       "open": "Open",
       "closed": "Not yet",
@@ -629,7 +629,7 @@
       }
     }
   },
-  "kiore\u0078": {
+  "kiorly": {
     "confirmQueue": {
       "title": "Kiorly — confirm bookings",
       "hint": "Manual-confirm clinics: approve marketplace bookings before reminders go out.",
@@ -707,7 +707,7 @@
     "submit": "Submit for review",
     "submitted": "Submitted for review",
     "docUploaded": "Document uploaded",
-    "kiore\u0078Tab": "Kiorly appointment types",
+    "kiorlyTab": "Kiorly appointment types",
     "platformQueue": "Doctor verification queue",
     "clinician": "Clinician",
     "organization": "Organization",
@@ -1135,7 +1135,7 @@
     "acquisitionSocialTiktok": "Social Media — TikTok",
     "acquisitionWebsiteGoogle": "Website — Google",
     "acquisitionDoctorReferral": "Doctor Referral",
-    "acquisitionKiore\u0078": "Kiorly marketplace",
+    "acquisitionKiorly": "Kiorly marketplace",
     "acquisitionImport": "Imported from spreadsheet",
     "acquisitionOther": "Other",
     "errorDocDescriptionRequired": "Each attached document needs a description.",
@@ -1460,8 +1460,8 @@
       "PHONE": "Phone",
       "WALK_IN": "Walk-in",
       "CLINIC_LINK": "Clinic link",
-      "KIOR\u0045X_MARKETPLACE": "Kiorly",
-      "KIOR\u0045X_WHATSAPP": "Kiorly WhatsApp",
+      "KIORLY_MARKETPLACE": "Kiorly",
+      "KIORLY_WHATSAPP": "Kiorly WhatsApp",
       "INTEGRATION": "Integration",
       "IMPORT": "Import"
     },
@@ -1671,8 +1671,8 @@
     "activeTab": "Active clinics",
     "disabledTab": "Disabled clinics",
     "disabledBadge": "Disabled",
-    "kiore\u0078ExcludedBadge": "Enable Kiorly marketplace booking",
-    "kiore\u0078ExcludedHint": "Not listed on Kiorly for online booking. Open clinic settings to enable marketplace listing.",
+    "kiorlyExcludedBadge": "Enable Kiorly marketplace booking",
+    "kiorlyExcludedHint": "Not listed on Kiorly for online booking. Open clinic settings to enable marketplace listing.",
     "createdAt": "Created",
     "disabledAt": "Disabled",
     "notApplicable": "—",
@@ -2384,7 +2384,7 @@
     "newPatientsHelp": "Patients whose first registration (createdAt) falls in this period for the selected scope.",
     "appointmentsCompletedHelp": "Appointments marked completed in the selected period for this clinic scope.",
     "currenciesActiveHelp": "Distinct currencies that appear on posted revenue or expenses in this period.",
-    "kiore\u0078RatingHelp": "Average patient rating from Kiorly marketplace reviews linked to this organization.",
+    "kiorlyRatingHelp": "Average patient rating from Kiorly marketplace reviews linked to this organization.",
     "appointmentsCompleted": "Appointments completed",
     "currenciesActive": "Currencies in period",
     "noFinancialActivity": "No revenue or expenses in this period.",
@@ -2407,27 +2407,27 @@
     "chartRevenueByCurrency": "Revenue vs expenses ({{currency}})",
     "chartRevenueCurrency": "Posted revenue ({{currency}})",
     "chartRevenueMulti": "Posted revenue by currency",
-    "kiore\u0078Rating": "Kiorly rating",
+    "kiorlyRating": "Kiorly rating",
     "exportExcel": "Export Excel",
     "exportPdf": "Export PDF",
     "exportPayments": "Payments export",
     "exportPaymentsHint": "Date, patient, service, amount, method, reference — for your accountant.",
     "scheduledReports": "Weekly scheduled reports",
     "scheduledReportsHint": "Email and WhatsApp the owner every week with export links.",
-    "kiore\u0078ImpactTitle": "Kiorly impact",
-    "kiore\u0078ImpactHint": "Bookings, new patients, visit revenue, commission, offset, and net cost per new patient (reconciled with the monthly statement).",
-    "kiore\u0078Bookings": "Bookings",
-    "kiore\u0078NewPatients": "New patients",
-    "kiore\u0078Commission": "Commission",
-    "kiore\u0078Offset": "Offset",
-    "kiore\u0078NetCostPerPatient": "Net cost / new patient",
-    "kiore\u0078MatchesStatement": "Matches monthly statement (CR-11)",
-    "kiore\u0078StatementPending": "Statement reconcile pending (no confirmed commission yet)",
-    "kiore\u0078BookingsHelp": "Marketplace bookings attributed to Kiorly in the selected month.",
-    "kiore\u0078CommissionHelp": "Commission owed for Kiorly marketplace bookings in the selected month.",
-    "kiore\u0078NetCostHelp": "Net Kiorly cost divided by new patients acquired in the month.",
-    "kiore\u0078NewPatientsHelp": "New patients acquired through Kiorly in the selected month.",
-    "kiore\u0078OffsetHelp": "Credits or offsets applied against Kiorly marketplace commission."
+    "kiorlyImpactTitle": "Kiorly impact",
+    "kiorlyImpactHint": "Bookings, new patients, visit revenue, commission, offset, and net cost per new patient (reconciled with the monthly statement).",
+    "kiorlyBookings": "Bookings",
+    "kiorlyNewPatients": "New patients",
+    "kiorlyCommission": "Commission",
+    "kiorlyOffset": "Offset",
+    "kiorlyNetCostPerPatient": "Net cost / new patient",
+    "kiorlyMatchesStatement": "Matches monthly statement (CR-11)",
+    "kiorlyStatementPending": "Statement reconcile pending (no confirmed commission yet)",
+    "kiorlyBookingsHelp": "Marketplace bookings attributed to Kiorly in the selected month.",
+    "kiorlyCommissionHelp": "Commission owed for Kiorly marketplace bookings in the selected month.",
+    "kiorlyNetCostHelp": "Net Kiorly cost divided by new patients acquired in the month.",
+    "kiorlyNewPatientsHelp": "New patients acquired through Kiorly in the selected month.",
+    "kiorlyOffsetHelp": "Credits or offsets applied against Kiorly marketplace commission."
   },
   "platform": {
     "title": "Platform administration",
@@ -2530,7 +2530,7 @@
       "wallet": "Wallet",
       "invoices": "Invoices",
       "entitlements": "Entitlements",
-      "kiore\u0078": "Kiorly",
+      "kiorly": "Kiorly",
       "verification": "Verification",
       "events": "Events",
       "supportAccess": "Support access"
@@ -2611,7 +2611,7 @@
       "migrationStatus_APPLIED": "Applied",
       "migrationStatus_CANCELLED": "Cancelled"
     },
-    "kiore\u0078": {
+    "kiorly": {
       "title": "Kiorly marketplace commission rates",
       "hint": "Per-market fees with competitor benchmarks. Warnings appear when a rate exceeds the target ratio (default 50% of lowest competitor).",
       "saved": "Kiorly rate saved",
@@ -2700,8 +2700,8 @@
       "policyWaiveUpToPlan": "Waive up to plan price",
       "policyWaiveAll": "Waive all commission",
       "policyCharge": "Charge full commission",
-      "kiore\u0078": "Kiorly",
-      "kiore\u0078Hint": "New-patient lookback, dispute window, benchmark guardrail, auto-confirm delay.",
+      "kiorly": "Kiorly",
+      "kiorlyHint": "New-patient lookback, dispute window, benchmark guardrail, auto-confirm delay.",
       "lookbackMonths": "New patient lookback (months)",
       "disputeDays": "Dispute window (days)",
       "benchmarkRatio": "Benchmark target ratio",
@@ -2773,7 +2773,7 @@
         "subscription": "Subscription & dunning",
         "credit": "Credits",
         "kiorly_invoice": "Kiorly invoices",
-        "kiore\u0078": "Kiorly commissions & rates",
+        "kiorly": "Kiorly commissions & rates",
         "entitlement": "Entitlement overrides",
         "plan_price": "Plan prices",
         "market": "Market commercial config",
@@ -2790,7 +2790,7 @@
       "activated": "Activated",
       "trialEnd": "Past trial",
       "paid": "Paid",
-      "kiore\u0078Attach": "Kiorly attach",
+      "kiorlyAttach": "Kiorly attach",
       "retention": "Cohort retention",
       "month": "Month",
       "byRep": "By sales rep",
@@ -3119,7 +3119,7 @@
         "amountDue": "Amount due",
         "mismatch": "Statement does not reconcile with the invoice — contact Kiorly support."
       },
-      "kiore\u0078": {
+      "kiorly": {
         "title": "Kiorly marketplace commission charges",
         "hint": "Attended new-patient bookings from Kiorly — frozen at check-in. Dispute before the deadline if needed.",
         "period": "Period (YYYY-MM)",
@@ -4333,8 +4333,8 @@
     "roiFee": "Fee per visit",
     "roiAdminHours": "Admin hours saved / week",
     "roiAdminCost": "Admin hourly cost",
-    "roiKiore\u0078Patients": "Kiorly marketplace patients / month",
-    "roiKiore\u0078Contribution": "Contribution per Kiorly marketplace patient",
+    "roiKiorlyPatients": "Kiorly marketplace patients / month",
+    "roiKiorlyContribution": "Contribution per Kiorly marketplace patient",
     "roiPlan": "Plan monthly price",
     "roiCalculate": "Calculate ROI",
     "roiResult": "Net {{net}} / month (gross benefit {{gross}})",
@@ -4497,7 +4497,7 @@
       }
     }
   },
-  "kiore\u0078Tab": {
+  "kiorlyTab": {
     "title": "Kiorly",
     "subtitle": "Control how patients find and book you on Kiorly, and see what it brings in.",
     "clinic": "Branch",
@@ -4842,11 +4842,11 @@
       "TRANSFER": "Transfer",
       "WALLET": "Wallet",
       "OTHER": "Other",
-      "KIOR\u0045X_PAY": "Kiorly Pay"
+      "KIORLY_PAY": "Kiorly Pay"
     }
   },
   "payment": {
-    "kiore\u0078Pay": "Kiorly Pay"
+    "kiorlyPay": "Kiorly Pay"
   },
   "depositBadge": {
     "label": "Deposit",
@@ -4861,11 +4861,11 @@
     },
     "source": {
       "CLINIC": "at clinic",
-      "KIOR\u0045X_PAY": "Kiorly Pay",
+      "KIORLY_PAY": "Kiorly Pay",
       "PAYMENT_LINK": "payment link"
     }
   },
-  "kiore\u0078Payouts": {
+  "kiorlyPayouts": {
     "title": "Kiorly Pay deposits & payouts",
     "subtitle": "Deposits patients paid through Kiorly for your bookings, and what Kiorly has paid out to you (last 30 days).",
     "collected": "Deposits collected",
@@ -5077,7 +5077,7 @@
     "doctorTomorrow": "Doctor: tomorrow's appointments at 20:00",
     "ownerWeekly": "Owner: weekly insights (Pro+)",
     "ownerShift": "Owner: cash summary after shift close",
-    "kiore\u0078Nudges": "Owner: Kiorly-free progress nudges & monthly recap",
+    "kiorlyNudges": "Owner: Kiorly-free progress nudges & monthly recap",
     "quietStart": "Quiet from (hour)",
     "quietEnd": "Quiet until (hour)",
     "save": "Save preferences",
@@ -5854,9 +5854,9 @@
           "help": "Someone who is alerted if you do not check in or press SOS."
         }
       },
-      "kiore\u0078Title": "Kiorly listing",
-      "kiore\u0078Solo": "Solo nurses are listed on Kiorly only after launch approval and checked ID evidence. The software works fully without a listing.",
-      "kiore\u0078Agency": "Agencies are listed on Kiorly; the agency assigns the nurse for each booking.",
+      "kiorlyTitle": "Kiorly listing",
+      "kiorlySolo": "Solo nurses are listed on Kiorly only after launch approval and checked ID evidence. The software works fully without a listing.",
+      "kiorlyAgency": "Agencies are listed on Kiorly; the agency assigns the nurse for each booking.",
       "listingPaused": "Individual listing is paused for now. Your practice keeps working."
     },
     "availability": {
@@ -6472,7 +6472,7 @@
       "TELEHEALTH_PATIENT_PHONE_REQUIRED": "A patient phone number is required for a telehealth visit."
     }
   },
-  "kiore\u0078Com": {
+  "kiorlyCom": {
     "noAccess": "Kiorly marketplace commission figures are money: they are visible to finance (and to administrators when your organization enables it).",
     "title": "Kiorly commissions",
     "description": "What Kiorly charges for new patients it brought you, how each amount is explained, and how it was collected through your chosen payment provider. Every total is the sum of the rows below it.",
@@ -6592,8 +6592,8 @@
       "sourceCode": {
         "DEFAULT": "Default",
         "OVERRIDE": "Own rate",
-        "KIOR\u0045X_DEFAULT": "Default",
-        "KIOR\u0045X_OVERRIDE": "Own rate",
+        "KIORLY_DEFAULT": "Default",
+        "KIORLY_OVERRIDE": "Own rate",
         "MARKET_ROW": "Market table"
       }
     },
@@ -6642,7 +6642,7 @@
       "loading": "Loading the statement",
       "unavailable": "The Kiorly statement is not available right now. Nothing has changed in your account; try again later.",
       "source": {
-        "KIOR\u0045X": "These are the same figures Kiorly finance sees for your organization.",
+        "KIORLY": "These are the same figures Kiorly finance sees for your organization.",
         "LOCAL_MIRROR": "Shown from your own records of what Kiorly reported (the Kiorly statement is not connected in this environment); refunds, chargebacks and the bank match appear once Kiorly reports them."
       },
       "bankOnly": "Payouts are made by bank transfer to your bank account only. Kiorly never holds or pays out cash: a commission on a cash visit is accrued and netted in your next settlement.",
@@ -6967,8 +6967,8 @@
     "satisfaction": "Satisfied patients",
     "lastDays": "Last {{days}} days",
     "lowScores": "Low scores",
-    "fromKiore\u0078_one": "{{count}} from the Kiorly survey",
-    "fromKiore\u0078_other": "{{count}} from the Kiorly survey",
+    "fromKiorly_one": "{{count}} from the Kiorly survey",
+    "fromKiorly_other": "{{count}} from the Kiorly survey",
     "openComplaints": "Open complaints",
     "noComplaints": "No open complaints",
     "state": {
@@ -6984,7 +6984,7 @@
     "acknowledge": "Acknowledge",
     "resolve": "Mark resolved",
     "ticketMoved": "Complaint updated",
-    "kiore\u0078Note": "Patients rate visits once, on Kiorly. Their score and comment arrive here; a score of 6 or less opens a complaint.",
+    "kiorlyNote": "Patients rate visits once, on Kiorly. Their score and comment arrive here; a score of 6 or less opens a complaint.",
     "nav": "Patient feedback",
     "invite": "Invite patients to rate their visit",
     "nothingToInvite": "No finished visits to invite this week",

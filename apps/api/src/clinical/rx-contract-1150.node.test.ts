@@ -28,10 +28,10 @@ function snap(items: PrintedRxItem[], validityDays: number | null) {
   const { canonical } = digestOfContent(c);
   return { canonicalJson: canonical, version: 2, issuedAt: new Date("2026-11-29T10:00:00Z") };
 }
-const env = (type: string, agg: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: agg, aggregateId: "enc1", target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: agg, aggregateId: "enc1" } });
+const env = (type: string, agg: string, data: Record<string, unknown>) => ({ eventId: "e1", type, aggregateType: agg, aggregateId: "enc1", target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: agg, aggregateId: "enc1" } });
 const extra = { prescriptionId: "enc1:v2", encounterId: "enc1", clinicId: "cl1", patientRef: "pat1", prescriberId: "u1", consentToken: "rsc_x" };
 
-describe("ERX P0-5 Clinic events validate against kiorex-contracts v1.15.0 (vendored)", () => {
+describe("ERX P0-5 Clinic events validate against kiorly-contracts v1.15.0 (vendored)", () => {
   it("PrescriptionIssued: doctor quantity is PRESCRIBER with refills; no quantity is the labelled placeholder, never a guess; no validity invented", () => {
     const d = prescriptionIssuedData(snap([item({ quantity: 21, quantityUnit: "tablet", refills: 2, quantitySource: "PRESCRIBER" }), item({ brand: "Panadol" })], null), extra);
     assert.ok(issued(env("PrescriptionIssued", "Prescription", d)), JSON.stringify(issued.errors));

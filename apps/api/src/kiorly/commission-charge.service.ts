@@ -14,7 +14,7 @@ import {
   CommissionDisputeReason,
   CreditReason,
   Prisma,
-  type KiorexCommissionCharge,
+  type KiorlyCommissionCharge,
 } from "@prisma/client";
 import { recordLinkAttended } from "../growth/provider-links/link-attended";
 import type { JwtUser } from "../auth/jwt-user";
@@ -83,7 +83,7 @@ export class CommissionChargeService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly kiorexRates: MarketplaceCommissionService,
+    private readonly kiorlyRates: MarketplaceCommissionService,
     private readonly outbox: OutboxEventService,
     private readonly creditWallet: CreditWalletService,
     @Optional() private readonly flags?: FeatureFlagsService,
@@ -125,7 +125,7 @@ export class CommissionChargeService {
       "EGP";
     const origin = apt.acquisitionOrigin ?? AcquisitionOrigin.UNATTRIBUTED;
     const isNew = Boolean(apt.isNewPatientAtBooking);
-    const rows = marketId ? await tx.kiorexCommissionRate.findMany({ where: { marketId } }) : [];
+    const rows = marketId ? await tx.kiorlyCommissionRate.findMany({ where: { marketId } }) : [];
     const policyVersion = commissionPolicyVersion(rows, attendedAt);
     // GRW-P2-S: a sponsored booking names the basis the fee is computed on (default: the fee before the sponsored discount, so the amount is unchanged); other bookings get no new field
     const sponsoredBasis = await loadSponsoredBasis(tx, tenantId, apt.id, apt.feeAmount);
@@ -148,13 +148,13 @@ export class CommissionChargeService {
     const profession = effectiveProfession(apt.clinician);
     // COM-2: the rate Kiorly reported for THIS organisation (default for clinics, or the organisation's own rate, effective-dated) prices the charge; without one the Clinic's market rate table applies as before.
     // Nothing is invented: no Kiorly rate and no market row = no charge (NO_RATE_CONFIGURED).
-    const orgRate = await this.kiorexOrgRateAt(tx, tenantId, attendedAt);
-    const marketRate = this.kiorexRates.resolveForBooking(rows, specialty, visitFee, attendedAt, { profession, serviceLocation: apt.serviceLocation });
+    const orgRate = await this.kiorlyOrgRateAt(tx, tenantId, attendedAt);
+    const marketRate = this.kiorlyRates.resolveForBooking(rows, specialty, visitFee, attendedAt, { profession, serviceLocation: apt.serviceLocation });
     // LG-COM-20: the treatment of the visit's tender kind (ONLINE, CASH, CASH_TRANSFER) from the same rate policy row; a kind with no setting, or a tender not reported, takes the base rate, so nothing changes until Kiorly sets it
     const tenderNow = await this.tenderKindOf(tx, tenantId, appointmentId);
     const forTender = orgRate ? specForTender(orgRate.spec!, tenderKindName(tenderNow ?? {})) : null;
     const resolved: { commissionAmount: number; rate: { id: string } | null; source: string | null; version: number | null; treatment: string | null } = orgRate
-      ? { commissionAmount: commissionAmountMinor(Math.round(visitFee * 100), forTender!.spec) / 100, rate: null, source: orgRate.source === "OVERRIDE" ? "KIOREX_OVERRIDE" : "KIOREX_DEFAULT", version: orgRate.version, treatment: forTender!.treatment }
+      ? { commissionAmount: commissionAmountMinor(Math.round(visitFee * 100), forTender!.spec) / 100, rate: null, source: orgRate.source === "OVERRIDE" ? "KIORLY_OVERRIDE" : "KIORLY_DEFAULT", version: orgRate.version, treatment: forTender!.treatment }
       : { commissionAmount: marketRate.commissionAmount, rate: marketRate.rate, source: marketRate.rate ? "MARKET_ROW" : null, version: null, treatment: null };
     const tenderData = tenderNow ? { tender: tenderNow.tender, tenderMethod: tenderNow.tenderMethod, tenderDetail: tenderNow.tenderDetail } : {};
     if (!orgRate && !resolved.rate) {
@@ -179,11 +179,11 @@ export class CommissionChargeService {
     const disputeDeadline = new Date(attendedAt);
     disputeDeadline.setDate(disputeDeadline.getDate() + disputeDays);
 
-    const existing = await tx.kiorexCommissionCharge.findUnique({ where: { appointmentId } });
+    const existing = await tx.kiorlyCommissionCharge.findUnique({ where: { appointmentId } });
     if (existing) {
       if (isActiveCommissionChargeStatus(existing.status)) return;
       if (existing.status === CommissionChargeStatus.REVERSED || existing.status === CommissionChargeStatus.WAIVED) {
-        const charge = await tx.kiorexCommissionCharge.update({
+        const charge = await tx.kiorlyCommissionCharge.update({
           where: { id: existing.id },
           data: {
             status: CommissionChargeStatus.PENDING,
@@ -200,7 +200,7 @@ export class CommissionChargeService {
             reversalReason: null,
           },
         });
-        await this.auditCharge(tx, tenantId, "kiorex.commission_charge.reactivated", charge);
+        await this.auditCharge(tx, tenantId, "kiorly.commission_charge.reactivated", charge);
         await this.outbox.enqueue(
           tenantId,
           COMMISSION_CHARGE_CREATED,
@@ -211,7 +211,7 @@ export class CommissionChargeService {
       return;
     }
 
-    const charge = await tx.kiorexCommissionCharge.create({
+    const charge = await tx.kiorlyCommissionCharge.create({
       data: {
         tenantId,
         clinicId: apt.clinicId,
@@ -230,7 +230,7 @@ export class CommissionChargeService {
         disputeDeadline,
       },
     });
-    await this.auditCharge(tx, tenantId, "kiorex.commission_charge.created", charge);
+    await this.auditCharge(tx, tenantId, "kiorly.commission_charge.created", charge);
     await this.outbox.enqueue(tenantId, COMMISSION_CHARGE_CREATED, await this.outboxPayload(tx, charge), tx);
   }
 
@@ -244,8 +244,8 @@ export class CommissionChargeService {
   }
 
   /** COM-2: the effective Kiorly rate of this organisation at `at` (computed from the reported history), or null when none is in force. */
-  private async kiorexOrgRateAt(tx: Tx, tenantId: string, at: Date) {
-    const row = await tx.kiorexCommissionRateView.findUnique({ where: { tenantId }, select: { view: true } });
+  private async kiorlyOrgRateAt(tx: Tx, tenantId: string, at: Date) {
+    const row = await tx.kiorlyCommissionRateView.findUnique({ where: { tenantId }, select: { view: true } });
     const history = ((row?.view as { history?: RateHistoryRow[] } | null)?.history ?? []);
     const eff = effectiveRateAt(history, at);
     return eff.state === "SET" && eff.spec ? eff : null;
@@ -266,7 +266,7 @@ export class CommissionChargeService {
     await this.creditWallet.grantInTransaction({
       tenantId: intent.tenantId,
       amount: intent.amount,
-      reason: v2 ? CreditReason[reasonForFeeReturn(intent.reason)] : CreditReason.KIOREX_LATE_REVERSAL,
+      reason: v2 ? CreditReason[reasonForFeeReturn(intent.reason)] : CreditReason.KIORLY_LATE_REVERSAL,
       idempotencyKey: v2 ? `fee-return:${intent.chargeId}` : undefined,
       note: `Kiorly marketplace commission reversal · appointment ${intent.appointmentId}`,
       sourceRef: intent.chargeId,
@@ -289,21 +289,21 @@ export class CommissionChargeService {
   }
 
   async onComplete(tx: Tx, tenantId: string, appointmentId: string): Promise<void> {
-    const charge = await tx.kiorexCommissionCharge.findFirst({
+    const charge = await tx.kiorlyCommissionCharge.findFirst({
       where: { tenantId, appointmentId, status: CommissionChargeStatus.PENDING },
     });
     if (!charge) return;
     const confirmedAt = new Date();
-    const updated = await tx.kiorexCommissionCharge.update({
+    const updated = await tx.kiorlyCommissionCharge.update({
       where: { id: charge.id },
       data: { status: CommissionChargeStatus.CONFIRMED, confirmedAt },
     });
-    await this.auditCharge(tx, tenantId, "kiorex.commission_charge.confirmed", updated);
+    await this.auditCharge(tx, tenantId, "kiorly.commission_charge.confirmed", updated);
     await this.emitStatusChanged(tx, updated);
   }
 
   async onCancelOrNoShow(tx: Tx, tenantId: string, appointmentId: string): Promise<BilledReversalCreditIntent | null> {
-    // GRW-P1-D2: configurable per market (`featureDefaults.kiorex.commissionHandling.cancelledNoShow`); the default REVERSE is today's behaviour.
+    // GRW-P1-D2: configurable per market (`featureDefaults.kiorly.commissionHandling.cancelledNoShow`); the default REVERSE is today's behaviour.
     const handling = await this.handlingFor(tx, tenantId);
     if (handling.cancelledNoShow === "KEEP") return null;
     return this.reverseActiveCharge(tx, tenantId, appointmentId, "appointment_cancelled_or_no_show", {
@@ -317,7 +317,7 @@ export class CommissionChargeService {
   }
 
   async onApprovedDispute(tx: Tx, tenantId: string, chargeId: string): Promise<BilledReversalCreditIntent | null> {
-    const charge = await tx.kiorexCommissionCharge.findFirst({
+    const charge = await tx.kiorlyCommissionCharge.findFirst({
       where: { id: chargeId, tenantId, status: CommissionChargeStatus.DISPUTED },
     });
     if (!charge) throw new NotFoundException("Disputed charge not found");
@@ -334,8 +334,8 @@ export class CommissionChargeService {
     await tx.auditLog.create({
       data: {
         tenantId,
-        action: "kiorex.commission_charge.dispute_approved",
-        resource: "KiorexCommissionCharge",
+        action: "kiorly.commission_charge.dispute_approved",
+        resource: "KiorlyCommissionCharge",
         resourceId: chargeId,
         metadata: {
           appointmentId: charge.appointmentId,
@@ -351,17 +351,17 @@ export class CommissionChargeService {
    * Direction is removal only. Writes a new append-only decision (`<policy>+OVR<n>`), reverses through the same path as a dispute, emits CommissionAdjusted.
    */
   async onOverrideWaive(tx: Tx, tenantId: string, appointmentId: string, reason: string, actorId: string): Promise<BilledReversalCreditIntent | null> {
-    const charge = await tx.kiorexCommissionCharge.findFirst({ where: { tenantId, appointmentId } });
+    const charge = await tx.kiorlyCommissionCharge.findFirst({ where: { tenantId, appointmentId } });
     if (!charge || !isActiveCommissionChargeStatus(charge.status)) throw new BadRequestException("No active charge to waive for this appointment");
     const handling = await this.handlingFor(tx, tenantId);
-    const prior = await tx.kiorexCommissionDecision.count({ where: { appointmentId, policyVersion: { contains: "+OVR" } } });
+    const prior = await tx.kiorlyCommissionDecision.count({ where: { appointmentId, policyVersion: { contains: "+OVR" } } });
     const intent = await this.reverseActiveCharge(tx, tenantId, appointmentId, `override_${reason.toLowerCase()}`, { creditIfBilled: handling.refunded === "CREDIT" });
     await this.adjustToProviderOrWaived(tx, tenantId, charge, reason, `OVR${prior + 1}`, actorId);
     return intent;
   }
 
   /** PROVIDER_LED_EVIDENCE: the decision flips the origin to PROVIDER_LED (never the other way). */
-  private async adjustToProviderLed(tx: Tx, tenantId: string, charge: KiorexCommissionCharge, reason: string, tag: string) {
+  private async adjustToProviderLed(tx: Tx, tenantId: string, charge: KiorlyCommissionCharge, reason: string, tag: string) {
     await tx.appointment.update({ where: { id: charge.appointmentId }, data: { acquisitionOrigin: AcquisitionOrigin.PROVIDER_LED } });
     await this.adjustToProviderOrWaived(tx, tenantId, charge, reason, tag, null, AcquisitionOrigin.PROVIDER_LED);
   }
@@ -369,7 +369,7 @@ export class CommissionChargeService {
   private async adjustToProviderOrWaived(
     tx: Tx,
     tenantId: string,
-    charge: KiorexCommissionCharge,
+    charge: KiorlyCommissionCharge,
     reason: string,
     tag: string,
     actorId: string | null,
@@ -379,7 +379,7 @@ export class CommissionChargeService {
       where: { id: charge.appointmentId },
       select: { clinicId: true, bookingSource: true, isNewPatientAtBooking: true, acquisitionOrigin: true },
     });
-    const prev = await tx.kiorexCommissionDecision.findFirst({ where: { appointmentId: charge.appointmentId }, orderBy: { createdAt: "desc" }, select: { policyVersion: true } });
+    const prev = await tx.kiorlyCommissionDecision.findFirst({ where: { appointmentId: charge.appointmentId }, orderBy: { createdAt: "desc" }, select: { policyVersion: true } });
     const root = (prev?.policyVersion ?? "CP1@base").split("+")[0]!;
     const origin = originOverride ?? apt.acquisitionOrigin ?? AcquisitionOrigin.UNATTRIBUTED;
     const decision = await writeCommissionDecision(tx, {
@@ -400,8 +400,8 @@ export class CommissionChargeService {
       data: {
         tenantId,
         actorId,
-        action: "kiorex.commission_charge.adjusted",
-        resource: "KiorexCommissionCharge",
+        action: "kiorly.commission_charge.adjusted",
+        resource: "KiorlyCommissionCharge",
         resourceId: charge.id,
         metadata: { appointmentId: charge.appointmentId, reason, decisionRef: decision.id, previousAmount: charge.amount.toFixed(2) } as Prisma.InputJsonValue,
       },
@@ -434,7 +434,7 @@ export class CommissionChargeService {
 
   async runAutoConfirmPending(): Promise<number> {
     const cutoff = new Date(Date.now() - AUTO_CONFIRM_MS);
-    const pending = await this.prisma.kiorexCommissionCharge.findMany({
+    const pending = await this.prisma.kiorlyCommissionCharge.findMany({
       where: { status: CommissionChargeStatus.PENDING, attendedAt: { lt: cutoff } },
       take: 200,
       select: { id: true, tenantId: true, appointmentId: true },
@@ -443,15 +443,15 @@ export class CommissionChargeService {
     for (const row of pending) {
       try {
         await this.prisma.$transaction(async (tx) => {
-          const fresh = await tx.kiorexCommissionCharge.findFirst({
+          const fresh = await tx.kiorlyCommissionCharge.findFirst({
             where: { id: row.id, status: CommissionChargeStatus.PENDING },
           });
           if (!fresh || fresh.attendedAt >= cutoff) return;
-          const updated = await tx.kiorexCommissionCharge.update({
+          const updated = await tx.kiorlyCommissionCharge.update({
             where: { id: row.id },
             data: { status: CommissionChargeStatus.CONFIRMED, confirmedAt: new Date() },
           });
-          await this.auditCharge(tx, row.tenantId, "kiorex.commission_charge.auto_confirmed", updated);
+          await this.auditCharge(tx, row.tenantId, "kiorly.commission_charge.auto_confirmed", updated);
           await this.emitStatusChanged(tx, updated);
           confirmed++;
         });
@@ -472,7 +472,7 @@ export class CommissionChargeService {
       opts?.page != null ? String(opts.page) : undefined,
       opts?.pageSize != null ? String(opts.pageSize) : undefined,
     );
-    const where: Prisma.KiorexCommissionChargeWhereInput = { tenantId };
+    const where: Prisma.KiorlyCommissionChargeWhereInput = { tenantId };
     if (opts?.status) where.status = opts.status;
     if (opts?.period?.trim()) {
       const [y, m] = opts.period.split("-").map((x) => Number(x));
@@ -484,8 +484,8 @@ export class CommissionChargeService {
     }
 
     const [total, rows] = await Promise.all([
-      this.prisma.kiorexCommissionCharge.count({ where }),
-      this.prisma.kiorexCommissionCharge.findMany({
+      this.prisma.kiorlyCommissionCharge.count({ where }),
+      this.prisma.kiorlyCommissionCharge.findMany({
         where,
         orderBy: { attendedAt: "desc" },
         skip,
@@ -508,7 +508,7 @@ export class CommissionChargeService {
   }
 
   mapRowPublic(
-    row: KiorexCommissionCharge & {
+    row: KiorlyCommissionCharge & {
       clinician: { displayName: string };
       patient: { firstNameEn: string; lastNameEn: string };
       commissionDispute?: {
@@ -533,14 +533,14 @@ export class CommissionChargeService {
     reason: string,
     opts: { creditIfBilled: boolean; fromStatus?: CommissionChargeStatus },
   ): Promise<BilledReversalCreditIntent | null> {
-    const charge = await tx.kiorexCommissionCharge.findFirst({ where: { tenantId, appointmentId } });
+    const charge = await tx.kiorlyCommissionCharge.findFirst({ where: { tenantId, appointmentId } });
     if (!charge) return null;
     const allowedFrom = opts.fromStatus ?? null;
     if (allowedFrom && charge.status !== allowedFrom) return null;
     if (!isActiveCommissionChargeStatus(charge.status)) return null;
 
     const wasBilled = charge.status === CommissionChargeStatus.BILLED;
-    const updated = await tx.kiorexCommissionCharge.update({
+    const updated = await tx.kiorlyCommissionCharge.update({
       where: { id: charge.id },
       data: {
         status: CommissionChargeStatus.REVERSED,
@@ -548,7 +548,7 @@ export class CommissionChargeService {
         confirmedAt: null,
       },
     });
-    await this.auditCharge(tx, tenantId, "kiorex.commission_charge.reversed", updated, { reason });
+    await this.auditCharge(tx, tenantId, "kiorly.commission_charge.reversed", updated, { reason });
     await this.outbox.enqueue(tenantId, COMMISSION_CHARGE_REVERSED, { ...(await this.outboxPayload(tx, updated)), reason }, tx);
 
     if (wasBilled && opts.creditIfBilled) {
@@ -564,14 +564,14 @@ export class CommissionChargeService {
   }
 
   /** Additive contract 1.10.0 fields: the decision that explains the charge (latest append-only row). Absent when no decision exists (legacy). */
-  private async outboxPayload(tx: Tx, charge: KiorexCommissionCharge): Promise<Record<string, unknown>> {
-    const d = await tx.kiorexCommissionDecision.findFirst({ where: { appointmentId: charge.appointmentId }, orderBy: { createdAt: "desc" }, select: { id: true, origin: true, policyVersion: true, feeBasisMinor: true, sponsoredDiscountMinor: true, basisPolicyVersion: true } });
-    const dec = d ? await tx.kiorexCommissionDecision.findUnique({ where: { id: d.id }, select: { amount: true, decision: true } }) : null;
+  private async outboxPayload(tx: Tx, charge: KiorlyCommissionCharge): Promise<Record<string, unknown>> {
+    const d = await tx.kiorlyCommissionDecision.findFirst({ where: { appointmentId: charge.appointmentId }, orderBy: { createdAt: "desc" }, select: { id: true, origin: true, policyVersion: true, feeBasisMinor: true, sponsoredDiscountMinor: true, basisPolicyVersion: true } });
+    const dec = d ? await tx.kiorlyCommissionDecision.findUnique({ where: { id: d.id }, select: { amount: true, decision: true } }) : null;
     const disp = await tx.commissionDispute.findUnique({ where: { chargeId: charge.id }, select: { status: true } });
     // COM-3 / LG-COM-20: how the visit was paid (CASH accrues and is netted in the next bank-transfer settlement; Kiorly never holds cash). A direct transfer or card terminal is CASH on the wire with kind CASH_TRANSFER (additive fields). Not reported when unknown: nothing is guessed.
     const kind = await this.tenderKindOf(tx, charge.tenantId, charge.appointmentId);
     const tender = kind?.tender ?? null;
-    if (kind && (kind.tender !== charge.tender || kind.tenderMethod !== charge.tenderMethod || kind.tenderDetail !== charge.tenderDetail)) await tx.kiorexCommissionCharge.update({ where: { id: charge.id }, data: { tender: kind.tender, tenderMethod: kind.tenderMethod, tenderDetail: kind.tenderDetail } });
+    if (kind && (kind.tender !== charge.tender || kind.tenderMethod !== charge.tenderMethod || kind.tenderDetail !== charge.tenderDetail)) await tx.kiorlyCommissionCharge.update({ where: { id: charge.id }, data: { tender: kind.tender, tenderMethod: kind.tenderMethod, tenderDetail: kind.tenderDetail } });
     return {
       ...(tender ? { tender } : {}),
       ...(kind?.tenderMethod ? { tenderMethod: kind.tenderMethod, ...(kind.tenderDetail ? { tenderDetail: kind.tenderDetail } : {}) } : {}),
@@ -591,7 +591,7 @@ export class CommissionChargeService {
   }
 
   /** COM-1: tell Kiorly a charge changed status (confirmed, disputed, dispute rejected). Idempotent per charge, status and time bucket through the outbox dedupe on the caller's transaction. */
-  async emitStatusChanged(tx: Tx, charge: KiorexCommissionCharge): Promise<void> {
+  async emitStatusChanged(tx: Tx, charge: KiorlyCommissionCharge): Promise<void> {
     await this.outbox.enqueue(charge.tenantId, COMMISSION_CHARGE_STATUS_CHANGED, { ...(await this.outboxPayload(tx, charge)), confirmedAt: charge.confirmedAt?.toISOString() ?? null }, tx);
   }
 
@@ -599,14 +599,14 @@ export class CommissionChargeService {
     tx: Tx,
     tenantId: string,
     action: string,
-    charge: KiorexCommissionCharge,
+    charge: KiorlyCommissionCharge,
     extra?: Record<string, unknown>,
   ): Promise<void> {
     await tx.auditLog.create({
       data: {
         tenantId,
         action,
-        resource: "KiorexCommissionCharge",
+        resource: "KiorlyCommissionCharge",
         resourceId: charge.id,
         metadata: {
           appointmentId: charge.appointmentId,
@@ -620,7 +620,7 @@ export class CommissionChargeService {
   }
 
   private mapRow(
-    row: KiorexCommissionCharge & {
+    row: KiorlyCommissionCharge & {
       clinician: { displayName: string };
       patient: { firstNameEn: string; lastNameEn: string };
       commissionDispute?: {

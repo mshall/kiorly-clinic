@@ -99,7 +99,7 @@ export class PassportService {
     }
     const expiresAt = new Date(Date.now() + PASSPORT_SCAN_TTL_MS);
     if (r.kind === "PENDING") {
-      const scan = await this.prisma.passportScan.create({ data: { tenantId, clinicId: body.clinicId ?? null, userId: user.userId, workflow: body.workflow, status: "PENDING_PATIENT_APPROVAL", kiorexApprovalId: r.approvalId, grantedFields: [], expiresAt: new Date(Math.min(expiresAt.getTime(), Date.parse(r.expiresAt) || expiresAt.getTime())) } });
+      const scan = await this.prisma.passportScan.create({ data: { tenantId, clinicId: body.clinicId ?? null, userId: user.userId, workflow: body.workflow, status: "PENDING_PATIENT_APPROVAL", kiorlyApprovalId: r.approvalId, grantedFields: [], expiresAt: new Date(Math.min(expiresAt.getTime(), Date.parse(r.expiresAt) || expiresAt.getTime())) } });
       await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: body.clinicId ?? null, action: "PASSPORT_SCAN_STARTED", resource: "PassportScan", resourceId: scan.id, metadata: { workflow: body.workflow, status: "PENDING_PATIENT_APPROVAL" } });
       return { approvalRef: scan.id, status: "PENDING_PATIENT_APPROVAL" as const, expiresAt: scan.expiresAt.toISOString(), pollAfterSeconds: r.pollAfterSeconds };
     }
@@ -115,8 +115,8 @@ export class PassportService {
     if (scan.status === "RELEASED") return this.releasedView(tenantId, user, scan);
     if (scan.status === "CONFIRMED") return { approvalRef: scan.id, status: "CONFIRMED" as const, outcome: scan.outcome, patientId: scan.confirmedPatientId };
     if (scan.status !== "PENDING_PATIENT_APPROVAL") return { approvalRef: scan.id, status: scan.status };
-    if (!scan.kiorexApprovalId) return { approvalRef: scan.id, status: "FAILED" as const };
-    const p = await this.client.poll({ tenantId, approvalId: scan.kiorexApprovalId });
+    if (!scan.kiorlyApprovalId) return { approvalRef: scan.id, status: "FAILED" as const };
+    const p = await this.client.poll({ tenantId, approvalId: scan.kiorlyApprovalId });
     if (p.kind === "PENDING") return { approvalRef: scan.id, status: "PENDING_PATIENT_APPROVAL" as const, expiresAt: scan.expiresAt.toISOString(), pollAfterSeconds: p.pollAfterSeconds };
     if (p.kind === "GRANTED") {
       const claimed = await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "PENDING_PATIENT_APPROVAL" }, data: { status: "RELEASED", grantedFields: p.grantedFields, kiorlyPatientRef: p.kiorlyPatientRef, payload: p.fields as Prisma.InputJsonValue } });
@@ -128,7 +128,7 @@ export class PassportService {
     if (p.kind === "REFUSED") { throw passportRefusal(p.code); }
     const terminal = p.kind === "NOT_FOUND" ? "FAILED" : p.kind === "ALREADY_DELIVERED" ? "FAILED" : p.kind;
     await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "PENDING_PATIENT_APPROVAL" }, data: { status: terminal } });
-    await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: scan.clinicId, action: "PASSPORT_SCAN_ENDED", resource: "PassportScan", resourceId: scan.id, metadata: { status: terminal, kiorexStatus: p.kind } });
+    await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: scan.clinicId, action: "PASSPORT_SCAN_ENDED", resource: "PassportScan", resourceId: scan.id, metadata: { status: terminal, kiorlyStatus: p.kind } });
     return { approvalRef: scan.id, status: terminal };
   }
 
@@ -204,7 +204,7 @@ export class PassportService {
         if (missing.length) throw new BadRequestException({ code: "PASSPORT_DRAFT_INCOMPLETE", message: "Some details the patient did not release are needed to register them", missing });
         const dto = Object.assign(new CreatePatientDto(), {
           ...merged, dob: d.dob, nationalId: d.nationalId, homeBranchId: o.homeBranchId ?? scan.clinicId ?? undefined,
-          acquisitionChannel: o.acquisitionChannel ?? PatientAcquisitionChannel.KIOREX,
+          acquisitionChannel: o.acquisitionChannel ?? PatientAcquisitionChannel.KIORLY,
         });
         const created = await this.patients.create(tenantId, dto, user);
         patientId = created.id;

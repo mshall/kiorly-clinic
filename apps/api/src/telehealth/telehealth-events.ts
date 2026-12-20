@@ -6,7 +6,7 @@ import { patientJoinUrl } from "./telehealth-token";
  * Outbox payloads for telehealth (ADR-039). Proposed contract schemas: Docs/contracts/telehealth-contract-change.md.
  * Carries ids only; the join URL is a bearer link, sent to Kiorly (the patient's own app) and INTERNAL consumers, never logged.
  */
-// TODO(contracts): replace these local types/builders with @kiorly/contracts once kiorex-contracts 1.9.0 (Docs/contracts/telehealth-contract-change.md) ships.
+// TODO(contracts): replace these local types/builders with @kiorly/contracts once kiorly-contracts 1.9.0 (Docs/contracts/telehealth-contract-change.md) ships.
 export const TELEHEALTH_EVENT = {
   CREATED: "telehealth.session.created",
   STARTED: "telehealth.session.started",
@@ -51,8 +51,8 @@ export const telehealthMissedData = (s: SessionLike, a: AptLike, i: { missedAt: 
   ...base(s, a), status: s.status, missedAt: i.missedAt.toISOString(), absentParty: i.absentParty, patientCharged: false as const, needsStaffReview: i.absentParty === "CLINICIAN",
 });
 
-export function outboxTargetFor(bookingSource: BookingSource, platformIntegrationClientId: string | null): "KIOREX" | "INTERNAL" {
-  return platformIntegrationClientId || bookingSource === BookingSource.KIOREX_MARKETPLACE || bookingSource === BookingSource.KIOREX_WHATSAPP ? "KIOREX" : "INTERNAL";
+export function outboxTargetFor(bookingSource: BookingSource, platformIntegrationClientId: string | null): "KIORLY" | "INTERNAL" {
+  return platformIntegrationClientId || bookingSource === BookingSource.KIORLY_MARKETPLACE || bookingSource === BookingSource.KIORLY_WHATSAPP ? "KIORLY" : "INTERNAL";
 }
 
 export async function enqueueTelehealthEvent(

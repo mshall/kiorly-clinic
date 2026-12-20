@@ -1,4 +1,4 @@
-/** Re-exports for shared pending-document validation (kiorex keeps logic in pending-document-utils). */
+/** Re-exports for shared pending-document validation (kiorly keeps logic in pending-document-utils). */
 export {
   collectPendingDocumentFieldErrors,
   pendingDocumentValidationMessage,

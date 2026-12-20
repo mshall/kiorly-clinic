@@ -7,7 +7,7 @@ describe("clinicProviderPolicy (E09 / ADR-109)", () => {
     const p = clinicProviderPolicy({
       edition: "CLINIC",
       marketCode: "EG",
-      kiorexConnectStatus: "STANDALONE",
+      kiorlyConnectStatus: "STANDALONE",
       clinicCount: 1,
       doctorVerified: true,
       agreementsSigned: false,
@@ -25,7 +25,7 @@ describe("clinicProviderPolicy (E09 / ADR-109)", () => {
     const p = clinicProviderPolicy({
       edition: "NURSE",
       marketCode: "EG",
-      kiorexConnectStatus: "REQUESTED",
+      kiorlyConnectStatus: "REQUESTED",
       clinicCount: 2,
       doctorVerified: true,
       agreementsSigned: true,
@@ -40,7 +40,7 @@ describe("clinicProviderPolicy (E09 / ADR-109)", () => {
 });
 
 describe("OB-23: the engine helper decides the organisation type, verticals and market", () => {
-  const base = { edition: "CLINIC" as const, marketCode: "EG", kiorexConnectStatus: null, clinicCount: 1, doctorVerified: false };
+  const base = { edition: "CLINIC" as const, marketCode: "EG", kiorlyConnectStatus: null, clinicCount: 1, doctorVerified: false };
   it("a solo doctor is an independent professional: no commercial registration is asked", () => {
     const p = clinicProviderPolicy({ ...base, hasStaff: false });
     assert.equal(p.organizationType, "INDEPENDENT_PROFESSIONAL");
@@ -59,7 +59,7 @@ describe("OB-23: the engine helper decides the organisation type, verticals and 
     assert.throws(() => clinicProviderPolicy({ ...base, marketCode: "ZZ" }), (e: { code?: string }) => e.code === "UNKNOWN_MARKET");
   });
   it("advice never activates: fixture verification keeps manual review and no straight-through", () => {
-    const p = clinicProviderPolicy({ ...base, doctorVerified: true, kiorexConnectStatus: "LIVE" });
+    const p = clinicProviderPolicy({ ...base, doctorVerified: true, kiorlyConnectStatus: "LIVE" });
     assert.equal(p.straightThroughEligible, false);
     assert.equal(p.risk.forceManualReview, true);
     assert.equal(p.activationGates.marketplaceParticipation, false);

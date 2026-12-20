@@ -33,7 +33,7 @@ export function liteMarketplaceFeesFromSettlement(opts: {
     periodKey: opts.periodKey,
     currency: opts.currency,
     isLite: opts.isLite,
-    patientsAttended: s.kiorexPatientCount,
+    patientsAttended: s.kiorlyPatientCount,
     feesThisMonth: fees.toFixed(2),
     carriedForward: carry.toFixed(2),
     projectedTotal: projected.toFixed(2),

@@ -17,7 +17,7 @@ import { fmtDate, fmtDateTime, useErrorText } from "../nurse/nurse-shared-utils"
 const BASE = "/api/v1/clinic/wc";
 
 type Ticket = { id: string; appointmentId: string; state: string; nps: number | null; comment: string | null; source: string; ackOverdue: boolean; resolveOverdue: boolean };
-type Summary = { windowDays: number; nps: { n: number; nps: number | null }; csatBps: number | null; responses: { total: number; fromKiorexSurvey: number; lowScore: number }; openTickets: Ticket[] };
+type Summary = { windowDays: number; nps: { n: number; nps: number | null }; csatBps: number | null; responses: { total: number; fromKiorlySurvey: number; lowScore: number }; openTickets: Ticket[] };
 
 export function QualityPage() {
   const { t } = useTranslation();
@@ -37,7 +37,7 @@ export function QualityPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Stat label={t("quality.nps")} value={q.data.nps.nps == null ? "—" : String(q.data.nps.nps)} hint={t("quality.responses", { count: q.data.nps.n })} />
             <Stat label={t("quality.satisfaction")} value={q.data.csatBps == null ? "—" : `${Math.round(q.data.csatBps / 100)}%`} hint={t("quality.lastDays", { days: q.data.windowDays })} />
-            <Stat label={t("quality.lowScores")} value={String(q.data.responses.lowScore)} hint={t("quality.fromKiorex", { count: q.data.responses.fromKiorexSurvey })} />
+            <Stat label={t("quality.lowScores")} value={String(q.data.responses.lowScore)} hint={t("quality.fromKiorly", { count: q.data.responses.fromKiorlySurvey })} />
           </div>
           <Card>
             <CardHeader><CardTitle className="text-base">{t("quality.openComplaints")}</CardTitle></CardHeader>
@@ -63,7 +63,7 @@ export function QualityPage() {
             </CardContent>
           </Card>
           <InviteCard />
-          <p className="text-xs text-muted-foreground">{t("quality.kiorexNote")}</p>
+          <p className="text-xs text-muted-foreground">{t("quality.kiorlyNote")}</p>
         </>
       ) : null}
     </PageShell>

@@ -30,7 +30,7 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     await w.cleanup();
   });
   const A = () => ({ clinicId: w.A.clinicId, doc: w.A.doc, typeId: w.A.typeId });
-  const decisionsOf = (appointmentId: string) => prisma.kiorexCommissionDecision.findMany({ where: { appointmentId }, orderBy: { createdAt: "asc" } });
+  const decisionsOf = (appointmentId: string) => prisma.kiorlyCommissionDecision.findMany({ where: { appointmentId }, orderBy: { createdAt: "asc" } });
 
   it("absent acquisition block: UNATTRIBUTED, today's rules, one CHARGE decision that explains itself", async () => {
     const b = await w.book(A(), slot());
@@ -38,11 +38,11 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     assert.equal(row.acquisitionOrigin, "UNATTRIBUTED");
     assert.equal(row.acquisitionDecisionRef, null);
     await w.checkIn(w.A.tenantId, row.id, new Date());
-    const charge = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId: row.id } });
+    const charge = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: row.id } });
     assert.equal(charge.amount.toFixed(2), "40.00");
     const [d, ...rest] = await decisionsOf(row.id);
     assert.equal(rest.length, 0);
-    assert.deepEqual([d!.decision, d!.origin, d!.reasonCodes, d!.amount?.toFixed(2), d!.rateId], ["CHARGE", "UNATTRIBUTED", ["KIOREX_NEW_PATIENT", "UNATTRIBUTED_TREATED_AS_MARKETPLACE"], "40.00", w.rateId]);
+    assert.deepEqual([d!.decision, d!.origin, d!.reasonCodes, d!.amount?.toFixed(2), d!.rateId], ["CHARGE", "UNATTRIBUTED", ["KIORLY_NEW_PATIENT", "UNATTRIBUTED_TREATED_AS_MARKETPLACE"], "40.00", w.rateId]);
     assert.match(d!.inputsHash, /^[0-9a-f]{64}$/);
     assert.match(d!.policyVersion, /^CP1@2020-01-01$/);
     // the charge event carries the additive contract fields
@@ -61,17 +61,17 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     assert.equal(again.appointmentId, b.appointmentId);
     assert.equal((await prisma.appointment.findUniqueOrThrow({ where: { id: b.appointmentId } })).acquisitionOrigin, "MARKETPLACE");
     await w.checkIn(w.A.tenantId, row.id, new Date());
-    assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId: row.id } })).amount.toFixed(2), "40.00");
+    assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: row.id } })).amount.toFixed(2), "40.00");
     assert.equal((await prisma.appointment.findUniqueOrThrow({ where: { id: row.id } })).acquisitionDecisionRef, "kx_ad_MARKETPLACE", "check-in never rewrites the frozen fields");
   });
 
-  it("PROVIDER_LED on a marketplace booking: no KiorexCommissionCharge, exactly one decision that says why", async () => {
+  it("PROVIDER_LED on a marketplace booking: no KiorlyCommissionCharge, exactly one decision that says why", async () => {
     const b = await w.book(A(), slot(), { acquisition: block("PROVIDER_LED") });
     const row = await prisma.appointment.findUniqueOrThrow({ where: { id: b.appointmentId } });
-    assert.equal(row.bookingSource, BookingSource.KIOREX_MARKETPLACE);
+    assert.equal(row.bookingSource, BookingSource.KIORLY_MARKETPLACE);
     assert.equal(row.acquisitionOrigin, "PROVIDER_LED");
     await w.checkIn(w.A.tenantId, row.id, new Date());
-    assert.equal(await prisma.kiorexCommissionCharge.count({ where: { appointmentId: row.id } }), 0);
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: row.id } }), 0);
     const ds = await decisionsOf(row.id);
     assert.equal(ds.length, 1);
     assert.deepEqual([ds[0]!.decision, ds[0]!.reasonCodes, ds[0]!.amount, ds[0]!.rateId], ["NO_CHARGE", ["PROVIDER_LED"], null, null]);
@@ -91,7 +91,7 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     assert.equal(await prisma.appointment.count({ where: { tenantId: w.A.tenantId } }), before);
   });
 
-  it("contract fixtures from kiorex-contracts 1.10.0: every valid example is accepted and stored, every invalid one is a 400 with a contract code", async () => {
+  it("contract fixtures from kiorly-contracts 1.10.0: every valid example is accepted and stored, every invalid one is a 400 with a contract code", async () => {
     for (const [name, ex] of Object.entries(examples.valid)) {
       const b = await w.book(A(), slot(), { acquisition: ex });
       const row = await prisma.appointment.findUniqueOrThrow({ where: { id: b.appointmentId } });
@@ -112,7 +112,7 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     const lt = signLinkTouch({ tenantId: w.A.tenantId, code: link.code })!;
     const viaLt = await w.book(A(), slot(), { lt, acquisition: block("MARKETPLACE") });
     const v = await prisma.appointment.findUniqueOrThrow({ where: { id: viaLt.appointmentId } });
-    assert.deepEqual([v.bookingSource, v.acquisitionOrigin, (v.attributionJson as { referralLinkCode: string }).referralLinkCode], ["KIOREX_MARKETPLACE", "PROVIDER_LED", link.code]);
+    assert.deepEqual([v.bookingSource, v.acquisitionOrigin, (v.attributionJson as { referralLinkCode: string }).referralLinkCode], ["KIORLY_MARKETPLACE", "PROVIDER_LED", link.code]);
     assert.equal(v.acquisitionDecisionRef, "kx_ad_MARKETPLACE", "Kiorly's own decision id is kept when it sent one");
 
     const noBlock = await w.book(A(), slot(), { lt });
@@ -128,7 +128,7 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     assert.equal(rows.reduce((s, r) => s + r.bookings, 0), 2);
     // check in the two attributed ones: no fee, attended counter increments exactly once even after a revert and a second check-in
     for (const id of [viaLt.appointmentId, noBlock.appointmentId, clinicLink.appointmentId]) await w.checkIn(w.A.tenantId, id, new Date());
-    assert.equal(await prisma.kiorexCommissionCharge.count({ where: { appointmentId: { in: [viaLt.appointmentId, noBlock.appointmentId, clinicLink.appointmentId] } } }), 0);
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: { in: [viaLt.appointmentId, noBlock.appointmentId, clinicLink.appointmentId] } } }), 0);
     await prisma.$transaction(async (tx) => {
       await w.svc.charges.onRevert(tx, w.A.tenantId, viaLt.appointmentId, "check_in_reverted");
       await tx.appointment.update({ where: { id: viaLt.appointmentId }, data: { status: AppointmentStatus.CONFIRMED, checkedInAt: null } });
@@ -139,13 +139,13 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
   });
 
   it("decisions are idempotent: repeated and concurrent check-ins leave one decision and one active charge; revert and redo reuse it", async () => {
-    const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIOREX_MARKETPLACE, isNew: true, origin: "MARKETPLACE" });
+    const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIORLY_MARKETPLACE, isNew: true, origin: "MARKETPLACE" });
     const at = new Date("2026-12-02T10:00:00Z");
     const results = await Promise.allSettled(Array.from({ length: 4 }, () => w.checkIn(w.A.tenantId, apt.id, at)));
     assert.ok(results.some((r) => r.status === "fulfilled"));
     await w.checkIn(w.A.tenantId, apt.id, at);
     assert.equal((await decisionsOf(apt.id)).length, 1);
-    assert.equal(await prisma.kiorexCommissionCharge.count({ where: { appointmentId: apt.id } }), 1);
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: apt.id } }), 1);
     await prisma.$transaction(async (tx) => {
       await w.svc.charges.onRevert(tx, w.A.tenantId, apt.id, "check_in_reverted");
       await tx.appointment.update({ where: { id: apt.id }, data: { status: AppointmentStatus.CONFIRMED, checkedInAt: null } });
@@ -154,44 +154,44 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     assert.equal((await decisionsOf(apt.id)).length, 1, "same policy version, same decision");
     // the writer itself is idempotent and returns the stored row
     const d0 = (await decisionsOf(apt.id))[0]!;
-    const again = await prisma.$transaction((tx) => writeCommissionDecision(tx, { tenantId: w.A.tenantId, clinicId: w.A.clinicId, appointmentId: apt.id, policyVersion: d0.policyVersion, origin: "MARKETPLACE", bookingSource: "KIOREX_MARKETPLACE", isNewPatient: true, followUpVisit: false, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: ["X"] }));
+    const again = await prisma.$transaction((tx) => writeCommissionDecision(tx, { tenantId: w.A.tenantId, clinicId: w.A.clinicId, appointmentId: apt.id, policyVersion: d0.policyVersion, origin: "MARKETPLACE", bookingSource: "KIORLY_MARKETPLACE", isNewPatient: true, followUpVisit: false, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: ["X"] }));
     assert.equal(again.id, d0.id);
     assert.equal(again.decision, "CHARGE", "the first outcome for a policy version stands");
   });
 
   it("the decision log is append-only at the database level", async () => {
-    const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIOREX_MARKETPLACE, isNew: true, origin: "MARKETPLACE" });
+    const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIORLY_MARKETPLACE, isNew: true, origin: "MARKETPLACE" });
     await w.checkIn(w.A.tenantId, apt.id, new Date());
     const d = (await decisionsOf(apt.id))[0]!;
-    await assert.rejects(prisma.kiorexCommissionDecision.update({ where: { id: d.id }, data: { decision: "NO_CHARGE", amount: null } }), /append-only|immutable|not allowed/i);
-    await assert.rejects(prisma.kiorexCommissionDecision.delete({ where: { id: d.id } }), /append-only|immutable|not allowed/i);
+    await assert.rejects(prisma.kiorlyCommissionDecision.update({ where: { id: d.id }, data: { decision: "NO_CHARGE", amount: null } }), /append-only|immutable|not allowed/i);
+    await assert.rejects(prisma.kiorlyCommissionDecision.delete({ where: { id: d.id } }), /append-only|immutable|not allowed/i);
   });
 
-  it("returning patients and non-Kiorex sources are explained as NO_CHARGE with their own reason", async () => {
-    const ret = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIOREX_MARKETPLACE, isNew: false, origin: "MARKETPLACE" });
+  it("returning patients and non-Kiorly sources are explained as NO_CHARGE with their own reason", async () => {
+    const ret = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIORLY_MARKETPLACE, isNew: false, origin: "MARKETPLACE" });
     const desk = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.FRONT_DESK, isNew: true });
     await w.checkIn(w.A.tenantId, ret.id, new Date());
     await w.checkIn(w.A.tenantId, desk.id, new Date());
     assert.deepEqual((await decisionsOf(ret.id))[0]!.reasonCodes, ["RETURNING_PATIENT"]);
     assert.deepEqual((await decisionsOf(desk.id))[0]!.reasonCodes, ["SOURCE_NOT_COMMISSIONABLE"]);
-    assert.equal(await prisma.kiorexCommissionCharge.count({ where: { appointmentId: { in: [ret.id, desk.id] } } }), 0);
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: { in: [ret.id, desk.id] } } }), 0);
   });
 
   it("cancelled / no-show handling is configurable per market (default reverses, KEEP leaves the charge)", async () => {
     const mk = async () => {
-      const a = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIOREX_MARKETPLACE, isNew: true, origin: "MARKETPLACE" });
+      const a = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIORLY_MARKETPLACE, isNew: true, origin: "MARKETPLACE" });
       await w.checkIn(w.A.tenantId, a.id, new Date());
       return a.id;
     };
     const cancel = (id: string) => prisma.$transaction((tx) => w.svc.charges.onCancelOrNoShow(tx, w.A.tenantId, id));
     const first = await mk();
     await cancel(first);
-    assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId: first } })).status, CommissionChargeStatus.REVERSED);
-    await prisma.market.update({ where: { id: w.marketId }, data: { featureDefaults: { kiorex: { commissionHandling: { cancelledNoShow: "KEEP" } } } } });
+    assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: first } })).status, CommissionChargeStatus.REVERSED);
+    await prisma.market.update({ where: { id: w.marketId }, data: { featureDefaults: { kiorly: { commissionHandling: { cancelledNoShow: "KEEP" } } } } });
     try {
       const second = await mk();
       await cancel(second);
-      assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId: second } })).status, CommissionChargeStatus.PENDING);
+      assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: second } })).status, CommissionChargeStatus.PENDING);
     } finally {
       await prisma.market.update({ where: { id: w.marketId }, data: { featureDefaults: {} } });
     }
@@ -199,13 +199,13 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
 
   it("PROVIDER_LED_EVIDENCE dispute: provider link facts auto-approve it, remove the fee, append a decision, emit CommissionAdjusted and flip the origin (never the other way)", async () => {
     const link = await w.svc.links.create(w.A.admin, { clinicId: w.A.clinicId, label: "Evidence link" });
-    const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIOREX_MARKETPLACE, isNew: true, origin: "MARKETPLACE", attributionJson: { referralLinkCode: link.code } });
+    const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIORLY_MARKETPLACE, isNew: true, origin: "MARKETPLACE", attributionJson: { referralLinkCode: link.code } });
     await w.checkIn(w.A.tenantId, apt.id, new Date());
-    const charge = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId: apt.id } });
+    const charge = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: apt.id } });
     const res = await w.svc.disputes.openDispute(w.A.admin, w.A.tenantId, charge.id, CommissionDisputeReason.PROVIDER_LED_EVIDENCE, "Patient scanned our desk QR");
     assert.equal(res.dispute.status, CommissionDisputeStatus.AUTO_APPROVED);
     assert.match(res.dispute.resolution ?? "", /provider-led evidence confirmed \(MOCK_LOCAL/);
-    assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: charge.id } })).status, CommissionChargeStatus.REVERSED);
+    assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: charge.id } })).status, CommissionChargeStatus.REVERSED);
     const ds = await decisionsOf(apt.id);
     assert.deepEqual(ds.map((d) => [d.decision, d.origin, d.policyVersion]), [["CHARGE", "MARKETPLACE", "CP1@2020-01-01"], ["NO_CHARGE", "PROVIDER_LED", "CP1@2020-01-01+PLE"]]);
     assert.deepEqual(ds[1]!.reasonCodes, ["PROVIDER_LED_EVIDENCE"]);
@@ -219,22 +219,22 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
       await tx.appointment.update({ where: { id: apt.id }, data: { status: AppointmentStatus.CONFIRMED, checkedInAt: null } });
     });
     await w.checkIn(w.A.tenantId, apt.id, new Date());
-    assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: charge.id } })).status, CommissionChargeStatus.REVERSED);
+    assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: charge.id } })).status, CommissionChargeStatus.REVERSED);
   });
 
   it("PROVIDER_LED_EVIDENCE without evidence stays OPEN; the platform resolution path still reaches the same adjusted outcome; evidence auto-approval can be switched off", async () => {
     const mkCharge = async (attributionJson?: object) => {
-      const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIOREX_MARKETPLACE, isNew: true, origin: "MARKETPLACE", attributionJson });
+      const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIORLY_MARKETPLACE, isNew: true, origin: "MARKETPLACE", attributionJson });
       await w.checkIn(w.A.tenantId, apt.id, new Date());
-      return { apt, charge: await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId: apt.id } }) };
+      return { apt, charge: await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: apt.id } }) };
     };
     const { apt, charge } = await mkCharge();
     const open = await w.svc.disputes.openDispute(w.A.admin, w.A.tenantId, charge.id, CommissionDisputeReason.PROVIDER_LED_EVIDENCE, "We think so");
     assert.equal(open.dispute.status, CommissionDisputeStatus.OPEN);
-    assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: charge.id } })).status, CommissionChargeStatus.DISPUTED);
+    assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: charge.id } })).status, CommissionChargeStatus.DISPUTED);
     await assert.rejects(w.svc.disputes.resolve(w.A.admin, open.dispute.id, { decision: "APPROVE" }), { status: 403 });
     await w.svc.disputes.resolve(w.platform, open.dispute.id, { decision: "APPROVE", resolution: "Desk QR confirmed by Kiorly ops" });
-    assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: charge.id } })).status, CommissionChargeStatus.REVERSED);
+    assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: charge.id } })).status, CommissionChargeStatus.REVERSED);
     assert.equal((await decisionsOf(apt.id)).at(-1)!.policyVersion, "CP1@2020-01-01+PLE");
     assert.ok(await prisma.outboxEvent.findFirst({ where: { tenantId: w.A.tenantId, type: COMMISSION_ADJUSTED, aggregateId: apt.id } }));
 
@@ -255,7 +255,7 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
   });
 
   it("override: platform only, reason from a closed list, note required, removal only, audited, emits CommissionAdjusted", async () => {
-    const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIOREX_MARKETPLACE, isNew: true, origin: "MARKETPLACE" });
+    const apt = await w.appointmentRow({ tenantId: w.A.tenantId, ...A() }, { source: BookingSource.KIORLY_MARKETPLACE, isNew: true, origin: "MARKETPLACE" });
     await w.checkIn(w.A.tenantId, apt.id, new Date());
     const body = { appointmentId: apt.id, reason: "GOODWILL_WAIVER", note: "Founder approved waiver" };
     await assert.rejects(w.svc.decisions.override(w.A.admin, body), { status: 403 });
@@ -263,11 +263,11 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     await assert.rejects(w.svc.decisions.override(w.platform, { ...body, note: "" }), { status: 400 });
     await assert.rejects(w.svc.decisions.override(w.platform, { ...body, appointmentId: "nope" }), { status: 404 });
     await w.svc.decisions.override(w.platform, body);
-    assert.equal((await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId: apt.id } })).status, CommissionChargeStatus.REVERSED);
+    assert.equal((await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: apt.id } })).status, CommissionChargeStatus.REVERSED);
     const last = (await decisionsOf(apt.id)).at(-1)!;
     assert.deepEqual([last.decision, last.policyVersion, last.reasonCodes], ["NO_CHARGE", "CP1@2020-01-01+OVR1", ["GOODWILL_WAIVER", "MANUAL_OVERRIDE"]]);
-    assert.ok(await prisma.auditLog.findFirst({ where: { tenantId: w.A.tenantId, action: "kiorex.commission_decision.override", resourceId: apt.id, actorId: w.platform.userId } }));
-    assert.ok(await prisma.auditLog.findFirst({ where: { tenantId: w.A.tenantId, action: "kiorex.commission_charge.adjusted", actorId: w.platform.userId } }));
+    assert.ok(await prisma.auditLog.findFirst({ where: { tenantId: w.A.tenantId, action: "kiorly.commission_decision.override", resourceId: apt.id, actorId: w.platform.userId } }));
+    assert.ok(await prisma.auditLog.findFirst({ where: { tenantId: w.A.tenantId, action: "kiorly.commission_charge.adjusted", actorId: w.platform.userId } }));
     assert.ok(await prisma.outboxEvent.findFirst({ where: { tenantId: w.A.tenantId, type: COMMISSION_ADJUSTED, aggregateId: apt.id } }));
     await assert.rejects(w.svc.decisions.override(w.platform, body), { status: 400 }, "nothing left to waive, and there is no way to add a fee");
   });
@@ -281,24 +281,24 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     // expected = active + the one charge cancelled by the market handling (its latest decision is still CHARGE, the reversal reason explains it);
     // evidence and override reversals appended a NO_CHARGE decision, so they are not expected any more
     assert.equal(Number(st.totals.expectedFromDecisions), Number(st.totals.activeCharges) + 40);
-    assert.equal(st.totals.reversedOrWaived, (Number(await prisma.kiorexCommissionCharge.aggregate({ where: { tenantId: w.A.tenantId, status: { in: ["REVERSED", "WAIVED"] } }, _sum: { amount: true } }).then((r) => r._sum.amount ?? 0))).toFixed(2));
+    assert.equal(st.totals.reversedOrWaived, (Number(await prisma.kiorlyCommissionCharge.aggregate({ where: { tenantId: w.A.tenantId, status: { in: ["REVERSED", "WAIVED"] } }, _sum: { amount: true } }).then((r) => r._sum.amount ?? 0))).toFixed(2));
     assert.ok(st.noChargeReasons.PROVIDER_LED >= 1 && st.noChargeReasons.RETURNING_PATIENT >= 1);
     assert.ok(st.providerLedBookings >= 3);
-    const sum = (await prisma.kiorexCommissionCharge.aggregate({ where: { tenantId: w.A.tenantId, status: { in: ["PENDING", "CONFIRMED", "BILLED", "DISPUTED"] } }, _sum: { amount: true } }))._sum.amount!;
+    const sum = (await prisma.kiorlyCommissionCharge.aggregate({ where: { tenantId: w.A.tenantId, status: { in: ["PENDING", "CONFIRMED", "BILLED", "DISPUTED"] } }, _sum: { amount: true } }))._sum.amount!;
     assert.equal(st.totals.activeCharges, sum.toFixed(2));
 
     // tampering with a charge amount is caught by the report
-    const victim = await prisma.kiorexCommissionCharge.findFirstOrThrow({ where: { tenantId: w.A.tenantId, status: "PENDING" } });
-    await prisma.kiorexCommissionCharge.update({ where: { id: victim.id }, data: { amount: 41 } });
+    const victim = await prisma.kiorlyCommissionCharge.findFirstOrThrow({ where: { tenantId: w.A.tenantId, status: "PENDING" } });
+    await prisma.kiorlyCommissionCharge.update({ where: { id: victim.id }, data: { amount: 41 } });
     const tampered = await w.svc.decisions.statement(w.A.admin, { period });
     assert.equal(tampered.reconciled, false);
     assert.deepEqual(tampered.mismatches.map((m) => [m.appointmentId, m.kind, m.expected, m.actual]), [[victim.appointmentId, "AMOUNT_MISMATCH", "40.00", "41.00"]]);
-    await prisma.kiorexCommissionCharge.update({ where: { id: victim.id }, data: { amount: 40 } });
+    await prisma.kiorlyCommissionCharge.update({ where: { id: victim.id }, data: { amount: 40 } });
 
     // isolation and permissions
     const other = await w.svc.decisions.statement(w.B.admin, { period });
     assert.deepEqual([other.byDecision.CHARGE, other.byDecision.NO_CHARGE, other.totals.activeCharges], [0, 0, "0.00"]);
-    const someAppointment = (await prisma.kiorexCommissionDecision.findFirstOrThrow({ where: { tenantId: w.A.tenantId } })).appointmentId;
+    const someAppointment = (await prisma.kiorlyCommissionDecision.findFirstOrThrow({ where: { tenantId: w.A.tenantId } })).appointmentId;
     await assert.rejects(w.svc.decisions.explain(w.B.admin, someAppointment), { status: 404 });
     await assert.rejects(w.svc.decisions.explain(w.A.physician, someAppointment), { status: 403 });
     await assert.rejects(w.svc.decisions.statement(w.A.physician, { period }), { status: 403 });

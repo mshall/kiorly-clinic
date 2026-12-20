@@ -229,7 +229,7 @@ describe("MN-06 split payments & installments", () => {
       code("DESCRIPTION_REQUIRED"),
     );
     await assert.rejects(
-      split.record(tenantId, desk, { clinicId, patientId, target: { kind: "SERVICE", description: "Dressing" }, allocations: [{ method: "KIOREX_PAY", amount: 50 }] }),
+      split.record(tenantId, desk, { clinicId, patientId, target: { kind: "SERVICE", description: "Dressing" }, allocations: [{ method: "KIORLY_PAY", amount: 50 }] }),
       code("METHOD_NOT_ALLOWED"),
     );
     const r = await split.record(tenantId, desk, {

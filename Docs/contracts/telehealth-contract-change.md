@@ -1,6 +1,6 @@
-# Proposed `kiorex-contracts` change: telehealth (ADR-039)
+# Proposed `kiorly-contracts` change: telehealth (ADR-039)
 
-Target: `kiorex-contracts` minor bump (additive, proposed 1.9.0). **This repo does not edit that package**; this file is the PR text. Clinic carries local types until it lands (search `TODO(contracts)`), and `ff01-registry.node.test.ts` tolerates the pending flag through `PENDING_CONTRACT_FLAG_KEYS`.
+Target: `kiorly-contracts` minor bump (additive, proposed 1.9.0). **This repo does not edit that package**; this file is the PR text. Clinic carries local types until it lands (search `TODO(contracts)`), and `ff01-registry.node.test.ts` tolerates the pending flag through `PENDING_CONTRACT_FLAG_KEYS`.
 
 ## 1. `openapi/kiorly-marketplace.v1.openapi.json`
 
@@ -60,11 +60,11 @@ Required in every schema: `sessionId`, `appointmentId`, `clinicId`, `serviceLoca
   "whenOffEn": "No telehealth slots on Kiorly, no visit-type option, no new sessions; scheduled visits stay visible with a banner",
   "whenOffAr": "لا مواعيد فيديو على كيوريكس ولا خيار نوع الزيارة ولا جلسات جديدة؛ تبقى الزيارات المجدولة ظاهرة مع تنبيه" }
 ```
-Note: Kiorly's own `kiorex.telemedicine` (launch-locked) is separate; Kiorly should treat `telehealth.video` as the Clinic-side capability and keep its Daily `VideoAdapter` dormant for `visitType=TELEHEALTH` bookings.
+Note: Kiorly's own `kiorly.telemedicine` (launch-locked) is separate; Kiorly should treat `telehealth.video` as the Clinic-side capability and keep its Daily `VideoAdapter` dormant for `visitType=TELEHEALTH` bookings.
 
 ## 5. Checklist for the PR
 
 - [ ] Schemas + OpenAPI diff above, examples under `examples/`, CHANGELOG 1.9.0 (additive).
 - [ ] Regenerate `src/generated/`; contract tests for the four events.
-- [ ] After merge: remove `telehealth.video` from `PENDING_CONTRACT_FLAG_KEYS` (`apps/api/src/feature-flags/ff01-registry.node.test.ts`), refresh `apps/api/openapi/marketplace.openapi.json` and `kiorex-consumer-contract.json` snapshots, add the event schema validation to `src/telehealth/telehealth-events` tests.
+- [ ] After merge: remove `telehealth.video` from `PENDING_CONTRACT_FLAG_KEYS` (`apps/api/src/feature-flags/ff01-registry.node.test.ts`), refresh `apps/api/openapi/marketplace.openapi.json` and `kiorly-consumer-contract.json` snapshots, add the event schema validation to `src/telehealth/telehealth-events` tests.
 - [ ] Kiorly: render `telehealth.joinUrl` for TELEHEALTH bookings (patient web / Expo WebView), stop creating Daily rooms for them, ignore-safe for unknown event types today (default IGNORED).

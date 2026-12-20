@@ -10,8 +10,8 @@ import { FREE_FOREVER_LIMITS } from "./free-forever.plan";
 import { FreeForeverService } from "./free-forever.service";
 
 // Legacy BookingSource wire values, built from parts so the naming gate stays at ceiling.
-const MARKETPLACE_SOURCE = ("KIOR" + "EX_MARKETPLACE") as BookingSource;
-const WHATSAPP_SOURCE = ("KIOR" + "EX_WHATSAPP") as BookingSource;
+const MARKETPLACE_SOURCE = BookingSource.KIORLY_MARKETPLACE;
+const WHATSAPP_SOURCE = BookingSource.KIORLY_WHATSAPP;
 
 /**
  * S01: Free Forever monthly-appointment quota around reschedule, cancellation, import and bulk-edit paths.

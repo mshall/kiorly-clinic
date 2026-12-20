@@ -7,7 +7,7 @@
  *
  * Never touches non-demo tenants. Refuses unless DEMO_SEED_ALLOWED=true and the environment is non-production (src/common/demo-seed-guard.ts). Compiled: `npm run build:seed -w api && node dist-seed/prisma/demo/seed-demo.js`.
  * No tax-authority anything: VAT is a plain configurable % line on invoices.
- * Names, phones (+20100000xxxx), e-mails (@demo.kiorex.test) are fictional.
+ * Names, phones (+20100000xxxx), e-mails (@demo.kiorly.test) are fictional.
  */
 import { ensureDemoMarketplaceClient } from "./demo-marketplace-client";
 import { seedTelehealthDemo } from "./seed-telehealth";
@@ -79,7 +79,7 @@ async function main() {
 
   // one commission rate row (validity already ended => never the "current" rate the e2e relies on). Label: NOT a real rate.
   const rateId = "demo_kx_rate_eg";
-  await prisma.kiorexCommissionRate.upsert({
+  await prisma.kiorlyCommissionRate.upsert({
     where: { id: rateId },
     create: { id: rateId, marketId: market.id, feeType: "FLAT", amount: 60, benchmarkSource: "DEV-DEMO-NOT-A-REAL-RATE", validFrom: at(-200, 0), validTo: at(-1, 0) },
     update: {},
@@ -101,12 +101,12 @@ async function main() {
     }
     const tid = tenant.id;
     const U = (n: string) => `demo_u_${tk}_${n}`;
-    const email = (n: string) => `${n}.${tk}@demo.kiorex.test`;
+    const email = (n: string) => `${n}.${tk}@demo.kiorly.test`;
 
     // ---- clinics (branches) -------------------------------------------------------------------------------------
     const clinicRows = T.clinics.map((c) => ({
       id: `demo_c_${tk}_${c.key}`, tenantId: tid, nameEn: c.nameEn, nameAr: c.nameAr, country: "EG", city: c.city, addressEn: c.addrEn, addressAr: c.addrAr,
-      locationUrl: `https://maps.google.com/?q=${c.lat},${c.lng}`, latitude: c.lat, longitude: c.lng, phone: c.phone, email: `${tk}.${c.key}@demo.kiorex.test`,
+      locationUrl: `https://maps.google.com/?q=${c.lat},${c.lng}`, latitude: c.lat, longitude: c.lng, phone: c.phone, email: `${tk}.${c.key}@demo.kiorly.test`,
       licenseNumber: `DEMO-${tk.toUpperCase()}-${c.key.toUpperCase()}`, defaultCurrency: "EGP", defaultLanguage: "ar", clinicalSpecialty: "POLYCLINIC",
       invoiceVatPercent: VAT, taxRegistrationNumber: "DEMO-000-000", timezone: "Africa/Cairo", bookingSlug: `demo-${tk}-${c.key}`,
       frontDeskRoomLabels: ["Room 1", "Room 2", "Room 3"], depositPolicy: { depositMinor: 0, note: "DEV demo" },
@@ -132,7 +132,7 @@ async function main() {
     const addUser = (id: string, mail: string, name: string, role: string, extra: any = {}) => userRows.push({ id, tenantId: tid, email: mail, passwordHash, displayName: name, role, ...extra });
     const addEmp = (userId: string, clinicKey: string, en: string, role: string, salary: number, spec?: string) => {
       const [f, ...l] = en.replace(/^Dr /, "").split(" ");
-      empRows.push({ id: `demo_e_${tk}_${empNo}`, tenantId: tid, clinicId: `demo_c_${tk}_${clinicKey}`, employeeNumber: `DEMO-${tk.toUpperCase()}-${String(empNo).padStart(3, "0")}`, firstNameEn: f, lastNameEn: l.join(" ") || "Demo", phone: `+20100000${String(7000 + empNo + (tk === "na" ? 0 : tk === "df" ? 100 : 200))}`, jobTitle: role, employmentType: "FULL_TIME", hireDate: at(-400 - empNo * 11, 0), salaryBase: salary, userId, clinicalSpecialty: spec, email: `emp${empNo}.${tk}@demo.kiorex.test` });
+      empRows.push({ id: `demo_e_${tk}_${empNo}`, tenantId: tid, clinicId: `demo_c_${tk}_${clinicKey}`, employeeNumber: `DEMO-${tk.toUpperCase()}-${String(empNo).padStart(3, "0")}`, firstNameEn: f, lastNameEn: l.join(" ") || "Demo", phone: `+20100000${String(7000 + empNo + (tk === "na" ? 0 : tk === "df" ? 100 : 200))}`, jobTitle: role, employmentType: "FULL_TIME", hireDate: at(-400 - empNo * 11, 0), salaryBase: salary, userId, clinicalSpecialty: spec, email: `emp${empNo}.${tk}@demo.kiorly.test` });
       empNo++;
     };
     const c0 = T.clinics[0].key; const c1 = (T.clinics[1] ?? T.clinics[0]).key;
@@ -174,7 +174,7 @@ async function main() {
       const clinic = T.clinics[i % T.clinics.length].key;
       const id = `demo_p_${tk}_${i}`;
       patInfo.push({ id, clinic, name: `${fi[0]} ${li[0]}` });
-      patRows.push({ id, tenantId: tid, mrn: `${tk.toUpperCase()}-${String(100000 + i)}`, firstNameEn: fi[0], lastNameEn: li[0], firstNameAr: fi[1], lastNameAr: li[1], gender: male ? "M" : "F", dob: new Date(Date.UTC(2026 - age, i % 12, 1 + (i % 27))), phone: persona ? `+20100000${persona}` : `+20100005${String(i + (tk === "df" ? 300 : tk === "ss" ? 600 : 0)).padStart(3, "0")}`, email: `patient${i}.${tk}@demo.kiorex.test`, homeBranchId: `demo_c_${tk}_${clinic}`, isVip: i % 17 === 0, noShowCount: i % 11 === 0 ? 2 : 0, acquisitionChannel: pick(["SOCIAL_FACEBOOK", "SOCIAL_INSTAGRAM", "WEBSITE_GOOGLE", "DOCTOR_REFERRAL", "KIOREX"] as const) , isSample: !persona /* Kiorex/Passport personas are real linked identities: sample patients never get records shared to Kiorly */, nationalId: null });
+      patRows.push({ id, tenantId: tid, mrn: `${tk.toUpperCase()}-${String(100000 + i)}`, firstNameEn: fi[0], lastNameEn: li[0], firstNameAr: fi[1], lastNameAr: li[1], gender: male ? "M" : "F", dob: new Date(Date.UTC(2026 - age, i % 12, 1 + (i % 27))), phone: persona ? `+20100000${persona}` : `+20100005${String(i + (tk === "df" ? 300 : tk === "ss" ? 600 : 0)).padStart(3, "0")}`, email: `patient${i}.${tk}@demo.kiorly.test`, homeBranchId: `demo_c_${tk}_${clinic}`, isVip: i % 17 === 0, noShowCount: i % 11 === 0 ? 2 : 0, acquisitionChannel: pick(["SOCIAL_FACEBOOK", "SOCIAL_INSTAGRAM", "WEBSITE_GOOGLE", "DOCTOR_REFERRAL", "KIORLY"] as const) , isSample: !persona /* Kiorly/Passport personas are real linked identities: sample patients never get records shared to Kiorly */, nationalId: null });
     }
     await many("patient", patRows);
     // families, allergies, problems
@@ -204,7 +204,7 @@ async function main() {
       if (o.status === "NO_SHOW") row.noShowAt = new Date(o.start.getTime() + 30 * 60000);
       if (o.status === "CANCELLED") { row.cancelledAt = new Date(o.start.getTime() - 2 * DAY); row.cancelledBy = pick(["PATIENT", "CLINIC"] as const); row.cancellationReason = pick(["Patient request", "Doctor unavailable", "Schedule conflict"] as const); }
       if (o.status === "CONFIRMED" || o.status === "SCHEDULED") row.whatsappConfirmedAt = chance(0.5) ? new Date() : null;
-      if (o.source === "KIOREX_MARKETPLACE") { row.platformIntegrationClientId = mpClient.id; row.externalReference = o.ext; row.attributionJson = { source: "KIOREX_MARKETPLACE", demo: true }; }
+      if (o.source === "KIORLY_MARKETPLACE") { row.platformIntegrationClientId = mpClient.id; row.externalReference = o.ext; row.attributionJson = { source: "KIORLY_MARKETPLACE", demo: true }; }
       stat[o.status] = (stat[o.status] ?? 0) + 1; aptNo++;
       apptRows.push(row);
       return row;
@@ -229,7 +229,7 @@ async function main() {
       const fee = Number(aptRow.feeAmount); const extra = chance(0.35) ? Math.round(fee * 0.4) : 0;
       const invId = `demo_inv_${tk}_${invNo}`; const num = `DEMO-${tk.toUpperCase()}-${String(invNo).padStart(5, "0")}`; invNo++;
       const clinic = T.clinics.find((c) => aptRow.clinicId.endsWith(c.key))!; const prow = patRows.find((p) => p.id === aptRow.patientId); const pat = { id: aptRow.patientId, name: `${prow?.firstNameEn ?? "Patient"} ${prow?.lastNameEn ?? ""}`.trim() };
-      invRows.push({ id: invId, tenantId: tid, clinicId: aptRow.clinicId, patientId: aptRow.patientId, encounterId: encId, invoiceNumber: num, currency: "EGP", backgroundColor: "white", sectionsSnapshot: ["clinicHeader", "patientDetails", "invoiceMeta", "lineItems", "totals", "footer"], patientName: pat.name, patientMrn: prow?.mrn, clinicNameEn: clinic.nameEn, clinicNameAr: clinic.nameAr, clinicAddressEn: clinic.addrEn, clinicAddressAr: clinic.addrAr, clinicPhone: clinic.phone, clinicEmail: `${tk}.${clinic.key}@demo.kiorex.test`, clinicLicenseNumber: `DEMO-${tk.toUpperCase()}-${clinic.key.toUpperCase()}`, vatPercentSnapshot: VAT, issueDate: aptRow.startsAt, createdByUserId: U("frontdesk1"), createdAt: aptRow.startsAt });
+      invRows.push({ id: invId, tenantId: tid, clinicId: aptRow.clinicId, patientId: aptRow.patientId, encounterId: encId, invoiceNumber: num, currency: "EGP", backgroundColor: "white", sectionsSnapshot: ["clinicHeader", "patientDetails", "invoiceMeta", "lineItems", "totals", "footer"], patientName: pat.name, patientMrn: prow?.mrn, clinicNameEn: clinic.nameEn, clinicNameAr: clinic.nameAr, clinicAddressEn: clinic.addrEn, clinicAddressAr: clinic.addrAr, clinicPhone: clinic.phone, clinicEmail: `${tk}.${clinic.key}@demo.kiorly.test`, clinicLicenseNumber: `DEMO-${tk.toUpperCase()}-${clinic.key.toUpperCase()}`, vatPercentSnapshot: VAT, issueDate: aptRow.startsAt, createdByUserId: U("frontdesk1"), createdAt: aptRow.startsAt });
       lineRows.push({ id: `${invId}_l1`, invoiceId: invId, purpose: aptRow.appointmentTypeId?.endsWith("follow") ? "Follow-up visit" : "Consultation", quantity: 1, unitPrice: fee, amountPaid: fee, taxPercent: VAT, sortOrder: 0 });
       if (extra) lineRows.push({ id: `${invId}_l2`, invoiceId: invId, purpose: cs.proc ?? "Procedure / supplies", quantity: 1, unitPrice: extra, amountPaid: extra, taxPercent: VAT, sortOrder: 1 });
       const total = fee + extra; const paid = chance(0.9);
@@ -251,7 +251,7 @@ async function main() {
         await many("patient", [patRows[patRows.length - 1]]);
       }
       const start = at(b.dayOffset, b.hourUtc);
-      const row = mkAppt({ id: `demo_mk_${b.key}`, d, patient: pid, start, status: b.kiorlyStatus, source: "KIOREX_MARKETPLACE", ext: `demo_bk_${b.key}`, fee: undefined });
+      const row = mkAppt({ id: `demo_mk_${b.key}`, d, patient: pid, start, status: b.kiorlyStatus, source: "KIORLY_MARKETPLACE", ext: `demo_bk_${b.key}`, fee: undefined });
       mkOcc.add(`${d.key}|${start.getTime()}`);
       if (b.kiorlyStatus === "COMPLETED") {
         doEncounter(row, d);
@@ -277,7 +277,7 @@ async function main() {
           if (off < 0) status = r < 0.72 ? "COMPLETED" : r < 0.86 ? "CANCELLED" : "NO_SHOW";
           else if (off === 0) status = start.getTime() < Date.now() - 2 * 3_600_000 ? "COMPLETED" : start.getTime() < Date.now() + 1_800_000 ? "CHECKED_IN" : r < 0.5 ? "CONFIRMED" : "SCHEDULED";
           else status = r < 0.08 ? "CANCELLED" : r < 0.6 ? "CONFIRMED" : "SCHEDULED";
-          const source = pick(["FRONT_DESK", "FRONT_DESK", "PHONE", "WALK_IN", "CLINIC_LINK", "KIOREX_WHATSAPP"] as const);
+          const source = pick(["FRONT_DESK", "FRONT_DESK", "PHONE", "WALK_IN", "CLINIC_LINK", "KIORLY_WHATSAPP"] as const);
           const row = mkAppt({ id: `demo_a_${tk}_${d.key}_${off + 50}_${s}`, d, patient: patient.id, start, status, source, kind });
           if (status === "COMPLETED") doEncounter(row, d);
         }
@@ -296,14 +296,14 @@ async function main() {
     await many("prescriptionVerificationToken", tokRows);
     await many("clinicalOrder", orderRows); await many("clinicalOrderItem", orderItemRows);
     await many("invoice", invRows); await many("invoiceLine", lineRows); await many("billingPayment", payRows); await many("revenueEntry", revRows);
-    await many("kiorexCommissionCharge", chargeRows);
+    await many("kiorlyCommissionCharge", chargeRows);
 
     // ---- expenses, waitlist, recalls, messages, support ---------------------------------------------------------------
     const expRows: any[] = [];
     const CATS = [["Rent", 25000], ["Utilities", 4200], ["Medical supplies", 8800], ["Salaries", 60000], ["Marketing", 5000], ["Maintenance", 2600], ["Cleaning", 1800]] as const;
     for (let m = 0; m < 3; m++) for (const [i, [cat, amt]] of CATS.entries()) expRows.push({ id: `demo_x_${tk}_${m}_${i}`, tenantId: tid, clinicId: `demo_c_${tk}_${c0}`, category: cat, amount: Math.round(Number(amt) * (0.8 + rnd() * 0.4)), currency: "EGP", incurredAt: at(-m * 30 - i * 3 - 2, 9), vendorName: `Demo Vendor ${i + 1}`, status: m === 0 && i % 3 === 0 ? "PENDING" : m === 2 && i === 5 ? "REJECTED" : "APPROVED" });
     await many("expense", expRows);
-    const wl = patInfo.slice(0, 6).map((p, i) => ({ id: `demo_w_${tk}_${i}`, tenantId: tid, clinicId: `demo_c_${tk}_${p.clinic}`, patientId: p.id, clinicianId: U(T.docs[i % T.docs.length].key), preferredFrom: at(1, 7), preferredTo: at(7, 17), status: (["WAITING", "WAITING", "OFFERED", "BOOKED", "CANCELLED", "WAITING"] as const)[i], notes: "Demo waitlist entry", source: i === 1 ? "KIOREX" : "FRONT_DESK" }));
+    const wl = patInfo.slice(0, 6).map((p, i) => ({ id: `demo_w_${tk}_${i}`, tenantId: tid, clinicId: `demo_c_${tk}_${p.clinic}`, patientId: p.id, clinicianId: U(T.docs[i % T.docs.length].key), preferredFrom: at(1, 7), preferredTo: at(7, 17), status: (["WAITING", "WAITING", "OFFERED", "BOOKED", "CANCELLED", "WAITING"] as const)[i], notes: "Demo waitlist entry", source: i === 1 ? "KIORLY" : "FRONT_DESK" }));
     await many("appointmentWaitlistEntry", wl);
     await many("recallCampaign", [
       { id: `demo_rc_${tk}_1`, tenantId: tid, kind: "CHECKUP_DUE", nameEn: "Annual check-up due", nameAr: "موعد الفحص السنوي", active: true },
@@ -339,7 +339,7 @@ async function main() {
         await many("kiorlyInvoice", [{ id: iid, tenantId: tid, number: `KDEMO-${tk.toUpperCase()}-${key}`, periodKey: key, periodStart, periodEnd: new Date(Date.UTC(_n.getUTCFullYear(), _n.getUTCMonth() - m + 1, 1)), currency: "EGP", subtotal: sub + comm, tax, total, status, amountPaid: status === "PAID" ? total : status === "PARTIALLY_PAID" ? Math.round(total / 2) : 0, issuedAt: periodStart, dueAt: m === 1 && status !== "PAID" ? at(10, 0) : at(-m * 30 + 14, 0), paidAt: status === "PAID" ? at(-m * 30 + 3, 0) : null }]);
         await many("kiorlyInvoiceLine", [
           { id: `${iid}_1`, invoiceId: iid, type: "SUBSCRIPTION", descEn: `${plan.nameEn} plan (monthly)`, descAr: `باقة ${plan.nameAr} (شهري)`, quantity: 1, unitAmount: sub, amount: sub },
-          ...(comm ? [{ id: `${iid}_2`, invoiceId: iid, type: "KIOREX_COMMISSION", descEn: "Kiorly marketplace commission (3 attended new patients, DEMO rate)", descAr: "عمولة كيورلي (٣ مرضى جدد) - سعر تجريبي", quantity: 3, unitAmount: 60, amount: comm }] : []),
+          ...(comm ? [{ id: `${iid}_2`, invoiceId: iid, type: "KIORLY_COMMISSION", descEn: "Kiorly marketplace commission (3 attended new patients, DEMO rate)", descAr: "عمولة كيورلي (٣ مرضى جدد) - سعر تجريبي", quantity: 3, unitAmount: 60, amount: comm }] : []),
           { id: `${iid}_t`, invoiceId: iid, type: "TAX", descEn: `VAT ${VAT}% (configured)`, descAr: `ضريبة القيمة المضافة ${VAT}% (إعداد)`, quantity: 1, unitAmount: tax, amount: tax },
         ]);
         if (status !== "ISSUED") await many("kiorlyPayment", [{ id: `demo_kp_${tk}_${m}`, tenantId: tid, invoiceId: iid, provider: "mock", providerRef: `mock_${tk}_${m}`, amount: status === "PAID" ? total : Math.round(total / 2), currency: "EGP", status: "SUCCEEDED", createdAt: at(-m * 30 + 3, 0) }]);
@@ -350,7 +350,7 @@ async function main() {
   // Rev 2.3: Nurse edition tenants, physio, registrations, home visits, care plans, MAR (needs the three tenants above)
   summary.push("Rev 2.3: " + (await seedRev23(prisma, { at, reset: RESET })));
   await seedTelehealthDemo(prisma, { appointment: false }).catch((e) => console.warn("telehealth demo skipped:", e instanceof Error ? e.message : e));
-  console.log("Kiorly demo seed OK\n  " + summary.join("\n  ") + `\n  logins: <role>.<na|df|ss|sp>@demo.kiorex.test (sp doctors: <key>.sp@) / ${DEMO_PASSWORD} (DEV ONLY) — see /TEST_DATA.md`);
+  console.log("Kiorly demo seed OK\n  " + summary.join("\n  ") + `\n  logins: <role>.<na|df|ss|sp>@demo.kiorly.test (sp doctors: <key>.sp@) / ${DEMO_PASSWORD} (DEV ONLY) — see /TEST_DATA.md`);
 }
 
 type Case = { cc: string; s: string; o: string; a: string; p: string; icd: string; dx: string; dxAr: string; meds: string[][]; lab?: [string, string[][]]; proc?: string };

@@ -37,9 +37,9 @@ export class PatientMoneyCancelPackageBodyDto {
   @IsString()
   reason!: string;
 
-  @ApiPropertyOptional({ enum: ["CASH", "CARD", "TRANSFER", "WALLET", "OTHER", "KIOREX_PAY"] })
+  @ApiPropertyOptional({ enum: ["CASH", "CARD", "TRANSFER", "WALLET", "OTHER", "KIORLY_PAY"] })
   @IsOptional()
-  @IsIn(["CASH", "CARD", "TRANSFER", "WALLET", "OTHER", "KIOREX_PAY"])
+  @IsIn(["CASH", "CARD", "TRANSFER", "WALLET", "OTHER", "KIORLY_PAY"])
   method?: PaymentMethod;
 }
 
@@ -68,8 +68,8 @@ export class PatientMoneyReleaseDepositBodyDto {
 /** Body of `markDepositPaid` (was an inline type, which class-validator cannot check). Unknown fields are ignored, as before. */
 @Lenient()
 export class PatientMoneyMarkDepositPaidBodyDto {
-  @ApiProperty({ enum: ["CASH", "CARD", "TRANSFER", "WALLET", "OTHER", "KIOREX_PAY"] })
-  @IsIn(["CASH", "CARD", "TRANSFER", "WALLET", "OTHER", "KIOREX_PAY"])
+  @ApiProperty({ enum: ["CASH", "CARD", "TRANSFER", "WALLET", "OTHER", "KIORLY_PAY"] })
+  @IsIn(["CASH", "CARD", "TRANSFER", "WALLET", "OTHER", "KIORLY_PAY"])
   method!: PaymentMethod;
 
   @ApiPropertyOptional({ type: String })

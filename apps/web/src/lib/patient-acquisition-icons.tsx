@@ -93,7 +93,7 @@ const CHANNEL_META: Record<
     textClass: "text-indigo-700 dark:text-indigo-400",
     iconWrap: "bg-indigo-500/10",
   },
-  KIOREX: {
+  KIORLY: {
     icon: ({ className }) => <Store className={cn("size-4 text-violet-600 dark:text-violet-400", className)} aria-hidden />,
     textClass: "text-violet-700 dark:text-violet-400",
     iconWrap: "bg-violet-500/10",

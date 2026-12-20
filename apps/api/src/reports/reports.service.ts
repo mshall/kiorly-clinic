@@ -179,7 +179,7 @@ export class ReportsService {
       ]);
 
     const byCurrency = mergeCurrencyTotals(revenueByCurrency, expensesByCurrency);
-    const ratings = await this.prisma.kiorexRating.findMany({
+    const ratings = await this.prisma.kiorlyRating.findMany({
       where: {
         tenantId,
         ...(clinicId ? { clinicId } : scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
@@ -189,7 +189,7 @@ export class ReportsService {
     });
 
     return {
-      kiorexRating: weightedMarketplaceRating(ratings),
+      kiorlyRating: weightedMarketplaceRating(ratings),
       period: {
         from: periodFrom,
         to: periodTo,
@@ -1148,7 +1148,7 @@ export class ReportsService {
     const zone = await reportingZone(this.prisma, tenantId);
     const { start, end, from: periodFrom, to: periodTo } = resolveReportingRange(fromStr, toStr, zone);
     const scopeClinicIds = await this.resolveScopeClinicIds(tenantId, viewer);
-    const kiorex = await this.prisma.kiorexPayout.findMany({
+    const kiorly = await this.prisma.kiorlyPayout.findMany({
       where: {
         tenantId,
         paidAt: { gte: start, lte: end },
@@ -1190,13 +1190,13 @@ export class ReportsService {
       const t = totalsJson as { doctorShare?: number; netPayable?: number } | null;
       return Number(t?.netPayable ?? t?.doctorShare ?? 0);
     };
-    const marketplaceRows = kiorex.map((p) => ({ currency: p.currency, amount: Number(p.amount) }));
+    const marketplaceRows = kiorly.map((p) => ({ currency: p.currency, amount: Number(p.amount) }));
     const doctorRows = statements.map((st) => ({ currency: st.currency, amount: doctorShareOf(st.totalsJson) }));
     const allRows = [...marketplaceRows, ...doctorRows];
     const totalsByCurrency = [...new Set(allRows.map((r) => r.currency))].sort().map((currency) => ({ currency, combined: allRows.filter((r) => r.currency === currency).reduce((s, r) => s + r.amount, 0) }));
     return {
       period: { from: periodFrom, to: periodTo },
-      kiorexPayouts: kiorex.map((p) => ({
+      kiorlyPayouts: kiorly.map((p) => ({
         id: p.id,
         payoutRef: p.payoutRef,
         amount: Number(p.amount),
@@ -1214,7 +1214,7 @@ export class ReportsService {
         payoutsJson: st.payoutsJson,
       })),
       totals: {
-        kiorex: singleCurrencyTotal(marketplaceRows, (r) => r.amount),
+        kiorly: singleCurrencyTotal(marketplaceRows, (r) => r.amount),
         doctor: singleCurrencyTotal(doctorRows, (r) => r.amount),
         combined: singleCurrencyTotal(allRows, (r) => r.amount),
       },

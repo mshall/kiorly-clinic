@@ -1,15 +1,15 @@
 ---
-description: After every Kiorex/Kiorly feature, refresh the shared LLM agent handoff so all agents stay aligned.
+description: After every Kiorly feature, refresh the shared LLM agent handoff so all agents stay aligned.
 alwaysApply: true
 ---
 
 # Update shared AI agent handoff after every feature
 
-Founder standing order: whenever you finish work on the Kiorly / Kiorly platform (any vertical or shared package), **close the task by updating the shared agent documentation** so other AI agents have the same current understanding.
+Founder standing order: whenever you finish work on the Kiorly platform (any vertical or shared package), **close the task by updating the shared agent documentation** so other AI agents have the same current understanding.
 
 ## Canonical files (workspace root)
 
-`/Users/shall/Documents/Peraonal/Work/kiorex-v2/` (repo `kiorex-workspace`):
+`/Users/shall/Documents/Peraonal/Work/kiorly-v2/` (repo `kiorly-workspace`):
 
 1. **`_docs/LLM_HANDOFF.md`** — primary handoff every agent reads first.
 2. **`AGENT_ONBOARDING_PROMPT.md`** — only if the first-read summary or product list changed.
@@ -29,9 +29,9 @@ Per the file’s refresh protocol:
 ## Finish checklist
 
 1. Feature code + tests green in the owning repo(s).
-2. Update handoff (+ registries/handbook as needed) in `kiorex-v2`.
-3. `cd /Users/shall/Documents/Peraonal/Work/kiorex-v2/platform && npm test` when registries or fitness rules were touched.
-4. Fetch, rebase, and push the handoff/docs commit on `kiorex-workspace` `main` (and product repos per their rules; Clinic needs `[skip ci]` unless the founder asked to deploy).
+2. Update handoff (+ registries/handbook as needed) in `kiorly-v2`.
+3. `cd /Users/shall/Documents/Peraonal/Work/kiorly-v2/platform && npm test` when registries or fitness rules were touched.
+4. Fetch, rebase, and push the handoff/docs commit on `kiorly-workspace` `main` (and product repos per their rules; Clinic needs `[skip ci]` unless the founder asked to deploy).
 5. In the task summary, state that the agent handoff was updated (or explicitly why not, e.g. aborted mid-feature).
 
 Do **not** skip this step because the feature lived only in Clinic, Pharmacy, Lab, Radiology, Dental, Passport, Pay, or mobile — all of those are part of the same platform story other agents must see.

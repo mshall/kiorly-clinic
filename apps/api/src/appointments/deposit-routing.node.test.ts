@@ -4,26 +4,26 @@ import { routeDeposit } from "./deposit-routing";
 
 describe("deposit checkout routing (Kiorly Pay contract)", () => {
   it("Kiorly Pay first when a checkout host is configured and the circuit is closed", () => {
-    const r = routeDeposit({ kiorexPayConfigured: true });
-    assert.equal(r.destination, "KIOREX_PAY"); assert.deepEqual(r.decision.order, ["KIOREX_PAY", "CLINIC"]);
+    const r = routeDeposit({ kiorlyPayConfigured: true });
+    assert.equal(r.destination, "KIORLY_PAY"); assert.deepEqual(r.decision.order, ["KIORLY_PAY", "CLINIC"]);
   });
   it("not configured: the clinic page, with the reason recorded", () => {
-    const r = routeDeposit({ kiorexPayConfigured: false });
-    assert.equal(r.destination, "CLINIC"); assert.deepEqual(r.decision.excluded, [{ psp: "KIOREX_PAY", reason: "DISABLED" }]);
+    const r = routeDeposit({ kiorlyPayConfigured: false });
+    assert.equal(r.destination, "CLINIC"); assert.deepEqual(r.decision.excluded, [{ psp: "KIORLY_PAY", reason: "DISABLED" }]);
   });
   it("failover: an open circuit routes to the clinic page", () => {
-    const r = routeDeposit({ kiorexPayConfigured: true, kiorexPayAvailable: false });
-    assert.equal(r.destination, "CLINIC"); assert.deepEqual(r.decision.excluded, [{ psp: "KIOREX_PAY", reason: "UNAVAILABLE" }]);
+    const r = routeDeposit({ kiorlyPayConfigured: true, kiorlyPayAvailable: false });
+    assert.equal(r.destination, "CLINIC"); assert.deepEqual(r.decision.excluded, [{ psp: "KIORLY_PAY", reason: "UNAVAILABLE" }]);
   });
   it("the organisation's explicit preference wins over the market order", () => {
-    assert.equal(routeDeposit({ kiorexPayConfigured: true, orgPreference: "CLINIC" }).destination, "CLINIC");
-    assert.equal(routeDeposit({ kiorexPayConfigured: true, orgPreference: "KIOREX_PAY" }).destination, "KIOREX_PAY");
+    assert.equal(routeDeposit({ kiorlyPayConfigured: true, orgPreference: "CLINIC" }).destination, "CLINIC");
+    assert.equal(routeDeposit({ kiorlyPayConfigured: true, orgPreference: "KIORLY_PAY" }).destination, "KIORLY_PAY");
   });
   it("a preference for an unavailable destination never routes to it", () => {
-    assert.equal(routeDeposit({ kiorexPayConfigured: false, orgPreference: "KIOREX_PAY" }).destination, "CLINIC");
+    assert.equal(routeDeposit({ kiorlyPayConfigured: false, orgPreference: "KIORLY_PAY" }).destination, "CLINIC");
   });
   it("the clinic page is the floor: a deposit can always be routed", () => {
-    const r = routeDeposit({ kiorexPayConfigured: false, kiorexPayAvailable: false });
+    const r = routeDeposit({ kiorlyPayConfigured: false, kiorlyPayAvailable: false });
     assert.equal(r.destination, "CLINIC");
   });
 });

@@ -4,11 +4,11 @@ import { buildSetupPlan, canPerformStep, skipKey, SETUP_SKIPPED, type SetupClini
 
 const clinic = (id: string, over: Partial<SetupClinicSnap> = {}): SetupClinicSnap => ({
   id, nameEn: `Clinic ${id}`, nameAr: `عيادة ${id}`, logoUrl: null, hasInvoiceLogo: false, licenseNumber: "SELF-SERVE-PENDING",
-  openingTime: "09:00", closingTime: "00:00", hoursConfirmed: false, appointmentTypesConfigured: false, availabilityConfigured: false, kiorexListingReady: false, kiorexExcludedFromMarketplace: false, ...over,
+  openingTime: "09:00", closingTime: "00:00", hoursConfirmed: false, appointmentTypesConfigured: false, availabilityConfigured: false, kiorlyListingReady: false, kiorlyExcludedFromMarketplace: false, ...over,
 });
 const snap = (over: Partial<SetupSnapshot> = {}): SetupSnapshot => ({
   edition: "CLINIC", nurseKind: null, planKey: "PRO", whatsAppEntitled: true, clinics: [clinic("a")], whatsAppRemindersEnabled: false,
-  staffInvited: false, patientCount: 0, appointmentCount: 0, checkedInCount: 0, doctorVerified: false, kiorexConnectStatus: null,
+  staffInvited: false, patientCount: 0, appointmentCount: 0, checkedInCount: 0, doctorVerified: false, kiorlyConnectStatus: null,
   nurse: { verified: false, zones: false, services: false, prices: false, availability: false, safetyContact: false }, ...over,
 });
 const owner = { isOwner: true, roles: [] };
@@ -76,12 +76,12 @@ describe("quick setup plan", () => {
   });
 
   it("Connect to Kiorly is optional, org-level and detected from the connection status", () => {
-    const pending = step(buildSetupPlan(snap(), {}, owner), "connect_kiorex");
+    const pending = step(buildSetupPlan(snap(), {}, owner), "connect_kiorly");
     assert.equal(pending.required, false);
-    assert.equal(pending.href, "/kiorex/connect?setup=connect_kiorex");
-    const live = step(buildSetupPlan(snap({ kiorexConnectStatus: "REQUESTED" }), {}, owner), "connect_kiorex");
+    assert.equal(pending.href, "/kiorly/connect?setup=connect_kiorly");
+    const live = step(buildSetupPlan(snap({ kiorlyConnectStatus: "REQUESTED" }), {}, owner), "connect_kiorly");
     assert.equal(live.status, "done");
-    assert.equal(live.href, "/kiorex?setup=connect_kiorex");
+    assert.equal(live.href, "/kiorly?setup=connect_kiorly");
   });
 
   it("WhatsApp reminders deep-links to org admin with hash after query params", () => {
@@ -91,17 +91,17 @@ describe("quick setup plan", () => {
 
   it("excluding a branch from Kiorly marketplace counts the clinic profile step done", () => {
     const p = buildSetupPlan(
-      snap({ clinics: [clinic("a", { kiorexExcludedFromMarketplace: true })] }),
+      snap({ clinics: [clinic("a", { kiorlyExcludedFromMarketplace: true })] }),
       {},
       owner,
     );
-    assert.equal(step(p, "kiorex_profile").status, "done");
+    assert.equal(step(p, "kiorly_profile").status, "done");
   });
 
   it("Connect to Kiorly is hidden for roles that are not owner/admin", () => {
     const bm = buildSetupPlan(snap(), {}, { isOwner: false, roles: ["branch_manager"] });
-    assert.equal(bm.steps.some((s) => s.key === "connect_kiorex"), false);
-    assert.equal(buildSetupPlan(snap(), {}, { isOwner: false, roles: ["clinic_admin"] }).steps.some((s) => s.key === "connect_kiorex"), true);
+    assert.equal(bm.steps.some((s) => s.key === "connect_kiorly"), false);
+    assert.equal(buildSetupPlan(snap(), {}, { isOwner: false, roles: ["clinic_admin"] }).steps.some((s) => s.key === "connect_kiorly"), true);
   });
 
   it("check-in deep-links to the open appointment when there is one", () => {
@@ -119,9 +119,9 @@ describe("quick setup plan", () => {
   });
 
   it("all done once every unit is done or skipped", () => {
-    const c = clinic("a", { licenseNumber: "L", logoUrl: "x", hoursConfirmed: true, appointmentTypesConfigured: true, availabilityConfigured: true, kiorexListingReady: true });
+    const c = clinic("a", { licenseNumber: "L", logoUrl: "x", hoursConfirmed: true, appointmentTypesConfigured: true, availabilityConfigured: true, kiorlyListingReady: true });
     const p = buildSetupPlan(
-      snap({ clinics: [c], whatsAppRemindersEnabled: true, staffInvited: true, patientCount: 1, appointmentCount: 1, checkedInCount: 1, doctorVerified: true, kiorexConnectStatus: "APPROVED", referralLinkCount: 1 }),
+      snap({ clinics: [c], whatsAppRemindersEnabled: true, staffInvited: true, patientCount: 1, appointmentCount: 1, checkedInCount: 1, doctorVerified: true, kiorlyConnectStatus: "APPROVED", referralLinkCount: 1 }),
       {}, owner,
     );
     assert.equal(p.allDone, true);
@@ -134,9 +134,9 @@ describe("quick setup plan", () => {
     const pending = step(buildSetupPlan(snap(), {}, owner), "growth_links");
     assert.equal(pending.status, "pending");
     assert.equal(pending.required, false);
-    assert.equal(pending.href, "/kiorex/growth?setup=growth_links");
+    assert.equal(pending.href, "/kiorly/growth?setup=growth_links");
     assert.equal(step(buildSetupPlan(snap({ referralLinkCount: 2 }), {}, owner), "growth_links").status, "done");
-    assert.equal(step(buildSetupPlan(snap({ kiorexConnectStatus: null, referralLinkCount: 1 }), {}, owner), "growth_links").status, "done");
+    assert.equal(step(buildSetupPlan(snap({ kiorlyConnectStatus: null, referralLinkCount: 1 }), {}, owner), "growth_links").status, "done");
     assert.equal(buildSetupPlan(snap({ edition: "NURSE" }), {}, owner).steps.some((s) => s.key === "growth_links"), false, "Clinic edition only");
   });
 });

@@ -4,11 +4,11 @@ import { login } from "./helpers";
 test.describe("KX-09 clinic booking link", () => {
   test("owner sees a commission-free booking link that opens the public page", async ({ page }) => {
     await login(page, "admin@kiorly.com");
-    await page.goto("/kiorex");
-    const card = page.getByTestId("kiorex-booking-link-card");
+    await page.goto("/kiorly");
+    const card = page.getByTestId("kiorly-booking-link-card");
     await expect(card).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId("kiorex-booking-link-free")).toBeVisible();
-    const url = await page.getByTestId("kiorex-booking-link-url").inputValue();
+    await expect(page.getByTestId("kiorly-booking-link-free")).toBeVisible();
+    const url = await page.getByTestId("kiorly-booking-link-url").inputValue();
     expect(url).toMatch(/\/b\/[a-z0-9-]+$/);
 
     const slug = url.split("/b/")[1]!;

@@ -13,7 +13,7 @@ export function marketplacePackFromFeatureDefaults(featureDefaults: unknown): Ma
     return {};
   }
   const root = featureDefaults as Record<string, unknown>;
-  const block = root.kiorex;
+  const block = root.kiorly;
   if (!block || typeof block !== "object" || Array.isArray(block)) {
     return {};
   }

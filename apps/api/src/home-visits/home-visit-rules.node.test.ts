@@ -19,10 +19,10 @@ describe("HVBK06 / HVSAF03 / HVFEE01 rules", () => {
   });
 
   it("first home visit needs a Kiorly-verified phone or a deposit (BR51/BR54)", () => {
-    assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorex: false, depositRequired: false }).ok, false);
-    assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorex: true, depositRequired: false }).ok, true);
-    assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorex: false, depositRequired: true }).ok, true);
-    assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: true, phoneVerifiedByKiorex: false, depositRequired: false }).ok, true);
+    assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorly: false, depositRequired: false }).ok, false);
+    assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorly: true, depositRequired: false }).ok, true);
+    assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: false, phoneVerifiedByKiorly: false, depositRequired: true }).ok, true);
+    assert.equal(checkFirstHomeVisit({ hasPriorAttendedHomeVisit: true, phoneVerifiedByKiorly: false, depositRequired: false }).ok, true);
   });
 
   it("the home surcharge is a separate line and never part of the base fee (BR56)", () => {

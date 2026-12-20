@@ -15,12 +15,12 @@ async function open(page: Page, checkoutUrl: string | null) {
 }
 
 test("the pay-link page runs with zero policy violations and loads scripts from this origin only", async ({ page, baseURL }) => {
-  const { violations, scripts } = await open(page, "https://pay.kiorex.example/checkout/abc");
+  const { violations, scripts } = await open(page, "https://pay.kiorly.example/checkout/abc");
   expect(violations).toEqual([]);
   expect([...new Set(scripts)]).toEqual([new URL(baseURL!).origin]);
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   expect(csp).toMatch(/script-src 'self' 'sha256-/); expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
-  await expect(page.getByRole("link", { name: /pay/i }).first()).toHaveAttribute("href", "https://pay.kiorex.example/checkout/abc");
+  await expect(page.getByRole("link", { name: /pay/i }).first()).toHaveAttribute("href", "https://pay.kiorly.example/checkout/abc");
 });
 
 test("an injected script from another origin, an unhashed inline script and an inline handler are blocked", async ({ page }) => {
@@ -37,7 +37,7 @@ test("an injected script from another origin, an unhashed inline script and an i
 });
 
 test("a javascript: or plain-http checkout link is never shown to the payer", async ({ page }) => {
-  for (const bad of ["javascript:alert(1)", "http://pay.kiorex.example/c"]) {
+  for (const bad of ["javascript:alert(1)", "http://pay.kiorly.example/c"]) {
     await open(page, bad);
     await expect(page.locator(`a[href="${bad}"]`)).toHaveCount(0);
   }

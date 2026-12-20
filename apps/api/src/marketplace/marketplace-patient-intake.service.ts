@@ -54,7 +54,7 @@ export class MarketplacePatientIntakeService {
    *  - National ID path: the same national id reuses that chart unless the sex or the name clearly conflicts (409 PATIENT_IDENTITY_CONFLICT).
    *  - Phone-only path: a phone is NOT an identity (households share phones). The existing chart on that phone is reused ONLY when the given
    *    AND family name agree (Arabic normalisation / transliteration keys) and the sexes do not conflict. Otherwise a NEW chart is created on the
-   *    same phone (a child booked from a parent's phone) and flagged for duplicate review (audit reason KIOREX_INTAKE_SHARED_PHONE).
+   *    same phone (a child booked from a parent's phone) and flagged for duplicate review (audit reason KIORLY_INTAKE_SHARED_PHONE).
    * A national id on the incoming booking that differs from the one on a name-agreeing chart also means a different person.
    */
   async resolveOrCreate(tenantId: string, clinicId: string, input: MarketplacePatientInput): Promise<string> {
@@ -124,7 +124,7 @@ export class MarketplacePatientIntakeService {
           email: input.email?.trim() || null,
           nationalId,
           homeBranchId: clinicId,
-          acquisitionChannel: PatientAcquisitionChannel.KIOREX,
+          acquisitionChannel: PatientAcquisitionChannel.KIORLY,
         },
         select: { id: true },
       });
@@ -139,13 +139,13 @@ export class MarketplacePatientIntakeService {
         action: "PATIENT_DUPLICATE_REVIEW_FLAGGED",
         resource: "Patient",
         resourceId: result.id,
-        metadata: { reasonCode: MARKETPLACE_INTAKE_SHARED_PHONE, existingPatientIds: result.flaggedAgainst.slice(0, 10), channel: "KIOREX" },
+        metadata: { reasonCode: MARKETPLACE_INTAKE_SHARED_PHONE, existingPatientIds: result.flaggedAgainst.slice(0, 10), channel: "KIORLY" },
       });
     }
     // Onboarding analytics (no personal data): a Kiorly booking either reused a chart (a confirmed match) or created one.
     try {
       await this.prisma.onboardingEvent.create({
-        data: { tenantId, clinicId, channel: "MARKETPLACE", stage: "COMPLETED", created: !result.reused, origin: "KIOREX", matchOutcome: result.outcome, duplicateConfirmed: result.outcome === "NO_MATCH" ? null : result.reused },
+        data: { tenantId, clinicId, channel: "MARKETPLACE", stage: "COMPLETED", created: !result.reused, origin: "KIORLY", matchOutcome: result.outcome, duplicateConfirmed: result.outcome === "NO_MATCH" ? null : result.reused },
       });
     } catch { /* analytics never blocks a booking */ }
     return result.id;

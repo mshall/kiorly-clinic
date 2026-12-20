@@ -3,7 +3,7 @@ import { providers } from "@kiorly/engines";
 const { awsRegionFromHost, signV4 } = providers.sigv4;
 
 /**
- * Amazon Location Service Routes v2, CalculateRouteMatrix (same family as the platform's Places v2 geocode in kiorex-platform vendors/maps-amazon.ts).
+ * Amazon Location Service Routes v2, CalculateRouteMatrix (same family as the platform's Places v2 geocode in kiorly-marketplace vendors/maps-amazon.ts).
  * MAPS_API_URL=https://routes.geo.<region>.amazonaws.com ; auth = ?key=<API key> or SigV4 (service `geo-routes`).
  *   POST /v2/route-matrix  { Origins:[{Position:[lng,lat]}], Destinations:[{Position:[lng,lat]}], TravelMode:'Car', RoutingBoundary:{Unbounded:true} }
  *   -> { RouteMatrix: [[{ Distance, Duration (seconds) } | { Error }, ...], ...], ErrorCount }

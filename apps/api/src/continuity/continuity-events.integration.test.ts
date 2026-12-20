@@ -45,7 +45,7 @@ ajv.addSchema(JSON.parse(readFileSync(join(dir, "envelope.schema.json"), "utf8")
 const valid = (type: string, payload: unknown) => {
   const schema = JSON.parse(readFileSync(join(dir, `${type}.schema.json`), "utf8"));
   const v = ajv.compile(schema);
-  const ok = v({ eventId: "e1", type, aggregateType: schema.properties.aggregateType.const, aggregateId: "a1", target: "KIOREX", occurredAt: new Date().toISOString(), data: payload });
+  const ok = v({ eventId: "e1", type, aggregateType: schema.properties.aggregateType.const, aggregateId: "a1", target: "KIORLY", occurredAt: new Date().toISOString(), data: payload });
   return ok ? null : JSON.stringify(v.errors);
 };
 
@@ -98,7 +98,7 @@ describe("continuity senders and clarification round trip (flags default OFF)", 
     assert.equal(pl.outcomeCode, "FOLLOW_UP_NEEDED");
     assert.equal(pl.version, 1);
     assert.deepEqual(Object.keys(pl).sort(), ["aggregateId", "aggregateType", "clinicId", "outcomeCode", "referralRef", "reviewedAt", "reviewedBy", "version"]);
-    assert.equal(ev[0]!.target, "KIOREX");
+    assert.equal(ev[0]!.target, "KIORLY");
     // a corrected version supersedes v1: v1 can no longer be reviewed, v2 needs its own review
     const v2 = await release(2, orderId);
     await assert.rejects(() => results.markReviewed(tenantId, doc, v1.id), /current version/i);

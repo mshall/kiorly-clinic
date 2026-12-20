@@ -11,7 +11,7 @@ describe("provider onboarding modes (E09 fixture smoke)", () => {
     const p = clinicProviderPolicy({
       edition: "CLINIC",
       marketCode: "EG",
-      kiorexConnectStatus: "STANDALONE",
+      kiorlyConnectStatus: "STANDALONE",
       clinicCount: 1,
       doctorVerified: true,
       agreementsSigned: false,
@@ -26,7 +26,7 @@ describe("provider onboarding modes (E09 fixture smoke)", () => {
     const p = clinicProviderPolicy({
       edition: "CLINIC",
       marketCode: "EG",
-      kiorexConnectStatus: "REQUESTED",
+      kiorlyConnectStatus: "REQUESTED",
       clinicCount: 1,
       doctorVerified: true,
       agreementsSigned: true,

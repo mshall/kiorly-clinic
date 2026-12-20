@@ -30,7 +30,7 @@ function rememberPassportLogout(url: string | undefined) {
 
 /** Starts "Sign in with Kiorly Passport": the API builds the authorization URL (PKCE + state live server-side), the browser follows it. */
 export async function startMarketplacePassportSignIn(): Promise<void> {
-  const r = await apiPost<{ authorizationUrl: string }>("/api/v1/auth/kiorex/start", {});
+  const r = await apiPost<{ authorizationUrl: string }>("/api/v1/auth/kiorly/start", {});
   window.location.assign(r.authorizationUrl);
 }
 
@@ -48,7 +48,7 @@ export function MarketplacePassportButton() {
       variant="default"
       size="lg"
       className="w-full"
-      data-testid="kiorex-passport-button"
+      data-testid="kiorly-passport-button"
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -58,17 +58,17 @@ export function MarketplacePassportButton() {
           setBusy(false);
           if (isPassportUnavailable(e)) {
             setDown(true);
-            toast.error(t("kiorex.passport.unavailable"));
-          } else toast.error(e instanceof Error ? e.message : t("kiorex.passport.failed"));
+            toast.error(t("kiorly.passport.unavailable"));
+          } else toast.error(e instanceof Error ? e.message : t("kiorly.passport.failed"));
         }
       }}
     >
-      {t("kiorex.passport.signIn")}
+      {t("kiorly.passport.signIn")}
     </Button>
   );
 }
 
-export function KiorexCallbackPage() {
+export function KiorlyCallbackPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -81,7 +81,7 @@ export function KiorexCallbackPage() {
   const [mfa, setMfa] = useState("");
   const [message, setMessage] = useState<string | null>(() =>
     callbackMissingParams
-      ? (params.get("error_description") ?? params.get("error") ?? t("kiorex.passport.failed"))
+      ? (params.get("error_description") ?? params.get("error") ?? t("kiorly.passport.failed"))
       : null,
   );
   const started = useRef(false);
@@ -106,10 +106,10 @@ export function KiorexCallbackPage() {
     const code = params.get("code");
     const st = params.get("state");
     if (!code || !st) return;
-    apiPost<CallbackResult>("/api/v1/auth/kiorex/callback", { code, state: st, iss: params.get("iss") ?? undefined })
+    apiPost<CallbackResult>("/api/v1/auth/kiorly/callback", { code, state: st, iss: params.get("iss") ?? undefined })
       .then(finish)
       .catch((e: unknown) => {
-        setMessage(e instanceof Error ? e.message : t("kiorex.passport.failed"));
+        setMessage(e instanceof Error ? e.message : t("kiorly.passport.failed"));
         setState("error");
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,28 +117,28 @@ export function KiorexCallbackPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md" data-testid="kiorex-callback">
+      <Card className="w-full max-w-md" data-testid="kiorly-callback">
         <CardHeader>
-          <CardTitle>{t("kiorex.passport.title")}</CardTitle>
+          <CardTitle>{t("kiorly.passport.title")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {state === "working" ? <p>{t("common.loading")}</p> : null}
           {state === "error" ? (
             <>
               <p className="text-destructive">{message}</p>
-              <Link className="underline" to="/login">{t("kiorex.passport.backToLogin")}</Link>
+              <Link className="underline" to="/login">{t("kiorly.passport.backToLogin")}</Link>
             </>
           ) : null}
           {state === "link-required" ? (
             <>
-              <p>{t("kiorex.passport.linkRequired")}</p>
-              <Link className="underline" to="/login">{t("kiorex.passport.backToLogin")}</Link>
+              <p>{t("kiorly.passport.linkRequired")}</p>
+              <Link className="underline" to="/login">{t("kiorly.passport.backToLogin")}</Link>
             </>
           ) : null}
           {state === "linked" ? (
             <>
-              <p>{t("kiorex.passport.linked")}</p>
-              <Link className="underline" to="/profile">{t("kiorex.passport.backToProfile")}</Link>
+              <p>{t("kiorly.passport.linked")}</p>
+              <Link className="underline" to="/profile">{t("kiorly.passport.backToProfile")}</Link>
             </>
           ) : null}
           {state === "mfa" ? (
@@ -146,9 +146,9 @@ export function KiorexCallbackPage() {
               className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                apiPost<CallbackResult>("/api/v1/auth/kiorex/complete", { ticket, mfaCode: mfa })
+                apiPost<CallbackResult>("/api/v1/auth/kiorly/complete", { ticket, mfaCode: mfa })
                   .then(finish)
-                  .catch((err: unknown) => setMessage(err instanceof Error ? err.message : t("kiorex.passport.failed")));
+                  .catch((err: unknown) => setMessage(err instanceof Error ? err.message : t("kiorly.passport.failed")));
               }}
             >
               <Label htmlFor="kx-mfa">{t("auth.mfaPlaceholder")}</Label>
@@ -167,8 +167,8 @@ export function KiorexCallbackPage() {
 export function MarketplaceLinkPanel() {
   const { t } = useTranslation();
   const { data, refetch } = useQuery({
-    queryKey: ["auth", "kiorex", "link"],
-    queryFn: () => apiGet<{ enabled: boolean; linked: boolean; linkedAt: string | null }>("/api/v1/auth/kiorex/link"),
+    queryKey: ["auth", "kiorly", "link"],
+    queryFn: () => apiGet<{ enabled: boolean; linked: boolean; linkedAt: string | null }>("/api/v1/auth/kiorly/link"),
     retry: false,
   });
   const [password, setPassword] = useState("");
@@ -180,21 +180,21 @@ export function MarketplaceLinkPanel() {
     try {
       await fn();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("kiorex.passport.failed"));
+      toast.error(e instanceof Error ? e.message : t("kiorly.passport.failed"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Card data-testid="kiorex-link-panel">
+    <Card data-testid="kiorly-link-panel">
       <CardHeader>
-        <CardTitle className="text-base">{t("kiorex.passport.title")}</CardTitle>
-        <CardDescription>{data.linked ? t("kiorex.passport.isLinked") : t("kiorex.passport.linkHint")}</CardDescription>
+        <CardTitle className="text-base">{t("kiorly.passport.title")}</CardTitle>
+        <CardDescription>{data.linked ? t("kiorly.passport.isLinked") : t("kiorly.passport.linkHint")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-2">
-          <Label htmlFor="kx-link-pw">{t("kiorex.passport.confirmPassword")}</Label>
+          <Label htmlFor="kx-link-pw">{t("kiorly.passport.confirmPassword")}</Label>
           <PasswordInput id="kx-link-pw" value={password} onChange={(v) => setPassword(v)} autoComplete="current-password" />
         </div>
         {data.linked ? (
@@ -203,25 +203,25 @@ export function MarketplaceLinkPanel() {
             disabled={busy || !password}
             onClick={() =>
               void run(async () => {
-                await apiPost("/api/v1/auth/kiorex/link/remove", { password });
+                await apiPost("/api/v1/auth/kiorly/link/remove", { password });
                 setPassword("");
                 await refetch();
               })
             }
           >
-            {t("kiorex.passport.unlink")}
+            {t("kiorly.passport.unlink")}
           </Button>
         ) : (
           <Button
             disabled={busy || !password}
             onClick={() =>
               void run(async () => {
-                const r = await apiPost<{ authorizationUrl: string }>("/api/v1/auth/kiorex/link/start", { password });
+                const r = await apiPost<{ authorizationUrl: string }>("/api/v1/auth/kiorly/link/start", { password });
                 window.location.assign(r.authorizationUrl);
               })
             }
           >
-            {t("kiorex.passport.link")}
+            {t("kiorly.passport.link")}
           </Button>
         )}
       </CardContent>

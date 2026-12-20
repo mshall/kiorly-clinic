@@ -60,7 +60,7 @@ describe("/vertical/v1 writes: S01 holds, S03 form submission, S16 plan acceptan
     physio = await buildWorld(prisma, `${suffix}wp`, { marketId: own.id });
     general = await buildWorld(prisma, `${suffix}wg`, { plan: PlanKey.ENTERPRISE });
     await prisma.tenantEntitlementOverride.create({ data: { tenantId: physio.tenantId, key: "pack_physio", valueJson: true, reason: "test", createdBy: physio.admin.row.id } });
-    for (const w of [physio, general]) await prisma.patientExternalRef.create({ data: { tenantId: w.tenantId, patientId: w.patient.id, system: "kiorex-passport", value: pref(w) } });
+    for (const w of [physio, general]) await prisma.patientExternalRef.create({ data: { tenantId: w.tenantId, patientId: w.patient.id, system: "kiorly-passport", value: pref(w) } });
     const week = emptyAvailabilityWeek("Africa/Cairo");
     for (const d of Object.values(week.days)) d.slots.push({ start: "09:00", end: "17:00" });
     await prisma.clinicianAvailabilityTemplate.create({ data: { tenantId: physio.tenantId, clinicId: physio.clinicId, clinicianId: physio.clinician.row.id, weekJson: week } });
@@ -75,7 +75,7 @@ describe("/vertical/v1 writes: S01 holds, S03 form submission, S16 plan acceptan
     const slots = new SlotService(p, outbox);
     const access = new MarketplaceAccessService(p);
     const holds = new SlotHoldService(p, slots, access);
-    const bookings = new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorexBooking: async () => ({ queued: 0 }) } as never);
+    const bookings = new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never);
     v = new VerticalV1Service(p, slots, audit, kit.flags, holds, bookings, outbox);
   });
   after(async () => {

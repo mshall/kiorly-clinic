@@ -17,6 +17,7 @@ import { MarketplaceListingService } from "./marketplace-listing.service";
 import { disconnectSummaryCsv, summariseDisconnect } from "./kiorly-disconnect.logic";
 import { PROVIDER_PROFILE_COMPLETENESS_MIN, parseProviderProfileJson, providerProfileCompletenessPercent } from "./provider-profile-schema";
 import { breakerFetch } from "./marketplace-circuit";
+import { ENROLMENT_HEADER } from "../common/contract-wire";
 
 interface ConnectDoc {
   status: ConnectStatus;
@@ -25,7 +26,7 @@ interface ConnectDoc {
   request?: { id: string; token: string; submittedAt: string };
   /** AES-GCM sealed (field-crypto) intake key Kiorly issued once at the first request; signs every later request. The enrolment code itself is never stored. */
   intakeKeyEnc?: string;
-  kiorex?: { status: string; reason?: string | null; at: string };
+  kiorly?: { status: string; reason?: string | null; at: string };
   /** Front door (ADR-040): the wizard was started; the Kiorly tab was viewed while standalone; a Talk to us lead was sent. */
   wizardStartedAt?: string;
   interestAt?: string;
@@ -45,13 +46,13 @@ export function signConnectBody(secret: string, ts: number, body: string): strin
   return `sha256=${createHmac("sha256", secret).update(`${ts}.${body}`).digest("hex")}`;
 }
 
-/** Intake auth (kiorex-contracts 1.9.0): the first request is signed with the one-time enrolment code from Kiorly ops, later ones with the issued intake key. */
+/** Intake auth (kiorly-contracts 1.9.0): the first request is signed with the one-time enrolment code from Kiorly ops, later ones with the issued intake key. */
 export const deriveIntakeSigningKey = (secret: string): string => createHash("sha256").update(secret, "utf8").digest("hex");
 export const newIntakeNonce = (): string => randomBytes(18).toString("base64url");
 export const enrolmentIdOf = (code: string): string | undefined => /^(kxe_[A-Za-z0-9_-]{8,16})\.[A-Za-z0-9_-]{32,64}$/.exec(code.trim())?.[1];
 export function intakeHeaders(secret: string, ts: number, body: string, enrolmentCode?: string): Record<string, string> {
   const h: Record<string, string> = { "content-type": "application/json", "X-Kiorly-Timestamp": String(ts), "X-Kiorly-Signature": signConnectBody(deriveIntakeSigningKey(secret), ts, body) };
-  const id = enrolmentCode ? enrolmentIdOf(enrolmentCode) : undefined; if (id) { h["X-Kiorex-Enrolment"] = id; h["X-Kiorly-Enrolment"] = id; }
+  const id = enrolmentCode ? enrolmentIdOf(enrolmentCode) : undefined; if (id) { h[ENROLMENT_HEADER] = id; }
   return h;
 }
 
@@ -77,10 +78,10 @@ export class MarketplaceConnectService {
     @Optional() private readonly creditGrants?: CreditGrantsService,
   ) {}
 
-  doc(raw: unknown): ConnectDoc | undefined { return (raw as { kiorexConnect?: ConnectDoc } | null | undefined)?.kiorexConnect; }
+  doc(raw: unknown): ConnectDoc | undefined { return (raw as { kiorlyConnect?: ConnectDoc } | null | undefined)?.kiorlyConnect; }
   async saveDoc(tenantId: string, next: ConnectDoc) {
     const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { providerSettings: true } });
-    await this.prisma.tenant.update({ where: { id: tenantId }, data: { providerSettings: { ...((t.providerSettings ?? {}) as Prisma.JsonObject), kiorexConnect: next as unknown as Prisma.JsonObject } } });
+    await this.prisma.tenant.update({ where: { id: tenantId }, data: { providerSettings: { ...((t.providerSettings ?? {}) as Prisma.JsonObject), kiorlyConnect: next as unknown as Prisma.JsonObject } } });
   }
 
   async loadClinic(user: JwtUser, clinicId: string) {
@@ -97,9 +98,9 @@ export class MarketplaceConnectService {
     const clinic = await this.loadClinic(user, clinicId);
     const tenantId = clinic.tenantId;
     const [upcoming, charges, deposits, listings] = await Promise.all([
-      this.prisma.appointment.count({ where: { tenantId, clinicId, bookingSource: "KIOREX_MARKETPLACE", status: { in: ["SCHEDULED", "CONFIRMED"] }, startsAt: { gte: new Date() } } }),
-      this.prisma.kiorexCommissionCharge.count({ where: { tenantId, clinicId, status: { in: ["PENDING", "CONFIRMED", "DISPUTED"] } } }),
-      this.prisma.patientDeposit.count({ where: { tenantId, clinicId, source: "KIOREX_PAY", status: "HELD" } }),
+      this.prisma.appointment.count({ where: { tenantId, clinicId, bookingSource: "KIORLY_MARKETPLACE", status: { in: ["SCHEDULED", "CONFIRMED"] }, startsAt: { gte: new Date() } } }),
+      this.prisma.kiorlyCommissionCharge.count({ where: { tenantId, clinicId, status: { in: ["PENDING", "CONFIRMED", "DISPUTED"] } } }),
+      this.prisma.patientDeposit.count({ where: { tenantId, clinicId, source: "KIORLY_PAY", status: "HELD" } }),
       this.prisma.marketplaceListing.count({ where: { clinicId, status: { in: ["LIVE", "PAUSED", "PENDING_VERIFICATION"] } } }),
     ]);
     return summariseDisconnect({ upcomingMarketplaceAppointments: upcoming, openCommissionCharges: charges, heldKiorlyPayDeposits: deposits, listingsToWithdraw: listings });
@@ -167,7 +168,7 @@ export class MarketplaceConnectService {
     return {
       clinicId, tenantId, legacy, enrolmentCodeRequired: !doc?.intakeKeyEnc, status: connectStatus, edition, market, progress: legacy ? 100 : connectProgressPct(steps), canRequest: !legacy && canRequestGoLive(steps) && (connectStatus === "CONSENTED" || connectStatus === "CHANGES_REQUESTED" || connectStatus === "REJECTED"),
       steps, doctors: doctors.map((d) => ({ ...d, ready: d.verification === "VERIFIED" && d.hasAvailability && d.profilePercent >= PROVIDER_PROFILE_COMPLETENESS_MIN })),
-      kiorex: doc?.kiorex ?? null, requestId: doc?.request?.id ?? null, consent: doc?.consent ? { at: doc.consent.at, termsVersion: doc.consent.termsVersion, feeAcknowledged: doc.consent.feeAcknowledged } : null,
+      kiorly: doc?.kiorly ?? null, requestId: doc?.request?.id ?? null, consent: doc?.consent ? { at: doc.consent.at, termsVersion: doc.consent.termsVersion, feeAcknowledged: doc.consent.feeAcknowledged } : null,
       termsVersion: MARKETPLACE_TERMS_VERSION, feeCard,
     };
   }
@@ -183,7 +184,7 @@ export class MarketplaceConnectService {
     try { feeSnapshot = await this.fees.listPublic(clinic.tenant.market?.code ?? "EG"); } catch { feeSnapshot = null; }
     const next: ConnectDoc = { ...doc, status: doc.status === "STANDALONE" ? "CONSENTED" : doc.status, consent: { at: new Date().toISOString(), userId: user.userId, termsVersion: MARKETPLACE_TERMS_VERSION, feeAcknowledged: true, feeSnapshot } };
     await this.saveDoc(clinic.tenantId, next);
-    await this.audit.recordEvent({ tenantId: clinic.tenantId, actorId: user.userId, clinicId: clinic.id, action: "kiorex.connect.terms_accepted", resource: "Tenant", resourceId: clinic.tenantId, metadata: { termsVersion: MARKETPLACE_TERMS_VERSION } });
+    await this.audit.recordEvent({ tenantId: clinic.tenantId, actorId: user.userId, clinicId: clinic.id, action: "kiorly.connect.terms_accepted", resource: "Tenant", resourceId: clinic.tenantId, metadata: { termsVersion: MARKETPLACE_TERMS_VERSION } });
     return this.get(user, body.clinicId, { pull: false });
   }
 
@@ -198,7 +199,7 @@ export class MarketplaceConnectService {
     const sent = await this.send(clinic, state, doc, enrolmentCode, user.email);
     await this.saveDoc(clinic.tenantId, { ...doc, status: "REQUESTED", request: { id: sent.id, token: sent.statusToken ?? doc.request?.token ?? "", submittedAt: new Date().toISOString() }, ...(sent.intakeKey ? { intakeKeyEnc: sealField(sent.intakeKey) } : {}) });
     await this.listings.recomputeTenantListings(clinic.tenantId);
-    await this.audit.recordEvent({ tenantId: clinic.tenantId, actorId: user.userId, clinicId, action: "kiorex.connect.requested", resource: "Tenant", resourceId: clinic.tenantId, metadata: { requestId: sent.id } });
+    await this.audit.recordEvent({ tenantId: clinic.tenantId, actorId: user.userId, clinicId, action: "kiorly.connect.requested", resource: "Tenant", resourceId: clinic.tenantId, metadata: { requestId: sent.id } });
     return this.get(user, clinicId, { pull: false });
   }
 
@@ -212,7 +213,7 @@ export class MarketplaceConnectService {
 
   private async send(clinic: Awaited<ReturnType<MarketplaceConnectService["loadClinic"]>>, state: Awaited<ReturnType<MarketplaceConnectService["get"]>>, doc: ConnectDoc, enrolmentCode?: string, contactEmail?: string): Promise<{ id: string; statusToken?: string; intakeKey?: string }> {
     const base = marketplaceApiBase(); const code = enrolmentCode?.trim() || undefined; const intakeKey = doc.intakeKeyEnc ? openField(doc.intakeKeyEnc) ?? undefined : undefined;
-    if (!base) throw new ConflictException({ code: "KIOREX_NOT_CONFIGURED", message: "Kiorly connection is not configured for this deployment" });
+    if (!base) throw new ConflictException({ code: "KIORLY_NOT_CONFIGURED", message: "Kiorly connection is not configured for this deployment" });
     if (code && !enrolmentIdOf(code)) throw new BadRequestException({ code: "ENROLMENT_CODE_INVALID", message: "That enrolment code is not valid. Copy it exactly as Kiorly gave it to you" });
     if (!code && !intakeKey) throw new ConflictException({ code: "ENROLMENT_CODE_REQUIRED", message: "Enter the enrolment code Kiorly gave you" });
     const ready = state.doctors.filter((d) => d.ready).length;
@@ -226,9 +227,9 @@ export class MarketplaceConnectService {
     try {
       res = await fetch(`${base}/partners/v1/connection-requests`, { method: "POST", headers: intakeHeaders(code ?? intakeKey!, ts, body, code), body, signal: AbortSignal.timeout(8000) });
     } catch {
-      throw new ConflictException({ code: "KIOREX_UNREACHABLE", message: "Kiorly could not be reached; nothing was sent. Try again." });
+      throw new ConflictException({ code: "KIORLY_UNREACHABLE", message: "Kiorly could not be reached; nothing was sent. Try again." });
     }
-    if (!res.ok) throw new ConflictException({ code: res.status === 401 ? "ENROLMENT_CODE_REJECTED" : res.status === 429 ? "KIOREX_BUSY" : "KIOREX_REJECTED_REQUEST", status: res.status, message: res.status === 401 ? "Kiorly did not accept the enrolment code. Check it, or ask Kiorly for a new one" : "Kiorly did not accept the request" });
+    if (!res.ok) throw new ConflictException({ code: res.status === 401 ? "ENROLMENT_CODE_REJECTED" : res.status === 429 ? "KIORLY_BUSY" : "KIORLY_REJECTED_REQUEST", status: res.status, message: res.status === 401 ? "Kiorly did not accept the enrolment code. Check it, or ask Kiorly for a new one" : "Kiorly did not accept the request" });
     return (await res.json()) as { id: string; statusToken?: string; intakeKey?: string };
   }
 
@@ -250,8 +251,8 @@ export class MarketplaceConnectService {
     if (!t) return null;
     const doc = this.doc(t.providerSettings);
     if (!doc) return null; // legacy organisation: nothing to change
-    const map: Record<string, ConnectStatus | undefined> = { APPROVED: "APPROVED", PAUSED: "PAUSED", REJECTED: "REJECTED", CHANGES_REQUESTED: "CHANGES_REQUESTED", PAUSED_BY_KIOREX: "PAUSED" };
-    const next: ConnectDoc = { ...doc, kiorex: { status: decision, reason: reason ? "OPS_NOTE" : null, at: new Date().toISOString() } };
+    const map: Record<string, ConnectStatus | undefined> = { APPROVED: "APPROVED", PAUSED: "PAUSED", REJECTED: "REJECTED", CHANGES_REQUESTED: "CHANGES_REQUESTED", PAUSED_BY_KIORLY: "PAUSED" };
+    const next: ConnectDoc = { ...doc, kiorly: { status: decision, reason: reason ? "OPS_NOTE" : null, at: new Date().toISOString() } };
     const mapped = map[decision];
     if (mapped) next.status = mapped;
     if (connectionId && doc.request && doc.request.id !== connectionId) return doc;

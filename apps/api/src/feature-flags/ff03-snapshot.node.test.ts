@@ -10,7 +10,8 @@ import {
   type FlagSnapshot,
 } from "./kiorly-flag-snapshot";
 import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
-import { KiorexFlagWebhookController } from "./kiorly-flag-webhook.controller";
+import { KiorlyFlagWebhookController } from "./kiorly-flag-webhook.controller";
+import { PRODUCT_KEY_HEADER } from "../common/contract-wire";
 
 const SECRET = "ff_dev_secret_change_me";
 
@@ -40,14 +41,14 @@ function fakePrisma() {
   return {
     db,
     prisma: {
-      kiorexFlagSnapshot: {
+      kiorlyFlagSnapshot: {
         findUnique: async () => db.snap,
         upsert: async ({ create }: { create: Record<string, unknown> }) => {
           db.snap = create;
         },
         updateMany: async () => ({}),
       },
-      kiorexFlagAuditEvent: { create: async ({ data }: { data: unknown }) => void db.audits.push(data) },
+      kiorlyFlagAuditEvent: { create: async ({ data }: { data: unknown }) => void db.audits.push(data) },
       tenant: { findMany: async () => [{ id: "t1" }] },
     },
   };
@@ -92,7 +93,7 @@ describe("FF03 snapshot client (ETag, fail-static)", () => {
 
     assert.equal(await svc.refresh("poll"), true);
     assert.match(calls[0]!.url, /\/api\/v1\/control\/v1\/flags\/snapshot\?product=kiorly-clinic$/);
-    assert.equal(calls[0]!.headers["X-Kiorex-Product-Key"], "ff_kiorly-clinic_dev");
+    assert.equal(calls[0]!.headers[PRODUCT_KEY_HEADER], "ff_kiorly-clinic_dev");
     assert.ok(calls[0]!.headers["X-Kiorly-Signature"] && calls[0]!.headers["X-Kiorly-Nonce"]);
     assert.ok(!Object.values(calls[0]!.headers).includes(SECRET), "secret must never be sent");
     assert.equal(svc.getSnapshot()?.version, 2);
@@ -164,7 +165,7 @@ describe("FF03 flag.changed webhook", () => {
 
   function call(over: { sig?: string; ts?: string; body?: unknown } = {}) {
     let refreshed = 0;
-    const ctl = new KiorexFlagWebhookController({ refresh: async () => (refreshed++, true) } as never);
+    const ctl = new KiorlyFlagWebhookController({ refresh: async () => (refreshed++, true) } as never);
     const body = over.body ?? { eventId: "e1", type: "flag.changed", data: { product: "kiorly-clinic" } };
     const raw = Buffer.from(JSON.stringify(body));
     const ts = over.ts ?? String(Math.floor(Date.now() / 1000));
@@ -190,7 +191,7 @@ describe("FF03 flag.changed webhook", () => {
     await assert.rejects(call({ ts: String(Math.floor(Date.now() / 1000) - 3600) }).run(), UnauthorizedException);
   });
   it("ignores events for other products", async () => {
-    const c = call({ body: { type: "flag.changed", data: { product: "kiorex" } } });
+    const c = call({ body: { type: "flag.changed", data: { product: "kiorly" } } });
     assert.equal(((await c.run()) as { ignored?: boolean }).ignored, true);
     assert.equal(c.refreshed(), 0);
   });

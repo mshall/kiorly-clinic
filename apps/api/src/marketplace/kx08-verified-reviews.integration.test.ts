@@ -1,3 +1,4 @@
+import { REVIEW_REPLY_REVIEW_ID_FIELD } from "../common/contract-wire";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import {
@@ -44,7 +45,7 @@ describe("KX-08 verified reviews after completed visits", () => {
   let client: PlatformIntegrationPrincipal;
   const ids: Record<string, string> = {};
 
-  async function visit(status: AppointmentStatus, bookingSource: BookingSource = BookingSource.KIOREX_MARKETPLACE) {
+  async function visit(status: AppointmentStatus, bookingSource: BookingSource = BookingSource.KIORLY_MARKETPLACE) {
     const row = await prisma.appointment.create({
       data: {
         tenantId,
@@ -146,8 +147,8 @@ describe("KX-08 verified reviews after completed visits", () => {
   });
 
   after(async () => {
-    await prisma.kiorexReview.deleteMany({ where: { tenantId } }).catch(() => undefined);
-    await prisma.kiorexRating.deleteMany({ where: { tenantId } }).catch(() => undefined);
+    await prisma.kiorlyReview.deleteMany({ where: { tenantId } }).catch(() => undefined);
+    await prisma.kiorlyRating.deleteMany({ where: { tenantId } }).catch(() => undefined);
     await prisma.outboxEvent.deleteMany({ where: { tenantId } }).catch(() => undefined);
     await prisma.auditLog.deleteMany({ where: { tenantId } }).catch(() => undefined);
     await prisma.appointment.deleteMany({ where: { tenantId } }).catch(() => undefined);
@@ -164,7 +165,7 @@ describe("KX-08 verified reviews after completed visits", () => {
     assert.equal(await invitations(ids.completed!), 1);
   });
 
-  it("no review invitation for no-shows, cancelled or non-Kiorex bookings", async () => {
+  it("no review invitation for no-shows, cancelled or non-Kiorly bookings", async () => {
     assert.equal(await invitations(ids.noShow!), 0);
     assert.equal(await invitations(ids.cancelled!), 0);
     assert.equal(await invitations(ids.frontDesk!), 0);
@@ -206,9 +207,9 @@ describe("KX-08 verified reviews after completed visits", () => {
     const evt = await prisma.outboxEvent.findFirst({
       where: { tenantId, aggregateId: target.id, type: OUTBOX_EVENT.REVIEW_REPLY_POSTED },
     });
-    assert.equal((evt?.payload as { kiorexReviewId?: string }).kiorexReviewId, `r-ok-${suffix}`);
+    assert.equal((evt?.payload as Record<string, string>)[REVIEW_REPLY_REVIEW_ID_FIELD], `r-ok-${suffix}`);
     const audited = await prisma.auditLog.count({
-      where: { tenantId, action: "kiorex.review.replied", resourceId: target.id, actorId: owner.userId },
+      where: { tenantId, action: "kiorly.review.replied", resourceId: target.id, actorId: owner.userId },
     });
     assert.equal(audited, 1);
   });

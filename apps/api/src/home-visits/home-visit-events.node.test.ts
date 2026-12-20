@@ -1,3 +1,4 @@
+import { toWire } from "../common/contract-wire";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,19 +29,19 @@ function validator(name: string) {
 
 /** Wraps `data` in the outbox envelope exactly as OutboxDeliveryService builds it. */
 function envelope(type: string, aggregateType: string, data: Record<string, unknown>) {
-  return { eventId: "evt_1", type, aggregateType, aggregateId: "agg_1", target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType, aggregateId: "agg_1" } };
+  return { eventId: "evt_1", type, aggregateType, aggregateId: "agg_1", target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType, aggregateId: "agg_1" } };
 }
 
 const FORBIDDEN = ["visitAddress", "address", "line1", "lat", "lng", "latitude", "longitude", "geostamp", "phone"];
 const now = new Date("2026-11-20T10:00:00Z");
 const base = { appointmentId: "apt_1", clinicId: "cl_1", externalReference: "kx_bk_1" };
 
-describe("Rev 2.3 event payloads validate against the kiorex-contracts 1.5.0 JSON Schemas", () => {
+describe("Rev 2.3 event payloads validate against the kiorly-contracts 1.5.0 JSON Schemas", () => {
   const cases: [string, string, string, Record<string, unknown>][] = [
     ["HOME_VISIT_ASSIGNED", "HOME_VISIT_ASSIGNED", "Appointment", homeVisitAssignedData({ ...base, clinicianId: "u1", displayName: "Nurse Mona Adel", badge: "Verified nurse", profession: "NURSE", assignedAt: now })],
     ["HOME_VISIT_EN_ROUTE", "HOME_VISIT_EN_ROUTE", "Appointment", homeVisitEnRouteData({ ...base, enRouteAt: now, etaMinutes: 25 })],
     ["HOME_VISIT_ABORTED_UNSAFE", "HOME_VISIT_ABORTED_UNSAFE", "Appointment", homeVisitAbortedUnsafeData({ ...base, abortedAt: now, reasonCategory: abortCategoryFrom("threat_or_violence"), district: "nasr-city" })],
-    ["SAFETY_ALERT_RAISED", "SAFETY_ALERT_RAISED", "SafetyAlert", safetyAlertRaisedData({ alertId: "al_1", clinicId: "cl_1", appointmentId: "apt_1", externalReference: "kx_bk_1", kind: "SOS", raisedAt: now, district: "maadi", kiorexBooking: true })],
+    ["SAFETY_ALERT_RAISED", "SAFETY_ALERT_RAISED", "SafetyAlert", safetyAlertRaisedData({ alertId: "al_1", clinicId: "cl_1", appointmentId: "apt_1", externalReference: "kx_bk_1", kind: "SOS", raisedAt: now, district: "maadi", kiorlyBooking: true })],
     ["CARE_PLAN_CONFIRMED", "CARE_PLAN_CONFIRMED", "CarePlan", carePlanConfirmedData({ carePlanId: "cp_1", clinicId: "cl_1", requestRef: "kx_cpr_1", confirmedAt: now, visits: [{ appointmentId: "a1", startsAt: now, endsAt: new Date(now.getTime() + 1800_000) }] })],
     ["CARE_PLAN_ENDED", "CARE_PLAN_ENDED", "CarePlan", carePlanEndedData({ carePlanId: "cp_1", clinicId: "cl_1", requestRef: "kx_cpr_1", endedAt: now, reason: "COMPLETED", visitsCompleted: 14, cancelledAppointmentIds: [] })],
     ["ReferralIssued", "ReferralIssued", "Referral", referralIssuedData({ referralId: "r1", fromClinicId: "cl_1", toProfession: "PHYSIOTHERAPIST", patientRef: "pat_1", referrerId: "u1", consentToken: "rsc_abc", issuedAt: now })],
@@ -70,12 +71,12 @@ describe("Rev 2.3 event payloads validate against the kiorex-contracts 1.5.0 JSO
   });
 
   it("SAFETY_ALERT_RAISED goes to Kiorly ops only for Kiorly marketplace bookings", () => {
-    assert.deepEqual(safetyAlertRaisedData({ alertId: "a", clinicId: "c", appointmentId: "p", externalReference: null, kind: "SOS", raisedAt: now, kiorexBooking: false }).deliverTo, ["ORG_SAFETY_CONTACT"]);
-    assert.deepEqual(safetyAlertRaisedData({ alertId: "a", clinicId: "c", appointmentId: "p", externalReference: null, kind: "SOS", raisedAt: now, kiorexBooking: true }).deliverTo, ["ORG_SAFETY_CONTACT", "KIOREX_OPS"]);
+    assert.deepEqual(safetyAlertRaisedData({ alertId: "a", clinicId: "c", appointmentId: "p", externalReference: null, kind: "SOS", raisedAt: now, kiorlyBooking: false }).deliverTo, ["ORG_SAFETY_CONTACT"]);
+    assert.deepEqual(safetyAlertRaisedData({ alertId: "a", clinicId: "c", appointmentId: "p", externalReference: null, kind: "SOS", raisedAt: now, kiorlyBooking: true }).deliverTo, ["ORG_SAFETY_CONTACT", toWire("KIORLY_OPS")]);
   });
 
-  it("vendored schemas stay identical to the sibling kiorex-contracts repo when present", () => {
-    const sib = join(process.cwd(), "..", "..", "..", "kiorex-contracts", "events");
+  it("vendored schemas stay identical to the sibling kiorly-contracts repo when present", () => {
+    const sib = join(process.cwd(), "..", "..", "..", "kiorly-contracts", "events");
     if (!existsSync(sib)) return;
     for (const n of ["envelope", "HOME_VISIT_ASSIGNED", "HOME_VISIT_EN_ROUTE", "HOME_VISIT_ABORTED_UNSAFE", "SAFETY_ALERT_RAISED", "CARE_PLAN_CONFIRMED", "CARE_PLAN_ENDED", "ReferralIssued", "MedicationOrderShared"]) {
       assert.equal(readFileSync(join(DIR, `${n}.schema.json`), "utf8"), readFileSync(join(sib, `${n}.schema.json`), "utf8"), n);

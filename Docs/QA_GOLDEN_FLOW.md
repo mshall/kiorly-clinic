@@ -24,7 +24,7 @@ Variants:
 | Default org (EN + UI) | `apps/web/e2e/qa01-golden-flow.spec.ts` |
 | Arabic UI shell | `qa01-golden-flow.spec.ts` (`locale: ar-EG`) |
 | Lite sales pilot | same file (`SEED_PILOT_TENANTS=true`) |
-| Kiorly booking + scheduled deposit | `bookingSource: KIOREX_MARKETPLACE` + `scheduledFeeCollection` |
+| Kiorly booking + scheduled deposit | `bookingSource: KIORLY_MARKETPLACE` + `scheduledFeeCollection` |
 
 Shared helpers: `apps/web/e2e/golden-flow-helpers.ts`.
 
@@ -56,5 +56,5 @@ Or use `npm run dev:e2e` with the stack already up and `PLAYWRIGHT_NO_SERVER=1`.
 ## Follow-ups
 
 - Full UI-driven check-in (InstaPay fields) instead of API check-in for the default path  
-- Marketplace **HTTP** booking variant (HMAC `/marketplace/v1/bookings`) instead of staff book with `KIOREX_MARKETPLACE` source  
+- Marketplace **HTTP** booking variant (HMAC `/marketplace/v1/bookings`) instead of staff book with `KIORLY_MARKETPLACE` source  
 - Parallel-safe unique patients per worker (today: serial `describe` + demo data)

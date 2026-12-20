@@ -17,7 +17,7 @@ describe("Promotion wording (AR and EN)", () => {
   it("Arabic has no Latin words", () => { for (const k of flat(promotionsAr)) assert.deepEqual(get(promotionsAr, k).replace(/\{\{\w+\}\}/g, "").match(/[A-Za-z][A-Za-z0-9]*/g) ?? [], [], k); });
   it("every status the server can return has a label", () => { for (const s of ["DRAFT", "SUBMITTED", "IN_REVIEW", "APPROVED", "ACTIVE", "PAUSED", "EXHAUSTED", "EXPIRED", "REJECTED", "ARCHIVED"]) assert.ok(get(promotionsEn, `status.${s}`), s); for (const t of ["RESERVE", "RELEASE", "DEBIT", "REVERSE_DEBIT"]) assert.ok(get(promotionsEn, `entryType.${t}`), t); });
   it("never promises money or cash and never says the discount is Kiorly's", () => {
-    for (const k of flat(promotionsEn)) assert.ok(!/withdraw(?!n)|cash ?out|kiorex discount|from kiorex/i.test(get(promotionsEn, k).replace(/cannot be withdrawn/, "")), k);
+    for (const k of flat(promotionsEn)) assert.ok(!/withdraw(?!n)|cash ?out|kiorly discount|from kiorly/i.test(get(promotionsEn, k).replace(/cannot be withdrawn/, "")), k);
     assert.match(promotionsEn.intro, /sponsored by your clinic/); assert.match(promotionsEn.walletNote, /not cash/);
   });
 });
@@ -27,7 +27,7 @@ describe("Promotion form", () => {
     assert.deepEqual(validateForm(ok()), []);
     const b = buildBody(ok()); assert.deepEqual(b.discount, { kind: "FIXED_MINOR", value: 10_000 }); assert.equal(b.budgetCapMinor, 100_000); assert.deepEqual(b.scope, { doctorIds: [], appointmentTypeIds: [], careTypes: ["IN_CLINIC"] });
     const p = buildBody(ok({ discountKind: "PERCENT_BP", discountValue: "20", maxPerBooking: "75.5" })); assert.deepEqual(p.discount, { kind: "PERCENT_BP", value: 2000, maxPerBookingMinor: 7550 });
-    assert.deepEqual(b.eligibility, { newPatientsOnly: false, firstBookingOnly: false, minLeadHours: 0, kiorexOnly: true });
+    assert.deepEqual(b.eligibility, { newPatientsOnly: false, firstBookingOnly: false, minLeadHours: 0, kiorlyOnly: true });
   });
   it("the rules mirror the server", () => {
     assert.ok(validateForm(ok({ nameAr: "" })).includes("names")); assert.ok(validateForm(ok({ patientCopyEn: " " })).includes("copy")); assert.ok(validateForm(ok({ careTypes: [] })).includes("careType"));

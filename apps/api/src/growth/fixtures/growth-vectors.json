@@ -1,5 +1,5 @@
 {
-  "_source": "Copied from kiorex-contracts 1.10.0 fixtures/growth-v1.10/ (Clinic does not vendor the package; re-copy when the contract version changes). kiorex-contracts 1.10.0 test/growth.test.ts. Clinic copies these into apps/api/src/growth/fixtures/ (it does not vendor the package) and proves its copy of the helpers against them.",
+  "_source": "Copied from kiorly-contracts 1.10.0 fixtures/growth-v1.10/ (Clinic does not vendor the package; re-copy when the contract version changes). kiorly-contracts 1.10.0 test/growth.test.ts. Clinic copies these into apps/api/src/growth/fixtures/ (it does not vendor the package) and proves its copy of the helpers against them.",
   "canonicalJson": [
     {
       "input": {

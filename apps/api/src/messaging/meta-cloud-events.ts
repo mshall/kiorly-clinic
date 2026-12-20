@@ -1,5 +1,5 @@
 /**
- * Meta WhatsApp Cloud API helpers for the Clinic (MSG-REAL, 25 Nov 2026). Pure, no I/O. Mirrors the Kiorly platform copy (`kiorex-platform/apps/api/src/common/providers/vendors/meta-whatsapp.ts`):
+ * Meta WhatsApp Cloud API helpers for the Clinic (MSG-REAL, 25 Nov 2026). Pure, no I/O. Mirrors the Kiorly platform copy (`kiorly-marketplace/apps/api/src/common/providers/vendors/meta-whatsapp.ts`):
  * products never import each other's source, so the small shared surface is vendored. VERIFY the error table against Meta's current list at go-live.
  */
 export type MetaErrorAction = "THROTTLE" | "NEED_TEMPLATE" | "TEMPLATE" | "INVALID_RECIPIENT" | "AUTH" | "RETRY" | "PAYLOAD" | "UNKNOWN";

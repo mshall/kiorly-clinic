@@ -29,10 +29,10 @@ describe("GRW-P1-D2 commission gate (pure, deterministic)", () => {
       assert.equal(g.decision === "CHARGE", isCommissionChargeableBooking(source, isNew, origin), `${source}/${isNew}/${origin}`);
     }
   });
-  it("KIOREX_ORIGINATED new patient charges; returning, follow-up, clinic link and non-Kiorex sources do not, each with its own reason", () => {
-    const base = { origin: AcquisitionOrigin.MARKETPLACE, bookingSource: BookingSource.KIOREX_MARKETPLACE, isNewPatient: true, followUpVisit: false };
-    assert.deepEqual(decideCommissionGate(base), { decision: "CHARGE", reasonCodes: ["KIOREX_NEW_PATIENT", "MARKETPLACE_ORIGIN"] });
-    assert.deepEqual(decideCommissionGate({ ...base, origin: null }).reasonCodes, ["KIOREX_NEW_PATIENT", "UNATTRIBUTED_TREATED_AS_MARKETPLACE"]);
+  it("KIORLY_ORIGINATED new patient charges; returning, follow-up, clinic link and non-Kiorly sources do not, each with its own reason", () => {
+    const base = { origin: AcquisitionOrigin.MARKETPLACE, bookingSource: BookingSource.KIORLY_MARKETPLACE, isNewPatient: true, followUpVisit: false };
+    assert.deepEqual(decideCommissionGate(base), { decision: "CHARGE", reasonCodes: ["KIORLY_NEW_PATIENT", "MARKETPLACE_ORIGIN"] });
+    assert.deepEqual(decideCommissionGate({ ...base, origin: null }).reasonCodes, ["KIORLY_NEW_PATIENT", "UNATTRIBUTED_TREATED_AS_MARKETPLACE"]);
     assert.deepEqual(decideCommissionGate({ ...base, isNewPatient: false }).reasonCodes, ["RETURNING_PATIENT"]);
     assert.deepEqual(decideCommissionGate({ ...base, followUpVisit: true }).reasonCodes, ["FOLLOW_UP_VISIT"]);
     assert.deepEqual(decideCommissionGate({ ...base, bookingSource: BookingSource.CLINIC_LINK }).reasonCodes, ["CLINIC_LINK_CHANNEL"]);
@@ -58,7 +58,7 @@ describe("GRW-P1-D2 versioned policy and inputs hash", () => {
     const ended = [{ validFrom: new Date("2020-01-01") }, { validFrom: new Date("2026-01-01"), validTo: new Date("2025-01-01") }];
     assert.equal(commissionPolicyVersion(ended, new Date("2026-06-02")), "CP1@2020-01-01");
   });
-  const row: DecisionRowInput = { tenantId: "t", clinicId: "c", appointmentId: "a1", policyVersion: "CP1@2026-01-01", origin: AcquisitionOrigin.MARKETPLACE, bookingSource: BookingSource.KIOREX_MARKETPLACE, isNewPatient: true, followUpVisit: false, decision: CommissionDecisionKind.CHARGE, reasonCodes: ["KIOREX_NEW_PATIENT"], rateId: "r1", amount: "40.00" };
+  const row: DecisionRowInput = { tenantId: "t", clinicId: "c", appointmentId: "a1", policyVersion: "CP1@2026-01-01", origin: AcquisitionOrigin.MARKETPLACE, bookingSource: BookingSource.KIORLY_MARKETPLACE, isNewPatient: true, followUpVisit: false, decision: CommissionDecisionKind.CHARGE, reasonCodes: ["KIORLY_NEW_PATIENT"], rateId: "r1", amount: "40.00" };
   it("inputs hash is 64 hex, stable, order-insensitive for extra keys, and changes with any input", () => {
     const h = decisionInputsHash(row);
     assert.match(h, /^[0-9a-f]{64}$/);
@@ -68,8 +68,8 @@ describe("GRW-P1-D2 versioned policy and inputs hash", () => {
   });
   it("market handling of cancelled / no-show / refunded defaults to today's behaviour and is configurable", () => {
     assert.deepEqual(resolveCommissionHandling(null), DEFAULT_COMMISSION_HANDLING);
-    assert.deepEqual(resolveCommissionHandling({ kiorex: { commissionHandling: { cancelledNoShow: "KEEP", refunded: "NONE" } } }), { cancelledNoShow: "KEEP", refunded: "NONE" });
-    assert.deepEqual(resolveCommissionHandling({ kiorex: { commissionHandling: { cancelledNoShow: "bogus" } } }), DEFAULT_COMMISSION_HANDLING);
+    assert.deepEqual(resolveCommissionHandling({ kiorly: { commissionHandling: { cancelledNoShow: "KEEP", refunded: "NONE" } } }), { cancelledNoShow: "KEEP", refunded: "NONE" });
+    assert.deepEqual(resolveCommissionHandling({ kiorly: { commissionHandling: { cancelledNoShow: "bogus" } } }), DEFAULT_COMMISSION_HANDLING);
   });
 });
 
@@ -83,12 +83,12 @@ describe("GRW-P1-D2 evidence", () => {
   });
   it("founder-readable explanations exist for every reason code the gate can emit", () => {
     for (const code of Object.values(DECISION_REASON)) assert.ok(explainDecision("NO_CHARGE", [code]).length > 10, code);
-    assert.match(explainDecision("CHARGE", ["KIOREX_NEW_PATIENT"]), /^Fee applied\./);
+    assert.match(explainDecision("CHARGE", ["KIORLY_NEW_PATIENT"]), /^Fee applied\./);
   });
 });
 
 const D = (appointmentId: string, decision: StatementDecision["decision"], amount: string | null, at = "2026-11-10T10:00:00Z", extra: Partial<StatementDecision> = {}): StatementDecision =>
-  ({ appointmentId, policyVersion: "CP1@base", decision, origin: "MARKETPLACE", reasonCodes: decision === "CHARGE" ? ["KIOREX_NEW_PATIENT"] : ["PROVIDER_LED"], amount, createdAt: new Date(at), ...extra });
+  ({ appointmentId, policyVersion: "CP1@base", decision, origin: "MARKETPLACE", reasonCodes: decision === "CHARGE" ? ["KIORLY_NEW_PATIENT"] : ["PROVIDER_LED"], amount, createdAt: new Date(at), ...extra });
 const C = (appointmentId: string, amount: string, status: StatementCharge["status"] = "CONFIRMED", reversalReason: string | null = null): StatementCharge => ({ appointmentId, amount, status, reversalReason });
 
 describe("GRW-P1-D2 reconciliation", () => {

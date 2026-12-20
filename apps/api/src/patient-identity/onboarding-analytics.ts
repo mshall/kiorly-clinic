@@ -67,7 +67,7 @@ export function computeOnboardingAnalytics(input: { groups: EventGroup[]; durati
   const importFailed = sum(g, (x) => x.channel === "IMPORT" && x.stage === "FAILED");
 
   const originOf = (o: string) => sum(g, (x) => x.stage === "COMPLETED" && x.created && x.origin === o);
-  const originKnown = originOf("KIOREX") + originOf("STANDALONE");
+  const originKnown = originOf("KIORLY") + originOf("STANDALONE");
 
   return {
     totals: { started, completed, createdPatients, reusedExisting: reused, abandoned, failed },
@@ -85,7 +85,7 @@ export function computeOnboardingAnalytics(input: { groups: EventGroup[]; durati
       expired: input.invites.expired, failed: input.invites.failed,
       conversionRate: rate(input.invites.completed, input.invites.created),
     },
-    origin: { kiorex: originOf("KIOREX"), standalone: originOf("STANDALONE"), unknown: createdPatients - originKnown },
+    origin: { kiorly: originOf("KIORLY"), standalone: originOf("STANDALONE"), unknown: createdPatients - originKnown },
     import: { created: importCreated, skippedDuplicates: importSkipped, failed: importFailed, successRate: rate(importCreated + importSkipped, importCreated + importSkipped + importFailed) },
   };
 }

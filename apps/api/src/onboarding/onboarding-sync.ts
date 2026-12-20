@@ -22,7 +22,7 @@ export type OnboardingSyncInput = {
   patientCount: number;
   appointmentCount: number;
   checkedInAppointmentCount: number;
-  kiorexProfileReady: boolean;
+  kiorlyProfileReady: boolean;
   doctorVerificationReady: boolean;
 };
 
@@ -81,8 +81,8 @@ export function detectAutoCompletedSteps(input: OnboardingSyncInput): Partial<Re
     out.first_check_in = now;
   }
 
-  if (input.kiorexProfileReady) {
-    out.kiorex_profile = now;
+  if (input.kiorlyProfileReady) {
+    out.kiorly_profile = now;
   }
 
   if (input.doctorVerificationReady) {

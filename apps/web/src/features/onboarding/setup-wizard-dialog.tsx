@@ -101,7 +101,7 @@ export function SetupWizardDialog({ open, onOpenChange, data, initialKey }: Prop
 
   const excludeMut = useMutation({
     mutationFn: (clinicId: string) =>
-      apiPatch(`/api/v1/clinics/${clinicId}`, { kiorexExcludedFromMarketplace: true }),
+      apiPatch(`/api/v1/clinics/${clinicId}`, { kiorlyExcludedFromMarketplace: true }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["onboarding"] });
       await qc.invalidateQueries({ queryKey: ["clinics"] });
@@ -235,7 +235,7 @@ export function SetupWizardDialog({ open, onOpenChange, data, initialKey }: Prop
                           <Button type="button" size="sm" variant="default" onClick={() => goDo(e.href)}>
                             {t("onboarding.open")}
                           </Button>
-                          {step.key === "kiorex_profile" ? (
+                          {step.key === "kiorly_profile" ? (
                             <Button
                               type="button"
                               size="sm"
@@ -243,7 +243,7 @@ export function SetupWizardDialog({ open, onOpenChange, data, initialKey }: Prop
                               onClick={() => setExcludeTarget(e)}
                               data-testid="setup-wizard-exclude"
                             >
-                              {t("onboarding.wizard.excludeKiorex", "Exclude from Kiorly")}
+                              {t("onboarding.wizard.excludeKiorly", "Exclude from Kiorly")}
                             </Button>
                           ) : null}
                           {!step.required ? (

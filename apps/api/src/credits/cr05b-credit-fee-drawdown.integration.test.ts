@@ -59,14 +59,14 @@ describe("GRW-P2-W provider credit v2", () => {
   it("a 999 credit and a billed commission of 400: the invoice is 0 and the ledger shows one fee offset tied to the invoice", async () => {
     const t = await tenant("Draw1");
     await wallet.grantInTransaction({ tenantId: t.id, amount: D(999), reason: CreditReason.GOODWILL });
-    const inv = await draft(t.id, [{ type: KiorlyLineType.KIOREX_COMMISSION, amount: 400 }], 400, `${suffix}-1`);
+    const inv = await draft(t.id, [{ type: KiorlyLineType.KIORLY_COMMISSION, amount: 400 }], 400, `${suffix}-1`);
     assert.equal(inv.total, "0.00");
     await invoices.issue(t.id, inv.id);
     const consumes = (await entries(t.id)).filter((e) => e.type === CreditEntryType.CONSUME);
     assert.equal(consumes.length, 1);
-    assert.equal(consumes[0].reason, CreditReason.KIOREX_FEE_OFFSET);
+    assert.equal(consumes[0].reason, CreditReason.KIORLY_FEE_OFFSET);
     assert.equal(consumes[0].invoiceId, inv.id);
-    assert.equal(consumes[0].idempotencyKey, `invoice:${inv.id}:credit:KIOREX_FEES`);
+    assert.equal(consumes[0].idempotencyKey, `invoice:${inv.id}:credit:KIORLY_FEES`);
     assert.equal(await balance(t.id), "599.00");
   });
 
@@ -74,13 +74,13 @@ describe("GRW-P2-W provider credit v2", () => {
     const t = await tenant("Draw2");
     await wallet.grantInTransaction({ tenantId: t.id, amount: D(60), reason: CreditReason.GOODWILL, expiresAt: inDays(200) });
     const soon = await wallet.grantInTransaction({ tenantId: t.id, amount: D(100), reason: CreditReason.PROMO, expiresAt: inDays(20) });
-    const inv = await draft(t.id, [{ type: KiorlyLineType.SUBSCRIPTION, amount: 300 }, { type: KiorlyLineType.KIOREX_COMMISSION, amount: 400 }, { type: KiorlyLineType.KIOREX_COMMISSION_OFFSET, amount: -300 }], 150, `${suffix}-2`);
+    const inv = await draft(t.id, [{ type: KiorlyLineType.SUBSCRIPTION, amount: 300 }, { type: KiorlyLineType.KIORLY_COMMISSION, amount: 400 }, { type: KiorlyLineType.KIORLY_COMMISSION_OFFSET, amount: -300 }], 150, `${suffix}-2`);
     await invoices.issue(t.id, inv.id);
     const consumes = (await entries(t.id)).filter((e) => e.type === CreditEntryType.CONSUME);
-    assert.deepEqual(consumes.map((c) => [c.reason, c.amount.toFixed(2)]).sort(), [[CreditReason.KIOREX_FEE_OFFSET, "-100.00"], [CreditReason.SUBSCRIPTION_OFFSET, "-50.00"]].sort());
+    assert.deepEqual(consumes.map((c) => [c.reason, c.amount.toFixed(2)]).sort(), [[CreditReason.KIORLY_FEE_OFFSET, "-100.00"], [CreditReason.SUBSCRIPTION_OFFSET, "-50.00"]].sort());
     assert.equal((await prisma.creditLedgerEntry.findUniqueOrThrow({ where: { id: soon.id } })).remaining?.toFixed(2), "0.00"); // the first-expiring lot went first
     const dd = new CreditFeeDrawdownService(wallet);
-    await dd.consumeForInvoice(t.id, { id: inv.id, number: inv.number, creditsApplied: D(150) }, [{ type: KiorlyLineType.SUBSCRIPTION, amount: 300 }, { type: KiorlyLineType.KIOREX_COMMISSION, amount: 400 }, { type: KiorlyLineType.KIOREX_COMMISSION_OFFSET, amount: -300 }]);
+    await dd.consumeForInvoice(t.id, { id: inv.id, number: inv.number, creditsApplied: D(150) }, [{ type: KiorlyLineType.SUBSCRIPTION, amount: 300 }, { type: KiorlyLineType.KIORLY_COMMISSION, amount: 400 }, { type: KiorlyLineType.KIORLY_COMMISSION_OFFSET, amount: -300 }]);
     assert.equal(await balance(t.id), "10.00"); // 160 - 150, not 160 - 300
   });
 
@@ -88,7 +88,7 @@ describe("GRW-P2-W provider credit v2", () => {
     const t = await tenant("DrawOff");
     await wallet.grantInTransaction({ tenantId: t.id, amount: D(80), reason: CreditReason.GOODWILL });
     const dd = new CreditFeeDrawdownService(wallet, flagsOff);
-    await dd.consumeForInvoice(t.id, { id: `inv-${suffix}`, number: "N", creditsApplied: D(50) }, [{ type: KiorlyLineType.KIOREX_COMMISSION, amount: 50 }]);
+    await dd.consumeForInvoice(t.id, { id: `inv-${suffix}`, number: "N", creditsApplied: D(50) }, [{ type: KiorlyLineType.KIORLY_COMMISSION, amount: 50 }]);
     const c = (await entries(t.id)).filter((e) => e.type === CreditEntryType.CONSUME);
     assert.deepEqual(c.map((x) => x.reason), [CreditReason.ADJUSTMENT]);
     assert.equal(c[0].idempotencyKey, null);
@@ -152,7 +152,7 @@ describe("GRW-P2-W provider credit v2", () => {
   it("concurrent consumes never overdraw: five parallel 30s against 100", async () => {
     const t = await tenant("Conc");
     await wallet.grantInTransaction({ tenantId: t.id, amount: D(100), reason: CreditReason.GOODWILL });
-    const res = await Promise.allSettled([1, 2, 3, 4, 5].map((i) => wallet.consume(t.id, 30, CreditReason.KIOREX_FEE_OFFSET, { idempotencyKey: `c${i}:${suffix}` })));
+    const res = await Promise.allSettled([1, 2, 3, 4, 5].map((i) => wallet.consume(t.id, 30, CreditReason.KIORLY_FEE_OFFSET, { idempotencyKey: `c${i}:${suffix}` })));
     assert.equal(res.filter((r) => r.status === "fulfilled").length, 3);
     assert.equal(await balance(t.id), "10.00");
     const ledger = await prisma.creditLedgerEntry.aggregate({ where: { wallet: { tenantId: t.id } }, _sum: { amount: true } });
@@ -196,7 +196,7 @@ describe("GRW-P2-W provider credit v2", () => {
     const holds = new CreditPromotionHoldService(svc, wallet);
     await wallet.grantInTransaction({ tenantId: t.id, amount: D(100), reason: CreditReason.GOODWILL });
     await holds.reserve(t.id, { promotionRef: "p3", holdRef: "h1", amount: 80 });
-    await wallet.consume(t.id, 60, CreditReason.KIOREX_FEE_OFFSET, { idempotencyKey: `x:${suffix}` }); // fees were paid from the same credit meanwhile
+    await wallet.consume(t.id, 60, CreditReason.KIORLY_FEE_OFFSET, { idempotencyKey: `x:${suffix}` }); // fees were paid from the same credit meanwhile
     const d = await holds.debit(t.id, { promotionRef: "p3", holdRef: "h1" });
     assert.equal(d.debitedAmount, "40.00");
     assert.equal(d.shortfall, "40.00");
@@ -234,7 +234,7 @@ describe("GRW-P2-W provider credit v2", () => {
   it("the statement credit section reconciles to the ledger and the wallet", async () => {
     const t = await tenant("Stmt");
     await wallet.grantInTransaction({ tenantId: t.id, amount: D(300), reason: CreditReason.ONBOARDING });
-    await wallet.consume(t.id, 120, CreditReason.KIOREX_FEE_OFFSET, { idempotencyKey: `s1:${suffix}` });
+    await wallet.consume(t.id, 120, CreditReason.KIORLY_FEE_OFFSET, { idempotencyKey: `s1:${suffix}` });
     const now = new Date();
     const key = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
     const s = await new CreditStatementService(svc).sectionForPeriod(t.id, key);
@@ -242,6 +242,6 @@ describe("GRW-P2-W provider credit v2", () => {
     assert.equal(s.reconciles, true);
     assert.equal(s.closing, await balance(t.id));
     assert.equal(s.grantsByReason.ONBOARDING, "300.00");
-    assert.equal(s.consumptionByUse.KIOREX_FEES, "120.00");
+    assert.equal(s.consumptionByUse.KIORLY_FEES, "120.00");
   });
 });

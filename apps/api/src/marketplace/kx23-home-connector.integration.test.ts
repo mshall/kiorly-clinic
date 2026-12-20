@@ -38,7 +38,7 @@ describe("KX-09 v2.3 connector: HOME visits", () => {
     const slots = new SlotService(p, outbox);
     const access = new MarketplaceAccessService(p);
     const holds = new SlotHoldService(p, slots, access, kit.homeVisits, kit.flags);
-    const bookings = new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorexBooking: async () => ({ queued: 0 }) } as never, kit.homeVisits);
+    const bookings = new MarketplaceBookingService(p, access, new MarketplacePatientIntakeService(p), {} as AppointmentsService, new ConsentPolicyService(p, audit), audit, outbox, new AppointmentOutboxService(outbox), slots, new NewPatientService(p), { notifyKiorlyBooking: async () => ({ queued: 0 }) } as never, kit.homeVisits);
     const api = new MarketplaceApiService({} as never, access, {} as never, p, slots, kit.homeVisits);
     const profiles = new MarketplaceProviderProfileService(p, new MarketplaceListingService(p, outbox, kit.flags), outbox, audit, {} as never, kit.flags);
     return { holds, bookings, api, profiles };
@@ -138,7 +138,7 @@ describe("KX-09 v2.3 connector: HOME visits", () => {
       // Demo seed may have many LIVE listings; walk pages instead of assuming page 1.
       let pageNum = 1;
       for (;;) {
-        const page = await profiles.listProvidersForKiorex({ page: pageNum, pageSize: 100 });
+        const page = await profiles.listProvidersForKiorly({ page: pageNum, pageSize: 100 });
         const hit = page.items.find((i) => i.listingId === listing.id);
         if (hit) return hit;
         if (pageNum * 100 >= page.total) return undefined;

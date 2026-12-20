@@ -67,7 +67,7 @@ describe("onboarding analytics (pure)", () => {
         g({ channel: "MANUAL", count: 2, created: false, matchOutcome: "POSSIBLE_MATCH", duplicateConfirmed: true }),
         g({ channel: "QR", stage: "STARTED", count: 4 }), g({ channel: "QR", created: false, count: 3 }), g({ channel: "QR", stage: "ABANDONED", count: 1 }),
         g({ channel: "IMPORT", count: 50, origin: "STANDALONE" }), g({ channel: "IMPORT", count: 5, created: false, duplicateConfirmed: true }), g({ channel: "IMPORT", stage: "FAILED", count: 5, created: false }),
-        g({ channel: "MARKETPLACE", count: 6, origin: "KIOREX", matchOutcome: "NO_MATCH" }), g({ channel: "ID_SCAN", count: 4, corrected: true, matchOutcome: "NO_MATCH" }), g({ channel: "ID_SCAN", count: 4, corrected: false, matchOutcome: "NO_MATCH" }),
+        g({ channel: "MARKETPLACE", count: 6, origin: "KIORLY", matchOutcome: "NO_MATCH" }), g({ channel: "ID_SCAN", count: 4, corrected: true, matchOutcome: "NO_MATCH" }), g({ channel: "ID_SCAN", count: 4, corrected: false, matchOutcome: "NO_MATCH" }),
       ],
       durationsMs: [1000, 2000, 3000, 4000, 100000], invites: { created: 10, sent: 9, delivered: 8, opened: 5, completed: 4, expired: 3, failed: 1 }, clinicNames: { c1: "Main" },
     });
@@ -81,7 +81,7 @@ describe("onboarding analytics (pure)", () => {
     assert.equal(a.duplicateDetection.confirmedRate, 1);
     assert.equal(a.correction.evaluated, 16);
     assert.equal(a.correction.corrected, 4);
-    assert.equal(a.origin.kiorex, 6);
+    assert.equal(a.origin.kiorly, 6);
     assert.equal(a.byBranch[0]!.name, "Main");
     assert.equal(JSON.stringify(a).match(/@|\+20|\b\d{11,}\b/), null, "no identifiers in the result");
   });

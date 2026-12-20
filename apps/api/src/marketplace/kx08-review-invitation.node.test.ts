@@ -6,7 +6,7 @@ import { weightedMarketplaceRating } from "./kiorly-rating";
 
 describe("KX-08 verified review invitations", () => {
   it("invites only after a completed Kiorly visit", () => {
-    for (const source of [BookingSource.KIOREX_MARKETPLACE, BookingSource.KIOREX_WHATSAPP, BookingSource.CLINIC_LINK]) {
+    for (const source of [BookingSource.KIORLY_MARKETPLACE, BookingSource.KIORLY_WHATSAPP, BookingSource.CLINIC_LINK]) {
       assert.equal(isReviewInvitationEligible(AppointmentStatus.COMPLETED, source), true);
     }
   });
@@ -18,7 +18,7 @@ describe("KX-08 verified review invitations", () => {
       AppointmentStatus.CHECKED_IN,
       AppointmentStatus.CONFIRMED,
     ]) {
-      assert.equal(isReviewInvitationEligible(status, BookingSource.KIOREX_MARKETPLACE), false);
+      assert.equal(isReviewInvitationEligible(status, BookingSource.KIORLY_MARKETPLACE), false);
     }
   });
 

@@ -133,7 +133,7 @@ describe("ADR-039 telehealth (integration)", () => {
   it("attendance: both present >= threshold marks attended ONCE: one CHECKED_IN, one EGP 40 commission, one pre-filled Telehealth encounter, under repeat polls, races and a manual check-in", async () => {
     process.env.TELEHEALTH_ATTENDANCE_SECONDS = "1";
     try {
-      const s = await seedVideoAppointment(prisma, w, kit, { kiorex: true, notes: "Persistent cough" });
+      const s = await seedVideoAppointment(prisma, w, kit, { kiorly: true, notes: "Persistent cough" });
       await kit.telehealth.joinAsClinician(w.doctor.jwt, s.session.id);
       await kit.telehealth.joinAsPatient(s.token);
       await kit.telehealth.pollSignals({ token: s.token }, 0);
@@ -159,7 +159,7 @@ describe("ADR-039 telehealth (integration)", () => {
       // a manual check-in by staff afterwards (or a second attendance) must not bill twice
       await kit.appointments.updateStatus(w.tenantId, s.apt.id, AppointmentStatus.CHECKED_IN, w.admin.jwt).catch(() => undefined);
       await kit.appointments.markAttended(w.tenantId, s.apt.id, { source: "MANUAL" });
-      const charges = await prisma.kiorexCommissionCharge.findMany({ where: { appointmentId: s.apt.id } });
+      const charges = await prisma.kiorlyCommissionCharge.findMany({ where: { appointmentId: s.apt.id } });
       assert.equal(charges.length, 1);
       assert.equal(Number(charges[0]!.amount), 40);
       const checkedInEvents = await prisma.outboxEvent.count({ where: { tenantId: w.tenantId, aggregateId: s.apt.id, type: "CHECKED_IN" } });
@@ -184,20 +184,20 @@ describe("ADR-039 telehealth (integration)", () => {
   });
 
   it("encounter is created once even when an attended telehealth appointment is also checked in manually first (no duplicates, any status)", async () => {
-    const s = await seedVideoAppointment(prisma, w, kit, { kiorex: true });
+    const s = await seedVideoAppointment(prisma, w, kit, { kiorly: true });
     await kit.appointments.updateStatus(w.tenantId, s.apt.id, AppointmentStatus.CHECKED_IN, w.admin.jwt);
     await Promise.all([1, 2, 3].map(() => kit.appointments.markAttended(w.tenantId, s.apt.id, { source: "TELEHEALTH" })));
     assert.equal(await prisma.encounter.count({ where: { appointmentId: s.apt.id } }), 1);
-    assert.equal(await prisma.kiorexCommissionCharge.count({ where: { appointmentId: s.apt.id } }), 1);
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: s.apt.id } }), 1);
     await prisma.encounter.updateMany({ where: { appointmentId: s.apt.id }, data: { status: EncounterStatus.FINALIZED } });
     await kit.appointments.markAttended(w.tenantId, s.apt.id, { source: "TELEHEALTH" });
     assert.equal(await prisma.encounter.count({ where: { appointmentId: s.apt.id } }), 1, "a signed encounter also blocks a duplicate");
   });
 
   it("MISSED: patient absent -> MISSED + NO_SHOW; doctor absent -> MISSED, flagged for staff review, appointment stays open, patient NOT charged", async () => {
-    const patientAbsent = await seedVideoAppointment(prisma, w, kit, { inMin: -20, kiorex: true });
+    const patientAbsent = await seedVideoAppointment(prisma, w, kit, { inMin: -20, kiorly: true });
     await prisma.telehealthSession.update({ where: { id: patientAbsent.session.id }, data: { clinicianJoinedAt: new Date(), status: "WAITING" } });
-    const doctorAbsent = await seedVideoAppointment(prisma, w, kit, { inMin: -20, kiorex: true });
+    const doctorAbsent = await seedVideoAppointment(prisma, w, kit, { inMin: -20, kiorly: true });
     await kit.telehealth.tick();
     const a = await prisma.telehealthSession.findUniqueOrThrow({ where: { id: patientAbsent.session.id } });
     assert.equal(a.status, TelehealthSessionStatus.MISSED);
@@ -208,7 +208,7 @@ describe("ADR-039 telehealth (integration)", () => {
     assert.equal(d.status, TelehealthSessionStatus.MISSED);
     assert.equal(d.needsStaffReview, true);
     assert.equal((await prisma.appointment.findUniqueOrThrow({ where: { id: doctorAbsent.apt.id } })).status, AppointmentStatus.CONFIRMED);
-    assert.equal(await prisma.kiorexCommissionCharge.count({ where: { appointmentId: doctorAbsent.apt.id } }), 0);
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: doctorAbsent.apt.id } }), 0);
     const missed = await prisma.outboxEvent.findMany({ where: { tenantId: w.tenantId, type: "telehealth.session.missed", aggregateId: d.id } });
     assert.equal(missed.length, 1);
     assert.equal((missed[0]!.payload as { patientCharged: boolean }).patientCharged, false);

@@ -17,7 +17,7 @@ Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, b
 </div>
 
 > **Synthetic data only** in this repository. Demo logins: [Docs/TEST_DATA.md](Docs/TEST_DATA.md) (DEV ONLY). Repository: [github.com/mshall/clinics-management](https://github.com/mshall/clinics-management).
-> **Branch rule:** every change goes to BOTH `kiorex` and `main`. A push to `main` deploys to AWS unless the commit message carries `[skip ci]`; never change ports, CI workflows or infra files in a content commit.
+> **Branch rule:** every change goes to BOTH `kiorly` and `main`. A push to `main` deploys to AWS unless the commit message carries `[skip ci]`; never change ports, CI workflows or infra files in a content commit.
 
 ## Status (1 Dec 2026)
 
@@ -59,6 +59,6 @@ npm run test:unit                        # integration suites need a PRIVATE dat
 | [Docs/runbooks/](Docs/runbooks) | Operational runbooks |
 | [DEMO_DATA.md](DEMO_DATA.md) | Demo personas and click-path scripts (DEV ONLY) |
 
-Ecosystem documentation (handbook with diagrams, five PDFs, architecture, launch map, Phase 0 verdict) lives in the workspace repository: [github.com/mshall/kiorex-workspace](https://github.com/mshall/kiorex-workspace) under `_docs/`.
+Ecosystem documentation (handbook with diagrams, five PDFs, architecture, launch map, Phase 0 verdict) lives in the workspace repository: [github.com/mshall/kiorly-workspace](https://github.com/mshall/kiorly-workspace) under `_docs/`.
 
 Brand: Kiorly by Kiorly (indigo `#3730A3`, ocean `#0369A1`, coral `#E8735E` for highlights only).

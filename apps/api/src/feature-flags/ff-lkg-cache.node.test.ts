@@ -34,8 +34,8 @@ function snap(version: number, gate = true): FlagSnapshot {
 function build(opts: { persisted?: { payload: FlagSnapshot; fetchedAt: Date } }) {
   const row = opts.persisted ? { version: opts.persisted.payload.version, etag: '"v"', payload: opts.persisted.payload, fetchedAt: opts.persisted.fetchedAt, lastError: null } : null;
   const prisma = {
-    kiorexFlagSnapshot: { findUnique: async () => row, upsert: async () => {}, updateMany: async () => ({}) },
-    kiorexFlagAuditEvent: { create: async () => {} },
+    kiorlyFlagSnapshot: { findUnique: async () => row, upsert: async () => {}, updateMany: async () => ({}) },
+    kiorlyFlagAuditEvent: { create: async () => {} },
     tenant: {
       findUnique: async () => ({ id: "t1", edition: "CLINIC", whatsAppRemindersEnabled: true, market: { code: "EG", featureFlags: [], featureDefaults: {} }, tenantFeatureFlags: [] }),
       findMany: async () => [],

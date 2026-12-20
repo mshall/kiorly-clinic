@@ -674,7 +674,7 @@
    "line": 332,
    "tag": "NavLink",
    "labelKeys": [
-    "nav.platformKiore\u0078"
+    "nav.platformKiorly"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -906,7 +906,7 @@
    "line": 462,
    "tag": "NavLink",
    "labelKeys": [
-    "nav.kiore\u0078"
+    "nav.kiorly"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -972,7 +972,7 @@
    "line": 506,
    "tag": "NavLink",
    "labelKeys": [
-    "nav.kiore\u0078Commissions"
+    "nav.kiorlyCommissions"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -2955,7 +2955,7 @@
    "line": 187,
    "tag": "Button",
    "labelKeys": [
-    "admin.billing.kiore\u0078.dispute"
+    "admin.billing.kiorly.dispute"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -2968,7 +2968,7 @@
    "line": 214,
    "tag": "DialogTitle",
    "labelKeys": [
-    "admin.billing.kiore\u0078.disputeDialogTitle"
+    "admin.billing.kiorly.disputeDialogTitle"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -2981,7 +2981,7 @@
    "line": 237,
    "tag": "Button",
    "labelKeys": [
-    "admin.billing.kiore\u0078.disputeSubmit"
+    "admin.billing.kiorly.disputeSubmit"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -2994,7 +2994,7 @@
    "line": 55,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Com.statement"
+    "kiorlyCom.statement"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -3007,7 +3007,7 @@
    "line": 56,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Com.export"
+    "kiorlyCom.export"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -3042,7 +3042,7 @@
    "line": 73,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Com.timeline"
+    "kiorlyCom.timeline"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -3055,7 +3055,7 @@
    "line": 83,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Com.detail"
+    "kiorlyCom.detail"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -3068,7 +3068,7 @@
    "line": 86,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Com.close"
+    "kiorlyCom.close"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -3954,7 +3954,7 @@
    "line": 151,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Com.export"
+    "kiorlyCom.export"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -3967,7 +3967,7 @@
    "line": 152,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Com.stmt.print"
+    "kiorlyCom.stmt.print"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -4920,7 +4920,7 @@
    "labelKeys": [
     "depositPanel.providerAuto",
     "depositPanel.providerClinic",
-    "payment.kiore\u0078Pay"
+    "payment.kiorlyPay"
    ],
    "guides": [],
    "status": "NO_GUIDE"
@@ -5085,8 +5085,8 @@
    "line": 43,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078.passport.failed",
-    "kiore\u0078.passport.signIn"
+    "kiorly.passport.failed",
+    "kiorly.passport.signIn"
    ],
    "guides": [],
    "status": "NO_GUIDE"
@@ -5110,7 +5110,7 @@
    "line": 196,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078.passport.unlink"
+    "kiorly.passport.unlink"
    ],
    "guides": [],
    "status": "NO_GUIDE"
@@ -5122,7 +5122,7 @@
    "line": 210,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078.passport.link"
+    "kiorly.passport.link"
    ],
    "guides": [],
    "status": "NO_GUIDE"
@@ -7271,7 +7271,7 @@
    "line": 67,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078.confirmQueue.confirm"
+    "kiorly.confirmQueue.confirm"
    ],
    "guides": [],
    "status": "NO_GUIDE"
@@ -8914,7 +8914,7 @@
    "line": 59,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Tab.bookingLink.copied",
+    "kiorlyTab.bookingLink.copied",
     "common.copyFailed",
     "common.copy"
    ],
@@ -8929,7 +8929,7 @@
    "line": 149,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Tab.bookingLink.whatsApp"
+    "kiorlyTab.bookingLink.whatsApp"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -8942,7 +8942,7 @@
    "line": 152,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Tab.bookingLink.share"
+    "kiorlyTab.bookingLink.share"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -8973,7 +8973,7 @@
    "line": 229,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Tab.bookingLink.printPoster"
+    "kiorlyTab.bookingLink.printPoster"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9004,7 +9004,7 @@
    "line": 64,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Connect.terms.accept"
+    "kiorlyConnect.terms.accept"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9017,7 +9017,7 @@
    "line": 126,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Connect.request"
+    "kiorlyConnect.request"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9030,7 +9030,7 @@
    "line": 142,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Connect.pause"
+    "kiorlyConnect.pause"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9043,7 +9043,7 @@
    "line": 143,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Connect.resume"
+    "kiorlyConnect.resume"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9056,7 +9056,7 @@
    "line": 150,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Connect.refresh"
+    "kiorlyConnect.refresh"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9069,7 +9069,7 @@
    "line": 23,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Connect.passport.set"
+    "kiorlyConnect.passport.set"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9082,7 +9082,7 @@
    "line": 29,
    "tag": "button",
    "labelKeys": [
-    "kiore\u0078Marketing.homeCard.dismiss"
+    "kiorlyMarketing.homeCard.dismiss"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9095,7 +9095,7 @@
    "line": 49,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Marketing.form.send"
+    "kiorlyMarketing.form.send"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9108,7 +9108,7 @@
    "line": 50,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Marketing.form.cancel"
+    "kiorlyMarketing.form.cancel"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9121,7 +9121,7 @@
    "line": 77,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Marketing.start"
+    "kiorlyMarketing.start"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9134,7 +9134,7 @@
    "line": 78,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Marketing.talk"
+    "kiorlyMarketing.talk"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9147,7 +9147,7 @@
    "line": 53,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Door.live.pause"
+    "kiorlyDoor.live.pause"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9160,7 +9160,7 @@
    "line": 54,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Door.live.resume"
+    "kiorlyDoor.live.resume"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9173,8 +9173,8 @@
    "line": 130,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Marketing.homeCard.shown",
-    "kiore\u0078Marketing.homeCard.show"
+    "kiorlyMarketing.homeCard.shown",
+    "kiorlyMarketing.homeCard.show"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9205,7 +9205,7 @@
    "line": 91,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Tab.policy.reset"
+    "kiorlyTab.policy.reset"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9218,7 +9218,7 @@
    "line": 58,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Tab.ratings.send"
+    "kiorlyTab.ratings.send"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -9246,8 +9246,8 @@
    "line": 67,
    "tag": "Button",
    "labelKeys": [
-    "kiore\u0078Tab.ratings.editReply",
-    "kiore\u0078Tab.ratings.reply"
+    "kiorlyTab.ratings.editReply",
+    "kiorlyTab.ratings.reply"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -11384,7 +11384,7 @@
    "line": 239,
    "tag": "Button",
    "labelKeys": [
-    "onboarding.wizard.excludeKiore\u0078"
+    "onboarding.wizard.excludeKiorly"
    ],
    "guides": [],
    "status": "NO_GUIDE"
@@ -14259,7 +14259,7 @@
    "line": 309,
    "tag": "Button",
    "labelKeys": [
-    "platform.kiore\u0078.saveRate"
+    "platform.kiorly.saveRate"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",
@@ -14272,7 +14272,7 @@
    "line": 337,
    "tag": "Button",
    "labelKeys": [
-    "platform.kiore\u0078.saveSettings"
+    "platform.kiorly.saveSettings"
    ],
    "guides": [],
    "status": "JUSTIFIED_NA",

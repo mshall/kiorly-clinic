@@ -32,7 +32,7 @@ const csv = (h: string[], rows: unknown[][]) => `﻿${[h, ...rows].map((r) => r.
 
 /**
  * COM-1 provider-side transparency. Everything is scoped by the tenant of the signed-in user (never by a request parameter), so a provider can never read another organisation's commission data.
- * Sources: this product's own charges, decisions and disputes, plus the collection runs Kiorly reports (`KiorexCommissionCollection`). Every figure is a sum of rows the same API lists.
+ * Sources: this product's own charges, decisions and disputes, plus the collection runs Kiorly reports (`KiorlyCommissionCollection`). Every figure is a sum of rows the same API lists.
  */
 @Injectable()
 export class CommissionCollectionsService {
@@ -50,10 +50,10 @@ export class CommissionCollectionsService {
     // isolation: every claim must be a charge of THIS organisation; a run that names a foreign charge is refused whole
     const ids = claims.map((c) => c.chargeId);
     if (ids.length) {
-      const own = await this.prisma.kiorexCommissionCharge.count({ where: { tenantId: tenant.id, id: { in: ids } } });
+      const own = await this.prisma.kiorlyCommissionCharge.count({ where: { tenantId: tenant.id, id: { in: ids } } });
       if (own !== new Set(ids).size) throw new BadRequestException("The run names a charge that does not belong to this organization");
     }
-    const existing = await this.prisma.kiorexCommissionCollection.findUnique({ where: { tenantId_runRef: { tenantId: tenant.id, runRef: b.runId } } });
+    const existing = await this.prisma.kiorlyCommissionCollection.findUnique({ where: { tenantId_runRef: { tenantId: tenant.id, runRef: b.runId } } });
     if (existing && existing.version >= BigInt(b.version)) return { applied: false, id: existing.id };
     const data = {
       periodKey: b.periodKey, status: b.status, mode: b.mode, modeRequested: b.modeRequested ?? null, fallbackReason: b.fallbackReason ?? null, provider: b.provider ?? null, currency: b.currency,
@@ -62,9 +62,9 @@ export class CommissionCollectionsService {
       version: BigInt(b.version), claims: claims as unknown as Prisma.InputJsonValue, attempts: (b.attempts ?? []) as Prisma.InputJsonValue, timeline: (b.timeline ?? []) as Prisma.InputJsonValue,
     };
     const row = existing
-      ? await this.prisma.kiorexCommissionCollection.update({ where: { id: existing.id }, data })
-      : await this.prisma.kiorexCommissionCollection.create({ data: { tenantId: tenant.id, runRef: b.runId, ...data } });
-    await this.prisma.auditLog.create({ data: { tenantId: tenant.id, actorId: null, action: "KIOREX_COMMISSION_COLLECTION_RECEIVED", resource: "KiorexCommissionCollection", resourceId: row.id, metadata: { runRef: b.runId, status: b.status, mode: b.mode } } });
+      ? await this.prisma.kiorlyCommissionCollection.update({ where: { id: existing.id }, data })
+      : await this.prisma.kiorlyCommissionCollection.create({ data: { tenantId: tenant.id, runRef: b.runId, ...data } });
+    await this.prisma.auditLog.create({ data: { tenantId: tenant.id, actorId: null, action: "KIORLY_COMMISSION_COLLECTION_RECEIVED", resource: "KiorlyCommissionCollection", resourceId: row.id, metadata: { runRef: b.runId, status: b.status, mode: b.mode } } });
     return { applied: true, id: row.id };
   }
 
@@ -75,14 +75,14 @@ export class CommissionCollectionsService {
     const v = b as { orgRef: string; product: string; version: string; history: RateHistoryRow[] } & Record<string, unknown>;
     const tenant = await this.prisma.tenant.findUnique({ where: { id: v.orgRef }, select: { id: true } });
     if (!tenant) throw new NotFoundException("Organization not found");
-    const existing = await this.prisma.kiorexCommissionRateView.findUnique({ where: { tenantId: tenant.id } });
+    const existing = await this.prisma.kiorlyCommissionRateView.findUnique({ where: { tenantId: tenant.id } });
     if (existing && existing.version >= BigInt(v.version)) return { applied: false };
     // COM-3 (additive, optional): disclosure texts and the counsel STATUS only (never reviewer, document or conditions); anything else Kiorly adds is ignored
     const disclosure = parseDisclosure(v.disclosure); const counsel = parseCounselStatus(v.counsel);
     const data = { product: v.product, version: BigInt(v.version), view: { history: v.history, mode: v.mode ?? null, disclosure, counsel: counsel ? { status: counsel.status } : null } as unknown as Prisma.InputJsonValue };
-    if (existing) await this.prisma.kiorexCommissionRateView.update({ where: { id: existing.id }, data });
-    else await this.prisma.kiorexCommissionRateView.create({ data: { tenantId: tenant.id, ...data } });
-    await this.prisma.auditLog.create({ data: { tenantId: tenant.id, actorId: null, action: "KIOREX_COMMISSION_RATE_RECEIVED", resource: "KiorexCommissionRateView", resourceId: tenant.id, metadata: { version: v.version, rows: v.history.length } } });
+    if (existing) await this.prisma.kiorlyCommissionRateView.update({ where: { id: existing.id }, data });
+    else await this.prisma.kiorlyCommissionRateView.create({ data: { tenantId: tenant.id, ...data } });
+    await this.prisma.auditLog.create({ data: { tenantId: tenant.id, actorId: null, action: "KIORLY_COMMISSION_RATE_RECEIVED", resource: "KiorlyCommissionRateView", resourceId: tenant.id, metadata: { version: v.version, rows: v.history.length } } });
     return { applied: true };
   }
 
@@ -109,7 +109,7 @@ export class CommissionCollectionsService {
   /** COM-2: the organisation's effective commission rate now, the default, whether an override applies, and the history (read only; same visibility as the other commission figures). */
   async rate(user: JwtUser, tenantId: string, now = new Date()) {
     await this.need(user, tenantId);
-    const row = await this.prisma.kiorexCommissionRateView.findUnique({ where: { tenantId } });
+    const row = await this.prisma.kiorlyCommissionRateView.findUnique({ where: { tenantId } });
     const stored = (row?.view ?? null) as { history?: RateHistoryRow[]; disclosure?: unknown; counsel?: unknown } | null;
     const disclosure = parseDisclosure(stored?.disclosure); const counsel = parseCounselStatus(stored?.counsel);
     const history = (stored?.history ?? []).slice().sort((a, b) => new Date(b.effectiveFrom).getTime() - new Date(a.effectiveFrom).getTime() || b.version - a.version);
@@ -130,10 +130,10 @@ export class CommissionCollectionsService {
     await this.need(user, tenantId);
     const at = this.periodWhere(period);
     const [byStatus, runs, disputed, payouts] = await Promise.all([
-      this.prisma.kiorexCommissionCharge.groupBy({ by: ["status"], where: { tenantId, ...(at ? { attendedAt: at } : {}) }, _sum: { amount: true }, _count: true }),
-      this.prisma.kiorexCommissionCollection.findMany({ where: { tenantId, ...(period ? { periodKey: { startsWith: period } } : {}) } }),
+      this.prisma.kiorlyCommissionCharge.groupBy({ by: ["status"], where: { tenantId, ...(at ? { attendedAt: at } : {}) }, _sum: { amount: true }, _count: true }),
+      this.prisma.kiorlyCommissionCollection.findMany({ where: { tenantId, ...(period ? { periodKey: { startsWith: period } } : {}) } }),
       this.prisma.commissionDispute.count({ where: { tenantId, status: "OPEN" } }),
-      this.prisma.kiorexPayout.aggregate({ where: { tenantId, ...(at ? { paidAt: at } : {}) }, _sum: { commissionDeducted: true } }),
+      this.prisma.kiorlyPayout.aggregate({ where: { tenantId, ...(at ? { paidAt: at } : {}) }, _sum: { commissionDeducted: true } }),
     ]);
     const sum = (k: "collectedMinor" | "deductedMinor" | "invoicedMinor" | "paidMinor" | "claimsMinor") => runs.reduce((s, r) => s + r[k], 0);
     return {
@@ -148,10 +148,10 @@ export class CommissionCollectionsService {
   async ledger(user: JwtUser, tenantId: string, q: { period?: string; status?: string; page?: number; pageSize?: number }) {
     await this.need(user, tenantId);
     const at = this.periodWhere(q.period); const pageSize = Math.min(Math.max(q.pageSize ?? 50, 1), 200); const page = Math.max(q.page ?? 1, 1);
-    const where: Prisma.KiorexCommissionChargeWhereInput = { tenantId, ...(at ? { attendedAt: at } : {}), ...(q.status ? { status: q.status as never } : {}) };
-    const [total, rows] = await Promise.all([this.prisma.kiorexCommissionCharge.count({ where }), this.prisma.kiorexCommissionCharge.findMany({ where, orderBy: { attendedAt: "desc" }, skip: (page - 1) * pageSize, take: pageSize, include: { commissionDispute: { select: { status: true, reason: true } }, clinician: { select: { displayName: true } } } })]);
-    const decisions = rows.length ? await this.prisma.kiorexCommissionDecision.findMany({ where: { tenantId, appointmentId: { in: rows.map((r) => r.appointmentId) } }, orderBy: { createdAt: "desc" } }) : [];
-    const runs = await this.prisma.kiorexCommissionCollection.findMany({ where: { tenantId }, select: { id: true, runRef: true, periodKey: true, status: true, claims: true } });
+    const where: Prisma.KiorlyCommissionChargeWhereInput = { tenantId, ...(at ? { attendedAt: at } : {}), ...(q.status ? { status: q.status as never } : {}) };
+    const [total, rows] = await Promise.all([this.prisma.kiorlyCommissionCharge.count({ where }), this.prisma.kiorlyCommissionCharge.findMany({ where, orderBy: { attendedAt: "desc" }, skip: (page - 1) * pageSize, take: pageSize, include: { commissionDispute: { select: { status: true, reason: true } }, clinician: { select: { displayName: true } } } })]);
+    const decisions = rows.length ? await this.prisma.kiorlyCommissionDecision.findMany({ where: { tenantId, appointmentId: { in: rows.map((r) => r.appointmentId) } }, orderBy: { createdAt: "desc" } }) : [];
+    const runs = await this.prisma.kiorlyCommissionCollection.findMany({ where: { tenantId }, select: { id: true, runRef: true, periodKey: true, status: true, claims: true } });
     const runOf = new Map<string, { id: string; runRef: string; periodKey: string; status: string; claimStatus?: string }>();
     const claimOf = new Map<string, ClaimView>();
     for (const r of runs) for (const c of normalizeClaims(r.claims)) { runOf.set(c.chargeId, { id: r.id, runRef: r.runRef, periodKey: r.periodKey, status: r.status, claimStatus: c.collectionStatus }); claimOf.set(c.chargeId, c); }
@@ -169,16 +169,16 @@ export class CommissionCollectionsService {
 
   async collections(user: JwtUser, tenantId: string) {
     await this.need(user, tenantId);
-    const rows = await this.prisma.kiorexCommissionCollection.findMany({ where: { tenantId }, orderBy: { periodKey: "desc" }, take: 100 });
+    const rows = await this.prisma.kiorlyCommissionCollection.findMany({ where: { tenantId }, orderBy: { periodKey: "desc" }, take: 100 });
     return { items: rows.map((r) => this.mapRun(r)) };
   }
 
   async collection(user: JwtUser, tenantId: string, id: string) {
     await this.need(user, tenantId);
-    const r = await this.prisma.kiorexCommissionCollection.findFirst({ where: { id, tenantId } });
+    const r = await this.prisma.kiorlyCommissionCollection.findFirst({ where: { id, tenantId } });
     if (!r) throw new NotFoundException("Collection not found");
     const claims = r.claims as Array<{ chargeId: string }>;
-    const charges = await this.prisma.kiorexCommissionCharge.findMany({ where: { tenantId, id: { in: claims.map((c) => c.chargeId) } }, select: { id: true, appointmentId: true, amount: true, status: true, attendedAt: true } });
+    const charges = await this.prisma.kiorlyCommissionCharge.findMany({ where: { tenantId, id: { in: claims.map((c) => c.chargeId) } }, select: { id: true, appointmentId: true, amount: true, status: true, attendedAt: true } });
     const settled = r.collectedMinor + r.deductedMinor + r.invoicedMinor;
     return { ...this.mapRun(r), claims: r.claims, attempts: r.attempts, timeline: r.timeline, charges: charges.map((c) => ({ id: c.id, appointmentId: c.appointmentId, amount: c.amount.toFixed(2), status: c.status, attendedAt: c.attendedAt.toISOString() })), balanced: settled === r.claimsMinor || ["PLANNED", "COLLECTING", "RETRYING"].includes(r.status) };
   }
@@ -188,7 +188,7 @@ export class CommissionCollectionsService {
 
   async deductions(user: JwtUser, tenantId: string) {
     await this.need(user, tenantId);
-    const rows = await this.prisma.kiorexPayout.findMany({ where: { tenantId, commissionDeducted: { gt: 0 } }, orderBy: { paidAt: "desc" }, take: 100 });
+    const rows = await this.prisma.kiorlyPayout.findMany({ where: { tenantId, commissionDeducted: { gt: 0 } }, orderBy: { paidAt: "desc" }, take: 100 });
     return { items: rows.map((p) => ({ payoutRef: p.payoutRef, paidAt: p.paidAt.toISOString(), gross: p.amount.add(p.commissionDeducted).toFixed(2), cash: p.amount.toFixed(2), commissionDeducted: p.commissionDeducted.toFixed(2), currency: p.currency })) };
   }
 
@@ -201,10 +201,10 @@ export class CommissionCollectionsService {
   /** Status timeline of one charge: audit rows about the charge and its dispute plus the collection run events that include it. */
   async chargeTimeline(user: JwtUser, tenantId: string, chargeId: string) {
     await this.need(user, tenantId);
-    const c = await this.prisma.kiorexCommissionCharge.findFirst({ where: { id: chargeId, tenantId }, include: { commissionDispute: true } });
+    const c = await this.prisma.kiorlyCommissionCharge.findFirst({ where: { id: chargeId, tenantId }, include: { commissionDispute: true } });
     if (!c) throw new NotFoundException("Charge not found");
-    const audits = await this.prisma.auditLog.findMany({ where: { tenantId, OR: [{ resource: "KiorexCommissionCharge", resourceId: chargeId }, ...(c.commissionDispute ? [{ resource: "CommissionDispute", resourceId: c.commissionDispute.id }] : [])] }, orderBy: { createdAt: "asc" }, select: { action: true, createdAt: true } });
-    const runs = (await this.prisma.kiorexCommissionCollection.findMany({ where: { tenantId } })).filter((r) => (r.claims as Array<{ chargeId: string }>).some((x) => x.chargeId === chargeId));
+    const audits = await this.prisma.auditLog.findMany({ where: { tenantId, OR: [{ resource: "KiorlyCommissionCharge", resourceId: chargeId }, ...(c.commissionDispute ? [{ resource: "CommissionDispute", resourceId: c.commissionDispute.id }] : [])] }, orderBy: { createdAt: "asc" }, select: { action: true, createdAt: true } });
+    const runs = (await this.prisma.kiorlyCommissionCollection.findMany({ where: { tenantId } })).filter((r) => (r.claims as Array<{ chargeId: string }>).some((x) => x.chargeId === chargeId));
     const events = [
       ...audits.map((a) => ({ at: a.createdAt.toISOString(), source: "charge", event: a.action })),
       ...runs.flatMap((r) => (r.timeline as Array<{ at: string; event: string }>).map((t) => ({ at: t.at, source: `collection:${r.periodKey}`, event: t.event }))),
@@ -221,9 +221,9 @@ export class CommissionCollectionsService {
     else if (view === "collections") { const c = await this.collections(user, tenantId); header = ["period", "status", "mode", "fallbackReason", "provider", "currency", "claims", "collected", "deducted", "invoiced", "paid", "open", "invoiceNo", "invoiceDueAt"]; rows = c.items.map((r) => [r.periodKey, r.status, r.mode, r.fallbackReason, r.provider, r.currency, r.claims, r.collected, r.deducted, r.invoiced, r.paid, r.open, r.invoiceNo, r.invoiceDueAt]); }
     else if (view === "deductions") { const d = await this.deductions(user, tenantId); header = ["payoutRef", "paidAt", "gross", "cash", "commissionDeducted", "currency"]; rows = d.items.map((r) => [r.payoutRef, r.paidAt, r.gross, r.cash, r.commissionDeducted, r.currency]); }
     else if (view === "disputes") { const d = await this.disputes(user, tenantId); header = ["appointment", "reason", "status", "resolution", "amount", "currency", "createdAt", "resolvedAt"]; rows = d.items.map((r) => [r.appointmentId, r.reason, r.status, r.resolution, r.amount, r.currency, r.createdAt, r.resolvedAt]); }
-    else { const t = await this.prisma.kiorexCommissionCollection.findMany({ where: { tenantId }, orderBy: { periodKey: "asc" } }); header = ["period", "at", "event", "by"]; rows = t.flatMap((r) => (r.timeline as Array<{ at: string; event: string; by?: string }>).map((e) => [r.periodKey, e.at, e.event, e.by])); }
+    else { const t = await this.prisma.kiorlyCommissionCollection.findMany({ where: { tenantId }, orderBy: { periodKey: "asc" } }); header = ["period", "at", "event", "by"]; rows = t.flatMap((r) => (r.timeline as Array<{ at: string; event: string; by?: string }>).map((e) => [r.periodKey, e.at, e.event, e.by])); }
     await this.auditExport(user, tenantId, view, "CSV", rows.length, period);
-    return { filename: `kiorex-commissions-${view}${period ? `-${period}` : ""}.csv`, body: csv(header, rows) };
+    return { filename: `kiorly-commissions-${view}${period ? `-${period}` : ""}.csv`, body: csv(header, rows) };
   }
 
   /** Bilingual (EN + AR RTL) statement PDF of one month: totals, ledger, collections, deductions. */
@@ -245,14 +245,14 @@ export class CommissionCollectionsService {
     };
     const pdf = buildBilingualPdf([section("en"), section("ar")]);
     await this.auditExport(user, tenantId, "statement", "PDF", l.items.length, period);
-    return { pdf, filename: `kiorex-commissions-statement-${period}.pdf` };
+    return { pdf, filename: `kiorly-commissions-statement-${period}.pdf` };
   }
 
   // ───────────── COM-3 settlement statement ─────────────
   /** `real` fetches the statement from the Kiorly statement API with the partner request HMAC; `mock` (default, workspace rule) mirrors it from this product's own rows. */
   private statementMode(): "real" | "mock" { return (process.env.KIORLY_STATEMENT_MODE ?? "mock").toLowerCase() === "real" ? "real" : "mock"; }
 
-  private async fetchKiorex(tenantId: string, tail: string, range: { from: Date; to: Date }, accept: string): Promise<Response> {
+  private async fetchKiorly(tenantId: string, tail: string, range: { from: Date; to: Date }, accept: string): Promise<Response> {
     const base = marketplaceApiBase(); const shared = process.env.KIORLY_OUTBOX_WEBHOOK_SECRET?.trim();
     // per-organisation secret (KIORLY_STATEMENT_ORG_SECRET) when set, otherwise the shared secret (platform COMMISSION_STATEMENT_CLINIC_AUTH=either accepts both)
     const secret = statementSigningSecret(shared ?? "");
@@ -284,15 +284,15 @@ export class CommissionCollectionsService {
 
   private async buildStatement(tenantId: string, r: { from: Date; to: Date }): Promise<StatementView> {
     if (this.statementMode() === "real") {
-      const body = await (await this.fetchKiorex(tenantId, "", r, "application/json")).json().catch(() => null);
-      const v = normalizeStatement(body, "KIOREX", { orgRef: tenantId, from: r.from, to: r.to });
+      const body = await (await this.fetchKiorly(tenantId, "", r, "application/json")).json().catch(() => null);
+      const v = normalizeStatement(body, "KIORLY", { orgRef: tenantId, from: r.from, to: r.to });
       if (!v) throw new ServiceUnavailableException({ code: "STATEMENT_UNAVAILABLE", message: "Kiorly sent an unreadable statement" });
       return { ...v, orgRef: tenantId };
     }
     const [charges, runs, payouts, tenant] = await Promise.all([
-      this.prisma.kiorexCommissionCharge.findMany({ where: { tenantId, createdAt: { gte: r.from, lt: r.to } }, select: { id: true, amount: true, status: true, tender: true, tenderMethod: true, tenderDetail: true, currency: true } }),
-      this.prisma.kiorexCommissionCollection.findMany({ where: { tenantId }, select: { claims: true } }),
-      this.prisma.kiorexPayout.findMany({ where: { tenantId, paidAt: { gte: r.from, lt: r.to } }, orderBy: { paidAt: "asc" } }),
+      this.prisma.kiorlyCommissionCharge.findMany({ where: { tenantId, createdAt: { gte: r.from, lt: r.to } }, select: { id: true, amount: true, status: true, tender: true, tenderMethod: true, tenderDetail: true, currency: true } }),
+      this.prisma.kiorlyCommissionCollection.findMany({ where: { tenantId }, select: { claims: true } }),
+      this.prisma.kiorlyPayout.findMany({ where: { tenantId, paidAt: { gte: r.from, lt: r.to } }, orderBy: { paidAt: "asc" } }),
       this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { baseCurrency: true } }),
     ]);
     const ids = new Set(charges.map((c) => c.id));
@@ -312,7 +312,7 @@ export class CommissionCollectionsService {
     const r = periodRange(period); if (!r) throw new BadRequestException("period must be YYYY-MM");
     let out: { filename: string; body: string; rows: number };
     if (this.statementMode() === "real") {
-      const res = await this.fetchKiorex(tenantId, "/export", r, "text/csv");
+      const res = await this.fetchKiorly(tenantId, "/export", r, "text/csv");
       const body = await res.text();
       out = { filename: `settlement-${tenantId}-${r.key}.csv`, body: body.startsWith("﻿") ? body : `﻿${body}`, rows: Math.max(0, body.split(/\r?\n/).filter(Boolean).length - 1) };
     } else out = statementCsv(await this.buildStatement(tenantId, r));
@@ -321,6 +321,6 @@ export class CommissionCollectionsService {
   }
 
   private async auditExport(user: JwtUser, tenantId: string, view: string, format: "CSV" | "PDF", rows: number, period?: string) {
-    await this.prisma.auditLog.create({ data: { tenantId, actorId: user.userId, action: "KIOREX_COMMISSION_EXPORT", resource: "KiorexCommission", resourceId: view, metadata: { format, rows, period: period ?? null } } });
+    await this.prisma.auditLog.create({ data: { tenantId, actorId: user.userId, action: "KIORLY_COMMISSION_EXPORT", resource: "KiorlyCommission", resourceId: view, metadata: { format, rows, period: period ?? null } } });
   }
 }

@@ -12,7 +12,7 @@ or was delivered but not acknowledged by the organisation safety contact within 
 
 1. Find the alert: `HomeSafetyAlert` (ids, times, channel, latency only; no address or patient data is stored on the alert).
 2. Phone the organisation safety contact (Tenant.safetyContactPhone, via the platform support console) and the clinician on the visit. Ambulance 123, police 122.
-3. For a Kiorly booking tell Kiorly ops on-call (the `SAFETY_ALERT_RAISED` outbox event is the Kiorly-side trigger; `deliverTo` includes `KIOREX_OPS`).
+3. For a Kiorly booking tell Kiorly ops on-call (the `SAFETY_ALERT_RAISED` outbox event is the Kiorly-side trigger; `deliverTo` includes `KIORLY_OPS`).
 4. Mock mode (`KIORLY_PROVIDER_MODE_SMS=mock`): the alert is in the dev inbox, not a phone. Real channels fail closed until Provider go-live PG-13.
 5. After handling, acknowledge (`POST /api/v1/home-visits/safety-alerts/:id/ack`) then resolve (`/resolve`).
 

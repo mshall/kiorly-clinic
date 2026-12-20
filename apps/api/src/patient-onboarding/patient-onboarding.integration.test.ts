@@ -126,7 +126,7 @@ describe("Health Passport scan (mock client): redeem, approval, match, confirm",
     assert.match(created.mrn, /^MRN-\d+$/, "MRN comes from the normal create path");
     assert.equal(created.profileComplete, true);
     const ref = await prisma.patientExternalRef.findFirstOrThrow({ where: { patientId: ok.patientId } });
-    assert.equal(ref.system, "kiorex-passport");
+    assert.equal(ref.system, "kiorly-passport");
     assert.match(ref.value, /^kxpr_/);
   });
 
@@ -166,7 +166,7 @@ describe("Health Passport scan (mock client): redeem, approval, match, confirm",
     assert.equal(await code(() => passport.confirm(A.tenantId, A.user, { approvalRef: r2.approvalRef, action: "link", patientId: y.id })), "PASSPORT_REF_ALREADY_LINKED");
     const r3 = await released(A, "granted", "a");
     const z = await mkPatient(A, { first: "Zed", last: "Zaki", firstAr: "زيد", lastAr: "زكي" });
-    await prisma.patientExternalRef.create({ data: { tenantId: A.tenantId, patientId: z.id, system: "kiorex-passport", value: "kxpr_other" } });
+    await prisma.patientExternalRef.create({ data: { tenantId: A.tenantId, patientId: z.id, system: "kiorly-passport", value: "kxpr_other" } });
     assert.equal(await code(() => passport.confirm(A.tenantId, A.user, { approvalRef: r3.approvalRef, action: "link", patientId: z.id })), "PATIENT_ALREADY_HAS_PASSPORT_LINK");
   });
 

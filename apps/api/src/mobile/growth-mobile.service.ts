@@ -16,7 +16,7 @@ import { modulesFor } from "./mobile-roles";
 export type MobileGrowthLevel = "admin" | "marketing" | "read" | "doctor";
 
 const MONTH = () => new Date().toISOString().slice(0, 7);
-const webGrowthUrl = () => `${(process.env.APP_WEB_URL?.trim() || "http://localhost:5173").replace(/\/+$/, "")}/kiorex/growth`;
+const webGrowthUrl = () => `${(process.env.APP_WEB_URL?.trim() || "http://localhost:5173").replace(/\/+$/, "")}/kiorly/growth`;
 
 @Injectable()
 export class GrowthMobileService {
@@ -113,7 +113,7 @@ export class GrowthMobileService {
       clinic: clinic ? { id: clinic.id, nameEn: clinic.nameEn, nameAr: clinic.nameAr } : null,
       profile: {
         kind: isDoctor ? "doctor" : "clinic",
-        kiorexUrl: marketplaceUrl,
+        kiorlyUrl: marketplaceUrl,
         pageUrl: !isDoctor && clinic?.bookingSlug ? trackedPageUrl(clinic.bookingSlug, "").replace(/\?s=$/, "") : null,
         ready: Boolean(marketplaceUrl),
       },
@@ -140,8 +140,8 @@ export class GrowthMobileService {
       return { url, svg: await qrSvg(url, { color: "#1e1b4b" }), linkId: link.id };
     }
     const ov = await this.overview(u, q);
-    if (!ov.profile.kiorexUrl) throw new NotFoundException({ code: "PROFILE_NOT_READY", message: "Your public Kiorly profile is not live yet" });
-    return { url: ov.profile.kiorexUrl, svg: await qrSvg(ov.profile.kiorexUrl, { color: "#1e1b4b" }), linkId: null };
+    if (!ov.profile.kiorlyUrl) throw new NotFoundException({ code: "PROFILE_NOT_READY", message: "Your public Kiorly profile is not live yet" });
+    return { url: ov.profile.kiorlyUrl, svg: await qrSvg(ov.profile.kiorlyUrl, { color: "#1e1b4b" }), linkId: null };
   }
 
   async create(u: JwtUser, body: CreateLinkBody) {

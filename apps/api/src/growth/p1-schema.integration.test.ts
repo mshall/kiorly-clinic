@@ -68,13 +68,13 @@ describe("GRW-P1-D0 growth links and attribution schema", () => {
     otherClinicId = (await mkClinic(otherTenantId, `${suffix}-b`)).id;
     clinicianId = (await prisma.user.create({ data: { tenantId, email: `doc-${suffix}@test.com`, passwordHash: "x", displayName: "Doc", role: "PHYSICIAN" } })).id;
     patientId = (await prisma.patient.create({ data: { tenantId, mrn: `MRN-${suffix}`, firstNameEn: "Sam", lastNameEn: "New", gender: Gender.UNKNOWN, phone: `+2011${String(Date.now()).slice(-8)}`, nationalId: `nat-${suffix}` } })).id;
-    rateId = (await prisma.kiorexCommissionRate.create({ data: { marketId, feeType: FeeType.FLAT, amount: 40, validFrom: new Date("2020-01-01") } })).id;
-    appointmentId = (await prisma.appointment.create({ data: { tenantId, clinicId, patientId, clinicianId, startsAt: new Date(), feeAmount: 300, bookingSource: BookingSource.KIOREX_MARKETPLACE, isNewPatientAtBooking: true, status: AppointmentStatus.CONFIRMED } })).id;
+    rateId = (await prisma.kiorlyCommissionRate.create({ data: { marketId, feeType: FeeType.FLAT, amount: 40, validFrom: new Date("2020-01-01") } })).id;
+    appointmentId = (await prisma.appointment.create({ data: { tenantId, clinicId, patientId, clinicianId, startsAt: new Date(), feeAmount: 300, bookingSource: BookingSource.KIORLY_MARKETPLACE, isNewPatientAtBooking: true, status: AppointmentStatus.CONFIRMED } })).id;
   });
 
   after(async () => {
     await prisma.tenant.deleteMany({ where: { id: { in: [tenantId, otherTenantId] } } }).catch(() => undefined);
-    await prisma.kiorexCommissionRate.delete({ where: { id: rateId } }).catch(() => undefined);
+    await prisma.kiorlyCommissionRate.delete({ where: { id: rateId } }).catch(() => undefined);
     await prisma.market.delete({ where: { id: marketId } }).catch(() => undefined);
     await prisma.$disconnect();
   });
@@ -88,7 +88,7 @@ describe("GRW-P1-D0 growth links and attribution schema", () => {
       assert.equal(a.acquisitionOrigin, null);
       assert.equal(a.acquisitionDecisionRef, null);
       assert.equal(a.acquisitionPolicyVersion, null);
-      assert.equal(a.bookingSource, BookingSource.KIOREX_MARKETPLACE);
+      assert.equal(a.bookingSource, BookingSource.KIORLY_MARKETPLACE);
     });
     it("origin accepts the three contract values and nothing else", async () => {
       for (const o of [AcquisitionOrigin.PROVIDER_LED, AcquisitionOrigin.MARKETPLACE, AcquisitionOrigin.UNATTRIBUTED]) {
@@ -180,10 +180,10 @@ describe("GRW-P1-D0 growth links and attribution schema", () => {
     });
   });
 
-  describe("KiorexCommissionDecision (append-only)", () => {
+  describe("KiorlyCommissionDecision (append-only)", () => {
     const decision = (o: Record<string, unknown> = {}) =>
-      prisma.kiorexCommissionDecision.create({
-        data: { tenantId, clinicId, appointmentId, policyVersion: "agp_1", origin: AcquisitionOrigin.MARKETPLACE, bookingSource: BookingSource.KIOREX_MARKETPLACE, isNewPatient: true, decision: CommissionDecisionKind.CHARGE, reasonCodes: ["NEW_PATIENT", "KIOREX_CHANNEL"], rateId, amount: 40, currency: "EGP", inputsHash: sha("in1"), ...o } as never,
+      prisma.kiorlyCommissionDecision.create({
+        data: { tenantId, clinicId, appointmentId, policyVersion: "agp_1", origin: AcquisitionOrigin.MARKETPLACE, bookingSource: BookingSource.KIORLY_MARKETPLACE, isNewPatient: true, decision: CommissionDecisionKind.CHARGE, reasonCodes: ["NEW_PATIENT", "KIORLY_CHANNEL"], rateId, amount: 40, currency: "EGP", inputsHash: sha("in1"), ...o } as never,
       });
 
     it("unique per appointment and policy version; a second policy version is a new row", async () => {
@@ -192,13 +192,13 @@ describe("GRW-P1-D0 growth links and attribution schema", () => {
       await rejects(decision(), /Unique constraint/);
       const d2 = await decision({ policyVersion: "agp_2", origin: AcquisitionOrigin.PROVIDER_LED, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: ["PROVIDER_LED"], rateId: null, amount: null });
       assert.equal(d2.decision, CommissionDecisionKind.NO_CHARGE);
-      assert.equal(await prisma.kiorexCommissionDecision.count({ where: { appointmentId } }), 2);
+      assert.equal(await prisma.kiorlyCommissionDecision.count({ where: { appointmentId } }), 2);
     });
 
     it("UPDATE and DELETE are rejected, through Prisma and raw SQL", async () => {
-      const d = await prisma.kiorexCommissionDecision.findFirstOrThrow({ where: { appointmentId, policyVersion: "agp_1" } });
-      await rejects(prisma.kiorexCommissionDecision.update({ where: { id: d.id }, data: { decision: CommissionDecisionKind.WAIVED } }), /append-only/);
-      await rejects(prisma.kiorexCommissionDecision.delete({ where: { id: d.id } }), /append-only/);
+      const d = await prisma.kiorlyCommissionDecision.findFirstOrThrow({ where: { appointmentId, policyVersion: "agp_1" } });
+      await rejects(prisma.kiorlyCommissionDecision.update({ where: { id: d.id }, data: { decision: CommissionDecisionKind.WAIVED } }), /append-only/);
+      await rejects(prisma.kiorlyCommissionDecision.delete({ where: { id: d.id } }), /append-only/);
       await rejects(prisma.$executeRawUnsafe(`UPDATE "KiorexCommissionDecision" SET "amount"=0`), /append-only/);
       await rejects(prisma.$executeRawUnsafe(`DELETE FROM "KiorexCommissionDecision"`), /append-only/);
     });
@@ -218,10 +218,10 @@ describe("GRW-P1-D0 growth links and attribution schema", () => {
       const u = await prisma.user.create({ data: { tenantId: t.id, email: `doc2-${suffix}@test.com`, passwordHash: "x", displayName: "Doc2", role: "PHYSICIAN" } });
       const p = await prisma.patient.create({ data: { tenantId: t.id, mrn: `MRN2-${suffix}`, firstNameEn: "A", lastNameEn: "B", gender: Gender.UNKNOWN, phone: `+2012${String(Date.now()).slice(-8)}`, nationalId: `nat2-${suffix}` } });
       const a = await prisma.appointment.create({ data: { tenantId: t.id, clinicId: c.id, patientId: p.id, clinicianId: u.id, startsAt: new Date(), feeAmount: 100, bookingSource: BookingSource.FRONT_DESK, status: AppointmentStatus.CONFIRMED } });
-      await prisma.kiorexCommissionDecision.create({ data: { tenantId: t.id, clinicId: c.id, appointmentId: a.id, policyVersion: "agp_1", origin: AcquisitionOrigin.UNATTRIBUTED, bookingSource: BookingSource.FRONT_DESK, isNewPatient: false, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: ["NOT_KIOREX_CHANNEL"], inputsHash: sha("in2") } });
+      await prisma.kiorlyCommissionDecision.create({ data: { tenantId: t.id, clinicId: c.id, appointmentId: a.id, policyVersion: "agp_1", origin: AcquisitionOrigin.UNATTRIBUTED, bookingSource: BookingSource.FRONT_DESK, isNewPatient: false, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: ["NOT_KIORLY_CHANNEL"], inputsHash: sha("in2") } });
       await rejects(prisma.$executeRawUnsafe(`DELETE FROM "KiorexCommissionDecision" WHERE "appointmentId"='${a.id}'`), /append-only/);
       await prisma.tenant.delete({ where: { id: t.id } });
-      assert.equal(await prisma.kiorexCommissionDecision.count({ where: { appointmentId: a.id } }), 0);
+      assert.equal(await prisma.kiorlyCommissionDecision.count({ where: { appointmentId: a.id } }), 0);
     });
   });
 

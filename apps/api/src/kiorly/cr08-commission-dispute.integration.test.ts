@@ -136,7 +136,7 @@ describe("CR-08 Commission disputes", () => {
       })
     ).id;
 
-    await prisma.kiorexCommissionRate.create({
+    await prisma.kiorlyCommissionRate.create({
       data: { marketId, feeType: "FLAT", amount: 40, validFrom: new Date("2020-01-01") },
     });
 
@@ -175,7 +175,7 @@ describe("CR-08 Commission disputes", () => {
         clinicianId,
         startsAt: new Date("2026-06-15"),
         feeAmount: 300,
-        bookingSource: BookingSource.KIOREX_MARKETPLACE,
+        bookingSource: BookingSource.KIORLY_MARKETPLACE,
         isNewPatientAtBooking: true,
         status: AppointmentStatus.CONFIRMED,
       },
@@ -188,7 +188,7 @@ describe("CR-08 Commission disputes", () => {
       await charges.onComplete(tx, tenantId, appointmentId);
     });
 
-    const charge = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
+    const charge = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId } });
     chargeId = charge.id;
   });
 
@@ -199,7 +199,7 @@ describe("CR-08 Commission disputes", () => {
   });
 
   it("refuses disputes after the dispute window", async () => {
-    await prisma.kiorexCommissionCharge.update({
+    await prisma.kiorlyCommissionCharge.update({
       where: { id: chargeId },
       data: { disputeDeadline: new Date("2020-01-01"), status: CommissionChargeStatus.CONFIRMED },
     });
@@ -208,11 +208,11 @@ describe("CR-08 Commission disputes", () => {
       (e: unknown) => {
         assert.ok(e instanceof BadRequestException);
         const body = e.getResponse() as { code?: string };
-        assert.equal(body.code, "KIOREX_DISPUTE_WINDOW_CLOSED");
+        assert.equal(body.code, "KIORLY_DISPUTE_WINDOW_CLOSED");
         return true;
       },
     );
-    await prisma.kiorexCommissionCharge.update({
+    await prisma.kiorlyCommissionCharge.update({
       where: { id: chargeId },
       data: { disputeDeadline: new Date("2099-01-01"), status: CommissionChargeStatus.CONFIRMED },
     });
@@ -226,11 +226,11 @@ describe("CR-08 Commission disputes", () => {
       CommissionDisputeReason.EXISTING_PATIENT,
     );
     assert.equal(opened.dispute.status, CommissionDisputeStatus.AUTO_APPROVED);
-    const charge = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: chargeId } });
+    const charge = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: chargeId } });
     assert.equal(charge.status, CommissionChargeStatus.REVERSED);
 
     const audit = await prisma.auditLog.findFirst({
-      where: { tenantId, action: "kiorex.commission_dispute.resolved", resourceId: opened.dispute.id },
+      where: { tenantId, action: "kiorly.commission_dispute.resolved", resourceId: opened.dispute.id },
     });
     assert.ok(audit);
 
@@ -249,7 +249,7 @@ describe("CR-08 Commission disputes", () => {
         clinicianId,
         startsAt: new Date("2026-07-01"),
         feeAmount: 300,
-        bookingSource: BookingSource.KIOREX_MARKETPLACE,
+        bookingSource: BookingSource.KIORLY_MARKETPLACE,
         isNewPatientAtBooking: true,
         status: AppointmentStatus.CONFIRMED,
       },
@@ -259,8 +259,8 @@ describe("CR-08 Commission disputes", () => {
       await charges.onCheckIn(tx, tenantId, apt2.id, attendedAt);
       await charges.onComplete(tx, tenantId, apt2.id);
     });
-    const c2 = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { appointmentId: apt2.id } });
-    await prisma.kiorexCommissionCharge.update({
+    const c2 = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: apt2.id } });
+    await prisma.kiorlyCommissionCharge.update({
       where: { id: c2.id },
       data: { disputeDeadline: new Date("2099-01-01") },
     });
@@ -279,11 +279,11 @@ describe("CR-08 Commission disputes", () => {
       resolution: "Attendance verified on camera",
     });
     assert.equal(resolved.status, CommissionDisputeStatus.REJECTED);
-    const chargeAfter = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: c2.id } });
+    const chargeAfter = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: c2.id } });
     assert.equal(chargeAfter.status, CommissionChargeStatus.CONFIRMED);
 
     const notifyAudit = await prisma.auditLog.findFirst({
-      where: { tenantId, action: "kiorex.commission_dispute.owner_notified", resourceId: opened.dispute.id },
+      where: { tenantId, action: "kiorly.commission_dispute.owner_notified", resourceId: opened.dispute.id },
     });
     assert.ok(notifyAudit);
   });

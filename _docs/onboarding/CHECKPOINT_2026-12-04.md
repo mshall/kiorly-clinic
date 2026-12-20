@@ -1,6 +1,6 @@
 # Provider onboarding checkpoint — 4 Dec 2026 (evening sync)
 
-**Audience:** any AI agent continuing Kiorex/Kiorly work.  
+**Audience:** any AI agent continuing Kiorly work.  
 **Canonical handoff:** `_docs/LLM_HANDOFF.md` §2 / §11–12.  
 **Rule:** one E09 composition (`@kiorly/engines` `providerOnboarding`) — do **not** invent a second credentialing engine.
 
@@ -8,13 +8,13 @@
 
 | Repo | Branch | Tip | Notes |
 |---|---|---|---|
-| `kiorex-workspace` | `main` | `d58ed31` | engines 0.13.4 + this checkpoint / handoff |
-| `kiorex-platform` | `main` | `e99690ba` | PR [#2](https://github.com/mshall/kiorex-platform/pull/2) merged — E09 adapters |
+| `kiorly-workspace` | `main` | `d58ed31` | engines 0.13.4 + this checkpoint / handoff |
+| `kiorly-marketplace` | `main` | `e99690ba` | PR [#2](https://github.com/mshall/kiorly-marketplace/pull/2) merged — E09 adapters |
 | `kiorly-pharmacy` | `main` | `f156812` | Connect `providerPolicy` + engines 0.13.4 |
 | `kiorly-lab` | `main` | `c565c90` | Connect `providerPolicy` + engines 0.13.4 |
-| `kiorly-radiology` | `main` | `4570fcb` | Mode B `kiorex-connect` + E09 policy + engines 0.13.4 |
-| `kiorly-dental` | `main` | `1b2a606` | Mode B `kiorex-connect` + E09 policy + engines 0.13.4 |
-| `clinics-management` | `main` + `kiorex` | main `caed2b6e` / kiorly `3d06cf9d` | ON-04 + document-intelligence + engines 0.13.4; always `[skip ci]` on Clinic `main` |
+| `kiorly-radiology` | `main` | `4570fcb` | Mode B `kiorly-connect` + E09 policy + engines 0.13.4 |
+| `kiorly-dental` | `main` | `1b2a606` | Mode B `kiorly-connect` + E09 policy + engines 0.13.4 |
+| `clinics-management` | `main` + `kiorly` | main `caed2b6e` / kiorly `3d06cf9d` | ON-04 + document-intelligence + engines 0.13.4; always `[skip ci]` on Clinic `main` |
 
 ## Where we are (evidence labels)
 
@@ -43,13 +43,13 @@
 - `documentNextActions`
 - `providerPassportShareEligibility` (never `allowed: true`)
 
-Vendored tarball: `kiorex-engines/kiorly-engines-0.13.4.tgz` → product `vendor/` pins.
+Vendored tarball: `kiorly-engines/kiorly-engines-0.13.4.tgz` → product `vendor/` pins.
 
 ## How to continue
 
 1. Fetch all remotes; do not invent live gov APIs without founder `KX_GOV_REGISTRY_LIVE` + legal.
 2. Platform tip is `origin/main` at `e99690ba` (PR #2). Local checkouts may lag — fetch before editing.
-3. Clinic: `Work/kiorly-clinics-management` on `main` — push with `[skip ci]` unless founder asks to deploy; mirror to `kiorex`.
+3. Clinic: `Work/kiorly-clinics-management` on `main` — push with `[skip ci]` unless founder asks to deploy; mirror to `kiorly`.
 4. After shipping: refresh this checkpoint + `LLM_HANDOFF.md` §2/7/11/12.
 
 ## Explicit non-goals this wave

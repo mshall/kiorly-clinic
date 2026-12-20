@@ -51,7 +51,7 @@ export const toDto = (r: Row) => ({
   status: r.status,
   evidenceCount: (r.evidenceFileRefs as string[]).length,
   evidenceFileRefs: r.evidenceFileRefs as string[],
-  kiorexRef: r.kiorexRef,
+  kiorlyRef: r.kiorlyRef,
   decisionNote: r.decisionNote,
   decidedAt: r.decidedAt?.toISOString() ?? null,
   createdAt: r.createdAt.toISOString(),
@@ -147,14 +147,14 @@ export class VerificationRequestsService {
   // ------------------------------------------------------------------ Kiorly side (signed marketplace calls; the caller is authenticated by the guard)
 
   /** What Kiorly ops needs to decide: the field, the requested value and the evidence references. Never any patient data. */
-  async readForKiorex(requestRef: string) {
+  async readForKiorly(requestRef: string) {
     const r = await this.prisma.providerVerificationUpdateRequest.findUnique({ where: { id: requestRef } });
     if (!r) throw new NotFoundException({ code: "VERIFICATION_REQUEST_NOT_FOUND", message: "No such request" });
     return { requestRef: r.id, orgRef: r.tenantId, clinicId: r.clinicId, field: r.field, oldRef: r.oldRef, newValue: decryptClinicianNationalId(r.newValueEnc), evidenceFileRefs: r.evidenceFileRefs as string[], status: r.status, requestedAt: r.createdAt.toISOString() };
   }
 
   /** `ProviderVerificationDecided` delivered as a signed call. Idempotent on (requestRef, decision); a decision for a closed request is acknowledged without change. */
-  async applyDecision(body: { requestRef?: string; kiorexRef?: string; orgRef?: string; clinicId?: string; decision?: string; note?: string; decidedAt?: string }) {
+  async applyDecision(body: { requestRef?: string; kiorlyRef?: string; orgRef?: string; clinicId?: string; decision?: string; note?: string; decidedAt?: string }) {
     const decision = String(body.decision ?? "");
     if (!DECISIONS.has(decision)) throw bad("VERIFICATION_DECISION_INVALID", "decision must be APPROVED, REJECTED or NEEDS_INFO");
     const row = await this.prisma.providerVerificationUpdateRequest.findUnique({ where: { id: body.requestRef ?? "" } });
@@ -163,7 +163,7 @@ export class VerificationRequestsService {
     const decidedAt = body.decidedAt && !Number.isNaN(Date.parse(body.decidedAt)) ? new Date(body.decidedAt) : new Date();
     const status = decision === "APPROVED" ? VerificationUpdateStatus.APPROVED : decision === "REJECTED" ? VerificationUpdateStatus.REJECTED : VerificationUpdateStatus.NEEDS_INFO;
     const note = String(body.note ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ").trim().slice(0, 300) || null;
-    const next = await this.prisma.providerVerificationUpdateRequest.update({ where: { id: row.id }, data: { status, kiorexRef: body.kiorexRef ? String(body.kiorexRef).slice(0, 120) : row.kiorexRef, decidedAt, decisionNote: note } });
+    const next = await this.prisma.providerVerificationUpdateRequest.update({ where: { id: row.id }, data: { status, kiorlyRef: body.kiorlyRef ? String(body.kiorlyRef).slice(0, 120) : row.kiorlyRef, decidedAt, decisionNote: note } });
     await this.audit.recordEvent({ tenantId: row.tenantId, actorId: null, clinicId: row.clinicId, action: "growth.verification.decided", resource: "ProviderVerificationUpdateRequest", resourceId: row.id, metadata: { decision, field: row.field } });
     return { ok: true, duplicate: false, status: next.status };
   }

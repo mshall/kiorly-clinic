@@ -58,7 +58,7 @@ export class IntegrationBookAppointmentDto {
   @ApiPropertyOptional({ enum: ["marketplace", "whatsapp"], description: "Kiorly connector channel when not inferred from consent" })
   @IsOptional()
   @IsString()
-  kiorexChannel?: "marketplace" | "whatsapp";
+  kiorlyChannel?: "marketplace" | "whatsapp";
 
   @ApiPropertyOptional({ description: "Kiorly search / campaign attribution" })
   @IsOptional()

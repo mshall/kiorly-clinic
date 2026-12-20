@@ -94,10 +94,10 @@
     "CONSENT_REQUIRED": "Acepte que nos comuniquemos con usted.",
     "CONTACT_REQUIRED": "Indique un número de teléfono o un correo electrónico.",
     "INVALID_FIELD": "Revise el campo resaltado.",
-    "KIOR\u0045X_UNREACHABLE": "No se pudo contactar con Kiorly. No se envió nada. Intente de nuevo.",
-    "KIOR\u0045X_BUSY": "Demasiadas solicitudes. Intente de nuevo en unos minutos.",
-    "KIOR\u0045X_REJECTED_REQUEST": "Kiorly no pudo aceptar la solicitud. Intente de nuevo más tarde.",
-    "KIOR\u0045X_NOT_CONFIGURED": "Esta instalación no está conectada a Kiorly.",
+    "KIORLY_UNREACHABLE": "No se pudo contactar con Kiorly. No se envió nada. Intente de nuevo.",
+    "KIORLY_BUSY": "Demasiadas solicitudes. Intente de nuevo en unos minutos.",
+    "KIORLY_REJECTED_REQUEST": "Kiorly no pudo aceptar la solicitud. Intente de nuevo más tarde.",
+    "KIORLY_NOT_CONFIGURED": "Esta instalación no está conectada a Kiorly.",
     "generic": "Algo salió mal. No se envió nada."
   },
   "homeCard": {

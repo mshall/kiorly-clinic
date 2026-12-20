@@ -31,7 +31,7 @@ function baseInput(overrides: Partial<SettlementCalculatorInput>): SettlementCal
   };
 }
 
-describe("CR-07 kiorex free progress meter", () => {
+describe("CR-07 kiorly free progress meter", () => {
   it("meter matches settlement preview figures for the same period", () => {
     const calc = settlePeriod(
       baseInput({
@@ -50,7 +50,7 @@ describe("CR-07 kiorex free progress meter", () => {
     assert.equal(meter.commissionGross, Number(calc.summary.commissionGross));
     assert.equal(meter.subscriptionAmount, Number(calc.summary.subscriptionForHigherOf));
     assert.equal(meter.offsetAmount, Number(calc.summary.offsetAmount));
-    assert.equal(meter.patientsAttended, calc.summary.kiorexPatientCount);
+    assert.equal(meter.patientsAttended, calc.summary.kiorlyPatientCount);
     assert.equal(meter.patientsAttended, 2);
     assert.equal(meter.feePerPatient, 340);
     assert.equal(meter.patientsTarget, 3);

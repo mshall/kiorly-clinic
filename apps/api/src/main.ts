@@ -1,4 +1,3 @@
-import "./common/env-alias"; // naming migration: mirror legacy KIOREX_* keys to KIORLY_* before any module reads configuration
 import "reflect-metadata";
 import { bootstrapTelemetry } from "./observability/telemetry.bootstrap";
 import { applyStagingEnvDefaults } from "./staging/staging-profile";
@@ -68,7 +67,7 @@ async function bootstrap() {
   app.enableCors(corsOptionsDelegate(corsPolicy) as never);
   app.use(webBuildIdMiddleware);
   app.setGlobalPrefix("api/v1", {
-    exclude: [{ path: "marketplace/v1/(.*)", method: RequestMethod.ALL }, { path: ".well-known/kiorex-erx/(.*)", method: RequestMethod.GET }],
+    exclude: [{ path: "marketplace/v1/(.*)", method: RequestMethod.ALL }, { path: ".well-known/kiorly-erx/(.*)", method: RequestMethod.GET }],
   });
   app.useGlobalPipes(
     new RejectNulBytesPipe(),

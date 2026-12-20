@@ -216,7 +216,7 @@ export function AdminOrgBillingPanel({ canManage }: { canManage: boolean }) {
               {t("admin.billing.periodEnd", "Current period ends")}: {new Date(sub.currentPeriodEnd).toLocaleString()}
             </p>
             {isLite ? (
-              <p className="text-sm">{t("admin.billing.kiorex.liteFees.noSubscription")}</p>
+              <p className="text-sm">{t("admin.billing.kiorly.liteFees.noSubscription")}</p>
             ) : sub.nextInvoicePreview ? (
               <p className="text-sm">
                 {t("admin.billing.nextInvoice", "Next invoice preview")}: {sub.nextInvoicePreview.subtotal}{" "}

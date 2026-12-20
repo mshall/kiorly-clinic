@@ -5,7 +5,7 @@ import { marketplaceApiBase } from "../../marketplace/kiorly-connect.service";
 
 /**
  * Wave 3: the Clinic mirrors its onboarding record to Kiorly's saved provider application (OB-09) and reads back the server-side activation decision
- * (OB-11), per contracts 1.78.0 openapi/kiorex-provider-onboarding.v1: the product-facing base /api/v1/partners/v1, signed, the organisation from
+ * (OB-11), per contracts 1.78.0 openapi/kiorly-provider-onboarding.v1: the product-facing base /api/v1/partners/v1, signed, the organisation from
  * X-Kiorly-Org-Ref only (never a body field). The Clinic only creates, submits and points at its own evidence; a task becomes VERIFIED
  * only by a Kiorly person, and only Kiorly decides activation. Ids, statuses and codes travel; never a name, phone, licence number or document.
  */

@@ -66,7 +66,7 @@ export class IntegrationsAppointmentsController {
   }
 
   @Post("appointments")
-  @RequiresSubscriptionAccess(SubscriptionAccessAction.KIOREX_BOOKING)
+  @RequiresSubscriptionAccess(SubscriptionAccessAction.KIORLY_BOOKING)
   @RequireIntegrationScopes(IntegrationScope.APPOINTMENTS_WRITE)
   @ApiOperation({ summary: "Book an appointment from an external patient platform" })
   book(@IntegrationClient() client: IntegrationPrincipal, @Body() body: IntegrationBookAppointmentDto) {

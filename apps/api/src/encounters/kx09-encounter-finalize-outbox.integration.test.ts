@@ -37,7 +37,7 @@ describe("KX-09 finalizing the encounter completes the visit and emits COMPLETED
     const apt = await prisma.appointment.create({
       data: {
         tenantId, clinicId: clinic.id, patientId, clinicianId: doc.id, startsAt: start, endsAt: new Date(start.getTime() + 1800_000),
-        status: AppointmentStatus.CHECKED_IN, bookingSource: BookingSource.KIOREX_MARKETPLACE, feeAmount: 0,
+        status: AppointmentStatus.CHECKED_IN, bookingSource: BookingSource.KIORLY_MARKETPLACE, feeAmount: 0,
       },
     });
     appointmentId = apt.id;

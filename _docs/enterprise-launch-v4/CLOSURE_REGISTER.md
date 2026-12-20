@@ -59,7 +59,7 @@ Machine-readable SoT: `CLOSURE_REGISTER.json`. IDs below are stable; update JSON
 | V4-P0-E01-20 | Executable E01–E20 matrix mapped to J01 | multi | NOT_STARTED | Scaffold harness |
 | V4-P0-ISO-01 | Branch/tenant isolation predicates | clinic | LOCALLY_PROVEN | #225 |
 | V4-P0-POS-01 | Device picker states vs hardware claims | clinic | LOCALLY_PROVEN / BLOCKED_EXTERNAL | Hardware lab |
-| V4-P0-BRAND-01 | Kiorex→Kiorly user-facing sweep | multi | NOT_STARTED | Inventory + staged aliases |
+| V4-P0-BRAND-01 | Kiorly→Kiorly user-facing sweep | multi | NOT_STARTED | Inventory + staged aliases |
 
 ### P1 — Sector depth, conversion, a11y
 

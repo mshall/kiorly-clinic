@@ -34,7 +34,7 @@ describe("Kiorly import rollback keeps signed clinical records", () => {
       await bypassImmutable(prisma, (tx) => tx.labOrderSnapshot.deleteMany({ where: { tenantId } })).catch(() => undefined);
       await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined);
     }
-    await prisma.kiorexImportOrg.deleteMany({ where: { clientId: client.id } });
+    await prisma.kiorlyImportOrg.deleteMany({ where: { clientId: client.id } });
     await prisma.$disconnect();
     rmSync(root, { recursive: true, force: true });
   });
@@ -45,7 +45,7 @@ describe("Kiorly import rollback keeps signed clinical records", () => {
       { idempotencyKey: key("2"), sourceKey: "2", data: { fullName: "Removed Patient", phone: "01011110002", gender: "MALE" } },
     ] });
     const [kept, gone] = [r.results[0]!.targetId, r.results[1]!.targetId];
-    tenantId = (await prisma.kiorexImportOrg.findFirstOrThrow({ where: { clientId: client.id, kiorexOrgId: orgId } })).tenantId;
+    tenantId = (await prisma.kiorlyImportOrg.findFirstOrThrow({ where: { clientId: client.id, kiorlyOrgId: orgId } })).tenantId;
     const clinic = await prisma.clinic.findFirstOrThrow({ where: { tenantId } });
     // a doctor issued a lab order for the imported patient after the import: the order and its signed snapshot
     const order = await prisma.clinicalOrder.create({ data: { tenantId, clinicId: clinic.id, patientId: kept, kind: "LAB", status: "ORDERED", orderedAt: new Date() } as never });

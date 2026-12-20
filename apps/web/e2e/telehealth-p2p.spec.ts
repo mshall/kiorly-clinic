@@ -18,7 +18,7 @@ test.use({
   permissions: ["camera", "microphone"],
 });
 
-const DOCTOR = process.env.TELEHEALTH_E2E_DOCTOR ?? "nadia.na@demo.kiorex.test";
+const DOCTOR = process.env.TELEHEALTH_E2E_DOCTOR ?? "nadia.na@demo.kiorly.test";
 const PASSWORD = process.env.TELEHEALTH_E2E_PASSWORD ?? "Demo@12345";
 
 async function seedVisit(request: APIRequestContext): Promise<{ sessionId: string; joinUrl: string }> {

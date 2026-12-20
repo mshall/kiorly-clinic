@@ -8,7 +8,7 @@ import { defineConfig } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /(credits-wallet|promotions|kiorex-commissions|kiorex-commissions-com3)\.spec\.ts/,
+  testMatch: /(credits-wallet|promotions|kiorly-commissions|kiorly-commissions-com3)\.spec\.ts/,
   timeout: 120_000,
   workers: 1,
   reporter: [["list"]],

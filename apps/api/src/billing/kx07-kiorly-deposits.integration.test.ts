@@ -13,7 +13,7 @@ const prisma = createPrismaClient();
 const svc = prisma as unknown as PrismaService;
 const money = new PatientMoneyService(svc);
 const settlement = new DepositSettlementService(svc, money);
-const kiorex = new MarketplaceDepositsService(svc, money, settlement);
+const kiorly = new MarketplaceDepositsService(svc, money, settlement);
 const billing = new BillingService(svc);
 
 describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
@@ -40,7 +40,7 @@ describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
         endsAt: new Date(startsAt.getTime() + 30 * 60_000),
         feeAmount: new Prisma.Decimal(String(fee)),
         status: AppointmentStatus.CONFIRMED,
-        bookingSource: BookingSource.KIOREX_MARKETPLACE,
+        bookingSource: BookingSource.KIORLY_MARKETPLACE,
         platformIntegrationClientId: clientId,
         externalReference: ref,
       },
@@ -98,7 +98,7 @@ describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
   });
 
   after(async () => {
-    for (const m of ["billingRefund", "cashMovement", "patientDeposit", "creditNote", "kiorexPayout"] as const) {
+    for (const m of ["billingRefund", "cashMovement", "patientDeposit", "creditNote", "kiorlyPayout"] as const) {
       await (prisma[m] as unknown as { deleteMany: (a: unknown) => Promise<unknown> }).deleteMany({ where: { tenantId } }).catch(() => undefined);
     }
     await prisma.auditLog.deleteMany({ where: { tenantId } }).catch(() => undefined);
@@ -109,23 +109,23 @@ describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
 
   it("a Kiorly Pay deposit is held (no revenue) and the deposit-paid call is idempotent", async () => {
     const { apt, ref } = await marketplaceBooking();
-    const d1 = await kiorex.depositPaid(clientId, ref, { amount: 100, paymentRef: `kpay-${stamp}-1` });
-    const d2 = await kiorex.depositPaid(clientId, ref, { amount: 100, paymentRef: `kpay-${stamp}-1` });
+    const d1 = await kiorly.depositPaid(clientId, ref, { amount: 100, paymentRef: `kpay-${stamp}-1` });
+    const d2 = await kiorly.depositPaid(clientId, ref, { amount: 100, paymentRef: `kpay-${stamp}-1` });
     assert.equal(d1.id, d2.id);
     assert.equal(d1.status, "HELD");
-    assert.equal(d1.method, PaymentMethod.KIOREX_PAY);
+    assert.equal(d1.method, PaymentMethod.KIORLY_PAY);
     assert.equal(await prisma.revenueEntry.count({ where: { tenantId, appointmentId: apt.id } }), 0);
-    const channel = await prisma.tenantPaymentChannel.findFirst({ where: { tenantId, channelKey: "KIOREX_PAY" } });
+    const channel = await prisma.tenantPaymentChannel.findFirst({ where: { tenantId, channelKey: "KIORLY_PAY" } });
     assert.ok(channel, "Kiorly Pay channel is registered for the clinic");
     await assert.rejects(
-      kiorex.depositPaid(clientId, ref, { amount: 9999, paymentRef: `kpay-${stamp}-big` }),
+      kiorly.depositPaid(clientId, ref, { amount: 9999, paymentRef: `kpay-${stamp}-big` }),
       (e: { response?: { code?: string } }) => e.response?.code === "DEPOSIT_EXCEEDS_FEE",
     );
   });
 
   it("at check-in the deposit becomes a BillingPayment whose revenue posts once through postRevenue", async () => {
     const { apt, ref } = await marketplaceBooking();
-    const dep = await kiorex.depositPaid(clientId, ref, { amount: 150, paymentRef: `kpay-${stamp}-2` });
+    const dep = await kiorly.depositPaid(clientId, ref, { amount: 150, paymentRef: `kpay-${stamp}-2` });
     await prisma.appointment.update({ where: { id: apt.id }, data: { status: AppointmentStatus.CHECKED_IN, checkedInAt: new Date() } });
     await settle(apt.id);
     await settle(apt.id);
@@ -134,7 +134,7 @@ describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
     assert.ok(applied.paymentId && applied.revenueEntryId);
     const payment = await prisma.billingPayment.findUniqueOrThrow({ where: { id: applied.paymentId! }, include: { allocations: true } });
     assert.equal(payment.allocations.length, 1);
-    assert.equal(payment.allocations[0]!.method, PaymentMethod.KIOREX_PAY);
+    assert.equal(payment.allocations[0]!.method, PaymentMethod.KIORLY_PAY);
     assert.equal(payment.allocations[0]!.revenueEntryId, applied.revenueEntryId);
     const revs = await prisma.revenueEntry.findMany({ where: { tenantId, appointmentId: apt.id, status: RevenueStatus.POSTED } });
     assert.equal(revs.length, 1, "settling twice never posts twice");
@@ -144,19 +144,19 @@ describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
 
   it("a refunded deposit reverses revenue and cash correctly", async () => {
     const { apt, ref } = await marketplaceBooking();
-    const dep = await kiorex.depositPaid(clientId, ref, { amount: 120, paymentRef: `kpay-${stamp}-3` });
+    const dep = await kiorly.depositPaid(clientId, ref, { amount: 120, paymentRef: `kpay-${stamp}-3` });
     await prisma.appointment.update({ where: { id: apt.id }, data: { status: AppointmentStatus.CHECKED_IN } });
     await settle(apt.id);
     const applied = await prisma.patientDeposit.findUniqueOrThrow({ where: { id: dep.id } });
     const refund = await money.createRefund(tenantId, finance, { revenueEntryId: applied.revenueEntryId!, amount: 120, reason: "Doctor sick" });
     assert.equal(refund.status, "COMPLETED");
     assert.equal(refund.paymentId, applied.paymentId, "refund is recorded against the payment the deposit became");
-    assert.equal(refund.method, PaymentMethod.KIOREX_PAY);
+    assert.equal(refund.method, PaymentMethod.KIORLY_PAY);
     const net = await prisma.revenueEntry.aggregate({ where: { tenantId, appointmentId: apt.id, status: RevenueStatus.POSTED }, _sum: { grossAmount: true } });
     assert.equal(Number(net._sum.grossAmount), 0);
     const outs = await prisma.cashMovement.findMany({ where: { tenantId, sourceType: "REFUND", sourceId: refund.id } });
     assert.equal(outs.length, 1);
-    assert.equal(outs[0]!.method, PaymentMethod.KIOREX_PAY);
+    assert.equal(outs[0]!.method, PaymentMethod.KIORLY_PAY);
     await assert.rejects(
       money.createRefund(tenantId, finance, { paymentId: applied.paymentId!, amount: 1, reason: "double" }),
       (e: { response?: { code?: string } }) => e.response?.code === "REFUND_EXCEEDS_BALANCE",
@@ -166,8 +166,8 @@ describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
   it("cancellation follows the policy: refundable → returned without revenue, late → kept as revenue", async () => {
     const early = await marketplaceBooking();
     const late = await marketplaceBooking();
-    const dEarly = await kiorex.depositPaid(clientId, early.ref, { amount: 80, paymentRef: `kpay-${stamp}-4` });
-    const dLate = await kiorex.depositPaid(clientId, late.ref, { amount: 90, paymentRef: `kpay-${stamp}-5` });
+    const dEarly = await kiorly.depositPaid(clientId, early.ref, { amount: 80, paymentRef: `kpay-${stamp}-4` });
+    const dLate = await kiorly.depositPaid(clientId, late.ref, { amount: 90, paymentRef: `kpay-${stamp}-5` });
     await prisma.appointment.update({ where: { id: early.apt.id }, data: { status: AppointmentStatus.CANCELLED, depositRefundable: true } });
     await prisma.appointment.update({ where: { id: late.apt.id }, data: { status: AppointmentStatus.CANCELLED, depositRefundable: false } });
     // the reconciler picks up cancellations made outside the front desk (a running dev server may get there first)
@@ -184,10 +184,10 @@ describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
   });
 
   it("payout report reconciles deposits collected by Kiorly with payouts received", async () => {
-    await kiorex.recordPayout({ payoutRef: `po-${stamp}`, clinicId, amount: 200, depositPaymentRefs: [`kpay-${stamp}-1`, `kpay-${stamp}-2`] });
-    await kiorex.recordPayout({ payoutRef: `po-${stamp}`, clinicId, amount: 200 });
+    await kiorly.recordPayout({ payoutRef: `po-${stamp}`, clinicId, amount: 200, depositPaymentRefs: [`kpay-${stamp}-1`, `kpay-${stamp}-2`] });
+    await kiorly.recordPayout({ payoutRef: `po-${stamp}`, clinicId, amount: 200 });
     const owner = { ...finance, isTenantOwner: true } as JwtUser;
-    const report = await kiorex.payoutReport(tenantId, owner, { from: new Date(Date.now() - 86_400_000).toISOString() });
+    const report = await kiorly.payoutReport(tenantId, owner, { from: new Date(Date.now() - 86_400_000).toISOString() });
     // collected 100+150+120+80+90 = 540; refunded: released 80 + refund 120 = 200; due 340; paid 200
     assert.deepEqual(report.totals, { collected: 540, refunded: 200, netDue: 340, payoutsReceived: 200, outstanding: 140 });
     assert.equal(report.payouts.length, 1, "payout recording is idempotent");
@@ -208,12 +208,12 @@ describe("KX-07 Kiorly deposits & prepayments into clinic billing", () => {
   it("tender (contracts 1.12.0) is honoured: a mismatch is refused, a valid one is recorded on the audit trail and never changes the held amount", async () => {
     const { ref } = await marketplaceBooking();
     await assert.rejects(
-      kiorex.depositPaid(clientId, ref, { amount: 100, paymentRef: `kpay-${stamp}-t0`, tender: { cardMinor: 9000 } }),
+      kiorly.depositPaid(clientId, ref, { amount: 100, paymentRef: `kpay-${stamp}-t0`, tender: { cardMinor: 9000 } }),
       (e: { response?: { code?: string } }) => e.response?.code === "TENDER_MISMATCH",
     );
-    const d = await kiorex.depositPaid(clientId, ref, { amount: 100, paymentRef: `kpay-${stamp}-t1`, tender: { cardMinor: 7000, patientCreditMinor: 2000, sponsoredDiscountMinor: 1000 } });
+    const d = await kiorly.depositPaid(clientId, ref, { amount: 100, paymentRef: `kpay-${stamp}-t1`, tender: { cardMinor: 7000, patientCreditMinor: 2000, sponsoredDiscountMinor: 1000 } });
     assert.equal(Number(d.amount), 100);
-    const row = await prisma.auditLog.findFirst({ where: { action: "KIOREX_DEPOSIT_TENDER", resourceId: d.id } });
+    const row = await prisma.auditLog.findFirst({ where: { action: "KIORLY_DEPOSIT_TENDER", resourceId: d.id } });
     assert.deepEqual(row?.metadata, { paymentRef: `kpay-${stamp}-t1`, cardMinor: 7000, patientCreditMinor: 2000, sponsoredDiscountMinor: 1000 });
   });
 });

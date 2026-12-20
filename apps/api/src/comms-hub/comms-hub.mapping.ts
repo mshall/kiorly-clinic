@@ -13,7 +13,7 @@ export type HubRequest = commsClient.CommsRequest;
 const PURPOSE: Record<string, string> = {
   appointment_reminder_whatsapp: "APPOINTMENT_REMINDER",
   appointment_confirm: "APPOINTMENT_CONFIRMATION",
-  kiorex_booking: "APPOINTMENT_CONFIRMATION",
+  kiorly_booking: "APPOINTMENT_CONFIRMATION",
   appointment_reschedule_link: "APPOINTMENT_CHANGE",
   waitlist_slot_offer: "WAITLIST_OFFER",
   waitlist_slot_booked: "APPOINTMENT_CHANGE",

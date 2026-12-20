@@ -50,12 +50,12 @@ export function MarketplacePerformanceCard({ clinicId, orgScope = false }: { cli
   );
 
   const q = useQuery({
-    queryKey: ["kiorex", "overview", orgScope ? "organization" : clinicId, period],
+    queryKey: ["kiorly", "overview", orgScope ? "organization" : clinicId, period],
     queryFn: () => {
       const params = new URLSearchParams({ period });
       if (orgScope || !clinicId) params.set("clinicId", "all");
       else params.set("clinicId", clinicId);
-      return apiGet<MarketplaceOverviewDto>(`/api/v1/kiorex/overview?${params}`);
+      return apiGet<MarketplaceOverviewDto>(`/api/v1/kiorly/overview?${params}`);
     },
     enabled: orgScope || Boolean(clinicId),
   });
@@ -69,28 +69,28 @@ export function MarketplacePerformanceCard({ clinicId, orgScope = false }: { cli
   );
 
   return (
-    <Card data-testid="kiorex-performance-card" data-scope={orgScope ? "organization" : "clinic"}>
+    <Card data-testid="kiorly-performance-card" data-scope={orgScope ? "organization" : "clinic"}>
       <CardHeader className="flex flex-row flex-wrap items-end justify-between gap-3">
         <div>
-          <CardTitle className="text-base">{t("kiorexTab.performance.title", "Performance")}</CardTitle>
+          <CardTitle className="text-base">{t("kiorlyTab.performance.title", "Performance")}</CardTitle>
           <CardDescription>
             {orgScope
               ? t(
-                  "kiorexTab.performance.hintOrg",
+                  "kiorlyTab.performance.hintOrg",
                   "What Kiorly brought across all branches in the selected month.",
                 )
-              : t("kiorexTab.performance.hint", "What Kiorly brought this branch in the selected month.")}
+              : t("kiorlyTab.performance.hint", "What Kiorly brought this branch in the selected month.")}
           </CardDescription>
         </div>
         <div className="w-full max-w-[14rem] space-y-1.5 sm:w-auto">
-          <Label htmlFor="kiorex-period">{t("kiorexTab.performance.period", "Month")}</Label>
+          <Label htmlFor="kiorly-period">{t("kiorlyTab.performance.period", "Month")}</Label>
           <FilterSelect
-            id="kiorex-period"
-            label={t("kiorexTab.performance.period", "Month")}
+            id="kiorly-period"
+            label={t("kiorlyTab.performance.period", "Month")}
             value={period}
             onChange={setPeriod}
             options={monthOptions}
-            data-testid="kiorex-period"
+            data-testid="kiorly-period"
             triggerClassName="min-w-[12rem]"
           />
         </div>
@@ -98,55 +98,55 @@ export function MarketplacePerformanceCard({ clinicId, orgScope = false }: { cli
       <CardContent className="space-y-5">
         {q.isPending ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
         {q.isError ? (
-          <p className="text-sm text-destructive">{t("kiorexTab.performance.loadError", "Could not load Kiorly performance.")}</p>
+          <p className="text-sm text-destructive">{t("kiorlyTab.performance.loadError", "Could not load Kiorly performance.")}</p>
         ) : null}
         {o ? (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              <Tile label={t("kiorexTab.performance.views", "Profile views")} value={n(o.profileViews)} testId="kiorex-kpi-views" />
+              <Tile label={t("kiorlyTab.performance.views", "Profile views")} value={n(o.profileViews)} testId="kiorly-kpi-views" />
               <Tile
-                label={t("kiorexTab.performance.bookings", "Bookings")}
+                label={t("kiorlyTab.performance.bookings", "Bookings")}
                 value={n(o.bookings)}
-                hint={t("kiorexTab.performance.byChannel", {
+                hint={t("kiorlyTab.performance.byChannel", {
                   defaultValue: "Kiorly {{marketplace}} · WhatsApp {{whatsapp}} · Your link {{clinicLink}}",
                   marketplace: n(o.bookingsByChannel.marketplace),
                   whatsapp: n(o.bookingsByChannel.whatsapp),
                   clinicLink: n(o.bookingsByChannel.clinicLink),
                 })}
-                testId="kiorex-kpi-bookings"
+                testId="kiorly-kpi-bookings"
               />
-              <Tile label={t("kiorexTab.performance.attended", "Attended")} value={n(o.attended)} testId="kiorex-kpi-attended" />
-              <Tile label={t("kiorexTab.performance.noShows", "No-shows")} value={n(o.noShows)} />
-              <Tile label={t("kiorexTab.performance.newPatients", "New patients")} value={n(o.newPatients)} />
+              <Tile label={t("kiorlyTab.performance.attended", "Attended")} value={n(o.attended)} testId="kiorly-kpi-attended" />
+              <Tile label={t("kiorlyTab.performance.noShows", "No-shows")} value={n(o.noShows)} />
+              <Tile label={t("kiorlyTab.performance.newPatients", "New patients")} value={n(o.newPatients)} />
               <Tile
-                label={t("kiorexTab.performance.commission", "Kiorly marketplace commission")}
+                label={t("kiorlyTab.performance.commission", "Kiorly marketplace commission")}
                 value={money(o.commission.amount)}
-                hint={t("kiorexTab.performance.commissionSplit", {
+                hint={t("kiorlyTab.performance.commissionSplit", {
                   defaultValue: "{{confirmed}} confirmed · {{pending}} pending",
                   confirmed: money(o.commission.confirmed),
                   pending: money(o.commission.pending),
                 })}
-                testId="kiorex-kpi-commission"
+                testId="kiorly-kpi-commission"
               />
               <Tile
-                label={t("kiorexTab.performance.creditOffset", "Offset against subscription")}
+                label={t("kiorlyTab.performance.creditOffset", "Offset against subscription")}
                 value={o.creditOffset == null ? "—" : money(o.creditOffset)}
-                hint={t("kiorexTab.performance.allBranches", "All branches")}
+                hint={t("kiorlyTab.performance.allBranches", "All branches")}
               />
               <Tile
-                label={t("kiorexTab.performance.rating", "Kiorly rating")}
+                label={t("kiorlyTab.performance.rating", "Kiorly rating")}
                 value={o.rating.averageRating == null ? "—" : o.rating.averageRating.toFixed(1)}
-                hint={t("kiorexTab.ratings.count", { defaultValue: "{{count}} reviews", count: o.rating.reviewCount })}
+                hint={t("kiorlyTab.ratings.count", { defaultValue: "{{count}} reviews", count: o.rating.reviewCount })}
               />
             </div>
 
             {o.freeProgress ? (
-              <div className="space-y-1" data-testid="kiorex-free-progress">
+              <div className="space-y-1" data-testid="kiorly-free-progress">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                   <span className="font-medium">
                     {o.freeProgress.isFreeThisMonth
-                      ? t("kiorexTab.performance.freeReached", "Kiorly is free this month")
-                      : t("kiorexTab.performance.freeProgress", {
+                      ? t("kiorlyTab.performance.freeReached", "Kiorly is free this month")
+                      : t("kiorlyTab.performance.freeProgress", {
                           defaultValue: "{{count}} more Kiorly marketplace patients and Kiorly is free this month",
                           count: o.freeProgress.patientsStillNeeded,
                         })}
@@ -155,14 +155,14 @@ export function MarketplacePerformanceCard({ clinicId, orgScope = false }: { cli
                     {n(o.freeProgress.patientsAttended)} / {n(o.freeProgress.patientsTarget)}
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={t("kiorexTab.performance.freeProgress", "Progress to free month")} aria-valuenow={o.freeProgress.progressPercent} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={t("kiorlyTab.performance.freeProgress", "Progress to free month")} aria-valuenow={o.freeProgress.progressPercent} aria-valuemin={0} aria-valuemax={100}>
                   <div className="h-full bg-primary" style={{ width: `${Math.min(100, o.freeProgress.progressPercent)}%` }} />
                 </div>
               </div>
             ) : null}
 
             {chartData.every((d) => !d.bookings && !d.attended && !d.views) ? (
-              <EmptyState compact title={t("kiorexTab.performance.noActivity", "No Kiorly activity yet this month")} description={t("kiorexTab.performance.noActivityHint", "Profile views and bookings from Kiorly will chart here as they arrive.")} />
+              <EmptyState compact title={t("kiorlyTab.performance.noActivity", "No Kiorly activity yet this month")} description={t("kiorlyTab.performance.noActivityHint", "Profile views and bookings from Kiorly will chart here as they arrive.")} />
             ) : (
             <div className="h-64" dir="ltr">
               <ResponsiveContainer width="100%" height="100%">
@@ -173,9 +173,9 @@ export function MarketplacePerformanceCard({ clinicId, orgScope = false }: { cli
                   <YAxis yAxisId="views" tick={{ fontSize: 11 }} allowDecimals={false} width={40} orientation={isAr ? "left" : "right"} />
                   <Tooltip />
                   <Legend />
-                  <Bar yAxisId="count" dataKey="bookings" name={t("kiorexTab.performance.bookings", "Bookings")} fill="var(--kx-chart-2)" fillOpacity={0.45} radius={[3, 3, 0, 0]} />
-                  <Bar yAxisId="count" dataKey="attended" name={t("kiorexTab.performance.attended", "Attended")} fill="var(--kx-chart-1)" radius={[3, 3, 0, 0]} />
-                  <Line yAxisId="views" type="monotone" dataKey="views" name={t("kiorexTab.performance.views", "Profile views")} stroke="var(--kx-chart-3)" strokeWidth={2} dot={false} />
+                  <Bar yAxisId="count" dataKey="bookings" name={t("kiorlyTab.performance.bookings", "Bookings")} fill="var(--kx-chart-2)" fillOpacity={0.45} radius={[3, 3, 0, 0]} />
+                  <Bar yAxisId="count" dataKey="attended" name={t("kiorlyTab.performance.attended", "Attended")} fill="var(--kx-chart-1)" radius={[3, 3, 0, 0]} />
+                  <Line yAxisId="views" type="monotone" dataKey="views" name={t("kiorlyTab.performance.views", "Profile views")} stroke="var(--kx-chart-3)" strokeWidth={2} dot={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

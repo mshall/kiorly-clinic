@@ -6,7 +6,7 @@
 ## Source of truth
 
 - OpenAPI: `apps/api/openapi/marketplace.openapi.json`
-- Consumer pin file: `apps/api/openapi/kiorex-consumer-contract.json` (required paths, methods, operationIds, HMAC headers, slot query params, booking channel enum)
+- Consumer pin file: `apps/api/openapi/kiorly-consumer-contract.json` (required paths, methods, operationIds, HMAC headers, slot query params, booking channel enum)
 
 ## CI gates (this repo)
 
@@ -19,11 +19,11 @@
 
 ## Consumer-driven (both repos)
 
-Kiorly should copy or fetch `kiorex-consumer-contract.json` + the OpenAPI spec and assert the same required surface in its CI. Until that job exists, track **NH-019**.
+Kiorly should copy or fetch `kiorly-consumer-contract.json` + the OpenAPI spec and assert the same required surface in its CI. Until that job exists, track **NH-019**.
 
 ## Extending the contract
 
 1. Update Nest controller.
 2. Update `marketplace.openapi.json` (and regenerate if you use `openapi:export` for the main API — marketplace stays hand-curated).
-3. Update `kiorex-consumer-contract.json` only for intentional consumer-visible changes.
+3. Update `kiorly-consumer-contract.json` only for intentional consumer-visible changes.
 4. Notify Kiorly before merging breaking pin changes.

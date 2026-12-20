@@ -84,10 +84,10 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
           const ledger = new ConsentLedger(); let gid = 0; let live: string | null = null;
           for (const step of sc.steps) {
             await shares.upsertConsents(t.id, pid, [{ scope, granted: step === "grant" }], "CLINIC");
-            if (step === "grant") { ledger.grant({ id: `g${++gid}`, tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: scope, scopes: [scope], grantedAt: tick() }); live = `g${gid}`; }
+            if (step === "grant") { ledger.grant({ id: `g${++gid}`, tenantId: t.id, patientId: pid, granteeId: "kiorly", purpose: scope, scopes: [scope], grantedAt: tick() }); live = `g${gid}`; }
             else if (live) { ledger.revoke(live, tick(), "patient"); live = null; }
           }
-          const engine = ledger.check({ tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: scope, scope, now: tick() }).allowed;
+          const engine = ledger.check({ tenantId: t.id, patientId: pid, granteeId: "kiorly", purpose: scope, scope, now: tick() }).allowed;
           const token = await shares.consentTokenFor(t.id, pid, scope);
           assert.equal(Boolean(token), sc.allowed, "Clinic decision");
           assert.equal(engine, sc.allowed, "engine decision");
@@ -98,21 +98,21 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
       it("is purpose-bound: a grant for this scope does not allow any other scope (engine: purpose and scope must match)", async () => {
         const t = tenants[0]!; const pid = await patient(0, `iso${scope.slice(0, 3)}${t.patients.length}`);
         await shares.upsertConsents(t.id, pid, [{ scope, granted: true }], "CLINIC");
-        const ledger = new ConsentLedger(); ledger.grant({ id: "g", tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: scope, scopes: [scope], grantedAt: tick() });
+        const ledger = new ConsentLedger(); ledger.grant({ id: "g", tenantId: t.id, patientId: pid, granteeId: "kiorly", purpose: scope, scopes: [scope], grantedAt: tick() });
         for (const other of WIRED_RECORD_SHARE_SCOPES) {
           const want = other === scope;
           assert.equal(Boolean(await shares.consentTokenFor(t.id, pid, other)), want, `Clinic ${scope} -> ${other}`);
-          assert.equal(ledger.check({ tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: other, scope: other, now: tick() }).allowed, want, `engine ${scope} -> ${other}`);
+          assert.equal(ledger.check({ tenantId: t.id, patientId: pid, granteeId: "kiorly", purpose: other, scope: other, now: tick() }).allowed, want, `engine ${scope} -> ${other}`);
         }
       });
       it("is tenant- and patient-bound for the token decision: another organisation or another patient gets no token (engine: denies)", async () => {
         const t = tenants[0]!; const o = tenants[1]!; const pid = await patient(0, `tb${scope.slice(0, 3)}${t.patients.length}`); const other = await patient(0, `ob${scope.slice(0, 3)}${t.patients.length}`);
         await shares.upsertConsents(t.id, pid, [{ scope, granted: true }], "CLINIC");
-        const ledger = new ConsentLedger(); ledger.grant({ id: "g", tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: scope, scopes: [scope], grantedAt: tick() });
+        const ledger = new ConsentLedger(); ledger.grant({ id: "g", tenantId: t.id, patientId: pid, granteeId: "kiorly", purpose: scope, scopes: [scope], grantedAt: tick() });
         assert.equal(await shares.consentTokenFor(o.id, pid, scope), null);
-        assert.equal(ledger.check({ tenantId: o.id, patientId: pid, granteeId: "kiorex", purpose: scope, scope, now: tick() }).allowed, false);
+        assert.equal(ledger.check({ tenantId: o.id, patientId: pid, granteeId: "kiorly", purpose: scope, scope, now: tick() }).allowed, false);
         assert.equal(await shares.consentTokenFor(t.id, other, scope), null);
-        assert.equal(ledger.check({ tenantId: t.id, patientId: other, granteeId: "kiorex", purpose: scope, scope, now: tick() }).allowed, false);
+        assert.equal(ledger.check({ tenantId: t.id, patientId: other, granteeId: "kiorly", purpose: scope, scope, now: tick() }).allowed, false);
       });
     });
   }
@@ -203,8 +203,8 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
       assert.equal(await shares.hasActiveConsent(t.id, pid, RecordShareScope.SHARE_WITH_OTHER_CLINICS), false);
       assert.equal((await shares.listForPatient(t.id, pid)).some((r) => r.scope === RecordShareScope.SHARE_WITH_OTHER_CLINICS), false, "not offered as a grantable scope");
       const ledger = new ConsentLedger();
-      ledger.grant({ id: "g", tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: RecordShareScope.SHARE_WITH_OTHER_CLINICS, scopes: [RecordShareScope.SHARE_WITH_OTHER_CLINICS], grantedAt: tick() });
-      assert.equal(ledger.check({ tenantId: t.id, patientId: pid, granteeId: "kiorex", purpose: RecordShareScope.SHARE_WITH_OTHER_CLINICS, scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS, now: tick() }).allowed, true, "the engine alone has no scope policy");
+      ledger.grant({ id: "g", tenantId: t.id, patientId: pid, granteeId: "kiorly", purpose: RecordShareScope.SHARE_WITH_OTHER_CLINICS, scopes: [RecordShareScope.SHARE_WITH_OTHER_CLINICS], grantedAt: tick() });
+      assert.equal(ledger.check({ tenantId: t.id, patientId: pid, granteeId: "kiorly", purpose: RecordShareScope.SHARE_WITH_OTHER_CLINICS, scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS, now: tick() }).allowed, true, "the engine alone has no scope policy");
       // Revocation of the legacy row is never blocked and clears it.
       await shares.upsertConsents(t.id, pid, [{ scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS, granted: false }], "CLINIC");
       const revoked = await prisma.patientRecordShareConsent.findUniqueOrThrow({ where: { patientId_scope: { patientId: pid, scope: RecordShareScope.SHARE_WITH_OTHER_CLINICS } } });

@@ -50,7 +50,7 @@ describe("CR-11 statement components", () => {
     });
     const result = settlePeriod(input);
     const fees = result.lines
-      .filter((l) => l.type === KiorlyLineType.KIOREX_COMMISSION)
+      .filter((l) => l.type === KiorlyLineType.KIORLY_COMMISSION)
       .map((l) => ({
         chargeId: l.refId!,
         attendedAt: "2027-04-03T10:00:00.000Z",
@@ -61,10 +61,10 @@ describe("CR-11 statement components", () => {
     const st = buildMonthlyStatement(
       statementSourceFromSettlement(input.periodKey, input.currency, 0, result, { patients: fees }),
     );
-    assert.equal(st.kiorexPatientCount, 2);
+    assert.equal(st.kiorlyPatientCount, 2);
     assert.equal(Number(st.commissionTotal), 100);
     assert.equal(
-      roundMoney(st.kiorexPatients.reduce((s, p) => s + Number(p.fee), 0)),
+      roundMoney(st.kiorlyPatients.reduce((s, p) => s + Number(p.fee), 0)),
       Number(st.commissionTotal),
     );
   });

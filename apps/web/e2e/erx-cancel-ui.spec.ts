@@ -21,7 +21,7 @@ async function signedVisit(request: APIRequestContext, org: Fresh, sentOut: bool
   const printed = await request.post(`${API}/encounters/${enc.id}/prescription/print`, { headers: h });
   expect(printed.ok(), await printed.text()).toBeTruthy();
   const verifyUrl = ((await printed.json()) as { verifyUrl: string }).verifyUrl;
-  if (sentOut) await prisma.outboxEvent.create({ data: { tenantId: org.tenantId, type: "PRESCRIPTION_SHARED", aggregateType: "Encounter", aggregateId: enc.id, payload: {}, target: "KIOREX", status: "SENT" } });
+  if (sentOut) await prisma.outboxEvent.create({ data: { tenantId: org.tenantId, type: "PRESCRIPTION_SHARED", aggregateType: "Encounter", aggregateId: enc.id, payload: {}, target: "KIORLY", status: "SENT" } });
   return { enc, patient, h, token: verifyUrl.split("/rx/")[1]! };
 }
 

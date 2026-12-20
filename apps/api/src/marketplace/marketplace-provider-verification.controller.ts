@@ -22,7 +22,7 @@ export class MarketplaceProviderVerificationController {
   @Get("requests/:requestRef")
   @ApiOperation({ summary: "Kiorly reads one verification update request: field, requested value and evidence file references" })
   read(@Param("requestRef") requestRef: string) {
-    return this.requests.readForKiorex(requestRef);
+    return this.requests.readForKiorly(requestRef);
   }
 
   @Post("decisions")

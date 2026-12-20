@@ -15,7 +15,7 @@ export function GrowthSummary({ clinicId }: { clinicId: string }) {
     ["visits", t("growth.summary.visits"), p?.links.visits],
     ["bookings", t("growth.summary.bookings"), p?.links.bookings],
     ["attended", t("growth.summary.attended"), p?.links.attended],
-    ["kiorex", t("growth.summary.viaKiorex"), p?.marketplaceOriginated.bookings],
+    ["kiorly", t("growth.summary.viaKiorly"), p?.marketplaceOriginated.bookings],
   ];
   return (
     <section aria-labelledby="growth-summary-h" data-testid="growth-summary">

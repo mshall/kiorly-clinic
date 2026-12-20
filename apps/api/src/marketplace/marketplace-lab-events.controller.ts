@@ -37,7 +37,7 @@ export class MarketplaceLabEventsController {
 
   @Post("directory")
   @HttpCode(200)
-  @ApiOperation({ summary: "Kiorly feed of laboratories a doctor may choose; `verifiedByKiorex` is set only here" })
+  @ApiOperation({ summary: "Kiorly feed of laboratories a doctor may choose; `verifiedByKiorly` is set only here" })
   directory(@Body() body: LabDirectoryDto) {
     return this.results.upsertDirectory(body);
   }

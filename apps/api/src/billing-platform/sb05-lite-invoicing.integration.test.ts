@@ -58,7 +58,7 @@ describe("SB-05 Lite commission invoicing (integration)", () => {
         checkedInAt: new Date(attendedAt),
       },
     });
-    return prisma.kiorexCommissionCharge.create({
+    return prisma.kiorlyCommissionCharge.create({
       data: {
         tenantId,
         clinicId,
@@ -164,9 +164,9 @@ describe("SB-05 Lite commission invoicing (integration)", () => {
       },
     });
     patientId = patient.id;
-    let rate = await prisma.kiorexCommissionRate.findFirst({ where: { marketId: market.id } });
+    let rate = await prisma.kiorlyCommissionRate.findFirst({ where: { marketId: market.id } });
     if (!rate) {
-      rate = await prisma.kiorexCommissionRate.create({
+      rate = await prisma.kiorlyCommissionRate.create({
         data: { marketId: market.id, feeType: FeeType.FLAT, amount: 60, validFrom: new Date("2020-01-01") },
       });
     }
@@ -213,7 +213,7 @@ describe("SB-05 Lite commission invoicing (integration)", () => {
       110,
     );
 
-    const carried = await prisma.kiorexCommissionCharge.findUniqueOrThrow({ where: { id: augCharge.id } });
+    const carried = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: augCharge.id } });
     assert.equal(carried.status, CommissionChargeStatus.BILLED);
     assert.equal(carried.kiorlyInvoiceId, sep.invoiceId);
 
@@ -244,7 +244,7 @@ describe("SB-05 Lite commission invoicing (integration)", () => {
         amountPaid: 0,
         lines: {
           create: {
-            type: KiorlyLineType.KIOREX_COMMISSION,
+            type: KiorlyLineType.KIORLY_COMMISSION,
             descEn: "Kiorly",
             descAr: "كيورلي",
             quantity: 1,
@@ -271,7 +271,7 @@ describe("SB-05 Lite commission invoicing (integration)", () => {
       const sub = await prisma.subscription.findUniqueOrThrow({ where: { tenantId } });
       assert.equal(sub.status, SubscriptionStatus.ACTIVE, "Lite never goes read-only for unpaid commission");
       const tenant = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
-      assert.equal(tenant.kiorexBillingPausedAt, null, `no billing pause at D+${31 + extraDays}`);
+      assert.equal(tenant.kiorlyBillingPausedAt, null, `no billing pause at D+${31 + extraDays}`);
       const row = await prisma.marketplaceListing.findUniqueOrThrow({ where: { id: listing.id } });
       assert.notEqual(row.status, ListingStatus.PAUSED, `listing not paused at D+${31 + extraDays}`);
       assert.notEqual(row.pausedReason, "billing");
@@ -280,7 +280,7 @@ describe("SB-05 Lite commission invoicing (integration)", () => {
       assert.equal(state.status, SubscriptionStatus.ACTIVE);
       assert.equal(state.daysOverdue >= 31, true, "aging is still tracked");
     }
-    const pauseAudits = await prisma.auditLog.count({ where: { tenantId, action: "kiorex.listing.billing_paused" } });
+    const pauseAudits = await prisma.auditLog.count({ where: { tenantId, action: "kiorly.listing.billing_paused" } });
     assert.equal(pauseAudits, 0);
 
     // The fees card carries no pause state any more
@@ -314,17 +314,17 @@ describe("SB-05 Lite commission invoicing (integration)", () => {
     dueAt.setUTCDate(dueAt.getUTCDate() - 45);
     await unpaidCommissionInvoice("stale", dueAt);
     const listing = await prisma.marketplaceListing.findFirstOrThrow({ where: { tenantId, clinicianId: ownerId } });
-    await prisma.tenant.update({ where: { id: tenantId }, data: { kiorexBillingPausedAt: new Date() } });
+    await prisma.tenant.update({ where: { id: tenantId }, data: { kiorlyBillingPausedAt: new Date() } });
     await prisma.marketplaceListing.update({ where: { id: listing.id }, data: { status: ListingStatus.PAUSED, pausedReason: "billing" } });
 
     await dunning.runForTenant(tenantId, new Date());
     const tenant = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
-    assert.equal(tenant.kiorexBillingPausedAt, null);
+    assert.equal(tenant.kiorlyBillingPausedAt, null);
     const relisted = await prisma.marketplaceListing.findUniqueOrThrow({ where: { id: listing.id } });
     assert.notEqual(relisted.pausedReason, "billing");
-    const resumed = await prisma.auditLog.count({ where: { tenantId, action: "kiorex.listing.billing_resumed" } });
+    const resumed = await prisma.auditLog.count({ where: { tenantId, action: "kiorly.listing.billing_resumed" } });
     assert.equal(resumed, 1);
     await dunning.runForTenant(tenantId, new Date());
-    assert.equal(await prisma.auditLog.count({ where: { tenantId, action: "kiorex.listing.billing_resumed" } }), 1, "idempotent");
+    assert.equal(await prisma.auditLog.count({ where: { tenantId, action: "kiorly.listing.billing_resumed" } }), 1, "idempotent");
   });
 });

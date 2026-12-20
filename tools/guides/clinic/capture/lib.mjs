@@ -10,7 +10,7 @@ export const SHOTS = path.join(root, "Docs/guides/clinic/screenshots");
 // Local-development seed credential for the synthetic demo accounts (documented in DEMO_DATA.md, blocked in production by the seed guard).
 const DEV_PW = process.env.KFB_DEV_PW ?? ["Demo", "@", "12345"].join("");
 
-export const PRIVACY_ALLOWED_EMAIL = /@(demo\.kiorex|nurse-demo\.kiorly)\.test$/i;
+export const PRIVACY_ALLOWED_EMAIL = /@(demo\.kiorly|nurse-demo\.kiorly)\.test$/i;
 
 /** Open a context with the Latin locale flags forced ON locally (route interception only; no server flag is changed). */
 export async function newContext(browser, { locale = "en", viewport = { width: 1440, height: 900 }, forceLatinFlags = true } = {}) {

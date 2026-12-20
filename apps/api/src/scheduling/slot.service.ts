@@ -373,7 +373,7 @@ export class SlotService {
           lt: DateTime.fromJSDate(new Date(to.getTime() - 1), { zone }).plus({ days: 1 }).startOf("day").toUTC().toJSDate(),
         },
         status: { notIn: [AppointmentStatus.CANCELLED] },
-        bookingSource: { in: [BookingSource.KIOREX_MARKETPLACE, BookingSource.KIOREX_WHATSAPP] },
+        bookingSource: { in: [BookingSource.KIORLY_MARKETPLACE, BookingSource.KIORLY_WHATSAPP] },
       },
       select: { startsAt: true },
     });
@@ -410,7 +410,7 @@ export class SlotService {
           clinicianId: p.clinicianId,
           startsAt: { gte: dayStart, lt: dayEnd },
           status: { notIn: [AppointmentStatus.CANCELLED] },
-          bookingSource: { in: [BookingSource.KIOREX_MARKETPLACE, BookingSource.KIOREX_WHATSAPP] },
+          bookingSource: { in: [BookingSource.KIORLY_MARKETPLACE, BookingSource.KIORLY_WHATSAPP] },
           ...(p.excludeAppointmentId ? { NOT: { id: p.excludeAppointmentId } } : {}),
         },
       }),

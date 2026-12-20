@@ -4,7 +4,7 @@ Status: BUILT, FIXTURE_TESTED (fake hub over the injected http port). Not deploy
 
 ## Switches
 - Hub connection (secrets by reference, injected by the deploy): `KIORLY_COMMS_URL`, `KIORLY_COMMS_SECRET`, optional `KIORLY_COMMS_PRODUCT_KEY` (default `kiorly-clinic`), `KIORLY_COMMS_CALLBACK_SECRET`, `KIORLY_COMMS_CALLBACK_SECRET_PREVIOUS` (rotation). Unset = hub path OFF everywhere.
-- Flag `clinic.comms_via_hub` (parent `kiorex.comms_ingress`, gate: shadow parity report, hub provider go-live, founder approval).
+- Flag `clinic.comms_via_hub` (parent `kiorly.comms_ingress`, gate: shadow parity report, hub provider go-live, founder approval).
 - Per organisation `Tenant.commsHubMode`: null or `SHADOW` (legacy sends, hub dry run, comparison on `OutboundMessage.metadata.commsShadow`), `PRIMARY` (hub sends, legacy not called).
 
 ## What moves
@@ -17,11 +17,11 @@ Consent (E19) and the sample-patient rule run before anything is queued. Safety 
 `CommsOutbox` (mirrors `COMMS_OUTBOX_DDL`), claimed with a lease (`FOR UPDATE SKIP LOCKED`), retried with the same idempotency key (`clinic.om.<outboundId>`) while Kiorly is down; final states update the row and write `COMMS_HUB_FINAL` audit rows (ids and codes only). Retention: an hourly job keeps only `recipient.ref`, `kind` and `subjectRef` and drops `variables` on rows final (SENT, FAILED, EXPIRED) for more than 7 days; a second run changes nothing.
 
 ## Callbacks
-`POST /api/v1/webhooks/kiorex/communications`: signature (current or previous secret), 5-minute window, 404 when no secret is configured, de-duplicated on event id (`CommsInboundEvent`), tenant-bound. `CommunicationOptOutRecorded` withdraws marketing consent for the channel through the one consent write path (publishes `PatientConsentRevoked`); transactional reminders continue.
+`POST /api/v1/webhooks/kiorly/communications`: signature (current or previous secret), 5-minute window, 404 when no secret is configured, de-duplicated on event id (`CommsInboundEvent`), tenant-bound. `CommunicationOptOutRecorded` withdraws marketing consent for the channel through the one consent write path (publishes `PatientConsentRevoked`); transactional reminders continue.
 
 ## Not done yet (next steps)
 - E-mail outbox (password reset and security e-mails, `ACCOUNT_SECURITY`) and staff push (`MobilePushService`) seams.
-- Reply forwarding (`/webhooks/kiorex/communications/replies`) and the recipient lookup endpoint: not needed while the Clinic sends contact points inside the signed request and inbound WhatsApp stays on the Clinic webhook.
+- Reply forwarding (`/webhooks/kiorly/communications/replies`) and the recipient lookup endpoint: not needed while the Clinic sends contact points inside the signed request and inbound WhatsApp stays on the Clinic webhook.
 - Template copy as a hub seed file (`clinic.*`) and usage metering from hub usage in PRIMARY mode.
 
 ## Staff push (channel PUSH), 3 Dec 2026
@@ -31,7 +31,7 @@ Consent (E19) and the sample-patient rule run before anything is queued. Safety 
 - PRIMARY: purpose STAFF_ALERT (`clinic.staff_alert`, variable `org`), recipient kind STAFF with the user's device tokens (max 10), deep link ALERT = the inbox row id, idempotency key `clinic.push.<MobilePush.id>`; queued on `CommsOutbox`, no direct push. Hub status callbacks set the row DELIVERED or FAILED.
 - PRIMARY, SAFETY kind (home-visit safety, critical vitals, critical lab escalation): purpose SAFETY_ALERT (local-first). Offered to the hub at once (not queued); the Clinic pushes to the devices itself only when the hub does not accept it (unreachable, refused, suppressed), audited as `COMMS_HUB_SAFETY_LOCAL_FALLBACK`.
 - A user with no real device token gets the in-app row only (nothing for the hub to deliver).
-- Browser Web Push (contracts 1.40.0, engines 0.10.1): the new-Kiorex-booking notice (`push/push.service.ts`) follows the same mode. Purpose STAFF_ALERT restricted to `channels: ['WEB_PUSH']` (the phone gets its own PUSH request), recipient.webPush = the clinician's https PushSubscription rows (max 10; subscriptionRef = PushSubscription.id; endpoint and keys only in the signed request), deep link APPOINTMENT, key `clinic.webpush.booking.<appointmentId>.<userId>`. SHADOW: direct VAPID send + dryRun, audited `COMMS_HUB_SHADOW_WEB_PUSH`; PRIMARY: queued, no direct send. `deadSubscriptionRefs` on a callback delete those subscriptions of that organisation only (410 Gone). The hub's web push sender is simulated behind the launch-locked `kiorex.comms_web_push` (OFF).
+- Browser Web Push (contracts 1.40.0, engines 0.10.1): the new-Kiorly-booking notice (`push/push.service.ts`) follows the same mode. Purpose STAFF_ALERT restricted to `channels: ['WEB_PUSH']` (the phone gets its own PUSH request), recipient.webPush = the clinician's https PushSubscription rows (max 10; subscriptionRef = PushSubscription.id; endpoint and keys only in the signed request), deep link APPOINTMENT, key `clinic.webpush.booking.<appointmentId>.<userId>`. SHADOW: direct VAPID send + dryRun, audited `COMMS_HUB_SHADOW_WEB_PUSH`; PRIMARY: queued, no direct send. `deadSubscriptionRefs` on a callback delete those subscriptions of that organisation only (410 Gone). The hub's web push sender is simulated behind the launch-locked `kiorly.comms_web_push` (OFF).
 Tests: `comms-hub/adr101-push-hub.integration.test.ts` (6; red on the previous sender).
 
 ## Sign-in codes (F4b, contracts 1.44.0)

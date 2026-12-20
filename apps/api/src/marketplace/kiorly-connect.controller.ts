@@ -7,15 +7,15 @@ import { MarketplaceConnectService } from "./kiorly-connect.service";
 import { MarketplaceConnectConsentBodyDto, MarketplaceConnectRequestBodyDto, MarketplaceConnectRefreshBodyDto } from "./kiorly-connect.controller.dto";
 
 /** Organisation-facing "Connect to Kiorly" wizard (ADR-040): a step checklist computed from real state, plus consent and Request to go live. */
-@ApiTags("kiorex")
+@ApiTags("kiorly")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller("kiorex/connect")
-export class KiorexConnectController {
+@Controller("kiorly/connect")
+export class KiorlyConnectController {
   constructor(private readonly connect: MarketplaceConnectService) {}
 
   @Get()
-  @ApiOperation({ summary: "Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorex / blocked) with deep links, per-doctor progress" })
+  @ApiOperation({ summary: "Connect to Kiorly checklist: per-step status (done / action_needed / waiting_kiorly / blocked) with deep links, per-doctor progress" })
   get(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId: string) { return this.connect.get(user, clinicId); }
 
   @Get("disconnect-summary")

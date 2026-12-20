@@ -48,7 +48,7 @@ export class PromotionsMarketplaceController {
   @Post(":promotionId/release") @HttpCode(200) @ApiOperation({ summary: "Release a reservation (hold expired, booking cancelled or not confirmed); unknown or released answers 200" })
   async release(@Param("promotionId") promotionId: string, @Body() body: unknown) {
     const i = parseRelease(body); await this.tenantOf(promotionId);
-    const r = await this.budget.release({ promotionId, ...i }, i.reason ?? "RELEASED_BY_KIOREX"); return { released: r.released };
+    const r = await this.budget.release({ promotionId, ...i }, i.reason ?? "RELEASED_BY_KIORLY"); return { released: r.released };
   }
 
   @Post(":promotionId/reverse") @HttpCode(200) @ApiOperation({ summary: "A refund or dispute after completion: reverse the debit once (the clinic gets its credit back)" })

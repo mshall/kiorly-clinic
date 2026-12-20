@@ -10,10 +10,10 @@ import { pinLocaleAndTheme, watchPage } from "./crash-sweep-helpers";
  */
 const PASSWORD = "Demo@12345";
 const ROLES: Record<string, { email: string; scope: "clinic" | "nurse" | "platform" }> = {
-  owner: { email: "owner.na@demo.kiorex.test", scope: "clinic" },
-  doctor: { email: "nadia.na@demo.kiorex.test", scope: "clinic" },
-  receptionist: { email: "frontdesk1.na@demo.kiorex.test", scope: "clinic" },
-  nurse: { email: "nurse.na@demo.kiorex.test", scope: "clinic" },
+  owner: { email: "owner.na@demo.kiorly.test", scope: "clinic" },
+  doctor: { email: "nadia.na@demo.kiorly.test", scope: "clinic" },
+  receptionist: { email: "frontdesk1.na@demo.kiorly.test", scope: "clinic" },
+  nurse: { email: "nurse.na@demo.kiorly.test", scope: "clinic" },
   "solo-nurse": { email: "mona@nurse-demo.kiorly.test", scope: "nurse" },
   "agency-owner": { email: "owner@nurse-demo.kiorly.test", scope: "nurse" },
   "agency-nurse": { email: "nurse1@nurse-demo.kiorly.test", scope: "nurse" },
@@ -23,7 +23,7 @@ const CLINIC_ROUTES = [
   "/", "/onboarding", "/onboarding/import", "/offline/today", "/team", "/patients", "/patients/duplicates", "/patients/:patientId",
   "/encounters", "/encounters/:encounterId", "/clinical/templates", "/appointments", "/appointments/:appointmentId", "/front-desk/board",
   "/front-desk/cash-drawer", "/front-desk/installments", "/front-desk/claims", "/front-desk/waiting-room", "/messaging/ai-receptionist",
-  "/operations", "/clinics", "/clinics/:clinicId", "/clinics/:clinicId?tab=settings", "/kiorex", "/kiorex/connect", "/expenses", "/revenue", "/doctor-revenue",
+  "/operations", "/clinics", "/clinics/:clinicId", "/clinics/:clinicId?tab=settings", "/kiorly", "/kiorly/connect", "/expenses", "/revenue", "/doctor-revenue",
   "/profile", "/profile/availability", "/profile/verification", "/privacy", "/hr", "/reports", "/reports/ar-aging", "/reports/branch-pl", "/customer-support",
   "/admin", "/admin?section=organization", "/guide", "/help", "/home-visits/today",
 ];

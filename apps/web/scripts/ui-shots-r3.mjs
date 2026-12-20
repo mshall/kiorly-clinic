@@ -10,7 +10,7 @@ const modes = (process.env.MODES ?? "en-light").split(",");
 const views = (process.env.VIEWS ?? "desk").split(",");
 const only = process.env.ONLY?.split(",");
 const V = { desk: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
-const owner = { email: "owner.na@demo.kiorex.test", pw: "Demo@12345", dir: "kiorly-clinic", routes: [
+const owner = { email: "owner.na@demo.kiorly.test", pw: "Demo@12345", dir: "kiorly-clinic", routes: [
   { name: "admin", route: "/admin" },
   { name: "admin-org", route: "/admin", open: ["role=button[name=/^(Organization & settings|المؤسسة والإعدادات)$/i]"] },
   { name: "clinics", route: "/clinics" },
@@ -20,7 +20,7 @@ const owner = { email: "owner.na@demo.kiorex.test", pw: "Demo@12345", dir: "kior
   { name: "appointment-invoice", route: "/appointments", open: ["tr[role=link]"] },
   { name: "cash-drawer", route: "/front-desk/cash-drawer" },
   { name: "installments", route: "/front-desk/installments" },
-  { name: "kiorex", route: "/kiorex" },
+  { name: "kiorly", route: "/kiorly" },
   { name: "templates", route: "/clinical/templates" },
   { name: "support", route: "/customer-support" },
   { name: "onboarding", route: "/onboarding" },

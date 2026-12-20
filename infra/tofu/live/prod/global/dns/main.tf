@@ -10,7 +10,7 @@ provider "aws" {
       Product    = "platform"
       Env        = "prod"
       Owner      = "platform-team"
-      CostCenter = "kiorex-platform"
+      CostCenter = "kiorly-platform"
       ManagedBy  = "opentofu"
     }
   }
@@ -26,7 +26,7 @@ provider "aws" {
       Product    = "platform"
       Env        = "prod"
       Owner      = "platform-team"
-      CostCenter = "kiorex-platform"
+      CostCenter = "kiorly-platform"
       ManagedBy  = "opentofu"
     }
   }

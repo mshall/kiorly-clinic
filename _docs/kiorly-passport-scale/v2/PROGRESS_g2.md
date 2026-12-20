@@ -8,7 +8,7 @@ BLOCKED: - 06 transport: owner g1 - deploy: Clinic deploy hold (privileged-MFA, 
 
 # PROGRESS g2: Passport V2 sections 02 to 06 (18 Dec 2026)
 
-Branch `passport/v2-g2-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g2-clinic`. Module `apps/api/src/passport-v2-g2/`. Migration `20271218200000_passport_v2_g2_guest_claim_timing` (2 additive tables). Flag `clinic.passport_v2_g2` (launch-locked, OFF, not flipped). Evidence labels only. Nothing here is DEPLOYED or hosted-verified until the status column says so.
+Branch `passport/v2-g2-clinic`, worktree `/Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g2-clinic`. Module `apps/api/src/passport-v2-g2/`. Migration `20271218200000_passport_v2_g2_guest_claim_timing` (2 additive tables). Flag `clinic.passport_v2_g2` (launch-locked, OFF, not flipped). Evidence labels only. Nothing here is DEPLOYED or hosted-verified until the status column says so.
 
 Checks run locally: 25 pure-core node tests pass (`passport-v2-g2.node.test.ts`); 2 integration tests on a private Postgres 16 container (since removed) pass; the migration chain applies clean and `prisma migrate diff` shows no drift for the two new tables (drift on other tables pre-exists on main, not mine); flag registry, entitlement and enforcement node tests 593/0; `tsc` shows no error in the new module (other errors are an environment artefact of a stale shared `@kiorly/patient-identity` in node_modules).
 
@@ -52,7 +52,7 @@ P06-V2-R004 | SC01-19 | system | loops, concurrency, versions | origin chain, al
 UI for all five sections, Patient 360 service and routes, relationship and change-center tables, localization of messages (ar/en/fr/es, the cores return codes only, so strings: DEFERRED), OpenAPI export and naming gate not run here, hosted deploy and hosted journeys (flag OFF, founder gate), RTL/accessibility checks.
 
 ## Checkpoint
-Resume: `cd /Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g2-clinic && git fetch && git merge origin/main` then regenerate generated files (`npm run openapi:export -w apps/api`), `node --import tsx --test src/passport-v2-g2/*.node.test.ts`, open PR with `[skip ci]` in the squash title.
+Resume: `cd /Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g2-clinic && git fetch && git merge origin/main` then regenerate generated files (`npm run openapi:export -w apps/api`), `node --import tsx --test src/passport-v2-g2/*.node.test.ts`, open PR with `[skip ci]` in the squash title.
 
 CI: PR 319 pushed without the skip token to get a real run (18 Dec).
 
@@ -70,7 +70,7 @@ P03-V2-R006 | per-product timing for six products x three cohorts | MODELED_NOT_
 P06-V2-R005 | change center persistence (PassportV2Change with CAS, PassportV2ChangeInbox with unique revision per recipient), ports backed by live consent grants and recipient revisions, review roles from real JWT roles, conflict resolution by administrators | FIXTURE_TESTED (integration "change center": eight facilities, three selected, one offline (inactive clinic), one conflicting, grant revoked before retry, nothing overwritten). Delivery is an inbox row for the recipient facility to apply; cross-product transport via g1 SDK/Messaging Hub is not available: BLOCKED, owner g1. Patient and re-verification reviews are recorded from a front-desk caller's assertion, not a patient session: UNVERIFIED.
 
 ## Checkpoint
-Branch passport/v2-g2-clinic, worktree /Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g2-clinic. Next: check CI of PR 319, push the second slice, merge on green with the skip token in the squash title, Deploy to AWS scope api, verify smoke and build id.
+Branch passport/v2-g2-clinic, worktree /Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g2-clinic. Next: check CI of PR 319, push the second slice, merge on green with the skip token in the squash title, Deploy to AWS scope api, verify smoke and build id.
 
 
 ## Merge status (18 Dec 2026)

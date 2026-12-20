@@ -16,7 +16,7 @@ const BODIES: Record<LegalDocumentId, LegalBody> = {
     bodyAr:
       "يتجدد الاشتراك تلقائياً ما لم يُلغَ قبل التجديد. التجربة المجانية تتحول إلى مدفوع ما لم يُلغَ قبل انتهائها. عند فشل الدفع: تذكير، مهلة سماح، ثم تعليق. تغييرات المقاعد والخطة تُحسب وفق قائمة أسعار السوق.",
   },
-  kiorex_marketplace_fees: {
+  kiorly_marketplace_fees: {
     bodyEn:
       "New patients acquired through Kiorly marketplace may incur a marketplace fee per your plan. Fees apply on first completed visit attributed to Kiorly. Disputes must be raised within 30 days with booking reference and patient MRN.",
     bodyAr:

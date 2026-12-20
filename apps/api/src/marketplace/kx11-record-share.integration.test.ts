@@ -142,7 +142,7 @@ describe("KX-11 record share consent", () => {
       tenantId,
       patientId,
       [{ scope: RecordShareScope.VISIT_SUMMARY, granted: false }],
-      "KIOREX",
+      "KIORLY",
     );
     const revoked = await prisma.outboxEvent.findFirst({
       where: { tenantId, type: OUTBOX_EVENT.RECORD_SHARE_REVOKED },

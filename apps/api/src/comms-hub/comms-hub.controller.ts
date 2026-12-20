@@ -11,7 +11,7 @@ import { CommsHubService } from "./comms-hub.service";
  * points inside the signed request and inbound WhatsApp replies stay on the Clinic's own webhook until cut-over.
  */
 @ApiExcludeController()
-@Controller("webhooks/kiorex/communications")
+@Controller("webhooks/kiorly/communications")
 export class CommsHubController {
   constructor(private readonly hub: CommsHubService) {}
 

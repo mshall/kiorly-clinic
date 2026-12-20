@@ -67,7 +67,7 @@ describe("clinic.vertical_events: one launch-locked switch for the five vertical
         assert.ok(v.valid, `${r.type}: ${v.valid ? "" : v.errors.join("; ")}`);
         assert.equal((r.payload as { product: string }).product, product);
         assert.equal((r.payload as { orgRef: string }).orgRef, w.tenantId);
-        assert.equal(r.target, "KIOREX");
+        assert.equal(r.target, "KIORLY");
         assert.doesNotMatch(JSON.stringify(r.payload), /answers"|"score"|phone|email|firstName/);
       }
     }

@@ -134,8 +134,8 @@ export class SalesRepsService {
       feePerVisit?: number;
       adminHoursSavedPerWeek?: number;
       adminHourlyCost?: number;
-      kiorexPatientsPerMonth?: number;
-      contributionPerKiorexPatient?: number;
+      kiorlyPatientsPerMonth?: number;
+      contributionPerKiorlyPatient?: number;
       planMonthlyAmount?: number;
     },
   ) {
@@ -146,8 +146,8 @@ export class SalesRepsService {
       feePerVisit: Number(body.feePerVisit ?? 0),
       adminHoursSavedPerWeek: Number(body.adminHoursSavedPerWeek ?? 0),
       adminHourlyCost: Number(body.adminHourlyCost ?? 0),
-      kiorexPatientsPerMonth: Number(body.kiorexPatientsPerMonth ?? 0),
-      contributionPerKiorexPatient: Number(body.contributionPerKiorexPatient ?? 0),
+      kiorlyPatientsPerMonth: Number(body.kiorlyPatientsPerMonth ?? 0),
+      contributionPerKiorlyPatient: Number(body.contributionPerKiorlyPatient ?? 0),
       planMonthlyAmount: Number(body.planMonthlyAmount ?? 0),
     });
   }

@@ -91,7 +91,7 @@ export class CommissionDisputeService {
     let creditIntent: BilledReversalCreditIntent | null = null;
 
     const result = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.kiorexCommissionCharge.findFirst({
+      const row = await tx.kiorlyCommissionCharge.findFirst({
         where: { id: chargeId, tenantId },
         include: {
           clinician: { select: { displayName: true } },
@@ -110,7 +110,7 @@ export class CommissionDisputeService {
       if (now > row.disputeDeadline) {
         throw new BadRequestException({
           message: "Dispute window has closed for this charge",
-          code: "KIOREX_DISPUTE_WINDOW_CLOSED",
+          code: "KIORLY_DISPUTE_WINDOW_CLOSED",
           disputeDeadline: row.disputeDeadline.toISOString(),
         });
       }
@@ -125,7 +125,7 @@ export class CommissionDisputeService {
         },
       });
 
-      const disputedCharge = await tx.kiorexCommissionCharge.update({
+      const disputedCharge = await tx.kiorlyCommissionCharge.update({
         where: { id: row.id },
         data: { status: CommissionChargeStatus.DISPUTED },
       });
@@ -135,7 +135,7 @@ export class CommissionDisputeService {
         data: {
           tenantId,
           actorId: user.userId,
-          action: "kiorex.commission_dispute.opened",
+          action: "kiorly.commission_dispute.opened",
           resource: "CommissionDispute",
           resourceId: dispute.id,
           metadata: {
@@ -151,7 +151,7 @@ export class CommissionDisputeService {
 
       const finalDispute =
         (await tx.commissionDispute.findUniqueOrThrow({ where: { id: dispute.id } }));
-      const finalCharge = await tx.kiorexCommissionCharge.findUniqueOrThrow({
+      const finalCharge = await tx.kiorlyCommissionCharge.findUniqueOrThrow({
         where: { id: row.id },
         include: {
           clinician: { select: { displayName: true } },
@@ -221,7 +221,7 @@ export class CommissionDisputeService {
     await tx.auditLog.create({
       data: {
         tenantId,
-        action: "kiorex.commission_dispute.resolved",
+        action: "kiorly.commission_dispute.resolved",
         resource: "CommissionDispute",
         resourceId: disputeId,
         metadata: {
@@ -340,7 +340,7 @@ export class CommissionDisputeService {
           data: {
             tenantId,
             actorId: user.userId,
-            action: "kiorex.commission_dispute.resolved",
+            action: "kiorly.commission_dispute.resolved",
             resource: "CommissionDispute",
             resourceId: disputeId,
             metadata: {
@@ -358,7 +358,7 @@ export class CommissionDisputeService {
           ? CommissionChargeStatus.CONFIRMED
           : CommissionChargeStatus.PENDING;
 
-      const backCharge = await tx.kiorexCommissionCharge.update({
+      const backCharge = await tx.kiorlyCommissionCharge.update({
         where: { id: chargeId },
         data: { status: backStatus },
       });
@@ -378,7 +378,7 @@ export class CommissionDisputeService {
         data: {
           tenantId,
           actorId: user.userId,
-          action: "kiorex.commission_dispute.resolved",
+          action: "kiorly.commission_dispute.resolved",
           resource: "CommissionDispute",
           resourceId: disputeId,
           metadata: {
@@ -432,7 +432,7 @@ export class CommissionDisputeService {
     await tx.auditLog.create({
       data: {
         tenantId,
-        action: "kiorex.commission_dispute.owner_notified",
+        action: "kiorly.commission_dispute.owner_notified",
         resource: "CommissionDispute",
         resourceId: disputeId,
         metadata: { outcome, channel: "email" } as Prisma.InputJsonValue,

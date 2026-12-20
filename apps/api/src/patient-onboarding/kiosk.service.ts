@@ -285,7 +285,7 @@ export class KioskService {
     const r = await this.passport.redeem({ tenantId: s.tenantId, token: body.token.trim(), requestedFields: requested, providerName: tenant?.name });
     if (r.kind === "REFUSED") throw passportRefusal(r.code);
     if (r.kind === "GRANTED") return this.landPassport(s, body.idempotencyKey, r.fields, r.kiorlyPatientRef);
-    const scan = await this.prisma.passportScan.create({ data: { tenantId: s.tenantId, clinicId: s.clinicId, userId: `kiosk:${s.id}`, workflow: "registration", status: "PENDING_PATIENT_APPROVAL", kiorexApprovalId: r.approvalId, grantedFields: [], expiresAt: new Date(Date.now() + PASSPORT_SCAN_TTL_MS) } });
+    const scan = await this.prisma.passportScan.create({ data: { tenantId: s.tenantId, clinicId: s.clinicId, userId: `kiosk:${s.id}`, workflow: "registration", status: "PENDING_PATIENT_APPROVAL", kiorlyApprovalId: r.approvalId, grantedFields: [], expiresAt: new Date(Date.now() + PASSPORT_SCAN_TTL_MS) } });
     return { status: "PENDING_PATIENT_APPROVAL" as const, approvalRef: scan.id, pollAfterSeconds: r.pollAfterSeconds, message: "Please approve the request on your phone.", messageAr: "من فضلك وافق على الطلب على هاتفك." };
   }
 
@@ -294,8 +294,8 @@ export class KioskService {
     const scan = await this.prisma.passportScan.findFirst({ where: { id: approvalRef, tenantId: s.tenantId, userId: `kiosk:${s.id}` } });
     if (!scan || scan.expiresAt.getTime() <= Date.now()) return KIOSK_SEE_RECEPTION;
     if (scan.status === "CONFIRMED") return this.land(s, idempotencyKey, { intent: "PASSPORT" }); // replay of an already delivered scan returns the first receipt
-    if (scan.status !== "PENDING_PATIENT_APPROVAL" || !scan.kiorexApprovalId) return KIOSK_SEE_RECEPTION;
-    const p = await this.passport.poll({ tenantId: s.tenantId, approvalId: scan.kiorexApprovalId });
+    if (scan.status !== "PENDING_PATIENT_APPROVAL" || !scan.kiorlyApprovalId) return KIOSK_SEE_RECEPTION;
+    const p = await this.passport.poll({ tenantId: s.tenantId, approvalId: scan.kiorlyApprovalId });
     if (p.kind === "PENDING") return { status: "PENDING_PATIENT_APPROVAL" as const, approvalRef, pollAfterSeconds: p.pollAfterSeconds };
     if (p.kind !== "GRANTED") {
       await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "PENDING_PATIENT_APPROVAL" }, data: { status: p.kind === "REFUSED" ? "FAILED" : p.kind === "NOT_FOUND" || p.kind === "ALREADY_DELIVERED" ? "FAILED" : p.kind } });

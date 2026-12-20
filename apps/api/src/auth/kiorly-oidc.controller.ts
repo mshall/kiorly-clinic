@@ -30,8 +30,8 @@ const configLimiter = makeWindowLimiter(300, 60_000);
 
 /** KCV-201 — "Sign in with Kiorly Passport" alongside existing login (opt-in via KIORLY_OIDC_ISSUER). */
 @ApiTags("auth")
-@Controller("auth/kiorex")
-export class KiorexOidcController {
+@Controller("auth/kiorly")
+export class KiorlyOidcController {
   constructor(
     private readonly oidc: MarketplaceOidcService,
     private readonly prisma: PrismaService,
@@ -46,8 +46,8 @@ export class KiorexOidcController {
     const enabled = await this.oidc.isEnabled();
     const facts = org ? await orgSignInFacts(this.prisma, org) : null;
     const pub = resolvePublicSignInConfig({ passportAvailable: enabled, org: facts, deployment: clinicDeploymentDefault(edition) });
-    // `defaultSignIn` is the legacy field (Nurse edition: KIOREX_PASSPORT); it now follows the resolved default.
-    return { enabled, edition, defaultSignIn: pub.defaultMethod === "PASSPORT" ? "KIOREX_PASSPORT" : "PASSWORD", ...pub };
+    // `defaultSignIn` is the legacy field (Nurse edition: KIORLY_PASSPORT); it now follows the resolved default.
+    return { enabled, edition, defaultSignIn: pub.defaultMethod === "PASSPORT" ? "KIORLY_PASSPORT" : "PASSWORD", ...pub };
   }
 
   @Post("start")

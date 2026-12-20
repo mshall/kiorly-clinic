@@ -7,7 +7,7 @@ export const en = {
   decision: {"CHANGES_REQUESTED": "Kiorly asked for changes before it can approve your request. The details were sent to the contact e-mail of your request. Fix the open steps, then send the request again.", "REJECTED": "Kiorly did not approve this request. Your organisation keeps working on its own. Contact Kiorly support if you think this is a mistake.", "PAUSED": "Kiorly paused your listing. Patients cannot book you until it is resumed. Contact Kiorly support."},
   banner: { standalone: "You are running standalone. Connect to Kiorly to be found by patients.", open: "Open the checklist", requested: "Waiting for Kiorly to review your request.", live: "You are live on Kiorly.", changes: "Kiorly asked for a change.", rejected: "Your request was not approved.", paused: "Your Kiorly listing is paused." },
   status: { STANDALONE: "Standalone", CONSENTED: "Ready to request", REQUESTED: "Waiting for Kiorly", CHANGES_REQUESTED: "Changes requested", REJECTED: "Not approved", APPROVED: "Approved", PAUSED: "Paused by Kiorly" },
-  state: { done: "Done", action_needed: "Action needed", waiting_kiorex: "Waiting on Kiorly", blocked: "Blocked" },
+  state: { done: "Done", action_needed: "Action needed", waiting_kiorly: "Waiting on Kiorly", blocked: "Blocked" },
   optional: "Optional",
   fix: "Fix it",
   step: {
@@ -43,7 +43,7 @@ export const en = {
   pause: "Pause",
   resume: "Resume",
   passport: { title: "You are live: switch your team to Kiorly Passport", body: "Offer Passport as the default sign-in and invite your staff to link their phone to Passport. Both sign-in methods stay available.", set: "Make Passport the default", done: "Passport is now the default", invite: "Invite staff to link Passport", effective: "Current default: {{method}}" },
-  err: { CONNECT_NOT_READY: "Finish every required step first", KIOREX_UNREACHABLE: "Kiorly could not be reached. Nothing was sent. Try again.", KIOREX_NOT_CONFIGURED: "Kiorly connection is not configured for this deployment", FEE_ACK_REQUIRED: "Tick the acknowledgement", TERMS_VERSION_MISMATCH: "The terms changed: reload the page" },
+  err: { CONNECT_NOT_READY: "Finish every required step first", KIORLY_UNREACHABLE: "Kiorly could not be reached. Nothing was sent. Try again.", KIORLY_NOT_CONFIGURED: "Kiorly connection is not configured for this deployment", FEE_ACK_REQUIRED: "Tick the acknowledgement", TERMS_VERSION_MISMATCH: "The terms changed: reload the page" },
 };
 export const ar = {
   title: "الربط بكيورلي",
@@ -53,7 +53,7 @@ export const ar = {
   decision: {"CHANGES_REQUESTED": "طلب كيورلي تعديلات قبل الموافقة على طلبك. أُرسلت التفاصيل إلى بريد التواصل في طلبك. أكمل الخطوات المفتوحة ثم أعد إرسال الطلب.", "REJECTED": "لم يوافق كيورلي على هذا الطلب. تستمر منشأتك في العمل بشكل مستقل. تواصل مع دعم كيورلي إن كنت ترى أن هناك خطأ.", "PAUSED": "أوقف كيورلي ظهورك مؤقتا. لا يستطيع المرضى الحجز عندك حتى يُستأنف. تواصل مع دعم كيورلي."},
   banner: { standalone: "تعمل بشكل مستقل. اربط منشأتك بكيورلي ليجدك المرضى.", open: "افتح القائمة", requested: "بانتظار مراجعة كيورلي لطلبك.", live: "أنت مفعل على كيورلي.", changes: "طلب كيورلي تعديلا.", rejected: "لم تتم الموافقة على طلبك.", paused: "تم إيقاف ظهورك على كيورلي مؤقتا." },
   status: { STANDALONE: "مستقل", CONSENTED: "جاهز للطلب", REQUESTED: "بانتظار كيورلي", CHANGES_REQUESTED: "مطلوب تعديل", REJECTED: "غير معتمد", APPROVED: "معتمد", PAUSED: "موقوف من كيورلي" },
-  state: { done: "تم", action_needed: "مطلوب إجراء", waiting_kiorex: "بانتظار كيورلي", blocked: "متوقف" },
+  state: { done: "تم", action_needed: "مطلوب إجراء", waiting_kiorly: "بانتظار كيورلي", blocked: "متوقف" },
   optional: "اختياري",
   fix: "إصلاح",
   step: {
@@ -89,5 +89,5 @@ export const ar = {
   pause: "إيقاف",
   resume: "استئناف",
   passport: { title: "أنت مفعل: حوّل فريقك إلى جواز كيورلي", body: "اجعل جواز كيورلي طريقة الدخول الافتراضية وادعُ فريقك لربط هواتفهم بالجواز. تبقى الطريقتان متاحتين.", set: "اجعل الجواز الافتراضي", done: "أصبح الجواز هو الافتراضي", invite: "دعوة الفريق لربط الجواز", effective: "الافتراضي الحالي: {{method}}" },
-  err: { CONNECT_NOT_READY: "أكمل كل الخطوات المطلوبة أولا", KIOREX_UNREACHABLE: "تعذر الوصول إلى كيورلي. لم يُرسل شيء. حاول مجددا.", KIOREX_NOT_CONFIGURED: "الربط بكيورلي غير مهيأ في هذه البيئة", FEE_ACK_REQUIRED: "حدد خانة الإقرار", TERMS_VERSION_MISMATCH: "تغيّرت الشروط: أعد تحميل الصفحة" },
+  err: { CONNECT_NOT_READY: "أكمل كل الخطوات المطلوبة أولا", KIORLY_UNREACHABLE: "تعذر الوصول إلى كيورلي. لم يُرسل شيء. حاول مجددا.", KIORLY_NOT_CONFIGURED: "الربط بكيورلي غير مهيأ في هذه البيئة", FEE_ACK_REQUIRED: "حدد خانة الإقرار", TERMS_VERSION_MISMATCH: "تغيّرت الشروط: أعد تحميل الصفحة" },
 };

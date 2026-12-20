@@ -68,7 +68,7 @@ test.describe("QA-01 golden flow — Kiorly marketplace booking with deposit", (
     const result = await runGoldenFlowViaApi(request, {
       receptionistEmail: j01Reception,
       physicianEmail: j01Physician,
-      bookingSource: "KIOREX_MARKETPLACE",
+      bookingSource: "KIORLY_MARKETPLACE",
       scheduledDeposit: true,
     });
     expect(result.appointmentId).toBeTruthy();
@@ -78,7 +78,7 @@ test.describe("QA-01 golden flow — Kiorly marketplace booking with deposit", (
 /**
  * V6-013 (reception browser L4) / V6-014 (reload-equivalent list persistence toward J01).
  * API path: kx04-marketplace-booking.integration.test.ts (hold → confirm → AppointmentsService.list).
- * Local Clinic-only gap: synthetic KIOREX_MARKETPLACE appointment via staff API, not cross-product marketplace stack.
+ * Local Clinic-only gap: synthetic KIORLY_MARKETPLACE appointment via staff API, not cross-product marketplace stack.
  */
 test.describe("J01 — V6-013/014 reception list (Clinic browser, local demo seed)", () => {
   test("receptionist opens /appointments and the list API succeeds", async ({ page }) => {
@@ -98,10 +98,10 @@ test.describe("J01 — V6-013/014 reception list (Clinic browser, local demo see
   }) => {
     const booked = await bookAppointmentViaApi(request, {
       ...j01FlowActors,
-      bookingSource: "KIOREX_MARKETPLACE",
+      bookingSource: "KIORLY_MARKETPLACE",
     });
     const meta = await fetchAppointmentMeta(request, j01Reception, booked.appointmentId);
-    expect(meta.bookingSource).toBe("KIOREX_MARKETPLACE");
+    expect(meta.bookingSource).toBe("KIORLY_MARKETPLACE");
     expect(meta.patientMrn).toBeTruthy();
 
     await login(page, j01Reception);
@@ -118,7 +118,7 @@ test.describe("J01 — V6-013/014 reception list (Clinic browser, local demo see
   });
 
   test("front-desk board loads for receptionist after marketplace booking seed", async ({ page, request }) => {
-    await bookAppointmentViaApi(request, { ...j01FlowActors, bookingSource: "KIOREX_MARKETPLACE" });
+    await bookAppointmentViaApi(request, { ...j01FlowActors, bookingSource: "KIORLY_MARKETPLACE" });
     await login(page, j01Reception);
     const boardRes = page.waitForResponse(
       (r) => r.url().includes("/api/v1/front-desk/board") && r.request().method() === "GET",

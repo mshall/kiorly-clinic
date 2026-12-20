@@ -124,7 +124,7 @@ describe("ON-08 sample data", () => {
     const s = (await sampleData.get(tenantId))!;
     await prisma.appointment.update({
       where: { id: s.appointmentId! },
-      data: { bookingSource: BookingSource.KIOREX_MARKETPLACE, isNewPatientAtBooking: true, feeAmount: 500 },
+      data: { bookingSource: BookingSource.KIORLY_MARKETPLACE, isNewPatientAtBooking: true, feeAmount: 500 },
     });
     const charges = new CommissionChargeService(
       ps,
@@ -133,7 +133,7 @@ describe("ON-08 sample data", () => {
       {} as CreditWalletService,
     );
     await prisma.$transaction((tx) => charges.onCheckIn(tx, tenantId, s.appointmentId!, new Date()));
-    assert.equal(await prisma.kiorexCommissionCharge.count({ where: { tenantId } }), 0);
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { tenantId } }), 0);
   });
 
   it("AC: sample data never generates WhatsApp messages", async () => {

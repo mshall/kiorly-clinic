@@ -9,11 +9,11 @@ import { MarketplaceReviewsService } from "./kiorly-reviews.service";
 import { MarketplaceSettingsService, type PutMarketplaceSettingsBody } from "./kiorly-settings.service";
 import { MarketplaceSettingsReplyBodyDto } from "./kiorly-settings.controller.dto";
 
-@ApiTags("kiorex")
+@ApiTags("kiorly")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller("kiorex")
-export class KiorexSettingsController {
+@Controller("kiorly")
+export class KiorlySettingsController {
   constructor(
     private readonly settings: MarketplaceSettingsService,
     private readonly reviews: MarketplaceReviewsService,

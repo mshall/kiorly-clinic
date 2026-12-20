@@ -33,7 +33,7 @@ test("no render loop on the main Clinic routes (receptionist, owner)", async ({ 
   }
 
   await login(page, flow.adminEmail);
-  for (const path of ["/", "/admin", "/kiorex", "/clinics", "/profile"]) {
+  for (const path of ["/", "/admin", "/kiorly", "/clinics", "/profile"]) {
     await page.goto(path);
     await page.waitForTimeout(1500);
   }

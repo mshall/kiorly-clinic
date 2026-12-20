@@ -8,7 +8,7 @@ BLOCKED: - P16-V2-R010 pharmacy inventory (kiorly-pharmacy adapter); - P16-V2-R0
 
 # PASSPORT V2 g5 progress (sections 13, 16, 17, 18)
 
-Marketplace worktree: /Users/shall/Documents/Peraonal/Work/kiorex-v2/_wt/v2-g5 (branch passport/v2-g5, PR mshall/kiorly-marketplace#343). Clinic docs worktree: _wt/v2-g5-clinic (branch passport/v2-g5-clinic). Migration prefix 20271218500000. Resume: `cd _wt/v2-g5 && git fetch && git merge origin/main && npm run openapi:export -w apps/api && node scripts/naming-inventory.mjs && node scripts/naming-gate.mjs`; tests: `TEST_DATABASE_URL=<private pg> npx jest --selectProjects integration --runInBand --testPathPatterns passport-v2-g5`.
+Marketplace worktree: /Users/shall/Documents/Peraonal/Work/kiorly-v2/_wt/v2-g5 (branch passport/v2-g5, PR mshall/kiorly-marketplace#343). Clinic docs worktree: _wt/v2-g5-clinic (branch passport/v2-g5-clinic). Migration prefix 20271218500000. Resume: `cd _wt/v2-g5 && git fetch && git merge origin/main && npm run openapi:export -w apps/api && node scripts/naming-inventory.mjs && node scripts/naming-gate.mjs`; tests: `TEST_DATABASE_URL=<private pg> npx jest --selectProjects integration --runInBand --testPathPatterns passport-v2-g5`.
 
 ## Reconciliation (parent, existing, delta, owner)
 | Section | Parent | Existing | Delta (g5) | Owner |

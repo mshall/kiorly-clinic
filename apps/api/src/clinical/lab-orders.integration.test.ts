@@ -33,7 +33,7 @@ const validators = new Map<string, ReturnType<typeof ajv.compile>>();
 const validate = (type: string, ev: { aggregateType: string; aggregateId: string; payload: unknown }) => {
   if (!validators.has(type)) validators.set(type, ajv.compile(schema(type)));
   const v = validators.get(type)!;
-  const ok = v({ eventId: "e", type, aggregateType: ev.aggregateType, aggregateId: ev.aggregateId, target: "KIOREX", occurredAt: new Date().toISOString(), data: ev.payload });
+  const ok = v({ eventId: "e", type, aggregateType: ev.aggregateType, aggregateId: ev.aggregateId, target: "KIORLY", occurredAt: new Date().toISOString(), data: ev.payload });
   assert.ok(ok, `${type}: ${JSON.stringify(v.errors)}`);
 };
 
@@ -391,8 +391,8 @@ describe("L-P1-1 electronic lab orders (Clinic): real database", () => {
     await closeAll(A);
   });
 
-  it("eligible labs: only verified-by-Kiorex active labs are offered; a doctor cannot choose any other; leaving it to the patient is allowed", async () => {
-    await results.upsertDirectory({ labs: [{ labId: `lab-ok-${stamp}`, name: "Verified Lab", verifiedByKiorex: true, acceptsHome: true }, { labId: `lab-unv-${stamp}`, name: "Unverified Lab" }, { labId: `lab-off-${stamp}`, name: "Inactive Lab", verifiedByKiorex: true, active: false }] });
+  it("eligible labs: only verified-by-Kiorly active labs are offered; a doctor cannot choose any other; leaving it to the patient is allowed", async () => {
+    await results.upsertDirectory({ labs: [{ labId: `lab-ok-${stamp}`, name: "Verified Lab", verifiedByKiorly: true, acceptsHome: true }, { labId: `lab-unv-${stamp}`, name: "Unverified Lab" }, { labId: `lab-off-${stamp}`, name: "Inactive Lab", verifiedByKiorly: true, active: false }] });
     const ids = (await orders.eligibleLabs()).map((l) => l.labId);
     assert.ok(ids.includes(`lab-ok-${stamp}`) && !ids.includes(`lab-unv-${stamp}`) && !ids.includes(`lab-off-${stamp}`));
     await assert.rejects(() => draft(A, [{ nameEn: "Iron" }], { preferredLabId: `lab-unv-${stamp}` }), (e: unknown) => code(e).includes("LAB_NOT_ELIGIBLE"));
@@ -585,11 +585,11 @@ describe("L-P1-1 results, status, critical acknowledgement, withdrawal (inbound 
     const o2 = await orders.createDraft(A.id, A.doc, { clinicId: A.clinicId, patientId: A.patientId, tests: [{ catalogItemId: A.catCbc }] } as never);
     await orders.issue(A.id, A.doc, o2.id, { acknowledgeDuplicates: true });
     const ref = `lab_ord_ll_${stamp}`;
-    const r = await results.handleInbound({ type: "LabOrderStatusChanged", data: { orderId: ref, orderNumber: "LAB-2027-000777", source: "KIOREX_BOOKING", sourceRef: "kx_lb_not_ours", labOrderId: o2.id, clinicId: A.clinicId, previousStatus: "DRAFT", nextStatus: "AWAITING_COLLECTION" } });
+    const r = await results.handleInbound({ type: "LabOrderStatusChanged", data: { orderId: ref, orderNumber: "LAB-2027-000777", source: "KIORLY_BOOKING", sourceRef: "kx_lb_not_ours", labOrderId: o2.id, clinicId: A.clinicId, previousStatus: "DRAFT", nextStatus: "AWAITING_COLLECTION" } });
     assert.equal(r.applied, true);
     assert.equal((await prisma.clinicalOrder.findUniqueOrThrow({ where: { id: o2.id } })).labOrderRef, ref);
-    await assert.rejects(() => results.handleInbound({ type: "LabOrderStatusChanged", data: { orderId: `${ref}_x`, orderNumber: "N", source: "KIOREX_BOOKING", sourceRef: "kx_lb_2", labOrderId: o2.id, clinicId: "another_clinic", previousStatus: "DRAFT", nextStatus: "COLLECTED" } }), NotFoundException);
-    await assert.rejects(() => results.handleInbound({ type: "LabOrderStatusChanged", data: { orderId: `${ref}_y`, orderNumber: "N", source: "KIOREX_BOOKING", sourceRef: "kx_lb_3", labOrderId: "no_such_order", previousStatus: "DRAFT", nextStatus: "COLLECTED" } }), NotFoundException);
+    await assert.rejects(() => results.handleInbound({ type: "LabOrderStatusChanged", data: { orderId: `${ref}_x`, orderNumber: "N", source: "KIORLY_BOOKING", sourceRef: "kx_lb_2", labOrderId: o2.id, clinicId: "another_clinic", previousStatus: "DRAFT", nextStatus: "COLLECTED" } }), NotFoundException);
+    await assert.rejects(() => results.handleInbound({ type: "LabOrderStatusChanged", data: { orderId: `${ref}_y`, orderNumber: "N", source: "KIORLY_BOOKING", sourceRef: "kx_lb_3", labOrderId: "no_such_order", previousStatus: "DRAFT", nextStatus: "COLLECTED" } }), NotFoundException);
   });
 
   it("follow-up: a consultation booked through the appointment API is linked to the report; another patient's appointment is refused", async () => {

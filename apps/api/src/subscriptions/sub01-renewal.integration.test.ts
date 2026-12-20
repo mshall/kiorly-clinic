@@ -74,7 +74,7 @@ describe("SUB-01 recurring subscription, auto-renew and Lite downgrade", () => {
 
   async function platformAdmin(label: string): Promise<JwtUser> {
     const u = await prisma.user.create({
-      data: { tenantId: null, email: `plat-${label}-${suffix}@kiorex.test`, passwordHash: "x", displayName: `Plat ${label}`, role: UserRole.PLATFORM_SUPER_ADMIN },
+      data: { tenantId: null, email: `plat-${label}-${suffix}@kiorly.test`, passwordHash: "x", displayName: `Plat ${label}`, role: UserRole.PLATFORM_SUPER_ADMIN },
     });
     created.userIds.push(u.id);
     return { userId: u.id, tenantId: null, email: u.email, role: UserRole.PLATFORM_SUPER_ADMIN, additionalRoles: [], sessionId: "t" };
