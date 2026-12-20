@@ -73,7 +73,7 @@ describe("E19 consent parity: Clinic decisions vs the engine contract", () => {
   });
 
   it("runs against the shared @kiorly/engines package itself (the vendored copy and its hash pin were retired: no repeated engine code)", () => {
-    assert.match(require("@kiorly/engines/package.json").version, /^0\.(9|[1-9][0-9])\./);
+    assert.match(require("@kiorly/engines/package.json").version, /^(0\.(9|[1-9][0-9])|[1-9][0-9]*)\./);
   });
 
   for (const scope of WIRED_RECORD_SHARE_SCOPES) {
