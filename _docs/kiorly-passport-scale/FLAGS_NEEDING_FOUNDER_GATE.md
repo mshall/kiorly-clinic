@@ -60,3 +60,6 @@ Blocked by the flags above (every staff publish route answers 403 FEATURE_DISABL
 - `KX_PERSONA_CLIENT_AUDIENCES` (JSON map of token client id to `patient|professional|business|staff|control-center`): unset means every persona switch refuses. Owner: infra/ops sets it per TEST client; the founder decides whether the privileged-admin client must be a separate Keycloak or Cognito pool with required MFA (existing decision: separate staff pool with required MFA).
 - `KX_MIN_RETENTION_YEARS_<MARKET>` (for example `_EG`): legal sets the market minimum record retention; unset means no branch or institution closure can take effect. Needs a legal decision, not engineering.
 
+
+## ps-07 addendum (21 Dec 2026): sections 22, 23, 24, 27
+Four marketplace env switches (`PASSPORT_SUPPLY_INTELLIGENCE_ENABLED`, `PASSPORT_LAUNCH_READINESS_ENABLED`, `PASSPORT_MARKET_WAITLIST_ENABLED`, `PASSPORT_GROWTH_MEASUREMENT_ENABLED`) are code default OFF and true only in the kx-test template. They are not registry flags, so no control-plane MFA gate covers them. Nothing was flipped. Proposal for the founder gate: register them as launch-locked registry flags before any production enablement (launch readiness, waitlist and growth ingestion as LAUNCH_LOCKED with MFA step-up). Detail per area: `PROGRESS_ps-07.md` launch-readiness checklist.
