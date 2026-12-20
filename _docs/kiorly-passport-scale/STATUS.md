@@ -1,6 +1,6 @@
-# Status (generated 2026-12-17T17:47:45.819Z)
+# Status (generated 2026-12-20T20:31:58.097Z)
 
-Rows: 139. MERGED 19, PLANNED 24, FIXTURE_TESTED 23, RUNNING 20, DEPLOYED_TEST 52, BLOCKED 1.
+Rows: 139. MERGED 20, PLANNED 9, FIXTURE_TESTED 23, RUNNING 20, DEPLOYED_TEST 66, BLOCKED 1.
 
 | Section | Title | Owner | Rows | Done (MERGED+) | Blocked |
 |---|---|---|---|---|---|
@@ -25,12 +25,12 @@ Rows: 139. MERGED 19, PLANNED 24, FIXTURE_TESTED 23, RUNNING 20, DEPLOYED_TEST 5
 | 19 | Health Vault and portability | ps-04 | 5 | 5 | 0 |
 | 20 | Consent center and QR sharing | ps-04 | 6 | 6 | 0 |
 | 21 | Recovery and exceptions | ps-02 | 4 | 0 | 0 |
-| 22 | Supply and demand intelligence | ps-07 | 3 | 0 | 0 |
-| 23 | Launch readiness engine | ps-07 | 4 | 0 | 0 |
-| 24 | Waitlist | ps-07 | 3 | 0 | 0 |
+| 22 | Supply and demand intelligence | ps-07 | 3 | 3 | 0 |
+| 23 | Launch readiness engine | ps-07 | 4 | 4 | 0 |
+| 24 | Waitlist | ps-07 | 3 | 3 | 0 |
 | 25 | Activation without repeat registration | ps-05 | 3 | 3 | 0 |
 | 26 | One patient application | ps-08 | 3 | 0 | 0 |
-| 27 | Growth measurement | ps-07 | 5 | 0 | 0 |
+| 27 | Growth measurement | ps-07 | 5 | 5 | 0 |
 | 28 | Must-have acceptance | ps-08 | 2 | 0 | 0 |
 | 29 | Scope discipline | ps-08 | 2 | 0 | 0 |
 | 30 | Launch and regional expansion | ps-08 | 6 | 0 | 0 |

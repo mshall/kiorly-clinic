@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "assignment": "KIORLY_PASSPORT_SCALE_01",
- "generated_at": "2026-12-17T17:47:45.819Z",
+ "generated_at": "2026-12-20T20:31:58.097Z",
  "total_rows": 139,
  "per_section": {
   "10": 5,
@@ -37,11 +37,11 @@
   "DL": 4
  },
  "status_counts": {
-  "MERGED": 19,
-  "PLANNED": 24,
+  "MERGED": 20,
+  "PLANNED": 9,
   "FIXTURE_TESTED": 23,
   "RUNNING": 20,
-  "DEPLOYED_TEST": 52,
+  "DEPLOYED_TEST": 66,
   "BLOCKED": 1
  },
  "aggregation_warnings": [],
@@ -1969,11 +1969,12 @@
     "B11",
     "B18"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f, run 50670716698",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "supply report by market/city/district/specialty/service/provider type: verified, opted-in, bookable, unique slots (shared resource counted once, 10+10+7 listings give 10), gaps, price ranges, wait, freshness, unconfirmed availability, integrations, permitted demand. Unit `supply-core.unit.spec.ts` + int `passport-scale-supply-launch.int.spec.ts`",
+   "reported_by": "ps-07"
   },
   {
    "id": "P22-R002",
@@ -1985,11 +1986,12 @@
     "B11",
     "B18"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "k=5 suppression with complementary suppression, drill-down limited by role and market seats, export super-admin only with k=10, counts rounded to 5, CSV formula-safe, export audited; demand never grouped by specialty or provider type (never inferred)",
+   "reported_by": "ps-07"
   },
   {
    "id": "P22-R003",
@@ -2001,11 +2003,12 @@
     "B11",
     "B18"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "observation period, quality and missing data shown; dense, dispersed (suppressed) and zero-supply (visible gap, not suppressed) districts tested; recruitment recommendation from permitted evidence. Limit: supply comes from owner-written snapshots (`POST` snapshot inside seat markets), no automatic ingestion from the live listing or capacity ledger yet (gap G3)",
+   "reported_by": "ps-07"
   },
   {
    "id": "P23-R001",
@@ -2016,11 +2019,12 @@
    "predecessor": [
     "B30"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "readiness index weights 20/20/15/10/10/10/5/5/5, each metric documents normalization, minimum sample, lookback, freshness, owner, version; any missing, small or stale metric gives INSUFFICIENT_DATA with reasons and sorted next fixes; scenario preview persists nothing; `automaticLaunch: false`. Hand-checked unit test (score 60)",
+   "reported_by": "ps-07"
   },
   {
    "id": "P23-R002",
@@ -2031,11 +2035,12 @@
    "predecessor": [
     "B30"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "NOT_READY..SCALE_READY plus PAUSED from any active stage, scope by country/governorate/city/area/specialty/provider type/service, narrower scope overrides, most restrictive wins, effective time. Limit: INVITED and PILOT audiences have no resolver, so INVITE_ONLY and LIMITED_PILOT cannot yet admit a named invitee on live traffic (gap G1)",
+   "reported_by": "ps-07"
   },
   {
    "id": "P23-R003",
@@ -2046,11 +2051,12 @@
    "predecessor": [
     "B30"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "server enforcement on marketplace booking creation, dry run writes nothing, two-person review (proposer cannot approve) for live transitions, append-only audit, targeted rollback, kill switch (one person pauses, two people release after requalification), all stages simulated only when `simulationAllowed()` (TEST). Unit `launch-core.unit.spec.ts`, int tests for climb, rollback, kill switch, audit",
+   "reported_by": "ps-07"
   },
   {
    "id": "P23-R004",
@@ -2061,11 +2067,12 @@
    "predecessor": [
     "B30"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "MERGED",
+   "evidence": "PR #337 555a312f, deployed with run 50670716698",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "PARTIAL. Pause clears the next-slot index and bumps a listing/widget epoch, leaves bookings, refunds, records, support and provider direct operation untouched (counted before and after), and restart needs requalification plus two people (all tested). Not met: search, catalog and widget consumers do not yet read the epoch or the gate (known limit of #337; only booking, early access, shadow and V3 navigation call the launch service), so a pause does not yet hide listings in every surface (gap G2). Not DEPLOYED_TEST until G2 closes",
+   "reported_by": "ps-07"
   },
   {
    "id": "P24-R001",
@@ -2076,11 +2083,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "voluntary signup without account: city, area, broad care-type interests (no condition names), channel, language; consent, purpose, timestamp and notice version stored; contact encrypted, manage token stored as hash; edit, unsubscribe, deletion",
+   "reported_by": "ps-07"
   },
   {
    "id": "P24-R002",
@@ -2091,11 +2099,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "caps (10 signups per network per day, campaign cap), duplicates return the same answer (no enumeration), geographic targeting, suppression evaluated at send time; no free text, no medical inference, no auto-enrollment; no sender exists (dry-run decisions only)",
+   "reported_by": "ps-07"
   },
   {
    "id": "P24-R003",
@@ -2106,11 +2115,12 @@
    "predecessor": [
     "B24"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "tests: opt-out after scheduling, region move after scheduling, repeated requests, launch gate closed at delivery time; nothing is ever sent",
+   "reported_by": "ps-07"
   },
   {
    "id": "P25-R001",
@@ -2224,11 +2234,12 @@
     "B24",
     "B31"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "versioned, purpose-scoped event dictionary with pseudonymous subjects, channel, synthetic marker and dedup fingerprint; contact, free-text health queries, document details and tokens rejected; replay idempotent, reused id with different content refused, out-of-order stable, opt-out erases and drops later events, staff and synthetic excluded from commercial figures",
+   "reported_by": "ps-07"
   },
   {
    "id": "P27-R002",
@@ -2240,11 +2251,12 @@
     "B24",
     "B31"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "metric set counts people, accounts, records, bookings and relationships separately; unlinked records are never reported as unique patients; both conversion directions and invitation source",
+   "reported_by": "ps-07"
   },
   {
    "id": "P27-R003",
@@ -2256,11 +2268,12 @@
     "B24",
     "B31"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "cost per incremental activation and per first completed Marketplace patient with attribution window (20 days outside 14, inside 30); no holdout gives no incremental figure; cost inputs are entered by an operator (no finance feed yet, gap G4)",
+   "reported_by": "ps-07"
   },
   {
    "id": "P27-R004",
@@ -2272,11 +2285,12 @@
     "B24",
     "B31"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "five hypotheses reported with raw counts, window, Wilson interval, immature cohort list; denominator under 30 is NOT_EVALUABLE; one false link or unauthorized disclosure marks the invariant violated; no coercion target",
+   "reported_by": "ps-07"
   },
   {
    "id": "P27-R005",
@@ -2288,11 +2302,12 @@
     "B24",
     "B31"
    ],
-   "status": "PLANNED",
-   "evidence": null,
+   "status": "DEPLOYED_TEST",
+   "evidence": "PR #337 555a312f",
    "rollback": "Flag OFF, expand-only migration, revert PR; no destructive data reversal",
    "next_action": "Owner session to inspect current behaviour, classify existing/partial/absent, then implement",
-   "note": ""
+   "note": "editable sensitivity model reproduces 2,340 provider-months, 87,750 activations, 17,550 opt-ins, labelled MODELED and `observed:false`; lag, churn, repeat invitations, unverified contacts, booking conversion are separate inputs, validated and versioned",
+   "reported_by": "ps-07"
   },
   {
    "id": "P28-R001",
