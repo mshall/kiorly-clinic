@@ -7427,7 +7427,7 @@ model RegistrationSubmission {
   @@index([tenantId, channel, status])
 }
 
-/// Patient onboarding phase 1: a patient's reference at an external system (system `kiorex-passport` holds the per-provider pseudonymous kiorexPatientRef). Linking only ever stores this reference; nothing on the patient changes.
+/// Patient onboarding phase 1: a patient's reference at an external system (system `kiorex-passport` holds the per-provider pseudonymous kiorlyPatientRef). Linking only ever stores this reference; nothing on the patient changes.
 model PatientExternalRef {
   id              String   @id @default(cuid())
   tenantId        String
@@ -7455,7 +7455,7 @@ model PassportScan {
   /// PENDING_PATIENT_APPROVAL | RELEASED | DENIED | EXPIRED | REVOKED | CONFIRMED | FAILED
   status             String
   kiorexApprovalId   String?
-  kiorexPatientRef   String?
+  kiorlyPatientRef   String?   @map("kiorexPatientRef")
   grantedFields      String[]
   /// Released fields (name, dob, sex, phone, nationalIdLast4) while status = RELEASED; null otherwise.
   payload            Json?

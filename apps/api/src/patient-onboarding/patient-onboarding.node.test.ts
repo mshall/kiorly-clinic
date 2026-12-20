@@ -28,16 +28,16 @@ describe("mock Kiorly passport client", () => {
     assert.equal((await c.poll({ tenantId: "t2", approvalId: r.approvalId })).kind, "NOT_FOUND");
   });
   it("only the granted fields are released; the reference differs per organisation", async () => {
-    const a = (await c.redeem({ tenantId: "t1", token: "kxhp1.mock.granted.b.n3", requestedFields: [...FIELDS] })) as unknown as { fields: Record<string, unknown>; kiorexPatientRef: string; grantedFields: string[] };
+    const a = (await c.redeem({ tenantId: "t1", token: "kxhp1.mock.granted.b.n3", requestedFields: [...FIELDS] })) as unknown as { fields: Record<string, unknown>; kiorlyPatientRef: string; grantedFields: string[] };
     const pend = (await c.redeem({ tenantId: "t1", token: "kxhp1.mock.partial.b.n4", requestedFields: [...FIELDS] })) as { approvalId: string };
     await c.poll({ tenantId: "t1", approvalId: pend.approvalId });
     const p = (await c.poll({ tenantId: "t1", approvalId: pend.approvalId })) as unknown as { fields: Record<string, unknown>; notGrantedFields: string[] };
-    const other = (await c.redeem({ tenantId: "t2", token: "kxhp1.mock.granted.b.n5", requestedFields: [...FIELDS] })) as { kiorexPatientRef: string };
+    const other = (await c.redeem({ tenantId: "t2", token: "kxhp1.mock.granted.b.n5", requestedFields: [...FIELDS] })) as { kiorlyPatientRef: string };
     assert.ok(a.fields.phone && a.fields.sex);
     assert.deepEqual(Object.keys(p.fields).sort(), ["dob", "name"]);
     assert.deepEqual(p.notGrantedFields.sort(), ["nationalIdLast4", "phone", "sex"]);
-    assert.notEqual(a.kiorexPatientRef, other.kiorexPatientRef);
-    assert.match(a.kiorexPatientRef, /^kxpr_/);
+    assert.notEqual(a.kiorlyPatientRef, other.kiorlyPatientRef);
+    assert.match(a.kiorlyPatientRef, /^kxpr_/);
   });
   it("expired, replayed, revoked, wrong scope, wrong purpose, invalid: own refusal codes; a reused token is a replay", async () => {
     const want: Record<string, string> = { expired: "PASSPORT_TOKEN_EXPIRED", replayed: "PASSPORT_TOKEN_REPLAYED", revoked: "PASSPORT_TOKEN_REVOKED", wrongscope: "PASSPORT_WRONG_SCOPE", wrongpurpose: "PASSPORT_WRONG_PURPOSE", invalid: "PASSPORT_TOKEN_INVALID", ratelimited: "PARTNER_RATE_LIMITED", grantrequired: "PASSPORT_GRANT_REQUIRED" };
@@ -62,7 +62,7 @@ describe("real Kiorly passport client (signed partner request)", () => {
   const make = (status: number, body: unknown, seen: { url?: URL; init?: RequestInit } = {}) => new RealMarketplacePassportClient(env, (async (url: URL, init: RequestInit) => { seen.url = url; seen.init = init; return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }); }) as never);
   it("signs method, FULL path and body hash; org ref is the tenant; the token travels only in the body", async () => {
     const seen: { url?: URL; init?: RequestInit } = {};
-    const r = await make(200, { status: "GRANTED", kiorexPatientRef: "kxpr_x", subjectKind: "SELF", grantedFields: ["name"], notGrantedFields: [], fields: { name: { en: "A B" } } }, seen).redeem({ tenantId: "tenant-1", token: "kxhp1.secret.token.value", requestedFields: ["name"] });
+    const r = await make(200, { status: "GRANTED", kiorlyPatientRef: "kxpr_x", subjectKind: "SELF", grantedFields: ["name"], notGrantedFields: [], fields: { name: { en: "A B" } } }, seen).redeem({ tenantId: "tenant-1", token: "kxhp1.secret.token.value", requestedFields: ["name"] });
     assert.equal(r.kind, "GRANTED");
     assert.equal(seen.url!.pathname, "/api/v1/partner/passport/redeem");
     const h = seen.init!.headers as Record<string, string>;
@@ -89,7 +89,7 @@ describe("real Kiorly passport client (signed partner request)", () => {
     assert.ok(seen.url!.pathname.endsWith("/approvals/a%2Fb"));
     assert.equal((await make(200, { status: "DENIED" }).poll({ tenantId: "t", approvalId: "a" })).kind, "DENIED");
     assert.equal((await make(404, {}).poll({ tenantId: "t", approvalId: "a" })).kind, "NOT_FOUND");
-    assert.equal((await make(200, { status: "GRANTED", kiorexPatientRef: "kxpr_1", grantedFields: ["dob"], fields: { dob: "1990-01-01" } }).poll({ tenantId: "t", approvalId: "a" })).kind, "GRANTED");
+    assert.equal((await make(200, { status: "GRANTED", kiorlyPatientRef: "kxpr_1", grantedFields: ["dob"], fields: { dob: "1990-01-01" } }).poll({ tenantId: "t", approvalId: "a" })).kind, "GRANTED");
   });
   it("not configured is a 503 that never mentions a token; a network failure never echoes its cause", async () => {
     await assert.rejects(() => new RealMarketplacePassportClient({}).redeem({ tenantId: "t", token: "kxhp1.secret.token", requestedFields: [] }), (e: unknown) => e instanceof HttpException && e.getStatus() === 503 && !JSON.stringify(e.getResponse()).includes("secret"));
@@ -97,9 +97,12 @@ describe("real Kiorly passport client (signed partner request)", () => {
     await assert.rejects(() => boom.redeem({ tenantId: "t", token: "kxhp1.secret.token", requestedFields: [] }), (e: unknown) => e instanceof HttpException && !JSON.stringify(e.getResponse()).includes("kxhp1"));
   });
   it("normalizeGranted keeps only what was released and nothing invented", () => {
-    const g = normalizeGranted({ kiorexPatientRef: "kxpr_1", grantedFields: ["name"], fields: { name: { en: "A B" }, phone: 5, extra: "x" } })!;
+    const g = normalizeGranted({ kiorlyPatientRef: "kxpr_1", grantedFields: ["name"], fields: { name: { en: "A B" }, phone: 5, extra: "x" } })!;
     assert.deepEqual(g.fields, { name: { en: "A B" } });
     assert.equal(normalizeGranted({ nope: 1 }), null);
+    assert.equal(normalizeGranted({ kiorlyPatientRef: "kxpr_new", kiorexPatientRef: "kxpr_old", fields: {} })!.kiorlyPatientRef, "kxpr_new", "the new key wins");
+    // TEMPORARY fallback (readRedeemPatientRef): removed with the marketplace redeem rename PR
+    assert.equal(normalizeGranted({ kiorexPatientRef: "kxpr_old", fields: {} })!.kiorlyPatientRef, "kxpr_old");
   });
 });
 

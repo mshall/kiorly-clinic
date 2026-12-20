@@ -284,7 +284,7 @@ export class KioskService {
     const tenant = await this.prisma.tenant.findUnique({ where: { id: s.tenantId }, select: { name: true } });
     const r = await this.passport.redeem({ tenantId: s.tenantId, token: body.token.trim(), requestedFields: requested, providerName: tenant?.name });
     if (r.kind === "REFUSED") throw passportRefusal(r.code);
-    if (r.kind === "GRANTED") return this.landPassport(s, body.idempotencyKey, r.fields, r.kiorexPatientRef);
+    if (r.kind === "GRANTED") return this.landPassport(s, body.idempotencyKey, r.fields, r.kiorlyPatientRef);
     const scan = await this.prisma.passportScan.create({ data: { tenantId: s.tenantId, clinicId: s.clinicId, userId: `kiosk:${s.id}`, workflow: "registration", status: "PENDING_PATIENT_APPROVAL", kiorexApprovalId: r.approvalId, grantedFields: [], expiresAt: new Date(Date.now() + PASSPORT_SCAN_TTL_MS) } });
     return { status: "PENDING_PATIENT_APPROVAL" as const, approvalRef: scan.id, pollAfterSeconds: r.pollAfterSeconds, message: "Please approve the request on your phone.", messageAr: "من فضلك وافق على الطلب على هاتفك." };
   }
@@ -301,9 +301,9 @@ export class KioskService {
       await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "PENDING_PATIENT_APPROVAL" }, data: { status: p.kind === "REFUSED" ? "FAILED" : p.kind === "NOT_FOUND" || p.kind === "ALREADY_DELIVERED" ? "FAILED" : p.kind } });
       return KIOSK_SEE_RECEPTION;
     }
-    const claimed = await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "PENDING_PATIENT_APPROVAL" }, data: { status: "CONFIRMED", confirmedAt: new Date(), outcome: "kiosk", grantedFields: p.grantedFields, kiorexPatientRef: p.kiorexPatientRef } });
+    const claimed = await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "PENDING_PATIENT_APPROVAL" }, data: { status: "CONFIRMED", confirmedAt: new Date(), outcome: "kiosk", grantedFields: p.grantedFields, kiorlyPatientRef: p.kiorlyPatientRef } });
     if (claimed.count !== 1) return KIOSK_SEE_RECEPTION;
-    return this.landPassport(s, idempotencyKey, p.fields, p.kiorexPatientRef);
+    return this.landPassport(s, idempotencyKey, p.fields, p.kiorlyPatientRef);
   }
 
   private landPassport(s: ResolvedKioskSession, key: string, f: PassportReleasedFields, ref: string) {

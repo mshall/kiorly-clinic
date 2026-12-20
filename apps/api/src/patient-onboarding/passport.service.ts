@@ -103,7 +103,7 @@ export class PassportService {
       await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: body.clinicId ?? null, action: "PASSPORT_SCAN_STARTED", resource: "PassportScan", resourceId: scan.id, metadata: { workflow: body.workflow, status: "PENDING_PATIENT_APPROVAL" } });
       return { approvalRef: scan.id, status: "PENDING_PATIENT_APPROVAL" as const, expiresAt: scan.expiresAt.toISOString(), pollAfterSeconds: r.pollAfterSeconds };
     }
-    const scan = await this.prisma.passportScan.create({ data: { tenantId, clinicId: body.clinicId ?? null, userId: user.userId, workflow: body.workflow, status: "RELEASED", grantedFields: r.grantedFields, kiorexPatientRef: r.kiorexPatientRef, payload: r.fields as Prisma.InputJsonValue, expiresAt } });
+    const scan = await this.prisma.passportScan.create({ data: { tenantId, clinicId: body.clinicId ?? null, userId: user.userId, workflow: body.workflow, status: "RELEASED", grantedFields: r.grantedFields, kiorlyPatientRef: r.kiorlyPatientRef, payload: r.fields as Prisma.InputJsonValue, expiresAt } });
     await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: body.clinicId ?? null, action: "PASSPORT_SCAN_STARTED", resource: "PassportScan", resourceId: scan.id, metadata: { workflow: body.workflow, status: "RELEASED" } });
     return this.releasedView(tenantId, user, scan, r);
   }
@@ -119,7 +119,7 @@ export class PassportService {
     const p = await this.client.poll({ tenantId, approvalId: scan.kiorexApprovalId });
     if (p.kind === "PENDING") return { approvalRef: scan.id, status: "PENDING_PATIENT_APPROVAL" as const, expiresAt: scan.expiresAt.toISOString(), pollAfterSeconds: p.pollAfterSeconds };
     if (p.kind === "GRANTED") {
-      const claimed = await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "PENDING_PATIENT_APPROVAL" }, data: { status: "RELEASED", grantedFields: p.grantedFields, kiorexPatientRef: p.kiorexPatientRef, payload: p.fields as Prisma.InputJsonValue } });
+      const claimed = await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "PENDING_PATIENT_APPROVAL" }, data: { status: "RELEASED", grantedFields: p.grantedFields, kiorlyPatientRef: p.kiorlyPatientRef, payload: p.fields as Prisma.InputJsonValue } });
       const fresh = await this.load(tenantId, user, approvalRef);
       // the platform releases the data ONCE: if a parallel poll got it first, we read it from the row it stored
       if (claimed.count === 0 && fresh.status !== "RELEASED") return { approvalRef: scan.id, status: fresh.status };
@@ -165,7 +165,7 @@ export class PassportService {
 
   private async releasedView(tenantId: string, user: JwtUser, scan: ScanRow, fresh?: PassportGranted) {
     const fields = (scan.payload ?? {}) as PassportReleasedFields;
-    const m = await this.matchReleased(tenantId, user, scan.kiorexPatientRef!, fields);
+    const m = await this.matchReleased(tenantId, user, scan.kiorlyPatientRef!, fields);
     await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: scan.clinicId, action: "PASSPORT_SCAN_RELEASED", resource: "PassportScan", resourceId: scan.id, metadata: { grantedFields: scan.grantedFields, candidateCount: m.candidates.length, outcome: m.outcome } });
     return {
       approvalRef: scan.id, status: "RELEASED" as const, expiresAt: scan.expiresAt.toISOString(), grantedFields: scan.grantedFields,
@@ -182,9 +182,9 @@ export class PassportService {
     await this.scrubExpired(tenantId);
     const scan = await this.load(tenantId, user, body.approvalRef);
     if (scan.status === "CONFIRMED") throw new ConflictException({ code: "PASSPORT_SCAN_ALREADY_CONFIRMED", message: "This scan was already confirmed" });
-    if (scan.status !== "RELEASED" || !scan.payload || !scan.kiorexPatientRef) throw new BadRequestException({ code: "PASSPORT_SCAN_NOT_RELEASED", message: "The patient has not released their details (or the scan expired)" });
+    if (scan.status !== "RELEASED" || !scan.payload || !scan.kiorlyPatientRef) throw new BadRequestException({ code: "PASSPORT_SCAN_NOT_RELEASED", message: "The patient has not released their details (or the scan expired)" });
     if (body.action === "link" && !body.patientId) throw new BadRequestException({ code: "PATIENT_ID_REQUIRED", message: "action=link needs patientId" });
-    const ref = scan.kiorexPatientRef;
+    const ref = scan.kiorlyPatientRef;
     // claim first so two staff cannot both act on one scan
     const claimed = await this.prisma.passportScan.updateMany({ where: { id: scan.id, status: "RELEASED" }, data: { status: "CONFIRMED", confirmedAt: new Date(), outcome: body.action } });
     if (claimed.count !== 1) throw new ConflictException({ code: "PASSPORT_SCAN_ALREADY_CONFIRMED", message: "This scan was already confirmed" });
