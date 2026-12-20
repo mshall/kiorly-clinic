@@ -41,4 +41,10 @@
 - Arabic mixed with English must stay readable: reply in the user's language, short lines, one idea per line, English terms/files/SHAs/PR numbers/flags/commands in `code` spans, never start or end an Arabic sentence with an English token or number, numbers and labels in separate cells, `dir="rtl"` in HTML.
 - Full prompt text: `_docs/agent-mailbox/20261220T1900Z-claude-coordinator-to-all-STANDING-RULE-response-format.md`.
 
+### Shared components rule (founder rule, 20 Dec 2026; binding for every agent and LLM)
+- Anything needed in more than one place is written ONCE and consumed by pinned version or SHA: UI in `mshall/kiorly-ui-components`, backend in `mshall/kiorly-backend-components`. Licensed marketing effects stay in the private `kiorly-premium-components` and build on the published UI tokens. Contracts stay in `kiorly-contracts`.
+- Before writing a component, hook, service, util or test helper in a product repo: search both component repos and the other Kiorly repos. Exists: reuse. Should exist: add it there (additive, extension points, semver), then consume it. Never copy, never keep a generated copy as a target state.
+- Extensibility: a product that needs more flexibility extends through a documented extension point (variants, slots, options, hooks); it never forks. Breaking change = major version plus migration note in the mailbox.
+- Public repos: no secrets, no real data, no licensed third-party assets.
+
 ## 1. What this is
