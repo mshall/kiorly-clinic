@@ -30,4 +30,10 @@
 - Never, even to resolve a conflict: weaken CI/naming/flag/MFA gates, add naming exceptions, add a name containing the old brand word, put secrets or findings in repos, touch Dr Ahmed's live data, or enable MFA-gated or LAUNCH_LOCKED flags without the founder's gate.
 - If interrupted (window limit, crash): write a resumable log line (branch, SHA, next command) in your PROGRESS file; on resume verify repo, branch, revision and diff first.
 
+### CI speed rule (founder rule, 20 Dec 2026; binding for every agent, LLM and new repo)
+- Every Kiorly repo (and every NEW repo from its first commit) runs the fast pipeline: dependency/prisma/browser/build caching with correct keys, one shared setup (composite action), build once and reuse the artifact, change detection so unaffected jobs are skipped on PRs (main, release and deploy paths always run the full suite), timing-balanced test shards, same-PR-only cancellation of superseded runs, cheap checks first.
+- Constraints that never change: GitHub Free personal account, zero incremental spend (no paid or larger runners, no organisation, no visibility change for minutes); no gate weakening (no removed or skipped required check, no lowered thresholds, no allowlist inflation, no artificial green); required check names and the `ci-required` aggregate semantics stay (skipped because unaffected = pass, skipped because broken = fail); never cancel a deploy-relevant main run beyond the existing drain logic.
+- Where: the reusable workflow/composite library and the repo template live in `mshall/kiorly-workspace` (branch `ci/reusable-library`, then main) with `ci-template/` from the marketplace pilot. Adopt them with a small PR per repo; new repos start from the template folder (do not create GitHub repos without the founder's OK).
+- Before pushing CI-affecting changes: measure before/after from real runs, label estimates as estimates, claim the workflow paths in the claims table.
+
 ## 1. What this is
