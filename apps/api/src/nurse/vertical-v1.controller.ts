@@ -1,3 +1,4 @@
+import { HOLD_CHANNEL_KIORLY_APP } from "../common/contract-wire";
 import { Body, Controller, Get, Headers, HttpCode, Optional, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiHeader, ApiOperation, ApiProperty, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
@@ -36,7 +37,7 @@ export class VerticalHoldBodyDto {
   @ApiProperty({ type: String }) @IsString() serviceRef!: string;
   @ApiProperty({ type: String }) @IsString() startsAt!: string;
   @ApiProperty({ type: String }) @IsString() endsAt!: string;
-  @ApiProperty({ enum: ["KIORLY_APP", "WEB_WIDGET"] }) @IsIn(["KIORLY_APP", "WEB_WIDGET"]) channel!: string;
+  @ApiProperty({ enum: [HOLD_CHANNEL_KIORLY_APP, "WEB_WIDGET"] }) @IsIn([HOLD_CHANNEL_KIORLY_APP, "WEB_WIDGET"]) channel!: string;
   @ApiProperty({ type: String, required: false }) @IsOptional() @IsString() @MaxLength(128) patientRef?: string;
 }
 

@@ -87,7 +87,7 @@ describe("/vertical/v1 writes: S01 holds, S03 form submission, S16 plan acceptan
   });
 
   it("S01: hold is idempotent on holdRef; the same time cannot be held twice; confirm books the linked patient exactly once", async () => {
-    const body = { holdRef: `hold-${suffix}`, product: "PHYSIO", orgRef: physio.tenantId, clinicianRef: physio.clinician.row.id, serviceRef: typeId, startsAt: slot.toUTC().toISO()!, endsAt: slot.plus({ minutes: 30 }).toUTC().toISO()!, channel: "KIORLY_APP", patientRef: pref(physio) };
+    const body = { holdRef: `hold-${suffix}`, product: "PHYSIO", orgRef: physio.tenantId, clinicianRef: physio.clinician.row.id, serviceRef: typeId, startsAt: slot.toUTC().toISO()!, endsAt: slot.plus({ minutes: 30 }).toUTC().toISO()!, channel: "KIOREX_APP", patientRef: pref(physio) };
     const h = await v.createHold(client, physio.tenantId, body);
     assert.equal(h.status, "HELD");
     assert.equal((await v.createHold(client, physio.tenantId, body)).holdId, h.holdId);

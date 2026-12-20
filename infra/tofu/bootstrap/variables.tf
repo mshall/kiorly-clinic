@@ -42,7 +42,7 @@ variable "github_repos" {
   }))
   default = {
     "mshall/clinics-management" = { branches = ["main", "kiorly"] }
-    "mshall/kiorly-marketplace"    = { branches = ["main"] }
+    "mshall/kiorly-marketplace" = { branches = ["main"] }
     "mshall/kiorly-account"     = { branches = ["main"] }
     "mshall/kiorly-pharmacy"    = { branches = ["main"] }
     "mshall/kiorly-lab"         = { branches = ["main"] }

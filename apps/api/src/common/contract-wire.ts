@@ -12,7 +12,6 @@ const PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["KIORLY_MARKETPLACE", "KIOREX_MARKETPLACE"],
   ["KIORLY_WHATSAPP", "KIOREX_WHATSAPP"],
   ["KIORLY_VAULT", "KIOREX_VAULT"],
-  ["KIORLY_APP", "KIOREX_APP"],
   ["KIORLY_BOOKING", "KIOREX_BOOKING"],
   ["KIORLY_OPS", "KIOREX_OPS"],
   ["KIORLY_TELEMEDICINE", "KIOREX_TELEMEDICINE"],
@@ -50,3 +49,6 @@ export const platformParentKey = (key: string): string => (key.startsWith("kiore
 
 /** File name of the provider-onboarding OpenAPI document inside the pinned @kiorly/contracts package. */
 export const PROVIDER_ONBOARDING_SPEC_FILE = "kiorex-provider-onboarding.v1.openapi.json";
+
+/** The /vertical/v1 hold channel of the Kiorly app: validated by the contracts VerticalBookingHeld schema (enum), so it is the wire spelling until contracts 2.0.0. */
+export const HOLD_CHANNEL_KIORLY_APP = "KIOREX_APP" as const;

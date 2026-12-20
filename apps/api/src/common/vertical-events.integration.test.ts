@@ -17,7 +17,7 @@ const prisma = createPrismaClient();
 const p = prisma as unknown as PrismaService;
 const suffix = `${Date.now()}`.slice(-9);
 const SAMPLE: Record<VerticalEventType, Record<string, unknown>> = {
-  VerticalBookingHeld: { holdId: "h-1", serviceRef: "svc", startsAt: "2027-01-01T08:00:00.000Z", endsAt: "2027-01-01T08:30:00.000Z", holdExpiresAt: "2027-01-01T07:10:00.000Z", channel: "KIORLY_APP" },
+  VerticalBookingHeld: { holdId: "h-1", serviceRef: "svc", startsAt: "2027-01-01T08:00:00.000Z", endsAt: "2027-01-01T08:30:00.000Z", holdExpiresAt: "2027-01-01T07:10:00.000Z", channel: "KIOREX_APP" },
   VerticalBookingHoldResolved: { holdId: "h-1", outcome: "CONFIRMED", bookingRef: "appt-1", resolvedAt: "2027-01-01T07:05:00.000Z" },
   FormSubmitted: { submissionId: "s-1", templateRef: "frm_1", templateVersion: 1, kind: "INTAKE", channel: "KIOSK", patientRef: "p-1", answersSha256: "a".repeat(64), submittedAt: "2027-01-01T07:05:00.000Z" },
   InsuranceClaimStateChanged: { claimId: "pa-1", payerRef: "payer-1", payerMode: "MANUAL", stage: "PREAUTHORISATION", status: "SUBMITTED", amountMinor: 50000, currency: "EGP", patientRef: "p-1", changedAt: "2027-01-01T07:05:00.000Z" },
