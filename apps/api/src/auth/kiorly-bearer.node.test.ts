@@ -8,7 +8,7 @@ const env = { ...process.env };
 afterEach(() => { process.env = { ...env }; });
 
 let server: http.Server; let issuer = ""; let priv: CryptoKey; let jwk: JWK;
-const sign = (claims: Record<string, unknown>, aud = "kiorex-api", over: { iss?: string; sub?: string } = {}) =>
+const sign = (claims: Record<string, unknown>, aud = "kiorly-api", over: { iss?: string; sub?: string } = {}) =>
   new SignJWT({ client_id: "kiorly", phone_number: "+201000002001", phone_number_verified: true, ...claims })
     .setProtectedHeader({ alg: "RS256", kid: "k1" }).setIssuer(over.iss ?? issuer).setAudience(aud).setSubject(over.sub ?? "SUB-1").setIssuedAt().setExpirationTime("10m").sign(priv);
 
@@ -100,9 +100,9 @@ describe("Passport bearer authentication", () => {
     await rej(svc({ employees: [emp()] }).s, await sign({ phone_number_verified: false }), "PASSPORT_NOT_LINKED");
     await rej(svc({ employees: [emp(), emp({ userId: "u2" })] }).s, await sign({}), "PASSPORT_NOT_LINKED");
     await rej(svc({ employees: [emp({ phone: "+201999999999" })] }).s, await sign({}), "PASSPORT_NOT_LINKED");
-    await rej(svc({ employees: [emp()] }).s, await sign({ client_id: "kiorex-web" }));
+    await rej(svc({ employees: [emp()] }).s, await sign({ client_id: "kiorly-web" }));
     await rej(svc({ employees: [emp()] }).s, await sign({}, "other-api"));
-    await rej(svc({ employees: [emp()] }).s, await sign({}, "kiorex-api", { iss: "http://evil" }));
+    await rej(svc({ employees: [emp()] }).s, await sign({}, "kiorly-api", { iss: "http://evil" }));
   });
   it("a user with an enrolled second factor needs an MFA assurance in the Passport token (SC-04)", async () => {
     on();

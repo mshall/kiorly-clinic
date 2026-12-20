@@ -35,7 +35,7 @@ export function readBearerConfig(env: NodeJS.ProcessEnv = process.env): BearerCo
   return {
     issuer,
     jwksUrl: env.KIORLY_OIDC_JWKS_URL?.trim() || `${issuer}/jwks`,
-    audiences: list(env.KIORLY_OIDC_BEARER_AUDIENCE, ["kiorex-api", "kiorly-clinic"]),
+    audiences: list(env.KIORLY_OIDC_BEARER_AUDIENCE, ["kiorly-api", "kiorly-clinic"]),
     allowedClients: list(env.KIORLY_OIDC_BEARER_CLIENTS, ["kiorly", "kiorly"]),
     phoneLink: env.KIORLY_OIDC_PHONE_LINK ? env.KIORLY_OIDC_PHONE_LINK === "true" : !prod,
   };
