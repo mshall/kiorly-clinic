@@ -202,8 +202,8 @@ describe("Health Passport scan (mock client): redeem, approval, match, confirm",
     assert.deepEqual(rB.match.candidates, [], "tenant B must not see tenant A patients");
     assert.equal(await code(() => passport.poll(B.tenantId, B.user, rA.approvalRef)), "PASSPORT_SCAN_NOT_FOUND");
     assert.equal(await code(() => passport.confirm(B.tenantId, B.user, { approvalRef: rA.approvalRef, action: "link", patientId: mine.id })), "PASSPORT_SCAN_NOT_FOUND");
-    const refA = (await prisma.passportScan.findUniqueOrThrow({ where: { id: rA.approvalRef } })).kiorexPatientRef;
-    const refB = (await prisma.passportScan.findUniqueOrThrow({ where: { id: rB.approvalRef } })).kiorexPatientRef;
+    const refA = (await prisma.passportScan.findUniqueOrThrow({ where: { id: rA.approvalRef } })).kiorlyPatientRef;
+    const refB = (await prisma.passportScan.findUniqueOrThrow({ where: { id: rB.approvalRef } })).kiorlyPatientRef;
     assert.notEqual(refA, refB);
     // staff of the SAME tenant but another user cannot confirm someone else's scan either
     const other = await prisma.user.create({ data: { tenantId: A.tenantId, email: `o-${nonce()}@example.com`, passwordHash: "x", displayName: "O", role: UserRole.GROUP_ADMIN } });
