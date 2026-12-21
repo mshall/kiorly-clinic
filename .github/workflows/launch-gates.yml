@@ -40,3 +40,5 @@ jobs:
           done
       - name: Current verdict (informational; NO_GO expected while gates are open)
         run: node launch-gates/launch-eval.mjs || true
+      - name: V20.1 evidence ledger check (ledger beside the manifest; never upgrades a manifest PASS)
+        run: node launch-gates/ledger-check.mjs
