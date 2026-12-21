@@ -37,3 +37,12 @@ State at plan time: TEST build 9417b708; provider services 85e0c3cf (Caddy split
 ## Already done (evidence)
 - G06 health-level on 9417b708: #451 (bbf53371).
 - G06 business-level PARTIAL on 9417b708 with provider routed: #454 (83cc9578) — specialties/care-types still 200 with marketplace api stopped; remaining: provider sites (flag), CLINIC_LINK booking, widget, onboarding, provider log 0 marketplace calls, attribution outbox queueing.
+
+## First probe results — 2026-12-21T11:53Z (TEST build 9417b708, provider 85e0c3cf, split live)
+- GET https://api.test.kiorly.com/api/v1/specialties -> 200 (2813B)
+- GET https://api.test.kiorly.com/api/v1/care-types -> 200 (479B)
+- GET https://api.test.kiorly.com/api/v1/specialties?market=EG -> 200 (2813B)
+- GET https://api.test.kiorly.com/api/v1/providers/call-api -> 404; .../call-api/specialties -> 404 (unknown path, expected)
+Attribution (which service answered): UNVERIFIED — provider container stdout has no access log (only Nest route mapping/startup), Caddy logs only startup+errors at default level, `docker logs | grep -c specialties` = 0 in both containers. Need the other session's method (or an access-log/counter signal) before claiming provider vs platform-api.
+
+Verdict: route-family probes PASS (200), attribution UNVERIFIED; per-product smoke was run earlier (smoke suite: pharmacy/lab/dental/radiology/passport 200).
