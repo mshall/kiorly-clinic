@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/RadiologyReferralCancelled.schema.json",
+  "$id": "https://contracts.kiorly.com/events/RadiologyReferralCancelled.schema.json",
   "title": "RadiologyReferralCancelled",
   "description": "The issuer cancelled a radiology referral (1.19.0, additive). The imaging centre must revoke the reference and stop booking against it; examinations already performed are unaffected. Ids and a closed reason code only.",
   "x-producer": "kiorly-clinic",

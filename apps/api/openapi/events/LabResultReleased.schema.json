@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabResultReleased.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabResultReleased.schema.json",
   "title": "LabResultReleased",
   "description": "Authorized lab report released. Carries the signed report version and a secure link only, never raw result values (KLCRIT03).",
   "x-producer": "kiorly-lab",
@@ -54,7 +54,7 @@
           "items": {
             "enum": [
               "PATIENT_LINK",
-              "KIOREX_VAULT",
+              "KIORLY_VAULT",
               "KIORLY_CLINIC",
               "PRINTED"
             ]

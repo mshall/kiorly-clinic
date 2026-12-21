@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/CHECKED_IN.schema.json",
+  "$id": "https://contracts.kiorly.com/events/CHECKED_IN.schema.json",
   "title": "CHECKED_IN",
   "description": "Patient checked in at the clinic. Drives commission charge PENDING (Kiorly-side).",
   "x-producer": "kiorly-clinic",
@@ -48,8 +48,8 @@
             "PHONE",
             "WALK_IN",
             "CLINIC_LINK",
-            "KIOREX_MARKETPLACE",
-            "KIOREX_WHATSAPP",
+            "KIORLY_MARKETPLACE",
+            "KIORLY_WHATSAPP",
             "INTEGRATION",
             "IMPORT"
           ]
@@ -59,7 +59,7 @@
             "string",
             "null"
           ],
-          "description": "Kiorex booking reference (kx_bk_...) for marketplace bookings."
+          "description": "Kiorly booking reference (kx_bk_...) for marketplace bookings."
         },
         "source": {
           "type": "string",
@@ -89,7 +89,7 @@
             "MARKETPLACE",
             "UNATTRIBUTED"
           ],
-          "description": "Commission-relevant acquisition origin decided by the Kiorex attribution function (additive in 1.10.0). Absent = UNATTRIBUTED and today's rules apply."
+          "description": "Commission-relevant acquisition origin decided by the Kiorly attribution function (additive in 1.10.0). Absent = UNATTRIBUTED and today's rules apply."
         },
         "aggregateType": {
           "type": "string",
@@ -102,7 +102,7 @@
         "checkedInAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Optional (1.13.0): when the front desk checked the patient in. A time only; used by Kiorex fraud rules (short visit), never for a fee."
+          "description": "Optional (1.13.0): when the front desk checked the patient in. A time only; used by Kiorly fraud rules (short visit), never for a fee."
         }
       },
       "required": [

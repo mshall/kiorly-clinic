@@ -1,4 +1,3 @@
-import { REVIEW_REPLY_REVIEW_ID_FIELD } from "../common/contract-wire";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import {
@@ -207,7 +206,7 @@ describe("KX-08 verified reviews after completed visits", () => {
     const evt = await prisma.outboxEvent.findFirst({
       where: { tenantId, aggregateId: target.id, type: OUTBOX_EVENT.REVIEW_REPLY_POSTED },
     });
-    assert.equal((evt?.payload as Record<string, string>)[REVIEW_REPLY_REVIEW_ID_FIELD], `r-ok-${suffix}`);
+    assert.equal((evt?.payload as Record<string, string>)["kiorlyReviewId"], `r-ok-${suffix}`);
     const audited = await prisma.auditLog.count({
       where: { tenantId, action: "kiorly.review.replied", resourceId: target.id, actorId: owner.userId },
     });

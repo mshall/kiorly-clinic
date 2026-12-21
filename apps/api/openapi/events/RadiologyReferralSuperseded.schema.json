@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/RadiologyReferralSuperseded.schema.json",
+  "$id": "https://contracts.kiorly.com/events/RadiologyReferralSuperseded.schema.json",
   "title": "RadiologyReferralSuperseded",
   "description": "The issuer amended a radiology referral; the earlier version and its reference are replaced (1.19.0, additive). Work already started under the old version is kept; the new version governs everything not yet started.",
   "x-producer": "kiorly-clinic",

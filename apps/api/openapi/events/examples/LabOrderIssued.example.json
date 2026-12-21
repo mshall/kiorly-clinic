@@ -3,7 +3,7 @@
   "type": "LabOrderIssued",
   "aggregateType": "LabOrderDocument",
   "aggregateId": "lo_01JF3ZK000",
-  "target": "KIOREX",
+  "target": "KIORLY",
   "occurredAt": "2027-03-04T09:12:44.000Z",
   "data": {
     "labOrderId": "lo_01JF3ZK000",

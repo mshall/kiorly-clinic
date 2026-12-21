@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/PrescriptionClarificationAnswered.schema.json",
+  "$id": "https://contracts.kiorly.com/events/PrescriptionClarificationAnswered.schema.json",
   "title": "PrescriptionClarificationAnswered",
   "description": "The prescribing Clinic answered a pharmacy clarification request (1.87.0, additive; Depth Master 06.06). Closed outcome only; when the prescriber amends or cancels, the usual PrescriptionSuperseded or PrescriptionCancelled event carries it. No free text. Idempotent on eventId and clarificationId.",
   "x-producer": "kiorly-clinic",

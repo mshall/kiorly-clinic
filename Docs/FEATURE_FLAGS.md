@@ -11,8 +11,8 @@ dependencies live in code). Scopes: G global · M market · O organization.
 
 | Key | Class | Scopes | Depends on / gate | Enforced in |
 |-----|-------|--------|-------------------|-------------|
-| `clinic.kiorex_listing` | Module | G M O | kiorly.marketplace | profile controller + listing recompute (PAUSED); **re-derived immediately on every snapshot version change or org switch** (OFF pauses, ON restores) |
-| `clinic.commission_settlement` | Commercial | G M | clinic.kiorex_listing | commission charge capture (new charges stop) |
+| `clinic.kiorly_listing` | Module | G M O | kiorly.marketplace | profile controller + listing recompute (PAUSED); **re-derived immediately on every snapshot version change or org switch** (OFF pauses, ON restores) |
+| `clinic.commission_settlement` | Commercial | G M | clinic.kiorly_listing | commission charge capture (new charges stop) |
 | `clinic.kiorly_pay_deposits` | Commercial | G M O | — | deposit-link / deposit-policy controller |
 | `whatsapp_reminders` | Integration | G M O | — | reminder schedulers (existing) |
 | `clinic.whatsapp_inbound` | Integration | G M O | whatsapp_reminders | inbound reply handler (routes to inbox) |
@@ -36,7 +36,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `clinic.referral_rewards` | Commercial | G M | — | referral attribution at signup, **new code minting** (`GET /growth/referral`) and **new reward grants** (referral stays PENDING while OFF; credits already earned are honoured) |
 | `clinic.field_rep_onboarding` | Commercial | G M | — | rep code at public signup |
 | `clinic.business_growth_v1` | Commercial | G M | — · pending contracts catalogue | Kiorly for Business commercial ecosystem (`/business-growth/*`): provider acquisition CRM, territories, Switch assessments, partner/ambassador/referral programs, commission milestones, customer-success health. CRM never grants patient PHI. Public Switch landing + ROI stay readable when OFF; gated writes answer 403 `FEATURE_DISABLED`. |
-| `clinic.migration_hub_v1` | Commercial | G M | — · pending contracts catalogue | **TEMPORARY_FACADE** (ADR-211): Clinic Nest `/migration-hub/*` soft-links ImportJob / OpsMigrationJob / BgSwitchProject. Durable owner is `mshall/kiorly-migration-hub`; canonical flag `migration.hub.enabled`. Alias only until cutover. No patient DB uploads. Gated writes answer 403 `FEATURE_DISABLED` when OFF. |
+| `clinic.migration_hub_v1` | Commercial | G M O | — · catalogue 2.0.1 agrees (Commercial, no launch lock) | **TEMPORARY_FACADE** (ADR-211): Clinic Nest `/migration-hub/*` soft-links ImportJob / OpsMigrationJob / BgSwitchProject. Durable owner is `mshall/kiorly-migration-hub`; canonical flag `migration.hub.enabled`. Alias only until cutover. No patient DB uploads. Gated writes answer 403 `FEATURE_DISABLED` when OFF. **Decision (founder, 21 Dec 2026): ENABLED by default, also on the live Clinic; the flow is explained later.** |
 | `clinic.terminal_dispatch_guard_v1` | Commercial | G M O | — · pending contracts catalogue | V5 POS-02b: `POST /ops-depth/pos/terminal-dispatch/authorize` authorises a terminal payment dispatch only with an open shift of the same clinic held by the same cashier, a money-desk role, matching identity, clinic access and a usable device; explicit refusal codes, zero provider calls, every decision audited. Device state is the gateway's claim (no device registry yet). OFF: 403 `FEATURE_DISABLED`. |
 | `clinic.overpayment_policy_v1` | Commercial | G M O | — · pending contracts catalogue | V5 FIN-05: per-clinic overpayment policy (`REJECT` default, `CREDIT_ON_ACCOUNT`, `REFUND_PENDING`) applied at `POST /billing/split-payments`; receipts, patient balances and the daily close show applied vs excess per currency. OFF: every clinic rejects a payment above the balance; policy changes answer 403 `FEATURE_DISABLED`. |
 | `clinic.period_adjustments_v1` | Commercial | G M O | — · pending contracts catalogue | V5 accounting periods: `POST /ops-depth/adjustments` posts a dated adjustment to the open day that references an entry of a closed day (original day, close version and fingerprint recorded); closed days are never changed; `daily-close/reopen` answers 409 `PERIOD_CLOSED_USE_ADJUSTMENT`. OFF: endpoints answer 403 `FEATURE_DISABLED` and daily close behaves as before. |
@@ -72,7 +72,7 @@ dependencies live in code). Scopes: G global · M market · O organization.
 | `nurse.payroll_draft` | Launch-locked | G M | nurse.edition; gate: V5.1 employer/accountant review (NEEDS_HUMAN) | `GET /nurse/workforce/payroll-draft` (OFF = 403); draft only, never pays or files payroll tax |
 | `nurse.private_duty_shifts` | Module | G M O | nurse.edition | shift booking |
 | `nurse.family_updates` | Integration | G M O | whatsapp_reminders | post-visit family WhatsApp updates |
-| `nurse.individual_kiorex_listing` | Launch-locked | G M | kiorly.home_visits · gate: GKN2 | listing of SOLO nurses on Kiorly (agencies list under `clinic.kiorex_listing`) |
+| `nurse.individual_kiorly_listing` | Launch-locked | G M | kiorly.home_visits · gate: GKN2 | listing of SOLO nurses on Kiorly (agencies list under `clinic.kiorly_listing`) |
 | `nurse.online_booking` | Module | G M O | orgScope NURSE edition | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `clinic.physio_online_booking` | Module | G M O | orgScope pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
 | `clinic.physio_waitlist` | Module | G M O | orgScope pack_physio | contracts 1.56.0 world-class row. OFF for every organisation outside its scope (general clinics: reason out_of_org_scope) |
@@ -203,7 +203,7 @@ The five pre-v2 keys (`ai_assistant`, `whatsapp_reminders`, `instapay`, `fawry`,
 
 ### Beyond the guard: derived state and event hand-offs
 
-- **Listing status** follows `clinic.kiorex_listing` without waiting for a read: `KiorlyFlagSnapshotService.onChange` fires on every new
+- **Listing status** follows `clinic.kiorly_listing` without waiting for a read: `KiorlyFlagSnapshotService.onChange` fires on every new
   snapshot version (and on an org-scope switch) and `MarketplaceListingService` recomputes LIVE/PAUSED, emitting `LISTING_STATUS_CHANGED`.
 - **Hand-offs** (`clinic.eprescription_handoff`, `clinic.lab_order_handoff`) are guarded controller actions that write one outbox event
   to Kiorly each; the patient's active record-share grant supplies an opaque `consentToken` (`rsc_…`) and there is no hand-off without it.

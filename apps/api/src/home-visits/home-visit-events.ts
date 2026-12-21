@@ -1,4 +1,3 @@
-import { toWire } from "../common/contract-wire";
 /**
  * Pure builders for the Rev 2.3 outbox payloads (`data` of the contract envelope). Each is validated against the
  * kiorly-contracts 1.5.0 JSON Schema in `home-visit-events.node.test.ts`. By contract these payloads NEVER carry an
@@ -65,7 +64,7 @@ export function safetyAlertRaisedData(i: { alertId: string; clinicId: string; ap
     externalReference: i.externalReference,
     kind: i.kind,
     raisedAt: iso(i.raisedAt),
-    deliverTo: i.kiorlyBooking ? (["ORG_SAFETY_CONTACT", toWire("KIORLY_OPS")] as const) : (["ORG_SAFETY_CONTACT"] as const),
+    deliverTo: i.kiorlyBooking ? (["ORG_SAFETY_CONTACT", "KIORLY_OPS"] as const) : (["ORG_SAFETY_CONTACT"] as const),
     deliverWithinSeconds: 60 as const,
     ...(i.district ? { district: i.district } : {}),
   };

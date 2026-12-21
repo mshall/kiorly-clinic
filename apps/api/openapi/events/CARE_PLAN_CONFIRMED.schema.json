@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/CARE_PLAN_CONFIRMED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/CARE_PLAN_CONFIRMED.schema.json",
   "title": "CARE_PLAN_CONFIRMED",
   "description": "DRAFT (phase P3, Nurse edition, nurse.care_plans / gate GKN1): the provider confirmed a care plan requested through POST /marketplace/v1/care-plan-requests. Carries the schedule with appointment IDs only; no clinical content, no address.",
   "x-producer": "kiorly-clinic",
@@ -34,7 +34,7 @@
             "string",
             "null"
           ],
-          "description": "requestRef of the Kiorex care-plan request, when it originated there."
+          "description": "requestRef of the Kiorly care-plan request, when it originated there."
         },
         "edition": {
           "const": "NURSE"

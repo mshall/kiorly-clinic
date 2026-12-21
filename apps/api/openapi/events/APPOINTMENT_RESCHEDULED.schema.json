@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/APPOINTMENT_RESCHEDULED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/APPOINTMENT_RESCHEDULED.schema.json",
   "title": "APPOINTMENT_RESCHEDULED",
   "description": "Appointment start time changed. Kiorly emits the type string RESCHEDULED (KX-09 names it APPOINTMENT_RESCHEDULED; both are accepted by validateEvent).",
   "x-producer": "kiorly-clinic",

@@ -8,7 +8,6 @@ import {
   EXTERNAL_PARENT_FLAG_KEYS,
   getFlagDefinition,
   isKnownFeatureFlagKey,
-  resolveFlagAlias,
   isLegacyFeatureFlagKey,
   type FeatureFlagKey,
   type FlagClass,
@@ -17,7 +16,6 @@ import {
 import { resolveFlag, type FlagBlockedBy, type FlagResolution, type FlagValue } from "./feature-flag-resolution";
 import type { SnapshotFlag } from "./kiorly-flag-snapshot";
 import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
-import { platformParentKey } from "../common/contract-wire";
 
 export type FeatureFlagLayerView = {
   key: string;
@@ -94,7 +92,6 @@ export class FeatureFlagsService {
 
   /** Full evaluation (rules 1–7) with the deciding source/scope, used by the 403 FEATURE_DISABLED guard. */
   async evaluate(tenantId: string | null, key: string): Promise<FlagEvaluation> {
-    key = resolveFlagAlias(key);
     if (!isKnownFeatureFlagKey(key) && !(EXTERNAL_PARENT_FLAG_KEYS as readonly string[]).includes(key)) {
       return { key, effective: false, source: "global", scope: "global" };
     }
@@ -313,7 +310,7 @@ export class FeatureFlagsService {
     }
     if (launchLocked && this.snapshots?.holdsLaunchLockedOff()) gateSatisfied = false;
     this.snapshots?.noteServedFromCache();
-    const deps = (def?.dependsOn ?? snap?.dependsOn ?? []).map(platformParentKey);
+    const deps = (def?.dependsOn ?? snap?.dependsOn ?? []);
     const parents = deps.map((p) => {
       const r = this.evalKey(ctx, p, [...path, key]);
       return { key: p, effective: r.effective, blockedBy: r.source as FlagBlockedBy, scope: r.scope };

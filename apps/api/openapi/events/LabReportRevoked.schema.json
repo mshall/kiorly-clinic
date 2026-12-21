@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabReportRevoked.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabReportRevoked.schema.json",
   "title": "LabReportRevoked",
-  "description": "The laboratory revoked a signed report version (1.17.0, additive; ADR-064). Consumers (Kiorex vault, Kiorly Clinic imports, the shared verification portal) must stop presenting that version as valid and show it as withdrawn. Ids and a closed reason code only: the free-text reason stays in the laboratory. The version is not deleted; a corrected report arrives through LabReportCorrected / LabResultReleased.",
+  "description": "The laboratory revoked a signed report version (1.17.0, additive; ADR-064). Consumers (Kiorly vault, Kiorly Clinic imports, the shared verification portal) must stop presenting that version as valid and show it as withdrawn. Ids and a closed reason code only: the free-text reason stays in the laboratory. The version is not deleted; a corrected report arrives through LabReportCorrected / LabResultReleased.",
   "x-producer": "kiorly-lab",
   "x-status": "v2-draft",
   "allOf": [

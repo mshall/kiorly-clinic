@@ -1,4 +1,3 @@
-import { platformParentKey } from "../common/contract-wire";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -87,7 +86,7 @@ describe("KDE bridge (ADR-095)", () => {
       assert.ok(d.gate === "GDN1" || d.gate === "GDN2");
       assert.doesNotMatch(k, /steril|disinfect|consent/);
     }
-    assert.deepEqual(getFlagDefinition("dental.marketplace")!.dependsOn.map(platformParentKey), ["kiorly.marketplace", "dental.enabled"]);
+    assert.deepEqual(getFlagDefinition("dental.marketplace")!.dependsOn, ["kiorly.marketplace", "dental.enabled"]);
     assert.deepEqual(getFlagDefinition("dental.ai")!.dependsOn, ["dental.enabled", "ai_assistant"]);
     assert.equal(CLINIC_FLAG_DEFINITIONS.filter((d) => d.key.startsWith("dental.")).length, 30); // the six Clinic-era keys plus the 24 mirrored for contracts catalogue parity
   });

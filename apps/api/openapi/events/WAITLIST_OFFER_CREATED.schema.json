@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/WAITLIST_OFFER_CREATED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/WAITLIST_OFFER_CREATED.schema.json",
   "title": "WAITLIST_OFFER_CREATED",
-  "description": "Kiorly FS-03 created an offer for a Kiorex-sourced waitlist entry (1.12.0). Same payload as WAITLIST_OFFER, which stays the delivered event; this name is the explicit, symmetric counterpart of WAITLIST_OFFER_EXPIRED so Kiorly stays the single system of record.",
+  "description": "Kiorly FS-03 created an offer for a Kiorly-sourced waitlist entry (1.12.0). Same payload as WAITLIST_OFFER, which stays the delivered event; this name is the explicit, symmetric counterpart of WAITLIST_OFFER_EXPIRED so Kiorly stays the single system of record.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [

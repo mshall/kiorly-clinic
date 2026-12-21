@@ -1,9 +1,9 @@
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER } from "@kiorly/contracts";
 import { randomUUID } from "node:crypto";
 import { ConflictException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { AppointmentStatus } from "@prisma/client";
 import { signControlPlaneRequest } from "../feature-flags/kiorly-flag-snapshot";
 import { PrismaService } from "../prisma/prisma.service";
-import { PRODUCT_KEY_HEADER } from "../common/contract-wire";
 
 const TICK_MS = 60_000;
 const OVERLAP_MS = 60_000;
@@ -182,7 +182,7 @@ export async function sendSigned(config: { url: string; productKey: string; secr
   const signature = signControlPlaneRequest({ secret: config.secret, timestamp, nonce, method: "POST", path: `${BASE}${path}`, body: Buffer.from(raw) });
   try {
     return await http(`${config.url}${BASE}${path}`, {
-      headers: { "Content-Type": "application/json", [PRODUCT_KEY_HEADER]: config.productKey, "X-Kiorly-Timestamp": timestamp, "X-Kiorly-Nonce": nonce, "X-Kiorly-Signature": signature },
+      headers: { "Content-Type": "application/json", [CONTROL_PLANE_PRODUCT_KEY_HEADER]: config.productKey, "X-Kiorly-Timestamp": timestamp, "X-Kiorly-Nonce": nonce, "X-Kiorly-Signature": signature },
       body: raw,
     });
   } catch {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabCriticalEscalated.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabCriticalEscalated.schema.json",
   "title": "LabCriticalEscalated",
   "description": "A critical-value alert passed its acknowledgement deadline and escalated one level (KLCRIT). Carries ids and the level only, never result values.",
   "x-producer": "kiorly-lab",

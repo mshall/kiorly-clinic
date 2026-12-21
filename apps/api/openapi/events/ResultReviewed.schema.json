@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/ResultReviewed.schema.json",
+  "$id": "https://contracts.kiorly.com/events/ResultReviewed.schema.json",
   "title": "ResultReviewed",
   "description": "The responsible team recorded that a released result or report was reviewed (1.87.0, additive; Depth Master 06.07). A patient message being sent proves nothing about review: only this event closes the review obligation, and only for the version it names (an amended result needs a new event). Identifiers, a closed outcome code and times only: no result values, no free text, no patient name. Idempotent on eventId and on (referralRef, version). The Platform continuity queue is the consumer; sending is behind clinic.continuity_events and lab.continuity_events (default OFF).",
   "x-producer": "kiorly-clinic",

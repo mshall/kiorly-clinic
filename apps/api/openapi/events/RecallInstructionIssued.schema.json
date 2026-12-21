@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/RecallInstructionIssued.schema.json",
+  "$id": "https://contracts.kiorly.com/events/RecallInstructionIssued.schema.json",
   "title": "RecallInstructionIssued",
   "description": "A clinician instructed a recall: follow-up, repeat care or vaccination (1.87.0, additive; Depth Master 06.08). It is the clinician approval the Platform requires before it may remind the patient; without it no repeat-care or vaccination reminder exists. Identifiers, a closed kind and a due date only: no condition, medicine, vaccine or free text. Idempotent on eventId and on approvalRef. The patient can opt out and the Platform sends nothing without consent.",
   "x-producer": "kiorly-clinic",

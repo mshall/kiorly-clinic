@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/WAITLIST_OFFER_EXPIRED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/WAITLIST_OFFER_EXPIRED.schema.json",
   "title": "WAITLIST_OFFER_EXPIRED",
   "description": "A waitlist offer expired or was withdrawn without a booking (1.12.0).",
   "x-producer": "kiorly-clinic",

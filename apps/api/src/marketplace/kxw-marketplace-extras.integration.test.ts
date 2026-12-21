@@ -100,14 +100,14 @@ describe("KXW marketplace extras: slot-capacity, waitlist, flag-driven listing s
     await assert.rejects(() => svc.capacity({ from: "2027-01-01", to: "2027-03-01" }));
   });
 
-  it("clinic.kiorex_listing OFF in a snapshot pauses the listing immediately; ON restores it", async () => {
+  it("clinic.kiorly_listing OFF in a snapshot pauses the listing immediately; ON restores it", async () => {
     const audit = { recordEvent: async () => undefined } as unknown as AuditService;
     const snaps = new MarketplaceFlagSnapshotService(prismaSvc, audit);
     const flags = new FeatureFlagsService(prismaSvc, { resolve: async () => ({ entitlements: {} }) } as never, snaps);
     const listings = new MarketplaceListingService(prismaSvc, new OutboxEventService(prismaSvc), flags, snaps);
     listings.onModuleInit();
 
-    const off = snapshot(11, [flag("clinic.kiorex_listing", { values: { global: "OFF" } })]);
+    const off = snapshot(11, [flag("clinic.kiorly_listing", { values: { global: "OFF" } })]);
     snaps.setSnapshotForTests(off);
     await snaps.notifyChanged(diffSnapshots(null, off));
     const paused = await prisma.marketplaceListing.findFirstOrThrow({ where: { clinicId, clinicianId } });
@@ -120,7 +120,7 @@ describe("KXW marketplace extras: slot-capacity, waitlist, flag-driven listing s
     );
 
     // a restart that lost the change event (a deploy while the listing was being resumed): the startup recompute re-derives it from the current flag
-    const on = snapshot(12, [flag("clinic.kiorex_listing")]);
+    const on = snapshot(12, [flag("clinic.kiorly_listing")]);
     snaps.setSnapshotForTests(on);
     assert.ok((await listings.recomputeFlagPaused()) >= 1);
     assert.equal((await prisma.marketplaceListing.findFirstOrThrow({ where: { clinicId, clinicianId } })).status, ListingStatus.LIVE);

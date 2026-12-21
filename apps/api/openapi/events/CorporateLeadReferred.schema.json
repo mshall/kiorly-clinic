@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/CorporateLeadReferred.schema.json",
+  "$id": "https://contracts.kiorly.com/events/CorporateLeadReferred.schema.json",
   "title": "CorporateLeadReferred",
-  "description": "A provider referred a company to Kiorex as an enterprise lead (Clinic to Kiorex). Company name, an optional size bucket and an opaque contact reference only: never a staff member's name, phone or e-mail, never a patient datum. No fee share or reward is created by this event (work package P4-C; any fee share is counsel and CEO gated).",
+  "description": "A provider referred a company to Kiorly as an enterprise lead (Clinic to Kiorly). Company name, an optional size bucket and an opaque contact reference only: never a staff member's name, phone or e-mail, never a patient datum. No fee share or reward is created by this event (work package P4-C; any fee share is counsel and CEO gated).",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -51,7 +51,7 @@
         "contactRef": {
           "type": "string",
           "maxLength": 80,
-          "description": "Opaque reference held by the referring provider; Kiorex ops asks the provider for the contact. Never a name, phone or e-mail."
+          "description": "Opaque reference held by the referring provider; Kiorly ops asks the provider for the contact. Never a name, phone or e-mail."
         },
         "referredAt": {
           "type": "string",

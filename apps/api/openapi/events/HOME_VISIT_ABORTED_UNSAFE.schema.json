@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/HOME_VISIT_ABORTED_UNSAFE.schema.json",
+  "$id": "https://contracts.kiorly.com/events/HOME_VISIT_ABORTED_UNSAFE.schema.json",
   "title": "HOME_VISIT_ABORTED_UNSAFE",
-  "description": "The clinician used 'Leave visit - unsafe' (BR61). Goes to Kiorex ops. It is never a no-show and never forfeits the deposit without human review: noShow is const false and depositAction is const HOLD_FOR_REVIEW (KX-09 §09 hold-for-review ledger state). Reason is a category only (no free text), location at district level only.",
+  "description": "The clinician used 'Leave visit - unsafe' (BR61). Goes to Kiorly ops. It is never a no-show and never forfeits the deposit without human review: noShow is const false and depositAction is const HOLD_FOR_REVIEW (KX-09 §09 hold-for-review ledger state). Reason is a category only (no free text), location at district level only.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -34,7 +34,7 @@
             "string",
             "null"
           ],
-          "description": "Kiorex booking reference (kx_bk_...) for marketplace bookings."
+          "description": "Kiorly booking reference (kx_bk_...) for marketplace bookings."
         },
         "serviceLocation": {
           "const": "HOME"

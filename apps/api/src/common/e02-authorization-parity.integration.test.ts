@@ -88,7 +88,7 @@ const PRIMARY_ROLE_ONLY_CAPS = ["invoice.generate", "operation.admin_edit_comple
 
 describe("E02 authorization parity: Clinic roles vs the engine contract", () => {
   it("runs against the shared @kiorly/engines package itself (the vendored copy and its hash pin were retired: no repeated engine code)", () => {
-    assert.match(require("@kiorly/engines/package.json").version, /^0\.(9|[1-9][0-9])\./);
+    assert.match(require("@kiorly/engines/package.json").version, /^(0\.(9|[1-9][0-9])|[1-9][0-9]*)\./);
   });
 
   it("every role in the schema is in the golden table (a new role must be decided on purpose)", () => {

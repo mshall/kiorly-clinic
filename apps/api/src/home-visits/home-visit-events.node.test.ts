@@ -1,4 +1,3 @@
-import { toWire } from "../common/contract-wire";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -72,7 +71,7 @@ describe("Rev 2.3 event payloads validate against the kiorly-contracts 1.5.0 JSO
 
   it("SAFETY_ALERT_RAISED goes to Kiorly ops only for Kiorly marketplace bookings", () => {
     assert.deepEqual(safetyAlertRaisedData({ alertId: "a", clinicId: "c", appointmentId: "p", externalReference: null, kind: "SOS", raisedAt: now, kiorlyBooking: false }).deliverTo, ["ORG_SAFETY_CONTACT"]);
-    assert.deepEqual(safetyAlertRaisedData({ alertId: "a", clinicId: "c", appointmentId: "p", externalReference: null, kind: "SOS", raisedAt: now, kiorlyBooking: true }).deliverTo, ["ORG_SAFETY_CONTACT", toWire("KIORLY_OPS")]);
+    assert.deepEqual(safetyAlertRaisedData({ alertId: "a", clinicId: "c", appointmentId: "p", externalReference: null, kind: "SOS", raisedAt: now, kiorlyBooking: true }).deliverTo, ["ORG_SAFETY_CONTACT", "KIORLY_OPS"]);
   });
 
   it("vendored schemas stay identical to the sibling kiorly-contracts repo when present", () => {

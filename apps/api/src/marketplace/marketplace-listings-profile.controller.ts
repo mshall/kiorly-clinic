@@ -32,14 +32,14 @@ export class MarketplaceListingsProfileController {
     return this.profiles.getEditor(user, id);
   }
 
-  @RequiresFeature("clinic.kiorex_listing")
+  @RequiresFeature("clinic.kiorly_listing")
   @Put(":id/profile")
   @ApiOperation({ summary: "Update Kiorly provider profile" })
   putProfile(@CurrentUser() user: JwtUser, @Param("id") id: string, @Body() body: PutProviderProfileDto) {
     return this.profiles.putProfile(user, id, body);
   }
 
-  @RequiresFeature("clinic.kiorex_listing")
+  @RequiresFeature("clinic.kiorly_listing")
   @Post(":id/profile/photo")
   @ApiConsumes("multipart/form-data")
   @UseInterceptors(

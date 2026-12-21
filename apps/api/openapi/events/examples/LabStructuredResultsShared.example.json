@@ -3,7 +3,7 @@
   "type": "LabStructuredResultsShared",
   "aggregateType": "LabReport",
   "aggregateId": "rep_01JF3ZE000",
-  "target": "KIOREX",
+  "target": "KIORLY",
   "occurredAt": "2027-03-04T09:12:44.000Z",
   "data": {
     "reportId": "rep_01JF3ZE000",
@@ -16,7 +16,7 @@
       "capturedAt": "2027-03-04T08:05:00.000Z",
       "channel": "PATIENT_LINK_OTP",
       "scope": [
-        "KIOREX_VAULT"
+        "KIORLY_VAULT"
       ]
     },
     "performingLab": {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/MARKETPLACE_BOOKING_CONFIRM_TIMEOUT.schema.json",
+  "$id": "https://contracts.kiorly.com/events/MARKETPLACE_BOOKING_CONFIRM_TIMEOUT.schema.json",
   "title": "MARKETPLACE_BOOKING_CONFIRM_TIMEOUT",
   "description": "A PENDING marketplace booking was not confirmed by the clinic in time and was auto-cancelled (KXMBK06). Emitted in addition to CANCELLED_BY_CLINIC. Not in KX-09 §04.",
   "x-producer": "kiorly-clinic",

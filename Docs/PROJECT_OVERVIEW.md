@@ -112,7 +112,7 @@ Status icons: :white_check_mark: shipped, :test_tube: shipped on mock providers,
 <details>
 <summary><b>What "launch-locked" means</b></summary>
 
-Every capability ships ON and can be switched OFF at platform, market or organisation scope (ADR-023); OFF answers `403 FEATURE_DISABLED {key, scope}` and never hides data. A **launch-locked** flag (for example `clinic.home_visits`, `nurse.care_plans`, `nurse.mar`, `nurse.individual_kiorex_listing`) is effective only when a human has recorded the gate evidence in the Kiorly control plane (counsel memo, CMO-signed protocol). **Safety controls are never flags** (ADR-025): home-visit safety, scope of practice, MAR checks, lab-sample checks, critical vitals escalation, audit and tenant isolation. A test (`ff-safety-never-flags.node.test.ts`) fails CI if a safety path reads a flag.
+Every capability ships ON and can be switched OFF at platform, market or organisation scope (ADR-023); OFF answers `403 FEATURE_DISABLED {key, scope}` and never hides data. A **launch-locked** flag (for example `clinic.home_visits`, `nurse.care_plans`, `nurse.mar`, `nurse.individual_kiorly_listing`) is effective only when a human has recorded the gate evidence in the Kiorly control plane (counsel memo, CMO-signed protocol). **Safety controls are never flags** (ADR-025): home-visit safety, scope of practice, MAR checks, lab-sample checks, critical vitals escalation, audit and tenant isolation. A test (`ff-safety-never-flags.node.test.ts`) fails CI if a safety path reads a flag.
 </details>
 
 ## Architecture
@@ -226,7 +226,7 @@ One codebase, one database, one API and one Kiorly connector: `Organization.edit
 | Private-duty shifts | 8, 12 or 24 h shifts, geostamped check-in and out, handover note | `nurse.private_duty_shifts` |
 | Agency dispatch | Roster, zones, skills, pay rates, dispatch guard (only VERIFIED nurses in zone; aides never dispatchable) | entitlement `nurse_agency` |
 | Lab samples (KNLAB01) | Transcribe a doctor's lab order, record collection with tube labels and two identifier matches, hand off to Kiorly Lab | `nurse_lab_samples`, flag `clinic.lab_order_handoff` |
-| Kiorly listing | Agencies list; solo nurses only with `nurse.individual_kiorex_listing` (GKN2) **and** identity evidence | :lock: GKN2 |
+| Kiorly listing | Agencies list; solo nurses only with `nurse.individual_kiorly_listing` (GKN2) **and** identity evidence | :lock: GKN2 |
 
 Nurse plans are **PROPOSED** (NEEDS_HUMAN, NH-036): `NURSE_LITE`, `NURSE_PRO`, `NURSE_AGENCY`, no `PlanPrice` rows and no published price. Home-visit safety is in every plan including Lite. Demo tenants: `npm run db:seed:nurse -w api` and the Rev 2.3 demo set. Full detail: [Docs/NURSE_EDITION.md](NURSE_EDITION.md).
 

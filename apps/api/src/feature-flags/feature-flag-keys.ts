@@ -6,7 +6,6 @@
  * registered, when the registry drifts from `kiorly-contracts/flags/catalogue.json`, or when a safety control
  * (ADR-025) is gated.
  */
-import { contractFlagKey, platformParentKey } from "../common/contract-wire";
 
 /** The five keys that existed before Kiorly v2 — stable, used by plan entitlements and the local admin UI. */
 export const FEATURE_FLAG_KEYS = [
@@ -85,10 +84,10 @@ function dental(def: ClinicInput): FlagDefinition {
 /** Flags owned by Kiorly Clinic. */
 export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   clinic({
-    key: "clinic.kiorex_listing",
+    key: "clinic.kiorly_listing",
     scopes: GMO,
     class: "Module",
-    dependsOn: ["kiorex.marketplace"], // contract catalogue spelling (pinned @kiorly/contracts); resolved to the Kiorly parent by platformParentKey
+    dependsOn: ["kiorly.marketplace"],
     descriptionEn: "Doctor and clinic listings on the Kiorly marketplace",
     descriptionAr: "قوائم الأطباء والعيادات على سوق كيورلي",
     whenOffEn: "Listings paused on Kiorly; confirmed bookings honoured; booking link still works",
@@ -98,7 +97,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     key: "clinic.commission_settlement",
     scopes: GM,
     class: "Commercial",
-    dependsOn: ["clinic.kiorex_listing"],
+    dependsOn: ["clinic.kiorly_listing"],
     descriptionEn: "Kiorly marketplace commission charges and monthly settlement",
     descriptionAr: "رسوم عمولة كيورلي والتسوية الشهرية",
     whenOffEn: "New commission charges stop; invoices are subscription only; confirmed charges still settle",
@@ -216,7 +215,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     key: "clinic.comms_via_hub",
     scopes: GMO,
     class: "Launch-locked",
-    dependsOn: ["kiorex.comms_ingress"],
+    dependsOn: ["kiorly.comms_ingress"],
     launchLocked: true,
     gate: "ADR-101 cut-over: shadow-mode parity report, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
     descriptionEn: "Send patient and staff messages through the Kiorly communication hub (ADR-101)",
@@ -250,7 +249,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     key: "clinic.record_share_patient_app",
     scopes: GMO,
     class: "Module",
-    dependsOn: ["kiorex.record_vault"],
+    dependsOn: ["kiorly.record_vault"],
     descriptionEn: "Consent-based record sharing with the patient app",
     descriptionAr: "مشاركة السجل بموافقة المريض مع تطبيق المريض",
     whenOffEn: "No new shares; existing shares stay visible to the patient",
@@ -379,7 +378,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   }),
   clinic({
     key: "clinic.migration_hub_v1",
-    scopes: GM,
+    scopes: GMO,
     class: "Commercial",
     dependsOn: [],
     descriptionEn:
@@ -755,10 +754,10 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "لا رسائل للأسرة",
   }),
   nurse({
-    key: "nurse.individual_kiorex_listing",
+    key: "nurse.individual_kiorly_listing",
     scopes: GM,
     class: "Launch-locked",
-    dependsOn: ["kiorex.home_visits"], // contract catalogue spelling (pinned @kiorly/contracts); resolved to the Kiorly parent by platformParentKey
+    dependsOn: ["kiorly.home_visits"],
     launchLocked: true,
     gate: "GKN2",
     descriptionEn: "Listing of solo nurses on the Kiorly marketplace",
@@ -779,7 +778,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     key: "dental.marketplace",
     scopes: GM,
     class: "Launch-locked",
-    dependsOn: ["kiorex.marketplace", "dental.enabled"],
+    dependsOn: ["kiorly.marketplace", "dental.enabled"],
     gate: "GDN2",
     descriptionEn: "Dental services on the clinic's single Kiorly listing",
     descriptionAr: "الخدمات السنية على قائمة العيادة الواحدة في كيورلي",
@@ -834,7 +833,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   dental({ key: "dental.messaging", scopes: GMO, class: "Launch-locked", dependsOn: ["dental.enabled"], launchLocked: true, gate: "Messaging provider go-live: provider account, approved templates and sender registration (NEEDS_HUMAN, KX-24)", descriptionEn: "Appointment and recall messages to patients who agreed (Kiorly Dental)", descriptionAr: "رسائل المواعيد والتذكير للمرضى الموافقين (كيورلي لطب الأسنان)", whenOffEn: "Appointment and recall reminders are queued and logged, never sent; the front desk calls instead", whenOffAr: "تُسجَّل التذكيرات ولا تُرسل؛ تتصل الاستقبال بالمرضى بدلًا من ذلك" }),
   dental({ key: "dental.erx_handoff", scopes: GMO, class: "Launch-locked", dependsOn: ["dental.enabled"], launchLocked: true, gate: "GDN1 plus the Clinic eRx hand-off endpoint and the prescriber's legal framework confirmed by counsel (NEEDS_HUMAN)", descriptionEn: "Hand-off of dental prescription records to Kiorly Clinic eRx", descriptionAr: "تسليم سجلات وصفات الأسنان إلى الوصفة الإلكترونية في كيورلي كلينك", whenOffEn: "Prescription records stay in Kiorly Dental for printing; nothing is sent to Kiorly Clinic eRx", whenOffAr: "تبقى سجلات الوصفات في كيورلي لطب الأسنان للطباعة؛ لا يُرسل شيء إلى الوصفة الإلكترونية" }),
   dental({ key: "dental.patient_app", scopes: GMO, class: "Launch-locked", dependsOn: ["dental.enabled"], launchLocked: true, gate: "Counsel sign-off on sharing dental records with the patient app (NEEDS_HUMAN)", descriptionEn: "Dental care views in the Kiorly marketplace patient app", descriptionAr: "عرض رعاية الأسنان في تطبيق المريض من كيورلي", whenOffEn: "The dental care type, plan and visit views in the Kiorly marketplace patient app are hidden; the clinic's own records are unaffected", whenOffAr: "تُخفى عروض رعاية الأسنان في تطبيق المريض؛ لا تتأثر سجلات العيادة" }),
-  dental({ key: "dental.comms_via_hub", scopes: GMO, class: "Launch-locked", dependsOn: ["kiorex.comms_ingress", "dental.enabled"], launchLocked: true, gate: "ADR-101 cut-over: shadow-mode parity report for the product, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)", descriptionEn: "Dental messages sent through the Kiorly messaging hub", descriptionAr: "إرسال رسائل الأسنان عبر مركز الرسائل في كيورلي", whenOffEn: "Dental reminders use the existing Notifier port (simulated unless dental.messaging is on)", whenOffAr: "تستخدم تذكيرات الأسنان وسيلة الإرسال الحالية (محاكاة ما لم تُفعَّل الرسائل)" }),
+  dental({ key: "dental.comms_via_hub", scopes: GMO, class: "Launch-locked", dependsOn: ["kiorly.comms_ingress", "dental.enabled"], launchLocked: true, gate: "ADR-101 cut-over: shadow-mode parity report for the product, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)", descriptionEn: "Dental messages sent through the Kiorly messaging hub", descriptionAr: "إرسال رسائل الأسنان عبر مركز الرسائل في كيورلي", whenOffEn: "Dental reminders use the existing Notifier port (simulated unless dental.messaging is on)", whenOffAr: "تستخدم تذكيرات الأسنان وسيلة الإرسال الحالية (محاكاة ما لم تُفعَّل الرسائل)" }),
   dental({ key: "dental.kiorly_pay", scopes: GMO, class: "Launch-locked", dependsOn: [], launchLocked: true, gate: "Founder enables per organisation once kiorly-marketplace serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE STANDALONE merchant for the practice, the Dental product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)", descriptionEn: "Online invoice payments through Kiorly Pay (Kiorly Dental)", descriptionAr: "دفع الفواتير عبر الإنترنت من خلال كيورلي باي (كيورلي لطب الأسنان)", whenOffEn: "No new online invoice payment is started for the practice (FEATURE_DISABLED); payments already made through Kiorly Pay stay serviceable: their signed callbacks are applied and their refunds go through Kiorly Pay", whenOffAr: "لا يبدأ دفع إلكتروني جديد؛ تبقى المدفوعات السابقة قابلة للخدمة واستردادها عبر كيورلي باي" }),
   dental({ key: "dental.online_booking", scopes: GMO, class: "Module", dependsOn: [], launchLocked: false, gate: null, descriptionEn: "Online self-booking of dental visits with a held slot", descriptionAr: "الحجز الذاتي عبر الإنترنت لزيارات الأسنان مع حجز مؤقت للموعد", whenOffEn: "Bookings by staff only; booked visits are honoured", whenOffAr: "الحجز بواسطة الموظفين فقط؛ تُحترم الزيارات المحجوزة" }),
   dental({ key: "dental.waitlist", scopes: GMO, class: "Module", dependsOn: [], launchLocked: false, gate: null, descriptionEn: "Dental waitlist and freed-slot offers", descriptionAr: "قائمة انتظار الأسنان وعروض المواعيد المتاحة", whenOffEn: "No waitlist; existing entries are kept, no offers are sent", whenOffAr: "لا قائمة انتظار؛ تُحفظ القيود الحالية ولا تُرسل عروض" }),
@@ -994,16 +993,7 @@ export function isLegacyFeatureFlagKey(key: string): key is FeatureFlagKey {
   return (FEATURE_FLAG_KEYS as readonly string[]).includes(key);
 }
 
-/**
- * Flag keys are Kiorly keys (`kiorly.<name>` platform parents). The only translation left is for the two keys the pinned contracts
- * catalogue still spells the previous way (see common/contract-wire.ts): a Kiorly-spelled key resolves to the registry key.
- */
-export function resolveFlagAlias(key: string): string {
-  return contractFlagKey(key);
-}
-
 export function isKnownOrExternalFlagKey(key: string): boolean {
-  key = platformParentKey(resolveFlagAlias(key));
   return isKnownFeatureFlagKey(key) || (EXTERNAL_PARENT_FLAG_KEYS as readonly string[]).includes(key);
 }
 

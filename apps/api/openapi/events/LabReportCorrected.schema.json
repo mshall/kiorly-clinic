@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabReportCorrected.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabReportCorrected.schema.json",
   "title": "LabReportCorrected",
   "description": "A corrected report (version > 1) was released. Ids and version only; the patient fetches the new version via the secure link / vault. Never raw result values.",
   "x-producer": "kiorly-lab",

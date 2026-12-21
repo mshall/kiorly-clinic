@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabOrderSuperseded.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabOrderSuperseded.schema.json",
   "title": "LabOrderSuperseded",
   "description": "The issuer amended an electronic laboratory order; the earlier version is replaced (1.17.0, additive). The laboratory keeps work already started under the old version and applies the new version to everything not yet started. Added tests that are chargeable are shown to the patient for confirmation by the consumer.",
   "x-producer": "kiorly-clinic",

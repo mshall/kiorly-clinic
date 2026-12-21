@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/SAFETY_ALERT_RAISED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/SAFETY_ALERT_RAISED.schema.json",
   "title": "SAFETY_ALERT_RAISED",
-  "description": "A home-visit safety alert (safety-timer expiry, SOS or unsafe abort; never a flag, ADR-025). Delivered to the organization's safety contact and, for Kiorex bookings, Kiorex ops within 60 s; the producer raises an on-call alarm if undelivered, and escalates to Kiorex ops on-call / org owner after 10 min without acknowledgement (KX-09 §08). No address, coordinates, phone or free text.",
+  "description": "A home-visit safety alert (safety-timer expiry, SOS or unsafe abort; never a flag, ADR-025). Delivered to the organization's safety contact and, for Kiorly bookings, Kiorly ops within 60 s; the producer raises an on-call alarm if undelivered, and escalates to Kiorly ops on-call / org owner after 10 min without acknowledgement (KX-09 §08). No address, coordinates, phone or free text.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -38,7 +38,7 @@
             "string",
             "null"
           ],
-          "description": "Kiorex booking reference (kx_bk_...) when the visit came from Kiorex."
+          "description": "Kiorly booking reference (kx_bk_...) when the visit came from Kiorly."
         },
         "kind": {
           "enum": [
@@ -58,7 +58,7 @@
           "items": {
             "enum": [
               "ORG_SAFETY_CONTACT",
-              "KIOREX_OPS"
+              "KIORLY_OPS"
             ]
           }
         },

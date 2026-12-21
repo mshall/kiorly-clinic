@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/PROVIDER_PROMOTION_UPDATED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/PROVIDER_PROMOTION_UPDATED.schema.json",
   "title": "PROVIDER_PROMOTION_UPDATED",
-  "description": "A clinic created, changed, paused or ended a provider-sponsored promotion; Kiorex keeps a projection of the ACTIVE ones to show 'Discount sponsored by <clinic>' and to quote (1.12.0, work package P2-S). The patient copy is public advertising text, reviewed before activation; never clinical content.",
+  "description": "A clinic created, changed, paused or ended a provider-sponsored promotion; Kiorly keeps a projection of the ACTIVE ones to show 'Discount sponsored by <clinic>' and to quote (1.12.0, work package P2-S). The patient copy is public advertising text, reviewed before activation; never clinical content.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -157,7 +157,7 @@
         },
         "eligibility": {
           "type": "object",
-          "description": "Non-clinical eligibility rules the Kiorex quote evaluates (1.13.0, optional)."
+          "description": "Non-clinical eligibility rules the Kiorly quote evaluates (1.13.0, optional)."
         },
         "fundingMode": {
           "enum": [

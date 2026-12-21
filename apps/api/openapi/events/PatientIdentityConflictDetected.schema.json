@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/PatientIdentityConflictDetected.schema.json",
+  "$id": "https://contracts.kiorly.com/events/PatientIdentityConflictDetected.schema.json",
   "title": "PatientIdentityConflictDetected",
   "description": "A conflict between two patient identities was detected; closed conflict codes only (1.21.0, additive). Minimal PII: opaque ids, closed codes, counts and timestamps only; never a name, phone, national id, date of birth, address, e-mail or free text. Consumers look the person up by opaque id through an authorised API.",
   "x-producer": "kiorly-clinic",

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/CARE_PLAN_SUGGESTED.schema.json",
+  "$id": "https://contracts.kiorly.com/events/CARE_PLAN_SUGGESTED.schema.json",
   "title": "CARE_PLAN_SUGGESTED",
-  "description": "Optional (1.13.0): the treating clinician of a signed visit suggested follow-up care at home (a Nurse care plan). A prompt only: it carries ids and a time, never the reason, the diagnosis or any note, and it is sent only when the patient's VISIT_SUMMARY record-share consent is active. Kiorex may show the patient a card; the patient decides. Absent = Kiorex follows any attended visit of the last 30 days.",
+  "description": "Optional (1.13.0): the treating clinician of a signed visit suggested follow-up care at home (a Nurse care plan). A prompt only: it carries ids and a time, never the reason, the diagnosis or any note, and it is sent only when the patient's VISIT_SUMMARY record-share consent is active. Kiorly may show the patient a card; the patient decides. Absent = Kiorly follows any attended visit of the last 30 days.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [

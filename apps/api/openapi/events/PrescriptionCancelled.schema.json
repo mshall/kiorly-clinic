@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/PrescriptionCancelled.schema.json",
+  "$id": "https://contracts.kiorly.com/events/PrescriptionCancelled.schema.json",
   "title": "PrescriptionCancelled",
-  "description": "The issuing Clinic cancelled an issued prescription (1.16.0, additive; eRx P1-3). Consumers (Kiorex vault, Kiorly Pharmacy, any registry) must stop honouring every version of the prescription: Pharmacy refuses to validate or dispense it and shows the cancellation to the pharmacist, Kiorex shows it as cancelled and revokes its tokens. Idempotent on eventId and on prescriptionId (a second cancel changes nothing). Identifiers, a closed reason code and times only: no free text (the doctor's note stays in the Clinic, it can contain clinical content), no patient name, no drug names. A dispense that already happened is not undone by this event.",
+  "description": "The issuing Clinic cancelled an issued prescription (1.16.0, additive; eRx P1-3). Consumers (Kiorly vault, Kiorly Pharmacy, any registry) must stop honouring every version of the prescription: Pharmacy refuses to validate or dispense it and shows the cancellation to the pharmacist, Kiorly shows it as cancelled and revokes its tokens. Idempotent on eventId and on prescriptionId (a second cancel changes nothing). Identifiers, a closed reason code and times only: no free text (the doctor's note stays in the Clinic, it can contain clinical content), no patient name, no drug names. A dispense that already happened is not undone by this event.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [

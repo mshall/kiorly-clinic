@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/REVIEW_INVITATION_ELIGIBLE.schema.json",
+  "$id": "https://contracts.kiorly.com/events/REVIEW_INVITATION_ELIGIBLE.schema.json",
   "title": "REVIEW_INVITATION_ELIGIBLE",
-  "description": "Completed Kiorex-channel visit is eligible for a verified-review invitation.",
+  "description": "Completed Kiorly-channel visit is eligible for a verified-review invitation.",
   "x-producer": "kiorly-clinic",
   "x-status": "emitted",
   "allOf": [
@@ -35,8 +35,8 @@
             "PHONE",
             "WALK_IN",
             "CLINIC_LINK",
-            "KIOREX_MARKETPLACE",
-            "KIOREX_WHATSAPP",
+            "KIORLY_MARKETPLACE",
+            "KIORLY_WHATSAPP",
             "INTEGRATION",
             "IMPORT"
           ]

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabOrderStatusChanged.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabOrderStatusChanged.schema.json",
   "title": "LabOrderStatusChanged",
-  "description": "Derived order status moved (only for KIOREX_BOOKING / KIORLY_CLINIC orders). Event id is deterministic per (order, nextStatus). Draft (NH-LB-025).",
+  "description": "Derived order status moved (only for KIORLY_BOOKING / KIORLY_CLINIC orders). Event id is deterministic per (order, nextStatus). Draft (NH-LB-025).",
   "x-producer": "kiorly-lab",
   "x-status": "v2-draft",
   "allOf": [
@@ -31,7 +31,7 @@
         },
         "source": {
           "enum": [
-            "KIOREX_BOOKING",
+            "KIORLY_BOOKING",
             "KIORLY_CLINIC"
           ]
         },

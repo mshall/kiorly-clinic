@@ -9,7 +9,7 @@ export type FlagEnforcement =
   | { kind: "pending"; note: string };
 
 export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
-  "clinic.kiorex_listing": {
+  "clinic.kiorly_listing": {
     kind: "controller",
     files: ["marketplace/marketplace-listings-profile.controller.ts", "marketplace/marketplace-listing.service.ts"],
   },
@@ -124,7 +124,7 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   },
   "patients.onboarding_analytics": { kind: "controller", files: ["patient-identity/onboarding-analytics.controller.ts"] },
   "clinic.usage_bundles": { kind: "service", files: ["credits/usage-bundles/usage-bundle.service.ts"] },
-  "nurse.individual_kiorex_listing": { kind: "service", files: ["marketplace/marketplace-listing-eligibility.ts"] },
+  "nurse.individual_kiorly_listing": { kind: "service", files: ["marketplace/marketplace-listing-eligibility.ts"] },
   "nurse.online_booking": { kind: "service", files: ["nurse/vertical-v1.service.ts"] },
   "clinic.physio_online_booking": { kind: "service", files: ["nurse/vertical-v1.service.ts"] },
   "clinic.physio_waitlist": { kind: "service", files: ["scheduling/scheduling.service.ts", "marketplace/marketplace-waitlist.service.ts"] },

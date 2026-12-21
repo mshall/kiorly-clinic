@@ -1,4 +1,3 @@
-import { HOLD_CHANNEL_KIORLY_APP } from "../common/contract-wire";
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { AppointmentStatus, Prisma } from "@prisma/client";
@@ -386,7 +385,7 @@ export class VerticalV1Service {
     void slotHold;
     if (createdHere) {
       const patientId = h.patientRef ? await this.patient(tenantId, h.patientRef).catch(() => null) : null;
-      await emitVerticalEvent(this.ve(), { tenantId, type: VERTICAL_EVENT.BOOKING_HELD, aggregateId: h.id, data: { holdId: h.holdRef, serviceRef: h.serviceRef, startsAt: h.startsAt.toISOString(), endsAt: h.endsAt.toISOString(), holdExpiresAt: h.expiresAt.toISOString(), channel: [HOLD_CHANNEL_KIORLY_APP, "WEB_WIDGET", "STAFF"].includes(b.channel) ? b.channel : HOLD_CHANNEL_KIORLY_APP, patientRef: patientId ?? undefined, ...(deposit.minor ? { depositRequiredMinor: deposit.minor, currency: deposit.currency } : {}) } });
+      await emitVerticalEvent(this.ve(), { tenantId, type: VERTICAL_EVENT.BOOKING_HELD, aggregateId: h.id, data: { holdId: h.holdRef, serviceRef: h.serviceRef, startsAt: h.startsAt.toISOString(), endsAt: h.endsAt.toISOString(), holdExpiresAt: h.expiresAt.toISOString(), channel: ["KIORLY_APP", "WEB_WIDGET", "STAFF"].includes(b.channel) ? b.channel : "KIORLY_APP", patientRef: patientId ?? undefined, ...(deposit.minor ? { depositRequiredMinor: deposit.minor, currency: deposit.currency } : {}) } });
     }
     return this.holdView(h, deposit);
   }

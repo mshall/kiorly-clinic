@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/ReferralLinkRevoked.schema.json",
+  "$id": "https://contracts.kiorly.com/events/ReferralLinkRevoked.schema.json",
   "title": "ReferralLinkRevoked",
-  "description": "A provider revoked a referral link or QR (1.11.0, additive). Delivered to Kiorex through the Clinic outbox so the link registry stops treating the code as provider-led for NEW bookings; a still-valid signed `lt` of this code no longer decides PROVIDER_LED. Revocation can only remove a fee, never add one. Link code and organisation reference only: never patient data.",
+  "description": "A provider revoked a referral link or QR (1.11.0, additive). Delivered to Kiorly through the Clinic outbox so the link registry stops treating the code as provider-led for NEW bookings; a still-valid signed `lt` of this code no longer decides PROVIDER_LED. Revocation can only remove a fee, never add one. Link code and organisation reference only: never patient data.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [

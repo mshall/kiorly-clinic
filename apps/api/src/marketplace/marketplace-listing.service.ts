@@ -56,10 +56,10 @@ export class MarketplaceListingService implements OnModuleInit, OnApplicationBoo
     @Optional() private readonly snapshots?: MarketplaceFlagSnapshotService,
   ) {}
 
-  /** clinic.kiorex_listing (or its parent) changed in a snapshot / org switch: re-derive LIVE/PAUSED right away. */
+  /** clinic.kiorly_listing (or its parent) changed in a snapshot / org switch: re-derive LIVE/PAUSED right away. */
   onModuleInit(): void {
     this.snapshots?.onChange(async (changes) => {
-      const relevant = changes.filter((c) => c.key === "clinic.kiorex_listing" || c.key === "kiorly.marketplace");
+      const relevant = changes.filter((c) => c.key === "clinic.kiorly_listing" || c.key === "kiorly.marketplace");
       if (!relevant.length) return;
       const orgIds = relevant.filter((c) => c.scope === "org" && c.scopeId).map((c) => c.scopeId as string);
       const broad = relevant.some((c) => c.scope !== "org");
@@ -224,7 +224,7 @@ export class MarketplaceListingService implements OnModuleInit, OnApplicationBoo
     const solo = tenantMarket?.edition === "NURSE" && tenantMarket.nurseTenantKind === "SOLO";
     const soloListing = solo
       ? {
-          flagEffective: this.flags ? (await this.flags.evaluate(row.tenantId, "nurse.individual_kiorex_listing")).effective : false,
+          flagEffective: this.flags ? (await this.flags.evaluate(row.tenantId, "nurse.individual_kiorly_listing")).effective : false,
           prver04Checked: (await this.prisma.clinicianVerification.findUnique({ where: { userId: row.clinicianId }, select: { isSolo: true } }))?.isSolo === true,
         }
       : undefined;
@@ -251,9 +251,9 @@ export class MarketplaceListingService implements OnModuleInit, OnApplicationBoo
       connection: connectionGateFromSettings(tenantMarket?.providerSettings),
     });
 
-    // clinic.kiorex_listing OFF: listing PAUSED on Kiorly; confirmed bookings and the booking link are untouched.
+    // clinic.kiorly_listing OFF: listing PAUSED on Kiorly; confirmed bookings and the booking link are untouched.
     const flagPaused =
-      eligibility.status === ListingStatus.LIVE && !(await flagOn(this.flags, row.tenantId, "clinic.kiorex_listing"));
+      eligibility.status === ListingStatus.LIVE && !(await flagOn(this.flags, row.tenantId, "clinic.kiorly_listing"));
     const data: Prisma.MarketplaceListingUpdateInput = {
       status: flagPaused ? ListingStatus.PAUSED : eligibility.status,
       pausedReason: flagPaused ? "feature_disabled" : eligibility.pausedReason,

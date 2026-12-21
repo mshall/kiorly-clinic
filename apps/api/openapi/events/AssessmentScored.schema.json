@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/AssessmentScored.schema.json",
+  "$id": "https://contracts.kiorly.com/events/AssessmentScored.schema.json",
   "title": "AssessmentScored",
   "description": "A structured assessment or outcome measure was completed and scored (N01, T02); the score itself is read through the product API by an authorised reader (1.56.0, additive). Patient appears only as an organisation-local opaque key. Never names, contacts, answers, scores, findings, notes or free text.",
   "x-producer": "kiorly-clinic",

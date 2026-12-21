@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/LabCriticalAcknowledged.schema.json",
+  "$id": "https://contracts.kiorly.com/events/LabCriticalAcknowledged.schema.json",
   "title": "LabCriticalAcknowledged",
-  "description": "A doctor acknowledged a critical laboratory result (1.18.0, additive; closes the Lab critical-result loop for ordering clinics). Ids, who, when and channel only, never result values. The Lab stops escalation of the alert when it receives this from the ordering clinic; if the alert cannot be matched the Lab keeps escalating (fail safe). Relay to the Lab may go through Kiorex.",
+  "description": "A doctor acknowledged a critical laboratory result (1.18.0, additive; closes the Lab critical-result loop for ordering clinics). Ids, who, when and channel only, never result values. The Lab stops escalation of the alert when it receives this from the ordering clinic; if the alert cannot be matched the Lab keeps escalating (fail safe). Relay to the Lab may go through Kiorly.",
   "x-producer": "kiorly-clinic",
   "x-status": "v2-draft",
   "allOf": [
@@ -76,7 +76,7 @@
           "enum": [
             "CLINIC_UI",
             "PHONE",
-            "KIOREX_APP",
+            "KIORLY_APP",
             "OTHER"
           ]
         },

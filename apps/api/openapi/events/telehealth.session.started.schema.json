@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.kiorex.com/events/telehealth.session.started.schema.json",
+  "$id": "https://contracts.kiorly.com/events/telehealth.session.started.schema.json",
   "title": "telehealth.session.started",
   "description": "Both parties joined and the session became ACTIVE. Kiorly Clinic telehealth (ADR-039), additive 1.29.0. Ids, times and closed codes only; never a name, phone, note or clinical content.",
   "x-producer": "kiorly-clinic",
