@@ -1,2512 +1,2834 @@
 [
- {
-  "key": "clinic.kiorex_listing",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "kiorly.marketplace"
-  ],
-  "whenOffEn": "Listings paused on Kiorly; confirmed bookings honoured; booking link still works"
- },
- {
-  "key": "clinic.commission_settlement",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "clinic.kiorex_listing"
-  ],
-  "whenOffEn": "New commission charges stop; invoices are subscription only; confirmed charges still settle"
- },
- {
-  "key": "clinic.kiorly_pay_deposits",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No new deposit requirements or links; existing deposits refund or convert per policy"
- },
- {
-  "key": "whatsapp_reminders",
-  "product": "kiorly-clinic",
-  "class": "Integration",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Reminders stop; manual call list shown"
- },
- {
-  "key": "clinic.whatsapp_inbound",
-  "product": "kiorly-clinic",
-  "class": "Integration",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "whatsapp_reminders"
-  ],
-  "whenOffEn": "Replies no longer change appointments; routed to the inbox"
- },
- {
-  "key": "instapay",
-  "product": "kiorly-clinic",
-  "class": "Integration",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Method hidden at cashier; cash and other methods remain"
- },
- {
-  "key": "fawry",
-  "product": "kiorly-clinic",
-  "class": "Integration",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Method hidden at cashier; cash and other methods remain"
- },
- {
-  "key": "card_payments",
-  "product": "kiorly-clinic",
-  "class": "Integration",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Method hidden at cashier; cash and other methods remain"
- },
- {
-  "key": "ai_assistant",
-  "product": "kiorly-clinic",
-  "class": "AI",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Widget hidden; chat returns 403"
- },
- {
-  "key": "clinic.ai_scribe",
-  "product": "kiorly-clinic",
-  "class": "AI",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Record button hidden; signed notes unaffected"
- },
- {
-  "key": "clinic.whatsapp_ai_receptionist",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Meta approval + consent copy",
-  "dependsOn": [
-   "clinic.whatsapp_inbound"
-  ],
-  "whenOffEn": "Inbound messages go to the human inbox"
- },
- {
-  "key": "clinic.kiorly_pay_gateway",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Kiorly Pay WS5 cut-over: product key and callback secret provisioned, the Clinic's callback registered in the Pay control plane, sandbox evidence, founder approval (NEEDS_HUMAN)",
-  "dependsOn": [],
-  "whenOffEn": "Subscription invoices use the existing Paymob or Fawry checkout; payments already made through Kiorly Pay are still confirmed and refunded there"
- },
- {
-  "key": "clinic.comms_via_hub",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "ADR-101 cut-over: shadow-mode parity report, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
-  "dependsOn": [
-   "kiorly.comms_ingress"
-  ],
-  "whenOffEn": "The Clinic sends through its own messaging module (unchanged); nothing goes to the hub"
- },
- {
-  "key": "clinic.no_show_risk",
-  "product": "kiorly-clinic",
-  "class": "AI",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Risk chip hidden"
- },
- {
-  "key": "clinic.waitlist_autofill",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "whatsapp_reminders"
-  ],
-  "whenOffEn": "Waitlist kept; no automatic offers"
- },
- {
-  "key": "clinic.record_share_patient_app",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "kiorly.record_vault"
-  ],
-  "whenOffEn": "No new shares; existing shares stay visible to the patient"
- },
- {
-  "key": "clinic.eprescription_handoff",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "pharmacy.module"
-  ],
-  "whenOffEn": "Prescriptions are printed or sent by WhatsApp only"
- },
- {
-  "key": "clinic.lab_order_handoff",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "lab.module"
-  ],
-  "whenOffEn": "Lab orders are kept as records only"
- },
- {
-  "key": "clinic.radiology_referral_handoff",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Imaging orders are kept as records only; no electronic referral is issued"
- },
- {
-  "key": "clinic.payers_tpa",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Contract prices kept; no new claims"
- },
- {
-  "key": "clinic.specialty_templates.<code>",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": true,
-  "gate": "Specialty board sign-off (NH010); physio: GPR2",
-  "dependsOn": [],
-  "whenOffEn": "Template hidden from new encounters"
- },
- {
-  "key": "clinic.referral_rewards",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No new codes; earned credits honoured"
- },
- {
-  "key": "clinic.field_rep_onboarding",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Rep codes rejected at signup; earned commissions honoured"
- },
- {
-  "key": "clinic.business_growth_v1",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "CRM/Switch/partner writes answer 403 FEATURE_DISABLED; public Switch landing and ROI calculators stay readable"
- },
- {
-  "key": "clinic.overpayment_policy_v1",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Every clinic rejects a payment larger than the balance (VISIT_BALANCE_EXCEEDED / OPERATION_BALANCE_EXCEEDED); policy changes answer 403 FEATURE_DISABLED"
- },
- {
-  "key": "clinic.period_adjustments_v1",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Adjustment endpoints answer 403 FEATURE_DISABLED; daily close behaves as before (reopen with a reason)"
- },
- {
-  "key": "clinic.terminal_dispatch_guard_v1",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "The terminal dispatch authorisation endpoint answers 403 FEATURE_DISABLED; no terminal dispatch is wired in this product without it"
- },
- {
-  "key": "clinic.migration_hub_v1",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Migration Hub writes and gated reads answer 403 FEATURE_DISABLED; connector catalog status may stay readable for operators"
- },
- {
-  "key": "clinic.free_forever_v1",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder approval of the Free Forever limits and per-organisation enablement; no money is collected by this plan (payment stays behind clinic.kiorly_pay_gateway)",
-  "dependsOn": [],
-  "whenOffEn": "No Free Forever plan: entitlements, patient and appointment creation behave exactly as before; the /free-forever routes answer 403 FEATURE_DISABLED"
- },
- {
-  "key": "platform.i18n_fr",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
-  "dependsOn": [],
-  "whenOffEn": "French is not offered: the language menu shows Arabic and English only and a stored French preference falls back to English"
- },
- {
-  "key": "platform.i18n_es",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
-  "dependsOn": [],
-  "whenOffEn": "Spanish is not offered: the language menu shows Arabic and English only and a stored Spanish preference falls back to English"
- },
- {
-  "key": "growth.provider_links",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No new links, QR codes or posters can be created; existing links keep resolving and counting; bookings through them stay provider-led and never carry a Kiorly marketplace fee"
- },
- {
-  "key": "growth.provider_marketing_v2",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Share cards, slot cards, share counting and verification update requests are unavailable; statements, links, QR and existing data keep working"
- },
- {
-  "key": "clinic.provider_credit_v2",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Fee draw-down, dispute-win credit, grants and credit statements are hidden; the credit wallet itself is unchanged"
- },
- {
-  "key": "clinic.sponsored_promotions",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "clinic.provider_credit_v2"
-  ],
-  "whenOffEn": "The provider-sponsored promotion editor, reserve and review routes are hidden and refuse; discounts already reserved are settled normally"
- },
- {
-  "key": "clinic.pay_collections",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Finance and counsel review of the Kiorly Pay screens (mock providers only until LG-COM-18 funds-flow sign-off)",
-  "dependsOn": [],
-  "whenOffEn": "The Pay screens and the staff Pay routes (matching, links, status) are hidden and refuse; public payment links already issued keep working; invoices and payments are unchanged"
- },
- {
-  "key": "patients.identity_match",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "The identity match panel and endpoint are unavailable; manual registration, search and the phone duplicate checks are unchanged"
- },
- {
-  "key": "patients.self_registration",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "New links, the public form and accepting requests answer 403; revoking links and rejecting requests still work; existing patients are untouched"
- },
- {
-  "key": "patients.voice_draft",
-  "product": "kiorly-clinic",
-  "class": "AI",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "The Fill from text helper for transcripts is unavailable; typing the form is unchanged"
- },
- {
-  "key": "patients.id_ocr_draft",
-  "product": "kiorly-clinic",
-  "class": "AI",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "The Fill from text helper for ID and insurance card text is unavailable; typing the form is unchanged"
- },
- {
-  "key": "patients.kiosk",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "patients.self_registration"
-  ],
-  "whenOffEn": "New kiosk sessions and the public kiosk answer 403; ending a kiosk session still works; reception and QR registration are unchanged"
- },
- {
-  "key": "patients.offline_drafts",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Offline drafts and the sync endpoint answer 403; registration online is unchanged and nothing is lost on this device that was already synced"
- },
- {
-  "key": "patients.whatsapp_onboarding",
-  "product": "kiorly-clinic",
-  "class": "Integration",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "patients.self_registration",
-   "whatsapp_reminders"
-  ],
-  "whenOffEn": "Sending registration invites and the invite list are unavailable; QR and branch links, the reception inbox and manual registration are unchanged"
- },
- {
-  "key": "patients.marketplace_acquisition",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "ADR-110: Egypt counsel (PDPL/e-comms) + 18-provider pilot approval + MessagingHub templates approved (NEEDS_HUMAN)",
-  "dependsOn": [],
-  "whenOffEn": "No automated Kiorly marketplace invitations after registration; Mode A/B only; staff registration and care unaffected"
- },
- {
-  "key": "patients.onboarding_analytics",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "The analytics endpoint and page answer 403; events are still recorded so history is complete when it is switched back on"
- },
- {
-  "key": "clinic.usage_bundles",
-  "product": "kiorly-clinic",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "The prepaid usage bundle skeleton is hidden; no bundle can be bought"
- },
- {
-  "key": "clinic.profession.physiotherapy",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No new physio sign-ups; existing physios keep working"
- },
- {
-  "key": "clinic.home_visits",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "GHV1 + GHV2",
-  "dependsOn": [],
-  "whenOffEn": "Home visit types hidden for new bookings; booked visits honoured"
- },
- {
-  "key": "clinic.session_plans",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "GKN1",
-  "dependsOn": [],
-  "whenOffEn": "Single bookings only; active plans complete and do not renew"
- },
- {
-  "key": "clinic.home_route_view",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "clinic.home_visits"
-  ],
-  "whenOffEn": "List view only"
- },
- {
-  "key": "clinic.home_dispatch",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "clinic.home_visits"
-  ],
-  "whenOffEn": "Manual assignment"
- },
- {
-  "key": "clinic.health_twin_marks",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder enables after clinical review of how records are shown on reference anatomy",
-  "dependsOn": [],
-  "whenOffEn": "The anatomy view shows reference anatomy and a record list only; saved confirmations are kept"
- },
- {
-  "key": "telehealth.video",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No telehealth slots on Kiorly, no visit-type option, no new sessions; scheduled visits stay visible with a banner"
- },
- {
-  "key": "nurse.edition",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "dependsOn": [],
-  "whenOffEn": "No new Nurse sign-ups; existing tenants read-only with export"
- },
- {
-  "key": "nurse.individual_tenants",
-  "product": "kiorly-nurse",
-  "class": "Commercial",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "dependsOn": [
-   "nurse.edition"
-  ],
-  "whenOffEn": "Solo plans hidden at sign-up; existing solos keep working"
- },
- {
-  "key": "nurse.care_plans",
-  "product": "kiorly-nurse",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "GKN1",
-  "edition": "NURSE",
-  "dependsOn": [],
-  "whenOffEn": "Single visits only; active plans complete"
- },
- {
-  "key": "nurse.mar",
-  "product": "kiorly-nurse",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "GKN1",
-  "edition": "NURSE",
-  "dependsOn": [],
-  "whenOffEn": "Medication recorded as free text in the visit record"
- },
- {
-  "key": "nurse.replacement_suggestions",
-  "product": "kiorly-nurse",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": true,
-  "gate": "V5.1 workforce: clinical safety review of eligibility rules + nursing coordinator pilot (NEEDS_HUMAN)",
-  "edition": "NURSE",
-  "dependsOn": [
-   "nurse.edition"
-  ],
-  "whenOffEn": "Replacement suggestions endpoint answers 403; assignment unchanged"
- },
- {
-  "key": "nurse.payroll_draft",
-  "product": "kiorly-nurse",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": true,
-  "gate": "V5.1 workforce: employer/accountant review; draft only, never pays or files payroll tax (NEEDS_HUMAN)",
-  "edition": "NURSE",
-  "dependsOn": [
-   "nurse.edition"
-  ],
-  "whenOffEn": "Payroll draft report answers 403; attendance and visits unchanged"
- },
- {
-  "key": "nurse.private_duty_shifts",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "dependsOn": [
-   "nurse.edition"
-  ],
-  "whenOffEn": "Shift booking hidden"
- },
- {
-  "key": "nurse.family_updates",
-  "product": "kiorly-nurse",
-  "class": "Integration",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "dependsOn": [
-   "whatsapp_reminders"
-  ],
-  "whenOffEn": "No family messages"
- },
- {
-  "key": "nurse.individual_kiorex_listing",
-  "product": "kiorly-nurse",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": true,
-  "gate": "GKN2",
-  "edition": "NURSE",
-  "dependsOn": [
-   "kiorly.home_visits"
-  ],
-  "whenOffEn": "Solo nurses not listed on Kiorly"
- },
- {
-  "key": "dental.enabled",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "GDN1",
-  "dependsOn": [],
-  "whenOffEn": "Dental engine hidden for new use; existing dental records, charts, plans and invoices stay readable and exportable"
- },
- {
-  "key": "dental.marketplace",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": true,
-  "gate": "GDN2",
-  "dependsOn": [
-   "kiorly.marketplace",
-   "dental.enabled"
-  ],
-  "whenOffEn": "Dental services not shown on the Kiorly listing; booked dental appointments honoured"
- },
- {
-  "key": "dental.imaging",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "GDN1",
-  "dependsOn": [
-   "dental.enabled"
-  ],
-  "whenOffEn": "New dental imaging requests hidden; existing requests and reports stay readable"
- },
- {
-  "key": "dental.lab_work_orders",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "dental.enabled"
-  ],
-  "whenOffEn": "New dental lab work orders cannot be created; existing work orders stay readable and finish their lifecycle"
- },
- {
-  "key": "dental.staff_app",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [
-   "dental.enabled"
-  ],
-  "whenOffEn": "Dental screens hidden in the staff app; records stay readable on the web"
- },
- {
-  "key": "dental.ai",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "GDN1",
-  "dependsOn": [
-   "dental.enabled",
-   "ai_assistant"
-  ],
-  "whenOffEn": "Dental AI suggestions hidden; signed dental records unaffected"
- },
- {
-  "key": "dental.messaging",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Messaging provider go-live: provider account, approved templates and sender registration (NEEDS_HUMAN, KX-24)",
-  "dependsOn": [
-   "dental.enabled"
-  ],
-  "whenOffEn": "Appointment and recall reminders are queued and logged, never sent; the front desk calls instead"
- },
- {
-  "key": "dental.erx_handoff",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "GDN1 plus the Clinic eRx hand-off endpoint and the prescriber's legal framework confirmed by counsel (NEEDS_HUMAN)",
-  "dependsOn": [
-   "dental.enabled"
-  ],
-  "whenOffEn": "Prescription records stay in Kiorly Dental for printing; nothing is sent to Kiorly Clinic eRx"
- },
- {
-  "key": "dental.patient_app",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Counsel sign-off on sharing dental records with the patient app (NEEDS_HUMAN)",
-  "dependsOn": [
-   "dental.enabled"
-  ],
-  "whenOffEn": "The dental care type, plan and visit views in the Kiorly marketplace patient app are hidden; the clinic's own records are unaffected"
- },
- {
-  "key": "dental.comms_via_hub",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "ADR-101 cut-over: shadow-mode parity report for the product, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
-  "dependsOn": [
-   "kiorly.comms_ingress",
-   "dental.enabled"
-  ],
-  "whenOffEn": "Dental reminders use the existing Notifier port (simulated unless dental.messaging is on)"
- },
- {
-  "key": "dental.kiorly_pay",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder enables per organisation once kiorly-platform serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE STANDALONE merchant for the practice, the Dental product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)",
-  "dependsOn": [],
-  "whenOffEn": "No new online invoice payment is started for the practice (FEATURE_DISABLED); payments already made through Kiorly Pay stay serviceable: their signed callbacks are applied and their refunds go through Kiorly Pay"
- },
- {
-  "key": "dental.online_booking",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Bookings by staff only; booked visits are honoured"
- },
- {
-  "key": "dental.waitlist",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No waitlist; existing entries are kept, no offers are sent"
- },
- {
-  "key": "dental.digital_forms",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Paper or in-app staff entry only; submitted forms stay readable"
- },
- {
-  "key": "dental.instalments",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Single payments only; existing plans stay readable"
- },
- {
-  "key": "dental.insurance_claims",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Self-pay only; recorded claims stay readable"
- },
- {
-  "key": "dental.followup_reminders",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No recall reminders; recall dates stay recorded"
- },
- {
-  "key": "dental.feedback",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No feedback requests; received feedback stays readable"
- },
- {
-  "key": "dental.analytics",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No dashboards; reports and exports still work"
- },
- {
-  "key": "dental.inventory",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No stock tracking; recorded stock stays readable"
- },
- {
-  "key": "dental.equipment",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No equipment register; recorded items stay readable"
- },
- {
-  "key": "dental.credential_alerts",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No expiry alerts; the safety block still applies"
- },
- {
-  "key": "dental.telehealth",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "In-person visits only"
- },
- {
-  "key": "dental.vertical_events",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "VE-WC: the wc-e2e suite proves the Kiorly marketplace consumers of the six vertical events (contracts 1.59.0) end to end, plus founder approval",
-  "dependsOn": [],
-  "whenOffEn": "The product records its vertical facts as today and emits none of the six vertical events to Kiorly"
- },
- {
-  "key": "dental.data_requests",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Requests are handled by staff offline"
- },
- {
-  "key": "dental.referrer_portal",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Referrers are updated by staff"
- },
- {
-  "key": "dental.dictation",
-  "product": "kiorly-dental",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Clinical-use and provider decision for dictation (always OFF: clinical AI) (AI-CLINICAL)",
-  "dependsOn": [],
-  "whenOffEn": "Typing only"
- },
- {
-  "key": "dental.self_checkin",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Front-desk check-in only"
- },
- {
-  "key": "dental.provider_splits",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No split reports"
- },
- {
-  "key": "dental.rx_templates",
-  "product": "kiorly-dental",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Free-text prescriptions only"
- },
- {
-  "key": "clinic.branch_hours_v2",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Opening and closing time for the whole week, as today"
- },
- {
-  "key": "clinic.patient_profile_v2",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Patient record fields as today"
- },
- {
-  "key": "clinic.insurance_v2",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "The existing payer and claims workspace only"
- },
- {
-  "key": "clinic.invoice_lifecycle",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Invoices as today (receipt-like, no status)"
- },
- {
-  "key": "clinic.accountant_export",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Existing reports and exports only"
- },
- {
-  "key": "clinic.ops_depth_v4",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Daily close writes answer 403 FEATURE_DISABLED; preview status stays readable"
- },
- {
-  "key": "clinic.enterprise_mpi",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Enterprise MPI lineage and controlled unmerge; OFF until enabled per org",
-  "dependsOn": [],
-  "whenOffEn": "Review queue readable; unmerge answers 403"
- },
- {
-  "key": "clinic.enterprise_interop",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Enterprise interop synthetic adapters; not partner-certified",
-  "dependsOn": [],
-  "whenOffEn": "Maturity catalog readable; previews answer 403"
- },
- {
-  "key": "clinic.credential_expiry_v2",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved Clinic modification: OFF until the founder enables it per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Licence-expiry notices work exactly as today"
- },
- {
-  "key": "clinic.data_retention_v2",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved Clinic modification: OFF until the founder enables it per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Records are kept and purged exactly as today"
- },
- {
-  "key": "clinic.workflow_automation",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved V5.1 workflow runtime: OFF until enabled per organisation through a Kiorly snapshot with the gate recorded; creates internal front-desk tasks only after approval by a different person",
-  "dependsOn": [],
-  "whenOffEn": "Automation writes answer 403 FEATURE_DISABLED; status and history stay readable"
- },
- {
-  "key": "clinic.enterprise_org",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Enterprise organisation hierarchy, versioned policies, and deterministic approval hooks; OFF until enabled per organisation (Enterprise plan entitlement required)",
-  "dependsOn": [],
-  "whenOffEn": "Structure and policy writes answer 403; legacy Tenant→Clinic tree unchanged"
- },
- {
-  "key": "clinic.passport_portal_v1",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder: PASSPORT_SCALE_01 front door (branded portal draft, check-in codes, patient inbox, activation invitations); OFF until enabled per organisation through the super-admin gate with MFA step-up",
-  "dependsOn": [],
-  "whenOffEn": "Passport front door actions answer 403 FEATURE_DISABLED; the public portal route answers 404"
- },
- {
-  "key": "clinic.passport_identity_v1",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder: PASSPORT_SCALE_01 identity (claim of an existing profile, two-person review, dispute/freeze/unlink, account recovery); OFF until enabled per organisation through the super-admin gate with MFA step-up",
-  "dependsOn": [],
-  "whenOffEn": "Passport identity actions answer 403 FEATURE_DISABLED"
- },
- {
-  "key": "clinic.passport_consent_v1",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder: PASSPORT_SCALE_01 family workspace, Health Vault, portability export, consent center and QR sharing; OFF until enabled per organisation through the super-admin gate with MFA step-up",
-  "dependsOn": [],
-  "whenOffEn": "Family, vault, export and consent-center actions answer 403 FEATURE_DISABLED"
- },
- {
-  "key": "clinic.passport_v2_commerce_v1",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder: PASSPORT_V2 universal receipts, QR policy registry, Vault cards and packages/entitlements ledger; OFF until enabled per organisation through the super-admin gate with MFA step-up",
-  "dependsOn": [],
-  "whenOffEn": "Passport V2 receipt, QR, card and package actions answer 403 FEATURE_DISABLED; public QR preview answers the neutral not-available response"
- },
- {
-  "key": "clinic.patient_crm_v1",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Patient CRM lifecycle segments (counts only); OFF until enabled per organisation (Enterprise plan entitlement required)",
-  "dependsOn": [],
-  "whenOffEn": "Segment summary answers 403 FEATURE_DISABLED"
- },
- {
-  "key": "clinic.prearrival_checkin",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved CM11 (7 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "Reminders stay as today; there is no e-check-in link"
- },
- {
-  "key": "clinic.continuity_events",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": true,
-  "gate": "Clinical operations confirm the result review protocol and recall wording; counsel (NEEDS_HUMAN)",
-  "dependsOn": [],
-  "whenOffEn": "No ResultReviewed or RecallInstructionIssued event is sent"
- },
- {
-  "key": "clinic.rx_clarification",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market"
-  ],
-  "launchLocked": true,
-  "gate": "Clinical governance approves the pharmacy clarification flow (NEEDS_HUMAN)",
-  "dependsOn": [],
-  "whenOffEn": "Clarification requests are neither shown nor answered; the prescription is unchanged"
- },
- {
-  "key": "clinic.queue_display_v2",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder-approved CM12 (7 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
-  "dependsOn": [],
-  "whenOffEn": "The waiting-room screen shows the last called ticket and the queue count, as today"
- },
- {
-  "key": "clinic.agency_requests",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Counsel sign-off on provider requests from medical travel agencies, plus founder approval, recorded per organisation through a Kiorly snapshot",
-  "dependsOn": [],
-  "whenOffEn": "There is no agency requests screen and its routes are refused"
- },
- {
-  "key": "clinic.onboarding_provider_policy",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder: the provider-policy strip and document reading change an existing Clinic screen (rule 16); OFF until approved, and the document reading stays a FIXTURE that never verifies",
-  "dependsOn": [],
-  "whenOffEn": "The onboarding checklist shows no provider-policy strip; document reading answers 403"
- },
- {
-  "key": "clinic.onboarding_engine",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
-  "dependsOn": [],
-  "whenOffEn": "Onboarding, verification and staff invites work exactly as today"
- },
- {
-  "key": "clinic.credential_events",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
-  "dependsOn": [],
-  "whenOffEn": "No credential events leave the Clinic"
- },
- {
-  "key": "clinic.org_import_receiver",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
-  "dependsOn": [],
-  "whenOffEn": "The receiver answers 403; imports work as today"
- },
- {
-  "key": "clinic.vertical_events",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "VE-WC: the wc-e2e suite proves the Kiorly consumers of the six vertical events (contracts 1.59.0) end to end, plus founder approval",
-  "dependsOn": [],
-  "whenOffEn": "Nothing is sent to Kiorly; the Kiorly marketplace patient app reads through /vertical/v1 as before"
- },
- {
-  "key": "nurse.online_booking",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.kiorex_listing",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "kiorly.marketplace"
+    ],
+    "whenOffEn": "Listings paused on Kiorly; confirmed bookings honoured; booking link still works",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Bookings by staff only; booked visits are honoured"
- },
- {
-  "key": "clinic.physio_online_booking",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.commission_settlement",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "clinic.kiorex_listing"
+    ],
+    "whenOffEn": "New commission charges stop; invoices are subscription only; confirmed charges still settle",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Bookings by staff only; booked visits are honoured"
- },
- {
-  "key": "clinic.physio_waitlist",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.kiorly_pay_deposits",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No new deposit requirements or links; existing deposits refund or convert per policy",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No waitlist; existing entries are kept, no offers are sent"
- },
- {
-  "key": "nurse.digital_forms",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "whatsapp_reminders",
+    "product": "kiorly-clinic",
+    "class": "Integration",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Reminders stop; manual call list shown",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Paper or in-app staff entry only; submitted forms stay readable"
- },
- {
-  "key": "clinic.physio_digital_forms",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.whatsapp_inbound",
+    "product": "kiorly-clinic",
+    "class": "Integration",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "whatsapp_reminders"
+    ],
+    "whenOffEn": "Replies no longer change appointments; routed to the inbox",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Paper or in-app staff entry only; submitted forms stay readable"
- },
- {
-  "key": "nurse.instalments",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "instapay",
+    "product": "kiorly-clinic",
+    "class": "Integration",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Method hidden at cashier; cash and other methods remain",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Single payments only; existing plans stay readable"
- },
- {
-  "key": "clinic.physio_instalments",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "fawry",
+    "product": "kiorly-clinic",
+    "class": "Integration",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Method hidden at cashier; cash and other methods remain",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Single payments only; existing plans stay readable"
- },
- {
-  "key": "clinic.physio_insurance",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "card_payments",
+    "product": "kiorly-clinic",
+    "class": "Integration",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Method hidden at cashier; cash and other methods remain",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Self-pay only; recorded claims stay readable"
- },
- {
-  "key": "clinic.physio_followup_reminders",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "ai_assistant",
+    "product": "kiorly-clinic",
+    "class": "AI",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Widget hidden; chat returns 403",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No recall reminders; recall dates stay recorded"
- },
- {
-  "key": "nurse.feedback",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.ai_scribe",
+    "product": "kiorly-clinic",
+    "class": "AI",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Record button hidden; signed notes unaffected",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No feedback requests; received feedback stays readable"
- },
- {
-  "key": "clinic.physio_feedback",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.whatsapp_ai_receptionist",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Meta approval + consent copy",
+    "dependsOn": [
+      "clinic.whatsapp_inbound"
+    ],
+    "whenOffEn": "Inbound messages go to the human inbox",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No feedback requests; received feedback stays readable"
- },
- {
-  "key": "nurse.analytics",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.kiorly_pay_gateway",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Kiorly Pay WS5 cut-over: product key and callback secret provisioned, the Clinic's callback registered in the Pay control plane, sandbox evidence, founder approval (NEEDS_HUMAN)",
+    "dependsOn": [],
+    "whenOffEn": "Subscription invoices use the existing Paymob or Fawry checkout; payments already made through Kiorly Pay are still confirmed and refunded there",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No dashboards; reports and exports still work"
- },
- {
-  "key": "clinic.physio_analytics",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.comms_via_hub",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "ADR-101 cut-over: shadow-mode parity report, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
+    "dependsOn": [
+      "kiorly.comms_ingress"
+    ],
+    "whenOffEn": "The Clinic sends through its own messaging module (unchanged); nothing goes to the hub",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No dashboards; reports and exports still work"
- },
- {
-  "key": "nurse.inventory",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.no_show_risk",
+    "product": "kiorly-clinic",
+    "class": "AI",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Risk chip hidden",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No stock tracking; recorded stock stays readable"
- },
- {
-  "key": "clinic.physio_inventory",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.waitlist_autofill",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "whatsapp_reminders"
+    ],
+    "whenOffEn": "Waitlist kept; no automatic offers",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No stock tracking; recorded stock stays readable"
- },
- {
-  "key": "clinic.physio_equipment",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.record_share_patient_app",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "kiorly.record_vault"
+    ],
+    "whenOffEn": "No new shares; existing shares stay visible to the patient",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No equipment register; recorded items stay readable"
- },
- {
-  "key": "nurse.credential_alerts",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.eprescription_handoff",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "pharmacy.module"
+    ],
+    "whenOffEn": "Prescriptions are printed or sent by WhatsApp only",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No expiry alerts; the safety block still applies"
- },
- {
-  "key": "clinic.physio_credential_alerts",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.lab_order_handoff",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "lab.module"
+    ],
+    "whenOffEn": "Lab orders are kept as records only",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No expiry alerts; the safety block still applies"
- },
- {
-  "key": "clinic.field_offline",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ],
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.radiology_referral_handoff",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Imaging orders are kept as records only; no electronic referral is issued",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Online only"
- },
- {
-  "key": "nurse.telehealth",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.payers_tpa",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Contract prices kept; no new claims",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "In-person visits only"
- },
- {
-  "key": "clinic.physio_telehealth",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.specialty_templates.<code>",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": true,
+    "gate": "Specialty board sign-off (NH010); physio: GPR2",
+    "dependsOn": [],
+    "whenOffEn": "Template hidden from new encounters",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "In-person visits only"
- },
- {
-  "key": "nurse.data_requests",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.referral_rewards",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No new codes; earned credits honoured",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Requests are handled by staff offline"
- },
- {
-  "key": "clinic.physio_data_requests",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.field_rep_onboarding",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Rep codes rejected at signup; earned commissions honoured",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Requests are handled by staff offline"
- },
- {
-  "key": "clinic.physio_referrer_portal",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.business_growth_v1",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "CRM/Switch/partner writes answer 403 FEATURE_DISABLED; public Switch landing and ROI calculators stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Referrers are updated by staff"
- },
- {
-  "key": "nurse.dictation",
-  "product": "kiorly-nurse",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Clinical AI decision (dictation, S22; AI-CLINICAL)",
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.overpayment_policy_v1",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Every clinic rejects a payment larger than the balance (VISIT_BALANCE_EXCEEDED / OPERATION_BALANCE_EXCEEDED); policy changes answer 403 FEATURE_DISABLED",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Typing only"
- },
- {
-  "key": "clinic.physio_dictation",
-  "product": "kiorly-clinic",
-  "class": "Launch-locked",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": true,
-  "gate": "Clinical AI decision (dictation, S22; AI-CLINICAL)",
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.period_adjustments_v1",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Adjustment endpoints answer 403 FEATURE_DISABLED; daily close behaves as before (reopen with a reason)",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Typing only"
- },
- {
-  "key": "clinic.physio_self_checkin",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.terminal_dispatch_guard_v1",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "The terminal dispatch authorisation endpoint answers 403 FEATURE_DISABLED; no terminal dispatch is wired in this product without it",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Front-desk check-in only"
- },
- {
-  "key": "nurse.route_planning",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.migration_hub_v1",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Migration Hub writes and gated reads answer 403 FEATURE_DISABLED; connector catalog status may stay readable for operators",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Manual ordering of the day's visits"
- },
- {
-  "key": "nurse.assessments",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.free_forever_v1",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder approval of the Free Forever limits and per-organisation enablement; no money is collected by this plan (payment stays behind clinic.kiorly_pay_gateway)",
+    "dependsOn": [],
+    "whenOffEn": "No Free Forever plan: entitlements, patient and appointment creation behave exactly as before; the /free-forever routes answer 403 FEATURE_DISABLED",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Free-text assessments"
- },
- {
-  "key": "nurse.wound_care",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "platform.i18n_fr",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
+    "dependsOn": [],
+    "whenOffEn": "French is not offered: the language menu shows Arabic and English only and a stored French preference falls back to English",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Free-text wound notes"
- },
- {
-  "key": "nurse.visit_verification",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "platform.i18n_es",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
+    "dependsOn": [],
+    "whenOffEn": "Spanish is not offered: the language menu shows Arabic and English only and a stored Spanish preference falls back to English",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No visit verification"
- },
- {
-  "key": "nurse.family_portal",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "growth.provider_links",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No new links, QR codes or posters can be created; existing links keep resolving and counting; bookings through them stay provider-led and never carry a Kiorly marketplace fee",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Family updates by message only"
- },
- {
-  "key": "nurse.shift_offers",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "growth.provider_marketing_v2",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Share cards, slot cards, share counting and verification update requests are unavailable; statements, links, QR and existing data keep working",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Shifts assigned by the agency"
- },
- {
-  "key": "nurse.procedure_checklists",
-  "product": "kiorly-nurse",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "edition": "NURSE",
-  "orgScope": {
-   "editions": [
-    "NURSE"
-   ]
+  {
+    "key": "clinic.provider_credit_v2",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Fee draw-down, dispute-win credit, grants and credit statements are hidden; the credit wallet itself is unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No checklists"
- },
- {
-  "key": "clinic.physio_outcomes",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.sponsored_promotions",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "clinic.provider_credit_v2"
+    ],
+    "whenOffEn": "The provider-sponsored promotion editor, reserve and review routes are hidden and refuse; discounts already reserved are settled normally",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "No outcome measures"
- },
- {
-  "key": "clinic.physio_hep_app",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "orgScope": {
-   "packs": [
-    "pack_physio"
-   ]
+  {
+    "key": "clinic.pay_collections",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Finance and counsel review of the Kiorly Pay screens (mock providers only until LG-COM-18 funds-flow sign-off)",
+    "dependsOn": [],
+    "whenOffEn": "The Pay screens and the staff Pay routes (matching, links, status) are hidden and refuse; public payment links already issued keep working; invoices and payments are unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
   },
-  "dependsOn": [],
-  "whenOffEn": "Printed programmes only"
- },
- {
-  "key": "clinic.group_sessions",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "One patient per appointment"
- },
- {
-  "key": "clinic.digital_forms",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Paper or in-app staff entry only; submitted forms stay readable"
- },
- {
-  "key": "clinic.insurance_claims",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Self-pay only; recorded claims stay readable"
- },
- {
-  "key": "clinic.feedback",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No feedback requests; received feedback stays readable"
- },
- {
-  "key": "clinic.credential_alerts",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "No expiry alerts; the safety block still applies"
- },
- {
-  "key": "clinic.data_requests",
-  "product": "kiorly-clinic",
-  "class": "Module",
-  "scopes": [
-   "global",
-   "market",
-   "org"
-  ],
-  "launchLocked": false,
-  "gate": null,
-  "dependsOn": [],
-  "whenOffEn": "Requests are handled by staff offline"
- }
+  {
+    "key": "patients.identity_match",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "The identity match panel and endpoint are unavailable; manual registration, search and the phone duplicate checks are unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "patients.self_registration",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "New links, the public form and accepting requests answer 403; revoking links and rejecting requests still work; existing patients are untouched",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "patients.voice_draft",
+    "product": "kiorly-clinic",
+    "class": "AI",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "The Fill from text helper for transcripts is unavailable; typing the form is unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "patients.id_ocr_draft",
+    "product": "kiorly-clinic",
+    "class": "AI",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1); enabled only through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "The Fill from text helper for ID and insurance card text is unavailable; typing the form is unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "patients.kiosk",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "patients.self_registration"
+    ],
+    "whenOffEn": "New kiosk sessions and the public kiosk answer 403; ending a kiosk session still works; reception and QR registration are unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "patients.offline_drafts",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Offline drafts and the sync endpoint answer 403; registration online is unchanged and nothing is lost on this device that was already synced",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "patients.whatsapp_onboarding",
+    "product": "kiorly-clinic",
+    "class": "Integration",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "patients.self_registration",
+      "whatsapp_reminders"
+    ],
+    "whenOffEn": "Sending registration invites and the invite list are unavailable; QR and branch links, the reception inbox and manual registration are unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "patients.marketplace_acquisition",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "ADR-110: Egypt counsel (PDPL/e-comms) + 18-provider pilot approval + MessagingHub templates approved (NEEDS_HUMAN)",
+    "dependsOn": [],
+    "whenOffEn": "No automated Kiorly marketplace invitations after registration; Mode A/B only; staff registration and care unaffected",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "patients.onboarding_analytics",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "The analytics endpoint and page answer 403; events are still recorded so history is complete when it is switched back on",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.usage_bundles",
+    "product": "kiorly-clinic",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "The prepaid usage bundle skeleton is hidden; no bundle can be bought",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.profession.physiotherapy",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No new physio sign-ups; existing physios keep working",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.home_visits",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "GHV1 + GHV2",
+    "dependsOn": [],
+    "whenOffEn": "Home visit types hidden for new bookings; booked visits honoured",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.session_plans",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "GKN1",
+    "dependsOn": [],
+    "whenOffEn": "Single bookings only; active plans complete and do not renew",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.home_route_view",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "clinic.home_visits"
+    ],
+    "whenOffEn": "List view only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.home_dispatch",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "clinic.home_visits"
+    ],
+    "whenOffEn": "Manual assignment",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.health_twin_marks",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder enables after clinical review of how records are shown on reference anatomy",
+    "dependsOn": [],
+    "whenOffEn": "The anatomy view shows reference anatomy and a record list only; saved confirmations are kept",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "telehealth.video",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No telehealth slots on Kiorly, no visit-type option, no new sessions; scheduled visits stay visible with a banner",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.edition",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "dependsOn": [],
+    "whenOffEn": "No new Nurse sign-ups; existing tenants read-only with export",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.individual_tenants",
+    "product": "kiorly-nurse",
+    "class": "Commercial",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "dependsOn": [
+      "nurse.edition"
+    ],
+    "whenOffEn": "Solo plans hidden at sign-up; existing solos keep working",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.care_plans",
+    "product": "kiorly-nurse",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "GKN1",
+    "edition": "NURSE",
+    "dependsOn": [],
+    "whenOffEn": "Single visits only; active plans complete",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.mar",
+    "product": "kiorly-nurse",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "GKN1",
+    "edition": "NURSE",
+    "dependsOn": [],
+    "whenOffEn": "Medication recorded as free text in the visit record",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.replacement_suggestions",
+    "product": "kiorly-nurse",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": true,
+    "gate": "V5.1 workforce: clinical safety review of eligibility rules + nursing coordinator pilot (NEEDS_HUMAN)",
+    "edition": "NURSE",
+    "dependsOn": [
+      "nurse.edition"
+    ],
+    "whenOffEn": "Replacement suggestions endpoint answers 403; assignment unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.payroll_draft",
+    "product": "kiorly-nurse",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": true,
+    "gate": "V5.1 workforce: employer/accountant review; draft only, never pays or files payroll tax (NEEDS_HUMAN)",
+    "edition": "NURSE",
+    "dependsOn": [
+      "nurse.edition"
+    ],
+    "whenOffEn": "Payroll draft report answers 403; attendance and visits unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.private_duty_shifts",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "dependsOn": [
+      "nurse.edition"
+    ],
+    "whenOffEn": "Shift booking hidden",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.family_updates",
+    "product": "kiorly-nurse",
+    "class": "Integration",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "dependsOn": [
+      "whatsapp_reminders"
+    ],
+    "whenOffEn": "No family messages",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.individual_kiorex_listing",
+    "product": "kiorly-nurse",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": true,
+    "gate": "GKN2",
+    "edition": "NURSE",
+    "dependsOn": [
+      "kiorly.home_visits"
+    ],
+    "whenOffEn": "Solo nurses not listed on Kiorly",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.enabled",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "GDN1",
+    "dependsOn": [],
+    "whenOffEn": "Dental engine hidden for new use; existing dental records, charts, plans and invoices stay readable and exportable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.marketplace",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": true,
+    "gate": "GDN2",
+    "dependsOn": [
+      "kiorly.marketplace",
+      "dental.enabled"
+    ],
+    "whenOffEn": "Dental services not shown on the Kiorly listing; booked dental appointments honoured",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.imaging",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "GDN1",
+    "dependsOn": [
+      "dental.enabled"
+    ],
+    "whenOffEn": "New dental imaging requests hidden; existing requests and reports stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.lab_work_orders",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "dental.enabled"
+    ],
+    "whenOffEn": "New dental lab work orders cannot be created; existing work orders stay readable and finish their lifecycle",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.staff_app",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [
+      "dental.enabled"
+    ],
+    "whenOffEn": "Dental screens hidden in the staff app; records stay readable on the web",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.ai",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "GDN1",
+    "dependsOn": [
+      "dental.enabled",
+      "ai_assistant"
+    ],
+    "whenOffEn": "Dental AI suggestions hidden; signed dental records unaffected",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.messaging",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Messaging provider go-live: provider account, approved templates and sender registration (NEEDS_HUMAN, KX-24)",
+    "dependsOn": [
+      "dental.enabled"
+    ],
+    "whenOffEn": "Appointment and recall reminders are queued and logged, never sent; the front desk calls instead",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.erx_handoff",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "GDN1 plus the Clinic eRx hand-off endpoint and the prescriber's legal framework confirmed by counsel (NEEDS_HUMAN)",
+    "dependsOn": [
+      "dental.enabled"
+    ],
+    "whenOffEn": "Prescription records stay in Kiorly Dental for printing; nothing is sent to Kiorly Clinic eRx",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.patient_app",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Counsel sign-off on sharing dental records with the patient app (NEEDS_HUMAN)",
+    "dependsOn": [
+      "dental.enabled"
+    ],
+    "whenOffEn": "The dental care type, plan and visit views in the Kiorly marketplace patient app are hidden; the clinic's own records are unaffected",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.comms_via_hub",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "ADR-101 cut-over: shadow-mode parity report for the product, provider go-live of the routed channels in the hub, founder approval (NEEDS_HUMAN)",
+    "dependsOn": [
+      "kiorly.comms_ingress",
+      "dental.enabled"
+    ],
+    "whenOffEn": "Dental reminders use the existing Notifier port (simulated unless dental.messaging is on)",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.kiorly_pay",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder enables per organisation once kiorly-platform serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE STANDALONE merchant for the practice, the Dental product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)",
+    "dependsOn": [],
+    "whenOffEn": "No new online invoice payment is started for the practice (FEATURE_DISABLED); payments already made through Kiorly Pay stay serviceable: their signed callbacks are applied and their refunds go through Kiorly Pay",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.online_booking",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Bookings by staff only; booked visits are honoured",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.waitlist",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No waitlist; existing entries are kept, no offers are sent",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.digital_forms",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Paper or in-app staff entry only; submitted forms stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.instalments",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Single payments only; existing plans stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.insurance_claims",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Self-pay only; recorded claims stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.followup_reminders",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No recall reminders; recall dates stay recorded",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.feedback",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No feedback requests; received feedback stays readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.analytics",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No dashboards; reports and exports still work",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.inventory",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No stock tracking; recorded stock stays readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.equipment",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No equipment register; recorded items stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.credential_alerts",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No expiry alerts; the safety block still applies",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.telehealth",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "In-person visits only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.vertical_events",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "VE-WC: the wc-e2e suite proves the Kiorly marketplace consumers of the six vertical events (contracts 1.59.0) end to end, plus founder approval",
+    "dependsOn": [],
+    "whenOffEn": "The product records its vertical facts as today and emits none of the six vertical events to Kiorly",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.data_requests",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Requests are handled by staff offline",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.referrer_portal",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Referrers are updated by staff",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.dictation",
+    "product": "kiorly-dental",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Clinical-use and provider decision for dictation (always OFF: clinical AI) (AI-CLINICAL)",
+    "dependsOn": [],
+    "whenOffEn": "Typing only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.self_checkin",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Front-desk check-in only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.provider_splits",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No split reports",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "dental.rx_templates",
+    "product": "kiorly-dental",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Free-text prescriptions only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.branch_hours_v2",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Opening and closing time for the whole week, as today",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.patient_profile_v2",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Patient record fields as today",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.insurance_v2",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "The existing payer and claims workspace only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.invoice_lifecycle",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Invoices as today (receipt-like, no status)",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.accountant_export",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved Clinic modification (CM list, 4 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Existing reports and exports only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.ops_depth_v4",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Daily close writes answer 403 FEATURE_DISABLED; preview status stays readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.enterprise_mpi",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Enterprise MPI lineage and controlled unmerge; OFF until enabled per org",
+    "dependsOn": [],
+    "whenOffEn": "Review queue readable; unmerge answers 403",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.enterprise_interop",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Enterprise interop synthetic adapters; not partner-certified",
+    "dependsOn": [],
+    "whenOffEn": "Maturity catalog readable; previews answer 403",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.credential_expiry_v2",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved Clinic modification: OFF until the founder enables it per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Licence-expiry notices work exactly as today",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.data_retention_v2",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved Clinic modification: OFF until the founder enables it per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Records are kept and purged exactly as today",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.workflow_automation",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved V5.1 workflow runtime: OFF until enabled per organisation through a Kiorly snapshot with the gate recorded; creates internal front-desk tasks only after approval by a different person",
+    "dependsOn": [],
+    "whenOffEn": "Automation writes answer 403 FEATURE_DISABLED; status and history stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.enterprise_org",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Enterprise organisation hierarchy, versioned policies, and deterministic approval hooks; OFF until enabled per organisation (Enterprise plan entitlement required)",
+    "dependsOn": [],
+    "whenOffEn": "Structure and policy writes answer 403; legacy Tenant→Clinic tree unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.passport_portal_v1",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder: PASSPORT_SCALE_01 front door (branded portal draft, check-in codes, patient inbox, activation invitations); OFF until enabled per organisation through the super-admin gate with MFA step-up",
+    "dependsOn": [],
+    "whenOffEn": "Passport front door actions answer 403 FEATURE_DISABLED; the public portal route answers 404",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.passport_identity_v1",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder: PASSPORT_SCALE_01 identity (claim of an existing profile, two-person review, dispute/freeze/unlink, account recovery); OFF until enabled per organisation through the super-admin gate with MFA step-up",
+    "dependsOn": [],
+    "whenOffEn": "Passport identity actions answer 403 FEATURE_DISABLED",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.passport_consent_v1",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder: PASSPORT_SCALE_01 family workspace, Health Vault, portability export, consent center and QR sharing; OFF until enabled per organisation through the super-admin gate with MFA step-up",
+    "dependsOn": [],
+    "whenOffEn": "Family, vault, export and consent-center actions answer 403 FEATURE_DISABLED",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.passport_v2_commerce_v1",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder: PASSPORT_V2 universal receipts, QR policy registry, Vault cards and packages/entitlements ledger; OFF until enabled per organisation through the super-admin gate with MFA step-up",
+    "dependsOn": [],
+    "whenOffEn": "Passport V2 receipt, QR, card and package actions answer 403 FEATURE_DISABLED; public QR preview answers the neutral not-available response",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.patient_crm_v1",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Patient CRM lifecycle segments (counts only); OFF until enabled per organisation (Enterprise plan entitlement required)",
+    "dependsOn": [],
+    "whenOffEn": "Segment summary answers 403 FEATURE_DISABLED",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.prearrival_checkin",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved CM11 (7 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "Reminders stay as today; there is no e-check-in link",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.continuity_events",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": true,
+    "gate": "Clinical operations confirm the result review protocol and recall wording; counsel (NEEDS_HUMAN)",
+    "dependsOn": [],
+    "whenOffEn": "No ResultReviewed or RecallInstructionIssued event is sent",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.rx_clarification",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market"
+    ],
+    "launchLocked": true,
+    "gate": "Clinical governance approves the pharmacy clarification flow (NEEDS_HUMAN)",
+    "dependsOn": [],
+    "whenOffEn": "Clarification requests are neither shown nor answered; the prescription is unchanged",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.queue_display_v2",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder-approved CM12 (7 Dec 2026): OFF until enabled per organisation through a Kiorly snapshot with the gate recorded",
+    "dependsOn": [],
+    "whenOffEn": "The waiting-room screen shows the last called ticket and the queue count, as today",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.agency_requests",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Counsel sign-off on provider requests from medical travel agencies, plus founder approval, recorded per organisation through a Kiorly snapshot",
+    "dependsOn": [],
+    "whenOffEn": "There is no agency requests screen and its routes are refused",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.onboarding_provider_policy",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder: the provider-policy strip and document reading change an existing Clinic screen (rule 16); OFF until approved, and the document reading stays a FIXTURE that never verifies",
+    "dependsOn": [],
+    "whenOffEn": "The onboarding checklist shows no provider-policy strip; document reading answers 403",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.onboarding_engine",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
+    "dependsOn": [],
+    "whenOffEn": "Onboarding, verification and staff invites work exactly as today",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.credential_events",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
+    "dependsOn": [],
+    "whenOffEn": "No credential events leave the Clinic",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.org_import_receiver",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Founder: wave 3 onboarding changes existing Clinic and Nurse flows; OFF until enabled per organisation through a Kiorly snapshot with the gate recorded (contracts 1.74.0)",
+    "dependsOn": [],
+    "whenOffEn": "The receiver answers 403; imports work as today",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.vertical_events",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "VE-WC: the wc-e2e suite proves the Kiorly consumers of the six vertical events (contracts 1.59.0) end to end, plus founder approval",
+    "dependsOn": [],
+    "whenOffEn": "Nothing is sent to Kiorly; the Kiorly marketplace patient app reads through /vertical/v1 as before",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.online_booking",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Bookings by staff only; booked visits are honoured",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_online_booking",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Bookings by staff only; booked visits are honoured",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_waitlist",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No waitlist; existing entries are kept, no offers are sent",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.digital_forms",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Paper or in-app staff entry only; submitted forms stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_digital_forms",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Paper or in-app staff entry only; submitted forms stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.instalments",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Single payments only; existing plans stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_instalments",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Single payments only; existing plans stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_insurance",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Self-pay only; recorded claims stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_followup_reminders",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No recall reminders; recall dates stay recorded",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.feedback",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No feedback requests; received feedback stays readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_feedback",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No feedback requests; received feedback stays readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.analytics",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No dashboards; reports and exports still work",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_analytics",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No dashboards; reports and exports still work",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.inventory",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No stock tracking; recorded stock stays readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_inventory",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No stock tracking; recorded stock stays readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_equipment",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No equipment register; recorded items stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.credential_alerts",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No expiry alerts; the safety block still applies",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_credential_alerts",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No expiry alerts; the safety block still applies",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.field_offline",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ],
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Online only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.telehealth",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "In-person visits only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_telehealth",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "In-person visits only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.data_requests",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Requests are handled by staff offline",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_data_requests",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Requests are handled by staff offline",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_referrer_portal",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Referrers are updated by staff",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.dictation",
+    "product": "kiorly-nurse",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Clinical AI decision (dictation, S22; AI-CLINICAL)",
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Typing only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_dictation",
+    "product": "kiorly-clinic",
+    "class": "Launch-locked",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": true,
+    "gate": "Clinical AI decision (dictation, S22; AI-CLINICAL)",
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Typing only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_self_checkin",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Front-desk check-in only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.route_planning",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Manual ordering of the day's visits",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.assessments",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Free-text assessments",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.wound_care",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Free-text wound notes",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.visit_verification",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No visit verification",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.family_portal",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Family updates by message only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.shift_offers",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Shifts assigned by the agency",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "nurse.procedure_checklists",
+    "product": "kiorly-nurse",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "edition": "NURSE",
+    "orgScope": {
+      "editions": [
+        "NURSE"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No checklists",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_outcomes",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "No outcome measures",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.physio_hep_app",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "orgScope": {
+      "packs": [
+        "pack_physio"
+      ]
+    },
+    "dependsOn": [],
+    "whenOffEn": "Printed programmes only",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.group_sessions",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "One patient per appointment",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.digital_forms",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Paper or in-app staff entry only; submitted forms stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.insurance_claims",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Self-pay only; recorded claims stay readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.feedback",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No feedback requests; received feedback stays readable",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.credential_alerts",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "No expiry alerts; the safety block still applies",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  },
+  {
+    "key": "clinic.data_requests",
+    "product": "kiorly-clinic",
+    "class": "Module",
+    "scopes": [
+      "global",
+      "market",
+      "org"
+    ],
+    "launchLocked": false,
+    "gate": null,
+    "dependsOn": [],
+    "whenOffEn": "Requests are handled by staff offline",
+    "defaultEnabled": true,
+    "owner": "clinic"
+  }
 ]
