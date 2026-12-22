@@ -1,0 +1,1326 @@
+{
+ "schemaVersion": 1,
+ "task": "Phase 2 Q3c — After SEPARATION VERIFIED rows: read-only prep checklist (2026-12-22)",
+ "status": "BUILT (docs only) — no After row executed, no trigger posted, no PASS claimed",
+ "asOf": "2026-12-22 (Asia/Dubai); docs read at clinic 376023b6, mailbox through 20261222T2005Z",
+ "branch": "deepseek/q3c-prep",
+ "worktree": "_worktrees/kiorly-clinic/deepseek-q3c-prep",
+ "planSource": "_docs/service-separation/phase2-plan-2026-12-21.md (350 lines, as-of 2026-12-21T19:37Z)",
+ "markdownCompanion": "_docs/service-separation/phase2-q3c-after-verified-prep-2026-12-22.md",
+ "counts": {
+  "rowsTotal": 20,
+  "byProgramme": {
+   "P1": 3,
+   "P2": 3,
+   "P3": 3,
+   "P4": 5,
+   "P5": 3,
+   "P6": 3
+  },
+  "deepSeekSole": 10,
+  "sharedWithDeepSeek": 1,
+  "otherOwners": 9,
+  "rowsNeedingMoreThanT0": 16,
+  "rowsT0OnlyGate": 4,
+  "rowsExecuted": 0,
+  "rowsPassed": 0
+ },
+ "trigger": {
+  "base": "SEPARATION VERIFIED on TEST | evidence",
+  "basePosted": false,
+  "register": {
+   "T0": "SEPARATION VERIFIED on TEST | evidence — not posted (docs read)",
+   "T1": "PROVIDER ZONE REMOVED | sha — not announced",
+   "T2": "provider routed on TEST + live preflight confirmation — not announced",
+   "T3": "coordinator-approved window + scope lock + restore owner — not granted",
+   "T4": "founder gate platform.i18n_fr/es recorded on TEST + SITE_SERVED_LOCALES set — not recorded in plan's sense; 22 Dec founder decision opens 9 flags via UNMANAGED_DEFAULT_ON on unmanaged TEST only (scope clarification pending)",
+   "T5": "provider-side signed snapshot consumer + persisted LKG cache delivered/deployed (P4 row 3, ab6e41e2) — NOT STARTED/gap",
+   "T6": "G08 scope lock (delivered: founder option B / Reading A) + prerequisites G08-P1..P8 (NOT MET)",
+   "T7": "two independently deployable images/tags + N/N-1 signed-port contracts + N-1 provider digest/rollback — not in place",
+   "T8": "V20 done + explicit V21 go — not given (V21 WAITING_FOR_MARKETPLACE_SEPARATION)"
+  }
+ },
+ "rows": [
+  {
+   "id": "P1-4",
+   "programme": "P1",
+   "programmeTitle": "Control Center recovery A-G",
+   "planSection": "§4 P1 After row 4",
+   "planLine": 91,
+   "task": "Re-run ws-B authenticated crawl and ws-G qualification through the routed host.",
+   "owner": "DeepSeek",
+   "ownerKind": "sole",
+   "acceptanceTest": "Crawl manifest lists every route family with status and answerer; 0 unattributed 200 claims; gated flows BLOCKED with gate id; evidence JSON/PR merged exact-head green.",
+   "evidenceTarget": [
+    "VERIFIED_TEST"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T1",
+    "T2"
+   ],
+   "triggerExtra": [
+    "routed host attested; zone removed for attribution validity"
+   ],
+   "sizeGuess": "L",
+   "existingArtefacts": [
+    "phase2-p1-rebaseline-ledger-2026-12-21.md (7/7 WS rows; B,G,C,E,F need re-run; A holds; D holds + flag delta)",
+    "phase2-p1-recovery-spec-triage-2026-12-21.md (7/7 recovery tests unaffected marketplace-owned)",
+    "phase2-p1-provider-parity-inventory-2026-12-21.md",
+    "test-verification-matrix-2026-12-21.md",
+    "attribution-method-investigation.md (eth0 method + attr_probe.sh)",
+    "g06-business-addendum-2026-12-21.md (precedent PARTIAL)",
+    "g06-otp400-investigation.md"
+   ],
+   "prepBuilt": [
+    "WS re-run coverage table (B,G + 5/7 re-run set)",
+    "Attribution method + reference magnitudes",
+    "Route-family expected-answerer list + synthetic inputs",
+    "Gated flows + gate ids list"
+   ],
+   "prepOpen": [
+    "Confirm ws-B crawl / ws-G qualification harness suite names+commands in mshall/kiorly-marketplace Docs/recovery/** tools/qualify/** at separated head (UNVERIFIED-from-doc)",
+    "Synthetic non-MFA session(s) for crawl",
+    "Crawl manifest per-route status/answerer/x-cache/bodyBytes/timestamp/buildId; gated rows BLOCKED + gate id + observed 403"
+   ],
+   "runInputs": {
+    "fixture": "synthetic patient +201000001001 (mock-SMS helper /tmp/g09-login.mjs; role patient, otp amr; token 15 min TTL; never commit/print); synthetic provider cmwz8mp23000943l885zkhuqr typeId cmwz8motm000343l8hkjeqsnp",
+    "command": "curl -s https://admin.test.kiorly.com/build-id.json; cache-busted GETs to https://api.test.kiorly.com/api/v1/...; eth0 counters via SSM host i-0823d9ef0bcda4a52 (990597228737, eu-central-1) N=10 per family; marketplace recovery harness commands per Docs/recovery (confirm)",
+    "expected": "reference: specialties 200 ~2813 B, care-types 200 ~479 B, health/ready 200 18 B api-answered, me/profile 200 ~376 B (Bearer), availability/decision?market=EG 200 ~170 B no-store; reference 10x eth0 deltas: specialties provider +34,230 B/api 0; care-types +25,691/0; health/ready api +7,710/provider 0; provider-only answerer kx-test-platform-provider-1; marketplace-owned answerer marketplace container; 200 alone never attribution",
+    "evidenceFile": "proposed _docs/service-separation/ or marketplace Docs/recovery/evidence/ path to confirm; evidence JSON/PR merged exact-head green"
+   },
+   "blockers": [
+    "T0; T1/T2",
+    "DEFECT-07 OPEN (provider booking fails)",
+    "DEFECT-01/02/03/04/06 UNVERIFIED until two-service job green",
+    "founder gates (PROVIDER_SITES_ENABLED, MFA/TOTP) -> gated flows BLOCKED",
+    "CloudFront Hit caveat; no durable per-request attribution"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P1-5",
+   "programme": "P1",
+   "programmeTitle": "Control Center recovery A-G",
+   "planSection": "§4 P1 After row 5",
+   "planLine": 92,
+   "task": "ws-C data, revenue feed and provider revenue via provider ports.",
+   "owner": "aa724",
+   "ownerKind": "other",
+   "acceptanceTest": "growth-rewards S4 + fail-closed case, export/deletion and attribution suites green in the two-service job; no cross-DB transaction; revenue totals reconcile against the independent oracle.",
+   "evidenceTarget": [
+    "FIXTURE_TESTED",
+    "MERGED"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T2"
+   ],
+   "triggerExtra": [
+    "two-service job on separated runtime; DEFECT-07 for bookings"
+   ],
+   "sizeGuess": "L",
+   "existingArtefacts": [
+    "phase2-p1-rebaseline-ledger-2026-12-21.md row C (backend-components #13 306643ef; marketplace #466 78a453b4; ws-c-data.int.spec.ts; oracle design)",
+    "phase2-p1-recovery-spec-triage-2026-12-21.md",
+    "DEFECTS-provider-split-2026-12-21.md (DEFECT-01/02/03/04 keyed handles)"
+   ],
+   "prepBuilt": [
+    "Handle map: SVC.patientData.exportFor, keyed anonymisation/attribution, providerRegistry.check/assertEligible",
+    "Reward issuance fail-closed rule; no cross-DB Prisma tx",
+    "Blocker ownership split (DEFECT-06/07 package/provider)"
+   ],
+   "prepOpen": [
+    "aa724: exact suite commands for growth-rewards S4, fail-closed, export/deletion, attribution, oracle reconciliation; run in two-service job",
+    "DEFECT-07 marketplace handles exposure so bookings no longer 503",
+    "DeepSeek supplies read-only ledger facts only; no marketplace edits"
+   ],
+   "runInputs": {
+    "fixture": "synthetic patient/provider seeded records",
+    "command": "marketplace two-service job (per repo CI config; aa724)",
+    "expected": "named suites green, no cross-DB tx, oracle totals equal feed totals",
+    "evidenceFile": "marketplace PR/test output JSON + ledger row (aa724 path)"
+   },
+   "blockers": [
+    "T0/T2",
+    "DEFECT-07 OPEN",
+    "aa724 capacity (#465)"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P1-6",
+   "programme": "P1",
+   "programmeTitle": "Control Center recovery A-G",
+   "planSection": "§4 P1 After row 6",
+   "planLine": 93,
+   "task": "Provider-owned recovery surfaces and Help Center parity.",
+   "owner": "ab6e41e2",
+   "ownerKind": "other",
+   "acceptanceTest": "Provider repo tests green; every provider-owned hook/article target listed in ownership registry; routed deep links resolve.",
+   "evidenceTarget": [
+    "MERGED"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T2"
+   ],
+   "triggerExtra": [
+    "provider routed/dedicated surfacing"
+   ],
+   "sizeGuess": "M-L",
+   "existingArtefacts": [
+    "phase2-p1-provider-parity-inventory-2026-12-21.md (28 checks: 22 static provider equivalents, 6 gaps)",
+    "phase2-p2-g01-provenance-map-2026-12-22.md (36/36 guides Clinic-owned)",
+    "kfb-bundle-validation-2026-12-21.md"
+   ],
+   "prepBuilt": [
+    "Parity table for every recovery-relevant deleted provider-zone module (22/6)",
+    "Ownership/help-hook gap list"
+   ],
+   "prepOpen": [
+    "ab6e41e2: provider inventory/help hooks; Help Center articles repoint to new routes; registry rows; routed deep-link check",
+    "Reuse the single KFB/Help screenshot pipeline (P2); no fork"
+   ],
+   "runInputs": {
+    "fixture": "provider repo routes + Help Center article targets",
+    "command": "provider CI incl. no-copies",
+    "expected": "CI green + registry coverage + deep links resolve via routed host",
+    "evidenceFile": "provider PR + ownership registry update"
+   },
+   "blockers": [
+    "T0/T2",
+    "provider CI no-copies red until #465 lands",
+    "provider/package PR hold",
+    "provider TEST deploy blocked (AWS_DEPLOY_ROLE_ARN/IAM per prep)"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P2-4",
+   "programme": "P2",
+   "programmeTitle": "KFB_VISUAL_GUIDES",
+   "planSection": "§5 P2 After row 4",
+   "planLine": 134,
+   "task": "Capture all 9 guides × 4 locales = 36 articles against the routed TEST host; fill screenshot manifest.",
+   "owner": "DeepSeek",
+   "ownerKind": "sole",
+   "acceptanceTest": "cli.mjs bundle exits 0 with 0 issues (was 68 missingScreenshot); KFB G07 4/4 web cells PASS; KFB G19 4/4 web PASS; KFB G08 12/12 PASS where frames exist; coverage rows move from NOT_RUN to RUN.",
+   "evidenceTarget": [
+    "VERIFIED_TEST"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T2"
+   ],
+   "triggerExtra": [
+    "routed TEST host; P2-1 harness browser path; gated steps stay BLOCKED"
+   ],
+   "sizeGuess": "L",
+   "existingArtefacts": [
+    "kiorly-workspace #478 -> e0c4067b (P2 Start-now row 1): capture/src/{fixture,registry,inputs,cli,harness}.mjs, schemas, demo fixture, capture/clinic/{kfb.capture.json,fixtures/training-clinic.json,scenarios/invite.json,registry/selectors.clinic.json,inputs/{registry,contexts,routes}.json}, acceptance/run.mjs input defaults; 31 selector entries covering 9 guides; offline tests 12/12 (52/52); acceptance with Clinic config 209 PASS / 60 FAIL / 12 UNVERIFIED / 7 NA; KFB G05/G21 PASS, G15 FAIL (unmetPrerequisite), G20 UNVERIFIED; Playwright not run (@playwright/test absent)",
+    "Arabic imageRefs fixed #476",
+    "kfb-bundle-validation-2026-12-21.md (r2 8-guide: 68 missingScreenshot = 17 imageRefs/web locale × 4; 9th guide adds unmeasured count; FAIL; 288 = 185/48/48/7; coverage 604/0)",
+    "phase2-p2-g01-provenance-map-2026-12-22.md/.json (36/36 Clinic-owned; 16/36 match, 20/36 mismatch)"
+   ],
+   "prepBuilt": [
+    "Synthetic login/storageState fixture path (synthetic-* only; never commit token)",
+    "31-entry data-kfb-id selector registry + 4 inputs wired",
+    "RTL imageRefs split done (#476)",
+    "Provenance map + deep-link corrections known"
+   ],
+   "prepOpen": [
+    "Playwright browser capture actually runs on TEST with @playwright/test present; fresh synthetic session per locale",
+    "screenshots/manifest.json images + checksums on routed TEST host",
+    "gated steps (provider sites/widget/onboarding/CLINIC_LINK; PROVIDER_SITES_ENABLED) recorded BLOCKED with gate id",
+    "native cells stay FAIL without native units"
+   ],
+   "runInputs": {
+    "fixture": "synthetic Clinic training-org fixture + synthetic session per locale; _docs/kfb-guides/bundles/clinic/guides/*.json (9×4)",
+    "command": "node platform/kfb-guides/src/cli.mjs bundle …; node platform/kfb-guides/acceptance/run.mjs … with Clinic capture config (exact flags per workspace README/doc; not executed here)",
+    "expected": "cli.mjs bundle exit 0, 0 issues, 0 missingScreenshot (was 68 at 8 guides); KFB G07 4/4 web PASS; KFB G19 4/4; KFB G08 12/12 where frames exist; coverage RUN",
+    "evidenceFile": "kiorly-workspace platform/kfb-guides/**/screenshots/manifest.json + acceptance-report.json + merged PR"
+   },
+   "blockers": [
+    "T0/T2",
+    "Playwright browser path UNVERIFIED",
+    "founder gate PROVIDER_SITES_ENABLED blocks gated steps -> BLOCKED",
+    "native units missing",
+    "fresh synthetic sessions per locale; coordinator must confirm runner has @playwright/test"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P2-5",
+   "programme": "P2",
+   "programmeTitle": "KFB_VISUAL_GUIDES",
+   "planSection": "§5 P2 After row 5",
+   "planLine": 135,
+   "task": "Re-run KFB acceptance on the 9-guide bundle with full inputs and publish the new tally.",
+   "owner": "DeepSeek",
+   "ownerKind": "sole",
+   "acceptanceTest": "288 gate results classified in acceptance-report.json; UNVERIFIED 48 driven down by supplied inputs (PASS/FAIL, never skipped-as-pass); new tally report merged exact-head green.",
+   "evidenceTarget": [
+    "VERIFIED_TEST"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T2"
+   ],
+   "triggerExtra": [
+    "full inputs; P2-4 captured frames for PASS"
+   ],
+   "sizeGuess": "M",
+   "existingArtefacts": [
+    "#478 inputs loaders + acceptance/run.mjs defaults",
+    "r2 baseline: 185 PASS / 48 FAIL / 48 UNVERIFIED / 7 NA at 8 guides; coverage 604/0; 9-guide full re-run not recorded",
+    "#478 Clinic-config pre-trigger 209/60/12/7 (not the new tally)"
+   ],
+   "prepBuilt": [
+    "Reference baseline + failing-gate breakdown",
+    "Inputs loaders wired (--registry --contexts --capture-config --routes)"
+   ],
+   "prepOpen": [
+    "Run 288-gate acceptance on 9-guide bundle with full inputs at triggered head; classify every UNVERIFIED PASS/FAIL",
+    "Publish new tally vs 185/48/48/7 + coverage 604/0; state r2 came from 8 guides; native 32/48 FAILs stay FAIL unless native units exist; no unjustified NA",
+    "PR exact-head green merged"
+   ],
+   "runInputs": {
+    "fixture": "9-guide bundle + captured screenshots manifest + 4 inputs",
+    "command": "platform/kfb-guides/acceptance/run.mjs with full inputs (per #478 README)",
+    "expected": "288 gate results classified; UNVERIFIED down (ideally 0); FAILs honest; coverage updated; never skipped-as-pass",
+    "evidenceFile": "acceptance-report.json + proposed _docs/service-separation/phase2-p2-acceptance-<utc>.md report PR"
+   },
+   "blockers": [
+    "T0/T2",
+    "depends on P2-4 frames for PASS",
+    "native units gap",
+    "gated steps BLOCKED",
+    "no PASS from declaration/dry-run"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P2-6",
+   "programme": "P2",
+   "programmeTitle": "KFB_VISUAL_GUIDES",
+   "planSection": "§5 P2 After row 6",
+   "planLine": 136,
+   "task": "Route parity for guide deep links and provider-owned hooks.",
+   "owner": "aa724 (marketplace links) + ab6e41e2 (provider hooks)",
+   "ownerKind": "other",
+   "acceptanceTest": "Deep links 100% resolve (or BLOCKED with gate id); provider repo CI green; ownership registry lists the hooks.",
+   "evidenceTarget": [
+    "VERIFIED_TEST",
+    "MERGED"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T2"
+   ],
+   "triggerExtra": [
+    "routed TEST host; owner reconciliation"
+   ],
+   "sizeGuess": "M",
+   "existingArtefacts": [
+    "phase2-p2-g01-provenance-map-2026-12-22.md/.json: 36/36 Clinic-owned (kiorly-clinic apps/web/src/app/router.tsx); 16/36 MATCH, 20/36 MISMATCH (/legal L193, /check-in L214, /invite L283, /sign-in L218, /reset L219); provider-owned 0/36; selectors 31/31 presentInProduct:false"
+   ],
+   "prepBuilt": [
+    "Deep-link fix list (5 guides × 4 locales) with real routes+lines",
+    "Ownership split"
+   ],
+   "prepOpen": [
+    "Confirm owner of the 20 mismatched deep links (provenance says kiorly-clinic router.tsx; plan row says aa724 marketplace links), not assumed here",
+    "Route deep links through routed TEST host with attribution; 403 gated -> BLOCKED with gate id; SPA fallback check",
+    "Provider-owned data-kfb-id hooks + ownership registry rows (provider CI green)"
+   ],
+   "runInputs": {
+    "fixture": "36 matrix deep links + 31 selector ids",
+    "command": "cache-busted HTTP GET through routed TEST host; status/redirect/answerer recorded",
+    "expected": "100% resolve or BLOCKED with gate id; provider CI green; hooks in ownership registry",
+    "evidenceFile": "parity report in _docs/kfb-guides/ or _docs/service-separation/ + PRs"
+   },
+   "blockers": [
+    "T0/T2",
+    "owner reconciliation (aa724/ab6e41e2 vs kiorly-clinic router)",
+    "founder gate for gated routes",
+    "CloudFront fallback",
+    "hooks on provider pages need provider repo work"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P3-4",
+   "programme": "P3",
+   "programmeTitle": "French/Spanish rollout (KIORLY_I18N_FR_ES)",
+   "planSection": "§6 P3 After row 4",
+   "planLine": 177,
+   "task": "Routed fr/es verification through api.test.kiorly.com with attribution (only once the founder gate is recorded).",
+   "owner": "DeepSeek",
+   "ownerKind": "sole",
+   "acceptanceTest": "Per route family × locale: status, detected locale marker, answerer; 0 unattributed claims; every matrix row accounted for (PASS/FAIL/BLOCKED).",
+   "evidenceTarget": [
+    "VERIFIED_TEST"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T2",
+    "T4"
+   ],
+   "triggerExtra": [
+    "COMPOUND: founder gate platform.i18n_fr/es recorded on TEST + SITE_SERVED_LOCALES set on test API; provider catalogues/LKG (P3-2, P3-6) for provider surfaces"
+   ],
+   "sizeGuess": "M-L",
+   "existingArtefacts": [
+    "phase2-p3-locale-baseline-2026-12-22.md/.json: 33 matrix rows (7 Clinic, 11 patient/public/business/account, 9 provider/API, 6 other-product); 113 page/API + 15 asset + 3 Accept-Language probes; build 78a453b4; /fr /es 200 43,230 B lang=ar rtl byte-identical to /; /en 43,035 B en/ltr; SITE_SERVED_LOCALES unset per docs; patient catalog.fr-BZKC7OkI.js 200 229,473 B; Clinic fr-BZj-DlVz.js 200 365,853 B; provider-site robots 403 PROVIDER_SITE_SEO_ENABLED vs docs PROVIDER_SITES_ENABLED",
+    "phase2-p3-startnow-prep-2026-12-21.md (matrix M1–M?, baseline spec B1–B9, source gaps)",
+    "attribution-method-investigation.md"
+   ],
+   "prepBuilt": [
+    "33-row ownership matrix + flags-off baseline (VERIFIED_TEST baseline only)",
+    "Expected localized markers + fallback rule",
+    "Attribution method + reference magnitudes"
+   ],
+   "prepOpen": [
+    "Confirm founder-gate status: does 20261222T2005Z FOUNDER-DECISION-9-FLAGS (9 flags incl. platform.i18n_fr/es via code default UNMANAGED_DEFAULT_ON on unmanaged TEST only; managed control plane untouched; addressed to claude-flags-sweep) satisfy the plan's recorded gate, and were flags deployed + /flags verified? If no -> BLOCKED",
+    "Coordinator sets SITE_SERVED_LOCALES on test API",
+    "Provider catalogues + provider LKG evaluation (P3-2/P3-6)",
+    "Run 33-row matrix × ar/en/fr/es with attribution; every row PASS/FAIL/BLOCKED"
+   ],
+   "runInputs": {
+    "fixture": "none for public GETs; synthetic session if auth pages probed; cache-bust ?cb=<uuid>",
+    "command": "probe set per phase2-p3-locale-baseline-2026-12-22.json; eth0 counters via SSM N=10 per routed family; admin build-id.json before/after",
+    "expected": "ar/en/fr/es localized markers on owning surfaces when gate ON; correct fallback when flag OFF; all 33 rows classified; record status/x-cache/html lang dir or JSON locale fields/answerer",
+    "evidenceFile": "proposed _docs/service-separation/phase2-p3-routed-verification-<utc>.md/.json PR"
+   },
+   "blockers": [
+    "T0/T2",
+    "T4 gate ambiguity (founder decision message scope; addressed to claude-flags-sweep)",
+    "SITE_SERVED_LOCALES unset",
+    "provider P3-2/P3-6 not delivered per docs",
+    "all fr/es text MACHINE_DRAFT + native/vendor holds (Held gate rows 7-8)",
+    "CloudFront Hit despite cache-bust in baseline",
+    "never flip a flag"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P3-5",
+   "programme": "P3",
+   "programmeTitle": "French/Spanish rollout (KIORLY_I18N_FR_ES)",
+   "planSection": "§6 P3 After row 5",
+   "planLine": 178,
+   "task": "Marketplace-owned fr/es routes intact after stage 4.",
+   "owner": "aa724",
+   "ownerKind": "other",
+   "acceptanceTest": "Marketplace i18n/web suites green and build emits fr/es chunks; two-service job green; regenerate any generated artefacts, no hand-merge.",
+   "evidenceTarget": [
+    "MERGED"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T1"
+   ],
+   "triggerExtra": [
+    "after stage 4 landed"
+   ],
+   "sizeGuess": "S-M",
+   "existingArtefacts": [
+    "phase2-p3-locale-baseline-2026-12-22.md (fr/es lazy chunks recorded; /fr /es baseline; flags off)",
+    "phase2-p3-startnow-prep-2026-12-21.md §3.5 source gaps",
+    "stage4-spec-triage-2026-12-21.md"
+   ],
+   "prepBuilt": [
+    "Baseline chunk observations + source gaps",
+    "Regenerate-only rule"
+   ],
+   "prepOpen": [
+    "aa724: i18n/web suites + build chunk emission post-stage-4; no provider-zone imports in i18n modules; two-service job green; regenerate generated artefacts",
+    "DeepSeek supplies baseline numbers only; no marketplace edits"
+   ],
+   "runInputs": {
+    "fixture": "marketplace build at post-#465 head",
+    "command": "marketplace i18n/web suites + build + two-service job",
+    "expected": "green; fr/es chunks emitted",
+    "evidenceFile": "marketplace PR checks + ledger row"
+   },
+   "blockers": [
+    "T0/T1",
+    "aa724 capacity",
+    "stage-4 conflicts in catalogue modules",
+    "generated files regenerate-only"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P3-6",
+   "programme": "P3",
+   "programmeTitle": "French/Spanish rollout (KIORLY_I18N_FR_ES)",
+   "planSection": "§6 P3 After row 6",
+   "planLine": 179,
+   "task": "Provider-side locale flags evaluated from the LKG snapshot cache.",
+   "owner": "ab6e41e2",
+   "ownerKind": "other",
+   "acceptanceTest": "Provider tests: flag OFF -> fallback; control-plane-down -> last-known-good kept for ordinary flags, launch-locked held OFF when stale/expired; cache state observable without PHI.",
+   "evidenceTarget": [
+    "FIXTURE_TESTED",
+    "MERGED"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T2",
+    "T5"
+   ],
+   "triggerExtra": [
+    "provider-side locale flags; same LKG consumer as P4 row 3"
+   ],
+   "sizeGuess": "M-L",
+   "existingArtefacts": [
+    "LKG_FLAG_CACHE_AND_MARKETPLACE_CALLS.md (BUILT/FIXTURE_TESTED offline only)",
+    "Clinic apps/api/src/feature-flags/{kiorly-flag-snapshot.service.ts,feature-flags.service.ts,ff-lkg-cache.node.test.ts}",
+    "phase2-p4-startnow-prep-2026-12-21.md §4.2 (provider-side consumer NOT STARTED/gap)",
+    "phase2-p4-g08-g12-runbook-2026-12-21.md §2",
+    "phase2-p6-extraction-playbook-2026-12-22.md (package placement rule)"
+   ],
+   "prepBuilt": [
+    "Expected cache states/behaviour documented (UNMANAGED/COLD/FRESH/STALE/EXPIRED; launch-locked OFF cold/stale/expired; tamper ignored -> COLD; ordinary last-good)",
+    "DEFECT-05 leaf-module lesson; shared cache code in package not copy"
+   ],
+   "prepOpen": [
+    "ab6e41e2: provider snapshot poll + persisted LKG cache evaluating platform.i18n_fr/es as ordinary flags; tests cold/stale/expired/tamper/recovery; PHI-free meta()/logs",
+    "Coordinate with P4-6 (G12) on same LKG consumer"
+   ],
+   "runInputs": {
+    "fixture": "provider unit/two-service fixture with snapshot + outage simulation",
+    "command": "provider tests",
+    "expected": "OFF -> fallback; control-plane-down keeps LKG ordinary; launch-locked held OFF stale/expired; cache state observable without PHI",
+    "evidenceFile": "provider PR + tests"
+   },
+   "blockers": [
+    "T0/T2",
+    "ab6e41e2 capacity/provider hold",
+    "unresolved platform vs backend-components placement",
+    "provider CI no-copies until #465 lands"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P4-4",
+   "programme": "P4",
+   "programmeTitle": "Separation drill evidence G07/G08/G12/G13",
+   "planSection": "§7 P4 After row 4",
+   "planLine": 219,
+   "task": "Run drill G07 on TEST: stop provider container; probe provider-only + marketplace-owned route families via api.test.kiorly.com; eth0 attribution; restore; confirm build unchanged.",
+   "owner": "DeepSeek",
+   "ownerKind": "sole",
+   "acceptanceTest": "evidence/G07-<utc>.json kind REAL_TEST: every expected/actual matches (honest unavailable for provider-only routes, marketplace browse 200), skipped 0, gated flows BLOCKED with gate id; coordinator records gate row.",
+   "evidenceTarget": [
+    "VERIFIED_TEST (REAL_TEST evidence)"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T1",
+    "T2",
+    "T3"
+   ],
+   "triggerExtra": [
+    "PROVIDER ZONE REMOVED | sha; provider routed on TEST; approved outage window; scope lock G07-P7; preflight READY"
+   ],
+   "sizeGuess": "M (drill)",
+   "existingArtefacts": [
+    "phase2-p4-g07-drill-spec-2026-12-22.md (BUILT spec: G07-P1..P11, route matrix, honest-unavailable definition, SSM injection/restore, evidence skeleton, PASS criteria)",
+    "phase2-p4-g07-browse-baseline-2026-12-22.json (build 78a453b4: me/profile 200 376 B; availability/decision?market=EG 200 170 B; bookings?limit=1 200 9601 B is provider-routed)",
+    "Q3b ws #482 MERGED cac2fa45/head 90f91d9a: g07-outage-drill.mjs + .config.json, drill-gating.mjs, drill-core.mjs, _docs/separation-drills/phase2-q3b-g07-g12-g13-prep-2026-12-22.md, _docs/separation-drills/expected/g07-expected-status.json, evidence/G07-dryrun-2026-12-22.json (21/21 BLOCKED, exit 2, DRY_RUN, passClaimed false); 70/70 tests pass",
+    "phase2-p4-startnow-prep-2026-12-21.md §5.1",
+    "attribution-method-investigation.md",
+    "test-verification-matrix-2026-12-21.md",
+    "g06-business-addendum-2026-12-21.md (G06 precedent PARTIAL)"
+   ],
+   "prepBuilt": [
+    "Spec + preconditions + expected matrix + honest-unavailable definition",
+    "Read-only marketplace browse baseline recorded",
+    "Q3b script + expected table + dry-run JSON (0 PASS)",
+    "SSM stop/start method documented (stop only kx-test-platform-provider-1)"
+   ],
+   "prepOpen": [
+    "Confirm G07-P1..P11 at preflight; preflight --gate G07 --expect <buildId> --json READY",
+    "Coordinator scope lock: Phase 2 row 4 route-family scope vs DS-1 full scope (read-model/booking unavailable retry/recovery reconciliation); if full scope -> BLOCKED/PARTIAL parts",
+    "Approved window + restore owner; confirm actual marketplace container behind default handler (plan says kx-test-platform-api-1; main routes default to platform-marketplace:4010 -> kx-test-platform-marketplace-1)",
+    "Run -> evidence -> coordinator gate row"
+   ],
+   "runInputs": {
+    "fixture": "synthetic patient +201000001001 (Bearer me/profile, bookings); public availability/decision?market=EG; optional routes only if locked: providers/{id}/view, providers/{id}/slots?typeId=… (provider cmwz8mp23000943l885zkhuqr, typeId cmwz8motm000343l8hkjeqsnp), /api/v1/search, /api/v1/me/care/bookings",
+    "command": "node platform/test/separation-drills/test-preflight.mjs --gate G07 --expect <buildId> --json; Q3b g07-outage-drill.mjs record mode per Q3b doc (refuses until trigger/prereqs/window/observations/preflight present); eth0 per attr_probe.sh; build-id.json before/after",
+    "expected": "provider-only (specialties, care-types) honest 5xx (502/503/504 as observed)+non-empty error body, no 2xx/business data, answerer none (provider Exited); marketplace browse me/profile 200 ~376 B; availability/decision?market=EG 200 ~170 B no-store from marketplace container; control health/ready 200 18 B marketplace-attributed; x-cache Miss on cache-busted; 10x refs: specialties provider +34,230 B/api 0, care-types +25,691/0, health/ready api +7,710/provider 0; gated (robots 403 FEATURE_DISABLED PROVIDER_SITES_ENABLED, CLINIC_LINK, widget, onboarding) -> BLOCKED with gate id; restore, build unchanged, skipped 0",
+    "evidenceFile": "kiorly-workspace _docs/separation-drills/evidence/G07-<utc>.json (kind REAL_TEST, mockOnly false, environment AWS TEST, 40-hex buildId, checks name/request/observed/expected/ok, verdict, cleanup) + PR exact-head green"
+   },
+   "blockers": [
+    "T0/T1/T2/T3",
+    "scope lock G07-P7",
+    "Caddy lb_policy first fallback could answer provider paths -> FAIL/defect never PASS",
+    "transient restore risk; one drill at a time",
+    "if DS-1 full scope locked -> read-model/booking items unmet"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P4-5",
+   "programme": "P4",
+   "programmeTitle": "Separation drill evidence G07/G08/G12/G13",
+   "planSection": "§7 P4 After row 5",
+   "planLine": 220,
+   "task": "Run drill G08 on TEST with confirmed Switch/Hub flow while kx-test-platform-api-1 is stopped; attribute answerer; restore. Scope locked by founder 22 Dec = option B / Reading A (stop Clinic; independent Pharmacy Switch AND second product migration through Migration Hub; Hub sole writer; no provider-side subset substitute).",
+   "owner": "DeepSeek (runs; harness) — prerequisites Hub lane/coordinator/Pharmacy/aa724/ab6e41e2",
+   "ownerKind": "sole",
+   "acceptanceTest": "evidence/G08-<utc>.json kind REAL_TEST: flow completes/answers from provider side with marketplace stopped; skipped 0; gated steps BLOCKED; coordinator records gate row. (Founder Reading-A wording supersedes/reconciles 'provider side with marketplace stopped' — record locked wording in artifact.)",
+   "evidenceTarget": [
+    "VERIFIED_TEST (REAL_TEST evidence)"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T3",
+    "T6"
+   ],
+   "triggerExtra": [
+    "scope lock delivered (Reading A); prerequisites G08-P1..P8 all MET; approved window; preflight READY"
+   ],
+   "sizeGuess": "XL prerequisite chain; S-M drill once ready",
+   "existingArtefacts": [
+    "phase2-p4-g08-g12-runbook-2026-12-21.md §1 (definitions, prereqs, endpoints, PASS thresholds, evidence skeleton, blockers, rollback)",
+    "phase2-p4-startnow-prep-2026-12-21.md §3",
+    "phase2-p4-g08-hub-test-readiness-2026-12-22.md/.json (clinic #420 -> 31285753/head 20ef978e; Hub main 06432eb; EXISTS: Node HTTP API /health/live,/ready,jobs/transition/lease, durable file journal, draft Prisma schema, kx-test host i-0823d9ef0bcda4a52, account 990597228737, eu-central-1, SSM doc kx-test-deploy, bucket kx-test-deploy-990597228737, role kx-test-ci, private host Postgres 16; MISSING: no Dockerfile/image CI, Hub absent from registry/compose/Caddy/deploy.sh whitelist, no PostgreSQL JobStore (memory/file only; migration SQL placeholder; no DB driver), /ready always 200, no buildId, binds 127.0.0.1:3040)",
+    "phase2-p4-g08-clinic-single-writer-gap-2026-12-22.md/.json (clinic #421 -> 357eee1e/head 4f85328e: 16 Mh* write sites in apps/api/src/migration-hub/migration-hub.service.ts; only 2/16 map to existing Hub route at 06432eb; no MhCheckpoint model; tasks C1-C9)",
+    "Reading-A harness ws #481 -> 4ef9f24a/head 3cd8383a: g08-flow.mjs+.config.json+.test.mjs, g08-proposal-a-probe.{mjs,config.json,test.mjs} (separate NON-G08 probe), preflight --gate G08 reports BLOCKED, evidence/G08-readingA-dryrun-2026-12-22.json (DRY_RUN, 11/11 steps BLOCKED with prerequisiteId, liveHubCalls 0), doc phase2-p4-g08-reading-a-harness-2026-12-22.md, 42 offline tests pass",
+    "20261222T2000Z G08 SCOPE LOCK READING A"
+   ],
+   "prepBuilt": [
+    "Scope locked = Reading A (option B); old proposal-A provider probe is NOT G08 evidence",
+    "Reading-A harness BUILT (dry-run 11/11 BLOCKED; never PASS)",
+    "Hub TEST readiness inventory + gap register + minimal task list; Clinic single-writer gap list C1-C9"
+   ],
+   "prepOpen": [
+    "G08-P1 named Hub owner (OPEN; V11 MH-SUP02)",
+    "G08-P2 Hub deployed TEST with PostgreSQL store, own host/health/ready/build-id (NOT MET, L)",
+    "G08-P3 Clinic stops writing Mh* (Hub client replaces prisma writes; single writer proven) (NOT MET, L)",
+    "G08-P4/P5 permitted non-MFA auth role named (UNPINNED) + Pharmacy adapter real synthetic import + second product adapter (NOT MET, L; SCAFFOLD/fixtures only)",
+    "G08-P6 harness done (Reading-A harness) — keep dry-run only until prereqs met",
+    "Coordinator-approved window + wording lock + preflight READY; run -> evidence -> gate row"
+   ],
+   "runInputs": {
+    "fixture": "synthetic Pharmacy Switch dataset + second-product migration dataset; Migration Hub job/lease records; permitted synthetic non-MFA role; Hub endpoints from kiorly-migration-hub apps/migration-api/src/http-app.ts @ 06432eb",
+    "command": "node platform/test/separation-drills/test-preflight.mjs --gate G08 --json (currently BLOCKED naming unmet prerequisites); Reading-A g08-flow.mjs record mode per its doc (refuses while any prerequisite unmet)",
+    "expected": "11-step Reading-A matrix: stop Clinic; Hub answers; Hub-only writer of jobs/stages/checkpoints; Pharmacy Switch completes + second product migration completes; gated steps BLOCKED with gate id; skipped 0; liveHubCalls > 0 only in real run; passClaimed false in dry-run",
+    "evidenceFile": "kiorly-workspace _docs/separation-drills/evidence/G08-<utc>.json kind REAL_TEST; dry-run artifact stays G08-readingA-dryrun-2026-12-22.json (not gate evidence)"
+   },
+   "blockers": [
+    "T0/T3",
+    "G08-P1..P5 unmet (multi-day V11 programme)",
+    "Hub not deployed; two writers today; adapters scaffold only; auth role unpinned",
+    "wording drift vs plan row",
+    "G08-P3 needs Hub lane + Clinic claim"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P4-6",
+   "programme": "P4",
+   "programmeTitle": "Separation drill evidence G07/G08/G12/G13",
+   "planSection": "§7 P4 After row 6",
+   "planLine": 221,
+   "task": "Run drill G12 (Control Center outage) on TEST in a coordinator-approved window: fresh snapshot, isolate control plane; probe provider-routed routes for LKG ordinary flags and launch-locked OFF when stale/expired; observe cache state; restore and confirm refresh.",
+   "owner": "DeepSeek (runs; harness) — prerequisite provider LKG ab6e41e2 (P4 Start-now row 3)",
+   "ownerKind": "sole",
+   "acceptanceTest": "evidence/G12-<utc>.json kind REAL_TEST: ordinary flags keep last-good; launch-locked held OFF when stale/expired; no fail-open; recovery refreshes; flags left unchanged; skipped 0.",
+   "evidenceTarget": [
+    "VERIFIED_TEST (REAL_TEST evidence)"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T2",
+    "T3",
+    "T5"
+   ],
+   "triggerExtra": [
+    "provider signed snapshot consumer + persisted LKG delivered/deployed (P4 row 3, ab6e41e2) with PHI-free observability; approved window; wording lock; stale-override decision"
+   ],
+   "sizeGuess": "M-L",
+   "existingArtefacts": [
+    "phase2-p4-g08-g12-runbook-2026-12-21.md §2 (G12 purpose, prereqs, endpoints, phases A-D, PASS thresholds, evidence skeleton, blockers, hazards/rollback)",
+    "phase2-p4-startnow-prep-2026-12-21.md §4 (definitions/drift, provider LKG gap, endpoints, blockers)",
+    "LKG_FLAG_CACHE_AND_MARKETPLACE_CALLS.md",
+    "attribution-method-investigation.md",
+    "Q3b ws #482: g12-control-center-drill.mjs + .config.json, _docs/separation-drills/expected/g12-expected-status.json, evidence/G12-dryrun-2026-12-22.json (21/21 BLOCKED, DRY_RUN, 0 PASS), Q3b doc"
+   ],
+   "prepBuilt": [
+    "Runbook + expected sequence + evidence skeleton",
+    "Q3b script + expected table + dry-run (21/21 BLOCKED)",
+    "Offline LKG fixture in Clinic (ff-lkg-cache.node.test.ts) — offline only, never TEST/G12 PASS"
+   ],
+   "prepOpen": [
+    "Provider-side LKG consumer (row 3, ab6e41e2) delivered/deployed with observable cacheState/meta()/logs (PHI-free)",
+    "Wording/scope lock (plan/LKG vs DS-1 shared deps/authorization expiry/restrict-only flag); approved window + isolation (stop kx-test-platform-api-1 also takes marketplace + ops console down); restore owner; stale-window override decision (24h default cannot be waited out -> approved documented override or fixture expiry else PARTIAL/BLOCKED); cold-start/tamper procedures only if approved",
+    "Preflight READY; run phases A-D; evidence; coordinator gate row"
+   ],
+   "runInputs": {
+    "fixture": "synthetic flags snapshot; provider-routed probes /api/v1/specialties, /api/v1/care-types + coordinator-locked flag-observable probe (no PHI; no launch-locked flag flipped to create signal)",
+    "command": "node platform/test/separation-drills/test-preflight.mjs --gate G12 --expect <buildId> --json; Q3b g12-control-center-drill.mjs record mode per Q3b doc; SSM stop/start kx-test-platform-api-1 via AWS-RunShellScript host i-0823d9ef0bcda4a52; eth0 N=10 cache-busted GETs",
+    "expected": "baseline: provider cacheState FRESH, freshly polled; outage: specialties/care-types 200 from provider matching baseline (LKG ordinary preserved), control path unavailable, launch-locked OFF when stale/expired/managed cold start (observable launchLockedHeldOff/state/logs), tampered cache ignored -> COLD; restore: state FRESH, refreshOk, counters reset, flags unchanged, build id recorded; skipped 0; gated steps BLOCKED with gate id",
+    "evidenceFile": "kiorly-workspace _docs/separation-drills/evidence/G12-<utc>.json kind REAL_TEST"
+   },
+   "blockers": [
+    "T0/T5/T3",
+    "provider LKG gap (critical)",
+    "wording drift",
+    "24h KIORLY_FLAGS_MAX_STALE_MS window",
+    "provider deploy blocked (AWS_DEPLOY_ROLE_ARN/IAM)",
+    "stopping api takes marketplace/ops down",
+    "tamper/cold-start invasive likely not approved -> PARTIAL/BLOCKED",
+    "fixture/mock evidence not gate PASS"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P4-7",
+   "programme": "P4",
+   "programmeTitle": "Separation drill evidence G07/G08/G12/G13",
+   "planSection": "§7 P4 After row 7",
+   "planLine": 222,
+   "task": "Run drill G13 (deploy order and rollback) on TEST: both deploy orders across marketplace/provider N and N-1; rollback one service to N-1 while other stays N; record SHA, build id, image digest, tag, timestamp, health/readiness, smoke, rollback; confirm no damage to synthetic data.",
+   "owner": "DeepSeek (runs; coordinator dispatches)",
+   "ownerKind": "sole",
+   "acceptanceTest": "evidence/G13-<utc>.json kind REAL_TEST: both orders reach healthy N; rollback to N-1 healthy and smoke passes against N counterpart; every identity field (SHA, build id, image digest, tag, timestamp) recorded; skipped 0; coordinator records gate row.",
+   "evidenceTarget": [
+    "VERIFIED_TEST (REAL_TEST evidence)"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T3",
+    "T7"
+   ],
+   "triggerExtra": [
+    "two independently deployable images/tags + release inputs provider_svc, provider_svc_sha; N/N-1 signed-port contracts; N-1 provider digest/rollback (P4-8); coordinator dispatch; one deploy at a time"
+   ],
+   "sizeGuess": "L",
+   "existingArtefacts": [
+    "phase2-p4-startnow-prep-2026-12-21.md §5.2 (needs, blockers, prep feasible)",
+    "Q3b ws #482: g13-deploy-rollback-drill.mjs + .config.json, _docs/separation-drills/expected/g13-expected-status.json, evidence/G13-dryrun-2026-12-22.json (14/14 BLOCKED, DRY_RUN, 0 PASS), Q3b doc, additive gate-aware trigger/prereq check in test-preflight.mjs",
+    "phase2-p4-g08-g12-runbook-2026-12-21.md §0",
+    "test-verification-matrix-2026-12-21.md (per-product smoke)"
+   ],
+   "prepBuilt": [
+    "Q3b script + expected table + dry-run (14/14 BLOCKED)",
+    "Expected sequence documented: both orders; rollback N-1 vs N; identity fields; expand-and-contract only; failed rollback = defect not retry loop"
+   ],
+   "prepOpen": [
+    "Two independent deployables + release inputs provider_svc/provider_svc_sha; N/N-1 signed-port contracts (P4-8 ab6e41e2); provider N-1 digest + rollback command",
+    "Coordinator dispatch, approved window, deploy owner/role; preflight READY; run both orders + rollback; smoke against N counterpart; evidence; coordinator gate row",
+    "Held gate row 10 (destructive schema rollback/production-like restore) stays out of scope"
+   ],
+   "runInputs": {
+    "fixture": "TEST synthetic data only; N and N-1 image tags/digests for marketplace + provider; per-product smoke URLs per matrix",
+    "command": "node platform/test/separation-drills/test-preflight.mjs --gate G13 --expect <buildId> --json; Q3b g13-deploy-rollback-drill.mjs record mode per Q3b doc; deploy dispatch coordinator-owned",
+    "expected": "both deploy orders reach healthy N; rollback N-1 healthy and smoke passes against N counterpart; all identity fields recorded; signed-port N/N-1 compatibility both directions; skipped 0; gated steps BLOCKED",
+    "evidenceFile": "kiorly-workspace _docs/separation-drills/evidence/G13-<utc>.json kind REAL_TEST"
+   },
+   "blockers": [
+    "T0/T7/T3",
+    "no independent provider artifact guaranteed per prep",
+    "provider TEST deploy blocked (AWS_DEPLOY_ROLE_ARN + IAM trust)",
+    "N/N-1 contracts (P4-8) not delivered",
+    "coordinator dispatch required; one deploy at a time; destructive rollback held"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P4-8",
+   "programme": "P4",
+   "programmeTitle": "Separation drill evidence G07/G08/G12/G13",
+   "planSection": "§7 P4 After row 8",
+   "planLine": 223,
+   "task": "Provider N-1 release readiness and N/N-1 signed-port contract fixtures: keep N-1 provider image tag/digest deployable; add contract fixtures for port ops crossing service versions.",
+   "owner": "ab6e41e2",
+   "ownerKind": "other",
+   "acceptanceTest": "N-1 provider image digest + rollback command recorded; contract fixtures pass provider/package CI and are versioned against the marketplace pin; provider CI green.",
+   "evidenceTarget": [
+    "MERGED",
+    "DEPLOYED_TEST"
+   ],
+   "triggerCodes": [
+    "T0"
+   ],
+   "triggerExtra": [
+    "output is T7 for P4-7"
+   ],
+   "sizeGuess": "M",
+   "existingArtefacts": [
+    "phase2-p4-startnow-prep-2026-12-21.md §5.2 (row 8 is provider prerequisite for G13)",
+    "Q3b G13 script expects N-1 digest + rollback (blocked)",
+    "phase2-p4-g08-g12-runbook-2026-12-21.md §0/§3 (signed port clients)"
+   ],
+   "prepBuilt": [
+    "Requirement captured: N-1 provider tag/digest deployable; rollback command; contract fixtures for cross-version port ops; versioned against marketplace pin; signed port clients not mutable branch refs"
+   ],
+   "prepOpen": [
+    "ab6e41e2: deliver N-1 digest + rollback command, contract fixtures in provider/package CI, provider CI green",
+    "Hand digest/rollback to DeepSeek/coordinator for P4-7"
+   ],
+   "runInputs": {
+    "fixture": "N/N-1 provider images + signed port contract fixtures",
+    "command": "provider/package CI + contract fixtures",
+    "expected": "CI green; fixtures pass; digest + rollback recorded",
+    "evidenceFile": "provider release notes + CI run + _docs/separation-drills/ digest record"
+   },
+   "blockers": [
+    "T0",
+    "provider deploy blocked",
+    "ab6e41e2 capacity/provider hold",
+    "only ops actually exercised are proven"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P5-4",
+   "programme": "P5",
+   "programmeTitle": "55-row engineering list (V20.1 §03)",
+   "planSection": "§8 P5 After row 4",
+   "planLine": 263,
+   "task": "Before/after re-scan after PROVIDER ZONE REMOVED: re-run X1/X3/X5 on post-stage-4 heads with same denominator layout; publish 1959 -> N and 55 -> (independent remaining + vanished/moved), each vanished row accounted for.",
+   "owner": "DeepSeek",
+   "ownerKind": "sole",
+   "acceptanceTest": "Same coverage layout; delta enumerated; non-empty scan; unclassified 0; before/after report merged exact-head green.",
+   "evidenceTarget": [
+    "MERGED (docs)"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T1"
+   ],
+   "triggerExtra": [
+    "PROVIDER ZONE REMOVED | sha; scan runs on post-merge heads"
+   ],
+   "sizeGuess": "S",
+   "existingArtefacts": [
+    "phase2-55-split-2026-12-21.md (55 rows: 47 X3 + 8 X5; 0 independent; 55/55 gone at #465 head bc3a5818; 15 row files; classes J 30/F 2/H 23)",
+    "phase2-p5-refresh-2026-12-22.md/.json (pre-merge heads #465 head b409e0c2 + provider main addcd9c, workspace main f73f4806, manifest providerModules 36 incl #479: violations 4 = X1 1 + X5 3 (X3 0); 55/55 vanished, 0 remain; scan 1087/457/443; manifest 36/39/43 modules, 97/301 tables, bridgeDirs 19; ownership registry dirs 89, roots 102, files 1597, models 590, unclassified 0)",
+    "stage4-spec-triage-2026-12-21.md"
+   ],
+   "prepBuilt": [
+    "Reference before numbers 1959 (X1 31/X3 1036/X5 892) and 55-row split with same coverage layout",
+    "Scanner command + manifest + denominators demonstrated at pre-merge head"
+   ],
+   "prepOpen": [
+    "Confirm PROVIDER ZONE REMOVED sha + provider main sha; pin exact SHAs; re-run scanner; publish 1959 -> N and 55 -> independent remaining + vanished/moved; each vanished accounted; unclassified 0; non-empty scan; before/after report PR exact-head green",
+    "Manifest question: coordinator OK to drop kiorly from providerModules (renamed kiorly-link at kiorly-backend-components 2bf7432); 3x partnerIntakeNonce refs provider e7d9bfb service.ts:98/204/205 owned ab6e41e2"
+   ],
+   "runInputs": {
+    "fixture": "fresh read-only marketplace main + provider main post-merge; manifest scripts/provider-extraction/new-repo/extraction-manifest.json at post-#479 workspace head",
+    "command": "node scripts/provider-extraction/cross-repo-check.mjs --marketplace <mkt> --provider <prov> --manifest <manifest> --limit 5000 (per refresh §1)",
+    "expected": "same coverage layout; 55 rows vanish each accounted; residuals outside the 55 classified (1 X1 + 3 X5 at pre-merge head); unclassified 0; non-empty scan; delta enumerated",
+    "evidenceFile": "proposed _docs/service-separation/phase2-p5-after-zone-removed-<utc>.md/.json merged exact-head green"
+   },
+   "blockers": [
+    "T0/T1 (#465 merge)",
+    "manifest kiorly decision pending",
+    "provider-side partnerIntakeNonce fix owned ab6e41e2",
+    "do not hand-edit counts"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P5-5",
+   "programme": "P5",
+   "programmeTitle": "55-row engineering list (V20.1 §03)",
+   "planSection": "§8 P5 After row 5",
+   "planLine": 264,
+   "task": "Marketplace-side cluster PRs, one PR per cluster, starting once stage 4 has landed: replace provider imports with package entry points / signed port clients; route provider-table DB access through provider handles; update tests to two-service/FakeProvider harness.",
+   "owner": "aa724",
+   "ownerKind": "other",
+   "acceptanceTest": "Per cluster: naming gate, route-classification lint, typecheck, prisma validate (where applicable), unit tests and the two-service job green; each row's evidence updated with SHA; no duplicate-guard / tree-gate violation.",
+   "evidenceTarget": [
+    "MERGED",
+    "FIXTURE_TESTED"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T1"
+   ],
+   "triggerExtra": [
+    "stage 4 landed; coordinator cluster confirmation; LIKELY VACUOUS: split 0 independent rows / 0 fix PRs; decision (a) 1200Z: clusters = none; confirm closure"
+   ],
+   "sizeGuess": "XS-S (likely vacuous)",
+   "existingArtefacts": [
+    "phase2-55-split-2026-12-21.md §6 (proposed independent fix clusters: none; 0 PRs)",
+    "phase2-p5-refresh-2026-12-22.md §4-§5 (55/55 vanished; 4 residuals outside the 55; no fix PRs opened)",
+    "20261222T1200Z coordinator decision (a): clusters = none; no fix PRs on marketplace main; recompute after PROVIDER ZONE REMOVED"
+   ],
+   "prepBuilt": [
+    "Cluster analysis: no independent marketplace rows -> no clusters/PRs"
+   ],
+   "prepOpen": [
+    "Coordinator confirms in mailbox that P5-5 is closed as vacuous (0 clusters) after post-merge re-scan, or names residual clusters",
+    "If any residual cluster named: per-cluster PR with all gates + row evidence SHA"
+   ],
+   "runInputs": {
+    "fixture": "none unless a cluster is named",
+    "command": "n/a",
+    "expected": "closure note 0 clusters / 0 PRs",
+    "evidenceFile": "coordinator closure note / ledger row"
+   },
+   "blockers": [
+    "T0/T1",
+    "cluster confirmation",
+    "aa724 capacity (if anything to do)"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P5-6",
+   "programme": "P5",
+   "programmeTitle": "55-row engineering list (V20.1 §03)",
+   "planSection": "§8 P5 After row 6",
+   "planLine": 265,
+   "task": "Remaining provider/package clusters + closure verification: finish package/provider rows; then re-scan and show outside-dir count is 0 or every residual is class I with technical evidence (never exclusion).",
+   "owner": "ab6e41e2 (fixes) and DeepSeek (re-scan)",
+   "ownerKind": "shared-deepseek",
+   "acceptanceTest": "Final X1/X3/X5: outside-provider-dir findings 0 closed or each residual I with evidence; independent rows all closed with SHA; coverage denominator published.",
+   "evidenceTarget": [
+    "MERGED + final scan report"
+   ],
+   "triggerCodes": [
+    "T0",
+    "T1"
+   ],
+   "triggerExtra": [
+    "post-merge heads; provider/package fixes landed"
+   ],
+   "sizeGuess": "S-M",
+   "existingArtefacts": [
+    "phase2-p5-refresh-2026-12-22.md/.json: 4 residuals outside the 55 — 1x X1 kiorly (renamed kiorly-link, bc 2bf7432; propose drop from manifest) + 3x X5 partnerIntakeNonce (provider e7d9bfb apps/api/src/partner-onboarding/partner-onboarding.service.ts :98,:204,:205; owner ab6e41e2)",
+    "phase2-55-split-2026-12-21.md",
+    "stage4-spec-triage-2026-12-21.md",
+    "OWNER_ACTIONS.md"
+   ],
+   "prepBuilt": [
+    "Residual list with file:line refs and owners",
+    "Final-report layout: 0 closed or each residual class I with technical evidence; independent rows closed with SHA; coverage denominator published; empty scan forbidden"
+   ],
+   "prepOpen": [
+    "ab6e41e2: fix/route 3 provider-side partnerIntakeNonce X5 refs (or justify class I with evidence)",
+    "Coordinator: manifest kiorly drop OK",
+    "DeepSeek: final re-scan on merged heads; publish closure report"
+   ],
+   "runInputs": {
+    "fixture": "final merged heads + manifest",
+    "command": "same cross-repo-check.mjs command as P5-4",
+    "expected": "0 outside-dir findings closed or each residual class I with evidence; coverage denominator published",
+    "evidenceFile": "proposed _docs/service-separation/phase2-p5-final-scan-<utc>.md/.json + PRs"
+   },
+   "blockers": [
+    "T0/T1",
+    "provider fixes (ab6e41e2)",
+    "manifest decision",
+    "false positives need technical evidence not silence"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P6-4",
+   "programme": "P6",
+   "programmeTitle": "V21 Nursing/Physio (held until V20 done)",
+   "planSection": "§9 P6 After row 4",
+   "planLine": 304,
+   "task": "Prove the reusable tooling on the final separated heads (dry-run only): run X1/X3/X5 scanner and triage heuristics against final marketplace + provider heads; publish coverage denominators. Scanning is tooling validation, not V21 progress.",
+   "owner": "DeepSeek",
+   "ownerKind": "sole",
+   "acceptanceTest": "Scans run with coverage denominator, unclassified 0, report merged; statement that no V21 repo/code/schema was touched.",
+   "evidenceTarget": [
+    "MERGED",
+    "FIXTURE_TESTED"
+   ],
+   "triggerCodes": [
+    "T0"
+   ],
+   "triggerExtra": [
+    "dry-run only; V21 code/repo/schema/deploy remain held (T8)"
+   ],
+   "sizeGuess": "S",
+   "existingArtefacts": [
+    "phase2-p6-extraction-playbook-2026-12-22.md/.json (22/22 V20.1 gates 01-22 mapped; BUILT docs)",
+    "phase2-p6-v21-readiness-inventory-2026-12-22.md/.json (nurse API 60 src/27 tests/14 controllers/172 routes/22 models; physio 8 src/3 tests/4 controllers/43 routes/14 models; 84 models touched; 35 web files + 10 E2E; 44 domain flags + 15 shared; tooling gaps T1-T15 -> gates 01-22)",
+    "phase2-p5-refresh-2026-12-22.md (scanner/triage run at pre-merge heads: denominators, 4 violations, unclassified 0)",
+    "stage4-spec-triage-2026-12-21.md",
+    "V20_1_DIRECTIVE.md §17"
+   ],
+   "prepBuilt": [
+    "Tooling inventory/gap map T1-T15 + V20.1 gates 01-22 mapping",
+    "Scanner + manifest + triage already dry-run-able (refresh)"
+   ],
+   "prepOpen": [
+    "At T0 run scanner + stage-4 triage heuristics against final separated marketplace + provider heads; publish coverage denominators; unclassified 0; report merged",
+    "Explicit statement no V21 repo/code/schema/tool touched; scanning is tooling validation not V21 extraction evidence",
+    "Do not create V21 repo/manifest entry/registry row/production V21 entry"
+   ],
+   "runInputs": {
+    "fixture": "final marketplace + provider heads (read-only snapshots) + extraction manifest at current workspace main; triage heuristic per stage4-spec-triage method",
+    "command": "node scripts/provider-extraction/cross-repo-check.mjs --marketplace <mkt> --provider <prov> --manifest <manifest> --limit 5000 (+ triage heuristic per stage-4 triage doc)",
+    "expected": "coverage denominator published (files scanned/judged; manifest counts); unclassified 0; non-empty scan; no V21 artefacts",
+    "evidenceFile": "proposed _docs/service-separation/phase2-p6-tooling-on-final-heads-<utc>.md/.json merged exact-head green"
+   },
+   "blockers": [
+    "T0",
+    "head drift",
+    "V21 code/repo/schema held (T8)",
+    "private V21 directive not in repo — rely on published digest/queue note only"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P6-5",
+   "programme": "P6",
+   "programmeTitle": "V21 Nursing/Physio (held until V20 done)",
+   "planSection": "§9 P6 After row 5",
+   "planLine": 305,
+   "task": "Registry onboarding template dry-run against the real provider-repo layout (V20.1 §18: repository onboarding template + automated fitness checks, CI-time only).",
+   "owner": "aa724",
+   "ownerKind": "other",
+   "acceptanceTest": "Template fixture over a copy of the provider-repo manifest passes the registry gate; negative cases fail; CI-time only, no runtime gate.",
+   "evidenceTarget": [
+    "FIXTURE_TESTED"
+   ],
+   "triggerCodes": [
+    "T0"
+   ],
+   "triggerExtra": [
+    "depends on P6 Start-now row 2 (aa724 registry multi-repo dry-run fixtures) not delivered"
+   ],
+   "sizeGuess": "M",
+   "existingArtefacts": [
+    "V20.1 §18 of V20_1_DIRECTIVE.md",
+    "P6 Start-now row 2 (aa724: multi-repo dry-run fixtures, not delivered)",
+    "phase2-p6-v21-readiness-inventory-2026-12-22.md tooling gaps",
+    "phase2-p6-extraction-playbook-2026-12-22.md (§18)"
+   ],
+   "prepBuilt": [
+    "Requirement + V20.1 §18 pointer"
+   ],
+   "prepOpen": [
+    "aa724: generic multi-repo registry dry-run fixtures (Start-now row 2) first; then onboarding template fixture over a copy of provider-repo manifest; positive + negative cases (unclassified dir/model, duplicate owner, rename hides coverage); CI-time only; no V21 repo registered; production registry unchanged"
+   ],
+   "runInputs": {
+    "fixture": "copy of provider-repo manifest",
+    "command": "registry gate / CI negative tests (aa724 repo path)",
+    "expected": "positive fixture passes, negatives fail, CI-time only",
+    "evidenceFile": "aa724 PR + tests"
+   },
+   "blockers": [
+    "T0",
+    "aa724 capacity",
+    "founder decision on new repos not taken",
+    "template must not register future Nursing/Physio repos"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  },
+  {
+   "id": "P6-6",
+   "programme": "P6",
+   "programmeTitle": "V21 Nursing/Physio (held until V20 done)",
+   "planSection": "§9 P6 After row 6",
+   "planLine": 306,
+   "task": "Package entry-point map for future Nursing/Physio reuse: classify which @kiorly/platform / kiorly-backend-components modules are reusable libraries/contracts vs product-owned/dev-only; record selective entry point per class.",
+   "owner": "ab6e41e2",
+   "ownerKind": "other",
+   "acceptanceTest": "Table covers each shared module with class, owner and entry point; no new export that makes the platform a monolith.",
+   "evidenceTarget": [
+    "BUILT (docs)"
+   ],
+   "triggerCodes": [
+    "T0"
+   ],
+   "triggerExtra": [
+    "none beyond T0"
+   ],
+   "sizeGuess": "M",
+   "existingArtefacts": [
+    "phase2-p6-extraction-playbook-2026-12-22.md/.json (V20.1 gates 01-22 mapped; §08: @kiorly/platform must not become shared monolith; classify modules library/contract/service/product-owned/dev-only; additive selective entry points)",
+    "phase2-p6-v21-readiness-inventory-2026-12-22.md",
+    "V20.1 §08 ADR unresolved"
+   ],
+   "prepBuilt": [
+    "Classification rule + V20.1 §08 constraint documented"
+   ],
+   "prepOpen": [
+    "ab6e41e2: table of every @kiorly/platform / kiorly-backend-components module with class, owner, selective entry point; no new monolith export; docs-only"
+   ],
+   "runInputs": {
+    "fixture": "package module inventory at pinned package SHA",
+    "command": "docs/table compilation (no runtime)",
+    "expected": "every shared module covered with class/owner/entry point",
+    "evidenceFile": "provider/package docs PR"
+   },
+   "blockers": [
+    "T0",
+    "ab6e41e2 capacity/provider hold",
+    "unresolved platform vs backend-components ADR",
+    "no new monolith export"
+   ],
+   "executed": false,
+   "status": "BUILT_PREP_ONLY"
+  }
+ ],
+ "readyToRun": {
+  "deepSeekOrder": [
+   "P4-4",
+   "P4-6",
+   "P4-7",
+   "P4-5",
+   "P5-4",
+   "P6-4",
+   "P2-4/P2-5",
+   "P1-4",
+   "P3-4"
+  ],
+  "handoffs": {
+   "P1-5": "aa724",
+   "P1-6": "ab6e41e2",
+   "P2-6": "aa724 + ab6e41e2",
+   "P3-5": "aa724",
+   "P3-6": "ab6e41e2",
+   "P4-8": "ab6e41e2",
+   "P5-5": "aa724",
+   "P5-6": "ab6e41e2 (fixes) + DeepSeek (re-scan)",
+   "P6-5": "aa724",
+   "P6-6": "ab6e41e2"
+  },
+  "commonPreflight": [
+   "git fetch origin + pin heads (Clinic, marketplace, provider, workspace, package)",
+   "re-read mailbox, LLM_HANDOFF §0b claims, admin.test.kiorly.com/build-id.json",
+   "gh pr view 465 (merged? head sha) + provider TEST image/tag/deploy state + gate ledger",
+   "record which of T0..T8 exist; STOP if T0 missing; BLOCKED per lane if compound trigger missing"
+  ],
+  "fixtures": {
+   "syntheticPatient": "+201000001001 via /tmp/g09-login.mjs (role patient, amr otp, TTL 15 min; never print/commit token)",
+   "syntheticProvider": "cmwz8mp23000943l885zkhuqr",
+   "syntheticTypeId": "cmwz8motm000343l8hkjeqsnp",
+   "marketProbe": "?market=EG",
+   "cacheBustParam": "?cb=<uuid> (expect x-cache: Miss from cloudfront; record verbatim)",
+   "attributionHost": "SSM i-0823d9ef0bcda4a52, account 990597228737, eu-central-1, AWS-RunShellScript, /bin/sh; N=10 cache-busted GETs per family; reference 10x deltas: specialties provider +34,230 B / api 0; care-types +25,691 / 0; health/ready api +7,710 / provider 0",
+   "g07Stop": "stop only kx-test-platform-provider-1 (sudo docker stop), restore sudo docker start; never kill/rm",
+   "g12Stop": "stop kx-test-platform-api-1 (also takes marketplace + ops console down), restore"
+  },
+  "referenceValues": {
+   "kfb": "9 guides × 4 locales = 36 articles; r2 (8 guides) 68 missingScreenshot, tally 185/48/48/7, coverage 604/0; #478 pre-trigger Clinic-config 209/60/12/7; registry 31/31",
+   "p3": "build 78a453b4; /fr /es 200 43,230 B Arabic RTL; /en 43,035 B; patient catalog.fr-BZKC7OkI.js 229,473 B; Clinic fr-BZj-DlVz.js 365,853 B; 33 matrix rows",
+   "p5": "scanner cross-repo-check.mjs --marketplace <mkt> --provider <prov> --manifest <manifest> --limit 5000; manifest providerModules 36; pre-merge head 1959->4, 55/55 vanished, denominators 1087/457/443",
+   "drillDryRuns": "G07 21/21 BLOCKED; G12 21/21 BLOCKED; G13 14/14 BLOCKED; G08 Reading-A 11/11 BLOCKED; all kind DRY_RUN passClaimed false"
+  }
+ },
+ "blockers": [
+  {
+   "blocker": "base trigger not posted",
+   "owner": "claude-coordinator",
+   "rows": "all 20",
+   "type": "hard gate"
+  },
+  {
+   "blocker": "PROVIDER ZONE REMOVED / #465 not merged (head b409e0c2)",
+   "owner": "aa724 + coordinator",
+   "rows": [
+    "P4-4",
+    "P5-4",
+    "P5-5",
+    "P5-6",
+    "P3-5"
+   ],
+   "type": "hard gate"
+  },
+  {
+   "blocker": "provider routed on TEST / provider deploy (AWS_DEPLOY_ROLE_ARN + IAM trust per prep)",
+   "owner": "coordinator/provider lane",
+   "rows": [
+    "P4-4",
+    "P4-5",
+    "P4-6",
+    "P1-4",
+    "P2-4",
+    "P2-5",
+    "P2-6",
+    "P3-4"
+   ],
+   "type": "hard gate"
+  },
+  {
+   "blocker": "approved window + scope lock + restore owner",
+   "owner": "claude-coordinator",
+   "rows": [
+    "P4-4",
+    "P4-5",
+    "P4-6",
+    "P4-7"
+   ],
+   "type": "gate"
+  },
+  {
+   "blocker": "provider-side LKG consumer + PHI-free observability (P4 row 3)",
+   "owner": "ab6e41e2",
+   "rows": [
+    "P4-6",
+    "P3-6",
+    "P3-4"
+   ],
+   "type": "prerequisite"
+  },
+  {
+   "blocker": "G12 wording drift + 24h KIORLY_FLAGS_MAX_STALE_MS override decision",
+   "owner": "coordinator + founder",
+   "rows": [
+    "P4-6"
+   ],
+   "type": "decision"
+  },
+  {
+   "blocker": "G08 Reading-A prerequisites G08-P1..P5 (Hub owner, TEST deploy + Postgres JobStore, single writer, adapters, non-MFA role)",
+   "owner": "coordinator->founder / Hub lane / Pharmacy / aa724",
+   "rows": [
+    "P4-5"
+   ],
+   "type": "multi-day programme"
+  },
+  {
+   "blocker": "two independent deployables + N/N-1 signed-port contracts + N-1 digest/rollback",
+   "owner": "ab6e41e2 + coordinator",
+   "rows": [
+    "P4-7",
+    "P4-8"
+   ],
+   "type": "prerequisite"
+  },
+  {
+   "blocker": "founder gate platform.i18n_fr/es recorded + SITE_SERVED_LOCALES; 22 Dec 9-flag decision scope clarification",
+   "owner": "founder + coordinator",
+   "rows": [
+    "P3-4"
+   ],
+   "type": "compound gate"
+  },
+  {
+   "blocker": "provider fr/es catalogues + provider flag evaluation (P3-2, P3-6)",
+   "owner": "ab6e41e2",
+   "rows": [
+    "P3-4",
+    "P3-6"
+   ],
+   "type": "prerequisite"
+  },
+  {
+   "blocker": "PROVIDER_SITES_ENABLED founder gate (G09)",
+   "owner": "founder",
+   "rows": [
+    "P1-4",
+    "P2-4",
+    "P2-5",
+    "P4-4",
+    "P4-5",
+    "P4-6",
+    "P4-7"
+   ],
+   "type": "gate -> BLOCKED not PASS"
+  },
+  {
+   "blocker": "native inventory units (ios/android) missing",
+   "owner": "coordinator decision",
+   "rows": [
+    "P2-4",
+    "P2-5"
+   ],
+   "type": "gap"
+  },
+  {
+   "blocker": "Playwright browser capture path unverified (@playwright/test absent at #478)",
+   "owner": "DeepSeek/workspace runner",
+   "rows": [
+    "P2-4",
+    "P2-5"
+   ],
+   "type": "tooling"
+  },
+  {
+   "blocker": "DEFECT-07 OPEN; DEFECT-01/02/03/04/06 UNVERIFIED",
+   "owner": "aa724 / ab6e41e2",
+   "rows": [
+    "P1-4",
+    "P1-5"
+   ],
+   "type": "defect"
+  },
+  {
+   "blocker": "manifest kiorly X1 drop OK; 3x partnerIntakeNonce provider-side refs",
+   "owner": "coordinator / ab6e41e2",
+   "rows": [
+    "P5-4",
+    "P5-6"
+   ],
+   "type": "decision/fix"
+  },
+  {
+   "blocker": "owner reconciliation for 20 mismatched deep links (provenance: kiorly-clinic router; plan: aa724 marketplace links)",
+   "owner": "coordinator",
+   "rows": [
+    "P2-6"
+   ],
+   "type": "decision"
+  },
+  {
+   "blocker": "P6 Start-now row 2 registry fixtures not delivered; V21 code/repo/schema/deploy held",
+   "owner": "aa724; coordinator/founder",
+   "rows": [
+    "P6-5",
+    "P6-4",
+    "P6-6"
+   ],
+   "type": "prerequisite / hard gate"
+  },
+  {
+   "blocker": "confirm P5-5 vacuous (0 clusters)",
+   "owner": "coordinator",
+   "rows": [
+    "P5-5"
+   ],
+   "type": "decision"
+  },
+  {
+   "blocker": "unresolved platform vs backend-components ADR (V20.1 §08)",
+   "owner": "ab6e41e2 / coordinator",
+   "rows": [
+    "P6-6",
+    "P3-6"
+   ],
+   "type": "decision"
+  }
+ ],
+ "nonClaims": [
+  "No After row started/executed/verified/passed",
+  "No trigger/gate/window/LKG/G08 prereq/deployable claimed posted or delivered",
+  "22 Dec 9-flag decision not assumed to satisfy P3-4 gate",
+  "No SHA/tally/ledger/build re-measured — all docs-derived UNVERIFIED",
+  "No V21 code/repo/schema/deploy, flag change, provider/marketplace edit, production/Huawei/real data, MFA bypass authorised"
+ ]
+}
