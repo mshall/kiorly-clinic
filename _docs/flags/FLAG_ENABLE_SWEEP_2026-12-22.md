@@ -30,13 +30,13 @@ There is nothing disabled to seed enabled: no Clinic migration or seed creates a
 
 AI and clinical AI (9), real money / WhatsApp / SMS / email / provider channels (15, providers stay mock), clinical-safety or counsel evidence gates (20: home visits, MAR, care plans, dental GDN1/GDN2, dictation, agency requests, marketplace acquisition and similar). Security controls, tenant isolation, entitlements, consent, financial approvals and residency are not flags at all. The MFA step-up on the Control Center admin write path is untouched; the founder toggles with his own admin session.
 
-## 4. DECISION RECORD: launch-locked PRODUCT flags (not applied at runtime)
+## 4. DECISION RECORD: launch-locked PRODUCT flags (APPLIED in the follow-up PR, founder go-ahead 22 Dec 2026: "Yes, open PR")
 
 Founder's instruction applied to flags blocked only by a founder gate (admin write with MFA step-up). 18 of the 27 launch-locked product flags are already unlocked on an unmanaged deployment by the 14 Dec 2026 rule (`UNMANAGED_DEFAULT_ON`). The other **9** remain OFF on AWS TEST:
 
 `clinic.free_forever_v1`, `clinic.passport_portal_v1`, `clinic.passport_signin_v1`, `clinic.passport_identity_v1`, `clinic.passport_consent_v1`, `clinic.passport_v2_g2`, `clinic.passport_v2_commerce_v1`, `platform.i18n_fr`, `platform.i18n_es`.
 
-Proposed exact code change (needs the coordinator's decision, because it makes the flag effective on unmanaged TEST without a recorded gate; it never applies when a control plane is configured, and explicit OFF in any layer still wins):
+Applied code change (go-ahead given; because it makes the flag effective on unmanaged TEST without a recorded gate; it never applies when a control plane is configured, and explicit OFF in any layer still wins):
 
 ```diff
 --- a/apps/api/src/feature-flags/feature-flags.service.ts

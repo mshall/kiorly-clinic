@@ -5,9 +5,9 @@
     "total": 163,
     "resolvesOnByDefault": 100,
     "launchLocked": 63,
-    "effectiveOnUnmanagedTest": 118,
-    "effectiveOffUnmanagedTest": 45,
-    "proposedUnmanagedUnlock": 9,
+    "effectiveOnUnmanagedTest": 127,
+    "effectiveOffUnmanagedTest": 36,
+    "proposedUnmanagedUnlock": 0,
     "byCategory": {
       "AI_OR_CLINICAL_AI": 9,
       "PROVIDER_MONEY_MESSAGING": 15,
@@ -325,9 +325,9 @@
       "launchLocked": true,
       "gate": "Founder approval of the Free Forever limits and per-organisation enablement; no money is collected by this plan (payment stays behind clinic.kiorly_pay_gateway)",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "clinic.group_sessions",
@@ -585,9 +585,9 @@
       "launchLocked": true,
       "gate": "Founder: PASSPORT_SCALE_01 family workspace, Health Vault, portability export, consent center and QR sharing; OFF until enabled per organisation through the super-admin gate with MFA step-up",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "clinic.passport_identity_v1",
@@ -598,9 +598,9 @@
       "launchLocked": true,
       "gate": "Founder: PASSPORT_SCALE_01 identity (claim of an existing profile, two-person review, dispute/freeze/unlink, account recovery); OFF until enabled per organisation through the super-admin gate with MFA step-up",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "clinic.passport_portal_v1",
@@ -611,9 +611,9 @@
       "launchLocked": true,
       "gate": "Founder: PASSPORT_SCALE_01 front door (branded portal draft, check-in codes, patient inbox, activation invitations); OFF until enabled per organisation through the super-admin gate with MFA step-up",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "clinic.passport_signin_v1",
@@ -624,9 +624,9 @@
       "launchLocked": true,
       "gate": "Founder: CLINIC-PASSPORT-SIGNIN (Clinic phone sign-in and the physician second factor through Passport, no second verifier in Clinic); OFF until enabled per organisation through the super-admin gate with MFA step-up",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "clinic.passport_v2_commerce_v1",
@@ -637,9 +637,9 @@
       "launchLocked": true,
       "gate": "Founder: PASSPORT_V2 universal receipts, QR policy registry, Vault cards and packages/entitlements ledger; OFF until enabled per organisation through the super-admin gate with MFA step-up",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "clinic.passport_v2_g2",
@@ -650,9 +650,9 @@
       "launchLocked": true,
       "gate": "Founder: PASSPORT V2 g2 (guest conversion claims with enumeration and double-claim protection, registration timing P50/P90); OFF until enabled per organisation through the super-admin gate with MFA step-up",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "clinic.patient_crm_v1",
@@ -2093,9 +2093,9 @@
       "launchLocked": true,
       "gate": "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "platform.i18n_fr",
@@ -2106,9 +2106,9 @@
       "launchLocked": true,
       "gate": "Founder approval (admin, MFA step-up) of the French and Spanish rollout (KIORLY_I18N_FR_ES); the gate is recorded in the Kiorly control plane, never by a migration",
       "codeDefault": "OFF_UNTIL_GATE",
-      "unmanagedEffective": "OFF",
+      "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "OFF",
-      "proposedUnmanagedUnlock": true
+      "proposedUnmanagedUnlock": false
     },
     {
       "key": "telehealth.video",
