@@ -357,6 +357,17 @@ export class FeatureFlagsService {
     "clinic.enterprise_interop",
     "clinic.business_growth_v1",
     "clinic.migration_hub_v1",
+    // 22 Dec 2026 founder instruction ("turn ALL flags on automatically"): product flags gated only by a founder approval.
+    // Unmanaged deployments only; a managed deployment still needs the gate evidence (MFA step-up write in the Control Center).
+    "clinic.free_forever_v1",
+    "clinic.passport_portal_v1",
+    "clinic.passport_signin_v1",
+    "clinic.passport_identity_v1",
+    "clinic.passport_consent_v1",
+    "clinic.passport_v2_g2",
+    "clinic.passport_v2_commerce_v1",
+    "platform.i18n_fr",
+    "platform.i18n_es",
   ]);
 
   /** Keys that must remain launch-locked OFF even when unmanaged (independent safeguards). */

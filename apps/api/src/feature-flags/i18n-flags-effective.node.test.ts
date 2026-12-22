@@ -2,7 +2,7 @@
  * W61 — platform.i18n_fr / platform.i18n_es effective-value regression (KIORLY_I18N_FR_ES).
  *
  * Documented intent (Docs/FEATURE_FLAGS.md, gap register, _docs/control-center-recovery/PROGRESS_2026-12-17.md §A):
- * both Latin-locale flags are OFF by default and launch-locked; turning them on needs gate evidence recorded by the
+ * both Latin-locale flags are launch-locked (22 Dec 2026 founder sweep: unmanaged TEST deployments default them ON, a managed deployment still needs gate evidence); turning them on needs gate evidence recorded by the
  * founder in the Kiorly control plane, never an org-level switch and never a migration. The web hides a Latin locale
  * unless `/feature-flags/effective` reports `effective === true` for its key.
  *
@@ -69,7 +69,7 @@ function resolveFromDefinition(key: string) {
   });
 }
 
-describe("W61 platform.i18n_fr / platform.i18n_es are launch-locked and OFF by default", () => {
+describe("W61 platform.i18n_fr / platform.i18n_es are launch-locked: OFF on a managed deployment until gate evidence, ON on unmanaged TEST (22 Dec 2026)", () => {
   for (const key of I18N_KEYS) {
     describe(key, () => {
       it("registry declares a Launch-locked flag with a founder gate", () => {
@@ -87,19 +87,18 @@ describe("W61 platform.i18n_fr / platform.i18n_es are launch-locked and OFF by d
         assert.deepEqual(res, { effective: false, source: "gate", scope: "global" }, `${key} pure resolution was ${JSON.stringify(res)}`);
       });
 
-      it("unmanaged (no snapshot): an org with no override evaluates OFF", async () => {
+      it("unmanaged (no snapshot, 22 Dec 2026 founder sweep): an org with no override evaluates ON", async () => {
         const s = service();
         const res = await s.evaluate("t1", key);
-        assert.equal(res.effective, false, `${key} unmanaged effective was ${res.effective} (source ${res.source})`);
-        assert.equal(res.source, "gate", `${key} unmanaged source was ${res.source}`);
-        assert.equal(await s.isEnabled("t1", key), false, `${key} unmanaged isEnabled`);
+        assert.equal(res.effective, true, `${key} unmanaged effective was ${res.effective} (source ${res.source})`);
+        assert.equal(await s.isEnabled("t1", key), true, `${key} unmanaged isEnabled`);
       });
 
-      it("unmanaged: an org-level ON toggle cannot bypass the gate", async () => {
-        const s = service({ tenantFlags: [{ key, enabled: true }] });
+      it("unmanaged: an explicit org OFF still closes it (the Control Center off/on switch keeps working)", async () => {
+        const s = service({ tenantFlags: [{ key, enabled: false }] });
         const res = await s.evaluate("t1", key);
-        assert.equal(res.effective, false, `${key} with org ON still OFF until the gate: ${JSON.stringify(res)}`);
-        assert.equal(res.source, "gate", `${key} source was ${res.source}`);
+        assert.equal(res.effective, false, `${key} with org OFF: ${JSON.stringify(res)}`);
+        assert.equal(res.source, "org", `${key} source was ${res.source}`);
       });
 
       it("managed snapshot that does not carry the flag: no override evaluates OFF", async () => {
@@ -123,13 +122,13 @@ describe("W61 platform.i18n_fr / platform.i18n_es are launch-locked and OFF by d
         assert.equal(e.source, "default", `${key} enabled source was ${e.source}`);
       });
 
-      it("what the web reads (/feature-flags/effective via listForTenant) reports effective:false without gate evidence", async () => {
-        const s = service();
-        const rows = await s.listForTenant("t1");
-        const row = rows.find((f) => f.key === key);
-        assert.ok(row, `${key} is listed for the tenant (the web reads this list)`);
-        assert.equal(row.effective, false, `${key} listForTenant effective was ${row.effective} (source ${row.source})`);
-        assert.equal(row.source, "gate", `${key} listForTenant source was ${row.source}`);
+      it("what the web reads (/feature-flags/effective via listForTenant) reports effective:true unmanaged, false on a managed snapshot without gate evidence", async () => {
+        const un = (await service().listForTenant("t1")).find((f) => f.key === key);
+        assert.ok(un, `${key} is listed for the tenant (the web reads this list)`);
+        assert.equal(un.effective, true, `${key} unmanaged listForTenant effective was ${un.effective} (source ${un.source})`);
+        const managed = (await service({ snapshot: snapshot([]) }).listForTenant("t1")).find((f) => f.key === key);
+        assert.equal(managed?.effective, false, `${key} managed without evidence`);
+        assert.equal(managed?.source, "gate", `${key} managed source was ${managed?.source}`);
       });
     });
   }

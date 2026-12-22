@@ -28,6 +28,17 @@ const UNMANAGED_DEFAULT_ON = new Set([
   "clinic.enterprise_interop",
   "clinic.business_growth_v1",
   "clinic.migration_hub_v1",
+  // 22 Dec 2026 founder instruction ("turn ALL flags on automatically"): product flags gated only by a founder approval.
+  // Unmanaged deployments only; a managed deployment still needs the gate evidence (MFA step-up write in the Control Center).
+  "clinic.free_forever_v1",
+  "clinic.passport_portal_v1",
+  "clinic.passport_signin_v1",
+  "clinic.passport_identity_v1",
+  "clinic.passport_consent_v1",
+  "clinic.passport_v2_g2",
+  "clinic.passport_v2_commerce_v1",
+  "platform.i18n_fr",
+  "platform.i18n_es",
 ]);
 
 const UNMANAGED_KEEP_LOCKED = new Set([
@@ -78,6 +89,23 @@ describe("08B unmanaged default-ON policy", () => {
       "clinic.continuity_events",
     ]) {
       assert.equal(unmanagedUnlock(k), false, k);
+    }
+  });
+
+  it("22 Dec 2026 founder sweep: the 9 founder-gated product flags unlock on unmanaged deployments only", () => {
+    for (const k of [
+      "clinic.free_forever_v1",
+      "clinic.passport_portal_v1",
+      "clinic.passport_signin_v1",
+      "clinic.passport_identity_v1",
+      "clinic.passport_consent_v1",
+      "clinic.passport_v2_g2",
+      "clinic.passport_v2_commerce_v1",
+      "platform.i18n_fr",
+      "platform.i18n_es",
+    ]) {
+      assert.equal(getFlagDefinition(k)?.launchLocked, true, `${k} stays launch-locked in the registry (managed deployments still need gate evidence)`);
+      assert.equal(unmanagedUnlock(k), true, k);
     }
   });
 });
