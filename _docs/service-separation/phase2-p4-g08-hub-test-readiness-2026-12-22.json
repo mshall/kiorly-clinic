@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "id": "phase2-p4-g08-hub-test-readiness-2026-12-22",
+  "title": "G08 Reading A row b — Hub TEST deploy readiness inventory (read-only)",
+  "asOfUtc": "2026-12-22T16:31:26Z",
+  "asOfGst": "2026-12-22T20:31:26+04:00",
+  "status": "DOCS_ONLY_READ_ONLY",
+  "evidenceLabel": "BUILT_DOCS",
+  "runtimeVerified": false,
+  "gate": "G08",
+  "scopeLock": {
+    "reading": "A_HUB_PHARMACY_OWNERSHIP",
+    "source": "_docs/agent-mailbox/20261222T2000Z-claude-coordinator-to-deepseek-G08-SCOPE-LOCK-READING-A.md",
+    "row": "b",
+    "chainRow": 2,
+    "chainRowState": "NOT_MET",
+    "chainRowSize": "L",
+    "owner": "Hub lane (owner from row 1, OPEN)"
+  },
+  "revisions": {
+    "clinicWorktree": { "branch": "deepseek/g08-hub-readiness", "head": "d3626fba" },
+    "hub": {
+      "repo": "mshall/kiorly-migration-hub",
+      "readRef": "origin/main",
+      "commit": "06432ebfdff2cf87adb78736cb74ac3790b3ed43",
+      "httpAppSha256": "32aaaaf54b2cf77d6ab97d0fb0cc86ad9a7aeb4d98ee3723ae311539d767ee2a",
+      "note": "Shared checkout kx-depth/kiorly-migration-hub was on branch wave-a/supplement-01-queue @ 506cd46 (local main cc2affd), not main; origin/main read via git show only, no checkout/fetch."
+    },
+    "workspaceWorktree": { "branch": "deepseek/g08-reading-a", "head": "3cd8383a", "path": "_worktrees/kiorly-workspace/deepseek-g08-reading-a" }
+  },
+  "exists": {
+    "hub": {
+      "runtime": { "path": "apps/migration-api/src/main.ts", "portEnv": "MH_API_PORT", "defaultPort": 3040, "bind": "127.0.0.1", "bindLine": 19 },
+      "httpApp": { "path": "apps/migration-api/src/http-app.ts", "lines": 334, "routes": ["GET /health/live", "GET /api/v1/migration/health/live", "GET /api/v1/migration/ready", "GET /health/ready", "POST /api/v1/migration/jobs", "GET /api/v1/migration/jobs", "GET /api/v1/migration/jobs/:jobId", "POST /api/v1/migration/jobs/:jobId/transition", "POST /api/v1/migration/jobs/:jobId/lease", "POST /api/v1/migration/jobs/:jobId/lease/release", "POST /api/v1/migration/jobs/:jobId/cutover/rehearse", "POST /api/v1/migration/jobs/:jobId/rollback/rehearse"] },
+      "ready": { "always200": true, "databaseField": "MH_DATABASE_URL presence only (configured|not_configured)", "jobStoreValues": ["durable_journal", "memory_fixture"], "buildId": false },
+      "stores": { "path": "apps/migration-api/src/store-config.core.ts", "kinds": ["durable_journal", "memory_fixture"], "journalDirEnv": "MH_JOURNAL_DIR", "strictFailsClosed": ["NODE_ENV=production", "MH_REQUIRE_DURABLE=1", "MH_ENV=test-aws"], "postgres": false },
+      "jobStoreInterface": { "path": "apps/migration-api/src/job-journal.core.ts", "line": 74, "methods": ["get", "save", "list", "create", "getIdempotent", "acquireLease", "releaseLease", "getLease", "listOutbox", "ackOutbox"], "durableFileJournal": { "line": 330, "file": "jobs.journal", "singleNode": true } },
+      "prisma": { "schema": "apps/migration-api/prisma/schema.prisma", "datasource": "postgresql env(MH_DATABASE_URL)", "models": ["MigrationProject", "MigrationJob", "MigrationStageEvent", "MigrationCheckpoint", "TargetProductRegistration", "ConnectorDefinition", "CountryPolicy", "AgentDevice"], "runtimeUsage": "none (@prisma/client not in package.json; no prisma.* usage in apps/packages)", "migrationSql": "apps/migration-api/prisma/migrations/20261215000000_hub_baseline/migration.sql", "migrationSqlState": "comment placeholder only, no DDL", "script": "scripts/mh-prisma.mjs", "migrateDeployStatus": "IMPLEMENTED_UNVERIFIED" },
+      "auth": { "path": "packages/security-policy/src/token-scope-authz.core.ts", "format": "Bearer mh.<base64url(JSON principal)>", "signed": false, "scopes": ["mh.jobs.read", "mh.jobs.write", "mh.jobs.transition", "mh.cutover.rehearse", "mh.rollback.rehearse", "mh.admin"], "liveIdp": false },
+      "deploymentProfiles": { "kxTest": { "path": "deployment/profiles/kx-test.json", "status": "SCAFFOLD", "authzMode": "fixture_tokens", "databaseRequired": false, "migrateDeploy": false } },
+      "ci": { "path": ".github/workflows/ci.yml", "jobs": ["changes", "unit", "ci-required"], "permissions": "contents: read", "imageBuild": false, "deploy": false },
+      "tests": { "count": 63, "journalRules": "apps/migration-api/src/job-journal.node.test.ts", "httpRestartJourney": "tests/e2e/hub-http-restart-journey.node.test.ts", "postgresTests": false, "label": "FIXTURE_TESTED" },
+      "containerAssets": { "dockerfile": false, "dockerignore": false, "compose": false, "envExample": false }
+    },
+    "infra": {
+      "account": "990597228737",
+      "region": "eu-central-1",
+      "host": { "instanceId": "i-0823d9ef0bcda4a52", "type": "t4g.medium", "arch": "arm64", "vcpus": 2, "memoryGb": 4, "hostCount": 1, "deployMode": "ssm", "shared": true, "source": ["infra/tofu/README.md", "infra/tofu/envs/test/terraform.tfvars"] },
+      "deploy": { "script": "infra/tofu/deploy/scripts/deploy.sh", "bucket": "kx-test-deploy-990597228737", "ssmDocument": "kx-test-deploy", "trigger": "ssm send-command target tag KxEnv=test", "registry": "990597228737.dkr.ecr.eu-central-1.amazonaws.com/kx-test", "roleName": "kx-test-ci", "roleArnSource": "tofu output -json deploy | jq -r .ci_role_arn", "githubSecret": "AWS_DEPLOY_ROLE_ARN", "trustedRepos": ["mshall/kiorex-platform", "mshall/kiorex-account", "mshall/kiorly-pharmacy", "mshall/kiorly-lab"], "hubRepoTrusted": false },
+      "images": ["platform", "passport", "pharmacy-api", "lab-api", "radiology-api", "radiology-web", "dental-api", "dental-web"],
+      "databases": ["platform", "passport", "pharmacy", "lab", "radiology", "dental"],
+      "postgres": { "mode": "host", "image": "postgres:16-alpine", "container": "kx-<env>-postgres-1", "private": true, "perProductRole": true, "secretObject": "/kx/test/postgres", "hubDatabase": false },
+      "envRender": { "script": "infra/tofu/deploy/host/kx-render-env.sh", "output": "/opt/kx/env/<product>.env", "emits": ["registry urls", "secret bag", "DATABASE_URL"], "emitsMH_DATABASE_URL": false, "productsFrom": "KX_PRODUCTS = databases (cloud-init)" },
+      "registry": { "file": "_docs/registry/service-url-registry.yaml", "hubEntry": false },
+      "compose": { "file": "infra/tofu/deploy/compose/docker-compose.yml", "hubService": false, "caddy": "routes by X-Kx-Service; requires X-Origin-Secret from CDN" },
+      "deployTagWhitelist": ["platform", "platform-marketplace", "platform-provider", "passport", "pharmacy-api", "lab-api", "radiology-api", "radiology-web", "dental-api", "dental-web", "orthanc"],
+      "hubTagWhitelisted": false,
+      "postgresProvidedByInfra": true,
+      "deployRoleExists": true,
+      "hubRegistered": false
+    }
+  },
+  "gaps": [
+    { "id": "R2-01", "title": "PostgreSQL JobStore", "state": "NOT_MET", "size": "L", "owner": "Hub lane", "detail": "Only memory_fixture and durable_journal exist; Prisma schema is declarative only; migration SQL is a comment placeholder; no pg/@prisma/client dependency; ready reports configured from env presence and jobStore in {durable_journal, memory_fixture}. Needs backend implementing JobStore rules, schema delta (version, lease, idempotency, outbox), real migration, driver, store selection, DB-probing ready, tests on real PostgreSQL 16." },
+    { "id": "R2-02", "title": "Container artifact + image build/push", "state": "NOT_MET", "size": "M", "owner": "Hub lane", "detail": "No Dockerfile, .dockerignore, .env.example, image build or ECR push; CI runs tests only." },
+    { "id": "R2-03", "title": "Network bind", "state": "NOT_MET", "size": "S", "owner": "Hub lane", "detail": "main.ts listens on 127.0.0.1:3040; make host configurable (0.0.0.0 in container)." },
+    { "id": "R2-04", "title": "Hub build-id", "state": "NOT_MET", "size": "S-M", "owner": "Hub lane + DeepSeek", "detail": "No Hub build-id endpoint/field; harness reads only Clinic admin.test.kiorly.com/build-id.json; inject MH_BUILD_ID/MH_BUILT_AT from deploy and extend harness to assert Hub build id." },
+    { "id": "R2-05", "title": "Register Hub on kx-test infra", "state": "NOT_MET", "size": "L", "owner": "Hub lane + workspace/infra owner + founder admin", "detail": "Add registry service, tfvars services/images/databases, compose migration-hub + test mem_limit, Caddy handler, deploy.sh tag whitelist + URL emit mapping, kx-render-env MH_DATABASE_URL/build env, kx-deploy profile gate." },
+    { "id": "R2-06", "title": "DB/role/secrets on TEST", "state": "NOT_MET", "size": "S", "owner": "infra/founder admin + Hub lane", "detail": "Add hub database to host Postgres via databases list; hub_password in /kx/test/postgres; optional /kx/test/hub bag; confirm dump lists hub; apply migration." },
+    { "id": "R2-07", "title": "Deploy identity + workflow", "state": "NOT_MET", "size": "S-M", "owner": "founder admin + Hub lane", "detail": "Add mshall/kiorly-migration-hub to github_repos (tofu apply), ECR repo via images, GitHub Environment test + secret AWS_DEPLOY_ROLE_ARN (ci_role_arn output), hub workflow building arm64 and calling kx-test-release.yml with tags hub=<sha>." },
+    { "id": "R2-08", "title": "TEST deploy + verification", "state": "NOT_MET", "size": "S-M", "owner": "Hub lane + coordinator", "detail": "One deploy at a time after hold lift: health/live, ready (postgres, connected, buildId), docker ps, restart persistence, flags unchanged, record evidence, propose G08-P4." },
+    { "id": "R2-09", "title": "Harness/config sync after P4", "state": "BUILDABLE_NOW_BLOCKED_ON_R2_VALUES", "size": "S", "owner": "DeepSeek", "detail": "Pin hub.baseUrl + hostPinned, P4 evidenceRef, add Hub build-id check, rerun preflight; dry-run stays BLOCKED." },
+    { "id": "R2-10", "title": "Named Hub owner + founder/admin session + hold", "state": "OPEN", "size": "decision", "owner": "coordinator -> founder", "detail": "Chain row 1; MH-PARENT unowned since 18 Dec." }
+  ],
+  "tasks": [
+    { "order": 1, "task": "PostgreSQL JobStore behind existing JobStore interface + additive schema + real migration + driver + store selection + DB-probing ready + conformance tests on real PostgreSQL 16", "size": "L", "owner": "Hub lane", "dependsOn": ["row1-owner"] },
+    { "order": 2, "task": "Container artifact: Dockerfile (linux/arm64, Node>=20, non-root, healthcheck, runs migration-api), .dockerignore, .env.example", "size": "M", "owner": "Hub lane", "dependsOn": [] },
+    { "order": 3, "task": "Configurable bind host (MH_API_HOST; 0.0.0.0 in container)", "size": "S", "owner": "Hub lane", "dependsOn": [2] },
+    { "order": 4, "task": "Build-id env injection + buildId/builtAt in ready or /build-id.json + honest 503/degraded ready on DB failure", "size": "S-M", "owner": "Hub lane + DeepSeek", "dependsOn": [1, 2, 3] },
+    { "order": 5, "task": "Register Hub on kx-test: registry service, tfvars services/images/databases, compose migration-hub + mem_limit, Caddy handler, deploy.sh whitelist/URL mapping, kx-render-env MH_DATABASE_URL/build env, kx-deploy profile gate; tofu plan/apply by founder admin", "size": "L", "owner": "Hub lane + infra + founder admin", "dependsOn": [1, 2, 3, 4] },
+    { "order": 6, "task": "DB/role/secrets: hub DB+role on host Postgres, password, optional secret bag, backup list, apply migration", "size": "S", "owner": "infra/founder admin + Hub lane", "dependsOn": [1, 5] },
+    { "order": 7, "task": "Deploy identity + workflow: add hub repo to github_repos + apply; ECR repo; GitHub Environment test + AWS_DEPLOY_ROLE_ARN; hub workflow build arm64 + push + call kx-test-release.yml with tags hub=<sha>", "size": "S-M", "owner": "founder admin + Hub lane", "dependsOn": [5] },
+    { "order": 8, "task": "TEST deploy + verify: health/live 200, ready postgres+connected+buildId, docker ps healthy, restart persistence, flags unchanged, record evidence, propose G08-P4", "size": "S-M", "owner": "Hub lane + coordinator", "dependsOn": [1, 2, 3, 4, 5, 6, 7] },
+    { "order": 9, "task": "Harness/config sync: pin hub.baseUrl/hostPinned, P4 evidenceRef, add Hub build-id assertion, rerun preflight (still BLOCKED on P1/P2/P5/P6/P7)", "size": "S", "owner": "DeepSeek", "dependsOn": [8] }
+  ],
+  "estimate": { "minimalSet": "tasks 1-8", "overallSize": "L/XL", "horizon": "roughly 1-2 weeks for one focused lane including founder-gated steps (estimate only, not measured)", "criticalPath": "row-1 owner -> PostgreSQL store -> container/binding/build-id -> infra registration + tofu apply + OIDC/ECR -> deploy & verify", "separateEc2Host": "XL new infra decision, host_count capped at 1" },
+  "pointers": {
+    "host": "i-0823d9ef0bcda4a52",
+    "account": "990597228737",
+    "region": "eu-central-1",
+    "ssmSession": "aws ssm start-session --target i-0823d9ef0bcda4a52",
+    "ssmDocument": "kx-test-deploy",
+    "deployBucket": "kx-test-deploy-990597228737",
+    "registry": "990597228737.dkr.ecr.eu-central-1.amazonaws.com/kx-test",
+    "deployRoleName": "kx-test-ci",
+    "deployRoleArn": "not literal; tofu output -json deploy | jq -r .ci_role_arn",
+    "githubSecret": "AWS_DEPLOY_ROLE_ARN (Environment test in hub repo; requires repo added to github_repos)",
+    "registryFile": "_docs/registry/service-url-registry.yaml",
+    "envDir": "/opt/kx/env/<product>.env",
+    "postgresContainer": "kx-<env>-postgres-1"
+  },
+  "harnessNeeds": {
+    "doc": "_docs/separation-drills/phase2-p4-g08-reading-a-harness-2026-12-22.md",
+    "evidence": "_docs/separation-drills/evidence/G08-readingA-dryrun-2026-12-22.json",
+    "evidenceNote": "path in workspace worktree is _docs/separation-drills/evidence/, not repo-root evidence/",
+    "hubBaseUrl": "https://<name>.test.kiorly.com, pinned + hostPinned true (currently null/false)",
+    "healthLive": "GET /api/v1/migration/health/live -> 200 {status:ok, service:kiorly-migration-hub}",
+    "ready": "GET /api/v1/migration/ready -> 200, service kiorly-migration-hub, database configured/connected, jobStore matches /postgres/i, products lists both target products",
+    "auth": "permitted synthetic fixture token via G08_HUB_TOKEN/--token-file; scopes mh.jobs.read/write/transition (plus rehearse scopes if exercised); G08-P7 unpinned",
+    "headers": "harness sends no X-Kx-Service or X-Origin-Secret; CloudFront must inject them for the pinned Hub host and Caddy must route on the service id",
+    "buildId": "harness currently reads only https://admin.test.kiorly.com/build-id.json; Hub build-id is not checked yet and needs a harness/config extension for row 2's build-id",
+    "preflight": "READY only when G08-P1,P2,P4,P5,P6,P7 marked met with evidenceRef and TEST build matches DS-3 or newer; P4 evidenceRef must come from row-2 deploy evidence",
+    "dryRunState": "DRY_RUN, 11/11 steps BLOCKED, passClaimed false, liveHubCalls 0",
+    "nonRow2": ["G08-P5 single writer / stage-event observable", "G08-P6 real Pharmacy + second-product adapters", "G08-P7 permitted synthetic role/token", "G08-P2 trigger"]
+  },
+  "nonClaims": [
+    "Docs-only, read-only; no Hub/Clinic/workspace code or infra edits; no deploy, no AWS/SSM/EC2/ECR/Secrets call, no TEST change, no npm install, no tests, no flag read/flip, no MFA/TOTP, no production/Huawei/real data.",
+    "Not a G08 PASS and not a G08-P4 closure; gate row and prereq states unchanged; coordinator records gate rows."
+  ]
+}
