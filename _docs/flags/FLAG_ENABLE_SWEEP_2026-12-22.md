@@ -20,7 +20,7 @@ Categories: PRODUCT_FEATURE 92, LAUNCH_LOCKED_PRODUCT 27, CLINICAL_OR_COUNSEL_GA
 
 ## 2. Why no seed or migration was added
 
-There is nothing disabled to seed enabled: no Clinic migration or seed creates a product flag with `enabled=false`, and a new row would only be an override of the control plane's value (the opposite of "preserve any admin override"). The enable state for catalogue defaults (`defaultEnabled`) belongs to the platform catalogue (`mshall/kiorly-workspace` / contracts), see section 5. The Clinic side therefore ships:
+There is nothing disabled to seed enabled: no Clinic migration or seed creates a product flag with `enabled=false`, and a new row would only be an override of the control plane's value (the opposite of "preserve any admin override"). The Control Center's flag definitions and their seeded defaults (`enabled`, `defaultEnabled`, `LAUNCH_LOCKED` class) live in the marketplace repo (`flag-catalogue.ts` and the `flag_definitions_*` seed migrations, for example `20271217190000_flag_definitions_passport_catalogue`), which is off limits to this session; see section 5 and `_docs/i18n-fr-es/FOUNDER_GATE_EVIDENCE_PACK.md` section 2A. The Clinic side therefore ships:
 
 1. the inventory and category map (`flag-categories.ts`, `flag-inventory.ts`, `scripts/export-flag-inventory.ts`);
 2. the CI guard `ff-new-flag-default-enabled.node.test.ts` (task step 4): a NEW product flag must be created enabled; a migration may not insert or flip a feature-flag row to false (allowlist: Egypt WhatsApp row, the retired `eta_receipts` migration); the committed inventory must match the registry; the frozen baseline `LAUNCH_LOCKED_PRODUCT_BASELINE.json` cannot grow;
@@ -68,7 +68,7 @@ Mirror the same lines in `scripts/export-flag-effective-state.ts`, `unmanaged-de
 | Lab | 12 (4 non-locked, 8 launch-locked) | lab owner | same |
 | Radiology | 26 (19 Module, 7 launch-locked) | radiology owner | same |
 | Platform-wide (`all`) | 1 launch-locked | contracts / workspace owner | same |
-| Catalogue and `defaultEnabled` for all of the above | source of truth `mshall/kiorly-workspace` + contracts | coordinator | make new catalogue rows `defaultEnabled: true` for product flags, add the same CI guard |
+| Control Center definitions (`flag-catalogue.ts` + `flag_definitions_*` seed migrations, `enabled` / `defaultEnabled` / class) for ALL products, including the Clinic keys | marketplace repo (Control Center host) + contracts catalogue | marketplace owner / coordinator | make new catalogue rows `defaultEnabled: true` for product flags, add the same CI guard |
 | Provider services, backend-components, kfb-*, kiorly-ui-components, package repos | not inspected (off limits or no registry in the contracts catalogue) | their owners | UNVERIFIED: report if they keep their own flags |
 
 Clinic, Nurse and Dental keys (163 registered, 137 in the pinned catalogue) are this repo's.
