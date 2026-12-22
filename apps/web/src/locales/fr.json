@@ -2897,7 +2897,16 @@
       "inviteTeam": "Inviter votre équipe",
       "writeVisit": "Rédiger et finaliser une consultation"
     },
-    "videosTitle": "Vidéos de 60 secondes (en arabe)"
+    "videosTitle": "Vidéos de 60 secondes (en arabe)",
+    "kfb": {
+      "title": "Guides pas à pas",
+      "subtitle": "Guides courts par tâche pour votre rôle.",
+      "search": "Rechercher un guide…",
+      "draft": "Brouillon non relu",
+      "fallback": "Affiché en anglais",
+      "needsFeature": "Nécessite l’activation d’une fonction",
+      "open": "Ouvrir cet écran"
+    }
   },
   "homeVisits": {
     "addressMasked": "Adresse masquée ({{district}})",

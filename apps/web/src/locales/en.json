@@ -4495,6 +4495,15 @@
           "body": "Create a demo patient to walk through a visit. It is excluded from reports and billing and can be removed from Help."
         }
       }
+    },
+    "kfb": {
+      "title": "Step-by-step guides",
+      "subtitle": "Short task guides for your role.",
+      "search": "Search guides…",
+      "draft": "Draft, not yet reviewed",
+      "fallback": "Shown in English",
+      "needsFeature": "Needs a feature to be turned on",
+      "open": "Open this screen"
     }
   },
   "kiorlyTab": {

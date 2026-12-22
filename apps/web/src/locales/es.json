@@ -2897,7 +2897,16 @@
       "inviteTeam": "Invitar a su equipo",
       "writeVisit": "Redactar y finalizar una consulta"
     },
-    "videosTitle": "Videos de 60 segundos (en árabe)"
+    "videosTitle": "Videos de 60 segundos (en árabe)",
+    "kfb": {
+      "title": "Guías paso a paso",
+      "subtitle": "Guías breves por tarea para su rol.",
+      "search": "Buscar guías…",
+      "draft": "Borrador sin revisar",
+      "fallback": "Se muestra en inglés",
+      "needsFeature": "Requiere activar una función",
+      "open": "Abrir esta pantalla"
+    }
   },
   "homeVisits": {
     "addressMasked": "Dirección oculta ({{district}})",

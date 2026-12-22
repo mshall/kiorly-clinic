@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { HELP_ARTICLES, searchHelpArticles, type HelpArticle, type HelpPlanTier } from "./help-articles";
 import { HELP_VIDEOS, helpVideoUrl } from "./help-content";
+import { KfbGuidesSection } from "./kfb-guides-section";
 
 const TIER_FILTERS: Array<HelpPlanTier | "ALL"> = ["ALL", "LITE", "PRO", "CLINIC", "GROUP"];
 
@@ -151,6 +152,8 @@ export function HelpCentrePage() {
           results.map((article) => <ArticleCard key={article.id} article={article} ar={ar} />)
         )}
       </section>
+
+      <KfbGuidesSection />
 
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <BookOpen className="size-4" />
