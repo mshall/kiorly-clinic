@@ -1,0 +1,398 @@
+{
+  "gate": "G07",
+  "title": "Marketplace-owned browse baseline on TEST — Phase 2 P4 row 1 prep (NOT a G07 drill run, NOT G07 PASS)",
+  "evidenceLabel": "VERIFIED_TEST (baseline only)",
+  "gateClaim": {
+    "g07Executed": false,
+    "g07PassClaimed": false,
+    "currentRecordedG07State": "BLOCKED (ledger 2026-12-21T05:26Z; depends G02+G05); only existing G07 evidence is health-level PARTIAL (2026-12-20)",
+    "note": "Read-only GET baseline only. No SSM call, no container stop/start, no flag/data/config write, no evidence artifact G07-*.json written."
+  },
+  "recordedAtUtc": "2026-12-22T12:06:24Z",
+  "recordedAtLocal": "2026-12-22T16:06:24+04:00",
+  "environment": "AWS TEST",
+  "scope": "Marketplace-owned browse routes on TEST (public + synthetic patient Bearer) — status, response size, body sha256, cache header, date. Observed values only.",
+  "triggerStateFromDocs": {
+    "separationVerified": "not posted per plan/prep docs read through 20261222T0030Z; not re-verified live in this task",
+    "providerZoneRemoved": "not announced per docs read; not re-verified live in this task",
+    "providerRoutedOnTest": "not announced per docs read; not re-verified live in this task"
+  },
+  "buildId": "78a453b4aebfede3f0f10e0f4e1c3fadce17c975",
+  "builtAt": "2026-12-21T20:45:21.172Z",
+  "buildIdSource": {
+    "url": "https://admin.test.kiorly.com/build-id.json",
+    "method": "GET",
+    "observed": [
+      {
+        "observedAtUtc": "2026-12-22T12:02:55Z",
+        "httpStatus": 200,
+        "bodyBytes": 92,
+        "dateHeader": "Tue, 22 Dec 2026 12:02:55 GMT",
+        "xCache": "RefreshHit from cloudfront",
+        "cacheControl": "no-cache, no-store, must-revalidate",
+        "server": "AmazonS3",
+        "body": {
+          "buildId": "78a453b4aebfede3f0f10e0f4e1c3fadce17c975",
+          "builtAt": "2026-12-21T20:45:21.172Z"
+        }
+      },
+      {
+        "observedAtUtc": "2026-12-22T12:03:39Z",
+        "httpStatus": 200,
+        "body": {
+          "buildId": "78a453b4aebfede3f0f10e0f4e1c3fadce17c975",
+          "builtAt": "2026-12-21T20:45:21.172Z"
+        }
+      },
+      {
+        "observedAtUtc": "2026-12-22T12:06:05Z",
+        "httpStatus": 200,
+        "bodyBytes": 92,
+        "dateHeader": "Tue, 22 Dec 2026 12:06:06 GMT",
+        "xCache": "RefreshHit from cloudfront",
+        "cacheControl": "no-cache, no-store, must-revalidate",
+        "server": "AmazonS3",
+        "body": {
+          "buildId": "78a453b4aebfede3f0f10e0f4e1c3fadce17c975",
+          "builtAt": "2026-12-21T20:45:21.172Z"
+        }
+      }
+    ],
+    "sourceRepoNote": "78a453b4aebfede3f0f10e0f4e1c3fadce17c975 equals kiorly-marketplace origin/main merge commit (PR #466), read-only in worktree agent-psvc-s4; deployment mapping observed, not independently redeployed."
+  },
+  "syntheticSession": {
+    "identity": "synthetic patient +201000001001",
+    "helper": "node /tmp/g09-login.mjs +201000001001",
+    "triggered": "mock-SMS OTP helper (TEST only; synthetic number; no real messages)",
+    "tokenHttpStatus": 200,
+    "sub": "01HZKXD0000000000000001001",
+    "roles": [
+      "patient"
+    ],
+    "amr": [
+      "otp"
+    ],
+    "scope": "openid profile phone kx",
+    "clientId": "kiorly-web",
+    "issuedAtUtc": "2026-12-22T12:03:30Z",
+    "expiresAtUtc": "2026-12-22T12:18:30Z",
+    "expiresInSeconds": 900,
+    "accessTokenLength": 1056,
+    "tokensRecordedInThisFile": false,
+    "note": "access/refresh/id tokens intentionally omitted; no OTP digits or secrets recorded."
+  },
+  "routeClassificationSource": {
+    "repo": "kiorly-marketplace",
+    "commit": "78a453b4aebfede3f0f10e0f4e1c3fadce17c975",
+    "readFrom": "existing worktree agent-psvc-s4 origin/main (read-only; not modified)",
+    "files": [
+      "apps/api/boundaries/service-route-map.json",
+      "infra/kx-test-services/Caddyfile.services.snippet",
+      "apps/api/src/availability/availability.controller.ts"
+    ],
+    "routeMapCounts": {
+      "routes": 2333,
+      "marketplaceRoutes": 1128,
+      "providerRoutes": 410,
+      "sharedRoutes": 795,
+      "providerRules": 72,
+      "unresolved": 3
+    },
+    "unresolved": [
+      "bookings",
+      "bookings/:",
+      "providers/:"
+    ],
+    "caddyRoutingReadFromGeneratedSnippet": {
+      "providerRulesAndUnresolved": "handle @provider_paths -> platform-provider:4020; handle @provider_unresolved (/api/v1/bookings, /api/v1/bookings/*, /api/v1/providers/*) -> platform-provider:4020",
+      "default": "handle -> platform-marketplace:4010",
+      "liveNote": "Live Caddyfile/containers on TEST host were NOT read in this baseline (SSM/container reads out of scope for this task); preflight of any future drill must record live handler and actual marketplace container name."
+    }
+  },
+  "marketplaceOwnedBrowseBaseline": [
+    {
+      "id": "get_me_profile",
+      "routeClass": "marketplace-owned browse (authenticated patient profile)",
+      "classificationBasis": "not matched by any provider rule/unresolved entry in service-route-map.json @78a453b4; falls through to default marketplace handler",
+      "request": {
+        "method": "GET",
+        "url": "https://api.test.kiorly.com/api/v1/me/profile",
+        "path": "/api/v1/me/profile",
+        "auth": "Bearer synthetic patient (sub 01HZKXD0000000000000001001)"
+      },
+      "observed": {
+        "httpStatus": 200,
+        "bodyBytes": 376,
+        "contentLengthHeader": "376",
+        "bodySha256": "e5e870105233a463ea67b34209d5504d3c2b8b1e38babcbd3d46fb72d125089d",
+        "dateHeader": "Tue, 22 Dec 2026 12:03:37 GMT",
+        "startedAtUtc": "2026-12-22T12:03:36.855Z",
+        "timeTotalSeconds": 0.638668,
+        "xCache": "Miss from cloudfront",
+        "cfCacheStatus": null,
+        "cfCacheStatusNote": "header not present in observed response",
+        "age": null,
+        "cacheControl": null,
+        "contentType": "application/json; charset=utf-8",
+        "etag": "W/\"178-86W6sW6HPDDe9foNO8Fzrl5ASGw\"",
+        "vary": "Origin",
+        "via": "1.1 Caddy, 1.1 0ea0aa067bccec2bca8820a976e6164a.cloudfront.net (CloudFront)",
+        "xAmzCfPop": "MRS52-P1",
+        "bodyJsonType": "object",
+        "bodyTopLevelKeys": [
+          "createdAt",
+          "dateOfBirth",
+          "email",
+          "gender",
+          "hasNationalId",
+          "id",
+          "market",
+          "nameAr",
+          "nameEn",
+          "nationalIdLast4",
+          "noShowCount",
+          "phone",
+          "preferredLocale",
+          "sub"
+        ],
+        "bodyValuesRecorded": false
+      },
+      "baselineForDrill": "Expected 200 from marketplace container during provider outage; compare status/bodyBytes/sha256 (or documented dynamic change) and x-cache Miss on cache-busted probes."
+    },
+    {
+      "id": "get_availability_decision_eg",
+      "routeClass": "marketplace-owned browse (public availability decision)",
+      "classificationBasis": "marketplace AvailabilityPublicController @Get('availability/decision') in apps/api/src/availability/availability.controller.ts @78a453b4; not matched by any provider rule/unresolved entry -> default marketplace handler",
+      "request": {
+        "method": "GET",
+        "url": "https://api.test.kiorly.com/api/v1/availability/decision?market=EG",
+        "path": "/api/v1/availability/decision",
+        "query": {
+          "market": "EG"
+        },
+        "auth": "none (public)"
+      },
+      "observed": {
+        "httpStatus": 200,
+        "bodyBytes": 170,
+        "contentLengthHeader": "170",
+        "bodySha256": "80da21f4d68dbceb099d74aabc57bd8d2c077100fac2ad4bcbb87c9396794aa5",
+        "dateHeader": "Tue, 22 Dec 2026 12:03:38 GMT",
+        "startedAtUtc": "2026-12-22T12:03:38.355Z",
+        "timeTotalSeconds": 0.462562,
+        "xCache": "Miss from cloudfront",
+        "cfCacheStatus": null,
+        "cfCacheStatusNote": "header not present in observed response",
+        "age": null,
+        "cacheControl": "no-store",
+        "contentType": "application/json; charset=utf-8",
+        "etag": "W/\"aa-T84Xwo0ixrP4CBGhMdZKYUPOgD8\"",
+        "vary": "Origin",
+        "via": "1.1 Caddy, 1.1 f1f5d974f7fdb5d7a316f8977e43daae.cloudfront.net (CloudFront)",
+        "xAmzCfPop": "MRS52-P1",
+        "bodyJsonType": "object",
+        "bodyTopLevelKeys": [
+          "bookingOpen",
+          "cta",
+          "existingRecordsAccessible",
+          "indexable",
+          "label",
+          "market",
+          "publicNotice",
+          "showProviderCount",
+          "state"
+        ],
+        "observedBodyValues": {
+          "market": "EG",
+          "state": "LIVE",
+          "bookingOpen": true,
+          "showProviderCount": true,
+          "indexable": true,
+          "existingRecordsAccessible": true
+        },
+        "observedBodyValuesSampleNote": "body top-level keys from 12:03:38Z sample; field values read from a second GET to the same URL at 12:03:52Z (same route; status not separately printed in that sample). Earlier docs recorded PRELAUNCH/bookingOpen false on 20–21 Dec — current live observed state is LIVE/true at 12:03Z 22 Dec."
+      },
+      "baselineForDrill": "Expected 200 from marketplace container during provider outage, with cache-control: no-store and x-cache Miss on cache-busted probes; state/fields dynamic — compare with in-window baseline and record observed values."
+    }
+  ],
+  "additionalObservedProbes": [
+    {
+      "id": "get_bookings_limit1",
+      "routeClass": "PROVIDER-ROUTED via @provider_unresolved — NOT marketplace-owned",
+      "classificationBasis": "service-route-map.json @78a453b4 lists unresolved ['bookings','bookings/:','providers/:']; Caddy snippet handle @provider_unresolved (/api/v1/bookings, /api/v1/bookings/*, /api/v1/providers/*) -> platform-provider:4020",
+      "whyIncluded": "Plan row 1 named bookings list as an example 'marketplace-owned browse' baseline. Observed read-only now, but classified provider-routed at the TEST build commit; must NOT be used as the marketplace-owned expected-200 probe in G07.",
+      "request": {
+        "method": "GET",
+        "url": "https://api.test.kiorly.com/api/v1/bookings?limit=1",
+        "path": "/api/v1/bookings",
+        "query": {
+          "limit": "1"
+        },
+        "auth": "Bearer synthetic patient"
+      },
+      "observed": {
+        "httpStatus": 200,
+        "bodyBytes": 9601,
+        "contentLengthHeader": "9601",
+        "bodySha256": "45b1833d474ed1f89c0eecefb7d7f550f324e0d5dd7c5b95d4ce2751c058693e",
+        "dateHeader": "Tue, 22 Dec 2026 12:03:39 GMT",
+        "startedAtUtc": "2026-12-22T12:03:38.848Z",
+        "timeTotalSeconds": 0.464107,
+        "xCache": "Miss from cloudfront",
+        "cfCacheStatus": null,
+        "contentType": "application/json; charset=utf-8",
+        "etag": "W/\"2581-t2CM9JI2hyP7t61P4Lv5LjC7NiM\"",
+        "vary": "Origin",
+        "via": "1.1 Caddy, 1.1 235fd46744276a751642777ed38c479c.cloudfront.net (CloudFront)",
+        "xAmzCfPop": "MRS52-P1",
+        "bodyJsonType": "array",
+        "bodyArrayLength": 8,
+        "bodyValuesRecorded": false
+      }
+    },
+    {
+      "id": "get_me_organizer_overview",
+      "routeClass": "marketplace-owned fallthrough but FEATURE-GATED (not a 200 browse baseline route)",
+      "request": {
+        "method": "GET",
+        "url": "https://api.test.kiorly.com/api/v1/me/organizer/overview",
+        "path": "/api/v1/me/organizer/overview",
+        "auth": "Bearer synthetic patient"
+      },
+      "observed": {
+        "httpStatus": 403,
+        "bodyBytes": 138,
+        "bodySha256": "cb9c11088803d20ffee9ea3adeb67fae5e591055e4d6e830a94c32d71796d0a8",
+        "dateHeader": "Tue, 22 Dec 2026 12:03:37 GMT",
+        "xCache": "Error from cloudfront",
+        "cfCacheStatus": null,
+        "contentType": "application/json; charset=utf-8",
+        "contentLengthHeader": "138",
+        "etag": "W/\"8a-l1HiI+YhNo6sUhnFNoQ6KA9c96I\"",
+        "vary": "Origin",
+        "bodyError": {
+          "code": "FEATURE_DISABLED",
+          "key": "PATIENT_ORGANIZER_ENABLED",
+          "message": "The Personal Health Organizer is not enabled in this environment"
+        },
+        "errorCodeSampleNote": "error code/key/message read from a repeat GET to the same URL at 12:03:57Z (403, 138 bytes, x-cache Error from cloudfront); not a founder/MFA gate bypass — flag left untouched, recorded gated BLOCKED"
+      }
+    },
+    {
+      "id": "get_me_care_loops",
+      "routeClass": "marketplace-owned fallthrough but FEATURE-GATED (not a 200 browse baseline route)",
+      "request": {
+        "method": "GET",
+        "url": "https://api.test.kiorly.com/api/v1/me/care/loops",
+        "path": "/api/v1/me/care/loops",
+        "auth": "Bearer synthetic patient"
+      },
+      "observed": {
+        "httpStatus": 403,
+        "bodyBytes": 143,
+        "contentLengthHeader": "143",
+        "bodySha256": "477f863832b7921d1778d2964f6b789cf805b56425072370058a3fca84f2ace8",
+        "dateHeader": "Tue, 22 Dec 2026 12:06:24 GMT",
+        "startedAtUtc": "2026-12-22T12:06:24.308Z",
+        "timeTotalSeconds": 0.485764,
+        "xCache": "Error from cloudfront",
+        "cfCacheStatus": null,
+        "contentType": "application/json; charset=utf-8",
+        "etag": "W/\"8f-D4yXxK0Ovhwwc0t9WqWVAC2sfBM\"",
+        "vary": "Origin",
+        "bodyTopLevelKeys": [
+          "code",
+          "key",
+          "message",
+          "reason",
+          "scope"
+        ],
+        "bodyError": {
+          "code": "FEATURE_DISABLED",
+          "key": "kiorly.patient_care_hub",
+          "message": "Feature temporarily unavailable",
+          "reason": "AWAITING_GATE",
+          "scope": "GATE"
+        },
+        "note": "Feature-gated (flag OFF, left untouched); not a 200 browse baseline route; recorded gated/excluded."
+      }
+    },
+    {
+      "id": "get_me_passport",
+      "routeClass": "rejected candidate — route not found",
+      "request": {
+        "method": "GET",
+        "url": "https://api.test.kiorly.com/api/v1/me/passport",
+        "path": "/api/v1/me/passport",
+        "auth": "Bearer synthetic patient"
+      },
+      "observed": {
+        "httpStatus": 404,
+        "bodyBytes": 63,
+        "bodySha256": "1679e5c34664b5d6f6a3a09a5bbb12f9608dd3d3f270637ebf4f4e8544a218bf",
+        "dateHeader": "Tue, 22 Dec 2026 12:03:38 GMT",
+        "xCache": "Error from cloudfront",
+        "contentType": "application/json; charset=utf-8",
+        "bodyTopLevelKeys": [
+          "code",
+          "message"
+        ],
+        "note": "404 on GET /api/v1/me/passport (observed body keys code/message; error code value not captured in this sample). No such route on TEST; rejected candidate, not a baseline probe."
+      }
+    }
+  ],
+  "baselineSummary": {
+    "marketplaceOwned200Routes": [
+      {
+        "route": "GET /api/v1/me/profile",
+        "status": 200,
+        "bodyBytes": 376,
+        "xCache": "Miss from cloudfront",
+        "date": "Tue, 22 Dec 2026 12:03:37 GMT"
+      },
+      {
+        "route": "GET /api/v1/availability/decision?market=EG",
+        "status": 200,
+        "bodyBytes": 170,
+        "xCache": "Miss from cloudfront",
+        "cacheControl": "no-store",
+        "date": "Tue, 22 Dec 2026 12:03:38 GMT"
+      }
+    ],
+    "notMarketplaceOwned": [
+      {
+        "route": "GET /api/v1/bookings?limit=1",
+        "status": 200,
+        "bodyBytes": 9601,
+        "xCache": "Miss from cloudfront",
+        "reason": "provider-routed @provider_unresolved in marketplace main 78a453b4"
+      }
+    ],
+    "gatedOrRejected": [
+      {
+        "route": "GET /api/v1/me/organizer/overview",
+        "status": 403,
+        "code": "FEATURE_DISABLED",
+        "key": "PATIENT_ORGANIZER_ENABLED"
+      },
+      {
+        "route": "GET /api/v1/me/care/loops",
+        "status": 403,
+        "code": "FEATURE_DISABLED",
+        "key": "kiorly.patient_care_hub"
+      },
+      {
+        "route": "GET /api/v1/me/passport",
+        "status": 404,
+        "note": "not a route; error code not captured"
+      }
+    ]
+  },
+  "whatThisFileDoesNotClaim": [
+    "No G07 drill was executed; no provider container was stopped; no SSM call was made; no flag/config/data write occurred.",
+    "No G07 PASS is claimed; G07 remains BLOCKED/not executed per recorded ledger and missing trigger/zone-removal/provider-routing preconditions.",
+    "These observations are VERIFIED_TEST baseline only (status/size/cache header/date on live TEST, build 78a453b4); they do not attribute which container answered (no eth0 counters read in this task) and are not outage evidence.",
+    "Only observed values are recorded; absent headers are recorded as null (cf-cache-status/age/cache-control absent on observed responses where null); no values were invented.",
+    "No tokens, OTP digits, refresh tokens, cookies, secrets or raw Caddy logs are included."
+  ]
+}
