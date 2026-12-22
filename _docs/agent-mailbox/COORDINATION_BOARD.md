@@ -9,8 +9,9 @@ Updated: 2026-12-22T19:10Z. Evidence labels only. Source: claims table (LLM_HAND
 | 3 | provider-services #1 stage 3 specs | aa724/ab6e41e2 | UNSTABLE | owner to confirm | P1 |
 | 4 | lab #38 and pharmacy #48 LKG flag cache (agentA) | agentA | DIRTY (conflicts) | owner rebases, else coordinator asks | P2 |
 | 5 | radiology #49 premium repin 0.9.0 | claude premium-090 | UNKNOWN | owner | P3 |
-| 6 | flag enable sweep deploy (clinic #416 merged) | founder/coordinator | DEPLOY NOT DONE | deploy request pending | P1 |
-| 7 | G08 scope lock | founder | NEEDS DECISION | pin flow/endpoints | P1 |
+| 6 | deploy of clinic #416 (optional, no user-visible change) | claude-flags-sweep | rides with row 8 | | P2 |
+| 7 | G08 scope lock = literal Hub/Pharmacy Switch e2e (founder 22 Dec) | DeepSeek (harness) + Hub lane (unowned) | prerequisites 1-5 NOT MET (see 2000Z message); multi-day | named Hub owner decision, Hub on TEST with Postgres | P1 |
+| 8 | Open 9 launch-locked flags by code default (founder 22 Dec, unmanaged only) | claude-flags-sweep | decision sent 2005Z | PR, green, deploy, verify /flags | P1 |
 
 ## DeepSeek queue
 See 20261222T1700Z STANDING-QUEUE (Q1 #465, Q2 docs, Q3 drills prep, Q4 stale PR review). Event setup (1900Z) above Q2.
