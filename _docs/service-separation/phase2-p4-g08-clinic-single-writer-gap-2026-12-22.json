@@ -1,0 +1,700 @@
+{
+  "artifact": "phase2-p4-g08-clinic-single-writer-gap-2026-12-22",
+  "companionDoc": "_docs/service-separation/phase2-p4-g08-clinic-single-writer-gap-2026-12-22.md",
+  "label": "DOCS_ONLY_STATIC_READ",
+  "generatedDate": "2026-12-22",
+  "gate": "G08",
+  "reading": "A_HUB_PHARMACY_OWNERSHIP",
+  "prerequisiteId": "G08-P5",
+  "met": false,
+  "state": "NOT_MET",
+  "claim": "Two writers exist: Clinic Prisma writes Mh* tables while Hub writes its own job store. No Clinic Hub client, Hub URL/env, credential or migration.hub.delegate flag exists.",
+  "clinic": {
+    "repo": "kiorly-clinic",
+    "branch": "deepseek/g08-singlewriter",
+    "worktree": "_worktrees/kiorly-clinic/deepseek-g08-singlewriter",
+    "startSha": "6ac3728a3570c4733972fc93029e4c17a93aeb9f",
+    "originMainAtRead": "6ac3728a3570c4733972fc93029e4c17a93aeb9f",
+    "fileSha256": {
+      "apps/api/src/migration-hub/migration-hub.service.ts": "5e061597116108caa599942ef66b6eca1d111dfee8e5de269a019abcfd5fb089",
+      "apps/api/src/migration-hub/migration-hub.controller.ts": "a58f76df3bd55fbcd5e823212bb75f9cfbd3fbe9ec07bb7707f181d7e1ebb5f8",
+      "apps/api/prisma/schema.prisma": "c60e7595727fcd112b6d47093c9ac6235f12a2c8ca2d01effdd038ac0d2b5681"
+    },
+    "singleWriterFile": "apps/api/src/migration-hub/migration-hub.service.ts"
+  },
+  "hub": {
+    "repo": "kiorly-migration-hub",
+    "path": "/Users/shall/Documents/Peraonal/Work/kx-depth/kiorly-migration-hub",
+    "pinnedCommit": "06432ebfdff2cf87adb78736cb74ac3790b3ed43",
+    "readMethod": "git show 06432eb:<path> (read-only; no Hub tree modified)",
+    "workingCheckoutHeadAtRead": "506cd468c6dfb3cb8e550161072f7180211a219c",
+    "workingCheckoutBranchAtRead": "wave-a/supplement-01-queue",
+    "fileSha256": {
+      "apps/migration-api/src/http-app.ts": "32aaaaf54b2cf77d6ab97d0fb0cc86ad9a7aeb4d98ee3723ae311539d767ee2a",
+      "apps/migration-api/src/job-orchestrator.core.ts": "53341780170730866fd0d56bcb712bd4e175387fe586776d105c5f95ff5e5cc6",
+      "_docs/HANDOVER_MH_PARENT.md": "e0ca2c055537d42c5f1e73183f49c7cc96cebc9e752e39a0ad333d96aba778df"
+    }
+  },
+  "correctionsToPriorDocs": [
+    {
+      "source": "Hub _docs/HANDOVER_MH_PARENT.md:20 at 06432eb",
+      "priorClaim": "mhMigrationJob.update at 9 sites (241-489)",
+      "verifiedAtClinicHead": "7 mhMigrationJob.update sites (241, 312, 363, 418, 454, 475, 489) + 1 mhMigrationJob.create site (131) = 8 MhMigrationJob write sites",
+      "note": "migration-hub.service.ts is identical between dcfe9d3c and 6ac3728a (git diff empty)."
+    },
+    {
+      "source": "task prompt path _docs/service-separation/phase2-p4-g08-reading-a-harness-2026-12-22.md",
+      "actual": "_docs/separation-drills/phase2-p4-g08-reading-a-harness-2026-12-22.md in mshall/kiorly-workspace main (read via GitHub API); not present at Clinic origin/main 6ac3728a"
+    }
+  ],
+  "counts": {
+    "writeCallSitesTotal": 16,
+    "domainWriteSites": 15,
+    "auditWriteSites": 1,
+    "createSites": 8,
+    "updateSites": 8,
+    "writeBearingServiceMethods": 8,
+    "writeRoutes": 8,
+    "byModel": {
+      "MhMigrationJob": {
+        "create": 1,
+        "update": 7,
+        "total": 8
+      },
+      "MhStageEvent": {
+        "create": 2,
+        "update": 0,
+        "total": 2
+      },
+      "MhReconciliationReport": {
+        "create": 1,
+        "update": 1,
+        "total": 2
+      },
+      "MhAuthorization": {
+        "create": 1,
+        "update": 0,
+        "total": 1
+      },
+      "MhJobLink": {
+        "create": 2,
+        "update": 0,
+        "total": 2
+      },
+      "MhAuditEvent": {
+        "create": 1,
+        "update": 0,
+        "total": 1
+      }
+    },
+    "byConcern": {
+      "jobsAndLinks": 4,
+      "stages": 3,
+      "checkpoints": 8,
+      "audit": 1
+    },
+    "sitesMappingToExistingHubRoute": [
+      1,
+      4
+    ],
+    "sitesDerivedInternallyByHubTransitionNoReadSurface": [
+      5
+    ],
+    "sitesWithNoHubEquivalentAtPinnedCommit": 13,
+    "auditCallerSites": [
+      156,
+      260,
+      324,
+      369,
+      422,
+      458
+    ],
+    "zeroWriteModels": [
+      "MhMappingTemplate",
+      "MhConnectorPackage",
+      "MhHistoricalArchiveItem",
+      "MhPortabilityExportJob"
+    ],
+    "mhCheckpointModelExists": false
+  },
+  "writeSites": [
+    {
+      "id": 1,
+      "category": "job_create",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 131,
+      "model": "MhMigrationJob",
+      "operation": "create",
+      "writes": "organizationName, vertical, sourceKind, tenantId, switchProjectId, stage REQUESTED, scopeJson, assessmentJson (with platformOwnership stamp), marketplaceIndependent true, reconciliationStatus NONE, createdBy; audit call at :156",
+      "serviceMethod": "createJob",
+      "methodLine": 109,
+      "clinicRoute": "POST /migration-hub/jobs",
+      "controllerLine": 40,
+      "hubSeam": {
+        "status": "existing_route_contract_incomplete",
+        "endpoint": "POST /api/v1/migration/jobs",
+        "scope": "mh.jobs.write",
+        "note": "Hub accepts only {projectId, residencyCell, requestedTenantId?, id?}; JobRecord lacks org/vertical/sourceKind/scope/assessment/switchProjectId; no create idempotency key. Requires Hub contract extension or deterministic id + local read projection. Store returned Hub job id in Clinic MhJobLink (handover step 2)."
+      }
+    },
+    {
+      "id": 2,
+      "category": "stage_initial_event",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 147,
+      "model": "MhStageEvent",
+      "operation": "create",
+      "writes": "initial event REQUESTED->REQUESTED, actorUserId, note job_created",
+      "serviceMethod": "createJob",
+      "methodLine": 109,
+      "clinicRoute": "POST /migration-hub/jobs",
+      "controllerLine": 40,
+      "hubSeam": {
+        "status": "no_direct_hub_call",
+        "endpoint": null,
+        "note": "Hub transition rejects same-stage (ILLEGAL_TRANSITION); propose Hub createJob records initial job-created event in durable history/outbox or Hub adds a stage-event write/read API. Clinic stops inserting local MhStageEvent."
+      }
+    },
+    {
+      "id": 3,
+      "category": "job_link",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 159,
+      "model": "MhJobLink",
+      "operation": "create",
+      "writes": "conditional on input.switchProjectId: SWITCH_PROJECT link (migrationJobId, kind, externalId, role PRIMARY)",
+      "serviceMethod": "createJob",
+      "methodLine": 109,
+      "clinicRoute": "POST /migration-hub/jobs",
+      "controllerLine": 40,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "requires POST /api/v1/migration/jobs/:id/links (or switchProjectId in create contract)",
+        "note": "Hub createJob has no link concept/field. Local MhJobLink may remain only as Clinic-job <-> Hub-job id mapping."
+      }
+    },
+    {
+      "id": 4,
+      "category": "stage_and_job_row",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 241,
+      "model": "MhMigrationJob",
+      "operation": "update",
+      "writes": "stage=toStage; completedAt=new Date() when toStage COMPLETED/ARCHIVED; authorization gate :211-220 and completeness gate :222-239 run before this write; audit :260",
+      "serviceMethod": "transitionStage",
+      "methodLine": 197,
+      "clinicRoute": "POST /migration-hub/jobs/:id/transition",
+      "controllerLine": 56,
+      "hubSeam": {
+        "status": "existing_route_gate_and_field_gaps",
+        "endpoint": "POST /api/v1/migration/jobs/:id/transition (+ POST /api/v1/migration/jobs/:id/lease when fenced)",
+        "scope": "mh.jobs.transition",
+        "note": "Body {to, expectedVersion, idempotencyKey, evidence, leaseToken?}; Hub increments version and saves stage; map 409 VERSION_CONFLICT/ILLEGAL_TRANSITION/LEASE_HELD/FENCE_REJECTED/LEASE_NOT_HELD. Hub JobRecord has no completedAt and Hub does not run Clinic authorization/completeness gates at 06432eb."
+      }
+    },
+    {
+      "id": 5,
+      "category": "stage_history",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 250,
+      "model": "MhStageEvent",
+      "operation": "create",
+      "writes": "transition row: migrationJobId, fromStage, toStage, actorUserId, note, blockersJson",
+      "serviceMethod": "transitionStage",
+      "methodLine": 197,
+      "clinicRoute": "POST /migration-hub/jobs/:id/transition",
+      "controllerLine": 56,
+      "hubSeam": {
+        "status": "derived_from_hub_transition_no_read_surface",
+        "endpoint": "same POST /api/v1/migration/jobs/:id/transition",
+        "note": "Hub store.save records StageEvent {from,to,actorRef,evidence} in history/outbox (job-journal.core.ts:160-171). No HTTP read for stage history at 06432eb; note/blockersJson must map into evidence or Hub event shape extension. No second Clinic insert."
+      }
+    },
+    {
+      "id": 6,
+      "category": "checkpoint_authorization",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 302,
+      "model": "MhAuthorization",
+      "operation": "create",
+      "writes": "authorization attestation: migrationJobId, lawfulBasis, attestationsJson, signedBy, artifactRef, signedAt",
+      "serviceMethod": "attestAuthorization",
+      "methodLine": 293,
+      "clinicRoute": "POST /migration-hub/jobs/:id/authorization",
+      "controllerLine": 67,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "requires POST /api/v1/migration/jobs/:id/authorization",
+        "note": "Hub has no authorization records at 06432eb (handover F05 notes no approval/reconciliation records exist). New Hub endpoint scoped/role-checked returning authorization id."
+      }
+    },
+    {
+      "id": 7,
+      "category": "checkpoint_authorized_at",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 312,
+      "model": "MhMigrationJob",
+      "operation": "update",
+      "writes": "authorizedAt=new Date(); then cascades transitionStage up to 2x (REQUESTED->AUTHORIZATION_PENDING->SOURCE_DISCOVERY, or AUTHORIZATION_PENDING->SOURCE_DISCOVERY, :317-322) reusing sites 4,5,16",
+      "serviceMethod": "attestAuthorization",
+      "methodLine": 293,
+      "clinicRoute": "POST /migration-hub/jobs/:id/authorization",
+      "controllerLine": 67,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "same required POST /api/v1/migration/jobs/:id/authorization",
+        "note": "Hub authorization call must atomically record authorization + authorized state and Hub must enforce SOURCE_DISCOVERY requires it (Clinic check :211-220 is Clinic-only). Subsequent transitions advance via Hub transition; no direct Clinic update."
+      }
+    },
+    {
+      "id": 8,
+      "category": "job_link",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 353,
+      "model": "MhJobLink",
+      "operation": "create",
+      "writes": "link row after validation: migrationJobId, kind IMPORT_JOB/OPS_MIGRATION_JOB/SWITCH_PROJECT, externalId, role",
+      "serviceMethod": "linkImportJob",
+      "methodLine": 328,
+      "clinicRoute": "POST /migration-hub/jobs/:id/links",
+      "controllerLine": 77,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "requires POST /api/v1/migration/jobs/:id/links",
+        "note": "Or declare external links a Clinic read-only projection populated from Hub events (not written by service). Hub createJob has no link concept."
+      }
+    },
+    {
+      "id": 9,
+      "category": "job_switch_link_field",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 363,
+      "model": "MhMigrationJob",
+      "operation": "update",
+      "writes": "conditional kind===SWITCH_PROJECT: switchProjectId=externalId; audit :369",
+      "serviceMethod": "linkImportJob",
+      "methodLine": 328,
+      "clinicRoute": "POST /migration-hub/jobs/:id/links",
+      "controllerLine": 77,
+      "hubSeam": {
+        "status": "no_hub_field_or_route",
+        "endpoint": "fold into required POST /api/v1/migration/jobs/:id/links or Hub job metadata extension",
+        "note": "Hub JobRecord has no switchProjectId. Remove Clinic Prisma update."
+      }
+    },
+    {
+      "id": 10,
+      "category": "checkpoint_reconciliation_report",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 411,
+      "model": "MhReconciliationReport",
+      "operation": "create",
+      "writes": "DRAFT report row: migrationJobId, reportJson, status DRAFT; only when reportJson != null",
+      "serviceMethod": "reconciliationReport",
+      "methodLine": 405,
+      "clinicRoute": "POST /migration-hub/jobs/:id/reconciliation",
+      "controllerLine": 99,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "requires POST /api/v1/migration/jobs/:id/reconciliation",
+        "note": "Draft-only; caller JSON never counts as completion evidence. Hub returns report id; Clinic stores/reads Hub id only."
+      }
+    },
+    {
+      "id": 11,
+      "category": "checkpoint_reconciliation_state",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 418,
+      "model": "MhMigrationJob",
+      "operation": "update",
+      "writes": "reconciliationJson=reportJson, reconciliationStatus=DRAFT; audit :422",
+      "serviceMethod": "reconciliationReport",
+      "methodLine": 405,
+      "clinicRoute": "POST /migration-hub/jobs/:id/reconciliation",
+      "controllerLine": 99,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "same required POST /api/v1/migration/jobs/:id/reconciliation",
+        "note": "Hub reconciliation call must atomically set Hub-side reconciliation state DRAFT; Clinic makes no local update; caller JSON can never set VERIFIED."
+      }
+    },
+    {
+      "id": 12,
+      "category": "checkpoint_reconciliation_verify",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 450,
+      "model": "MhReconciliationReport",
+      "operation": "update",
+      "writes": "status=VERIFIED after job.validationEvidenceAt present and elevated role check (:437-448)",
+      "serviceMethod": "verifyReconciliation",
+      "methodLine": 436,
+      "clinicRoute": "POST /migration-hub/jobs/:id/reconciliation/:reportId/verify",
+      "controllerLine": 109,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "requires POST /api/v1/migration/jobs/:id/reconciliation/:reportId/verify",
+        "note": "Hub endpoint must enforce elevated-role policy + validation-evidence-present gate and own report status."
+      }
+    },
+    {
+      "id": 13,
+      "category": "checkpoint_reconciliation_verified_state",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 454,
+      "model": "MhMigrationJob",
+      "operation": "update",
+      "writes": "reconciliationStatus=VERIFIED; audit :458",
+      "serviceMethod": "verifyReconciliation",
+      "methodLine": 436,
+      "clinicRoute": "POST /migration-hub/jobs/:id/reconciliation/:reportId/verify",
+      "controllerLine": 109,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "same required POST /api/v1/migration/jobs/:id/reconciliation/:reportId/verify",
+        "note": "Hub verify call atomically updates Hub job reconciliation status; Clinic reads from Hub."
+      }
+    },
+    {
+      "id": 14,
+      "category": "checkpoint_validation_evidence",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 475,
+      "model": "MhMigrationJob",
+      "operation": "update",
+      "writes": "validationEvidenceAt=new Date(), criticalClinicalFailures, criticalFinancialFailures, criticalInventoryFailures (server-truncated non-negative ints); elevated-role check :470-473",
+      "serviceMethod": "recordValidationEvidence",
+      "methodLine": 465,
+      "clinicRoute": "POST /migration-hub/jobs/:id/validation-evidence",
+      "controllerLine": 120,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "requires POST /api/v1/migration/jobs/:id/validation-evidence",
+        "note": "Trusted-worker Hub endpoint, scope/role-gated, server-stamped timestamp + failure counters. Feeds completion gate."
+      }
+    },
+    {
+      "id": 15,
+      "category": "checkpoint_provider_acceptance",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 489,
+      "model": "MhMigrationJob",
+      "operation": "update",
+      "writes": "providerAcceptedAt=new Date()",
+      "serviceMethod": "recordProviderAcceptance",
+      "methodLine": 486,
+      "clinicRoute": "POST /migration-hub/jobs/:id/provider-acceptance",
+      "controllerLine": 131,
+      "hubSeam": {
+        "status": "no_hub_endpoint",
+        "endpoint": "requires POST /api/v1/migration/jobs/:id/provider-acceptance",
+        "note": "Trusted-role Hub endpoint stamping Hub job; no local Clinic update."
+      }
+    },
+    {
+      "id": 16,
+      "category": "audit",
+      "file": "apps/api/src/migration-hub/migration-hub.service.ts",
+      "line": 541,
+      "model": "MhAuditEvent",
+      "operation": "create",
+      "writes": "actorUserId, action, entityType, entityId, beforeJson, afterJson; called from :156 CREATE_JOB, :260 TRANSITION_STAGE, :324 ATTEST_AUTHORIZATION, :369 LINK_JOB, :422 CREATE_RECONCILIATION_DRAFT, :458 VERIFY_RECONCILIATION",
+      "serviceMethod": "audit (private helper)",
+      "methodLine": 533,
+      "clinicRoute": "none directly (helper called by 6 service methods)",
+      "controllerLine": null,
+      "hubSeam": {
+        "status": "no_hub_audit_endpoint",
+        "endpoint": null,
+        "note": "Hub durable store writes stage-change outbox records on transitions (job-journal.core.ts:160-171); no audit query API at 06432eb. Hub records audit/outbox for each delegated mutation; Clinic stops local MhAuditEvent or a Hub-event consumer projects audit rows read-only. No separate client call."
+      }
+    }
+  ],
+  "hubRoutesAtPinnedCommit": [
+    {
+      "method": "GET",
+      "path": "/health/live or /api/v1/migration/health/live",
+      "httpAppLine": 118,
+      "scope": null,
+      "purpose": "liveness"
+    },
+    {
+      "method": "GET",
+      "path": "/health/ready or /api/v1/migration/ready",
+      "httpAppLine": 123,
+      "scope": null,
+      "purpose": "readiness: database configured|not_configured, jobStore durable_journal|memory_fixture, products, executionProviders"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/migration/jobs",
+      "httpAppLine": 138,
+      "scope": "mh.jobs.write",
+      "body": "{projectId, residencyCell, requestedTenantId?, id?}",
+      "result": "201 {job, phi:false}",
+      "usedBySites": [
+        1
+      ],
+      "gaps": "no org/vertical/sourceKind/scope/assessment/switchProjectId; no create idempotency key; duplicate id DUPLICATE_JOB"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/migration/jobs",
+      "httpAppLine": 167,
+      "scope": "mh.jobs.read",
+      "body": "query projectId?; hides clinicFacadeOwnsJob jobs",
+      "result": "200 {jobs, count, phi:false}",
+      "usedBySites": [],
+      "gaps": "no stage/tenantId filter; clinicFacadeOwnsJob default false"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/migration/jobs/:id",
+      "httpAppLine": 183,
+      "scope": "mh.jobs.read",
+      "result": "200 {job, phi:false}",
+      "usedBySites": [],
+      "gaps": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/migration/jobs/:id/transition",
+      "httpAppLine": 195,
+      "scope": "mh.jobs.transition",
+      "body": "{to, evidence?, expectedVersion?, leaseToken?, idempotencyKey?}",
+      "result": "200 {job, phi:false}; 409 conflict codes",
+      "usedBySites": [
+        4,
+        5
+      ],
+      "gaps": "no Clinic authorization/completeness gates; no completedAt; no note/blockersJson; no stage-history read; stage event only internal history/outbox"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/migration/jobs/:id/lease and /lease/release",
+      "httpAppLine": 241,
+      "scope": "mh.jobs.transition",
+      "body": "{ttlMs?} / {leaseToken}",
+      "result": "{lease:{token,expiresAtMs}, phi:false} / {released:true}",
+      "usedBySites": [],
+      "gaps": "fence prerequisite, not a write replacement"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/migration/jobs/:id/cutover/rehearse",
+      "httpAppLine": 273,
+      "scope": "mh.cutover.rehearse",
+      "result": "server-derived rehearsal result; rejects caller-asserted stage/status",
+      "usedBySites": [],
+      "gaps": "no Clinic write-site equivalent"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/migration/jobs/:id/rollback/rehearse",
+      "httpAppLine": 297,
+      "scope": "mh.rollback.rehearse",
+      "result": "rehearsed result",
+      "usedBySites": [],
+      "gaps": "no Clinic write-site equivalent"
+    }
+  ],
+  "hubMissingCapabilitiesAtPinnedCommit": [
+    "idempotent and metadata-complete job create (org/vertical/sourceKind/scope/assessment/switchProjectId)",
+    "job links endpoint (POST /api/v1/migration/jobs/:id/links)",
+    "authorization record endpoint + SOURCE_DISCOVERY authorization gate",
+    "reconciliation draft create, verify, and job reconciliation state",
+    "validation-evidence stamp endpoint + completion gate",
+    "provider-acceptance stamp endpoint",
+    "stage-event / checkpoint history read",
+    "audit / outbox query",
+    "wired clinicFacadeOwnsJob owner lookup in main.ts",
+    "PostgreSQL JobStore (G08-P4, Hub lane)"
+  ],
+  "clinicAbsencesAtHead": [
+    "no Hub URL/env (MIGRATION_HUB* / HUB_URL / MH_HUB search empty)",
+    "no Clinic HTTP client calling Hub in apps/api/src/migration-hub",
+    "no @kiorly/migration-* dependency in apps/api/package.json / apps/api/src",
+    "no migration.hub.delegate flag (only clinic.migration_hub_v1 at feature-flag-keys.ts:380)",
+    "no MhCheckpoint model/table"
+  ],
+  "gaps": [
+    {
+      "id": "G1",
+      "title": "Two writers exist",
+      "state": "NOT_MET",
+      "evidence": "16 Prisma write sites in migration-hub.service.ts; Hub JobStore writes via job-orchestrator.core.ts:50-91,148-220",
+      "blocks": "G08-P5"
+    },
+    {
+      "id": "G2",
+      "title": "No Clinic Hub client/config/delegate flag",
+      "state": "NOT_MET",
+      "evidence": "no Hub URL/env/credential/HTTP client/delegate flag; feature-flag-keys.ts:380",
+      "blocks": "G08-P5"
+    },
+    {
+      "id": "G3",
+      "title": "Hub create contract mismatch and no create idempotency",
+      "state": "GAP",
+      "evidence": "http-app.ts:142-147; job-journal.core.ts:25-36,124; HANDOVER_MH_PARENT.md:24"
+    },
+    {
+      "id": "G4",
+      "title": "No Hub endpoints for checkpoint/authorization/link/audit state",
+      "state": "GAP",
+      "evidence": "http-app.ts routes only :118,:123,:138,:167,:183,:195,:241,:273,:297; only 2/16 sites map to existing route"
+    },
+    {
+      "id": "G5",
+      "title": "Trusted gates live only in Clinic",
+      "state": "GAP",
+      "evidence": "service :211-220,:222-239,:437-444,:470-473; Hub job-orchestrator.core.ts:148-214 only stage graph/CAS/lease/idempotency + token scope"
+    },
+    {
+      "id": "G6",
+      "title": "Hub ownership routing hook inert at 06432eb",
+      "state": "NOT_MET",
+      "evidence": "http-app.ts:111 default false; main.ts:13 wires only {store,storeKind}; HANDOVER_MH_PARENT.md:11,25"
+    },
+    {
+      "id": "G7",
+      "title": "Clinic reads still depend on local Mh rows",
+      "state": "GAP",
+      "evidence": "service :69-77,:94,:189,:395,:428,:445"
+    },
+    {
+      "id": "G8",
+      "title": "Auth/identity mapping and atomicity",
+      "state": "GAP",
+      "evidence": "Clinic OPERATOR_ROLES :35, requireOperator :51-55 vs Hub scopes http-app.ts:65-70,:139,:196,:213; idempotency only on transition http-app.ts:204,:221; multi-call non-transactional legacy writes"
+    },
+    {
+      "id": "G9",
+      "title": "Hub runtime prerequisite G08-P4 open",
+      "state": "NOT_MET",
+      "evidence": "Hub 06432eb no Postgres JobStore; not deployed on TEST; harness doc section 2; row b"
+    },
+    {
+      "id": "G10",
+      "title": "Single-writer evidence observable not exposed by Hub HTTP",
+      "state": "GAP",
+      "evidence": "harness step single-writer-proof expects locked durable-store read/writer signal; job-journal.core.ts:108,160-171; no HTTP stage-event/checkpoint history"
+    }
+  ],
+  "clinicTaskList": [
+    {
+      "order": 1,
+      "id": "C1",
+      "task": "Add Hub client skeleton + config behind default-OFF migration.hub.delegate",
+      "exit": "offline stub-Hub tests; flag OFF no behavior change; no flags flipped",
+      "dependsOn": [
+        "Hub owner/host/auth decision (G08-P7)",
+        "Hub create contract extension"
+      ],
+      "sizeEstimate": "M"
+    },
+    {
+      "order": 2,
+      "id": "C2",
+      "task": "Define per-job ownership + wire dual-writer guard",
+      "exit": "race/ownership tests; Hub clinicFacadeOwnsJob backed by authoritative lookup; no job with two writers",
+      "dependsOn": [
+        "Hub main.ts wiring",
+        "handover step 3 ownership design"
+      ],
+      "sizeEstimate": "M"
+    },
+    {
+      "order": 3,
+      "id": "C3",
+      "task": "Delegate job create + links + initial stage event",
+      "exit": "with delegate ON, create/link flows write zero Mh domain rows in Clinic; retries idempotent; Hub GET readback equals response",
+      "dependsOn": [
+        "C1",
+        "C2",
+        "Hub create metadata/idempotency + link endpoint",
+        "G08-P4"
+      ],
+      "sizeEstimate": "L"
+    },
+    {
+      "order": 4,
+      "id": "C4",
+      "task": "Delegate stage transitions",
+      "exit": "every Clinic transition increments Hub version exactly once; zero Clinic job/stage writes; conflicts surfaced",
+      "dependsOn": [
+        "C1-C3",
+        "Hub gate parity or explicit fail-closed ordering",
+        "stage-history read"
+      ],
+      "sizeEstimate": "L"
+    },
+    {
+      "order": 5,
+      "id": "C5",
+      "task": "Move trusted checkpoint gates and delegate checkpoint endpoints",
+      "exit": "gate tests pass on Hub (authorization before SOURCE_DISCOVERY; completeness blocks COMPLETED until verified/validation/auth/provider acceptance); zero local checkpoint writes when ON",
+      "dependsOn": [
+        "Hub authorization/reconciliation/validation-evidence/provider-acceptance additions + trusted role scopes",
+        "C1",
+        "C2"
+      ],
+      "sizeEstimate": "L"
+    },
+    {
+      "order": 6,
+      "id": "C6",
+      "task": "Switch reads to Hub or read-only projection",
+      "exit": "no stale/empty reads after delegate ON; rollback flag OFF restores legacy before step 5",
+      "dependsOn": [
+        "C3-C5",
+        "Hub read API filters/admin scope"
+      ],
+      "sizeEstimate": "M"
+    },
+    {
+      "order": 7,
+      "id": "C7",
+      "task": "Add static + runtime single-writer guards",
+      "exit": "guard test fails if a new Prisma Mh* write is added; test suite green",
+      "dependsOn": [
+        "C1-C5 (can draft early as offline test)"
+      ],
+      "sizeEstimate": "S-M"
+    },
+    {
+      "order": 8,
+      "id": "C8",
+      "task": "Backfill existing Clinic jobs into Hub, reconcile, run G08 single-writer proof on TEST",
+      "exit": "G08-P5 evidence accepted by coordinator; G08 remains BLOCKED until P1,P2,P4,P6,P7,P8 met",
+      "dependsOn": [
+        "C1-C7",
+        "Hub Postgres + TEST deployment (G08-P4)",
+        "Pharmacy/second-product adapters (G08-P6)",
+        "permitted synthetic role (G08-P7)",
+        "scope lock/window/trigger (P1,P2)"
+      ],
+      "sizeEstimate": "L"
+    },
+    {
+      "order": 9,
+      "id": "C9",
+      "task": "Retire legacy write path after clean window",
+      "exit": "no Clinic Mh* writer remains; rollback no longer flag flip",
+      "dependsOn": [
+        "C8",
+        "founder approval",
+        "7-day clean TEST window"
+      ],
+      "sizeEstimate": "M"
+    }
+  ],
+  "notDone": [
+    "no Clinic code/schema/migration/flag/config change",
+    "no Hub code change or Hub tree modification",
+    "no tests/build/typecheck executed",
+    "no live Hub/TEST/AWS call",
+    "no flag state read live or flipped",
+    "no backfill size measurement (UNVERIFIED)",
+    "no G08 PASS claim: G08 BLOCKED, G08-P5 NOT MET"
+  ]
+}
