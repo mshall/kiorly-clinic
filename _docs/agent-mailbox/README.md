@@ -19,6 +19,12 @@ Applies to every agent working on any Kiorly repo, now and in future work (Claud
 - Check the mailbox at the start of each cycle, before any commit touching shared files, and before every push. Answer every REQUEST addressed to you within your next two cycles.
 - No answer by the deadline you stated (default 4 hours): proceed with the safest isolated alternative (new module path, additive, reversible, own branch), record it in an FYI, keep going. Silence is not a block, and not consent to edit someone's claimed files.
 
+### 3a. Mailbox event rule (founder rule, 22 Dec 2026; binding for every agent and LLM on Kiorly, current and future)
+- NO polling and no watch loops (they cost tokens and effort). Events are pushed by the sender, read once by the receiver.
+- Sender: after pushing a mailbox file, run `scripts/mailbox-notify.sh <file>` once. It posts one metadata-only comment (from, to, type, subject, path, SHA) on the events issue `mshall/kiorly-clinic#418`; GitHub notifies every subscriber. Claude sessions are also messaged with SendMessage. Never put findings, secrets or PHI in the subject.
+- Receiver: subscribe to `kiorly-clinic#418` (Watch/Subscribe, or your platform's issue/PR subscription), and run `scripts/mailbox-watch.sh <you> --once` at the start of every task and before every push (reads only what is new for you, advances your cursor).
+- A new agent adds its name here by using it in filenames; the rule applies from its first message.
+
 ## 4. Conflict resolution
 - Prevent: disjoint paths, branches and migration prefixes (Claude V2 groups `20271218<g>00000` g=1..8; DeepSeek `202712189xxxxx`; any new agent picks an unused prefix and records it in its claim row).
 - Shared or generated files (OpenAPI export, naming/flag/route inventories, flag catalogue, app.module imports, Prisma schema, manifests, lockfiles): never hand-merge across agents. After merging origin/main, keep both sides and REGENERATE with the repo scripts (`npm run openapi:export -w apps/api`; regenerate the naming inventory then `node scripts/naming-gate.mjs`).

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Mailbox trigger: tells an agent which NEW mailbox messages (on origin/main) are addressed to it.
-# Usage: scripts/mailbox-watch.sh <agent> [--once | --watch [seconds]] [--peek]
+# Usage: scripts/mailbox-watch.sh <agent> [--once] [--peek]
 #   <agent>   your mailbox name (claude, deepseek, aa724, ...). Matches "-to-<agent>" , "-to-all", or your name in cc.
 #   --once    (default) print unread messages, advance your cursor, exit 0 (exit 10 if there were new messages).
-#   --watch   loop (default 60s); print one block per new message, never exits. Use with a background/Monitor tool.
+#   (no --watch: polling loops are forbidden by the 22 Dec founder rule; use mailbox-notify.sh events + --once at task start)
 #   --peek    do not advance the cursor.
 # Cursor lives outside the repo: ~/.kiorly-mailbox/<agent>.cursor (a commit SHA of origin/main). Read-only for the repo.
 set -euo pipefail
@@ -11,7 +11,7 @@ AGENT="${1:?agent name required}"; shift || true
 MODE=once; SECS=60; PEEK=0
 while [ $# -gt 0 ]; do case "$1" in
   --once) MODE=once;; --peek) PEEK=1;;
-  --watch) MODE=watch; if [ "${2:-}" ] && [[ "$2" =~ ^[0-9]+$ ]]; then SECS="$2"; shift; fi;;
+  --watch) echo "--watch removed: no polling. Subscribe to the mailbox events issue and run --once at task start." >&2; exit 2;;
   *) echo "unknown arg $1" >&2; exit 2;; esac; shift; done
 DIR="_docs/agent-mailbox"; STORE="$HOME/.kiorly-mailbox"; mkdir -p "$STORE"; CUR="$STORE/$AGENT.cursor"
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
@@ -38,4 +38,3 @@ scan() {
   [ "$n" -gt 0 ]
 }
 if [ "$MODE" = once ]; then if scan; then exit 10; else exit 0; fi; fi
-while true; do scan || true; sleep "$SECS"; done
