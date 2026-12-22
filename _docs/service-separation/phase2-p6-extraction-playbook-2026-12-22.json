@@ -1,0 +1,409 @@
+{
+ "schema": 1,
+ "task": "Phase 2 P6 Start-now row 3 - Extraction template/playbook from the provider split",
+ "status": "BUILT (docs)",
+ "runtime": "UNVERIFIED",
+ "asOf": "2026-12-22T16:16Z",
+ "branch": "deepseek/p6-playbook",
+ "deliverable": "_docs/service-separation/phase2-p6-extraction-playbook-2026-12-22.md",
+ "zeroCodeChanges": true,
+ "providerRepoChanged": false,
+ "appliedToNursingOrPhysio": false,
+ "v21State": "WAITING_FOR_MARKETPLACE_SEPARATION",
+ "headsRead": {
+  "marketplace": "b409e0c2ce3bba556fa80a5e17a062d8e1af5a99",
+  "provider": "addcd9cbf6ebf03da33d23e04b2dba11c6f2c9e7",
+  "workspace": "f73f4806",
+  "packageMainLocal": "5d88b54540021b06afeadeab31c87e95666b0613",
+  "providerPinnedPlatform": "4de0287241638098c18d5e157e6b5563bb1abf7e",
+  "note": "provider-pinned platform commit 4de02872 is not present in local kiorly-backend-components objects; port list read at package main 5d88b54 + provider TWO_SERVICE_RUNBOOK.md at addcd9c"
+ },
+ "coverage": {
+  "gatesMapped": 22,
+  "gatesTotal": 22
+ },
+ "gates": [
+  {
+   "gate": "01",
+   "requirement": "Coordination: directive, mailbox broadcast, matrix, acknowledgements, no duplicate work",
+   "artefacts": [
+    "clinic:_docs/service-separation/V20_1_DIRECTIVE.md",
+    "clinic:_docs/service-separation/V20_1_COORDINATION_MATRIX.md",
+    "clinic:_docs/agent-mailbox/",
+    "clinic:_docs/LLM_HANDOFF.md#0b"
+   ],
+   "copy": "durable directive copy, matrix row shape, mailbox/claims/ACK conventions",
+   "adapt": "agent names, paths, branch, queue state; claim paths before edits"
+  },
+  {
+   "gate": "02",
+   "requirement": "Canonical ownership registry: discovery + reconciliation + negative tests; generated-vs-source mismatch",
+   "artefacts": [
+    "mkt:apps/api/boundaries/ownership-registry.json",
+    "mkt:apps/api/boundaries/classification.json",
+    "mkt:apps/api/scripts/ownership-registry.mjs",
+    "mkt:apps/api/scripts/ownership-registry-lib.mjs",
+    "mkt:apps/api/scripts/module-dependency-map.mjs",
+    "mkt:apps/api/src/ownership-registry.unit.spec.ts",
+    "prov:docs/BRIDGE_REGISTER.json",
+    "prov:scripts/bridge-register.mjs",
+    "prov:scripts/data-ownership-check.mjs",
+    "ws:scripts/provider-extraction/new-repo/extraction-manifest.json"
+   ],
+   "copy": "registry schema/entry fields, discover/reconcile semantics + failure codes, negative-test shapes, bridge/data drift guards",
+   "adapt": "module/dir/model rows from the product inventory; multi-repo manifest fixture is P6 row 2 (not built); no V21 entries/repo"
+  },
+  {
+   "gate": "03",
+   "requirement": "Recompute X1/X3/X5 on latest heads, full coverage, A-J classification, every scan publishes a denominator",
+   "artefacts": [
+    "ws:scripts/provider-extraction/cross-repo-check.mjs",
+    "ws:scripts/provider-extraction/analyze.mjs",
+    "ws:scripts/provider-extraction/new-repo/extraction-manifest.json",
+    "ws:_docs/provider-extraction/RUNBOOK.md",
+    "clinic:_docs/service-separation/phase2-p5-refresh-2026-12-22.md",
+    "clinic:_docs/service-separation/phase2-p5-refresh-2026-12-22.json"
+   ],
+   "copy": "scanner + self-test, manifest shape, denominator table layout, never-hand-edit rule",
+   "adapt": "module/table lists, pinned SHAs, floors, product A-J rows; don't report a marketplace/provider scan as V21 evidence"
+  },
+  {
+   "gate": "04",
+   "requirement": "Ten verification layers; no empty scan = pass; skipped != passed",
+   "artefacts": [
+    "prov:.github/workflows/ci.yml",
+    "prov:apps/api/test/",
+    "prov:docs/TWO_SERVICE_RUNBOOK.md",
+    "prov:scripts/smoke.mjs",
+    "mkt:apps/api/test-two-service/",
+    "mkt:.github/workflows/ci.yml",
+    "ws:platform/test/separation-drills/",
+    "ws:_docs/separation-drills/"
+   ],
+   "copy": "layered suite map, FakeProvider/fake-marketplace doubles + real two-service harness, smoke; evidence rule",
+   "adapt": "test placement for the product (inventory 3.2/3.4/3.6: 30 API tests + 10 E2E); fixtures FIXTURE_TESTED at best; REAL_TEST via two-service/routed host"
+  },
+  {
+   "gate": "05",
+   "requirement": "Provider repo CI fully green incl. no-copies (fix ownership; don't delete valuable tests or add heavy deps)",
+   "artefacts": [
+    "prov:.github/workflows/ci.yml",
+    "prov:scripts/duplicate-guard.mjs",
+    "prov:scripts/derive-schema.mjs",
+    "prov:scripts/derive-supplement.mjs",
+    "prov:scripts/tree-gate.mjs",
+    "prov:.github/actions/prepare/action.yml",
+    "prov:.gitleaks.toml",
+    "prov:.github/workflows/gitleaks.yml"
+   ],
+   "copy": "full job graph + guards + prepare/cache wiring",
+   "adapt": "repo name/DUP_GUARD_REPO, naming regex, schema source pin, migration baseline paths; expect no-copies red until marketplace copy is removed"
+  },
+  {
+   "gate": "06",
+   "requirement": "Complete Marketplace/Provider separation; every bridge has owner, reason, date, removal condition, expiry, monitoring, cleanup task, tests",
+   "artefacts": [
+    "prov:docs/BRIDGE_REGISTER.json",
+    "prov:scripts/bridge-register.mjs",
+    "prov:docs/SEPARATION_BRIDGE.md",
+    "prov:apps/api/src/marketplace-bridge/marketplace-handles.ts",
+    "prov:apps/api/src/marketplace-bridge/marketplace-bridge.module.ts",
+    "prov:apps/api/src/marketplace-bridge/port-error.filter.ts",
+    "mkt:apps/api/src/served-handles/marketplace-served-handles.module.ts",
+    "mkt:apps/api/boundaries/service-route-map.json",
+    "mkt:apps/api/boundaries/generated/service-dependencies.json"
+   ],
+   "copy": "register fields, bidirectional drift check, degraded deny/ignore pattern (typed 503), served-handle module, route map/dependency generation",
+   "adapt": "product bridge list, coordinator-confirmed expiry, served handles, removal conditions; secrets via secret store only"
+  },
+  {
+   "gate": "07",
+   "requirement": "DB ownership: recompute models/shared access; one write owner per entity; negative tests per service; tenant + regional isolation on synthetic data",
+   "artefacts": [
+    "prov:scripts/data-ownership-check.mjs",
+    "prov:docs/DATA_OWNERSHIP.json",
+    "prov:apps/api/boundaries/generated/model-databases.json",
+    "prov:docs/MIGRATION_OWNERSHIP.md",
+    "prov:scripts/derive-schema.mjs",
+    "mkt:apps/api/boundaries/table-database-map.json",
+    "mkt:apps/api/boundaries/table-ownership.json",
+    "mkt:apps/api/boundaries/data-split.json",
+    "mkt:apps/api/boundaries/data-split-access.json",
+    "mkt:apps/api/scripts/data-split.mjs",
+    "mkt:apps/api/scripts/lint-boundaries.mjs",
+    "clinic:_docs/service-separation/phase2-p6-v21-readiness-inventory-2026-12-22.md#5"
+   ],
+   "copy": "model->database map, static write-ownership check + declared exceptions, derived schema subset, migration-ownership rules",
+   "adapt": "product model/write matrix; FKs to shared parents need keyed commands; no Prisma tx across DBs; tenant+regional isolation negative tests on synthetic data"
+  },
+  {
+   "gate": "08",
+   "requirement": "@kiorly/platform must not become a shared monolith; classify every shared module; selective entry points; ADR platform vs backend-components",
+   "artefacts": [
+    "pkg:src/service-ports/port-definitions.ts",
+    "pkg:src/service-ports/port-contract.ts",
+    "pkg:src/service-ports/owner-port-catalogue.ts",
+    "pkg:package.json#exports",
+    "pkg:consumers.json",
+    "pkg:moved.json",
+    "pkg:stays.json",
+    "mkt:apps/api/boundaries/ownership-registry.json",
+    "mkt:apps/api/boundaries/classification.json",
+    "clinic:_docs/service-separation/phase2-p6-v21-readiness-inventory-2026-12-22.md#T9"
+   ],
+   "copy": "shared-class enum (library/contract/service/product-owned/dev-only/build-config/temp-adapter), selective-subpath consumption, owner-port catalogue pattern",
+   "adapt": "classify product's shared modules and choose entry points; ADR unresolved (T9); don't grow a barrel/monolith"
+  },
+  {
+   "gate": "09",
+   "requirement": "Repo model: one owner per component; no competing @kiorly/platform",
+   "artefacts": [
+    "prov:package.json",
+    "prov:apps/api/src/",
+    "prov:apps/widget/",
+    "prov:docs/",
+    "prov:scripts/",
+    "ws:scripts/provider-extraction/new-repo/",
+    "ws:scripts/provider-extraction/render-pathmap.mjs",
+    "ws:_docs/provider-extraction/PATH_MAP.generated.md",
+    "ws:_docs/provider-extraction/FOUNDER_DECISIONS_2026-12-20.md",
+    "pkg:consumers.json",
+    "pkg:moved.json",
+    "pkg:groups.json",
+    "pkg:stays.json"
+   ],
+   "copy": "one-dir-per-module layout, template workflows, ownership map/consumers list",
+   "adapt": "product repo name (Kiorly Physio only after go), no competing platform package, one owner per component"
+  },
+  {
+   "gate": "10",
+   "requirement": "Independent versioning/upgrades on GitHub Free: pinned refs, changelogs, compatibility windows, no mutable branch refs, prove independent upgrade/rollback",
+   "artefacts": [
+    "prov:libs.lock.json",
+    "prov:package-lock.json",
+    "prov:scripts/bootstrap.mjs",
+    "prov:docs/MIGRATION_OWNERSHIP.md",
+    "ws:scripts/provider-extraction/new-repo/.github/workflows/release.yml",
+    "pkg:consumers.json"
+   ],
+   "copy": "full-SHA pins, bootstrap/lock mechanics, release manifest (image digest, lock hash, contracts version; previous manifest retained), consumer-guard pattern",
+   "adapt": "product dependency pins; N/N-1 compatibility + rollback proof; never mutable refs in release builds"
+  },
+  {
+   "gate": "11",
+   "requirement": "Perf/resource baselines before/after, budgets, regression detection; no unproven claims",
+   "artefacts": [
+    "clinic:perf/k6/marketplace-slots-bookings.js",
+    "clinic:perf/lighthouse/budget.json",
+    "clinic:perf/lighthouse/mobile-4g.json",
+    "prov:.github/workflows/ci.yml",
+    "clinic:_docs/service-separation/phase2-p4-g08-g12-runbook-2026-12-21.md"
+   ],
+   "copy": "k6/lighthouse budget + before/after measurement record shape",
+   "adapt": "product endpoints/budgets; no product perf baseline template exists yet (gap T14) - build budget/regression record before claiming perf"
+  },
+  {
+   "gate": "12",
+   "requirement": "Independent Provider deploy on AWS TEST with runtime evidence (SHA, build id, image digest, timestamp, health, smoke, rollback); never production",
+   "artefacts": [
+    "prov:.github/workflows/deploy-kx-test.yml",
+    "ws:scripts/provider-extraction/new-repo/.github/workflows/release.yml",
+    "ws:_docs/provider-extraction/RUNBOOK.md#4",
+    "clinic:launch-gates/launch-guard.mjs",
+    "clinic:launch-gates/guard-policy.json"
+   ],
+   "copy": "manual TEST deploy job, build-push-then-release shape, evidence fields (SHA, build id, image digest, timestamp, health, smoke, rollback), deploy-boundary guard",
+   "adapt": "product role/repo/secrets references; TEST only; never production; guard before credentials"
+  },
+  {
+   "gate": "13",
+   "requirement": "Failure isolation drills in TEST (bounded, no real patient data)",
+   "artefacts": [
+    "ws:platform/test/separation-drills/runner.mjs",
+    "ws:platform/test/separation-drills/specs/",
+    "ws:platform/test/separation-drills/test-preflight.mjs",
+    "ws:_docs/separation-drills/README.md",
+    "ws:_docs/separation-drills/TEST-RUNBOOK.md",
+    "prov:apps/api/test/fake-marketplace.ts",
+    "prov:apps/api/src/marketplace-bridge/port-error.filter.unit.spec.ts",
+    "prov:apps/api/src/provider-runtime/provider-health.ts",
+    "prov:docs/TWO_SERVICE_RUNBOOK.md",
+    "clinic:_docs/service-separation/phase2-p4-g07-drill-spec-2026-12-22.md"
+   ],
+   "copy": "REAL_TEST evidence contract (_docs/separation-drills/evidence/GNN-<utc>.json), bounded injection/restore template, degradedCalls health signal",
+   "adapt": "product-down scenarios (e.g. future Kiorly Physio down while Clinic/marketplace keeps serving Clinic internal nursing), synthetic data only, one drill at a time with approved window"
+  },
+  {
+   "gate": "14",
+   "requirement": "Drills G06-G13 (+ newer): business-level, no MFA bypass",
+   "artefacts": [
+    "ws:platform/test/separation-drills/specs/",
+    "ws:platform/test/separation-drills/runner.mjs",
+    "ws:_docs/separation-drills/",
+    "clinic:_docs/service-separation/phase2-p4-g08-g12-runbook-2026-12-21.md",
+    "clinic:_docs/service-separation/phase2-p4-g07-drill-spec-2026-12-22.md",
+    "prov:docs/TWO_SERVICE_RUNBOOK.md"
+   ],
+   "copy": "G06-G13 drill definitions + evidence JSON shape + honesty rules",
+   "adapt": "product drill set; founder-gated flows stay BLOCKED with gate id, never bypassed/reset; drill G07/G08/G12/G13 names stay distinct from KFB gates"
+  },
+  {
+   "gate": "15",
+   "requirement": "Feature flags default enabled except security/MFA/legal/launch gates; no flag reset by separation",
+   "artefacts": [
+    "clinic:_docs/flags/FLAG_INVENTORY.json",
+    "clinic:apps/api/src/feature-flags/feature-flag-keys.ts",
+    "clinic:apps/api/src/feature-flags/flag-enforcement.ts",
+    "clinic:apps/api/src/feature-flags/kiorly-flag-snapshot.ts",
+    "clinic:apps/api/src/feature-flags/kiorly-flag-snapshot.service.ts",
+    "clinic:_docs/service-separation/phase2-p6-v21-readiness-inventory-2026-12-22.md#6.4",
+    "prov:apps/api/test/flag-off.contract.int.spec.ts",
+    "prov:docs/TWO_SERVICE_RUNBOOK.md"
+   ],
+   "copy": "flag-off contract tests, snapshot/LKG fail-closed consumer pattern, flag inventory fields",
+   "adapt": "product flag namespace/ownership + parity; never reset defaults; launch-locked keys stay OFF; port env switches are deployment config, not flags"
+  },
+  {
+   "gate": "16",
+   "requirement": "CI/CD throughput on GitHub Free with safe cancellation; measure; never weaken gates; provider repo stays public",
+   "artefacts": [
+    "prov:.github/workflows/ci.yml",
+    "prov:.github/actions/prepare/action.yml",
+    "prov:libs.lock.json",
+    "ws:.github/CI_LIBRARY.md",
+    "ws:.github/actions/",
+    "mkt:apps/api/scripts/two-service-shards.mjs",
+    "mkt:apps/api/test-two-service/shard-times.json"
+   ],
+   "copy": "change detection + always-on aggregate required check, safe cancellation, pinned shared actions, shard timing",
+   "adapt": "repo paths/regex, cache keys; keep repo public (FOUNDER_DECISIONS 20 Dec), no paid runners, never weaken gates"
+  },
+  {
+   "gate": "17",
+   "requirement": "V21 (Nursing/Physio) only after V20 done; build reusable extraction tooling now",
+   "artefacts": [
+    "clinic:_docs/service-separation/phase2-plan-2026-12-21.md#9",
+    "clinic:_docs/agent-mailbox/20261220T1240Z-claude-coordinator-to-all-V21-queued.md",
+    "clinic:_docs/service-separation/phase2-p6-v21-readiness-inventory-2026-12-22.md",
+    "clinic:_docs/service-separation/phase2-p6-extraction-playbook-2026-12-22.md"
+   ],
+   "copy": "the reusable template/checklist in this file + inventory candidate list",
+   "adapt": "no movement yet: P6 rows 7-8 BLOCKED; preserve Clinic internal nursing (non-goal to move); R1 (Nursing is an edition per ADR-031) and R2 (Physio is a Clinic pack, founder 4 Dec) are decisions needed"
+  },
+  {
+   "gate": "18",
+   "requirement": "Repository onboarding template + automated fitness checks, CI-time enforcement only",
+   "artefacts": [
+    "ws:scripts/provider-extraction/new-repo/",
+    "ws:scripts/provider-extraction/analyze.mjs",
+    "prov:scripts/tree-gate.mjs",
+    "prov:scripts/duplicate-guard.mjs",
+    "prov:scripts/bridge-register.mjs",
+    "prov:scripts/data-ownership-check.mjs",
+    "prov:scripts/derive-schema.mjs",
+    "mkt:apps/api/src/naming-gate.unit.spec.ts",
+    "mkt:apps/api/src/ownership-registry.unit.spec.ts",
+    "clinic:_docs/service-separation/phase2-plan-2026-12-21.md#9"
+   ],
+   "copy": "template repo shape, CI-time fitness checks (naming, no old brand, ownership, no-copies, ports, pinned refs, changelog), aggregate negative tests",
+   "adapt": "product repo parameters; CI-time only (no runtime gate); do not register future Nursing/Physio repo as existing; dry-run fixture only"
+  },
+  {
+   "gate": "19",
+   "requirement": "Reconcile launch manifests/ledgers; statuses NOT_STARTED..COMPLETE; evidence with SHA/PR/CI/timestamp; invalidate stale evidence",
+   "artefacts": [
+    "clinic:_docs/launch-gates/v20-1-evidence-ledger.json",
+    "clinic:_docs/launch-gates/v20-1-evidence-ledger.md",
+    "clinic:launch-gates/ledger-check.mjs",
+    "clinic:launch-gates/launch-manifest.json",
+    "clinic:launch-gates/launch-manifest.schema.json",
+    "clinic:launch-gates/launch-eval.mjs",
+    "clinic:launch-gates/tools/fingerprint.mjs",
+    "clinic:_docs/service-separation/phase2-p5-refresh-2026-12-22.json"
+   ],
+   "copy": "11-status enum, row fields (commitSha, pr, ciRun, testResult, evidencePaths, verifiedAt, deployEvidence, invalidatedBy), ledger-check invariants + denominator output, fingerprint/STALE rule",
+   "adapt": "product repo rows and gate IDs; stale invalidation on SHA/digest/fingerprint moves; V21 ledger schema gap T8 (not built) - use companion JSON + ledger-check semantics"
+  },
+  {
+   "gate": "20",
+   "requirement": "Final acceptance checklist (39 items) - nothing COMPLETE until every applicable item has evidence",
+   "artefacts": [
+    "clinic:launch-gates/ledger-check.mjs",
+    "clinic:_docs/launch-gates/v20-1-evidence-ledger.json",
+    "clinic:_docs/service-separation/V20_1_DIRECTIVE.md",
+    "clinic:_docs/service-separation/phase2-plan-2026-12-21.md#10",
+    "clinic:_docs/service-separation/phase2-p6-v21-readiness-inventory-2026-12-22.md#9"
+   ],
+   "copy": "evidence-gated status rule + self-check table (criterion / evidence / result) + ledger-check run",
+   "adapt": "product 39-item checklist; every item needs SHA/PR/CI/timestamp evidence; nothing COMPLETE without evidence; gap T8 for a product ledger"
+  },
+  {
+   "gate": "21",
+   "requirement": "Founder report (21 sections, explicit denominators, PASS/FAIL/BLOCKED/CONDITIONAL)",
+   "artefacts": [
+    "clinic:_docs/launch-gates/v20-1-evidence-ledger.json",
+    "clinic:_docs/launch-gates/v20-1-evidence-ledger.md",
+    "clinic:launch-gates/ledger-check.mjs",
+    "clinic:_docs/service-separation/V20_1_DIRECTIVE.md",
+    "clinic:_docs/service-separation/phase2-p6-v21-readiness-inventory-2026-12-22.md"
+   ],
+   "copy": "explicit denominators (files/roots/models/rows/gates/repos), PASS/FAIL/BLOCKED/CONDITIONAL wording, evidence-label-only claims, sources list",
+   "adapt": "product 21 sections; no fabricated evidence; never upgrade a label from a doc"
+  },
+  {
+   "gate": "22",
+   "requirement": "Authority: implement, PR, merge, deploy TEST; never production, no purchases/paid GitHub, no fabricated evidence, no secrets in repos",
+   "artefacts": [
+    "clinic:_docs/service-separation/V20_1_DIRECTIVE.md",
+    "clinic:_docs/LLM_HANDOFF.md",
+    "clinic:AGENTS.md",
+    "prov:.gitleaks.toml",
+    "prov:.github/workflows/gitleaks.yml",
+    "prov:scripts/tree-gate.mjs",
+    "clinic:launch-gates/launch-guard.mjs",
+    "clinic:launch-gates/guard-policy.json",
+    "ws:_docs/provider-extraction/FOUNDER_DECISIONS_2026-12-20.md"
+   ],
+   "copy": "secret-scanning + naming + deploy-guard rails; evidence labels; public-repo no-findings rule",
+   "adapt": "product authority boundary; implement -> PR -> merge -> TEST deploy only; never production/Huawei/real data; no paid GitHub; no fabricated evidence; no secrets"
+  }
+ ],
+ "pitfalls": [
+  {
+   "id": "DEFECT-17",
+   "lesson": "Never read another zone's table through the caller's transaction; use the owner handle. Harness row mirroring is scoped, logged, temporary."
+  },
+  {
+   "id": "DEFECT-18",
+   "lesson": "Resolve another service's identity/registry data through its read port, not a local table lookup."
+  },
+  {
+   "id": "DEFECT-19",
+   "lesson": "Idempotency/business keys must include the true new business event (e.g. payment cycle); test retry replays once and a legitimately repeated event creates a new entry."
+  },
+  {
+   "id": "DEFECT-21",
+   "lesson": "Carry needed data in the command payload; never read another service's table from your DB; money-correctness cases launch-blocking until green and replay-once proven."
+  },
+  {
+   "id": "DEFECT-22",
+   "lesson": "Platform/shared tables have one writer until a real platform DB topology; reads go to the writer's DB through handles that fail CLOSED (typed 503) when unreachable; test writer-changed and writer-down."
+  },
+  {
+   "id": "gate-ordering",
+   "lesson": "expand-and-contract: package extraction -> snapshot -> ports -> stage-4 deletion -> post-stage-4 rescans + marketplace fixes; no-copies stays red until marketplace removes duplicated zone; re-run registry/scan and quote that coverage."
+  },
+  {
+   "id": "package-pin",
+   "lesson": "libs.lock.json pins full 40-char SHAs; bootstrap fetches into gitignored vendor/; move pin via libs.lock.json + npm run setup + npm install + commit lockfile; avoid barrel cycles (DEFECT-05) and fix missing exposure in the package catalogue, not local copies."
+  },
+  {
+   "id": "drift",
+   "lesson": "Quote coverage from the run at the pinned head; regenerate and diff generated files; prefix rules do not count as coverage; manifest can be stale (5 provider-site dirs fixed in #479; stale kiorly X1)."
+  },
+  {
+   "id": "ci-scope",
+   "lesson": "Only root README/CONTRIBUTING/CHANGELOG skip provider code jobs; docs/scripts/workflows count as code. two-service job not in ci-required until green twice on main. Labels only: merged != verified; green CI != acceptance; skipped/empty scan != pass; PARTIAL != PASS."
+  }
+ ]
+}
