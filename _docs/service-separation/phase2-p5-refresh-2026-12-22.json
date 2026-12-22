@@ -1,0 +1,79 @@
+{
+  "asOf": "2026-12-22T16:10Z",
+  "heads": {
+    "marketplace": "b409e0c2ce3bba556fa80a5e17a062d8e1af5a99",
+    "provider": "addcd9cbf6ebf03da33d23e04b2dba11c6f2c9e7",
+    "workspaceMain": "f73f4806"
+  },
+  "scanner": "scripts/provider-extraction/cross-repo-check.mjs",
+  "denominators": {
+    "scan": {
+      "marketplaceFiles": 1087,
+      "providerFiles": 457,
+      "providerOwnedFilesJudged": 443
+    },
+    "manifest": {
+      "providerModules": 36,
+      "marketplaceModules": 39,
+      "sharedModules": 43,
+      "providerTables": 97,
+      "marketplaceTables": 301,
+      "bridgeDirs": 19,
+      "bridgeTables": 0,
+      "floor": {
+        "marketplaceFiles": 857,
+        "providerFiles": 335
+      }
+    },
+    "registry": {
+      "dirsTotal": 89,
+      "moduleRoots": 102,
+      "moduleRootsOwned": 102,
+      "filesScanned": 1597,
+      "modelsMapped": 590,
+      "crossZoneBridges": 0
+    },
+    "classification": {
+      "dirs": 59,
+      "MARKETPLACE": 41,
+      "SHARED": 18,
+      "UNCLASSIFIED": 0
+    }
+  },
+  "violations": {
+    "total": 4,
+    "byRule": {
+      "X1": 1,
+      "X3": 0,
+      "X5": 3
+    },
+    "items": [
+      "X1 provider module kiorly exists in NEITHER repo (lost source, would read as zero violations)",
+      "X5 apps/api/src/partner-onboarding/partner-onboarding.service.ts touches marketplace-owned table partnerIntakeNonce",
+      "X5 apps/api/src/partner-onboarding/partner-onboarding.service.ts touches marketplace-owned table partnerIntakeNonce",
+      "X5 apps/api/src/partner-onboarding/partner-onboarding.service.ts touches marketplace-owned table partnerIntakeNonce"
+    ]
+  },
+  "old55": {
+    "total": 55,
+    "byRule": {
+      "X3": 47,
+      "X5": 8
+    },
+    "byClass": {
+      "J": 30,
+      "F": 2,
+      "H": 23
+    },
+    "remaining": 0,
+    "vanished": 55
+  },
+  "oldReport": {
+    "violations": 1959,
+    "byRule": {
+      "X1": 31,
+      "X3": 1036,
+      "X5": 892
+    }
+  }
+}
