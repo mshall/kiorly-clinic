@@ -1,0 +1,109 @@
+# French / Spanish founder gate evidence pack (`KIORLY_I18N_FR_ES`)
+
+Compiled 22 Dec 2026 for Phase 2 plan section 6, "Start now" row 3 (`_docs/service-separation/phase2-plan-2026-12-21.md`).
+Docs only. This pack is **not** a gate. Nothing here flips, requests or records a flag. The founder records the gate; agents never do.
+
+Evidence labels: BUILT, FIXTURE_TESTED, UNVERIFIED (plus BLOCKED for the gate itself). Source revisions read: see section 7.
+
+## 1. Summary
+
+| Item | State | Label |
+|---|---|---|
+| `platform.i18n_fr` | OFF everywhere, `LAUNCH_LOCKED`, default `false` | BUILT (flag definition seeded; migration `20271217190000_flag_definitions_passport_catalogue`) |
+| `platform.i18n_es` | OFF everywhere, `LAUNCH_LOCKED`, default `false` | BUILT (same migration) |
+| fr/es catalogues | 7 of 7 product surfaces have fr and es catalogues; every string is `MACHINE_DRAFT` | BUILT; unit gates per repo FIXTURE_TESTED (not re-run for this pack) |
+| T3 copy (clinical, consent, financial, legal) | held: users see the approved English source, with a localized notice | BUILT (held lists / filters exist); see `NEEDS_NATIVE_REVIEW_QUEUE.md` |
+| Native review sign-off | 0 of 5 reviewer roles engaged | UNVERIFIED (workspace `critical-keys.json` note: "None is engaged yet") |
+| WhatsApp fr/es templates | `VENDOR_APPROVAL_PENDING`, nothing submitted | BUILT (status column and check constraint); approval itself UNVERIFIED |
+| The founder gate | not recorded | **BLOCKED** (waiting for the founder) |
+
+## 2. What the founder records to turn the flags on
+
+Founder only, in the admin console (Control Center feature flags), with MFA step-up. An agent must not do any of this, must not bypass step-up, and no migration or seed may flip these flags.
+
+Per flag definition the effect when OFF is: French (Spanish) is not offered anywhere (not in language switchers, not accepted from a URL, saved preference or `Accept-Language`, and no outbound message is rendered in it). Arabic and English behave exactly as today. The definition's own rollout note: "Founder enables per environment (TEST first)".
+
+### 2.1 Preconditions (check each before recording; N of M)
+
+| # | Precondition | Today | Label |
+|---|---|---|---|
+| 1 | Target is **TEST** first; no production, no Huawei, no live pilot clinics | required | rule |
+| 2 | Native review of T1/T2 copy for the locale is done, or the founder accepts MACHINE_DRAFT on TEST only | 0 of 2 locales reviewed | UNVERIFIED |
+| 3 | T3 hold confirmed working for the surfaces switched on (held keys fall back to English, not shown in fr/es) | 7 of 7 surfaces have a hold mechanism; runtime behaviour per surface not re-probed | BUILT |
+| 4 | Locale gate on the public site: `SITE_SERVED_LOCALES` listing `fr` and/or `es` on the TEST API. Unset today, so `/fr` and `/es` still serve Arabic | unset | BUILT (config read in `apps/api/src/public-site/site.config.ts`); live value UNVERIFIED from this pack |
+| 5 | Mobile: `EXPO_PUBLIC_I18N_FR` / `EXPO_PUBLIC_I18N_ES` set **at build time** to declare fr/es locales in a build (default OFF) | OFF | BUILT (`apps/mobile/src/i18n/review-status.json`) |
+| 6 | fr emergency keywords approved by the CMO; es by a native clinical reviewer (section 5) | not done | UNVERIFIED |
+| 7 | WhatsApp fr/es templates approved by the vendor (section 6), or WhatsApp stays on ar/en | pending | UNVERIFIED |
+| 8 | Provider-served pages (specialties, care types, provider sites, widget, onboarding, provider notifications): their fr/es catalogues exist in the provider repo and read the locale flag from the signed snapshot with LKG cache | Phase 2 P3 rows 2 and 6, owned by `ab6e41e2`; not part of this pack | UNVERIFIED |
+| 9 | Plan row 4 verification (`api.test.kiorly.com` routed probe, ar/en/fr/es, attribution) is planned only after `SEPARATION VERIFIED` and the gate | not started | BLOCKED |
+
+### 2.2 Steps for the founder (TEST)
+
+1. Confirm preconditions 1 to 3 and 6 to 8 above; decide per locale whether the flag may be turned on with MACHINE_DRAFT on TEST.
+2. Open the admin console feature flags page and complete MFA step-up. (Exact page path and the gate record form: UNVERIFIED here; the Control Center docs in `kiorly-marketplace` are the reference.)
+3. For `platform.i18n_fr` and/or `platform.i18n_es`, choose scope **GLOBAL** on the TEST environment only (scopes available: GLOBAL, MARKET, ORG) and record the gate with a reason. Turn on one locale first if you prefer a staged start.
+4. Ask the coordinator to set `SITE_SERVED_LOCALES` to the matching locale list on the TEST API (an infrastructure setting, not a flag). Keep fr/es `noindex` (the site's own rule: fr and es stay noindex until signed off).
+5. Tell the coordinator; the coordinator runs the plan row 4 probe after `SEPARATION VERIFIED` and reports PASS, FAIL or BLOCKED per route family and locale.
+6. To undo: `ROLLBACK_NOTE.md`.
+
+### 2.3 What stays off or held regardless
+
+| Stays | Why |
+|---|---|
+| Production, Huawei, any live clinic (including Dr Ahmed's data) | standing rule, TEST only |
+| T3 copy in fr/es (clinical, consent, financial, legal) | only after native reviewer **and** the domain owner (clinical lead, finance, counsel) sign |
+| fr and es search indexing (`noindex`, outside the sitemap) | until sign-off |
+| fr/es WhatsApp and other outbound fr/es messages with vendor templates | `VENDOR_APPROVAL_PENDING` |
+| fr/es safety (emergency) keyword detection | needs CMO (fr) / native clinical reviewer (es) |
+| Keycloak fr/es login pages for terms and recovery wording | wholly T3 (`keycloak-realms`); held files `messages_fr.held.txt`, `messages_es.held.txt` |
+| `PROVIDER_SITES_ENABLED`, `LAUNCH_LOCKED` flags other than these two, MFA-gated gates | separate founder gates |
+| The Egypt emergency number `123` | data, never translated |
+
+## 3. Catalogue state
+
+All fr/es text is `MACHINE_DRAFT`; register fr = vous, es = usted. Per-product held counts and file paths: `NEEDS_NATIVE_REVIEW_QUEUE.md`.
+
+## 4. Review ownership (none engaged yet)
+
+| Role | Reviews | Source |
+|---|---|---|
+| Native fr reader and native es reader | T1/T2 copy, glossary, register | workspace `PLAN.md` section 9 |
+| Clinical lead (fr CMO, es native clinical reviewer) | clinical and safety copy, emergency keywords | `critical-keys.json` |
+| Finance | price and payment copy | `critical-keys.json` |
+| Counsel | consent, terms, privacy, deletion | `critical-keys.json` |
+
+## 5. Emergency keyword reviewers
+
+| Locale | Reviewer needed | Surface | State |
+|---|---|---|---|
+| fr | CMO (ADR-025 safety control, CMO approval) | `safety-lexicons`: emergency detection keyword lists, wholly T3 | UNVERIFIED, not approved |
+| es | native clinical reviewer | same | UNVERIFIED, not approved |
+
+Until approved, fr/es users get no machine-translated emergency keyword list. The product emergency wording stays in the approved source language.
+
+## 6. WhatsApp and notification template review items
+
+| # | Item | Where | State |
+|---|---|---|---|
+| 1 | WhatsApp template bodies for fr/es: Meta approval is a vendor step; nothing is submitted from the product | marketplace `ContentTranslation.vendorStatus` (`VENDOR_APPROVAL_PENDING`, `VENDOR_APPROVED`, `VENDOR_REJECTED`) | `VENDOR_APPROVAL_PENDING`; a human records APPROVED |
+| 2 | Lab operational message templates (report export, OTP, collection reminder, SLA alert, password reset): 5 templates have fr and es drafts | `apps/api/src/adapters/message-templates.ts` in the lab repo | MACHINE_DRAFT; review the 5 |
+| 3 | Lab clinical, financial and safety templates (report delivery and correction, result ready, critical alerts, recollection, safety prompts, invoices, receipts, payment links): deliberately **not** translated; recipients get English and the provider is told it is English | same file | held, NEEDS_NATIVE_REVIEW |
+| 4 | Marketplace content/CMS/templates translations (fr/es rows) | `ContentTranslation` table and CMS | MACHINE_DRAFT; template rows VENDOR_APPROVAL_PENDING |
+| 5 | Pay and receipt thermal templates (Clinic) | `apps/api/src/billing-platform/thermal-templates.ts` | financial, held |
+| 6 | Patient identity invite templates (Clinic) | `apps/api/src/patient-identity/invite-templates.ts` | not counted; UNVERIFIED whether fr/es exist |
+| 7 | Mobile iOS usage strings: camera and microphone (privacy claims, T3) | marketplace `apps/mobile/src/i18n/infoplist/{fr,es}.json`, status in `review-status.json` | 2 of 3 strings NEEDS_NATIVE_REVIEW, photo library MACHINE_DRAFT |
+
+## 7. Sources read (origin/main, 22 Dec 2026)
+
+| Repo | Revision |
+|---|---|
+| `mshall/kiorly-clinic` | `1844abbb` |
+| `mshall/kiorly-marketplace` | `78a453b4` |
+| `mshall/kiorly-radiology` | `07c9d3e6` |
+| `mshall/kiorly-dental` | `e71d2af4` |
+| `mshall/kiorly-account` | `897f19bf` |
+| `mshall/kiorly-lab` (local `kfb-lab`) | `adb6314f` |
+| `mshall/kiorly-pharmacy` (local `kfb-pharmacy`) | `3b73881d` |
+| `mshall/kiorly-workspace` | `_docs/i18n-fr-es/critical-keys.json`, `CONTRACT.md` (read via API, `main`) |
+
+Denominator note: this pack covers the 7 listed product repos. The provider repo (`kiorly-provider-services`) catalogue inventory belongs to plan row 2 and is out of scope here.
