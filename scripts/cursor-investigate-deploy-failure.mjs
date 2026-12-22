@@ -10,6 +10,7 @@
  */
 import fs from "node:fs";
 import { Agent } from "@cursor/sdk";
+import { classifyDeployFailure } from "./deploy-failure-class.mjs";
 
 const apiKey = process.env.CURSOR_API_KEY?.trim();
 if (!apiKey) {
@@ -39,6 +40,20 @@ function appendSummary(md) {
   if (p) fs.appendFileSync(p, `${md}\n`);
 }
 
+const failureClass = classifyDeployFailure(diagnostics);
+if (failureClass.skipAutoFix) {
+  const body = `## Cursor SDK deploy post-mortem
+
+_Skipped auto-fix PR._ ${failureClass.reason}
+
+The launch guard stayed fail-closed. Clinic live-pilot deploys stay refused until G01–G20 are a current PASS and the founder approves this exact candidate.
+`;
+  console.log(`::notice::${failureClass.reason}`);
+  console.log(body);
+  appendSummary(body);
+  process.exit(0);
+}
+
 function repoCloneUrl() {
   const explicit = process.env.CURSOR_CLOUD_REPO_URL?.trim();
   if (explicit) return explicit;
@@ -57,9 +72,10 @@ function startingRef() {
   );
 }
 
-const prompt = `The GitHub Action "Deploy to AWS" (CDK) just failed — often AWS::AppRunner::Service NotStabilized.
+const prompt = `The GitHub Action "Deploy to AWS" (CDK) just failed. Diagnose from the evidence below; do **not** assume App Runner NotStabilized.
 
-The bundle below is the **authoritative** evidence (you do **not** have live AWS API access from this agent). It includes, when available:
+The bundle is the **authoritative** evidence (you do **not** have live AWS API access from this agent). It includes, when available:
+- **LAUNCH GUARD LOG** (V20 fail-closed deploy block; appended last so the tail keeps it),
 - **App Runner describe-service** + **list-operations** JSON (status / failures),
 - **CloudWatch** for \`/aws/apprunner/...\` (**aws logs tail**, plus expanded groups matching the service id),
 - Lambda + RDS log prefixes,
@@ -68,9 +84,14 @@ The bundle below is the **authoritative** evidence (you do **not** have live AWS
 --- DIAGNOSTICS ---
 ${diagnostics.length > 220_000 ? diagnostics.slice(-220_000) : diagnostics}
 --- END DIAGNOSTICS ---
-(Note: when the bundle is large, the **tail** is included so post-deploy smoke / CDK errors are not truncated away.)
+(Note: when the bundle is large, the **tail** is included so post-deploy smoke / CDK / launch-guard errors are not truncated away.)
 
-**You must:** (1) locate **application stderr** / Nest / Node stack traces and lines prefixed \`[boot]\` in the App Runner sections; (2) quote the **smallest verbatim snippets** that prove the root cause; (3) **implement** the minimal repo fix (Dockerfile, \`apps/api/docker-entrypoint.mjs\`, \`apps/api/src\`, \`infra/src\`, health/migrate/env).
+**You must:** (1) read the **LAUNCH GUARD LOG** and deploy-job tail first; (2) locate **application stderr** / Nest / Node stack traces and lines prefixed \`[boot]\` only if CDK/App Runner actually ran; (3) quote the **smallest verbatim snippets** that prove the root cause; (4) **implement** the minimal repo fix (Dockerfile, \`apps/api/docker-entrypoint.mjs\`, \`apps/api/src\`, \`infra/src\`, health/migrate/env, or deploy diagnostics).
+
+**Hard limits:**
+- Never weaken, skip, or bypass \`launch-gates/launch-guard.mjs\`, G01–G20, or \`clinic-live-pilot\` gating.
+- If the log contains \`LAUNCH BLOCK: REFUSED\`, do **not** open a code-fix PR. The stack staying UPDATE_COMPLETE and App Runner RUNNING is expected.
+- If \`deploy-full.log\` is missing, CDK did not run; stale App Runner JSON is not the failure.
 
 **Requirements:**
 - Commit with a message like \`fix(aws): address App Runner failure from CI diagnostics\`.

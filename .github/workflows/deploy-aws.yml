@@ -186,7 +186,14 @@ jobs:
           fi
 
       - name: Launch block (fail closed, V20 G19/G20)
-        run: node launch-gates/launch-guard.mjs --target clinic-live-pilot --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+        run: |
+          set +e
+          node launch-gates/launch-guard.mjs --target clinic-live-pilot --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)" 2>&1 | tee launch-guard.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Launch block refused::$(head -n 4 launch-guard.log | tr '\n' ' ')"
+          fi
+          exit "$status"
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
@@ -218,6 +225,14 @@ jobs:
         with:
           name: aws-deploy-full-log
           path: deploy-full.log
+          if-no-files-found: warn
+
+      - name: Upload launch guard log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: aws-deploy-launch-guard-log
+          path: launch-guard.log
           if-no-files-found: warn
 
       - name: Post-deploy seed (demo users)
@@ -266,6 +281,13 @@ jobs:
           name: aws-deploy-full-log
           path: .
 
+      - name: Download launch guard log
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: aws-deploy-launch-guard-log
+          path: .
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -279,18 +301,33 @@ jobs:
         if: always()
         run: |
           set -e
-          if [ -f deploy-full.log ]; then
-            {
-              echo ""
+          {
+            echo ""
+            if [ -f launch-guard.log ]; then
+              echo "================================================================================"
+              echo "LAUNCH GUARD LOG"
+              echo "================================================================================"
+              cat launch-guard.log
+              if grep -q 'LAUNCH BLOCK: REFUSED' launch-guard.log; then
+                echo ""
+                echo "NOTE: Launch block refused this deploy before AWS credentials."
+                echo "  CDK, Docker, App Runner update, seed, and smoke did not run."
+                echo "  CloudFormation UPDATE_COMPLETE and App Runner RUNNING describe the last successful deploy, not this attempt."
+                echo "  Do not treat empty App Runner logs as NotStabilized."
+              fi
+            else
+              echo "(launch-guard.log artifact missing)"
+            fi
+            echo ""
+            if [ -f deploy-full.log ]; then
               echo "================================================================================"
               echo "FULL DEPLOY JOB LOG"
               echo "================================================================================"
               tail -c 950000 deploy-full.log
-            } >> diagnostics.log
-          else
-            echo "" >> diagnostics.log
-            echo "(deploy-full.log artifact missing)" >> diagnostics.log
-          fi
+            else
+              echo "(deploy-full.log artifact missing)"
+            fi
+          } >> diagnostics.log
 
       - name: Upload diagnostics artifact
         if: always()

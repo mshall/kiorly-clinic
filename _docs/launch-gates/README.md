@@ -25,6 +25,7 @@ Negative tests prove refusal for: missing gate, failed gate, declared PASS with 
 `node scripts/launch-block/launch-guard.mjs --target <id> --repo <name> --sha <sha> [--resources "..."]` runs as a step before `configure-aws-credentials` (or before `npm publish`). Policy in `guard-policy.json`:
 - TEST allow-list (`kx-test:*`, `clinic-demo-test`): allowed only if the repo is registered for the target and every named resource matches kx-test (or the synthetic Demo stack) and none looks like prod, production, live, pilot or public. `--resources` is mandatory.
 - Everything else, including unknown targets (`clinic-live-pilot`, `tofu-staging`, `tofu-prod`, `package-publish`, ...): the guard fetches the manifest from Clinic `main` over HTTPS, runs the evaluator, and allows only when the verdict is ELIGIBLE_FOR_FOUNDER_REVIEW AND `founderApproval` names this candidate, this target, this exact repo SHA and has not expired. Fetch error, parse error, missing file or any exception refuses. `LAUNCH_GUARD_*` variables are ignored and reported; there is no override flag.
+- After a `clinic-live-pilot` refusal, post-failure diagnostics append the launch-guard log. The live stack remaining `UPDATE_COMPLETE` / App Runner `RUNNING` is the previous successful deploy, not proof that this attempt reached CDK. The Cursor post-mortem skips auto-fix PRs for `LAUNCH BLOCK: REFUSED`.
 
 ## Residual bypass risk (honest)
 These controls are PROCEDURAL, not server-enforced:
