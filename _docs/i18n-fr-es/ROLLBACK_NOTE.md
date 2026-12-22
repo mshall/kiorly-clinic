@@ -11,7 +11,7 @@ Rollback = flags OFF. Nothing else is needed to stop users seeing French or Span
 | 3 | Mobile: no action for a deployed build beyond step 1. A build made with `EXPO_PUBLIC_I18N_FR` / `EXPO_PUBLIC_I18N_ES` set declared fr/es locales at build time; rebuild without them to remove the declarations | coordinator | BUILT |
 | 4 | Re-probe: `/fr` and `/es` return the Arabic page again, language switchers show ar and en only (probe with a cache-busting parameter and note `x-cache`) | coordinator | UNVERIFIED until run |
 
-The flag definitions are `LAUNCH_LOCKED` with default `false`, so a flag with no recorded value is OFF. A cold start or an unreachable Control Center must not turn a locale on; launch-locked values held stale stay OFF (provider side: plan row 6).
+The flags are `LAUNCH_LOCKED`: with no gate evidence they evaluate `AWAITING_GATE` (OFF). Once the gate `PLATFORM-LANGUAGE-ROLLOUT` is recorded, rollback is a flag value OFF (step 1); revoking the evidence is the stronger undo and is a human step-up action too. A cold start or an unreachable Control Center must not turn a locale on; launch-locked values held stale stay OFF (provider side: plan row 6).
 
 ## 2. What users see after rollback
 
