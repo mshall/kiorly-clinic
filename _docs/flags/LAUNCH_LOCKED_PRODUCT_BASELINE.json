@@ -1,0 +1,32 @@
+{
+  "note": "Frozen on 22 Dec 2026. These launch-locked PRODUCT flags existed before the enable sweep. A NEW product flag must be created enabled (launchLocked false); it may not be added to this list. Only AI, real money/messaging/provider and clinical/counsel-gated flags (flag-categories.ts) may be created locked.",
+  "keys": [
+    "clinic.accountant_export",
+    "clinic.branch_hours_v2",
+    "clinic.credential_events",
+    "clinic.credential_expiry_v2",
+    "clinic.data_retention_v2",
+    "clinic.enterprise_interop",
+    "clinic.enterprise_mpi",
+    "clinic.enterprise_org",
+    "clinic.free_forever_v1",
+    "clinic.insurance_v2",
+    "clinic.invoice_lifecycle",
+    "clinic.onboarding_engine",
+    "clinic.onboarding_provider_policy",
+    "clinic.org_import_receiver",
+    "clinic.passport_consent_v1",
+    "clinic.passport_identity_v1",
+    "clinic.passport_portal_v1",
+    "clinic.passport_signin_v1",
+    "clinic.passport_v2_commerce_v1",
+    "clinic.passport_v2_g2",
+    "clinic.patient_crm_v1",
+    "clinic.patient_profile_v2",
+    "clinic.prearrival_checkin",
+    "clinic.queue_display_v2",
+    "clinic.workflow_automation",
+    "platform.i18n_es",
+    "platform.i18n_fr"
+  ]
+}

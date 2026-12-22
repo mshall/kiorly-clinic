@@ -334,7 +334,7 @@ export class FeatureFlagsService {
    * outbound events, and production-activation style gates. Feature ON never asserts a
    * payment credential or sends live money/messages.
    */
-  private static readonly UNMANAGED_DEFAULT_ON = new Set([
+  static readonly UNMANAGED_DEFAULT_ON = new Set([
     "clinic.ops_depth_v4",
     "clinic.branch_hours_v2",
     "clinic.patient_profile_v2",
@@ -360,7 +360,7 @@ export class FeatureFlagsService {
   ]);
 
   /** Keys that must remain launch-locked OFF even when unmanaged (independent safeguards). */
-  private static readonly UNMANAGED_KEEP_LOCKED = new Set([
+  static readonly UNMANAGED_KEEP_LOCKED = new Set([
     "clinic.ai_scribe",
     "clinic.whatsapp_ai_receptionist",
     "clinic.health_twin_marks",
