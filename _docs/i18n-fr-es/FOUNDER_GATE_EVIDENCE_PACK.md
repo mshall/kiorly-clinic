@@ -9,8 +9,8 @@ Evidence labels: BUILT, FIXTURE_TESTED, UNVERIFIED (plus BLOCKED for the gate it
 
 | Item | State | Label |
 |---|---|---|
-| `platform.i18n_fr` | OFF everywhere, `LAUNCH_LOCKED`, default `false` | BUILT (flag definition seeded; migration `20271217190000_flag_definitions_passport_catalogue`) |
-| `platform.i18n_es` | OFF everywhere, `LAUNCH_LOCKED`, default `false` | BUILT (same migration) |
+| `platform.i18n_fr` | effective OFF: `LAUNCH_LOCKED`, awaiting gate `PLATFORM-LANGUAGE-ROLLOUT` (section 2A) | BUILT (flag definition seeded; migration `20271217190000_flag_definitions_passport_catalogue`) |
+| `platform.i18n_es` | effective OFF: same gate (section 2A) | BUILT (same migration) |
 | fr/es catalogues | 7 of 7 product surfaces have fr and es catalogues; every string is `MACHINE_DRAFT` | BUILT; unit gates per repo FIXTURE_TESTED (not re-run for this pack) |
 | T3 copy (clinical, consent, financial, legal) | held: users see the approved English source, with a localized notice | BUILT (held lists / filters exist); see `NEEDS_NATIVE_REVIEW_QUEUE.md` |
 | Native review sign-off | 0 of 5 reviewer roles engaged | UNVERIFIED (workspace `critical-keys.json` note: "None is engaged yet") |
@@ -19,7 +19,7 @@ Evidence labels: BUILT, FIXTURE_TESTED, UNVERIFIED (plus BLOCKED for the gate it
 
 ## 2. What the founder records to turn the flags on
 
-Founder only, in the admin console (Control Center feature flags), with MFA step-up. An agent must not do any of this, must not bypass step-up, and no migration or seed may flip these flags.
+Founder only (see 2A for the one action), in the admin console (Control Center feature flags), with MFA step-up. An agent must not do any of this, must not bypass step-up, and no migration or seed may flip these flags.
 
 Per flag definition the effect when OFF is: French (Spanish) is not offered anywhere (not in language switchers, not accepted from a URL, saved preference or `Accept-Language`, and no outbound message is rendered in it). Arabic and English behave exactly as today. The definition's own rollout note: "Founder enables per environment (TEST first)".
 
@@ -46,7 +46,7 @@ Per flag definition the effect when OFF is: French (Spanish) is not offered anyw
 5. Tell the coordinator; the coordinator runs the plan row 4 probe after `SEPARATION VERIFIED` and reports PASS, FAIL or BLOCKED per route family and locale.
 6. To undo: `ROLLBACK_NOTE.md`.
 
-### 2.3 What stays off or held regardless
+### 2.3 What stays held regardless (protected readiness, not a default-off policy)
 
 | Stays | Why |
 |---|---|
@@ -58,6 +58,35 @@ Per flag definition the effect when OFF is: French (Spanish) is not offered anyw
 | Keycloak fr/es login pages for terms and recovery wording | wholly T3 (`keycloak-realms`); held files `messages_fr.held.txt`, `messages_es.held.txt` |
 | `PROVIDER_SITES_ENABLED`, `LAUNCH_LOCKED` flags other than these two, MFA-gated gates | separate founder gates |
 | The Egypt emergency number `123` | data, never translated |
+
+## 2A. Why the two flags are not enabled by default today, and the single founder action
+
+Founder rule (19-20 Dec 2026, final): flags that surface in the Control Center are created and seeded **enabled** by default; the founder does not approve each flag by hand. Security controls and readiness prerequisites stay protected. The two language flags are not "off by design"; they are blocked by exactly one mechanism, read from the real definition and gate code (`kiorly-backend-components` `src/control-plane/`, revision read 22 Dec 2026):
+
+| # | Blocker | Evidence in code | Label |
+|---|---|---|---|
+| 1 | Class `LAUNCH_LOCKED`, `launchLocked: true` for `platform.i18n_fr` and `platform.i18n_es` | `flag-catalogue.ts` lines 60-61; seeded rows in marketplace migration `20271217190000_flag_definitions_passport_catalogue` | BUILT |
+| 2 | Both flags map to one gate id, `PLATFORM-LANGUAGE-ROLLOUT`, approver `FOUNDER_SUPER_ADMIN` ("Founder super-admin with MFA step-up records the evidence") | `gate-catalogue.ts` lines 74 and 111 | BUILT |
+| 3 | Until evidence exists for that gate the evaluator returns `AWAITING_GATE` (effective OFF) | `flag-evaluator.ts` (default branch) | BUILT |
+| 4 | Recording evidence is a human-only route guarded by `@SuperAdminOnly()` and `@StepUp()`; application code, migrations and seeds never record a gate | `control-plane.controller.ts` (`PUT admin/gates/:gateId`, `PUT admin/flags/:key/gate`), `flags.service.ts` `recordGate` / `recordGateForAll` | BUILT |
+
+**The single founder action** (a human step-up is the only path while the flags stay launch-locked): one MFA step-up call records gate `PLATFORM-LANGUAGE-ROLLOUT` for both flags at once (`PUT /admin/gates/PLATFORM-LANGUAGE-ROLLOUT` with approver, approved-on date and a document URL or approval ticket id; one audited evidence row per flag). Via the Control Center gate board this is one action, not two. Whether a separate value write is also needed after the gate is satisfied is UNVERIFIED (the evaluator only reports `AWAITING_GATE` before evidence). Agents must not call it.
+
+What an agent may **not** do here: record or bypass the gate, edit the launch lock out of a definition without the founder's decision, or let a migration or seed flip either flag.
+
+### 2A.1 Everything that is NOT a security gate: what must change to be enabled by default
+
+| # | Item | Today | Change needed so it is created/seeded enabled | Owner (repo) | File | PR size (estimate) |
+|---|---|---|---|---|---|---|
+| 1 | Public-site locale list | `SITE_SERVED_LOCALES` unset, so `/fr` `/es` serve Arabic | Set `fr,es` as the TEST API default in the deployed environment config (keep `SITE_INDEXABLE_LOCALES` unset: fr/es stay `noindex`) | coordinator (TEST infra config) plus marketplace | `apps/api/src/public-site/site.config.ts` default, TEST env config | XS config; S if the code default changes |
+| 2 | Mobile build declarations | `EXPO_PUBLIC_I18N_FR` / `_ES` unset (OFF) | Build workflow for TEST builds sets both to on | marketplace mobile | `apps/mobile` build config (`review-status.json` flag literals also say OFF) | XS |
+| 3 | Mobile and web "OFF by default" comments and fail-closed fallback | `languages.ts`, `LanguageMenu.tsx`, `support.ts` | No code change needed while the platform flag governs; once the gate is recorded they follow the flag | marketplace | same | none |
+| 4 | Language preference and per-language "offer" behaviour in other products (Clinic, lab, pharmacy, radiology, dental, Passport) | follow the platform flags through each product's snapshot (UNVERIFIED per product) | verify each consumer reads `platform.i18n_*` from the snapshot, not from a local env default | each product owner | per-product `i18n` entry | S each, 6 products |
+| 5 | Provider-served pages (plan rows 2 and 6) | catalogues and flag consumer not built yet | build with the flag read from the signed snapshot with LKG; no new local flag | `ab6e41e2` (provider repo) | provider repo | M (already planned) |
+| 6 | Any NEW flag a fix needs (for example a per-surface fr/es kill switch) | n/a | create with `enabled: true`, `defaultEnabled: true` and owner metadata, class not `LAUNCH_LOCKED` | the author | `flag-catalogue.ts` plus matching seed migration | XS each |
+| 7 | Reclassification of the two flags out of `LAUNCH_LOCKED` | locked | **Founder decision, not an agent change.** Possible because T3 hold (clinical, consent, financial, legal copy) is enforced by the critical-key filters in every product independent of these flags. Remaining readiness items (emergency keywords, WhatsApp vendor approval, native review) would then rest on their own held lists, not on the lock | founder, then contracts owner | contracts flag definition, `flag-catalogue.ts`, gate catalogue entry, migration | M (cross-repo: contracts, backend-components, marketplace seed, tests that assert the locked class) |
+
+Items that stay protected (readiness prerequisites, not default-on): T3 copy hold, fr/es emergency keyword lists (CMO and native clinical reviewer), WhatsApp vendor approval status, `noindex` for fr/es, TEST-only scope.
 
 ## 3. Catalogue state
 
