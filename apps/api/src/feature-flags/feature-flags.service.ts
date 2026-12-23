@@ -15,6 +15,7 @@ import {
 } from "./feature-flag-keys";
 import { resolveFlag, type FlagBlockedBy, type FlagResolution, type FlagValue } from "./feature-flag-resolution";
 import type { SnapshotFlag } from "./kiorly-flag-snapshot";
+import { unmanagedUnlockEnvDeclared } from "./unmanaged-env-declaration";
 import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 export type FeatureFlagLayerView = {
@@ -110,7 +111,8 @@ export class FeatureFlagsService {
    * snapshot that does not carry the flag at all => visible (dev defaults show them).
    */
   async isSpecialtyTemplateVisible(tenantId: string, specialtyFlagKey: string): Promise<boolean> {
-    if (!this.snapshots?.getSnapshot()) return !(this.snapshots?.isManaged() ?? false);
+    // Unmanaged and no snapshot: visible only in a declared test environment (D-C); undeclared/pilot/production stays hidden.
+    if (!this.snapshots?.getSnapshot()) return !(this.snapshots?.isManaged() ?? false) && unmanagedUnlockEnvDeclared();
     if (this.snapshots.holdsLaunchLockedOff()) return false;
     const snap = this.snapshots.getFlag(specialtyFlagKey);
     if (!snap) return true;
@@ -304,7 +306,8 @@ export class FeatureFlagsService {
     // Stage-1 last-known-good cache: the unmanaged unlock applies ONLY to a deployment with no control plane configured. A managed
     // deployment that cold-starts with no snapshot and no cache (or whose cache is older than the staleness bound) keeps launch-locked OFF.
     const managed = this.snapshots?.isManaged() ?? false;
-    if (!snapState && !managed && def?.launchLocked && this.unmanagedProductUnlock(key, def)) {
+    // D-C: only an explicitly declared non-production test environment (KIORLY_ENV / ENV_TAG) may open launch-locked flags; undeclared, pilot and production stay closed.
+    if (!snapState && !managed && def?.launchLocked && unmanagedUnlockEnvDeclared() && this.unmanagedProductUnlock(key, def)) {
       launchLocked = false;
       gateSatisfied = true;
     }

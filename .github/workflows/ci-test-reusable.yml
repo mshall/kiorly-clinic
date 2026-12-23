@@ -58,6 +58,7 @@ jobs:
       JWT_SECRET: "ci-only-not-production-min-32-characters"
       CI: "true"
       NODE_ENV: test
+      KIORLY_ENV: test
       PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
       ALLOW_DEMO_SEED: "true"
       SEED_PILOT_TENANTS: "true"
@@ -130,6 +131,7 @@ jobs:
       JWT_SECRET: "ci-only-not-production-min-32-characters"
       CI: "true"
       NODE_ENV: test
+      KIORLY_ENV: test
       PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
       ALLOW_DEMO_SEED: "true"
       SEED_PILOT_TENANTS: "true"
@@ -177,6 +179,7 @@ jobs:
       JWT_SECRET: "ci-only-not-production-min-32-characters"
       CI: "true"
       NODE_ENV: test
+      KIORLY_ENV: test
       PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
       ALLOW_DEMO_SEED: "true"
       SEED_PILOT_TENANTS: "true"
@@ -216,6 +219,7 @@ jobs:
       JWT_SECRET: "ci-only-not-production-min-32-characters"
       CI: "true"
       NODE_ENV: test
+      KIORLY_ENV: test
       PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
       ALLOW_DEMO_SEED: "true"
       SEED_PILOT_TENANTS: "true"
