@@ -28,7 +28,7 @@ As of 2026-12-23 (evidence: `gh pr view`, mailbox files since 22 Dec, `git log o
 | AH-C3 | C | P0 | Remove accidental runtime dependencies, event or read-model replacements | deepseek | aa724 | B4 | NOT STARTED |
 | AH-C4 | C | P0 | Control plane independence verification | claude (W88) | deepseek | B8 | AUDITED (W88 24 Dec, CODE-READ; `AH-C4_CONTROL_PLANE_INDEPENDENCE_2026-12-24.md`; 11 gaps G1-G11, 7-PR plan; no TEST measurement) |
 | AH-C5 | C | P0 | Async resilience audit and fixes (outbox, idempotency, retries, breakers) | deepseek | claude | B1 | IN PROGRESS (audit #443 MERGED; outbox claim/lease MERGED backend-components #72, default off, not deployed) |
-| AH-C6 | C | P0 | Tenant and regional isolation review | claude | deepseek | B1 | IN PROGRESS (audit and tenant/region design on main) |
+| AH-C6 | C | P0 | Tenant and regional isolation review | claude | deepseek | B1 | IN PROGRESS (audit and tenant/region design on main; check matrix T-01..T-26, R-01..R-09, gaps G-01..G-11, PR plan: `AH-C6_TENANT_REGION_ISOLATION_CHECKS_2026-12-24.md`, W89 2026-12-24, DOC ONLY, no check implemented yet) |
 | AH-D1 | D | P0 | `@kiorly/platform` modularization with compatibility facades; messaging-only release acceptance test | claude | deepseek | B5 | IN PROGRESS (design on main) |
 | AH-D2 | D | P0 | Release/version management, compatibility matrix, mixed-version tests | deepseek | claude | D1 | IN PROGRESS (audit on main; compat gate workspace #494 PR OPEN) |
 | AH-D3 | D | P1 | Immutable artifacts and registry decision (lowest cost) | ab6e41e2 | claude | B6 | NOT STARTED |
