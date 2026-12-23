@@ -49,7 +49,7 @@ fi
 
 echo "[playwright-ci] starting API on :${PORT} (DATABASE_URL from CI)…"
 # Force Nest onto the CI port even if apps/api/.env says otherwise (e.g. main local 3020).
-env KIORLY_ENV=test PORT="$PORT" API_PORT="$API_PORT" APP_WEB_URL="http://localhost:${WEB_PORT}" npm run start -w api &
+env ENV_TAG=test PORT="$PORT" API_PORT="$API_PORT" APP_WEB_URL="http://localhost:${WEB_PORT}" npm run start -w api &
 API_PID=$!
 
 env API_PORT="$API_PORT" PORT="$PORT" bash "$ROOT/scripts/wait-api-ready.sh" "$API_WAIT_SEC"

@@ -6,7 +6,7 @@
  * (or `ENV_TAG`, the tag OpenTofu sets). Missing, unknown, production, pilot or live declarations keep every launch-locked flag CLOSED.
  *
  * Declared today: the Clinic demo/test stack sets `KIORLY_ENV=<envSlug>` (infra/src/kiorly-clinics-management-stack.ts) and the unit
- * and integration test runners set `KIORLY_ENV=test`. The live pilot / platform-cell stack never sets it.
+ * and integration test runners set `ENV_TAG=test` (not `KIORLY_ENV`: that variable also selects the TURN secret name, the MFA enforcement mode and the staging profile, so CI must not change it). The live pilot / platform-cell stack never sets it.
  */
 const ENV_VARS = ["KIORLY_ENV", "ENV_TAG"] as const;
 
