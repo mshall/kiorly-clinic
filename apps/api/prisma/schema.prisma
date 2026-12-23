@@ -9052,8 +9052,13 @@ model EnterprisePolicyVersion {
   publishedByUserId String?
   createdByUserId   String
   createdAt         DateTime                      @default(now())
+  /// Client-supplied Idempotency-Key for publish (ADR-212); null for rows published before it existed.
+  idempotencyKey    String?
+  /// sha256 of the canonical publish payload; a replay with the same key must carry the same hash.
+  requestHash       String?
 
   @@unique([policyId, version])
+  @@unique([policyId, idempotencyKey])
   @@index([policyId, status, effectiveFrom])
 }
 

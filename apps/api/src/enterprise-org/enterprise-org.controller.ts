@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Res, UseGuards } from "@nestjs/common";
+import type { Response } from "express";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { EnterpriseApprovalStatus } from "@prisma/client";
 import { CurrentUser } from "../auth/current-user.decorator";
@@ -36,7 +37,16 @@ export class EnterpriseOrgController {
 
   @Post("policies/publish") @HttpCode(200) @RequiresFeature(ENTERPRISE_ORG_FLAG)
   @ApiOperation({ summary: "Publish a versioned policy effective from a date" })
-  publishPolicy(@CurrentUser() u: JwtUser, @Body() body: UpsertPolicyDto) { return this.svc.publishPolicy(u, body); }
+  async publishPolicy(
+    @CurrentUser() u: JwtUser,
+    @Body() body: UpsertPolicyDto,
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { replayed, version } = await this.svc.publishPolicyIdempotent(u, body, idempotencyKey);
+    if (replayed) res.setHeader("Idempotent-Replay", "true");
+    return version;
+  }
 
   @Get("approvals") @ApiOperation({ summary: "List approval requests (opaque subject refs)" })
   approvals(@CurrentUser() u: JwtUser, @Query("status") status?: EnterpriseApprovalStatus) { return this.svc.listApprovals(u, status); }

@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   EnterpriseApprovalStatus,
   EnterprisePolicyKind,
@@ -14,6 +14,7 @@ import { EntitlementsService } from "../entitlements/entitlements.service";
 import { entitlementTruthy } from "../entitlements/entitlement-value";
 import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
+import { policyRequestHash, validateIdempotencyKey } from "./policy-publish.core";
 import { approvalExceedsThreshold, parseApprovalThresholdRules } from "./approval-thresholds.core";
 import { ENTERPRISE_ORG_FLAG } from "./enterprise-org.constants";
 import type { CreateApprovalDto, CreateOrgNodeDto, ResolveApprovalDto, UpsertPolicyDto } from "./enterprise-org.dto";
@@ -145,6 +146,15 @@ export class EnterpriseOrgService {
   }
 
   async publishPolicy(u: JwtUser, body: UpsertPolicyDto) {
+    return (await this.publishPolicyIdempotent(u, body, undefined)).version;
+  }
+
+  /**
+   * ADR-212. Serialised per (tenant, kind, scope) by a transaction advisory lock taken BEFORE any read; the optional
+   * Idempotency-Key makes a retry return the original version (replayed = true) and a reused key with a different payload 409.
+   * Without a key, a second publish for an effectiveFrom that already has a PUBLISHED version is a 409, never a silent duplicate.
+   */
+  async publishPolicyIdempotent(u: JwtUser, body: UpsertPolicyDto, rawKey: string | undefined) {
     const tenantId = requireTenantId(u);
     if (!hasRole(u, UserRole.GROUP_ADMIN) && !u.isTenantOwner) {
       throw new ForbiddenException("Only group administrators can publish enterprise policies");
@@ -153,6 +163,8 @@ export class EnterpriseOrgService {
     if (body.kind !== EnterprisePolicyKind.APPROVAL_THRESHOLDS) throw new BadRequestException("Unsupported policy kind");
     const rules = parseApprovalThresholdRules(body.rules);
     if (rules === null) throw new BadRequestException("Invalid approval threshold rules");
+    const idempotencyKey = validateIdempotencyKey(rawKey);
+    if (idempotencyKey === "invalid") throw new BadRequestException("Idempotency-Key must be 8 to 200 visible characters");
     const scopeNodeId = body.scopeNodeId?.trim() || null;
     if (scopeNodeId) {
       const scope = await this.prisma.orgStructureNode.findFirst({ where: { id: scopeNodeId, tenantId, disabledAt: null } });
@@ -160,9 +172,26 @@ export class EnterpriseOrgService {
     }
     const effectiveFrom = new Date(body.effectiveFrom);
     if (Number.isNaN(effectiveFrom.getTime())) throw new BadRequestException("effectiveFrom is invalid");
-    const versionRow = await this.prisma.$transaction(async (tx) => {
+    const requestHash = policyRequestHash({ kind: body.kind, scopeNodeId, rules, effectiveFrom: effectiveFrom.toISOString() });
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`enterprise-policy:${tenantId}:${body.kind}:${scopeNodeId ?? ""}`}))`;
       const existing = await tx.enterprisePolicy.findFirst({ where: { tenantId, kind: body.kind, scopeNodeId } });
       const policyRow = existing ?? (await tx.enterprisePolicy.create({ data: { tenantId, kind: body.kind, scopeNodeId } }));
+      if (idempotencyKey) {
+        const prior = await tx.enterprisePolicyVersion.findUnique({ where: { policyId_idempotencyKey: { policyId: policyRow.id, idempotencyKey } } });
+        if (prior) {
+          if (prior.requestHash !== requestHash) {
+            throw new ConflictException({ code: "IDEMPOTENCY_KEY_REUSED", detail: "Idempotency-Key was used with a different policy payload" });
+          }
+          return { replayed: true as const, version: prior };
+        }
+      }
+      const sameStart = await tx.enterprisePolicyVersion.findFirst({
+        where: { policyId: policyRow.id, status: EnterprisePolicyVersionStatus.PUBLISHED, effectiveFrom },
+      });
+      if (sameStart) {
+        throw new ConflictException({ code: "POLICY_VERSION_EXISTS", detail: "A published version already starts at this effectiveFrom", existingVersion: sameStart.version });
+      }
       const last = await tx.enterprisePolicyVersion.findFirst({ where: { policyId: policyRow.id }, orderBy: { version: "desc" } });
       const version = (last?.version ?? 0) + 1;
       await tx.enterprisePolicyVersion.updateMany({
@@ -174,7 +203,7 @@ export class EnterpriseOrgService {
         },
         data: { effectiveTo: effectiveFrom, status: EnterprisePolicyVersionStatus.SUPERSEDED },
       });
-      return tx.enterprisePolicyVersion.create({
+      const created = await tx.enterprisePolicyVersion.create({
         data: {
           policyId: policyRow.id,
           version,
@@ -184,19 +213,24 @@ export class EnterpriseOrgService {
           publishedAt: new Date(),
           publishedByUserId: u.userId,
           createdByUserId: u.userId,
+          idempotencyKey,
+          requestHash,
         },
       });
+      return { replayed: false as const, version: created };
     });
-    await this.audit.recordEvent({
-      tenantId,
-      actorId: u.userId,
-      clinicId: null,
-      action: "enterprise.policy.publish",
-      resource: "EnterprisePolicyVersion",
-      resourceId: versionRow.id,
-      metadata: { kind: body.kind, scopeNodeId, version: versionRow.version },
-    });
-    return versionRow;
+    if (!outcome.replayed) {
+      await this.audit.recordEvent({
+        tenantId,
+        actorId: u.userId,
+        clinicId: null,
+        action: "enterprise.policy.publish",
+        resource: "EnterprisePolicyVersion",
+        resourceId: outcome.version.id,
+        metadata: { kind: body.kind, scopeNodeId, version: outcome.version.version },
+      });
+    }
+    return outcome;
   }
 
   async resolvedThresholds(tenantId: string, clinicId: string | null, at = new Date()) {
