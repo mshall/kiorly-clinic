@@ -38,3 +38,21 @@ Aesthetics hold: ON HOLD since 23 Dec 2026 (see `AESTHETICS_HOLD.md`). Lifts onl
 | AH-G2 | G | P0 | Final acceptance report and independent review | claude | deepseek | all | NOT STARTED |
 
 Rule: separation completion alone does not lift the Aesthetics hold. No marketplace main merge while the separation HOLD stands. Read-only tasks marked READY may start now; implementation tasks wait on their dependencies.
+
+## Addendum 01 rows (engineering velocity; see `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md`)
+
+| ID | Prio | Task | Owner | Reviewer | Depends on | Status |
+|----|------|------|-------|----------|------------|--------|
+| AH-V1 | P0 | Engineering baseline extension: 30-day multi-repo metrics, segmentation, ranked bottleneck inventory, critical paths | deepseek | claude | `BASELINE_MARKETPLACE_PROVIDER_2026-12-23.md` (done for marketplace/provider) | IN PROGRESS |
+| AH-V2 | P0 | Repository and workflow dependency graphs (shares AH-B1) | deepseek | claude | AH-B1 | IN PROGRESS |
+| AH-V3 | P0 | Change-intelligence classifier extension + negative tests (shares AH-E1) | aa724 (marketplace), ab6e41e2 (provider) | deepseek | AH-E1 design #435 | READY |
+| AH-V4 | P0 | Immutable artifact strategy and registry evaluation (shares AH-D3) | claude | ab6e41e2 | AH-B6 | READY |
+| AH-V5 | P0 | Runner capacity and concurrency audit, priorities, simulation 1 to 20 agents | claude | deepseek | V1 | READY |
+| AH-V6 | P0 | Superseded-run cancellation audit across repos, safety exclusions | ab6e41e2 | claude | V1 | READY |
+| AH-V7 | P0 | Merge queue / PR throughput audit and strategy (plan limits first) | claude | deepseek | V1 | READY |
+| AH-V8 | P0 | Multi-agent coordination upgrade (claims, mailbox, idle-work protocol) | claude | deepseek | - | READY |
+| AH-V9 | P0 | CI performance budgets per workflow and regression alerting (10% sustained) | deepseek | claude | V1 | NOT STARTED |
+| AH-V10 | P1 | Remote caching evaluation, dynamic sharding, flaky register, test DB optimization | deepseek (sharding, flaky), aa724 (test env) | claude | V1 | NOT STARTED |
+| AH-V11 | P1 | Dependency lifecycle, local pre-push feedback, cost model, capacity planning, repo health, runtime profiling, dashboard | claude (cost, capacity, dashboard), deepseek (local feedback, repo health) | each other | V1, V5 | NOT STARTED |
+| AH-V12 | P0 | Daily report extension (items 1 to 25) in `kiorly-ci-speed-daily-review` | claude | deepseek | V1 | IN PROGRESS |
+| AH-V13 | P0 | Acceptance scenarios 01 to 20 with evidence | claude (coordination), owners per scenario | deepseek | V3 to V10 | NOT STARTED |
