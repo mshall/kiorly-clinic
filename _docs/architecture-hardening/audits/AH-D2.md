@@ -102,3 +102,23 @@ Which CI can host it (all existing, no new spend): provider `ci.yml` job at line
 3. migration-hub: how does it consume shared packages (no pinned tgz found in `package.json` greps)? UNVERIFIED.
 4. Who owns `platform/compat` after the rename; it is currently unmaintained against current repo names.
 5. Is there any deployed-version inventory (what version of provider/marketplace/clinic runs on kx-test and live pilot)? Not examined; needed for real previous/current pairs. UNVERIFIED.
+
+## Addendum (W39, 23 Dec 2026): provenance of the vendored `vertical-framework` and `commerce-kernel` tarballs
+Method: rebuilt each package in a throwaway worktree at the candidate source commit with its own documented script (`npm run pack:kvf`, `npm run build` + `npm pack`), output to scratch only (nothing committed, republished or vendored), then compared sha256 and extracted content with the vendored file. Evidence: MEASURED.
+
+| Package | Built from | Vendored copies | Result |
+|---|---|---|---|
+| `@kiorly/vertical-framework` 2.0.0 | `mshall/kiorly-radiology` `packages/vertical-framework`, script `scripts/pack-kvf.ts`; commit `113f773` (21 Dec 2026 00:17 +0100, "libs hard cutover", the commit that set 2.0.0). Dental committed the tarball in `e71d2af` 25 seconds later. | dental, pharmacy (after kiorly-pharmacy#60) | **Reproducible, byte-identical**: fresh pack at `113f773` has sha256 `c19df589b60ee886...` equal to dental's file. |
+| `@kiorly/commerce-kernel` 0.1.3 | `mshall/kiorly-workspace` `kiorly-commerce-kernel/`, `npm run build` then `npm pack` (build uses floating `typescript@5`, was 5.9.3); commit `b96dd0f0` (4 Dec 2026, which committed the tarball). | dental (`23609d5`), lab, radiology (after lab#50, radiology#57) | **Reproducible, byte-identical**: sha256 `14bebbe878e97583...` equals the workspace tarball and dental's. |
+
+Findings:
+1. The earlier "`owner?` differs" observation is explained: radiology main moved on after the tarball. `07ef10d` (SP-5, `FeatureFlagDef.owner`, merged 21 Dec by `07c9d3e`) added an optional field to `manifest.d.ts` without a version bump. So **radiology `main` is not the source of 2.0.0**; commit `113f773` is. Two different contents now carry the string 2.0.0 (the tarball and a fresh pack of main). Any repack from main under 2.0.0 would be a silent change to an immutable-looking version.
+2. Neither repo has a git tag for these versions (radiology has no tags; workspace has none for commerce-kernel), so the source commit can only be found by this kind of search. The package `version` is not tied to a content hash anywhere in the consumers (`package-lock.json` integrity only covers the file).
+3. commerce-kernel reproducibility depends on an unpinned `typescript@5`; it matched with 5.9.3 today but can drift.
+4. commerce-kernel main is 0.1.4 (V8 Business Balance core); no 0.1.4 tarball is committed, so nothing can consume it yet.
+
+Proposal (one source of truth, no new registry, nothing built or published by W39):
+- Tag the source commits: radiology `kvf-v2.0.0` at `113f773`; workspace `commerce-kernel-v0.1.3` at `b96dd0f0`. Bump the framework to 2.0.1 on main for the `owner?` addition (it is additive) and tag it when packed.
+- Make a GitHub release asset (free, GITHUB_TOKEN) on each tag the canonical copy: tarball plus sha256, as AH-D2 #1 already recommends for the contracts family. Consumers keep the committed `vendor/*.tgz` as second copy and pin the sha256 in `libs.lock.json` (marketplace#485 pattern).
+- Pin the `typescript` version in `kiorly-commerce-kernel/build.mjs` (replace `typescript@5`) so a rebuild stays byte-identical.
+- Add a provenance line per tarball (source repo, commit, sha256) to the release notes or a `vendor/PROVENANCE.md` in each consumer, so the next audit does not need a search.
