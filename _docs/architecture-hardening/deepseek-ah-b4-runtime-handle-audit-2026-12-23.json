@@ -1,0 +1,1849 @@
+{
+  "id": "AH-B4",
+  "title": "Runtime dependency audit: 22 marketplace service-handle exposure keys / 11 degraded stand-ins vs code and traces; standalone Business needs",
+  "deliverable_md": "_docs/architecture-hardening/deepseek-ah-b4-runtime-handle-audit-2026-12-23.md",
+  "generated": "2026-12-23",
+  "status": "READ-ONLY analysis, docs-only",
+  "evidence_labels": [
+    "BUILT",
+    "FIXTURE_TESTED",
+    "MERGED",
+    "DEPLOYED_TEST",
+    "VERIFIED_TEST",
+    "BLOCKED",
+    "UNVERIFIED"
+  ],
+  "sources": {
+    "provider": {
+      "repo": "kiorly-provider-services",
+      "ref": "main",
+      "sha": "0c70268f2bece409111c2e65d9d9a913a8b8a294",
+      "platform_pin": "4de0287241638098c18d5e157e6b5563bb1abf7e"
+    },
+    "platform": {
+      "repo": "kiorly-backend-components (@kiorly/platform)",
+      "sha": "4de0287241638098c18d5e157e6b5563bb1abf7e"
+    },
+    "marketplace_deployed": {
+      "repo": "kiorly-marketplace",
+      "sha": "ae689c65",
+      "platform_pin": "4de0287241638098c18d5e157e6b5563bb1abf7e"
+    },
+    "workspace": {
+      "repo": "kiorly-workspace",
+      "main": "b72ec77f",
+      "pr_487": "2f35f911 (head b926d89f)",
+      "pr_488": "b72ec77f (head ad6aa985)"
+    },
+    "prior_docs": [
+      "provider docs/PROVIDER_UNREACHABLE_HANDLES_2026-12-22.md @0c70268f",
+      "_docs/service-separation/handles-reachability-after-compose-2026-12-22.md"
+    ]
+  },
+  "runtime_evidence": [
+    {
+      "id": "E1",
+      "observation": "Public GET https://api.test.kiorly.com/api/v1/search/providers = 200 with items; /specialties, /care-types, /health/ready = 200 after #488",
+      "label": "VERIFIED_TEST",
+      "scope": "GET, unauthenticated, status only (coordinator accepted 92/92 on 2026140Z)",
+      "proves": "signed service-handle-marketplace port active in provider; remote client bound; availability.publicDecision succeeded; same request's markets.liveMarkets() remote read succeeded when port remote (market.service.ts:25,39) -> marketState.liveMarkets; companion owner-read MarketOnboardingPlan consistent",
+      "does_not_prove": "any other handle called; authenticated/write paths"
+    },
+    {
+      "id": "E2",
+      "observation": "92 provider-owned GET paths: provider :4020 serves all (200x7,401x80,403x5,0x404); marketplace :4000 404 on all 92",
+      "label": "VERIFIED_TEST",
+      "scope": "GET, unauthenticated, status only",
+      "proves": "route ownership split correct",
+      "does_not_prove": "handle invocations"
+    },
+    {
+      "id": "E3",
+      "observation": "docker inspect: platform-provider JOBS_ENABLED=false KIORLY_SERVICE_ROLE=provider SEPARATION_PEER_MARKETPLACE_URL=http://platform-api:4000; platform-api JOBS_ENABLED=false role marketplace; platform-jobs role marketplace JOBS_ENABLED=true",
+      "label": "VERIFIED_TEST",
+      "proves": "DEFECT-26 provider jobs run on no service; provider outbox relay off (outbox.service.ts:110-113) -> outbox-driven onInvitationEligible not delivered on TEST"
+    },
+    {
+      "id": "E4",
+      "observation": "workspace compose: base defaults false (docker-compose.yml:49,84); TEST override sets six SEPARATION flags true + peer http://platform-api:4000 (test/docker-compose.override.yml:3,21-24)",
+      "label": "MERGED + BUILT config read; DEPLOYED_TEST per lead (post-#488 containers healthy)"
+    }
+  ],
+  "summary_counts": {
+    "service_handle_exposure_marketplace_zone": 22,
+    "wire_reachable_on_test": 22,
+    "degraded_stand_ins_exposed": 11,
+    "degraded_stand_ins_skipped_on_test": 11,
+    "previously_unbound_now_bound": 11,
+    "method_level_gaps": 1,
+    "method_level_gap_detail": "versionedConfig.activateDue -> 501 SERVICE_HANDLE_METHOD_NOT_EXPOSED",
+    "keys_with_no_caller": 1,
+    "keys_with_no_caller_detail": "providerCredentials",
+    "request_level_indirect_verified": [
+      "availability.publicDecision",
+      "marketState.liveMarkets (inferred from same search request)"
+    ],
+    "call_level_unverified": 20,
+    "local_only_handles": 4,
+    "bridged_handles_entries": 7,
+    "marketplace_bridge_token_providers_exposed": 5,
+    "marketplace_bridge_token_providers_local_only": 2,
+    "standalone_core_accidental_dependencies_count": 8,
+    "standalone_core_accidental_dependencies": [
+      "availability",
+      "marketState",
+      "versionedConfig",
+      "recordsRelay",
+      "records",
+      "trust.complain",
+      "passportLaunch",
+      "rewards (when bound)"
+    ]
+  },
+  "test_reachability_derivation": {
+    "provider_flag": "SEPARATION_PORT_SERVICE_HANDLE_MARKETPLACE_REMOTE=true (override line 23) -> isPortRemote true; OwnerClientsModule binds every SERVICE_HANDLE_EXPOSURE entry with remote zone port (owner-clients.module.ts:47); MarketplaceBridgeModule skips exposed stand-ins (marketplace-bridge.module.ts:33-35,38-43)",
+    "marketplace_flag": "SEPARATION_PORT_SERVICE_HANDLE_MARKETPLACE_SERVE=true (override line 3) -> OwnerPortHandlers registers read/command on service-handle-marketplace (owner-port-handlers.ts:64-78), resolves ex.token ?? SVC[key]; 503 OWNER_BINDING_UNAVAILABLE if token missing",
+    "method_surface": "only read/command arrays routable (owner-port-handlers.ts:68-69); localNoop never wire (owner-port-clients.ts:270); soft default on failure (:271-275); bestEffort logs/undefined (:278-285); other methods -> sync 501 SERVICE_HANDLE_METHOD_NOT_EXPOSED (:288)"
+  },
+  "service_handle_exposure": [
+    {
+      "key": "availability",
+      "token": "SVC.availability",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 86,
+      "exposed": {
+        "read": [
+          "publicDecision",
+          "assertBookingOpen"
+        ],
+        "command": []
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "indirect VERIFIED_TEST: public GET /api/v1/search/providers 200 with items after #488 (code path catalog.service.ts:370)"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/catalog/catalog.service.ts",
+          "line": 370,
+          "note": "search(): availability.publicDecision(wanted,{district})"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 241,
+          "note": "createIntent(): availability.assertBookingOpen(p.market,{district})"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 369,
+          "note": "confirmLocked() for HELD: availability.assertBookingOpen(...)"
+        },
+        {
+          "file": "apps/api/src/provider-ports/provider-port-handlers.ts",
+          "line": 49,
+          "note": "provider-directory availabilitySummary read -> availability.publicDecision"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/availability/availability.module.ts:9 -> SVC.availability useExisting AvailabilityService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-handles.ts:47 (BRIDGED_HANDLES) via marketplace-bridge.module.ts:35",
+        "modes": {
+          "publicDecision": "deny",
+          "assertBookingOpen": "deny"
+        }
+      },
+      "standalone_business": {
+        "needed": "yes",
+        "category": "core-accidental-marketplace-dependency",
+        "why": "Provider-served public search and every booking create/confirm (all channels) call it. Operational availability and booking eligibility must be provider-owned/local; only Marketplace-channel commercial eligibility should be remote."
+      },
+      "outage": {
+        "flag_on": "fail-closed 503 on marketplace outage for search and all new bookings/confirms",
+        "flag_off": "degraded deny: search 503 at catalog:370, booking 503 at booking:241,369"
+      },
+      "gaps": [
+        "Row-A 503 fixed by TEST flags; no per-request trace of assertBookingOpen in evidence set"
+      ]
+    },
+    {
+      "key": "passportLaunch",
+      "token": "SVC.passportLaunch",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 87,
+      "exposed": {
+        "read": [
+          "assertAllowed"
+        ],
+        "command": []
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 239,
+          "note": "createIntent(): launchGate.assertAllowed(...,'NEW_MARKETPLACE_BOOKING') when (passportScaleOn('LAUNCH') || isPortRemote('service-handle-marketplace')) && channel !== 'CLINIC_LINK' (condition :237)"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/passport-scale/passport-scale.module.ts:16 -> SVC.passportLaunch useExisting PassportLaunchService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-handles.ts:48 (BRIDGED_HANDLES)",
+        "modes": {
+          "assertAllowed": "deny"
+        }
+      },
+      "standalone_business": {
+        "needed": "no-marketplace-specific-safety-gate",
+        "category": "marketplace-only",
+        "why": "Passport launch/kill gate for new Marketplace bookings; a standalone Business must not gate its own channels on Marketplace launch state. Keep fail-closed for marketplace-origin bookings. On TEST the OR includes isPortRemote, so it is called for all non-CLINIC_LINK channels (marketplace + WhatsApp)."
+      },
+      "outage": {
+        "flag_on": "503 blocks new non-CLINIC_LINK booking creation",
+        "flag_off": "deny only reached when Passport launch flag is on; otherwise not called"
+      },
+      "gaps": [
+        "Condition widens to every non-CLINIC_LINK channel whenever the handle port is remote"
+      ]
+    },
+    {
+      "key": "trust",
+      "token": "SVC.trust",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 89,
+      "exposed": {
+        "read": [],
+        "command": [
+          "complain",
+          "onInvitationEligible"
+        ],
+        "wire": {
+          "complain": "trust-complain:<digest>",
+          "onInvitationEligible": "review-invite:<externalReference>"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/homecare/homecare.controller.ts",
+          "line": 100,
+          "note": "POST /bookings/:id/report-problem -> trust.complain(u.sub,{category,body,bookingId})"
+        },
+        {
+          "file": "apps/api/src/booking/review-invite.service.ts",
+          "line": 29,
+          "note": "outbox REVIEW_INVITE_EVENT deliver -> trust.onInvitationEligible(...)"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/trust/trust.module.ts:9 -> SVC.trust useExisting TrustService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-handles.ts:49 (BRIDGED_HANDLES)",
+        "modes": {
+          "complain": "deny",
+          "onInvitationEligible": "deny"
+        }
+      },
+      "standalone_business": {
+        "needed": "partial",
+        "category": "capability-needed-wrong-owner + marketplace-only-review-invite",
+        "why": "Homecare complaint intake is a Business need but routed to Marketplace ops; must be provider-owned locally/event. Review invitation is Marketplace Trust's single-writer feature (DEFECT-13); not needed by standalone."
+      },
+      "outage": {
+        "flag_on": "complain 503 on report-problem; onInvitationEligible outbox retries with backoff, never blocks booking",
+        "flag_off": "deny both; complaint 503; invite outbox fails/retries"
+      },
+      "gaps": [
+        "On TEST provider JOBS_ENABLED=false -> provider outbox relay not running -> onInvitationEligible not delivered (DEFECT-26)"
+      ]
+    },
+    {
+      "key": "feedback",
+      "token": "SVC.feedback",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 90,
+      "exposed": {
+        "read": [
+          "receivedFor"
+        ],
+        "command": [
+          "replyFor"
+        ],
+        "localNoop": [
+          "registerGuard"
+        ],
+        "wire": {
+          "replyFor": "feedback-reply:<type>:<ref>:<id>:<digest>"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/professional/professional.controller.ts",
+          "line": 130,
+          "note": "GET professional/organizations/reviews/:type/:ref -> feedback.receivedFor(type,ref)"
+        },
+        {
+          "file": "apps/api/src/professional/professional.controller.ts",
+          "line": 133,
+          "note": "PUT .../reviews/:type/:ref/:id/reply -> feedback.replyFor(type,ref,id,text,u.sub)"
+        },
+        {
+          "file": "apps/api/src/professional/review-guard.service.ts",
+          "line": 12,
+          "note": "onModuleInit -> feedback.registerGuard((r)=>this.check(r))"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/feedback/feedback.module.ts:11 -> SVC.feedback useExisting FeedbackService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-handles.ts:50 (BRIDGED_HANDLES)",
+        "modes": {
+          "registerGuard": "ignore",
+          "receivedFor": "deny",
+          "replyFor": "deny"
+        }
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "marketplace-only-reviews",
+        "why": "Marketplace reviews/reputation feature; standalone Business does not depend on it. registerGuard is localNoop by contract; cross-service self-review integrity is provided by provider-owned SVC.reviewGuard that Marketplace calls (feedback.service.ts:194 at ae689c65)."
+      },
+      "outage": {
+        "flag_on": "receivedFor/replyFor 503 on org-review endpoints; registerGuard no-op",
+        "flag_off": "deny receivedFor/replyFor; registerGuard ignore"
+      },
+      "gaps": [
+        "No defect; verify reviewGuard in authenticated smoke"
+      ]
+    },
+    {
+      "key": "records",
+      "token": "SVC.records",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 91,
+      "exposed": {
+        "read": [],
+        "command": [
+          "upload"
+        ],
+        "wire": {
+          "upload": "records-upload:<digest>"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/provider-site-lab/marketplace-lab-backend.ts",
+          "line": 98,
+          "note": "storeOriginal(): this.records.upload(sub, doc)"
+        },
+        {
+          "file": "apps/api/src/provider-site-lab/lab-site.service.ts",
+          "line": 321,
+          "note": "caller: lab-site original document upload -> backend.storeOriginal(...)"
+        },
+        {
+          "file": "apps/api/src/provider-site-lab/provider-site-lab.module.ts",
+          "line": 29,
+          "note": "wires LabSiteBackendToken -> MarketplaceLabBackend with SVC.records"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/records/records.module.ts:13 -> SVC.records useExisting RecordsService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-handles.ts:52 (BRIDGED_HANDLES)",
+        "modes": {
+          "upload": "deny"
+        }
+      },
+      "standalone_business": {
+        "needed": "yes-capability-wrong-owner",
+        "category": "capability-needed-wrong-owner",
+        "why": "Standalone Lab needs original-document storage, but the vault/SharedRecord is Marketplace-owned. Move to provider/lab-owned storage or a platform/Passport clinical-document owner."
+      },
+      "outage": {
+        "flag_on": "503 on lab-site document upload",
+        "flag_off": "503 on upload"
+      },
+      "gaps": []
+    },
+    {
+      "key": "configReaders",
+      "token": "SVC.configReaders",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 92,
+      "exposed": {
+        "read": [],
+        "command": [
+          "record"
+        ],
+        "bestEffort": [
+          "record"
+        ],
+        "wire": {
+          "record": "config-record:<digest>"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/widget/widget-policy.service.ts",
+          "line": 28,
+          "note": "report(): this.readers.record('widget-host',{kind:'WIDGET_POLICY',...})"
+        },
+        {
+          "file": "apps/api/src/widget/widget-policy.service.ts",
+          "line": 30,
+          "note": "get() calls report(cache.used)"
+        },
+        {
+          "file": "apps/api/src/widget/widget-policy.service.ts",
+          "line": 42,
+          "note": "get() calls report(used) after refresh"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/growth/marketplace-reads.providers.ts:20 -> SVC.configReaders factory new ConfigReaders(prisma), spread via growth.module.ts:64",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-handles.ts:53 (BRIDGED_HANDLES)",
+        "modes": {
+          "record": "ignore"
+        }
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "optional-telemetry",
+        "why": "Widget policy propagation telemetry; safe no-op."
+      },
+      "outage": {
+        "flag_on": "bestEffort: logs warning, resolves undefined; caller unaffected",
+        "flag_off": "ignore -> undefined"
+      },
+      "gaps": []
+    },
+    {
+      "key": "availabilityDecisions",
+      "token": "AVAILABILITY_DECISIONS (SVC token via catalogue token field)",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 94,
+      "exposed": {
+        "read": [
+          "publicDecision"
+        ],
+        "command": []
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [
+        {
+          "file": "src/market/market.controller.ts",
+          "line": 19,
+          "note": "GET /markets -> availability.publicDecision(r.code).catch(()=>undefined) (inject :12 @Optional)"
+        },
+        {
+          "file": "src/status/status.service.ts",
+          "line": 20,
+          "note": "publicStatus -> availability.publicDecision(market,{}).catch(()=>null) (inject :12; StatusModule is not a provider AppModule root)"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/availability/availability.module.ts:9 -> AVAILABILITY_DECISIONS useExisting AvailabilityService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-bridge.module.ts:42 (token provider)",
+        "modes": {
+          "publicDecision": "deny"
+        }
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "marketplace-presentational-enrichment",
+        "why": "Marketplace availability display; provider-loaded callers already catch failure; optional."
+      },
+      "outage": {
+        "flag_on": "Marketplace-owned callers use local AvailabilityService; provider-loaded /markets footer field omitted on failure (caught)",
+        "flag_off": "deny but callers catch"
+      },
+      "gaps": []
+    },
+    {
+      "key": "recordsRelay",
+      "token": "RECORDS_RELAY",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 95,
+      "exposed": {
+        "read": [
+          "prescriptionForOrder"
+        ],
+        "command": [
+          "storeLabResult"
+        ],
+        "wire": {
+          "storeLabResult": "lab-result:<orderId>:<reportId>:<reportVersion>"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/pharmacy/pharmacy.service.ts",
+          "line": 128,
+          "note": "putCart: records.prescriptionForOrder(sub, i.prescriptionRecordId)"
+        },
+        {
+          "file": "apps/api/src/pharmacy/pharmacy.service.ts",
+          "line": 178,
+          "note": "createOrder: records.prescriptionForOrder(sub, rxId)"
+        },
+        {
+          "file": "apps/api/src/pharmacy/pharmacy.service.ts",
+          "line": 264,
+          "note": "submit: records.prescriptionForOrder(o.sub, o.prescriptionRecordId, o.pharmacyId).catch(()=>null) -> reject RX_NO_LONGER_SHARED when null"
+        },
+        {
+          "file": "apps/api/src/lab/lab.service.ts",
+          "line": 276,
+          "note": "onResultReleased: records.storeLabResult({...d, patientRef})"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/records/records.module.ts:13 -> RECORDS_RELAY useExisting RecordsService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-bridge.module.ts:43 (token provider)",
+        "modes": {
+          "prescriptionForOrder": "deny",
+          "storeLabResult": "deny"
+        }
+      },
+      "standalone_business": {
+        "needed": "yes-capability-wrong-owner",
+        "category": "clinical-consent-safety-capability-wrong-owner",
+        "why": "Pharmacy e-prescription validation and Lab-result storage are genuine Business needs. Fail-closed is correct while the vault is Marketplace-owned; standalone needs the relay owned by Business/Passport/shared clinical records, not Marketplace."
+      },
+      "outage": {
+        "flag_on": "503 on pharmacy Rx cart/order create, submit -> RX_NO_LONGER_SHARED, lab result release",
+        "flag_off": "deny both (same 503)"
+      },
+      "gaps": []
+    },
+    {
+      "key": "bookingGrowth",
+      "token": "BOOKING_GROWTH",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 98,
+      "exposed": {
+        "read": [
+          "forConfirm"
+        ],
+        "command": [
+          "onIntent",
+          "decide",
+          "fact",
+          "onCompleted"
+        ],
+        "soft": {
+          "onIntent": "ignore",
+          "decide": "empty",
+          "forConfirm": "empty",
+          "fact": "ignore",
+          "onCompleted": "ignore"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 145,
+          "note": "move(): growth.fact('BookingConfirmed', ...)"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 146,
+          "note": "move(): growth.onCompleted(b.id), growth.fact('BookingAttended', ...)"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 147,
+          "note": "move(): growth.fact('BookingCancelled', ...)"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 287,
+          "note": "createIntent(): growth.onIntent(b, p.market, ...)"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 301,
+          "note": "createIntent(): growth.decide(id, ...)"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 388,
+          "note": "confirmLocked(): growth.forConfirm(id, ...)"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/growth/growth.module.ts:63 -> BOOKING_GROWTH useExisting BookingGrowthService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-bridge.module.ts:40 (token provider)",
+        "modes": {
+          "onIntent": "ignore",
+          "decide": "empty",
+          "forConfirm": "empty",
+          "fact": "ignore",
+          "onCompleted": "ignore"
+        }
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "optional-growth-attribution",
+        "why": "Marketplace growth attribution; optional enrichment, never a gate; safe to drop."
+      },
+      "outage": {
+        "flag_on": "soft: unreachable/refused returns ignore->undefined / empty->{} and logs; booking proceeds",
+        "flag_off": "ignore/empty defaults"
+      },
+      "gaps": []
+    },
+    {
+      "key": "growthRevenue",
+      "token": "GROWTH_REVENUE",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 159,
+      "exposed": {
+        "read": [],
+        "command": [
+          "recordFromEvent"
+        ],
+        "wire": {
+          "recordFromEvent": "growth-revenue:<digest>"
+        },
+        "soft": null
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [
+        {
+          "file": "src/commissions/commission-webhook.routes.ts",
+          "line": 18,
+          "note": "COMMISSION_CHARGE_CREATED/REVERSED handler -> revenue.recordFromEvent(env.type, data, env.occurredAt) (inject :11; CommissionsModule SHARED loaded by provider app.module.ts:58,77)"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/growth/growth.module.ts:63 -> GROWTH_REVENUE useExisting GrowthRevenueService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-bridge.module.ts:41 (token provider)",
+        "modes": {
+          "recordFromEvent": "ignore"
+        }
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "marketplace-growth-reporting",
+        "why": "Marketplace revenue facts/reporting only; should be async outbox/event or best-effort, not strict sync on webhook path."
+      },
+      "outage": {
+        "flag_on": "strict command throws on marketplace outage inside webhook handler (after audit/claim writes) -> webhook processing fails/retries",
+        "flag_off": "ignore no-op"
+      },
+      "gaps": [
+        "Flag flip introduces an accidental hard dependency on a Marketplace growth sink for a shared commission webhook handler"
+      ]
+    },
+    {
+      "key": "versionedConfig",
+      "token": "VERSIONED_CONFIG = SVC.versionedConfig",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 163,
+      "exposed": {
+        "read": [
+          "resolve",
+          "get"
+        ],
+        "command": [
+          "createDraft",
+          "submit",
+          "approve",
+          "reject"
+        ],
+        "not_exposed_but_called": [
+          "activateDue"
+        ],
+        "wire": {
+          "createDraft": "cfg-draft:<actor.sub>:<digest>",
+          "submit": "cfg-submit:<id>",
+          "approve": "cfg-approve:<id>:<actor.sub>",
+          "reject": "cfg-reject:<id>:<actor.sub>"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level; activateDue is not reachable -> 501",
+        "exposed_methods_reachable": true,
+        "activateDue_reachable": false
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [
+        {
+          "file": "src/pay/orchestration/pay-control-plane.service.ts",
+          "line": 30,
+          "note": "inForce(): config.resolve(PAY_CONTROL_PLANE_KIND, at) (inject :27)"
+        },
+        {
+          "file": "src/pay/orchestration/pay-control-plane.service.ts",
+          "line": 94,
+          "note": "propose(): config.createDraft(...)"
+        },
+        {
+          "file": "src/pay/orchestration/pay-control-plane.service.ts",
+          "line": 95,
+          "note": "propose(): config.submit(...)"
+        },
+        {
+          "file": "src/pay/orchestration/pay-control-plane.service.ts",
+          "line": 104,
+          "note": "approve(): config.approve(actor, versionId)"
+        },
+        {
+          "file": "src/commissions/commission-policy.service.ts",
+          "line": 40,
+          "note": "rowInForce(): await this.config.activateDue(at) -- NOT EXPOSED -> 501 SERVICE_HANDLE_METHOD_NOT_EXPOSED (inject :28)"
+        },
+        {
+          "file": "src/commissions/commission-policy.service.ts",
+          "line": 129,
+          "note": "propose(): config.createDraft(...)"
+        },
+        {
+          "file": "src/commissions/commission-policy.service.ts",
+          "line": 130,
+          "note": "propose(): config.submit(actor, draft.id)"
+        },
+        {
+          "file": "src/commissions/commission-policy.service.ts",
+          "line": 134,
+          "note": "decide(): config.get(id)"
+        },
+        {
+          "file": "src/commissions/commission-policy.service.ts",
+          "line": 140,
+          "note": "decide(): config.approve/reject"
+        },
+        {
+          "file": "src/commissions/commission-rate.service.ts",
+          "line": 155,
+          "note": "partnerView(): policy.providerFacing(...) -> counselFor -> rowInForce -> activateDue"
+        },
+        {
+          "file": "src/commissions/commission-rate.service.ts",
+          "line": 176,
+          "note": "viewVersion(): policy.stamp(...) -> rowInForce -> activateDue"
+        },
+        {
+          "file": "src/commissions/commission-collection.service.ts",
+          "line": 78,
+          "note": "policy.gate(...) -> counselFor -> rowInForce -> activateDue"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 806,
+          "note": "runPayouts(): routeGate.blockedReason(...) -> CommissionPolicyService.payoutRouteBlock -> gate -> rowInForce (only when isReal())"
+        },
+        {
+          "file": "src/commissions/commission-policy.controller.ts",
+          "line": 25,
+          "note": "GET admin/commissions/policy -> policy.markets()"
+        },
+        {
+          "file": "src/commissions/commission-policy.controller.ts",
+          "line": 28,
+          "note": "GET admin/commissions/policy/:market -> policy.state(market) -> rowInForce -> activateDue"
+        },
+        {
+          "file": "src/commissions/commission-policy.controller.ts",
+          "line": 33,
+          "note": "POST .../propose"
+        },
+        {
+          "file": "src/commissions/commission-policy.controller.ts",
+          "line": 39,
+          "note": "POST .../versions/:id/decide"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/growth/growth.module.ts:60 -> VERSIONED_CONFIG useExisting GrowthConfigService",
+      "stand_in": {
+        "present": true,
+        "where": "marketplace-bridge.module.ts:38 (token provider)",
+        "modes": {
+          "resolve": "deny",
+          "get": "deny",
+          "createDraft": "deny",
+          "submit": "deny",
+          "approve": "deny",
+          "reject": "deny",
+          "activateDue": "ignore"
+        }
+      },
+      "standalone_business": {
+        "needed": "yes-capability-wrong-owner-and-501-gap",
+        "category": "payment-config-core-wrong-owner",
+        "why": "Pay control plane and commission policy are Business-critical, but the versioned-config engine is Marketplace growth state. Move to control-plane/platform-owned config or signed snapshot; fix activateDue call."
+      },
+      "outage": {
+        "flag_on": "six exposed methods remote (503 if marketplace down); activateDue throws sync 501 SERVICE_HANDLE_METHOD_NOT_EXPOSED from remote proxy at owner-port-clients.ts:288 on every rowInForce path",
+        "flag_off": "resolve/get/commands deny 503; activateDue silent ignore (hides defect)"
+      },
+      "gaps": [
+        "P0 G1: provider-loaded CommissionPolicyService.rowInForce calls non-exposed activateDue -> 501 with flag ON; degrade hidden as ignore with flag OFF",
+        "On TEST public gateway routes /admin/commissions/* to platform-api (not in Caddy @provider_split); PayService real-mode payout is the other caller; provider JOBS_ENABLED=false; parity smoke is GET/unauth so this path may be untested at runtime"
+      ]
+    },
+    {
+      "key": "providerCredentials",
+      "token": "SVC.providerCredentials",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 232,
+      "exposed": {
+        "read": [
+          "blockingReasonsFor",
+          "assertCredentialsAllow"
+        ],
+        "command": []
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "no caller found; cannot fail at these SHAs"
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/served-handles/marketplace-served-handles.module.ts:14 -> SVC.providerCredentials useExisting ProviderCredentialsHandle",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "not-applicable-now-future-safety-yes",
+        "category": "no-caller-now / future clinical-governance",
+        "why": "Credential validity before surgery is mandatory clinical governance but no caller exists at these SHAs. When wired it must use the authoritative identity/credential owner, not Marketplace (DEFECT-22)."
+      },
+      "outage": {
+        "flag_on": "no runtime path",
+        "flag_off": "unbound; @Optional injections would resolve undefined (none exist)"
+      },
+      "gaps": [
+        "Dead wire binding; future credential gate must not depend on Marketplace (DEFECT-22)"
+      ]
+    },
+    {
+      "key": "marketState",
+      "token": "SVC.marketState",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 237,
+      "exposed": {
+        "read": [
+          "known",
+          "isLive",
+          "liveMarkets",
+          "list",
+          "assertLive"
+        ],
+        "command": []
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "indirect VERIFIED_TEST: search 200 with items implies markets.liveMarkets() remote read succeeded (catalog.service.ts:366 -> market.service.ts:25,39)"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/catalog/catalog.service.ts",
+          "line": 366,
+          "note": "search(): markets.liveMarkets()"
+        },
+        {
+          "file": "apps/api/src/catalog/catalog.service.ts",
+          "line": 209,
+          "note": "markets.assertLive(p.market)"
+        },
+        {
+          "file": "apps/api/src/catalog/catalog.controller.ts",
+          "line": 67,
+          "note": "markets.assertLive(p.market)"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 234,
+          "note": "createIntent(): markets.assertLive(p.market)"
+        },
+        {
+          "file": "apps/api/src/waitlist/waitlist.service.ts",
+          "line": 55,
+          "note": "markets.assertLive(p.market)"
+        },
+        {
+          "file": "apps/api/src/partner-onboarding/partner-onboarding.service.ts",
+          "line": 324,
+          "note": "markets.isLive(r.market)"
+        }
+      ],
+      "shared_call_sites": [
+        {
+          "file": "src/market/market.service.ts",
+          "line": 25,
+          "note": "remote(): remoteState && isPortRemote('service-handle-marketplace') ? remoteState : null"
+        },
+        {
+          "file": "src/market/market.service.ts",
+          "line": 28,
+          "note": "known() -> remote.known() | localKnown()"
+        },
+        {
+          "file": "src/market/market.service.ts",
+          "line": 34,
+          "note": "isLive() -> remote.isLive() | localIsLive()"
+        },
+        {
+          "file": "src/market/market.service.ts",
+          "line": 39,
+          "note": "liveMarkets() -> remote.liveMarkets() | localLiveMarkets()"
+        },
+        {
+          "file": "src/market/market.service.ts",
+          "line": 63,
+          "note": "list() -> remote.list() | localList()"
+        },
+        {
+          "file": "src/market/market.service.ts",
+          "line": 72,
+          "note": "assertLive() -> remote.assertLive() | localAssertLive()"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/served-handles/marketplace-served-handles.module.ts:14 -> SVC.marketState useExisting MarketStateHandle",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "yes-but-should-be-provider-owned",
+        "category": "commercial-eligibility-leakage",
+        "why": "Market live is Marketplace commercial eligibility/discoverability; a standalone Business needs its own operational market enablement config. With flag OFF MarketService falls back to local provider flag tables/ZoneReads; with TEST flag ON every search/booking/waitlist gate calls Marketplace."
+      },
+      "outage": {
+        "flag_on": "liveMarkets/assertLive throw on marketplace outage -> search and new bookings fail closed 503",
+        "flag_off": "unbound; local fallback from provider flag tables/ZoneReads (depends on provider DB flag definitions/MARKET_PROFILE)"
+      },
+      "gaps": [
+        "Marketplace commercial state gates provider search/booking/waitlist when port remote"
+      ]
+    },
+    {
+      "key": "sponsoredDiscount",
+      "token": "SPONSORED_DISCOUNT_PORT",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 109,
+      "exposed": {
+        "read": [],
+        "command": [
+          "reserveForConfirm",
+          "onClinicAnswer",
+          "releaseForBooking"
+        ],
+        "wire": {
+          "reserveForConfirm": "sponsored-reserve:<booking.id>",
+          "onClinicAnswer": "sponsored-answer:<id>:<digest>",
+          "releaseForBooking": "sponsored-release:<id>"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 399,
+          "note": "confirmLocked(): sponsored?.reserveForConfirm(b).catch(()=>null)"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 403,
+          "note": "confirmLocked(): sponsored?.onClinicAnswer(id, data?.sponsoredDiscount).catch(()=>undefined)"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 411,
+          "note": "confirmLocked() error: sponsored?.releaseForBooking(id,'BOOKING_CALL_FAILED').catch(()=>undefined)"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/growth/promotions/promotions.module.ts:18 -> SPONSORED_DISCOUNT_PORT useExisting SponsoredDiscountService",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "marketplace-promotions",
+        "why": "Marketplace-sponsored promotions/commercial growth; optional, standalone omits."
+      },
+      "outage": {
+        "flag_on": "every call caught -> degrades to full-price booking; no hard dependency",
+        "flag_off": "unbound; @Optional() sponsored is undefined -> skipped"
+      },
+      "gaps": []
+    },
+    {
+      "key": "sponsoredPay",
+      "token": "SPONSORED_PAY_PORT",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 115,
+      "exposed": {
+        "read": [
+          "lineForDeposit",
+          "payoutHoldMinor"
+        ],
+        "command": []
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 191,
+          "note": "createDepositIntentWithRewards: sponsored?.lineForDeposit(bookingId).catch(()=>null)"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 810,
+          "note": "runPayouts: await sponsored.payoutHoldMinor(bookingId, sponsoredPostedMinor) -- not caught; only when sponsoredPostedMinor>0"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/growth/promotions/promotions.module.ts:18 -> SPONSORED_PAY_PORT useExisting SponsoredDiscountService",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "marketplace-promotions",
+        "why": "Marketplace-sponsored promotion accounting; optional, standalone has no sponsored promotions."
+      },
+      "outage": {
+        "flag_on": "lineForDeposit caught -> no discount; payoutHoldMinor uncaught in real payout run for sponsored-bearing intents -> payout run failure/hold",
+        "flag_off": "unbound @Optional undefined -> skipped"
+      },
+      "gaps": [
+        "payoutHoldMinor uncaught at pay.service.ts:810"
+      ]
+    },
+    {
+      "key": "rewards",
+      "token": "REWARDS_PORT",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 118,
+      "exposed": {
+        "read": [
+          "refundCreditAvailable",
+          "postToPayLedger"
+        ],
+        "command": [
+          "reserveForDeposit",
+          "releaseForBooking",
+          "redeemOnCapture",
+          "onRefundCreated",
+          "issueRefundCredit"
+        ],
+        "tx": [
+          "redeemOnCapture",
+          "onRefundCreated"
+        ]
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 501,
+          "note": "keep-as-credit: if (!this.rewards || !(await this.rewards.refundCreditAvailable())) throw 422/503"
+        },
+        {
+          "file": "apps/api/src/booking/booking.service.ts",
+          "line": 837,
+          "note": "parkedRefundChoice when rewards bound"
+        }
+      ],
+      "shared_call_sites": [
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 210,
+          "note": "createDepositIntentWithRewards: this.rewards.reserveForDeposit(...) -- failure rethrows -> checkout fails"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 218,
+          "note": "releaseForBooking on intent creation failure"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 381,
+          "note": "releaseForBooking on payment failed"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 413,
+          "note": "releaseForBooking on void"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 433,
+          "note": "postToPayLedger().catch(()=>false)"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 447,
+          "note": "redeemOnCapture(tx,...) in capture transaction"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 537,
+          "note": "refund: rewards.refundCreditAvailable()"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 538,
+          "note": "refund: rewards.onRefundCreated(tx,...) in transaction"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 575,
+          "note": "rewards.issueRefundCredit(...)"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 695,
+          "note": "releaseForBooking on expired"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 742,
+          "note": "releaseForBooking on failed"
+        },
+        {
+          "file": "src/pay/refund-destination.service.ts",
+          "line": 31,
+          "note": "refund options: refundCreditAvailable()"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/growth/rewards/rewards.module.ts:29 -> REWARDS_PORT useExisting RewardsPortService",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no-but-on-core-path-when-bound",
+        "category": "marketplace-loyalty / payment-critical-when-enabled",
+        "why": "Marketplace patient rewards/credit ledger not needed by standalone; but when bound it sits on core deposit/refund path. Standalone flag OFF means unbound -> plain createDepositIntent path works; must ensure rewards never blocks core payments."
+      },
+      "outage": {
+        "flag_on": "503 on every deposit checkout via reserveForDeposit; refunds with reward/source fail; keep-as-credit fails",
+        "flag_off": "unbound @Optional undefined -> plain path works"
+      },
+      "gaps": [
+        "Unguarded reserveForDeposit at pay.service.ts:210-211 and onRefundCreated at :538; core payment depends on Marketplace rewards when flag ON"
+      ]
+    },
+    {
+      "key": "corporateBenefit",
+      "token": "CORPORATE_BENEFIT_PORT",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 131,
+      "exposed": {
+        "read": [
+          "quote",
+          "bookingUse"
+        ],
+        "command": [
+          "reserve",
+          "redeem",
+          "release",
+          "reverse"
+        ]
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 197,
+          "note": "reserve(...).catch(()=>null) + releases caught (:200-204,:227,:381,:413,:695,:742)"
+        },
+        {
+          "file": "src/pay/pay-reconcile.service.ts",
+          "line": 140,
+          "note": "bookingUse(p.bookingId) in reconcile loop -- not caught"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/growth/corporate/corporate.module.ts:19 -> CORPORATE_BENEFIT_PORT useExisting CorporateBenefitService",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "marketplace-corporate-benefit",
+        "why": "Marketplace corporate-benefit ledger; optional commercial benefit, standalone omits."
+      },
+      "outage": {
+        "flag_on": "checkout safe (caught); PayReconcileService bookingUse uncaught -> reconciliation failure on outage",
+        "flag_off": "unbound @Optional undefined -> skipped"
+      },
+      "gaps": [
+        "bookingUse in reconcile loop uncaught at pay-reconcile.service.ts:140"
+      ]
+    },
+    {
+      "key": "paymentSignals",
+      "token": "PAYMENT_SIGNALS_PORT",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 139,
+      "exposed": {
+        "read": [],
+        "command": [
+          "recordCardFingerprint",
+          "onPaymentDispute"
+        ]
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 476,
+          "note": "signals.recordCardFingerprint(...).catch(()=>undefined)"
+        },
+        {
+          "file": "src/pay/pay.service.ts",
+          "line": 954,
+          "note": "signals.onPaymentDispute(...).catch(()=>null)"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/growth/payment-signals/payment-signals.module.ts:9 -> PAYMENT_SIGNALS_PORT useExisting PaymentSignalsService",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "optional-growth-fraud-enrichment",
+        "why": "Marketplace growth/fraud signals; payment never blocked."
+      },
+      "outage": {
+        "flag_on": "both calls caught -> payment proceeds; no hard dependency",
+        "flag_off": "unbound @Optional undefined -> skipped"
+      },
+      "gaps": []
+    },
+    {
+      "key": "productGrowth",
+      "token": "PRODUCT_GROWTH",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 145,
+      "exposed": {
+        "read": [],
+        "command": [
+          "decide",
+          "acquisitionBlock"
+        ],
+        "soft": {
+          "decide": "ignore",
+          "acquisitionBlock": "ignore"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/homecare/care-plan.service.ts",
+          "line": 81,
+          "note": "nursing: growth?.decide(...)"
+        },
+        {
+          "file": "apps/api/src/homecare/care-plan.service.ts",
+          "line": 82,
+          "note": "nursing: growth?.acquisitionBlock(...)"
+        },
+        {
+          "file": "apps/api/src/pharmacy/pharmacy.service.ts",
+          "line": 191,
+          "note": "order created: growth?.decide(...)"
+        },
+        {
+          "file": "apps/api/src/pharmacy/pharmacy.service.ts",
+          "line": 276,
+          "note": "submit: growth?.acquisitionBlock(...)"
+        },
+        {
+          "file": "apps/api/src/lab/lab.service.ts",
+          "line": 129,
+          "note": "lab booking: growth?.decide(...)"
+        },
+        {
+          "file": "apps/api/src/lab/lab.service.ts",
+          "line": 189,
+          "note": "growth?.acquisitionBlock(...)"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/growth/growth.module.ts:62 -> PRODUCT_GROWTH useExisting GrowthProductBookingService",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "optional-growth-attribution",
+        "why": "Marketplace growth attribution decision on partner orders; optional enrichment, never a gate."
+      },
+      "outage": {
+        "flag_on": "soft ignore -> returns undefined, logs; order/booking never blocked",
+        "flag_off": "unbound @Optional undefined -> skipped"
+      },
+      "gaps": []
+    },
+    {
+      "key": "growthFacts",
+      "token": "GROWTH_FACTS",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 151,
+      "exposed": {
+        "read": [],
+        "command": [
+          "recordFact"
+        ]
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [
+        {
+          "file": "src/patient/patient.service.ts",
+          "line": 94,
+          "note": "growthFacts?.recordFact({name:'PatientRegistered',...}).catch(()=>undefined) (inject :38 @Optional)"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/growth/growth.module.ts:63 -> GROWTH_FACTS useExisting GrowthEventsService",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "optional-growth-analytics",
+        "why": "Growth analytics fact; optional, standalone omits."
+      },
+      "outage": {
+        "flag_on": "caller catches; registration succeeds",
+        "flag_off": "unbound @Optional undefined -> skipped"
+      },
+      "gaps": []
+    },
+    {
+      "key": "crossProductEvents",
+      "token": "CROSS_PRODUCT_EVENTS",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 152,
+      "exposed": {
+        "read": [],
+        "command": [
+          "onKiorlyEvent"
+        ]
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [],
+      "shared_call_sites": [
+        {
+          "file": "src/webhooks/webhooks.service.ts",
+          "line": 60,
+          "note": "crossProduct?.onKiorlyEvent({type,data}).catch(()=>undefined)"
+        },
+        {
+          "file": "src/webhooks/webhooks.service.ts",
+          "line": 117,
+          "note": "crossProduct?.onKiorlyEvent({type,data}).catch(()=>undefined) (inject :23 @Optional)"
+        }
+      ],
+      "marketplace_binding": "apps/api/src/growth/growth.module.ts:62 -> CROSS_PRODUCT_EVENTS useExisting CrossProductConsumer",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "optional-growth-event-forwarding",
+        "why": "Growth cross-product event forwarding; optional; standalone omits."
+      },
+      "outage": {
+        "flag_on": "caller catches; webhook succeeds",
+        "flag_off": "unbound @Optional undefined -> skipped"
+      },
+      "gaps": []
+    },
+    {
+      "key": "opsStaff",
+      "token": "SVC.opsStaff",
+      "owner_zone": "MARKETPLACE",
+      "catalogue_line": 157,
+      "exposed": {
+        "read": [],
+        "command": [
+          "register"
+        ],
+        "soft": {
+          "register": "ignore"
+        }
+      },
+      "test_reachable": {
+        "wire": true,
+        "trace": "UNVERIFIED at call level"
+      },
+      "provider_call_sites": [
+        {
+          "file": "apps/api/src/ops-staff/ops-staff-registration.interceptor.ts",
+          "line": 24,
+          "note": "staff.register({sub,name,phone,email,roles,locale}); try/catch :26; inject :18 @Optional"
+        }
+      ],
+      "shared_call_sites": [],
+      "marketplace_binding": "apps/api/src/leads/leads.module.ts:17 -> SVC.opsStaff factory wrapping LeadsService.registerStaff (registerStaff at leads.service.ts:260)",
+      "stand_in": {
+        "present": false,
+        "where": null,
+        "modes": {}
+      },
+      "standalone_business": {
+        "needed": "no",
+        "category": "marketplace-lead-round-robin",
+        "why": "Console users entering Marketplace lead round-robin; Marketplace-specific ops/leads; not needed standalone."
+      },
+      "outage": {
+        "flag_on": "soft + try/catch -> never fails request; retries next request",
+        "flag_off": "unbound @Optional undefined -> skipped"
+      },
+      "gaps": []
+    }
+  ],
+  "degraded_stand_ins": [
+    {
+      "key": "availability",
+      "exposed_key": true,
+      "binding": "BRIDGED_HANDLES (marketplace-handles.ts:47) via marketplace-bridge.module.ts:35",
+      "modes": {
+        "publicDecision": "deny",
+        "assertBookingOpen": "deny"
+      },
+      "flag_off_effect": "search 503 (catalog.service.ts:370); booking create 503 (booking.service.ts:241); HELD confirm 503 (:369); availabilitySummary 503",
+      "replaced_on_test": true
+    },
+    {
+      "key": "passportLaunch",
+      "exposed_key": true,
+      "binding": "BRIDGED_HANDLES (marketplace-handles.ts:48)",
+      "modes": {
+        "assertAllowed": "deny"
+      },
+      "flag_off_effect": "503 on new non-CLINIC_LINK bookings only when Passport launch flag on (booking.service.ts:237-239)",
+      "replaced_on_test": true
+    },
+    {
+      "key": "trust",
+      "exposed_key": true,
+      "binding": "BRIDGED_HANDLES (marketplace-handles.ts:49)",
+      "modes": {
+        "complain": "deny",
+        "onInvitationEligible": "deny"
+      },
+      "flag_off_effect": "homecare report-problem 503; review-invite outbox delivery fails/retries",
+      "replaced_on_test": true
+    },
+    {
+      "key": "feedback",
+      "exposed_key": true,
+      "binding": "BRIDGED_HANDLES (marketplace-handles.ts:50)",
+      "modes": {
+        "registerGuard": "ignore",
+        "receivedFor": "deny",
+        "replyFor": "deny"
+      },
+      "flag_off_effect": "guard registration no-op (intended); org review list/reply 503",
+      "replaced_on_test": true
+    },
+    {
+      "key": "records",
+      "exposed_key": true,
+      "binding": "BRIDGED_HANDLES (marketplace-handles.ts:52)",
+      "modes": {
+        "upload": "deny"
+      },
+      "flag_off_effect": "lab-site original document upload 503 (marketplace-lab-backend.ts:98)",
+      "replaced_on_test": true
+    },
+    {
+      "key": "configReaders",
+      "exposed_key": true,
+      "binding": "BRIDGED_HANDLES (marketplace-handles.ts:53)",
+      "modes": {
+        "record": "ignore"
+      },
+      "flag_off_effect": "telemetry no-op; harmless",
+      "replaced_on_test": true
+    },
+    {
+      "key": "versionedConfig",
+      "exposed_key": true,
+      "binding": "marketplace-bridge.module.ts:38 (token provider VERSIONED_CONFIG)",
+      "modes": {
+        "resolve": "deny",
+        "get": "deny",
+        "createDraft": "deny",
+        "submit": "deny",
+        "approve": "deny",
+        "reject": "deny",
+        "activateDue": "ignore"
+      },
+      "flag_off_effect": "pay control plane/commission policy 503; activateDue no-op. Flag ON: exposed 6 remote; activateDue -> 501 SERVICE_HANDLE_METHOD_NOT_EXPOSED",
+      "replaced_on_test": true
+    },
+    {
+      "key": "bookingGrowth",
+      "exposed_key": true,
+      "binding": "marketplace-bridge.module.ts:40 (token provider BOOKING_GROWTH)",
+      "modes": {
+        "onIntent": "ignore",
+        "decide": "empty",
+        "forConfirm": "empty",
+        "fact": "ignore",
+        "onCompleted": "ignore"
+      },
+      "flag_off_effect": "booking proceeds with empty/undefined attribution; safe",
+      "replaced_on_test": true
+    },
+    {
+      "key": "growthRevenue",
+      "exposed_key": true,
+      "binding": "marketplace-bridge.module.ts:41 (token provider GROWTH_REVENUE)",
+      "modes": {
+        "recordFromEvent": "ignore"
+      },
+      "flag_off_effect": "no-op; flag ON: strict remote command throws on outage",
+      "replaced_on_test": true
+    },
+    {
+      "key": "availabilityDecisions",
+      "exposed_key": true,
+      "binding": "marketplace-bridge.module.ts:42 (token provider AVAILABILITY_DECISIONS)",
+      "modes": {
+        "publicDecision": "deny"
+      },
+      "flag_off_effect": "shared consumers catch -> no hard failure",
+      "replaced_on_test": true
+    },
+    {
+      "key": "recordsRelay",
+      "exposed_key": true,
+      "binding": "marketplace-bridge.module.ts:43 (token provider RECORDS_RELAY)",
+      "modes": {
+        "prescriptionForOrder": "deny",
+        "storeLabResult": "deny"
+      },
+      "flag_off_effect": "pharmacy Rx cart/order 503; lab result release 503",
+      "replaced_on_test": true
+    }
+  ],
+  "local_only_handles": [
+    {
+      "handle": "surgicalCare",
+      "token": "SVC.surgicalCare",
+      "provider_binding": "BRIDGED_HANDLES marketplace-handles.ts:51 -> registerSchedule: ignore",
+      "provider_caller": "apps/api/src/professional/surgical-calendar.service.ts:16",
+      "behaviour": "local no-op in every mode; never crosses wire",
+      "standalone_need": "no",
+      "gap": "none; note provider serves surgicalSchedule to Marketplace"
+    },
+    {
+      "handle": "policyNow",
+      "token": "SVC.policyNow",
+      "provider_binding": "marketplace-bridge.module.ts:37 useValue: () => undefined",
+      "provider_caller": "shared pay/pay-unified.service.ts:32,51,172,182,199 fallback to defaults",
+      "behaviour": "always undefined; never wire",
+      "standalone_need": "no",
+      "gap": "none by design"
+    },
+    {
+      "handle": "opsTrust",
+      "token": "OPS_TRUST",
+      "provider_binding": "marketplace-bridge.module.ts:44 degraded deny queue/resolve/complaints/resolveComplaint",
+      "provider_caller": "none; OpsModule not loaded by provider (app.module has no OpsModule; test marketplace-handles-catalogue.int.spec.ts:21-27)",
+      "behaviour": "always 503 if ever injected; never wire",
+      "standalone_need": "no",
+      "gap": "none by design"
+    },
+    {
+      "handle": "fraudScorer",
+      "token": "SVC.fraudScorer",
+      "provider_binding": "declared marketplace-handles.ts:24,40; no provider bound",
+      "provider_caller": "widget/widget.guard.ts:45 @Optional; :51,:65 optional use",
+      "behaviour": "undefined -> optional fraud scoring skipped; never bound/remote",
+      "standalone_need": "no",
+      "gap": "none by design"
+    }
+  ],
+  "companion_ports": {
+    "owner_read_write_marketplace": "TEST override sets OWNER_READ/WRITE_MARKETPLACE_{REMOTE,SERVE}=true; replaces deniedTables MARKETPLACE_OWNED_READS/ACCESS and MarketOnboardingPlan NO_ROWS when flag on (marketplace-bridge.module.ts:46-48,57,64; owner-clients.module.ts:66-71)",
+    "outside_22_keys": true
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "priority": "P0",
+      "title": "versionedConfig.activateDue -> 501 SERVICE_HANDLE_METHOD_NOT_EXPOSED when the handle port is remote",
+      "evidence": [
+        "@kiorly/platform src/commissions/commission-policy.service.ts:40 calls config.activateDue(at) unconditionally in rowInForce",
+        "owner-port-catalogue.ts:163 exposes only resolve,get,createDraft,submit,approve,reject",
+        "owner-port-clients.ts:288 throws HttpException 501 for unexposed methods",
+        "provider-loadable callers: commission-rate.service.ts:155,176; commission-collection.service.ts:78; pay.service.ts:806; commission-policy.controller.ts:25,28,33,39"
+      ],
+      "impact": "With flag OFF activateDue was ignore (hidden); flag ON turns it into sync 501 on every provider-loaded CommissionPolicyService path. On TEST public /admin/commissions/* routes to platform-api; real-mode payout runs and provider :4020 shared controllers remain exposed.",
+      "fix_owner": "platform/commissions/pay lane (not provider)",
+      "fix": "Drop provider-loaded activateDue call (activation is Marketplace-owned job) or expose+handle it; add contract/integration regression test",
+      "evidence_label": "BUILT"
+    },
+    {
+      "id": "G2",
+      "priority": "P0",
+      "title": "Standalone Business core paths still synchronously require Marketplace-owned handles",
+      "keys": [
+        "availability",
+        "marketState",
+        "versionedConfig",
+        "recordsRelay",
+        "records",
+        "trust.complain",
+        "passportLaunch",
+        "rewards (when bound)"
+      ],
+      "impact": "Flag OFF standalone breaks search/booking (availability), pay control plane/commission policy (versionedConfig), pharmacy e-prescription + lab result release (recordsRelay), lab-site document upload (records), homecare report-problem (trust.complain), launch-gated bookings when flag on (passportLaunch). Flag ON makes them fail on Marketplace outage; rewards blocks deposit checkout/refund when bound.",
+      "fix": "Move capability to provider/platform/Passport owner or local signed snapshot; keep fail-closed for mandatory consent/clinical/payment checks until moved; separate discoverability/commercial eligibility from operational availability/facility scheduling/product permissions",
+      "evidence_label": "BUILT"
+    },
+    {
+      "id": "G3",
+      "priority": "P1",
+      "title": "marketState commercial eligibility leaks into provider gates when port remote",
+      "evidence": [
+        "market/market.service.ts:25 remote() enabled purely by isPortRemote",
+        "provider callers catalog.service.ts:366,209; catalog.controller.ts:67; booking.service.ts:234; waitlist.service.ts:55; partner-onboarding.service.ts:324"
+      ],
+      "impact": "TEST flag ON: search/booking/waitlist/partner-onboarding fail closed on Marketplace outage. Flag OFF: local provider flag tables fallback.",
+      "fix": "Business-owned market/product enablement locally; Marketplace live flag only for discovery/ranking/marketplace-channel booking",
+      "evidence_label": "BUILT"
+    },
+    {
+      "id": "G4",
+      "priority": "P1",
+      "title": "Strict sync handle calls on shared/optional paths",
+      "evidence": [
+        "growthRevenue: commission-webhook.routes.ts:18 strict command in webhook handler (no soft) — degraded stand-in was ignore",
+        "rewards: pay/pay.service.ts:210-211 reserveForDeposit unguarded; :538 onRefundCreated inside refund tx",
+        "sponsoredPay payoutHoldMinor: pay/pay.service.ts:810 not caught",
+        "corporateBenefit bookingUse: pay/pay-reconcile.service.ts:140 not caught"
+      ],
+      "impact": "Marketplace outage with flags ON fails commission webhook, deposit checkout/refund, real payout run, or reconciliation; all are growth features that should not block core Business payments",
+      "fix": "Outbox/event or best-effort for growth reporting; keep optional features disabled/absent in standalone; wrap call sites so Marketplace outage never blocks core payment",
+      "evidence_label": "BUILT"
+    },
+    {
+      "id": "G5",
+      "priority": "P1",
+      "title": "providerCredentials is a dead wire binding; future credential safety must not be Marketplace-owned",
+      "evidence": [
+        "zero provider/platform/marketplace callers of blockingReasonsFor/assertCredentialsAllow at pinned SHAs",
+        "marketplace binding marketplace-served-handles.module.ts:14",
+        "platform comment owner-port-catalogue.ts:230-232 (DEFECT-22; IdentityCredential written by Marketplace today)"
+      ],
+      "impact": "No current failure; future surgical/clinical credential gate for standalone Business needs authoritative non-Marketplace owner",
+      "fix": "Move credential ownership/decision to authoritative identity/credential service before wiring; keep fail-closed contract",
+      "evidence_label": "BUILT"
+    },
+    {
+      "id": "G6",
+      "priority": "P1",
+      "title": "DEFECT-26: provider JOBS_ENABLED=false -> outbox-driven handle calls do not run on TEST",
+      "evidence": [
+        "docker inspect (parity note): platform-provider JOBS_ENABLED=false, platform-jobs role marketplace JOBS_ENABLED=true",
+        "platform outbox.service.ts:110-113 returns when !cfg().jobsEnabled",
+        "provider review-invite.service.ts:29 outbox deliver -> trust.onInvitationEligible"
+      ],
+      "impact": "Wire reachability != usage on TEST; trust.onInvitationEligible and other provider outbox events are not delivered",
+      "fix": "Per coordinator decision: set platform-provider JOBS_ENABLED=true on single TEST instance; add multi-instance leader-lock note before scaling; verify provider job set registration",
+      "evidence_label": "VERIFIED_TEST"
+    },
+    {
+      "id": "G7",
+      "priority": "P2",
+      "title": "Handle-use trace gap: /api/v1/health/service not captured in parity smoke",
+      "evidence": [
+        "provider-runtime/provider-health.ts:15-24 exposes remotePorts, degradedHandles (static BRIDGED keys), degradedCallsSinceStart"
+      ],
+      "impact": "Only availability (+marketState indirectly) has request-level evidence; remaining keys wired but unverified at call level",
+      "fix": "Add GET /api/v1/health/service on provider listener to smoke; check degradedCallsSinceStart===0; run authenticated/write real-service smoke per Decision 12/AH-A2",
+      "evidence_label": "BUILT"
+    },
+    {
+      "id": "G8",
+      "priority": "none",
+      "title": "feedback.registerGuard localNoop is intended; self-review integrity via provider-served reviewGuard",
+      "evidence": [
+        "owner-port-clients.ts:270 localNoop returns no-op",
+        "marketplace feedback.service.ts:93,194 calls SVC.reviewGuard.check",
+        "provider review-guard.service.ts:12 local registration",
+        "owner-port-catalogue reviewGuard provider-served"
+      ],
+      "impact": "None; verify in authenticated smoke",
+      "fix": "None",
+      "evidence_label": "BUILT"
+    },
+    {
+      "id": "G9",
+      "priority": "none",
+      "title": "Local-only handles unchanged (not defects)",
+      "evidence": [
+        "MARKETPLACE_LOCAL_ONLY_HANDLES owner-port-catalogue.ts:73 = surgicalCare, policyNow, fraudScorer, opsTrust",
+        "provider bindings marketplace-bridge.module.ts:37,44; marketplace-handles.ts:51; fraudScorer unbound optional widget.guard.ts:45"
+      ],
+      "impact": "None; never wire-reachable by contract",
+      "fix": "None",
+      "evidence_label": "BUILT"
+    },
+    {
+      "id": "G10",
+      "priority": "P1",
+      "title": "Companion owner-read/owner-write ports enabled together on TEST (outside 22 keys)",
+      "evidence": [
+        "docker-compose.override.yml:3,21-22 sets OWNER_READ/WRITE MARKETPLACE REMOTE+SERVE true",
+        "marketplace-bridge.module.ts:46-48,57,64 denies owned tables / NO_ROWS while off",
+        "owner-clients.module.ts:66-71 remote ZoneReads",
+        "catalog.service.ts:409 -> market.service.ts:50-60 MarketOnboardingPlan read"
+      ],
+      "impact": "Search 200 is consistent with remote companion reads working; 28 marketplace-owned ZoneReads models route remotely when owner-read remote",
+      "fix": "Track under AH-B1/AH-C3; not part of 22-key count",
+      "evidence_label": "BUILT"
+    }
+  ],
+  "standalone_business_summary": {
+    "must_be_provider_or_platform_owned": [
+      "availability",
+      "marketState",
+      "versionedConfig",
+      "recordsRelay",
+      "records",
+      "trust.complain",
+      "passportLaunch (gate only Marketplace-origin channels)"
+    ],
+    "optional_growth_commercial_keep_strictly_optional": [
+      "rewards",
+      "corporateBenefit",
+      "sponsoredDiscount",
+      "sponsoredPay",
+      "paymentSignals",
+      "productGrowth",
+      "growthFacts",
+      "crossProductEvents",
+      "bookingGrowth",
+      "growthRevenue",
+      "opsStaff",
+      "configReaders",
+      "availabilityDecisions"
+    ],
+    "marketplace_only_reviews_trust": [
+      "feedback.receivedFor",
+      "feedback.replyFor",
+      "trust.onInvitationEligible"
+    ],
+    "not_applicable_now_future_safety": [
+      "providerCredentials"
+    ],
+    "local_only_never_on_wire": [
+      "surgicalCare",
+      "policyNow",
+      "opsTrust",
+      "fraudScorer"
+    ]
+  },
+  "limits": [
+    "No live TEST call, authenticated request, write path, test run or deploy from this worktree",
+    "Code call sites read statically at pinned SHAs",
+    "Only public search path has indirect request-level trace; other keys wired but call-level UNVERIFIED",
+    "Container-level SEPARATION flag values inferred from compose + search-200 inference; not individually printed in evidence beyond lead confirmation"
+  ]
+}
