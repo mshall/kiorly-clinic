@@ -4090,6 +4090,7 @@
     "title": "Asistente de migración"
   },
   "nav": {
+    "myWebsite": "Mi sitio web",
     "admin": "Administración",
     "appointments": "Citas",
     "clinicRevenue": "Ingresos de la clínica",
