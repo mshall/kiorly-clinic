@@ -44,7 +44,7 @@
 ```mermaid
 flowchart LR
   V[Visitor] --> E[CloudFront edge<br/>NOT APPLIED]
-  E -. header mismatch .-> R[Host resolver<br/>FIXTURE_TESTED]
+  E -- signed headers --> R[Host resolver<br/>FIXTURE_TESTED]
   R --> P[Public page renderer<br/>NOT BUILT]
   R --> S[robots / sitemap / seo]
   W[Website and Domains screen] --> G[Domain registry]
@@ -53,16 +53,23 @@ flowchart LR
 
 </div>
 
-## 4. ثلاث حاجات تمنع التشغيل حتى بعد جلسة المؤسس
+## 4. حاجات تمنع التشغيل حتى بعد جلسة المؤسس
 
-1. **عدم تطابق الـ headers.**
-   - الطرف الأمامي بيبعت `x-kiorly-viewer-host` و `x-kiorly-edge-secret`.
-   - الخدمة بتثق بس في `x-kiorly-edge-*` الموقّعة.
-   - النتيجة: ولا موقع هيتفتح.
-2. **مفيش صفحة عرض للموقع المباشر.**
+1. **مستأجر الـ wildcard مش هيتعمل على `TEST`.**
+   - شرط إنشائه `create_validation_records = true`.
+   - ملف `terraform.tfvars` حاطط `false`.
+2. **مفتاح التوقيع على الخدمة.**
+   - لازم `PROVIDER_SITE_INGRESS_SECRETS` يبقى نفس مفتاح الحافة.
+3. **مفيش صفحة عرض للموقع المباشر.**
    - الموجود: `robots` و `sitemap` وبيانات `SEO` بس.
-3. **مفيش إصدار تلقائي لشهادات دومينات العملاء.**
+4. **مفيش إصدار تلقائي لشهادات دومينات العملاء.**
    - الموجود تسجيل يدوي من مسارات الأدمن.
+
+عدم تطابق الـ headers اتصلح في الكود:
+
+- الحافة بقت توقّع `x-kiorly-edge-*`.
+- متجرّب ببيانات وهمية: `FIXTURE_TESTED`.
+- لسه متطبقش على `AWS`.
 
 ## 5. نتيجة كل بند
 
@@ -78,7 +85,7 @@ flowchart LR
 | D08 | الموقع من غير `Marketplace` | `FIXTURE_TESTED` | دخول البوابة الخاصة من غير اختبار مخصص |
 | D09 | انتهاء الباقة وفقد الدومين | `FIXTURE_TESTED` | قفل الفرع من غير اختبار، والإشعارات مش بتتبعت |
 | D10 | `SEO` والدليل والتكلفة | `FIXTURE_TESTED` جزئيًا | صور الشرح، والمراقبة، واختبار الحمل |
-| D11 | الرجوع أثناء وجود حجوزات | `UNVERIFIED` | مفيش تمرين رجوع كامل |
+| D11 | الرجوع أثناء وجود حجوزات | `FIXTURE_TESTED` | تمرين محلي بس، من غير دفع ولا `CDN` |
 
 الاختبارات اللي اتشغلت محليًا يوم 23 ديسمبر:
 
@@ -190,6 +197,24 @@ flowchart LR
 3. لو البنية اتطبقت: امسح سجل الـ wildcard الأول، وبعده المستأجرين، وبعده التوزيع، والشهادة آخر حاجة.
 4. متعملش رجوع يمسح حجوزات جديدة.
 
+### تمرين الرجوع المحلي
+
+الترتيب اللي اتجرّب:
+
+1. رجّع الاسم القديم.
+2. خلي العنوان المشمول هو الأساسي.
+3. افصل الدومين المخصص.
+4. رجّع المحتوى لآخر نسخة سليمة.
+
+النتيجة:
+
+- صفوف الحجوزات القديمة ما اتغيرتش.
+- الحجز اللي دخل أثناء الرجوع اتحفظ.
+- لينكات الدومين المخصص بتقف بعد الفصل.
+
+الخطوات بالتفصيل:
+`_docs/provider-domains/v5-qualification/D11_ROLLBACK_DRILL.md`
+
 ## 11. أوامر الاستكمال
 
 <div dir="ltr">
@@ -213,6 +238,6 @@ curl -i https://api.test.kiorly.com/api/v1/public/provider-sites/robots.txt
 
 - اختبارات قاعدة البيانات محتاجة `Postgres` على المنفذ `5433`.
 - خطوة المؤسس: `_docs/provider-domains/FOUNDER_APPLY_COMMANDS.md`
-- قبلها لازم يتحل عدم تطابق الـ headers وتتبني صفحة العرض.
+- قبلها لازم يتحل موضوع مستأجر الـ wildcard وتتبني صفحة العرض.
 
 </div>

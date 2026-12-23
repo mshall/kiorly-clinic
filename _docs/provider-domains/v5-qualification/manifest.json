@@ -103,10 +103,11 @@
   "dns": "BLOCKED",
   "tls": "BLOCKED",
   "browserJourneys": "UNVERIFIED",
-  "reason": "founder admin session: _docs/provider-domains/FOUNDER_APPLY_COMMANDS.md; also the edge header mismatch and missing renderer"
+  "reason": "founder admin session: _docs/provider-domains/FOUNDER_APPLY_COMMANDS.md; also the TEST wildcard tenant and missing renderer"
  },
  "blockersBeforeHosted": [
-  "Edge headers: CloudFront module sends x-kiorly-viewer-host and x-kiorly-edge-secret; the resolver trusts only signed x-kiorly-edge-host/id/ts/sig. Applying the stack alone will not serve any site.",
+  "TEST stack creates no wildcard tenant: its count needs create_validation_records = true and terraform.tfvars sets false.",
+  "The origin needs PROVIDER_SITE_INGRESS_SECRETS with the same key the edge signs with (not set by any step here).",
   "No public page renderer for direct sites.",
   "No certificate issuance automation for customer hostnames."
  ],
@@ -427,7 +428,7 @@
   {
    "id": "D11",
    "title": "Rollback under active synthetic bookings; restore routing, cache, certificates, link compatibility",
-   "label": "UNVERIFIED",
+   "label": "FIXTURE_TESTED",
    "mergedPRs": [
     379,
     380,
@@ -450,13 +451,31 @@
     {
      "file": "apps/api/src/provider-domains/subdomains/subdomain-lifecycle.service.unit.spec.ts",
      "passed": 27
+    },
+    {
+     "file": "apps/api/test/provider-d11-rollback-drill.int.spec.ts",
+     "passed": 1
     }
    ],
-   "evidence": "Parts only are FIXTURE_TESTED: slot release, plan rollback, publish rollback, failed rename rollback.",
+   "evidence": "Local service-level rollback drill on a private Postgres with synthetic bookings (D11_ROLLBACK_DRILL.md): routing, cache version and purge tags, certificate records, legacy link, unchanged booking claim and attribution rows. Test is in kiorly-provider-services PR 58.",
    "openGaps": [
-    "No rollback drill of routing, cache and certificates with bookings in flight."
+    "Booking means slot claim plus attribution; no appointment, payment or ledger.",
+    "No HTTP, browser, CDN, DNS or certificate authority; deployed CachePurger is a no-op.",
+    "Code and migration rollback and flag switch-off not drilled; printed-QR route not drilled.",
+    "Detached custom-domain links stop working."
    ],
    "hosted": "BLOCKED"
   }
- ]
+ ],
+ "followUp": {
+  "date": "2026-12-23",
+  "lane": "V5-H",
+  "edgeIngressAlignment": {
+   "label": "FIXTURE_TESTED",
+   "applied": false,
+   "tofuMockTestsPassed": 6,
+   "functionNodeTestsPassed": 3,
+   "note": "Edge function now signs x-kiorly-edge-host/id/ts/sig; resolver unchanged. Never run on real CloudFront."
+  }
+ }
 }
