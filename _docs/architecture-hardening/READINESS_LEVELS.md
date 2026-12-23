@@ -21,8 +21,12 @@ Decision: Kiorly Pay is provider-agnostic; no live credentials or real transacti
 | Webhooks (signature, replay, dedupe, inbox) | Mock Validated | |
 | Idempotency (intent and provider level) | Mock Validated | |
 | Canonical state machines | Code Ready | orchestrator uses its own states; mapping test missing |
-| Routing and failover | Mock Validated | failover is implicit, an explicit approved-failover policy is missing |
-| Payment-level duplicate-charge guard (pay-contract PR #6) | Mock Validated | not yet wired into the orchestrator |
+| Routing | Mock Validated | |
+| Payment-level duplicate-charge guard (pay-contract PR #6, unmerged) | Mock Validated | enforced in confirm() by backend PR #103 (unmerged, pinned to the contract PR head) |
+| Concurrent confirm: one order, one submitted attempt (backend PR #98) | Mock Validated | in-memory store with an advisory-lock model and a negative control; not run on real Postgres |
+| RETRYABLE never fails over; backend and contract parity test (backend PR #99) | Mock Validated | |
+| Approved failover policy, default none; UNKNOWN never failed over (contract #6, backend #103) | Mock Validated | deployments that relied on implicit failover need a policy entry |
+| STARTED-attempt sweeper to UNKNOWN, flag off by default (backend PR #104) | Mock Validated | enabling the flag is an ops decision |
 | Reconciliation and settlement import | Mock Validated | |
 | Egypt PSP sandboxes (Paymob, Fawry, Kashier) | Commercial Activation Pending | availability to verify with each provider's docs |
 | Egypt PSP production | Production Configuration Pending and Commercial Activation Pending | |
