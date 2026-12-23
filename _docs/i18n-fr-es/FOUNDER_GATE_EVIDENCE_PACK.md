@@ -122,17 +122,27 @@ Until approved, fr/es users get no machine-translated emergency keyword list. Th
 | 6 | Patient identity invite templates (Clinic) | `apps/api/src/patient-identity/invite-templates.ts` | not counted; UNVERIFIED whether fr/es exist |
 | 7 | Mobile iOS usage strings: camera and microphone (privacy claims, T3) | marketplace `apps/mobile/src/i18n/infoplist/{fr,es}.json`, status in `review-status.json` | 2 of 3 strings NEEDS_NATIVE_REVIEW, photo library MACHINE_DRAFT |
 
-## 7. Sources read (origin/main, 22 Dec 2026)
+## 7. Sources read (origin/main, 22 Dec 2026; re-verified 23 Dec 2026)
 
 | Repo | Revision |
 |---|---|
-| `mshall/kiorly-clinic` | `1844abbb` |
-| `mshall/kiorly-marketplace` | `78a453b4` |
-| `mshall/kiorly-radiology` | `07c9d3e6` |
-| `mshall/kiorly-dental` | `e71d2af4` |
-| `mshall/kiorly-account` | `897f19bf` |
+| `mshall/kiorly-clinic` | `c1e5f68d` |
+| `mshall/kiorly-marketplace` | `a0753ac5` |
+| `mshall/kiorly-radiology` | `08eeb439` |
+| `mshall/kiorly-dental` | `fb133b01` |
+| `mshall/kiorly-account` | `c095060c` |
 | `mshall/kiorly-lab` (local `kfb-lab`) | `adb6314f` |
-| `mshall/kiorly-pharmacy` (local `kfb-pharmacy`) | `3b73881d` |
+| `mshall/kiorly-pharmacy` (local `kfb-pharmacy`) | `a058697a` |
 | `mshall/kiorly-workspace` | `_docs/i18n-fr-es/critical-keys.json`, `CONTRACT.md` (read via API, `main`) |
 
 Denominator note: this pack covers the 7 listed product repos. The provider repo (`kiorly-provider-services`) catalogue inventory belongs to plan row 2 and is out of scope here.
+
+### 7.1 Re-verification, 23 Dec 2026 (against the 23 Dec architecture update)
+
+| Check | Result | Label |
+|---|---|---|
+| Flag definitions still `LAUNCH_LOCKED`, gate `PLATFORM-LANGUAGE-ROLLOUT` still assigned to both flags | 2 of 2 flags unchanged in `kiorly-backend-components` | BUILT |
+| Held counts per product | unchanged on all 6 re-read surfaces (Clinic 947, pharmacy 626, mobile 526, ops 2,090, radiology 93, dental 120, Passport 51 per locale); only totals moved (Clinic web 6,812 to 6,819, radiology 1,259 to 1,265) | BUILT / UNVERIFIED as labelled in the queue |
+| Marketplace and provider are separate services | provider-owned public pages (provider sites, SEO) read `SITE_SERVED_LOCALES` in their own service; setting it for TEST means checking which service owns each route before probing (plan row 4) | BUILT (route ownership); live value UNVERIFIED |
+| One physical TEST database for all services | does not affect these flags: they live in the control-plane flag tables and snapshots; per-service data isolation must not be assumed (AH-C2) | UNVERIFIED |
+| Gate and flags | not recorded, not touched; the single founder action in section 2A is unchanged | BLOCKED (founder) |
