@@ -17,19 +17,20 @@ The same provider-neutral contract (section 3) is implemented once (AWS TEST) an
 - Wildcard ACM certificate `*.test.kiorly.com` in us-east-1, DNS validated in an existing dedicated TEST zone (module refuses a zone that is not a test zone). `create_before_destroy` keeps a valid certificate during rotation.
 - Expiry alarms on `AWS/CertificateManager DaysToExpiry` at 30/14/7 days (configurable list), missing data counts as breaching, alarm actions go to a TEST sink topic.
 - One shared multi-tenant CloudFront distribution, HTTPS only (`viewer_protocol_policy = https-only`, TLS 1.2 to origin), HTTP/2 and HTTP/3. One origin: the single shared site renderer.
-- Cache partitioning: a CloudFront Function copies the canonical viewer host to `x-kiorly-viewer-host` (overwriting anything the client sent). The header and `accept-language` are in the cache key, cookies are never in it, all query strings are. So every host, path and locale has its own cache entry.
-- Origin trust: the origin accepts viewer-host metadata only when `x-kiorly-edge-secret` matches (secret from Secrets Manager, never in git). Unknown, pending, suspended or draft hosts are answered by the renderer with a neutral 404 (never a default tenant); that logic is application scope and not in this lane.
+- Trusted ingress (contract v1, same as `kiorly-provider-services` `docs/PROVIDER_DOMAINS_REGISTRY_CONTRACT.md` section 4): a CloudFront Function sets `x-kiorly-edge-host` (viewer host, lower case, no trailing dot), `x-kiorly-edge-id`, `x-kiorly-edge-ts` and `x-kiorly-edge-sig` = base64url HMAC-SHA256(key, `v1|<host>|<edge-id>|<ts>`), overwriting anything the client sent. The key is read from a CloudFront KeyValueStore; it is not in the function code and is never sent as a header. It is held in encrypted tofu state.
+- Cache partitioning: the signed host and `accept-language` are in the cache key, cookies never are, all query strings are. `id`, `ts` and `sig` go to the origin through an origin request policy only, so they do not fragment the cache.
+- Origin trust: the resolver accepts a host only with a valid signature no older or newer than 120 s. Unknown, pending, suspended or draft hosts are answered with a neutral refusal (never a default tenant); that logic is application scope. A public page renderer does not exist yet.
 - Wildcard tenant for `*.test.kiorly.com` bound to the ACM certificate. Wildcard DNS record is optional and OFF by default (`create_wildcard_dns = false`).
 - External hostnames: `custom_tenants` map, one distribution tenant per verified set of exact hostnames (wildcards refused by validation). A tenant is added only after DNS control proof; there is no on-demand issuance for arbitrary hosts. Certificate is either supplied or a CloudFront-managed request (needs routing in place first).
 - Tracked for the operator view (read from AWS, not stored by this module): certificate ARN, SAN, chain, SNI binding, `NotAfter`, last renewal. The application registry owns the per-host state machine.
 
-Checks run: `tofu fmt -check`, `tofu validate` (module and stack), `tofu test` (4 mock-provider runs: 30/14/7 alarms, non-test zone refused, external wildcard refused, wildcard DNS off by default). Result: FIXTURE_TESTED. No `plan` against real AWS was run (no credentials in this session): UNVERIFIED hosted.
+Checks run: `tofu fmt -check`, `tofu validate` (module and stack), `tofu test` (6 mock-provider runs: 30/14/7 alarms, non-test zone refused, external wildcard refused, wildcard DNS off by default, signed-ingress wiring, weak key refused), `node --test tests/edge-function.test.mjs` (runs the function code with a stand-in key store; run by hand, not in CI). Result: FIXTURE_TESTED. No `plan` against real AWS was run (no credentials in this session): UNVERIFIED hosted.
 
 ## 3. Provider-neutral contract (what any region must provide)
 
 1. **Single-label wildcard**: one certificate for `*.<zone>` per environment, automated issuance and renewal, expiry visible to the operator.
 2. **External host binding**: per hostname, a verified binding record -> certificate -> serving rule, created only by the registry after proof of control; removed on detach.
-3. **Trusted host metadata**: the edge sets canonical host; origin trusts it only with the shared edge secret. Cache key = canonical host + path + query + locale.
+3. **Trusted host metadata**: the edge sets the canonical host and signs it (ingress contract v1); the origin trusts it only with a valid, fresh signature. Cache key = canonical host + path + query + locale.
 4. **No HTTP fallback**: HTTPS only. When an external host cannot serve valid TLS the owner is told to use the still-valid Kiorly URL; the system never promises an HTTPS redirect without a valid certificate.
 5. **Bounded retries and issuer limits**: back off per host, cap attempts per day, staging issuer for rehearsals, alert at 30/14/7.
 6. **Logs**: edge access logs without cookies or tokens; retained 30 days in TEST (configurable).
@@ -50,7 +51,7 @@ Limits to keep in mind (verify before go-live): CloudFront tenant counts, ACM ce
 
 - ACME client (HTTP-01 or DNS-01 via the DNS provider API) on a managed host or container, certificates in the platform secret store, never on disk in logs.
 - Dedicated ELB (or Cairo equivalent) terminates TLS with SNI; one certificate per external host plus the wildcard.
-- Same trusted-host header and edge secret contract as AWS; same cache partition rule.
+- Same signed ingress contract v1 as AWS; same cache partition rule.
 - Failover: DNS-level failover to the AWS edge by CNAME change on Kiorly-owned names only; external customer hosts keep pointing to the Kiorly-owned target so failover needs no customer action.
 - Data processing: public content only crosses any third-party edge; no authenticated, health, payment or session traffic.
 

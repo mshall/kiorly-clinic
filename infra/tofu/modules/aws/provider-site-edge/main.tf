@@ -7,7 +7,9 @@
 locals {
   wildcard_domain = "*.${var.wildcard_zone_name}"
   origin_id       = "site-renderer"
-  alarm_topic_arn = var.alarm_topic_arn != null ? var.alarm_topic_arn : aws_sns_topic.cert_alerts[0].arn
+  # KeyValueStore key holding the ingress signing secret.
+  ingress_secret_key = "ingress-secret"
+  alarm_topic_arn    = var.alarm_topic_arn != null ? var.alarm_topic_arn : aws_sns_topic.cert_alerts[0].arn
 }
 
 # ---- Wildcard certificate (ACM, us-east-1, DNS validated, auto-renews while validation CNAME exists) ---------
@@ -77,23 +79,58 @@ resource "aws_cloudwatch_metric_alarm" "cert_expiry" {
 }
 
 # ---- Cache key and origin trust --------------------------------------------------------------------------------
-# The viewer Host is copied to x-kiorly-viewer-host at the edge (client-supplied copies are overwritten), the header
-# is part of the cache key (one cache partition per canonical host) and is only trusted by the origin together with
-# x-kiorly-edge-secret. The viewer Host itself is not forwarded.
-resource "aws_cloudfront_function" "host_header" {
+# Trusted ingress contract v1: the edge copies the viewer Host to x-kiorly-edge-host and signs it (x-kiorly-edge-id,
+# -ts, -sig) with HMAC-SHA256. The function runs on every viewer request and overwrites client-supplied values. The
+# signed host is part of the cache key (one partition per host); id/ts/sig are forwarded to the origin by the origin
+# request policy only, so they never fragment the cache. The signing key is read from a CloudFront KeyValueStore: it is
+# not in the function code and never travels on the wire. The viewer Host itself is not forwarded.
+resource "aws_cloudfront_key_value_store" "ingress" {
   count   = var.enable_edge ? 1 : 0
-  name    = "${var.name}-host-header"
-  runtime = "cloudfront-js-2.0"
-  comment = "Copy canonical viewer host to x-kiorly-viewer-host (overwrites any client value)."
-  publish = true
-  code    = <<-EOT
-    function handler(event) {
-      var request = event.request;
-      var host = (request.headers.host && request.headers.host.value || "").toLowerCase().replace(/\.$/, "");
-      request.headers["x-kiorly-viewer-host"] = { value: host };
-      return request;
+  name    = "${var.name}-ingress"
+  comment = "Ingress signing key for the provider-site edge function."
+}
+
+resource "aws_cloudfrontkeyvaluestore_key" "ingress_secret" {
+  count               = var.enable_edge ? 1 : 0
+  key_value_store_arn = aws_cloudfront_key_value_store.ingress[0].arn
+  key                 = local.ingress_secret_key
+  value               = var.origin_edge_secret
+}
+
+resource "aws_cloudfront_function" "host_header" {
+  count                        = var.enable_edge ? 1 : 0
+  name                         = "${var.name}-host-header"
+  runtime                      = "cloudfront-js-2.0"
+  comment                      = "Sign the canonical viewer host (x-kiorly-edge-host/id/ts/sig)."
+  publish                      = true
+  key_value_store_associations = [aws_cloudfront_key_value_store.ingress[0].arn]
+  code = templatefile("${path.module}/host-header.js.tftpl", {
+    # ARN is arn:aws:cloudfront::<account>:key-value-store/<id>
+    kvs_id     = element(split("/", aws_cloudfront_key_value_store.ingress[0].arn), 1)
+    secret_key = local.ingress_secret_key
+    edge_id    = var.name
+  })
+
+  depends_on = [aws_cloudfrontkeyvaluestore_key.ingress_secret]
+}
+
+resource "aws_cloudfront_origin_request_policy" "ingress_signature" {
+  count   = var.enable_edge ? 1 : 0
+  name    = "${var.name}-ingress-signature"
+  comment = "Forward the ingress signature headers to the origin (not part of the cache key)."
+
+  headers_config {
+    header_behavior = "whitelist"
+    headers {
+      items = ["x-kiorly-edge-id", "x-kiorly-edge-ts", "x-kiorly-edge-sig"]
     }
-  EOT
+  }
+  cookies_config {
+    cookie_behavior = "none"
+  }
+  query_strings_config {
+    query_string_behavior = "none" # the cache policy already forwards every query string
+  }
 }
 
 resource "aws_cloudfront_cache_policy" "per_host" {
@@ -111,7 +148,7 @@ resource "aws_cloudfront_cache_policy" "per_host" {
     headers_config {
       header_behavior = "whitelist"
       headers {
-        items = ["x-kiorly-viewer-host", "accept-language"]
+        items = ["x-kiorly-edge-host", "accept-language"]
       }
     }
     cookies_config {
@@ -139,10 +176,6 @@ resource "aws_cloudfront_multitenant_distribution" "sites" {
   origin {
     id          = local.origin_id
     domain_name = var.origin_domain
-    custom_header {
-      header_name  = "x-kiorly-edge-secret"
-      header_value = var.origin_edge_secret
-    }
     custom_origin_config {
       http_port              = 80
       https_port             = 443
@@ -156,6 +189,7 @@ resource "aws_cloudfront_multitenant_distribution" "sites" {
     viewer_protocol_policy     = "https-only"
     compress                   = true
     cache_policy_id            = aws_cloudfront_cache_policy.per_host[0].id
+    origin_request_policy_id   = aws_cloudfront_origin_request_policy.ingress_signature[0].id
     response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
 
     allowed_methods {

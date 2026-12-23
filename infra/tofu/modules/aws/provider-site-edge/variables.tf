@@ -24,9 +24,14 @@ variable "origin_domain" {
 }
 
 variable "origin_edge_secret" {
-  description = "Shared secret the origin requires in x-kiorly-edge-secret so it only trusts viewer-host metadata set by this edge. Supplied from Secrets Manager by the caller, never committed."
+  description = "HMAC key the edge signs x-kiorly-edge-* with. Must equal the first entry of the origin's PROVIDER_SITE_INGRESS_SECRETS. Supplied from Secrets Manager by the caller, never committed."
   type        = string
   sensitive   = true
+
+  validation {
+    condition     = can(regex("^[^,[:space:]]{32,}$", var.origin_edge_secret))
+    error_message = "origin_edge_secret needs at least 32 characters, without commas or whitespace (the origin reads a comma list and trims it)."
+  }
 }
 
 variable "create_validation_records" {

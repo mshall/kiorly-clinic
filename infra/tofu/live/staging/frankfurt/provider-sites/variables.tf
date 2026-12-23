@@ -20,7 +20,7 @@ variable "origin_domain" {
 }
 
 variable "origin_edge_secret" {
-  description = "Edge-to-origin shared secret (from Secrets Manager via TF_VAR_origin_edge_secret)."
+  description = "Ingress HMAC signing key, same value as the origin's current PROVIDER_SITE_INGRESS_SECRETS entry (from Secrets Manager via TF_VAR_origin_edge_secret)."
   type        = string
   sensitive   = true
 }
