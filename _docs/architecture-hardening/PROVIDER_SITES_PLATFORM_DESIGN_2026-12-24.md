@@ -296,3 +296,28 @@ Sequencing against other work:
 4. Whether the standalone Sites subscription SKU is priced in this programme or later (hook only now). Recommend later; hook only.
 
 No decision blocks P0 to P2 except item 1 (coordinator).
+
+## 12. Addendum (24 Dec 2026): reconciliation with W82 (`AH-C2_FRONTEND_AND_PROVIDER_SITES_INDEPENDENCE_2026-12-24.md`)
+
+### 12.1 Mapping
+| W82 | Meaning | This design |
+|---|---|---|
+| G1, S5 | No Business web app; My Website, Domains, application, /pro live in the Marketplace SPA | My Website and Domains: editor SDK + embed (P2 move, P5 nav in every product). Provider application and workspace: a `business-web` host (stays Provider Services scope). S5 splits accordingly |
+| G2, S3, S4 | Renderer deployed nowhere | P2 (move renderer, image, CI) then P4 (snapshot read); S4 ingress is the P4 edge step |
+| G3, S1 | CLINIC_LINK booking calls the Marketplace availability handle | Adapter contract in P6, but S1 is repo independent and starts now |
+| G4, S2 | Compose couples provider to platform-api | Pre-phase, workspace; also the `business-only` profile feeds the W84 test |
+| S6, S7 | Flags and typed clients from provider | P1 (contracts, generated client) |
+| S8 to S10 | Mobile origin, identity port, one image owner | Outside Sites scope; S9 aligns with AH-C2 and P3 |
+| S11 | Marketplace-stopped scenarios | P4 drills and P5 acceptance (W84) |
+
+### 12.2 Agreement and disagreement
+Agree: G1 to G4 and their evidence; reuse the existing renderer rather than rebuild; additive steps with TEST-only scope; S1, S2, S6 to S11 are unaffected by repo choice.
+Disagree on placement only. The founder rule is reuse an existing **dedicated** repo if it fits. Provider Services is not dedicated to sites: the site modules are 13 of about 45 provider modules (CODE-READ tree of `kiorly-provider-services`), the repo also runs onboarding, partners, catalogue and vertical APIs, its derived schema has 168 models it does not own (W78), and sites must keep running when Provider Services is down. Putting renderer and `business-web` there ties their deploy, DB and failure domain to it, which is exactly G4 again.
+
+### 12.3 One final repo decision, plus bootstrap
+**Decision: create `kiorly-provider-sites`** (coordinator go). **Bootstrap without the repo:** start now inside `kiorly-provider-services` as self-contained workspaces: `apps/site-renderer` (own package.json, lockfile entry, Dockerfile, CI job, healthz/readyz) and `packages/site-model`; no imports from other provider modules except through the contract package; claimed paths listed in the claims table. When the repo exists, move them with `git filter-repo` (history kept) and delete the originals in the same PR (duplicate-guard). `business-web` for the application flow follows the same rule.
+
+### 12.4 First three PRs (start now, independent of the repo decision)
+1. **Renderer image + CI build + TEST ingress route, behind `PROVIDER_SITES_ENABLED` off** (W82 S3a + S2 + S4 route; founder gate only for DNS/TLS apply). Owner: DeepSeek (image), Claude (workspace compose/Caddy).
+2. **Business-owned My Website entry**: Clinic sets the My Website URL and nav item (G15) pointing at the editor; first slice of S5, hides when unavailable. Owner: Claude.
+3. **CLINIC_LINK availability served by provider data** (S1): provider-local market-state decision with last-known-good cache; test with a fake Marketplace down. Owner: DeepSeek.
