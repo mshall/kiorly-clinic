@@ -51,7 +51,7 @@ Rule: separation completion alone does not lift the Aesthetics hold. No marketpl
 | AH-V4 | P0 | Immutable artifact strategy and registry evaluation (shares AH-D3) | claude | ab6e41e2 | AH-B6 | IN PROGRESS (artifact-manifest tooling MERGED workspace #499; marketplace #471 MERGED) |
 | AH-V5 | P0 | Runner capacity and concurrency audit, priorities, simulation 1 to 20 agents | claude | deepseek | V1 | READY |
 | AH-V6 | P0 | Superseded-run cancellation audit across repos, safety exclusions | ab6e41e2 | claude | V1 | IN PROGRESS (clinic #440, #441, workspace #490 MERGED) |
-| AH-V7 | P0 | Merge queue / PR throughput audit and strategy (plan limits first) | claude | deepseek | V1 | READY |
+| AH-V7 | P0 | Merge queue / PR throughput audit and strategy (plan limits first) | claude | deepseek | V1 | DONE (audit + strategy: `_docs/ci-speed/AH-V7_MERGE_THROUGHPUT_2026-12-23.md`; founder approvals listed, nothing enabled) |
 | AH-V8 | P0 | Multi-agent coordination upgrade (claims, mailbox, idle-work protocol) | claude | deepseek | - | IN PROGRESS (clinic #445, #448, #451 MERGED) |
 | AH-V9 | P0 | CI performance budgets per workflow and regression alerting (10% sustained) | deepseek | claude | V1 | IN PROGRESS (clinic #453, #460 MERGED) |
 | AH-V10 | P1 | Remote caching evaluation, dynamic sharding, flaky register, test DB optimization | deepseek (sharding, flaky), aa724 (test env) | claude | V1 | IN PROGRESS (clinic #447, #449, #452, #454 MERGED) |
