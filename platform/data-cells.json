@@ -37,7 +37,7 @@
       "provider": "huawei",
       "region": "af-north-1",
       "regionLabel": "AF-Cairo",
-      "regionEvidence": "DOC_CLAIM: Huawei OBS endpoint table lists Africa-Cairo as af-north-1 (obs.af-north-1.myhuaweicloud.com) with a note to confirm support by ticket; confirm in the Huawei console before any apply",
+      "regionEvidence": "DOC_VERIFIED 23 Dec 2026: Huawei OBS Endpoints and Domain Names table (support.huaweicloud.com/intl/en-us/usermanual-obs/obs_41_0003.html) lists AF-Cairo, region ID af-north-1, endpoint obs.af-north-1.myhuaweicloud.com; per-service availability and quotas to be confirmed in the Huawei console before any apply",
       "runtimeTimezone": "Africa/Cairo",
       "stackId": "kiorly-cell-cairo",
       "status": "prepared-not-deployed",
