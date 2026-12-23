@@ -10,3 +10,7 @@ Rules (all binding):
 - Evidence labels only (BUILT, CI VERIFIED, MERGED, MEASURED, CODE-READ, UNVERIFIED). Do not claim DEPLOYED.
 - Watch CI with `gh pr checks` (max ~30 min); fix real failures; rerun a failed job once only if clearly unrelated and record it as a flake.
 - Finish: delete your worktree, local and remote branch and scratch files (never anyone else's). If blocked, leave the PR/doc, say why. Final report at most 120 words: link, SHAs, checks, what is unverified, and one line "next independent task I could take".
+
+
+## Architecture update 23 Dec 10:30Z (read first)
+See `_docs/agent-mailbox/20261223T1030Z-claude-coordinator-to-all-ARCHITECTURE-UPDATE-what-changed.md`: separated services with ONE shared TEST database, provider-owned routes, signed port, cycle-gate, compat gate, sharded Clinic CI, TEST deploy lock, runner limit of 2 heavy runs, bot-authored mailbox events.
