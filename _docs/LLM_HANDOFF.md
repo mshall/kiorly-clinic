@@ -145,6 +145,15 @@ The second agent: please replace the last row with your exact areas, branches an
 - Never, even to resolve a conflict: weaken CI/naming/flag/MFA gates, add naming exceptions, add a name containing the old brand word, put secrets or findings in repos, touch Dr Ahmed's live data, or enable MFA-gated or LAUNCH_LOCKED flags without the founder's gate.
 - If interrupted (window limit, crash): write a resumable log line (branch, SHA, next command) in your PROGRESS file; on resume verify repo, branch, revision and diff first.
 
+
+### Founder decision governance (founder policy, 23 Dec 2026; permanent, binding for every agent)
+- Canonical text: `_docs/governance/FOUNDER_DECISION_GOVERNANCE.md` in `mshall/kiorly-clinic` (register: `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md`).
+- Decide routine reversible engineering choices yourself inside approved architecture, quality, security and financial policy; do not escalate them.
+- Founder approval is mandatory for: material security policy changes, privileged infrastructure access changes, new financial commitments, production launch authorization, material commercial strategy changes, regulatory or clinical risk acceptance, irreversible infrastructure or data deletion, material weakening of quality or security controls.
+- A pending decision blocks only its dependent workstream; independent work continues.
+- Track decisions in the register (id, priority, repos, owner, approval status, execution status, dependencies, evidence, risk, rollback). Statuses: Approved, Pending Approval, In Progress, Implemented, Verified, Closed, Blocked. Approval alone never means implemented; closing needs measurable evidence and independent verification.
+- Never expose root credentials, MFA codes or unrestricted admin sessions to agents.
+
 ## 1. What this is
 One business, one healthcare ecosystem for Egypt (one live market; the API is multi-market; Saudi and UAE adapters are scaffolds). **Kiorly** is the patient marketplace. **Kiorly** is a suite of independent provider SaaS products that each work without Kiorly. The marketplace is an optional channel, never the source of truth for provider clinical or inventory data. Nurse is an EDITION of Clinic (`Organization.edition`), not a vertical or a repo. One staff app (`com.kiorly.app`, plain name "Kiorly") and one patient app (`com.kiorly.app`).
 
