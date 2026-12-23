@@ -26,7 +26,7 @@ variable "origin_edge_secret" {
 }
 
 variable "create_wildcard_dns" {
-  description = "Create the wildcard CNAME. Keep false until the record inventory is done."
+  description = "Create the wildcard CNAME. Only after a record inventory of the zone (TLS_EDGE_CONTRACT.md section 6)."
   type        = bool
   default     = false
 }
@@ -47,7 +47,7 @@ variable "alarm_topic_arn" {
 }
 
 variable "create_validation_records" {
-  description = "Create the ACM validation CNAME. False in TEST: the same name and value already exist in the zone for the existing wildcard certificate (owned by another stack), so ACM validates against it and this stack must not own or destroy it."
+  description = "Own the ACM validation CNAME. False in TEST: the same name and value already exist in the zone for the existing wildcard certificate (owned by another stack), so ACM validates against it and this stack must not own or destroy it. The certificate and wildcard tenant are created either way."
   type        = bool
   default     = true
 }
