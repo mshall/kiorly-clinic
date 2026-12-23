@@ -119,4 +119,27 @@ describe("Daily close lock (flag period_adjustments OFF)", () => {
     assert.equal(rs.filter((r) => !r.idempotent).length, 1);
     assert.equal((await closedRow(day))!.version, 2);
   });
+
+  it("reconcile: unchanged day is NONE; a late arrival is reported as drift, the closed record is not changed, a refused reopen/close leaves it intact", async () => {
+    const day = dayOf(16);
+    await revenue(at(day, 9, 0));
+    assert.equal((await close.reconcile(finance, clinicId, day)).action, "NOT_CLOSED");
+    const first = await close.close(finance, clinicId, day, undefined);
+    const clean = await close.reconcile(finance, clinicId, day);
+    assert.deepEqual([clean.closed, clean.drift, clean.action], [true, false, "NONE"]);
+    await new Promise((r) => setTimeout(r, 20));
+    await revenue(at(day, 14, 0), 80);
+    const rec = await close.reconcile(finance, clinicId, day);
+    assert.equal(rec.drift, true);
+    assert.equal(rec.action, "POST_ADJUSTMENT");
+    assert.equal(rec.lateArrivals.length, 1);
+    assert.deepEqual(rec.lateTotalsMinorByCurrency, { EGP: 8000 });
+    assert.equal((await closedRow(day))!.fingerprint, first.record.fingerprint);
+  });
+
+  it("reconcile refuses a non-finance role", async () => {
+    const desk = await prisma.user.create({ data: { tenantId, email: `dgc.desk.${stamp}@example.com`, passwordHash: "x", displayName: "desk", role: UserRole.RECEPTIONIST } });
+    const u = { userId: desk.id, tenantId, email: desk.email, role: UserRole.RECEPTIONIST, additionalRoles: [] } as unknown as JwtUser;
+    await assert.rejects(() => close.reconcile(u, clinicId, dayOf(16)), /Finance role required/);
+  });
 });

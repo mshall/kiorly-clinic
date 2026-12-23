@@ -121,6 +121,12 @@ export class OpsDepthController {
     return this.dailyClose.preview(user, clinicId, day);
   }
 
+  @Get("daily-close/reconcile")
+  @ApiOperation({ summary: "Read-only: compare a closed day with the ledger now (late arrivals, duplicate candidates); corrections go through dated adjustments" })
+  reconcile(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId: string, @Query("day") day: string) {
+    return this.dailyClose.reconcile(user, clinicId, day);
+  }
+
   @Post("daily-close/close")
   @HttpCode(200)
   @RequiresFeature(OPS_DEPTH_FLAG)
