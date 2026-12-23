@@ -1,4 +1,4 @@
-# Founder decision register (living; last updated 2026-12-23 14:00Z)
+# Founder decision register (living; last updated 2026-12-24 (D-12b row))
 
 Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / Closed / Blocked. Founder approval alone never means Implemented. A pending decision blocks only its dependent step. Source of the approved direction: `FOUNDER_DIRECTIVE_2026-12-23_D-B_to_D-H.md` (same folder).
 
@@ -11,6 +11,7 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | D-E CI/CD cost and performance governance | P0 | all repos; Control Center separate | W46 (private repos + billing), W47 (platform CI + runners) | Approved | In Progress | Any billing or purchase only with founder approval | GitHub banner: 2,000 min used 100% | revert workflow PRs |
 | D-F Release and dependency governance | P1 | vertical-framework, commerce-kernel, shared libs | W48 | Approved | In Progress | none | W39 provenance findings in AH-D2.md | corrected version, never overwrite |
 | D-G W19 domain rules (4) | P1 | pricing, commerce, policy engines | W49 (design/ADR) | Approved | In Progress (design) | none | W19 findings | per-rule flag and additive migrations |
+| D-12b Branch protection and auto-merge staged rollout (decision 12) | P1 | all public Kiorly repos except Clinic, provider-services, workspace, marketplace, control-center | W75 (pilot), W95 (stage 2 plan) | Approved (pilot); stage 2 awaits coordinator go | In Progress: pilot `kiorly-pay-contract` applied (MEASURED 24 Dec); stage 2 PLAN ready, nothing else applied | Decide if the admin bypass of force-push/delete (enforce_admins false) is acceptable, after proof (c) T1 | `_docs/governance/BRANCH_PROTECTION_STAGE2_PLAN_2026-12-24.md`: 11 of 12 candidates eligible, dry-run payload identical for 3; proof (c) UNVERIFIED until run | `apply.sh --rollback <saved file>` per repo; auto-merge off via API |
 | D-H Legacy branding cleanup | P1 | all | purge session local_d7081542 | Approved | In Progress | Only if step E is destructive, a risky DNS cutover, new spend or weakens security | PR #464 | additive cutover, legacy kept |
 
 ## Added 2026-12-23 14:00Z
