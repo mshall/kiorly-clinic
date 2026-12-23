@@ -122,3 +122,16 @@ Proposal (one source of truth, no new registry, nothing built or published by W3
 - Make a GitHub release asset (free, GITHUB_TOKEN) on each tag the canonical copy: tarball plus sha256, as AH-D2 #1 already recommends for the contracts family. Consumers keep the committed `vendor/*.tgz` as second copy and pin the sha256 in `libs.lock.json` (marketplace#485 pattern).
 - Pin the `typescript` version in `kiorly-commerce-kernel/build.mjs` (replace `typescript@5`) so a rebuild stays byte-identical.
 - Add a provenance line per tarball (source repo, commit, sha256) to the release notes or a `vendor/PROVENANCE.md` in each consumer, so the next audit does not need a search.
+
+## Addendum (W39, 23 Dec 2026): N23 repo health, read-only
+Measured on `origin/main` git trees (blob sizes, counts and sizes only; history size not measured, UNVERIFIED).
+
+| Repo | Tracked files | Total | Files over 1 MB | Their total | Largest kinds |
+|---|---|---|---|---|---|
+| kiorly-workspace | 3560 | 218.1 MB | 16 | 22.4 MB | closure-32 manifest/ledger JSON and MD (3.4, 2.4, 1.2, 1.1 MB), 4 published PDFs, 6 screenshots, semgrep.json |
+| kiorly-clinic | 6297 | 96.6 MB | 15 | 26.2 MB | 11 design reference PNGs (1.8-1.9 MB each, in two duplicated folders), contracts 2.0.1 tarball 1.6 MB, dependency-graph JSON 1.5 MB, openapi.json 1.3 MB, logo PNG 1.4 MB |
+| kiorly-marketplace | 4307 | 56.4 MB | 9 | 19.5 MB | 3 generated `schema.d.ts` (2.6 MB each), 2 OpenAPI JSON (2.1, 2.6 MB), 2 inventory JSON (2.0, 1.8 MB), contracts tarball twice (1.6 MB each: `vendor/` and `apps/mobile/vendor/`) |
+
+- Retired old-brand tarballs in marketplace `vendor/`: **0 tracked on main.** The 19 retired-brand tarballs (kiorex-contracts 1.83.0; kiorex-engines 0.13.1, 0.14.0, 0.16.0-0.16.2, 0.18.0, 0.19.0-0.19.3, 0.23.0, 0.25.0; kiorex-erx-core 0.4.0; kiorex-patient-identity 0.1.1, 0.2.0, 0.3.0, 0.3.2; kiorex-pay-contract 1.2.0) were removed by marketplace `92d3f0cd` (#473, 23 Dec) after a reference check; `git grep 'vendor/kiorex-'` on main finds no reference. Main now holds 6 tarballs in `vendor/` plus 2 in `apps/mobile/vendor/` (contracts 2.0.0 duplicated). The local marketplace checkout is a stale detached HEAD that still shows them; they exist only in history.
+- Duplicates worth a decision (not acted on): contracts tarball duplicated in marketplace mobile; clinic design reference boards duplicated under `reference-boards/` and `implementation-assets/reference-boards/`; generated `schema.d.ts` x3 and OpenAPI JSON x2 in marketplace (regenerable).
+- Growth budget proposal (ceilings = measured plus about 10 percent): workspace 3900 files / 240 MB / 18 blobs over 1 MB; clinic 6900 / 105 MB / 16; marketplace 4700 / 62 MB / 10. Rule of thumb: no new tracked blob over 1 MB without a PR reason; generated or binary evidence goes to release assets or CI artifacts. Implemented as a report-only check `tools/ci-metrics/budget.mjs` + `repo-budget.json` over the existing counts-only series (kiorly-workspace PR #516); `collect.mjs` already records `health` per repo, so no new collector was added.
