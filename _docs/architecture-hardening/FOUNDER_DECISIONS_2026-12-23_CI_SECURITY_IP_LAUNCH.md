@@ -16,3 +16,21 @@ Register of record. Owners: coordinator assigns; status here is EVIDENCE-LABELLE
 | 10 | Draft-PR CI optimisation (conditional): keep security scan and secret detection, full validation on demand and on ready-for-review and before merge, no protection bypass | P1 | W53 | In progress |
 | 11 | Shall Control Center portable/hermetic tests | P1 | DeepSeek (founder-assigned) | Assigned (mailbox 20261223T1445Z) |
 | 12 | Reporting: each item gets owner, priority, execution status, evidence/PR refs, before/after, risks, founder actions, rollback, acceptance criteria; verified vs assumed vs proposed kept separate | all | coordinator | Ongoing |
+
+## Update 23 Dec 2026 (second founder message, binding)
+| Item | Decision | Owner | Status |
+|---|---|---|---|
+| 1 Actions | ROOT CAUSE EVIDENCED by W57: 20 hung Control Center `ci` push-main jobs (no timeout-minutes/concurrency) filled the 20-job account cap 11:53 to 14:15Z; not billing, public=private. Coordinator cancelled the hung and stale queued CC ci runs (log in private findings). Minimal GitHub auth scope only if needed (billing read = `gh auth refresh -s user`) | W57 done; DeepSeek fixes CC timeouts | Recovery in progress |
+| 2 D-O | Kiorly repos STAY PUBLIC; Organization move after launch; no secrets/PHI/licensed assets in public; escalate any real discovery; keep optimising CI; verify the 35,000-minute figure (MEASURED vs ESTIMATE) | W47 | In progress |
+| 3 Self-hosted CI | Plan + limited experiment proposal only; no device linking before approved security/ops plan; never untrusted public workflows; public repos stay hosted | W60 | In progress |
+| 4 legacy-backend | Merge PR #1 + strip PR on green checks; prove no deps/consumers/credentials; then ARCHIVE (not delete); rotate if real | W58 | In progress |
+| 5 AWS/SCP | wait for W44; no SCP change without separate explicit approval; no account closure before full inventory + decommission plan; final approval founder | W44 | Waiting |
+| 6 D-K cursor-admin key | disable after proof of no operational dependency with evidence, containment and rollback; never delete directly; incident if compromised | W44 | Waiting |
+| 7 D-M history | no rewrite/force-push authorised; per-repo independent plan required | W56 | Waiting |
+| 8 SNS | one consolidated list; do not block work | W44 | Waiting |
+| 9 Ed25519 | human-controlled signing; no auto gate activation; no launch before G01-G20 | W45 | Done (doc+tests, CI unproven) |
+| 10 Global CLAUDE.md | approve in principle: append revised rules to `~/.claude/CLAUDE.md` only after final text and diff; separate global vs Kiorly; no AGENTS.md | W50 | In progress |
+| 11 Control Center | fix CI with DeepSeek first, then the private-conversion sequence; verify agents, remote access, auth, CI/CD, releases, plugins, deps | DeepSeek, W46 | Assigned |
+| 12 D-N | wait W59 report before approving distribution; no shared-package bottleneck, no centralised deploy dependency, no CI auth complexity | W59 | Report received, awaiting founder choice |
+| 13 Personal repos | READ-ONLY audit of the 46 old personal repos; escalate criticals; no deletion/archival/visibility/history change | W61 | In progress |
+| 14 Reporting | unified report: Done / In Progress / Blocked / Pending Founder Approval; CI metrics P50/P95, queue, compute, flaky, critical path, cost per repo | coordinator, W47 | Ongoing |
