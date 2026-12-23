@@ -1,0 +1,712 @@
+{
+  "product": "business",
+  "launcher": "Kiorly Biz",
+  "testLauncher": "Biz TEST",
+  "supportsTablet": true,
+  "minimumBuild": null,
+  "variants": {
+    "limited": {
+      "requires": []
+    },
+    "full": {
+      "requires": []
+    }
+  },
+  "claims": {
+    "daily-work": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-business-mobile@d93c0f4 app/(tabs)/index.tsx, work.tsx, calendar.tsx, inbox.tsx"
+      ]
+    },
+    "schedule": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-business-mobile@d93c0f4 src/modules/registry.ts (clinic.schedule)",
+        "kiorly-business-mobile@d93c0f4 app/(tabs)/(more)/dental/schedule.tsx, radiology/schedule.tsx"
+      ]
+    },
+    "patients": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-business-mobile@d93c0f4 app/(tabs)/(more)/clinic/patients.tsx, dental/patients.tsx"
+      ]
+    },
+    "workspaces": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-business-mobile@d93c0f4 app/(tabs)/(more)/workspaces.tsx"
+      ]
+    },
+    "pharmacy-stock": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-business-mobile@d93c0f4 app/(tabs)/(more)/pharmacy/receiving, stockcount, expiry.tsx"
+      ]
+    },
+    "lab-work": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-business-mobile@d93c0f4 app/(tabs)/(more)/lab/worklist.tsx, accession.tsx"
+      ]
+    },
+    "billing": {
+      "status": "partial",
+      "evidence": [
+        "kiorly-business-mobile@d93c0f4 app/(tabs)/(more)/dental/patient.tsx billing tab (read), pay/collect.tsx (radiology and dental only), clinic/commission.tsx"
+      ]
+    },
+    "inventory-all": {
+      "status": "partial",
+      "evidence": [
+        "kiorly-business-mobile@d93c0f4 inventory screens exist for pharmacy only"
+      ]
+    },
+    "disclaimer-scope": {
+      "status": "disclaimer",
+      "evidence": []
+    }
+  },
+  "locales": {
+    "en": {
+      "review": {
+        "status": "brief-literal (subtitle, full-variant short); other text unreviewed",
+        "nativeReviewed": false,
+        "legalReviewed": false
+      },
+      "appleName": "Kiorly for Business",
+      "googleTitle": "Kiorly for Business",
+      "variants": {
+        "limited": {
+          "subtitle": {
+            "t": "Run your healthcare business",
+            "claims": [
+              "daily-work"
+            ]
+          },
+          "shortDescription": {
+            "t": "Patients, appointments and daily tasks for your healthcare team.",
+            "claims": [
+              "patients",
+              "schedule",
+              "daily-work"
+            ]
+          },
+          "description": [
+            {
+              "t": "For staff of healthcare organisations that already use Kiorly.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• See the schedules and patient lists your role allows.",
+              "claims": [
+                "schedule",
+                "patients"
+              ]
+            },
+            {
+              "t": "• Work through your daily tasks.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Switch between the workspaces you belong to.",
+              "claims": [
+                "workspaces"
+              ]
+            },
+            {
+              "t": "Features depend on your product, plan and role.",
+              "claims": [
+                "disclaimer-scope"
+              ]
+            }
+          ],
+          "keywords": "clinic,patients,schedule,pharmacy,laboratory,dental,radiology,staff",
+          "releaseNotes": "First release."
+        },
+        "full": {
+          "subtitle": {
+            "t": "Run your healthcare business",
+            "claims": [
+              "daily-work"
+            ]
+          },
+          "shortDescription": {
+            "t": "Manage patients, appointments, billing, inventory and daily operations.",
+            "claims": [
+              "patients",
+              "schedule",
+              "billing",
+              "inventory-all",
+              "daily-work"
+            ]
+          },
+          "description": [
+            {
+              "t": "For staff of healthcare organisations that already use Kiorly.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• See the schedules and patient lists your role allows.",
+              "claims": [
+                "schedule",
+                "patients"
+              ]
+            },
+            {
+              "t": "• Work through your daily tasks.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Switch between the workspaces you belong to.",
+              "claims": [
+                "workspaces"
+              ]
+            },
+            {
+              "t": "• Pharmacy teams: receive stock, count it and check expiry dates.",
+              "claims": [
+                "pharmacy-stock"
+              ]
+            },
+            {
+              "t": "• Laboratory teams: worklists and sample accession.",
+              "claims": [
+                "lab-work"
+              ]
+            },
+            {
+              "t": "• Billing: view invoices and collect payments.",
+              "claims": [
+                "billing"
+              ]
+            },
+            {
+              "t": "Features depend on your product, plan and role.",
+              "claims": [
+                "disclaimer-scope"
+              ]
+            }
+          ],
+          "keywords": "clinic,patients,schedule,pharmacy,laboratory,dental,radiology,staff",
+          "releaseNotes": "First release."
+        }
+      }
+    },
+    "ar": {
+      "review": {
+        "status": "brief-literal (subtitle, full-variant short); other text unreviewed",
+        "nativeReviewed": false,
+        "legalReviewed": false
+      },
+      "appleName": "Kiorly Business – كيورلي أعمال",
+      "googleTitle": "Kiorly Business – كيورلي أعمال",
+      "variants": {
+        "limited": {
+          "subtitle": {
+            "t": "إدارة منشأتك الطبية",
+            "claims": [
+              "daily-work"
+            ]
+          },
+          "shortDescription": {
+            "t": "المرضى والمواعيد والمهام اليومية لفريق منشأتك الطبية.",
+            "claims": [
+              "patients",
+              "schedule",
+              "daily-work"
+            ]
+          },
+          "description": [
+            {
+              "t": "لفرق المنشآت الطبية التي تستخدم كيورلي بالفعل.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• اطّلع على الجداول وقوائم المرضى حسب صلاحياتك.",
+              "claims": [
+                "schedule",
+                "patients"
+              ]
+            },
+            {
+              "t": "• أنجز مهامك اليومية.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• تنقّل بين مساحات العمل التي تنتمي إليها.",
+              "claims": [
+                "workspaces"
+              ]
+            },
+            {
+              "t": "تختلف المزايا حسب المنتج والباقة والدور الوظيفي.",
+              "claims": [
+                "disclaimer-scope"
+              ]
+            }
+          ],
+          "keywords": "عيادة,مرضى,مواعيد,صيدلية,معمل,أسنان",
+          "releaseNotes": "الإصدار الأول."
+        },
+        "full": {
+          "subtitle": {
+            "t": "إدارة منشأتك الطبية",
+            "claims": [
+              "daily-work"
+            ]
+          },
+          "shortDescription": {
+            "t": "إدارة المرضى والمواعيد والفواتير والمخزون والعمليات اليومية لمنشأتك الطبية.",
+            "claims": [
+              "patients",
+              "schedule",
+              "billing",
+              "inventory-all",
+              "daily-work"
+            ]
+          },
+          "description": [
+            {
+              "t": "لفرق المنشآت الطبية التي تستخدم كيورلي بالفعل.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• اطّلع على الجداول وقوائم المرضى حسب صلاحياتك.",
+              "claims": [
+                "schedule",
+                "patients"
+              ]
+            },
+            {
+              "t": "• أنجز مهامك اليومية.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• تنقّل بين مساحات العمل التي تنتمي إليها.",
+              "claims": [
+                "workspaces"
+              ]
+            },
+            {
+              "t": "• فرق الصيدلية: استلام المخزون وجرده ومتابعة تواريخ الصلاحية.",
+              "claims": [
+                "pharmacy-stock"
+              ]
+            },
+            {
+              "t": "• فرق المعمل: قوائم العمل وتسجيل العينات.",
+              "claims": [
+                "lab-work"
+              ]
+            },
+            {
+              "t": "• الفواتير: عرض الفواتير وتحصيل المدفوعات.",
+              "claims": [
+                "billing"
+              ]
+            },
+            {
+              "t": "تختلف المزايا حسب المنتج والباقة والدور الوظيفي.",
+              "claims": [
+                "disclaimer-scope"
+              ]
+            }
+          ],
+          "keywords": "عيادة,مرضى,مواعيد,صيدلية,معمل,أسنان",
+          "releaseNotes": "الإصدار الأول."
+        }
+      }
+    },
+    "fr": {
+      "review": {
+        "status": "unreviewed-translation",
+        "nativeReviewed": false,
+        "legalReviewed": false
+      },
+      "appleName": "Kiorly for Business",
+      "googleTitle": "Kiorly for Business",
+      "variants": {
+        "limited": {
+          "subtitle": {
+            "t": "Gérez votre activité de santé",
+            "claims": [
+              "daily-work"
+            ]
+          },
+          "shortDescription": {
+            "t": "Patients, rendez-vous et tâches du jour pour votre équipe de santé.",
+            "claims": [
+              "patients",
+              "schedule",
+              "daily-work"
+            ]
+          },
+          "description": [
+            {
+              "t": "Pour le personnel des établissements de santé qui utilisent déjà Kiorly.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Consultez les plannings et les listes de patients autorisés par votre rôle.",
+              "claims": [
+                "schedule",
+                "patients"
+              ]
+            },
+            {
+              "t": "• Traitez vos tâches du jour.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Passez d’un espace de travail à l’autre.",
+              "claims": [
+                "workspaces"
+              ]
+            },
+            {
+              "t": "Les fonctions dépendent de votre produit, de votre offre et de votre rôle.",
+              "claims": [
+                "disclaimer-scope"
+              ]
+            }
+          ],
+          "keywords": "clinique,patients,planning,pharmacie,laboratoire,dentaire",
+          "releaseNotes": "Première version."
+        },
+        "full": {
+          "subtitle": {
+            "t": "Gérez votre activité de santé",
+            "claims": [
+              "daily-work"
+            ]
+          },
+          "shortDescription": {
+            "t": "Gérez patients, rendez-vous, facturation, stocks et activité quotidienne.",
+            "claims": [
+              "patients",
+              "schedule",
+              "billing",
+              "inventory-all",
+              "daily-work"
+            ]
+          },
+          "description": [
+            {
+              "t": "Pour le personnel des établissements de santé qui utilisent déjà Kiorly.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Consultez les plannings et les listes de patients autorisés par votre rôle.",
+              "claims": [
+                "schedule",
+                "patients"
+              ]
+            },
+            {
+              "t": "• Traitez vos tâches du jour.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Passez d’un espace de travail à l’autre.",
+              "claims": [
+                "workspaces"
+              ]
+            },
+            {
+              "t": "• Pharmacie : réception, inventaire et dates de péremption.",
+              "claims": [
+                "pharmacy-stock"
+              ]
+            },
+            {
+              "t": "• Laboratoire : listes de travail et enregistrement des échantillons.",
+              "claims": [
+                "lab-work"
+              ]
+            },
+            {
+              "t": "• Facturation : consultez les factures et encaissez les paiements.",
+              "claims": [
+                "billing"
+              ]
+            },
+            {
+              "t": "Les fonctions dépendent de votre produit, de votre offre et de votre rôle.",
+              "claims": [
+                "disclaimer-scope"
+              ]
+            }
+          ],
+          "keywords": "clinique,patients,planning,pharmacie,laboratoire,dentaire",
+          "releaseNotes": "Première version."
+        }
+      }
+    },
+    "es": {
+      "review": {
+        "status": "unreviewed-translation",
+        "nativeReviewed": false,
+        "legalReviewed": false
+      },
+      "appleName": "Kiorly for Business",
+      "googleTitle": "Kiorly for Business",
+      "variants": {
+        "limited": {
+          "subtitle": {
+            "t": "Gestiona tu centro de salud",
+            "claims": [
+              "daily-work"
+            ]
+          },
+          "shortDescription": {
+            "t": "Pacientes, citas y tareas diarias para tu equipo sanitario.",
+            "claims": [
+              "patients",
+              "schedule",
+              "daily-work"
+            ]
+          },
+          "description": [
+            {
+              "t": "Para el personal de centros sanitarios que ya usan Kiorly.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Consulta las agendas y listas de pacientes que permita tu rol.",
+              "claims": [
+                "schedule",
+                "patients"
+              ]
+            },
+            {
+              "t": "• Resuelve tus tareas diarias.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Cambia entre tus espacios de trabajo.",
+              "claims": [
+                "workspaces"
+              ]
+            },
+            {
+              "t": "Las funciones dependen de tu producto, plan y rol.",
+              "claims": [
+                "disclaimer-scope"
+              ]
+            }
+          ],
+          "keywords": "clínica,pacientes,agenda,farmacia,laboratorio,dental",
+          "releaseNotes": "Primera versión."
+        },
+        "full": {
+          "subtitle": {
+            "t": "Gestiona tu centro de salud",
+            "claims": [
+              "daily-work"
+            ]
+          },
+          "shortDescription": {
+            "t": "Gestiona pacientes, citas, facturación, inventario y operaciones diarias.",
+            "claims": [
+              "patients",
+              "schedule",
+              "billing",
+              "inventory-all",
+              "daily-work"
+            ]
+          },
+          "description": [
+            {
+              "t": "Para el personal de centros sanitarios que ya usan Kiorly.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Consulta las agendas y listas de pacientes que permita tu rol.",
+              "claims": [
+                "schedule",
+                "patients"
+              ]
+            },
+            {
+              "t": "• Resuelve tus tareas diarias.",
+              "claims": [
+                "daily-work"
+              ]
+            },
+            {
+              "t": "• Cambia entre tus espacios de trabajo.",
+              "claims": [
+                "workspaces"
+              ]
+            },
+            {
+              "t": "• Farmacia: recepción, recuento de existencias y fechas de caducidad.",
+              "claims": [
+                "pharmacy-stock"
+              ]
+            },
+            {
+              "t": "• Laboratorio: listas de trabajo y registro de muestras.",
+              "claims": [
+                "lab-work"
+              ]
+            },
+            {
+              "t": "• Facturación: consulta facturas y cobra pagos.",
+              "claims": [
+                "billing"
+              ]
+            },
+            {
+              "t": "Las funciones dependen de tu producto, plan y rol.",
+              "claims": [
+                "disclaimer-scope"
+              ]
+            }
+          ],
+          "keywords": "clínica,pacientes,agenda,farmacia,laboratorio,dental",
+          "releaseNotes": "Primera versión."
+        }
+      }
+    }
+  },
+  "expansion": {},
+  "category": {
+    "apple": {
+      "primary": "Business",
+      "secondary": "Medical"
+    },
+    "google": {
+      "primary": "Medical"
+    },
+    "rationale": "A staff tool for organisations, not a consumer health app. Google category and health declaration reflect that it handles patient data. Owner and counsel confirm."
+  },
+  "reviewerJourney": [
+    "Sign in with the synthetic review account for a dedicated test organisation (not yet created; blocker).",
+    "Choose a workspace.",
+    "Open the schedule, then a synthetic patient.",
+    "Open the inbox and the More tab, then sign out."
+  ],
+  "storyboard": [
+    {
+      "id": "b1",
+      "variants": [
+        "limited",
+        "full"
+      ],
+      "claims": [
+        "daily-work"
+      ],
+      "journey": "Home",
+      "captions": {
+        "en": "Your day at a glance",
+        "ar": "يومك في نظرة واحدة",
+        "fr": "Votre journée en un coup d’œil",
+        "es": "Tu día de un vistazo"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "b2",
+      "variants": [
+        "limited",
+        "full"
+      ],
+      "claims": [
+        "schedule"
+      ],
+      "journey": "Schedule",
+      "captions": {
+        "en": "See the schedule",
+        "ar": "تابع جدول المواعيد",
+        "fr": "Consultez le planning",
+        "es": "Consulta la agenda"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "b3",
+      "variants": [
+        "limited",
+        "full"
+      ],
+      "claims": [
+        "patients"
+      ],
+      "journey": "Patient list (synthetic)",
+      "captions": {
+        "en": "Find your patients",
+        "ar": "ابحث عن مرضاك",
+        "fr": "Retrouvez vos patients",
+        "es": "Encuentra a tus pacientes"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "b4",
+      "variants": [
+        "limited",
+        "full"
+      ],
+      "claims": [
+        "workspaces"
+      ],
+      "journey": "Workspace switcher",
+      "captions": {
+        "en": "Switch workspaces",
+        "ar": "تنقّل بين مساحات العمل",
+        "fr": "Changez d’espace de travail",
+        "es": "Cambia de espacio de trabajo"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "b5",
+      "variants": [
+        "full"
+      ],
+      "claims": [
+        "pharmacy-stock"
+      ],
+      "journey": "Stock count",
+      "captions": {
+        "en": "Count pharmacy stock",
+        "ar": "جرد مخزون الصيدلية",
+        "fr": "Inventoriez la pharmacie",
+        "es": "Recuenta las existencias"
+      },
+      "capture": "PENDING"
+    }
+  ]
+}

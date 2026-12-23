@@ -1,0 +1,1027 @@
+{
+  "product": "patient",
+  "launcher": "Kiorly",
+  "testLauncher": "Kiorly TEST",
+  "supportsTablet": true,
+  "minimumBuild": null,
+  "variants": {
+    "A": {
+      "requires": []
+    },
+    "partial": {
+      "requires": [
+        "doctors"
+      ]
+    },
+    "B": {
+      "requires": [
+        "doctors",
+        "lab",
+        "pharmacy"
+      ]
+    }
+  },
+  "claims": {
+    "passport": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/_layout.tsx (Health Passport tab)"
+      ]
+    },
+    "records-upload": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/records.tsx (pickDocument, pickPhoto)",
+        "kiorly-marketplace@a07c2f3e apps/mobile/src/i18n/locales/en.json records.addHint"
+      ]
+    },
+    "records-view": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/(more)/records/[id].tsx"
+      ]
+    },
+    "appointments-view": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/appointments.tsx"
+      ]
+    },
+    "account-delete": {
+      "status": "code-evidenced",
+      "evidence": [
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/(more)/settings/delete.tsx"
+      ]
+    },
+    "booking": {
+      "status": "market-gated",
+      "service": "doctors",
+      "evidence": [
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/explore.tsx",
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/(more)/doctor/[id].tsx"
+      ]
+    },
+    "lab": {
+      "status": "market-gated",
+      "service": "lab",
+      "evidence": [
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/(more)/lab/index.tsx (flag kiorly.lab_bookings)"
+      ]
+    },
+    "pharmacy": {
+      "status": "market-gated",
+      "service": "pharmacy",
+      "evidence": [
+        "kiorly-marketplace@a07c2f3e apps/mobile/app/(tabs)/(more)/pharmacy/index.tsx (flag kiorly.pharmacy_orders)"
+      ]
+    },
+    "disclaimer-medical": {
+      "status": "disclaimer",
+      "evidence": []
+    }
+  },
+  "locales": {
+    "en": {
+      "review": {
+        "status": "brief-literal (subtitle, short); descriptions unreviewed",
+        "nativeReviewed": false,
+        "legalReviewed": false
+      },
+      "appleName": "Kiorly",
+      "googleTitle": "Kiorly – Your Health",
+      "variants": {
+        "A": {
+          "subtitle": {
+            "t": "Your health in one place",
+            "claims": [
+              "passport"
+            ]
+          },
+          "shortDescription": {
+            "t": "Your health passport, medical records and reports in one place.",
+            "claims": [
+              "passport",
+              "records-upload",
+              "records-view"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly is your health passport.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Add your own medical documents and photos (PDF, JPEG or PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Open your records and reports when you need them.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• See your appointments with providers that use Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Delete your account from the app settings.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly does not give medical advice or diagnosis. Ask a qualified health professional about your health.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "health,records,passport,medical,documents,appointments,reports",
+          "releaseNotes": "First release."
+        },
+        "partial": {
+          "subtitle": {
+            "t": "Records and appointments",
+            "claims": [
+              "records-view",
+              "booking"
+            ]
+          },
+          "shortDescription": {
+            "t": "Manage records and book available appointments.",
+            "claims": [
+              "records-view",
+              "booking"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly is your health passport.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Add your own medical documents and photos (PDF, JPEG or PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Open your records and reports when you need them.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• See your appointments with providers that use Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Book available appointments.",
+              "claims": [
+                "booking"
+              ]
+            },
+            {
+              "t": "• Delete your account from the app settings.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly does not give medical advice or diagnosis. Ask a qualified health professional about your health.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "health,records,booking,appointments,medical,documents",
+          "releaseNotes": "First release."
+        },
+        "B": {
+          "subtitle": {
+            "t": "Book care & manage your health",
+            "claims": [
+              "booking",
+              "records-view"
+            ]
+          },
+          "shortDescription": {
+            "t": "Book doctors, find labs and pharmacies, and manage your health in one app.",
+            "claims": [
+              "booking",
+              "lab",
+              "pharmacy",
+              "records-view"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly is your health passport.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Add your own medical documents and photos (PDF, JPEG or PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Open your records and reports when you need them.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• See your appointments with providers that use Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Find and book doctors.",
+              "claims": [
+                "booking"
+              ]
+            },
+            {
+              "t": "• Find labs and pharmacies where the service is available.",
+              "claims": [
+                "lab",
+                "pharmacy"
+              ]
+            },
+            {
+              "t": "• Delete your account from the app settings.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly does not give medical advice or diagnosis. Ask a qualified health professional about your health.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "doctor,booking,lab,pharmacy,health,records,appointments",
+          "releaseNotes": "First release."
+        }
+      }
+    },
+    "ar": {
+      "review": {
+        "status": "brief-literal (subtitle, short); descriptions unreviewed",
+        "nativeReviewed": false,
+        "legalReviewed": false
+      },
+      "appleName": "Kiorly – كيورلي",
+      "googleTitle": "Kiorly – كيورلي",
+      "variants": {
+        "A": {
+          "subtitle": {
+            "t": "صحتك في مكان واحد",
+            "claims": [
+              "passport"
+            ]
+          },
+          "shortDescription": {
+            "t": "جوازك الصحي وملفاتك الطبية وتقاريرك في مكان واحد.",
+            "claims": [
+              "passport",
+              "records-upload",
+              "records-view"
+            ]
+          },
+          "description": [
+            {
+              "t": "كيورلي هو جوازك الصحي.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• أضف مستنداتك وصورك الطبية (PDF أو JPEG أو PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• افتح سجلاتك وتقاريرك وقت ما تحتاجها.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• تابع مواعيدك لدى مقدمي الرعاية الذين يستخدمون كيورلي.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• يمكنك حذف حسابك من إعدادات التطبيق.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "كيورلي لا يقدم استشارة أو تشخيصًا طبيًا. استشر مختصًا صحيًا مؤهلًا بشأن صحتك.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "صحة,ملفات,تقارير,جواز,مواعيد,طبية",
+          "releaseNotes": "الإصدار الأول."
+        },
+        "partial": {
+          "subtitle": {
+            "t": "سجلاتك ومواعيدك",
+            "claims": [
+              "records-view",
+              "booking"
+            ]
+          },
+          "shortDescription": {
+            "t": "تابع سجلاتك واحجز المواعيد المتاحة.",
+            "claims": [
+              "records-view",
+              "booking"
+            ]
+          },
+          "description": [
+            {
+              "t": "كيورلي هو جوازك الصحي.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• أضف مستنداتك وصورك الطبية (PDF أو JPEG أو PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• افتح سجلاتك وتقاريرك وقت ما تحتاجها.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• تابع مواعيدك لدى مقدمي الرعاية الذين يستخدمون كيورلي.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• احجز المواعيد المتاحة.",
+              "claims": [
+                "booking"
+              ]
+            },
+            {
+              "t": "• يمكنك حذف حسابك من إعدادات التطبيق.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "كيورلي لا يقدم استشارة أو تشخيصًا طبيًا. استشر مختصًا صحيًا مؤهلًا بشأن صحتك.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "صحة,ملفات,حجز,مواعيد,تقارير,طبية",
+          "releaseNotes": "الإصدار الأول."
+        },
+        "B": {
+          "subtitle": {
+            "t": "احجز وتابع صحتك بسهولة",
+            "claims": [
+              "booking",
+              "records-view"
+            ]
+          },
+          "shortDescription": {
+            "t": "احجز دكتور وابحث عن المعامل والصيدليات وتابع صحتك في تطبيق واحد.",
+            "claims": [
+              "booking",
+              "lab",
+              "pharmacy",
+              "records-view"
+            ]
+          },
+          "description": [
+            {
+              "t": "كيورلي هو جوازك الصحي.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• أضف مستنداتك وصورك الطبية (PDF أو JPEG أو PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• افتح سجلاتك وتقاريرك وقت ما تحتاجها.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• تابع مواعيدك لدى مقدمي الرعاية الذين يستخدمون كيورلي.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• ابحث عن طبيب واحجز موعدًا.",
+              "claims": [
+                "booking"
+              ]
+            },
+            {
+              "t": "• ابحث عن المعامل والصيدليات حيث تتوفر الخدمة.",
+              "claims": [
+                "lab",
+                "pharmacy"
+              ]
+            },
+            {
+              "t": "• يمكنك حذف حسابك من إعدادات التطبيق.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "كيورلي لا يقدم استشارة أو تشخيصًا طبيًا. استشر مختصًا صحيًا مؤهلًا بشأن صحتك.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "طبيب,حجز,معمل,صيدلية,صحة,مواعيد",
+          "releaseNotes": "الإصدار الأول."
+        }
+      }
+    },
+    "fr": {
+      "review": {
+        "status": "unreviewed-translation",
+        "nativeReviewed": false,
+        "legalReviewed": false
+      },
+      "appleName": "Kiorly",
+      "googleTitle": "Kiorly",
+      "variants": {
+        "A": {
+          "subtitle": {
+            "t": "Votre santé au même endroit",
+            "claims": [
+              "passport"
+            ]
+          },
+          "shortDescription": {
+            "t": "Passeport santé, dossiers médicaux et comptes rendus au même endroit.",
+            "claims": [
+              "passport",
+              "records-upload",
+              "records-view"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly est votre passeport santé.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Ajoutez vos documents et photos médicaux (PDF, JPEG ou PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Ouvrez vos dossiers et comptes rendus quand vous en avez besoin.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• Consultez vos rendez-vous avec les soignants qui utilisent Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Supprimez votre compte depuis les réglages de l’application.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly ne fournit ni avis médical ni diagnostic. Consultez un professionnel de santé qualifié.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "santé,dossier,passeport,médical,documents,rendez-vous",
+          "releaseNotes": "Première version."
+        },
+        "partial": {
+          "subtitle": {
+            "t": "Dossiers et rendez-vous",
+            "claims": [
+              "records-view",
+              "booking"
+            ]
+          },
+          "shortDescription": {
+            "t": "Gérez vos dossiers et réservez les rendez-vous disponibles.",
+            "claims": [
+              "records-view",
+              "booking"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly est votre passeport santé.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Ajoutez vos documents et photos médicaux (PDF, JPEG ou PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Ouvrez vos dossiers et comptes rendus quand vous en avez besoin.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• Consultez vos rendez-vous avec les soignants qui utilisent Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Réservez les rendez-vous disponibles.",
+              "claims": [
+                "booking"
+              ]
+            },
+            {
+              "t": "• Supprimez votre compte depuis les réglages de l’application.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly ne fournit ni avis médical ni diagnostic. Consultez un professionnel de santé qualifié.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "santé,dossier,réservation,rendez-vous,médical",
+          "releaseNotes": "Première version."
+        },
+        "B": {
+          "subtitle": {
+            "t": "Réservez et suivez votre santé",
+            "claims": [
+              "booking",
+              "records-view"
+            ]
+          },
+          "shortDescription": {
+            "t": "Réservez un médecin, trouvez labos et pharmacies, gérez votre santé.",
+            "claims": [
+              "booking",
+              "lab",
+              "pharmacy",
+              "records-view"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly est votre passeport santé.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Ajoutez vos documents et photos médicaux (PDF, JPEG ou PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Ouvrez vos dossiers et comptes rendus quand vous en avez besoin.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• Consultez vos rendez-vous avec les soignants qui utilisent Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Trouvez un médecin et prenez rendez-vous.",
+              "claims": [
+                "booking"
+              ]
+            },
+            {
+              "t": "• Trouvez des laboratoires et des pharmacies là où le service est disponible.",
+              "claims": [
+                "lab",
+                "pharmacy"
+              ]
+            },
+            {
+              "t": "• Supprimez votre compte depuis les réglages de l’application.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly ne fournit ni avis médical ni diagnostic. Consultez un professionnel de santé qualifié.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "médecin,réservation,laboratoire,pharmacie,santé",
+          "releaseNotes": "Première version."
+        }
+      }
+    },
+    "es": {
+      "review": {
+        "status": "unreviewed-translation",
+        "nativeReviewed": false,
+        "legalReviewed": false
+      },
+      "appleName": "Kiorly",
+      "googleTitle": "Kiorly",
+      "variants": {
+        "A": {
+          "subtitle": {
+            "t": "Tu salud en un solo lugar",
+            "claims": [
+              "passport"
+            ]
+          },
+          "shortDescription": {
+            "t": "Tu pasaporte de salud, historial médico e informes en un solo lugar.",
+            "claims": [
+              "passport",
+              "records-upload",
+              "records-view"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly es tu pasaporte de salud.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Añade tus documentos y fotos médicas (PDF, JPEG o PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Abre tus documentos e informes cuando los necesites.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• Consulta tus citas con los profesionales que usan Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Elimina tu cuenta desde los ajustes de la aplicación.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly no ofrece consejo médico ni diagnóstico. Consulta a un profesional sanitario cualificado.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "salud,historial,pasaporte,médico,documentos,citas,informes",
+          "releaseNotes": "Primera versión."
+        },
+        "partial": {
+          "subtitle": {
+            "t": "Documentos y citas",
+            "claims": [
+              "records-view",
+              "booking"
+            ]
+          },
+          "shortDescription": {
+            "t": "Gestiona tus documentos y reserva las citas disponibles.",
+            "claims": [
+              "records-view",
+              "booking"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly es tu pasaporte de salud.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Añade tus documentos y fotos médicas (PDF, JPEG o PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Abre tus documentos e informes cuando los necesites.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• Consulta tus citas con los profesionales que usan Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Reserva las citas disponibles.",
+              "claims": [
+                "booking"
+              ]
+            },
+            {
+              "t": "• Elimina tu cuenta desde los ajustes de la aplicación.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly no ofrece consejo médico ni diagnóstico. Consulta a un profesional sanitario cualificado.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "salud,historial,reserva,citas,médico,documentos",
+          "releaseNotes": "Primera versión."
+        },
+        "B": {
+          "subtitle": {
+            "t": "Reserva y cuida tu salud",
+            "claims": [
+              "booking",
+              "records-view"
+            ]
+          },
+          "shortDescription": {
+            "t": "Reserva médicos, busca laboratorios y farmacias y cuida tu salud.",
+            "claims": [
+              "booking",
+              "lab",
+              "pharmacy",
+              "records-view"
+            ]
+          },
+          "description": [
+            {
+              "t": "Kiorly es tu pasaporte de salud.",
+              "claims": [
+                "passport"
+              ]
+            },
+            {
+              "t": "• Añade tus documentos y fotos médicas (PDF, JPEG o PNG).",
+              "claims": [
+                "records-upload"
+              ]
+            },
+            {
+              "t": "• Abre tus documentos e informes cuando los necesites.",
+              "claims": [
+                "records-view"
+              ]
+            },
+            {
+              "t": "• Consulta tus citas con los profesionales que usan Kiorly.",
+              "claims": [
+                "appointments-view"
+              ]
+            },
+            {
+              "t": "• Encuentra médicos y reserva cita.",
+              "claims": [
+                "booking"
+              ]
+            },
+            {
+              "t": "• Encuentra laboratorios y farmacias donde el servicio esté disponible.",
+              "claims": [
+                "lab",
+                "pharmacy"
+              ]
+            },
+            {
+              "t": "• Elimina tu cuenta desde los ajustes de la aplicación.",
+              "claims": [
+                "account-delete"
+              ]
+            },
+            {
+              "t": "Kiorly no ofrece consejo médico ni diagnóstico. Consulta a un profesional sanitario cualificado.",
+              "claims": [
+                "disclaimer-medical"
+              ]
+            }
+          ],
+          "keywords": "médico,reserva,laboratorio,farmacia,salud,citas",
+          "releaseNotes": "Primera versión."
+        }
+      }
+    }
+  },
+  "expansion": {
+    "de": {
+      "subtitle": "Deine Gesundheit an einem Ort"
+    },
+    "it": {
+      "subtitle": "La tua salute in un solo posto"
+    },
+    "pt": {
+      "subtitle": "Sua saúde em um só lugar"
+    }
+  },
+  "category": {
+    "apple": {
+      "primary": "Medical",
+      "secondary": "Health & Fitness"
+    },
+    "google": {
+      "primary": "Medical"
+    },
+    "rationale": "The app holds medical documents and appointments; it is not a fitness tracker and claims no measurement or diagnosis. Owner and counsel confirm, together with the health declarations."
+  },
+  "reviewerJourney": [
+    "Sign in with the synthetic review account (not yet created; blocker).",
+    "Open the Health Passport tab.",
+    "Add a sample PDF with no real health data, then open it.",
+    "Open the appointments tab.",
+    "Open Settings and find account deletion (do not delete the review account)."
+  ],
+  "storyboard": [
+    {
+      "id": "p1",
+      "variants": [
+        "A",
+        "partial",
+        "B"
+      ],
+      "claims": [
+        "passport"
+      ],
+      "journey": "Health Passport tab",
+      "captions": {
+        "en": "Your health passport",
+        "ar": "جوازك الصحي",
+        "fr": "Votre passeport santé",
+        "es": "Tu pasaporte de salud"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "p2",
+      "variants": [
+        "A",
+        "partial",
+        "B"
+      ],
+      "claims": [
+        "records-upload"
+      ],
+      "journey": "Add record sheet",
+      "captions": {
+        "en": "Add your medical documents",
+        "ar": "أضف مستنداتك الطبية",
+        "fr": "Ajoutez vos documents médicaux",
+        "es": "Añade tus documentos médicos"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "p3",
+      "variants": [
+        "A",
+        "partial",
+        "B"
+      ],
+      "claims": [
+        "records-view"
+      ],
+      "journey": "Record detail",
+      "captions": {
+        "en": "Open your reports",
+        "ar": "افتح تقاريرك",
+        "fr": "Ouvrez vos comptes rendus",
+        "es": "Abre tus informes"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "p4",
+      "variants": [
+        "A",
+        "partial",
+        "B"
+      ],
+      "claims": [
+        "appointments-view"
+      ],
+      "journey": "Appointments tab",
+      "captions": {
+        "en": "See your appointments",
+        "ar": "تابع مواعيدك",
+        "fr": "Consultez vos rendez-vous",
+        "es": "Consulta tus citas"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "p5",
+      "variants": [
+        "partial",
+        "B"
+      ],
+      "claims": [
+        "booking"
+      ],
+      "journey": "Doctor profile and free slots",
+      "captions": {
+        "en": "Book an available time",
+        "ar": "احجز موعدًا متاحًا",
+        "fr": "Réservez un créneau libre",
+        "es": "Reserva una hora libre"
+      },
+      "capture": "PENDING"
+    },
+    {
+      "id": "p6",
+      "variants": [
+        "B"
+      ],
+      "claims": [
+        "lab",
+        "pharmacy"
+      ],
+      "journey": "Lab and pharmacy screens",
+      "captions": {
+        "en": "Find labs and pharmacies",
+        "ar": "ابحث عن المعامل والصيدليات",
+        "fr": "Trouvez laboratoires et pharmacies",
+        "es": "Encuentra laboratorios y farmacias"
+      },
+      "capture": "PENDING"
+    }
+  ]
+}
