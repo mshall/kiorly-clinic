@@ -1,4 +1,4 @@
-aws_account_id = "599243104052" # Kiorly account (aws-kiorly-profile), eu-central-1
+aws_account_id = "990597228737" # TEST account (kx-test), eu-central-1; guard allowed_account_ids unchanged
 
 # Staging: cheap, greenfield parity test (T3). Same shape as prod, smaller.
 api = {

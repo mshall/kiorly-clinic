@@ -335,6 +335,7 @@ module "observability" {
   sns_kms_key_id           = try(local.kms["alerts"], null)
   alarm_emails             = var.alarm_emails
   alarm_webhook_urls       = var.alarm_webhook_urls
+  apprunner_enabled        = true # container_service is unconditional; known at plan time
   apprunner_service_name   = module.container_service.service_name
   apprunner_service_id     = module.container_service.service_id
   apprunner_max_size       = var.api.max
