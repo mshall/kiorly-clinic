@@ -22,3 +22,4 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | D-K Retire account 599243104052 | P2 | marketplace, account, workspace (stale refs) | W44 | Pending | Pending | Decide retire vs keep; its cursor-admin user has a long-lived key and no MFA | D-B report in _private-findings | n/a |
 | D-L Control Center tests fail on Linux (226/253 main runs) | P1 | shall-control-center | Control Center owners (no agent assigned) | Pending | Not started | Assign an owner; approve push-run cancel on main there | W46 report | n/a |
 
+## 2026-12-23 late: founder decided D-M, D-N, D-K, visibility, legacy-backend, SNS, Ed25519, governance, draft-PR CI. See FOUNDER_DECISIONS_2026-12-23_CI_SECURITY_IP_LAUNCH.md (binding register). Founder actions left: confirm SNS emails, final approval of per-repo history plans, account closure and any visibility change.
