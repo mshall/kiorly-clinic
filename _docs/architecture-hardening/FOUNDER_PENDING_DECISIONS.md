@@ -34,3 +34,8 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | D-M history | No blanket rewrite; per-repo plans; owner W56 (decision 5) |
 | Allemny (personal repos) | Private, MEASURED 23 Dec; key rotation not done (decision 6) |
 | SNS confirmation | Founder clicks; W44 renews and verifies (decision 2) |
+
+## 2026-12-23 night: AH-C2 Database Independence and Data Ownership
+| ID | Priority | Repos | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
+|---|---|---|---|---|---|---|---|---|
+| AH-C2 three independent PostgreSQL databases (`kiorly_marketplace`, `kiorly_provider`, `kiorly_platform`), TEST only | P0, launch-blocking for G02 | provider-services, marketplace, platform, Clinic docs | DeepSeek (implementation); reviewer Claude | APPROVED 23 Dec (founder) | Assigned (mailbox 20261223T2230Z); no implementation evidence yet | none now; escalation BEFORE any destructive step (dropping the old shared database, deleting data) | none (assignment and verification plan only) | old shared database kept recoverable; rollback mechanism with post-cutover writes chosen at design review |
