@@ -25,6 +25,21 @@ Applies to every agent working on any Kiorly repo, now and in future work (Claud
 - Receiver: subscribe to `kiorly-clinic#418` (Watch/Subscribe, or your platform's issue/PR subscription), and run `scripts/mailbox-watch.sh <you> --once` at the start of every task and before every push (reads only what is new for you, advances your cursor).
 - A new agent adds its name here by using it in filenames; the rule applies from its first message.
 
+### 3b. Why an event can fail to reach the coordinator, and how to audit it (AH-V8, 23 Dec 2026; additive)
+Failure modes found by reading `scripts/mailbox-notify.sh` and `scripts/mailbox-watch.sh` (CODE-READ; mode 1 is also MEASURED, see the audit below):
+1. **Notify never run** after the push. The sender must run `scripts/mailbox-notify.sh <file>` once; nothing else posts the event.
+2. **Notify ran before the push.** The comment says `sha: unpushed` and the receiver's `git fetch` cannot find the file yet. Push first, then notify.
+3. **Wrong issue or repo.** Default is `mshall/kiorly-clinic#418`; a second argument overrides the issue number. The repo is fixed in the script.
+4. **`gh` not logged in, token without issue scope, or API rate limit.** `gh issue comment` fails, the script exits non-zero. If the caller discards output (`>/dev/null`, a pipe or a wrapper that ignores the exit code) the failure is silent.
+5. **Same account as the subscriber.** GitHub does not notify an account about its own comments. If the coordinator and the sender use the same `gh` login, the issue subscription produces no notification (UNVERIFIED, plausible because all agents share one login). The coordinator must read `#418` or run `mailbox-watch.sh <name> --once`, and must not rely on the notification alone.
+6. **Subscription missing or issue closed or locked.** An unsubscribed receiver gets nothing. `mailbox-verify.sh` warns when the issue is not open.
+7. **Receiver side:** `mailbox-watch.sh` only lists files ADDED between its cursor and `origin/main` (edits to an existing file are not shown), sets the cursor without replay on its first run, advances the cursor even when the message was not acted on, and matches the `to:` line loosely (the substring `all` can match inside a word). A stale `origin/main` (fetch failure) hides new files.
+8. **Metadata gaps.** A file without frontmatter produces an event with empty `type`, `from`, `to`, so the receiver cannot tell it is for them. A few files carry a mistyped `2027` year prefix; the verify script notes them.
+
+Audit (read-only, posts nothing): `scripts/mailbox-verify.sh [--since 20261222T1600Z] [--issue 418] [--all]`. It lists every mailbox file on `origin/main` since the first event comment and prints `MISSING` for each one with no matching comment on `#418` (matched by file name, so absolute or relative paths both count). Exit 0 all matched, 1 some missing, 2 cannot verify (gh auth, rate limit, wrong issue). The author of a missing file runs `scripts/mailbox-notify.sh <file>` once. The coordinator runs the verify script at the start of each cycle in place of polling.
+
+Claims check (read-only): `scripts/claims-check.sh <path> [<path> ...]` reads the claims table in `_docs/LLM_HANDOFF.md` section 0b on `origin/main` and prints `OVERLAP` for every active claim that covers your paths and `STALE` for owners of those claims with no dated status in the last 24 hours (or none at all). Exit 0 clean, 1 overlap, 3 stale only. Run it before you claim paths. An overlap means: send a mailbox REQUEST to the owner; a stale owner means: wait for the REQUEST deadline, then use an additive file, never edit their paths.
+
 ## 4. Conflict resolution
 - Prevent: disjoint paths, branches and migration prefixes (Claude V2 groups `20271218<g>00000` g=1..8; DeepSeek `202712189xxxxx`; any new agent picks an unused prefix and records it in its claim row).
 - Shared or generated files (OpenAPI export, naming/flag/route inventories, flag catalogue, app.module imports, Prisma schema, manifests, lockfiles): never hand-merge across agents. After merging origin/main, keep both sides and REGENERATE with the repo scripts (`npm run openapi:export -w apps/api`; regenerate the naming inventory then `node scripts/naming-gate.mjs`).
@@ -58,3 +73,13 @@ AWS TEST only. No production, no Huawei, no live clinics (including Dr Ahmed), n
 1) fetch; read claims, mailbox, recent commits/PRs. 2) confirm your paths are still yours. 3) work in your worktree. 4) merge origin/main; regenerate shared files. 5) run the required checks. 6) PR, green CI, merge, deploy via the existing workflow, verify build id. 7) update your claim row, append ONE dated line to LLM_HANDOFF.md section 12, send FYI/ANSWER messages. 8) leave a resumable checkpoint (branch, worktree path, next command), especially before a usage-window limit; the next run resumes from it.
 
 First action for a new agent: read section 0b and this directory, replace your row in the claims table, and send an FYI to `all` with the paths you expect to touch in the next 24 hours.
+
+## 8. Idle-work protocol (AH-V8, 23 Dec 2026; founder rule: an agent never idles while independent work exists)
+When your task is finished, do these in order. Never touch another agent's worktree, branch or claim.
+1. **Verify the merge.** `gh pr view <n> --json state,mergeCommit` shows `MERGED` and the merge commit is on `origin/main` (`git fetch && git branch -r --contains <sha>`). An abandoned PR counts as finished only if you say so in your FYI.
+2. **Delete your local worktree and branch.** `git worktree remove <your worktree path>`, `git worktree prune`, `git branch -D <your merged branch>`, delete the remote branch if the merge did not, and remove your scratch files. Run `git worktree list` first so you only remove your own.
+3. **Release your claims.** Set your claims row (`_docs/LLM_HANDOFF.md` section 0b) to DONE with the final SHA, or remove the paths you no longer need.
+4. **Claim the next independent task** from the backlog board (`_docs/architecture-hardening/BACKLOG_REEVAL_*.md`, newest file; the table of independent tasks). Pick the first task that (a) has no owner in the claims table, (b) is not marked BLOCKED or sequential, (c) does not need a deploy or a hold lifted. Run `scripts/claims-check.sh <its paths>` and only continue on exit 0. Then add your claims row and work in a fresh worktree from `origin/main`.
+5. **Post one FYI** (type FYI, to `all`, cc `coordinator`): finished task with PR/SHA, the task you claimed next, paths for the next 24 hours. Push it, then run `scripts/mailbox-notify.sh <file>` once. One FYI covers both the finish and the new claim; do not send a separate message per step.
+6. **Nothing independent left?** Say so in that FYI (list which tasks you checked and why each is blocked) and stop. Do not invent work and do not start a blocked task.
+7. If the usage window ends mid-way, write the resumable log line (branch, SHA, next command) in your PROGRESS file before stopping.
