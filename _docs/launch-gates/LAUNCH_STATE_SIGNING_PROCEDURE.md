@@ -38,6 +38,12 @@ Chosen default: hardware token, with an offline signer machine as the fallback. 
 4. `node launch-gates/tools/sign-launch-state.mjs --state state.json --signature sig.b64 --out apps/api/launch-state/launch-state.json` assembles the file. (In-process signing with `LAUNCH_STATE_SIGNING_KEY` exists for an offline machine only; never set it in CI.)
 5. Commit the state file by PR; the deploy guard still runs on the deploy; the image opens only the NON-MFA locked flags for that build (state is bound to the build SHA and to the approval expiry). MFA-gated flags remain human-only in the Control Center.
 
+## Public keyring change protocol (dual review)
+Any change to `launch-state.keyring.json` (add, rotate, revoke) is a founder-owned change: (1) PR authored by anyone, but the diff touches only the keyring; (2) TWO approvals: the founder, plus one independent reviewer who verifies the new public key fingerprint against the one the founder reads out from the token over a separate channel (not the PR, not chat with an agent); (3) no agent identity may approve or merge it; (4) the PR states `kid`, fingerprint, validity window and reason; (5) after merge the founder checks the deployed keyring hash. Revocations skip the second approval only in an emergency and are reviewed afterwards.
+
+## If the key is lost or the token is destroyed
+Live stays closed (fail-closed; nothing opens without a valid state). Use the second token / sealed offline backup if it exists. If neither: run a new ceremony with a new `kid`, ship the new keyring by the dual-review protocol, revoke the lost `kid`, and re-sign. A lost key never weakens a gate; it only delays launch.
+
 ## Rotation
 - Add the new key (new `kid`) to the keyring while the old one is still valid (overlapping windows); sign new states with the new key; remove the old key after its last state has expired.
 - Keys have a validity window; a state signed outside its key's window is rejected.
