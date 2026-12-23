@@ -49,7 +49,7 @@ Rule: separation completion alone does not lift the Aesthetics hold. No marketpl
 | AH-V2 | P0 | Repository and workflow dependency graphs (shares AH-B1) | deepseek | claude | AH-B1 | IN PROGRESS |
 | AH-V3 | P0 | Change-intelligence classifier extension + negative tests (shares AH-E1) | aa724 (marketplace), ab6e41e2 (provider) | deepseek | AH-E1 design #435 | IN PROGRESS (workspace #491, backend-components #71 MERGED; provider #54 PR OPEN) |
 | AH-V4 | P0 | Immutable artifact strategy and registry evaluation (shares AH-D3) | claude | ab6e41e2 | AH-B6 | IN PROGRESS (artifact-manifest tooling MERGED workspace #499; marketplace #471 MERGED) |
-| AH-V5 | P0 | Runner capacity and concurrency audit, priorities, simulation 1 to 20 agents | claude | deepseek | V1 | READY |
+| AH-V5 | P0 | Runner capacity and concurrency audit, priorities, simulation 1 to 20 agents | claude | deepseek | V1 | DONE (doc `_docs/ci-speed/AH-V5_RUNNER_CAPACITY_2026-12-23.md` [skip ci]; tool workspace PR #531 open, not merged; limits: 6 PR runs in flight, marketplace 2, then 10 after optimisations; awaiting reviewer) |
 | AH-V6 | P0 | Superseded-run cancellation audit across repos, safety exclusions | ab6e41e2 | claude | V1 | IN PROGRESS (clinic #440, #441, workspace #490 MERGED) |
 | AH-V7 | P0 | Merge queue / PR throughput audit and strategy (plan limits first) | claude | deepseek | V1 | DONE (audit + strategy: `_docs/ci-speed/AH-V7_MERGE_THROUGHPUT_2026-12-23.md`; founder approvals listed, nothing enabled) |
 | AH-V8 | P0 | Multi-agent coordination upgrade (claims, mailbox, idle-work protocol) | claude | deepseek | - | IN PROGRESS (clinic #445, #448, #451 MERGED) |
