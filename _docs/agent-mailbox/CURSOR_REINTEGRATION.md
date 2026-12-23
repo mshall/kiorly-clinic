@@ -83,6 +83,8 @@ Stop editing the contested file; read the other PR and mailbox; semantic or nami
 
 ## 3. Least-privilege access for Cursor (PROPOSED model; no AWS change made here)
 
+Implementation-ready artifacts (23 Dec, later than this section): module `infra/tofu/modules/aws/agent-access/` (PR #481), and `_docs/agent-access/{ACCESS_MODEL,CLOUDTRAIL_ATTRIBUTION,KEY_MIGRATION_PLAN,CURSOR_REACTIVATION}.md`. Where they differ from section 3.4 below, those files win.
+
 ### 3.1 Principle
 Cursor never holds a long-lived AWS administrator key, root credentials or MFA codes (governance: never expose root credentials, MFA codes or unrestricted admin sessions to agents). Every credential is short-lived, scoped to one task, read-only by default, and never written to a repo, prompt, log, mailbox file or PR.
 
