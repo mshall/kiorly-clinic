@@ -29,3 +29,6 @@ Method (CODE-READ, no runtime proof): `git grep` for `pg_advisory_xact_lock`, `F
 1. Decide the out-of-order `validFrom` rule (finding 1 and 2), then add a held-lock regression like the one in PR #447.
 2. Daily close: read `prev` and the ledger inside the same locked transaction (finding 3).
 3. Add a lock plus a unique (policyId, version) for enterprise policy publish (finding 4).
+
+## Test helper
+- Deterministic interleaving for lock races: `apps/api/test/helpers/held-lock.ts` (`holdLock({ advisory | row })`, `startBlocked`, `run`, `release` returns the effect order); example and proof in `apps/api/src/common/held-lock.integration.test.ts` and the reorder test in `e24-price-publish-concurrency.integration.test.ts`.
