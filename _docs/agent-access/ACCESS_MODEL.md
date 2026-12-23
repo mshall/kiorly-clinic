@@ -39,3 +39,5 @@ Local: the human starts a session for the agent (`aws sts assume-role --role-arn
 - Negative checks (expected AccessDenied): `iam:ListUsers` write variants, `secretsmanager:GetSecretValue`, `cloudtrail:StopLogging`, a call in a non-allowed region, any call on a production-tagged resource.
 - CloudTrail query from `CLOUDTRAIL_ATTRIBUTION.md` returns the test session within 15 minutes.
 - Independent review of the applied state by an agent family other than the implementer (governance checklist).
+
+Companion module PR: mshall/kiorly-clinic#481 (not applied).
