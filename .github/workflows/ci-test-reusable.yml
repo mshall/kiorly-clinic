@@ -1,4 +1,12 @@
 # Reusable quality gate: typecheck, unit tests, optional DB integration + E2E.
+# AH-V1c #1: formerly one serial job (P50 24 / P95 35 min), now parallel jobs. The final job is still named `CI test`
+# (check name `CI test / CI test` is unchanged) and is the only one callers/branch protection need to look at:
+#   static       typecheck + passport gate + unit tests (own Postgres: unit tests read the seeded DB)
+#   integration  API integration tests in 4 shards, each with its OWN Postgres service (private DB and ports per shard)
+#   money        QA-02 money-path coverage gate (own Postgres)
+#   e2e          build + Playwright (own Postgres)
+#   CI test      aggregate: fails on any failed, cancelled or unexpectedly skipped job (scripts/ci/ci-test-aggregate.*)
+# Shard partition: scripts/ci/shard-tests.mjs (proved exhaustive and disjoint by the `static` job on the real tree and by unit tests).
 name: CI test (reusable)
 
 on:
@@ -26,11 +34,11 @@ on:
         default: true
 
 jobs:
-  ci_test:
-    name: CI test
+  static:
+    name: CI test (static)
     # Pinned: on the ubuntu-26.04 image `playwright install-deps` cannot find its apt packages, so E2E never ran.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:16-alpine
@@ -55,7 +63,6 @@ jobs:
       SEED_PILOT_TENANTS: "true"
     steps:
       - uses: actions/checkout@v7
-
       - name: Setup Node.js dependencies
         uses: ./.github/actions/setup-node-deps
 
@@ -69,22 +76,16 @@ jobs:
           node tools/passport-qualify/guidance/build.mjs --check
           node --test "tools/passport-qualify/test/*.test.mjs"
 
-      - name: Prisma generate
-        run: npm run prisma:generate -w api
-
-      - name: Migrate database
-        if: ${{ inputs.run_integration || inputs.run_e2e }}
-        run: npm run db:deploy -w api
-
-      - name: Seed database
-        if: ${{ inputs.run_integration || inputs.run_e2e }}
-        run: npm run db:seed -w api
-
-      - name: Seed demo + mobile fixtures (Kiorly integration tests)
+      - name: CI shard partition covers every integration test file exactly once
         if: ${{ inputs.run_integration }}
         run: |
-          npm run db:seed:demo -w api
-          npm run db:seed:mobile -w api
+          node --test "scripts/ci/*.test.mjs"
+          node scripts/ci/shard-tests.mjs --cwd apps/api --glob "src/**/*.integration.test.ts" --total 4 --verify
+
+      # Unit tests read the seeded database (same as the old serial job, which migrated and seeded before them).
+      - uses: ./.github/actions/ci-test-db
+        with:
+          demo: ${{ inputs.run_integration }}
 
       - name: Typecheck (api + web)
         # Keep both workspaces green before any deploy that can touch the API image.
@@ -101,20 +102,137 @@ jobs:
         if: ${{ inputs.run_api_unit }}
         run: npm run test:unit -w api
 
-      - name: Integration tests (api)
-        if: ${{ inputs.run_integration }}
-        run: npm run test:integration -w api
+  integration:
+    name: CI test (integration ${{ matrix.shard }}/4)
+    if: ${{ inputs.run_integration }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16-alpine
+        env:
+          POSTGRES_USER: cms
+          POSTGRES_PASSWORD: cms
+          POSTGRES_DB: cms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms -d cms"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
+      JWT_SECRET: "ci-only-not-production-min-32-characters"
+      CI: "true"
+      NODE_ENV: test
+      PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
+      ALLOW_DEMO_SEED: "true"
+      SEED_PILOT_TENANTS: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Node.js dependencies
+        uses: ./.github/actions/setup-node-deps
+
+      - uses: ./.github/actions/ci-test-db
+        with:
+          demo: "true"
+
+      # Files run one at a time inside the shard (--test-concurrency=1), exactly like `npm run test:integration`:
+      # the suites share one database per job. Shards are separate jobs, so they never share a database.
+      - name: Integration tests (api, shard ${{ matrix.shard }}/4)
+        working-directory: apps/api
+        run: |
+          set -euo pipefail
+          node ../../scripts/ci/shard-tests.mjs --cwd . --glob "src/**/*.integration.test.ts" --total 4 --shard ${{ matrix.shard }} > "$RUNNER_TEMP/shard-files.txt"
+          echo "shard ${{ matrix.shard }}/4: $(wc -l < "$RUNNER_TEMP/shard-files.txt") files"
+          mapfile -t files < "$RUNNER_TEMP/shard-files.txt"
+          node --import tsx --test --test-concurrency=1 "${files[@]}"
+
+  money:
+    name: CI test (money coverage)
+    if: ${{ inputs.run_integration }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16-alpine
+        env:
+          POSTGRES_USER: cms
+          POSTGRES_PASSWORD: cms
+          POSTGRES_DB: cms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms -d cms"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
+      JWT_SECRET: "ci-only-not-production-min-32-characters"
+      CI: "true"
+      NODE_ENV: test
+      PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
+      ALLOW_DEMO_SEED: "true"
+      SEED_PILOT_TENANTS: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Node.js dependencies
+        uses: ./.github/actions/setup-node-deps
+
+      - uses: ./.github/actions/ci-test-db
+        with:
+          demo: "true"
 
       - name: Money-path coverage gate (QA-02)
-        if: ${{ inputs.run_integration }}
         run: npm run test:money-coverage -w api
 
+  e2e:
+    name: CI test (e2e)
+    if: ${{ inputs.run_e2e }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16-alpine
+        env:
+          POSTGRES_USER: cms
+          POSTGRES_PASSWORD: cms
+          POSTGRES_DB: cms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms -d cms"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
+      JWT_SECRET: "ci-only-not-production-min-32-characters"
+      CI: "true"
+      NODE_ENV: test
+      PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
+      ALLOW_DEMO_SEED: "true"
+      SEED_PILOT_TENANTS: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Node.js dependencies
+        uses: ./.github/actions/setup-node-deps
+
+      - uses: ./.github/actions/ci-test-db
+        with:
+          # the telehealth spec logs in as a demo doctor (the serial job always had demo fixtures when integration ran)
+          demo: "true"
+
       - name: Build API and web for E2E
-        if: ${{ inputs.run_e2e }}
         run: npm run build -w api && npm run build -w web
 
       - name: Resolve Playwright cache key
-        if: ${{ inputs.run_e2e }}
         id: pw
         run: |
           set -euo pipefail
@@ -123,7 +241,6 @@ jobs:
           echo "version=${ver}" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
-        if: ${{ inputs.run_e2e }}
         id: cache-playwright
         uses: actions/cache@v6
         with:
@@ -131,7 +248,6 @@ jobs:
           key: playwright-ubuntu-24.04-${{ steps.pw.outputs.version }}
 
       - name: Install Playwright (Chromium)
-        if: ${{ inputs.run_e2e }}
         run: |
           if [ "${{ steps.cache-playwright.outputs.cache-hit }}" = "true" ]; then
             npx playwright install-deps chromium
@@ -141,7 +257,6 @@ jobs:
         working-directory: apps/web
 
       - name: E2E golden flow (Playwright)
-        if: ${{ inputs.run_e2e }}
         run: npm run test:e2e:golden -w web
         env:
           SEED_PILOT_TENANTS: "true"
@@ -150,9 +265,30 @@ jobs:
       # ADR-039: two real browser contexts (doctor + patient link) over native P2P WebRTC with fake camera/mic
       # (--use-fake-ui-for-media-stream --use-fake-device-for-media-stream, set in the spec). STUN-only: no Cloudflare secret in CI.
       - name: E2E telehealth P2P (Playwright, two browser contexts)
-        if: ${{ inputs.run_e2e }}
         run: npm run test:e2e -w web -- telehealth-p2p.spec.ts --project=chromium
         env:
           SEED_PILOT_TENANTS: "true"
           SWAGGER_ENABLED: "false"
           TELEHEALTH_ATTENDANCE_SECONDS: "10"
+
+  # Aggregate with the historical job name: check `CI test / CI test` keeps meaning "the whole gate passed".
+  ci_test:
+    name: CI test
+    if: always()
+    needs: [static, integration, money, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+      RUN_INTEGRATION: ${{ inputs.run_integration }}
+      RUN_E2E: ${{ inputs.run_e2e }}
+    steps:
+      # if this checkout fails the aggregate fails, which is the safe side
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+          sparse-checkout-cone-mode: false
+      - name: aggregate logic self-test
+        run: node --test "scripts/ci/ci-test-aggregate.test.mjs"
+      - name: every mandatory job succeeded (skips only where the suite was disabled by input)
+        run: node scripts/ci/ci-test-aggregate.mjs
