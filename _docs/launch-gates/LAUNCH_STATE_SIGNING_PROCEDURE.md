@@ -27,7 +27,7 @@ Chosen default: hardware token, with an offline signer machine as the fallback. 
 
 ## Key generation ceremony (founder, once)
 1. Use the hardware token (or the offline machine). Generate the Ed25519 key ON the device; do not export the private key. Record the key id `kid` (for example `launch-2026-12-a`), the creation date and the intended expiry (maximum 12 months).
-2. Export the PUBLIC key (SPEE/PEM). Verify the fingerprint twice on the device.
+2. Export the PUBLIC key (SPKI PEM). Verify the fingerprint twice on the device.
 3. Add the public key to the keyring file `apps/api/launch-state/launch-state.keyring.json`: `{"keys":[{"kid","publicKeyPem","notBeforeUtc","notAfterUtc"}],"revoked":[]}`. The `revoked` array must exist (empty is fine); a keyring without it fails closed. Merge by normal PR.
 4. Store a sealed offline copy of the recovery material (token PIN reset, second token) in the founder's safe. Never in a repository or note-taking tool.
 
