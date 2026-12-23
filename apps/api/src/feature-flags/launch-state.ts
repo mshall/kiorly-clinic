@@ -6,7 +6,7 @@
  * launch-state file produced by the release evaluator (`launch-gates/tools/sign-launch-state.mjs`) says the candidate is ready:
  *   - evaluator verdict ELIGIBLE_FOR_FOUNDER_REVIEW with every G01-G20 a current PASS,
  *   - recorded founder approval naming this target, repository and exact build SHA, not expired,
- *   - Ed25519 signature verified with the public key baked into the image next to the state file.
+ *   - Ed25519 signature verified with the public keyring (key ids, validity windows, revocation list) baked into the image next to the state file.
  * Both files live at a fixed path inside the build (no environment variable chooses a path, a key or a verdict), so changing them needs a
  * merged commit and a new image. A missing or invalid file, an expired approval, a different SHA or a missing key = CLOSED.
  *
@@ -24,6 +24,8 @@ const MANDATORY = Array.from({ length: 20 }, (_, i) => `G${String(i + 1).padStar
 
 export type LaunchState = {
   version: 1;
+  /** Id of the signing key in the public keyring (rotation: overlapping ids). */
+  kid: string;
   candidateId: string;
   target: string;
   repo: string;
@@ -35,6 +37,8 @@ export type LaunchState = {
   expiresAtUtc: string;
 };
 export type LaunchStateFile = { state: LaunchState; signature: string };
+/** PUBLIC verification material only (shipped in the image). `revoked` must be present (an array, possibly empty) or the verifier fails closed. */
+export type LaunchKeyring = { keys: Array<{ kid: string; publicKeyPem: string; notBeforeUtc: string; notAfterUtc: string }>; revoked: string[] };
 
 /** Canonical bytes that are signed: the state object with sorted keys. Shared with the signer tool (same algorithm). */
 export function canonicalLaunchState(state: LaunchState): string {
@@ -42,13 +46,16 @@ export function canonicalLaunchState(state: LaunchState): string {
   return JSON.stringify(sort(state));
 }
 
-export function verifyLaunchState(file: LaunchStateFile | null, publicKeyPem: string | null, ctx: { now?: number; buildSha?: string }): boolean {
+export function verifyLaunchState(file: LaunchStateFile | null, keyring: LaunchKeyring | null, ctx: { now?: number; buildSha?: string }): boolean {
   try {
-    if (!file || !publicKeyPem || !file.state || typeof file.signature !== "string") return false;
+    if (!file || !keyring || !file.state || typeof file.signature !== "string" || !Array.isArray(keyring.keys) || !Array.isArray(keyring.revoked)) return false;
     const s = file.state;
-    const ok = verify(null, Buffer.from(canonicalLaunchState(s)), createPublicKey(publicKeyPem), Buffer.from(file.signature, "base64"));
-    if (!ok) return false;
     const now = ctx.now ?? Date.now();
+    const key = keyring.keys.find((k) => k.kid === s.kid);
+    if (!s.kid || !key || keyring.revoked.includes(s.kid)) return false; // unknown/unauthorised signer or revoked key
+    if (!(Date.parse(key.notBeforeUtc) <= now) || !(Date.parse(key.notAfterUtc) > now)) return false; // key outside its validity window
+    const ok = verify(null, Buffer.from(canonicalLaunchState(s)), createPublicKey(key.publicKeyPem), Buffer.from(file.signature, "base64"));
+    if (!ok) return false;
     if (s.version !== 1 || s.target !== LAUNCH_STATE_TARGET || s.repo !== LAUNCH_STATE_REPO) return false;
     if (s.verdict !== LAUNCH_STATE_VERDICT || s.founderApproved !== true) return false;
     if (!MANDATORY.every((g) => s.gates?.[g] === "PASS")) return false;
@@ -60,7 +67,7 @@ export function verifyLaunchState(file: LaunchStateFile | null, publicKeyPem: st
   }
 }
 
-type Source = () => { file: LaunchStateFile | null; publicKeyPem: string | null };
+type Source = () => { file: LaunchStateFile | null; keyring: LaunchKeyring | null };
 const DIR = path.join(__dirname, "..", "..", "..", "launch-state"); // apps/api/launch-state (src/feature-flags -> apps/api, same depth in dist/src/feature-flags)
 const defaultSource: Source = () => {
   const read = (n: string): string | null => {
@@ -71,7 +78,8 @@ const defaultSource: Source = () => {
     }
   };
   const raw = read("launch-state.json");
-  return { file: raw ? (JSON.parse(raw) as LaunchStateFile) : null, publicKeyPem: read("launch-state.pub.pem") };
+  const ring = read("launch-state.keyring.json");
+  return { file: raw ? (JSON.parse(raw) as LaunchStateFile) : null, keyring: ring ? (JSON.parse(ring) as LaunchKeyring) : null };
 };
 let source: Source = defaultSource;
 
@@ -84,8 +92,8 @@ export function setLaunchStateSourceForTests(s: Source | null): void {
 /** True only when a valid, current, signed launch state names this exact build. Never throws. */
 export function launchStateOpen(now = Date.now()): boolean {
   try {
-    const { file, publicKeyPem } = source();
-    return verifyLaunchState(file, publicKeyPem, { now, buildSha: process.env.WEB_BUILD_ID?.trim() });
+    const { file, keyring } = source();
+    return verifyLaunchState(file, keyring, { now, buildSha: process.env.WEB_BUILD_ID?.trim() });
   } catch {
     return false;
   }

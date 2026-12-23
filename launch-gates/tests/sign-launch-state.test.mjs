@@ -32,3 +32,19 @@ test('signState round-trips with Ed25519 and a tampered state does not verify', 
   assert.equal(verify(null, Buffer.from(canonical(state)), pub, Buffer.from(f.signature, 'base64')), true);
   assert.equal(verify(null, Buffer.from(canonical({ ...state, a: 9 })), pub, Buffer.from(f.signature, 'base64')), false);
 });
+
+test('a state without a key id is refused (rotation needs overlapping key ids)', () => {
+  const r = buildState(manifest(), new Date(), undefined);
+  assert.ok(r.reasons.some((x) => /LAUNCH_STATE_KID/.test(x)));
+});
+
+test('the CLI refuses on the real manifest and never writes a file (no key, no signature, NO_GO)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { existsSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const out = join(mkdtempSync(join(tmpdir(), 'ls-')), 'state.json');
+  const r = spawnSync('node', [join(HERE, '..', 'tools', 'sign-launch-state.mjs'), '--out', out], { encoding: 'utf8', env: { ...process.env, LAUNCH_STATE_SIGNING_KEY: '', LAUNCH_STATE_KID: 'k1' } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /SIGN REFUSED/);
+  assert.equal(existsSync(out), false);
+});
