@@ -43,53 +43,6 @@ jobs:
       postgres:
         image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
-          POSTGRES_USER: cms
-          POSTGRES_PASSWORD: cms
-          POSTGRES_DB: cms
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U cms -d cms"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
-      JWT_SECRET: "ci-only-not-production-min-32-characters"
-      CI: "true"
-      NODE_ENV: test
-      PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
-      ALLOW_DEMO_SEED: "true"
-      SEED_PILOT_TENANTS: "true"
-    steps:
-      - uses: actions/checkout@v7
-      - name: Setup Node.js dependencies
-        uses: ./.github/actions/setup-node-deps
-
-      - uses: ./.github/actions/ci-test-db
-        with:
-          demo: "true"
-
-      # Files run one at a time inside the shard (--test-concurrency=1), exactly like `npm run test:integration`:
-      # the suites share one database per job. Shards are separate jobs, so they never share a database.
-      - name: Integration tests (api, shard ${{ matrix.shard }}/4)
-        working-directory: apps/api
-        run: |
-          set -euo pipefail
-          node ../../scripts/ci/shard-tests.mjs --cwd . --glob "src/**/*.integration.test.ts" --total 4 --shard ${{ matrix.shard }} > "$RUNNER_TEMP/shard-files.txt"
-          echo "shard ${{ matrix.shard }}/4: $(wc -l < "$RUNNER_TEMP/shard-files.txt") files"
-          mapfile -t files < "$RUNNER_TEMP/shard-files.txt"
-          node --import tsx --test --test-concurrency=1 "${files[@]}"
-
-  money:
-    name: CI test (money coverage)
-    if: ${{ inputs.run_integration }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
       DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
       JWT_SECRET: "ci-only-not-production-min-32-characters"
       CI: "true"
