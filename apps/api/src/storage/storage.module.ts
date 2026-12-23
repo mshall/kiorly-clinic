@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import * as path from "node:path";
 import { LocalUploadBlobStorage } from "./local-upload-blob.storage";
 import { S3UploadBlobStorage } from "../platform/adapters";
+import { s3CompatOptionsFromEnv } from "../platform/adapters/s3-compat.config";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "./upload-blob.storage";
 import { DocumentProcessingService } from "./processing/document-processing.service";
 import { StorageProcessingWorker } from "./processing/processing.worker";
@@ -25,7 +26,7 @@ import { PrismaModule } from "../prisma/prisma.module";
             throw new Error("S3_UPLOAD_BUCKET is required when UPLOAD_STORAGE=s3");
           }
           const region = config.get<string>("AWS_REGION") ?? config.get<string>("AWS_DEFAULT_REGION") ?? "eu-central-1";
-          return new S3UploadBlobStorage(bucket.trim(), region);
+          return new S3UploadBlobStorage(bucket.trim(), region, s3CompatOptionsFromEnv(process.env));
         }
         const root = config.get<string>("UPLOAD_LOCAL_ROOT") ?? path.join(process.cwd(), "uploads");
         return new LocalUploadBlobStorage(root);

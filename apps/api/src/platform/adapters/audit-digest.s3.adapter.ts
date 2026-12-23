@@ -1,6 +1,7 @@
 import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { type AuditDigestStore, DIGEST_PREFIX, type DigestRecord, DigestStoreUnauthorized, digestKey, parseDigestRecord, type PutResult, safeDigestId } from "../../audit/audit-digest-store";
 import type { Baseline } from "../../audit/audit-integrity";
+import { s3ClientConfig, type S3CompatOptions } from "./s3-compat.config";
 
 const isDenied = (e: unknown) => {
   const x = e as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
@@ -11,10 +12,10 @@ const isDenied = (e: unknown) => {
 export class S3AuditDigestStore implements AuditDigestStore {
   readonly kind = "s3" as const;
   private readonly client: S3Client;
-  constructor(private readonly bucket: string, region: string, client?: S3Client) { this.client = client ?? new S3Client({ region }); }
+  constructor(private readonly bucket: string, region: string, client?: S3Client, private readonly opts: S3CompatOptions = {}) { this.client = client ?? new S3Client(s3ClientConfig(region, opts)); }
   async put(rec: DigestRecord): Promise<PutResult> {
     try {
-      await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: digestKey(rec.tenantId, rec.day), Body: JSON.stringify(rec), ContentType: "application/json", ServerSideEncryption: "AES256", IfNoneMatch: "*" }));
+      await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: digestKey(rec.tenantId, rec.day), Body: JSON.stringify(rec), ContentType: "application/json", ...(this.opts.sse === "none" ? {} : { ServerSideEncryption: "AES256" as const }), IfNoneMatch: "*" }));
       return "WRITTEN";
     } catch (e) {
       const x = e as { name?: string; $metadata?: { httpStatusCode?: number } };
