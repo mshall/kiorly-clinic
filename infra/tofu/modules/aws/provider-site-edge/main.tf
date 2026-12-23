@@ -51,11 +51,13 @@ resource "aws_route53_record" "wildcard_validation" {
   allow_overwrite = false
 }
 
+# Always waits for issuance. create_validation_records = false only means another owner already publishes the CNAME
+# (ACM uses one name and value per domain and account), not that there is no certificate to serve.
 resource "aws_acm_certificate_validation" "wildcard" {
-  count                   = var.create_validation_records ? 1 : 0
+  count                   = 1
   provider                = aws.us_east_1
   certificate_arn         = aws_acm_certificate.wildcard.arn
-  validation_record_fqdns = [for r in aws_route53_record.wildcard_validation : r.fqdn]
+  validation_record_fqdns = var.create_validation_records ? [for r in aws_route53_record.wildcard_validation : r.fqdn] : null
 }
 
 # ---- Expiry alarms (30/14/7 by default) ------------------------------------------------------------------------
@@ -291,12 +293,21 @@ resource "aws_cloudfront_multitenant_distribution" "sites" {
   tags = var.tags
 }
 
+# A multi-tenant distribution has no address of its own: DNS points at the routing endpoint of the tenants' connection group.
+resource "aws_cloudfront_connection_group" "sites" {
+  count   = var.enable_edge ? 1 : 0
+  name    = "${var.name}-connections"
+  enabled = true
+  tags    = var.tags
+}
+
 # Wildcard tenant: *.<test zone> with the ACM wildcard certificate.
 resource "aws_cloudfront_distribution_tenant" "wildcard" {
-  count           = var.enable_edge && var.create_validation_records ? 1 : 0
-  name            = "${var.name}-wildcard"
-  distribution_id = aws_cloudfront_multitenant_distribution.sites[0].id
-  enabled         = true
+  count               = var.enable_edge ? 1 : 0
+  name                = "${var.name}-wildcard"
+  distribution_id     = aws_cloudfront_multitenant_distribution.sites[0].id
+  connection_group_id = aws_cloudfront_connection_group.sites[0].id
+  enabled             = true
 
   domain {
     domain = local.wildcard_domain
@@ -313,10 +324,11 @@ resource "aws_cloudfront_distribution_tenant" "wildcard" {
 
 # External hostnames: one tenant per verified set. Created only when a key is added after DNS control proof.
 resource "aws_cloudfront_distribution_tenant" "custom" {
-  for_each        = var.enable_edge ? var.custom_tenants : {}
-  name            = "${var.name}-${each.key}"
-  distribution_id = aws_cloudfront_multitenant_distribution.sites[0].id
-  enabled         = true
+  for_each            = var.enable_edge ? var.custom_tenants : {}
+  name                = "${var.name}-${each.key}"
+  distribution_id     = aws_cloudfront_multitenant_distribution.sites[0].id
+  connection_group_id = aws_cloudfront_connection_group.sites[0].id
+  enabled             = true
 
   dynamic "domain" {
     for_each = toset(each.value.domains)
@@ -345,12 +357,15 @@ resource "aws_cloudfront_distribution_tenant" "custom" {
   tags = var.tags
 }
 
-# Optional wildcard DNS (OFF by default).
+# Optional wildcard DNS (module default OFF). Additive: an exact record in the zone always wins over the wildcard, and an
+# existing wildcard record is never overwritten.
 resource "aws_route53_record" "wildcard" {
   count   = var.enable_edge && var.create_wildcard_dns ? 1 : 0
   zone_id = var.wildcard_zone_id
   name    = local.wildcard_domain
   type    = "CNAME"
   ttl     = 300
-  records = [aws_cloudfront_multitenant_distribution.sites[0].domain_name]
+  records = [aws_cloudfront_connection_group.sites[0].routing_endpoint]
+
+  depends_on = [aws_cloudfront_distribution_tenant.wildcard]
 }

@@ -10,7 +10,7 @@ output "distribution_id" {
 
 output "routing_target" {
   description = "Edge routing endpoint that customer CNAMEs and the wildcard record point to."
-  value       = try(aws_cloudfront_multitenant_distribution.sites[0].domain_name, null)
+  value       = try(aws_cloudfront_connection_group.sites[0].routing_endpoint, null)
 }
 
 output "cert_alarm_names" {

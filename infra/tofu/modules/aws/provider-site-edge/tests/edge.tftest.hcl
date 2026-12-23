@@ -1,4 +1,10 @@
 mock_provider "aws" {
+  mock_resource "aws_cloudfront_connection_group" {
+    defaults = {
+      id               = "cg_fixture"
+      routing_endpoint = "routing.fixture.cloudfront.net"
+    }
+  }
   mock_resource "aws_cloudfront_origin_request_policy" {
     defaults = {
       id = "origin-request-policy-fixture"
@@ -140,5 +146,33 @@ run "only_the_journey_path_takes_writes" {
   assert {
     condition     = aws_cloudfront_origin_request_policy.journey[0].cookies_config[0].cookie_behavior == "none" && aws_cloudfront_origin_request_policy.journey[0].query_strings_config[0].query_string_behavior == "none"
     error_message = "No cookies and no query strings on the journey."
+  }
+}
+
+run "tenant_is_servable_when_the_validation_record_is_owned_elsewhere" {
+  command = apply
+  variables {
+    create_validation_records = false
+    create_wildcard_dns       = true
+  }
+  assert {
+    condition     = length(aws_route53_record.wildcard_validation) == 0
+    error_message = "The existing validation record must not be taken over."
+  }
+  assert {
+    condition     = length(aws_cloudfront_distribution_tenant.wildcard) == 1 && length(aws_acm_certificate_validation.wildcard) == 1
+    error_message = "The wildcard tenant and the wait for its certificate do not depend on owning the record."
+  }
+  assert {
+    condition     = aws_cloudfront_distribution_tenant.wildcard[0].connection_group_id == aws_cloudfront_connection_group.sites[0].id
+    error_message = "The tenant belongs to this stack's connection group."
+  }
+  assert {
+    condition     = toset(aws_route53_record.wildcard[0].records) == toset([aws_cloudfront_connection_group.sites[0].routing_endpoint])
+    error_message = "DNS points at the connection group routing endpoint."
+  }
+  assert {
+    condition     = aws_route53_record.wildcard[0].name == "*.test.kiorly.com" && aws_route53_record.wildcard[0].allow_overwrite != true
+    error_message = "Only the TEST wildcard, and never over an existing record."
   }
 }
