@@ -534,19 +534,23 @@ export class PlansService {
       let activeRows = activeRowsBefore;
       let priceVersion = priceVersionBefore;
       let supersedes = supersedesBefore;
+      let effectiveFrom = validFrom;
       if ((process.env.PRICE_PUBLISH_LOCK ?? "").trim().toLowerCase() !== "off") {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`plan-price:${planId}:${body.marketId}:${body.interval}:${body.unit}:${cohortKey ?? ""}`}))`;
-        activeRows = await tx.planPrice.findMany({ where: { ...segmentWhere, ...ACTIVE_PRICE_WHERE(validFrom) } });
+        // An implicit "now" must be taken under the lock: a call that read the clock first but got the lock second would otherwise carry a validFrom EARLIER than
+        // the row it has to supersede, which then looks not yet active to it and is never closed (two active rows). An explicit validFrom is kept as given.
+        if (!body.validFrom) effectiveFrom = new Date();
+        activeRows = await tx.planPrice.findMany({ where: { ...segmentWhere, ...ACTIVE_PRICE_WHERE(effectiveFrom) } });
         const maxV = (await tx.planPrice.aggregate({ where: segmentWhere, _max: { priceVersion: true } }))._max.priceVersion ?? 0;
         priceVersion = body.newVersion !== false && activeRows.length > 0 ? maxV + 1 : maxV || 1;
         supersedes = body.newVersion !== false && activeRows.length > 0;
       }
       if (body.newVersion !== false && activeRows.length > 0) {
         for (const row of activeRows) {
-          if (!row.validTo || row.validTo > validFrom) {
+          if (!row.validTo || row.validTo > effectiveFrom) {
             await tx.planPrice.update({
               where: { id: row.id },
-              data: { validTo: validFrom },
+              data: { validTo: effectiveFrom },
             });
           }
         }
@@ -564,7 +568,7 @@ export class PlansService {
           extraClinicianAmount,
           cohortKey,
           priceVersion,
-          validFrom,
+          validFrom: effectiveFrom,
         },
       });
 
