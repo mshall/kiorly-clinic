@@ -46,3 +46,32 @@ Decision: Egypt Production = Huawei Cloud Cairo; TEST = AWS (unchanged); UAE Pro
 | Production on Huawei Cairo | Not started | no level above Code Ready for the runtime |
 
 Full coupling matrix (private): `_private-findings/cloud-agnostic-audit-2026-12-23.md`.
+
+## Messaging Hub (W64, 23 Dec 2026)
+Decision: the platform hub (`@kiorly/platform` in `kiorly-backend-components`: `src/comms`, `src/messaging`, `src/common/providers`, `src/channel-config`) is the only sender; providers are adapters; no commercial service is bought or activated before Egypt Production on Huawei Cloud Cairo. Evidence is by file and test in the code repo; nothing here has met a real vendor.
+
+| Capability | Level | Note |
+|---|---|---|
+| Channels SMS, e-mail, WhatsApp, push (FCM, APNs, Expo) | Mock Validated | adapters tested against local HTTP/SMTP mocks (`provider-contract.messaging.unit.spec.ts`) |
+| Browser web push | Code Ready | simulated sender behind launch-locked flag |
+| In-app channel | Code Ready | local inbox row written by the product; not a hub channel; channel list is a closed tuple |
+| Provider adapter contract (`MessagingAdapter`, vendor `MessagingMapping`) | Code Ready | add a provider by config plus one mapping file |
+| Adapter conformance kit, scripted failure double | Mock Validated | PR kiorly-backend-components#96 (open, CI not run) |
+| Country/market provider selection, per-market overrides | Code Ready | `MESSAGING_CHANNELS` config, market scoped; no per-tenant provider choice |
+| Tenant config (sender profile, org rate limit, org flag) | Code Ready | maker-checker sender and template approval |
+| Routing, fallback chain, quiet hours, consent and suppression | Mock Validated | `comms-routing.unit.spec.ts`; marketing never falls back |
+| Idempotency (product, org, key) and duplicate guard | Mock Validated | ingress and adapter level (PR #96) |
+| Delivery tracking, signed webhooks, SES/Meta/Twilio/aggregator parsers | Mock Validated | no live callback ever received |
+| Retries, dead letter ledger | Code Ready | ledger is the engagement path; the comms path retries through its outbox |
+| Rate limiting (per org, per channel budget) | Code Ready | in-process budgets are per instance |
+| Circuit breaker per provider | Not built | only a rate-limit backoff gate exists |
+| Cost tracking (rate card, SMS segments) | Code Ready | no invoice reconciliation |
+| Template management, ar/en/fr/es | Code Ready | fr/es are machine drafts, sensitive copy needs native review before rendering |
+| Secret references, no secrets in repo | Code Ready | AWS and Huawei CSMS resolvers tested against mocks |
+| Control Center management (ops console comms page, flags) | Code Ready | roles `ops_admin` read, `super_admin` decide |
+| Product degradation when the hub is down (Clinic durable outbox) | Mock Validated | Clinic path flag OFF, launch-locked |
+| Huawei-native SMS or messaging adapter | Not built | generic aggregator mapping is the Egypt route |
+| Any real provider sandbox run | Sandbox Validated: none | |
+| Egypt SMS, WhatsApp Business, e-mail accounts and sender approval | Commercial Activation Pending | |
+| Production secrets, endpoints, sender ids, Cairo network | Production Configuration Pending | |
+| Anything in production | Production Verified: none | |
