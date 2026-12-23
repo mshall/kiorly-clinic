@@ -40,9 +40,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-aws-${{ github.ref }}
-  # Avoid a stale deploy racing a newer main push.
-  cancel-in-progress: true
+  # One constant group: deploys to the stack run one at a time, whatever the ref.
+  group: deploy-aws
+  # Queue, never cancel: cancelling a running CDK deploy can leave the stack mid-update.
+  cancel-in-progress: false
 
 env:
   AWS_REGION: eu-central-1
