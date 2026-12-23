@@ -20,7 +20,7 @@ Status: BUILT (code and policy), not applied anywhere. Follows the alerting audi
 | Safety (clinical) | `safety-alerts` | clinical safety on-call | clinic owner | page | module README, ADR-101 |
 | Infra, edge, cert expiry, cost | `observability`, `cdn-edge`, budgets | platform on-call | founder | ticket (page for host down) | stack README |
 
-Severity: **page** = a human acts within minutes, any hour; **ticket** = fix within one working day. Role addresses are chosen by the founder (NEEDS_HUMAN) and recorded in the private findings, not in this public repo.
+Severity: **page** = a human acts within minutes, any hour; **ticket** = fix within one working day. Recipients: the founder approved (23 Dec 2026) the existing verified operational email as the single recipient for TEST essential alerts. The address is never written in a tracked file: it is passed as `alarm_emails` through a variable or secret reference (`TF_VAR_*` / environment secret) by the approved plan/apply workflow. No SMS, WhatsApp, customer email or payment provider subscription is part of this scope.
 
 ## 3. Escalation
 1. Owner role acknowledges within 15 min (page) or 1 working day (ticket).
@@ -42,7 +42,29 @@ Alarms (per `payment-alarms`): `*-pay-failure-rate`, `*-pay-webhook-backlog`, `*
 Heartbeat sends one short mail per day per topic to every recipient: use a mailbox filter.
 
 ## Security
-`security-alerts` is `enabled = false` and creates nothing. It needs a CloudTrail trail delivering to CloudWatch Logs (none exists in TEST). **Cost, ESTIMATE only:** 4 standard alarms about 0.40 USD per month, log ingestion about 0.50 USD per GB (quiet account usually under 1 GB per month), trail S3 storage cents; low single-digit USD per month overall, subject to region prices. It conflicts with the zero-spend rule until the founder approves. Console login without MFA also matches SSO/federated logins: review before paging on it.
+`security-alerts` stays `enabled = false` by default. Enable it only for the essential set (root login, IAM policy change, access key creation, console login without MFA: 4 filters, 4 alarms). It needs a CloudTrail trail delivering to CloudWatch Logs (none exists in TEST; creating the trail is a separate additive step). Console login without MFA also matches SSO/federated logins: review before paging on it.
+
+## Cost
+`cost-alert` raises a billing alarm on estimated charges (us-east-1, "Receive Billing Alerts" must be on). Existing AWS Budgets stay as they are.
+
+## Cost estimate (ESTIMATE, not measured; USD per month, list prices, verify on the bill)
+| Component | Count | Unit ESTIMATE | Monthly ESTIMATE |
+|---|---|---|---|
+| Payment alarms (`payment-alarms`) | 4 | 0.10 per standard alarm | 0.40 |
+| Delivery alarms (`alert-heartbeat`, 1 topic) | 2 | 0.10 | 0.20 |
+| Security alarms (`security-alerts`) | 4 | 0.10 | 0.40 |
+| Security metric filters | 4 | 0 (filters are free) | 0.00 |
+| Cost billing alarm (`cost-alert`) | 1 | 0.10 | 0.10 |
+| Legacy coverage (`legacy-alarms`: 2 RDS x 2, 2 App Runner) | 6 | 0.10 | 0.60 |
+| CloudTrail log ingestion to CloudWatch Logs | up to 1 GB | 0.50 per GB | 0.50 |
+| CloudTrail: first management-event trail | 1 | free; S3 storage cents | 0.10 |
+| SNS email, EventBridge schedule, heartbeat publishes | n/a | inside free tier | 0.00 |
+| **Total** | | | **about 2.30** (headroom to the 5.00 ceiling) |
+
+The account may already use the free tier of 10 alarms, so alarm costs are counted in full here. Adding a second heartbeat-watched topic costs about 0.20 more; a third AWS Budget would cost about 0.60 (not planned: billing alarm used instead). If a real measurement exceeds 5 USD, stop and request approval before adding more.
+
+## Provider-independent routing (adapter path)
+Every alarm publishes to SNS only. A later channel is added as an extra SNS subscriber (HTTPS endpoint) that adapts to the Messaging Hub or to a Huawei-side notifier, with no change to alarms or modules. The endpoint is passed in `alarm_webhook_urls`. Email stays as the independent second path. No alarm references a provider API directly.
 
 ## Verification (local, no AWS)
 `tofu fmt -check`, `tofu validate`, `tofu test` in each module. After the founder-approved apply on TEST only: confirm subscriptions, publish the synthetic test message, flip the feed alarm briefly, confirm receipt.
