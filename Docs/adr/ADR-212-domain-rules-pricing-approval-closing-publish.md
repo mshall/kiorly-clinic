@@ -11,8 +11,8 @@ Four approved rules (D-G): (1) effective-dated pricing, (2) provider approval of
 |---|---|---|---|
 | 1 Pricing | `@kiorly/commerce-kernel` `price-book` (already owns `resolvePrice`, `nextPrice`, append-only versions); extended additively with scope, currency, tz and overlap checks | Each product, over its own tables, through the kernel `SubscriptionStore` port; DB exclusion or partial unique index per product | Clinic `PlanPrice`, Lab, Pharmacy, Radiology, Dental |
 | 2 Approval | Provider (control plane): `site-plans/plan-price-proposals` extended to versioned offers | Provider tables; Clinic only receives the signed, already-approved price (existing signed port) | Clinic, other products via the same signed event |
-| 3 Closing | Clinic ops-depth daily close + `FinancialPeriodAdjustment` (period rule per product ledger); generic period and reversal rules in the kernel `ledger` module when a second product needs them | Each product ledger; no cross-product DB access | Clinic first; Pharmacy, Lab, Radiology, Dental adopt the kernel module later |
-| 4 Publish | Clinic enterprise-org (product-local policy, no shared engine needed). A shared policy-publish helper is extracted to backend-components only when a second product needs the same shape | Clinic DB | Clinic only |
+| 3 Closing | Done; accepted 23 Dec | PR 4 Clinic #472 and PR 5 slice 1 (read-only reconcile) #475 open, not merged (BUILT); reopen role tightening, PSP-event dating, reconciliation vs PSP settlement not started | LOCAL-RUN (private docker postgres:16, migrations+seed): lock suite 7/7, fin04 9/9, j01/fin05 14/14, reconcile unit 5/5; CI pending (platform queue) | none |
+| 4 Publish | Done | PR 1 Clinic #470 open, not merged (BUILT) | LOCAL-RUN (same DB): policy-publish 7/7 plus held-lock helper 3/3; unit 3/3; CI pending | none (needs TEST deploy and replay/duplicate check) |
 No new service or package is created. Products integrate through versioned contracts only; none imports another's source or database.
 
 ### Rule 1: effective-dated pricing
@@ -65,8 +65,8 @@ No new service or package is created. Products integrate through versioned contr
 |---|---|---|---|---|
 | 1 Pricing | Done (this ADR) | PR 2 open (workspace #522, commerce-kernel 0.1.5, not merged); PR 3, 8 not started | in PR 2: mandatory validFrom, range, overlap, gap, scheduled-insert, replay, currency, scope precedence, order-independence, ambiguity, lost-race model, DST boundaries (41/41 kernel tests, FIXTURE_TESTED local; CI pending). DB lock and exclusion constraint are PR 3 | none yet |
 | 2 Approval | Done (this ADR) | PR 6 open (provider-services #66, head 2bbbb716, not merged, flag OFF); PR 7 not started | in PR (local run green): negative, parallel create/send/decide races, held-lock wait, idempotency replay/reuse, expiry, two-person exception, DB trigger bypass; CI pending | none yet (needs TEST deploy and an offer/accept/reject check against the TEST API) |
-| 3 Closing | Done (this ADR); accepted by coordinator 23 Dec | PR 4 open (Clinic #472, not merged); PR 5, 8 not started | in PR 4: parallel close idempotent, held-lock late entry included, closed day not rewritten, timezone boundary, reopen serialised; CI pending | none |
-| 4 Publish | Done (this ADR) | PR 1 open (Clinic #470), not merged | in PR: parallel first publish, same-key parallel, held-lock, key reuse 409, duplicate effectiveFrom 409, DB bypass rejected; CI pending | none yet (needs TEST deploy and a replay/duplicate check against the TEST API) |
+| 3 Closing | Done; accepted 23 Dec | PR 4 Clinic #472 and PR 5 slice 1 (read-only reconcile) #475 open, not merged (BUILT); reopen role tightening, PSP-event dating, reconciliation vs PSP settlement not started | LOCAL-RUN (private docker postgres:16, migrations+seed): lock suite 7/7, fin04 9/9, j01/fin05 14/14, reconcile unit 5/5; CI pending (platform queue) | none |
+| 4 Publish | Done | PR 1 Clinic #470 open, not merged (BUILT) | LOCAL-RUN (same DB): policy-publish 7/7 plus held-lock helper 3/3; unit 3/3; CI pending | none (needs TEST deploy and replay/duplicate check) |
 Slice 1 (PR 1) is an initial increment only; D-G is not complete until every rule reaches acceptance.
 
 ## Startable now by a second agent without conflicts (disjoint paths)
