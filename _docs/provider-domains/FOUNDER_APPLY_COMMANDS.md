@@ -1,6 +1,6 @@
 # Founder apply commands (TEST only, run by the founder, never by an agent)
 
-Prerequisites (all NEEDS_HUMAN): the existing TEST hosted zone for `test.kiorly.com` and its zone id; the shared renderer origin host; an edge secret stored in Secrets Manager; the state bucket and encryption setting from bootstrap. Use the TEST account and MFA session. Do not use these against production. Do not run on a laptop without the plan review below.
+Prerequisites (all NEEDS_HUMAN): the existing TEST hosted zone for `test.kiorly.com` and its zone id; the shared renderer origin host; an ingress signing key stored in Secrets Manager (at least 32 characters, no commas or whitespace), with the same value set as the first entry of `PROVIDER_SITE_INGRESS_SECRETS` on the origin; the state bucket and encryption setting from bootstrap. Use the TEST account and MFA session. Do not use these against production. Do not run on a laptop without the plan review below.
 
 ```bash
 cd infra/tofu/live/staging/frankfurt/provider-sites
@@ -26,12 +26,16 @@ tofu apply -target=module.provider_site_edge.aws_sns_topic.cert_alerts -target=m
 ```
 
 ```bash
-tofu apply -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_cache_policy.per_host -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
+tofu apply -target=module.provider_site_edge.aws_cloudfront_key_value_store.ingress -target=module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_cache_policy.per_host -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
 ```
 
 ```bash
 tofu apply -target=module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard
 ```
+
+Known gap (not fixed): the wildcard tenant above has `count = enable_edge && create_validation_records`, and the TEST `terraform.tfvars` sets `create_validation_records = false`, so in TEST that command creates nothing. The module owner must fix this before any TEST site can be served.
+
+Signing key rotation: set the origin to `PROVIDER_SITE_INGRESS_SECRETS=<new>,<old>` first, then put `<new>` in Secrets Manager and apply `aws_cloudfrontkeyvaluestore_key.ingress_secret`, wait for the edge to propagate, then remove `<old>` from the origin.
 
 Then, only after the record inventory in TLS_EDGE_CONTRACT.md section 6 and the renderer rejecting reserved and unknown hosts:
 

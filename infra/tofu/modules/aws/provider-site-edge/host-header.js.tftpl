@@ -1,0 +1,21 @@
+import cf from 'cloudfront';
+const crypto = require('crypto');
+const kvs = cf.kvs('${kvs_id}');
+
+// Trusted ingress contract v1 (kiorly-provider-services, resolver-core.ts):
+// sig = base64url HMAC-SHA256(secret, 'v1|<host as sent>|<edge-id>|<unix seconds>')
+async function handler(event) {
+  var request = event.request;
+  var headers = request.headers;
+  var host = ((headers.host && headers.host.value) || '').toLowerCase().replace(/\.$/, '');
+  // If the secret cannot be read this throws and CloudFront answers an error: nothing goes to the origin unsigned.
+  var secret = await kvs.get('${secret_key}');
+  var ts = String(Math.floor(Date.now() / 1000));
+  var sig = crypto.createHmac('sha256', secret).update('v1|' + host + '|${edge_id}|' + ts).digest('base64url');
+  // Assignment replaces whatever the client sent under these names.
+  headers['x-kiorly-edge-host'] = { value: host };
+  headers['x-kiorly-edge-id'] = { value: '${edge_id}' };
+  headers['x-kiorly-edge-ts'] = { value: ts };
+  headers['x-kiorly-edge-sig'] = { value: sig };
+  return request;
+}
