@@ -60,3 +60,4 @@ Rule: separation completion alone does not lift the Aesthetics hold. No marketpl
 | AH-V12 | P0 | Daily report extension (items 1 to 25) in `kiorly-ci-speed-daily-review` | claude | deepseek | V1 | IN PROGRESS |
 | AH-V13 | P0 | Acceptance scenarios 01 to 20 with evidence | claude (coordination), owners per scenario | deepseek | V3 to V10 | IN PROGRESS (scenario skeletons 01-20 and evidence template on main) |
 | AH-ALERT-SNS | - | P1 | SNS alert delivery to the operational address (TEST): 3 E2E ids verified in Inbox by the founder; SNS published=delivered, 0 failed; Alertmanager path not tested | w81 | founder | - | VERIFIED ON TEST (23 Dec 2026) |
+| AH-ALERT-SOT | - | P1 | Single source for `kx-test-pay-metrics-feed-missing`: workspace payment_alarms is authoritative (live tags MEASURED); Clinic payment-alarms module must not be instantiated for kx-test until retired | w81 | coordinator | AH-ALERT-SNS | PR OPEN |
