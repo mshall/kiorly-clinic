@@ -42,3 +42,13 @@ MISSED total: 0 PRs. Classification errors (API, truncated, empty): 0. PRs with 
 
 ## Phase C status
 This run does not meet Phase C (7 days AND 30 PRs per repo, seeded integration failures, zero unexplained misses). Open: seeded-failure replay, a rerun after the rules cover the unmatched paths, a graph-backed run, and daily accumulation. Tool: kiorly-workspace `tools/impact/replay` (report only).
+
+## Rerun with repo rules (W34, 23 Dec 2026, MEASURED)
+Rules: `tools/impact/rules/marketplace.json` and `provider.json` (kiorly-workspace PR #504, merged 364df6a9), same 60 PRs, same policy, no graph.
+
+| repo | unknown before | unknown after | selective-eligible before | after | MISSED |
+|---|---|---|---|---|---|
+| marketplace | 15 of 30 | 1 of 30 (#457, mode-only or binary entries: fail-safe) | 1 (#463) | 0 | 0 |
+| provider | 5 of 30 | 0 of 30 | 4 | 2 (#51, #22; no-impact) | 0 |
+
+Selective-eligible fell from 5 to 2 on purpose: the default rule `unit-or-spec-test` = low would skip the integration job that runs a changed integration spec (#463 edits `passport-v3-g4.int.spec.ts`; #45 and #30 touch api test files). The repo rules class every non-unit file under `apps/api/test/` as high. Core change proposed for W24: make the default `unit-or-spec-test` rule exclude `*.int.spec.*` and `apps/api/test/`.
