@@ -36,7 +36,7 @@ As of 2026-12-23 (evidence: `gh pr view`, mailbox files since 22 Dec, `git log o
 | AH-D4 | D | P1 | Duplicate-guard without CI coupling (versioned manifests) | ab6e41e2 | deepseek | B6 | NOT STARTED |
 | AH-D5 | D | P0/P1 | Shared UI boundaries | deepseek | claude | B9 | NOT STARTED |
 | AH-E1 | E | P0 | Decision 12 Option E phases B to D (impact classifier, contracts, smoke, ci-required, shadow 7 days and 30 PRs) | deepseek (design PR #435), aa724 (marketplace side) | claude | A1 | IN PROGRESS (shadow classifier tooling MERGED workspace #501-#506; design PR clinic #435 OPEN; no shadow window evidence) |
-| AH-E2 | E | P1 | Architecture fitness functions + negative fixtures + budgets | claude | deepseek | B10 | IN PROGRESS (fitness registry MERGED workspace #497; design on main) |
+| AH-E2 | E | P1 | Architecture fitness functions + negative fixtures + budgets | claude | deepseek | B10 | IN PROGRESS (registry MERGED workspace #497; F-10 import/DB boundary, F-11 owner-only write, F-12 sites vs marketplace direction: workspace PR #535 head e5f596c1 CI green, FIXTURE_TESTED, shadow, not merged; baselines unmeasured) |
 | AH-F1 | F | P0 | Failure-isolation experiments A to L on TEST | deepseek (A-F), claude (G-L) | each other | C-phase, TEST deploy | IN PROGRESS (runbook on main; no experiment run; needs TEST lock) |
 | AH-F2 | F | P1 | Performance and capacity (100/1,000/10,000 provider models) | deepseek | claude | B7 | IN PROGRESS (synthetic harness MERGED workspace #496; no measurement) |
 | AH-G1 | G | P1 | Synthetic product onboarding proof + guide | claude | deepseek | D, E | IN PROGRESS (design on main; PRM v1 validator MERGED workspace #495) |
