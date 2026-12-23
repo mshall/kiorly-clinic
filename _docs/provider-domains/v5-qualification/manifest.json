@@ -1,0 +1,462 @@
+{
+ "executionId": "KIORLY_PROVIDER_DOMAINS_05",
+ "lane": "V5-G",
+ "date": "2026-12-23",
+ "publicRelease": "NO",
+ "labelRule": "Each label is the highest one proven for the logic named in 'evidence'; openGaps are not covered by it.",
+ "codeLocation": {
+  "note": "The V5 backend left kiorly-marketplace in the service separation (marketplace PR 465) and now lives in mshall/kiorly-provider-services; the web screen stays in kiorly-marketplace.",
+  "providerServicesSha": "78f1f0f1",
+  "marketplaceSha": "1705822b",
+  "clinicBaseSha": "23a1f61e"
+ },
+ "mergedPRs": {
+  "kiorly-marketplace": {
+   "375": "fec4dbd2",
+   "379": "649c2184",
+   "380": "5c1e0b0d",
+   "381": "34aee667",
+   "383": "faded5f4",
+   "384": "fd0635de",
+   "390": "2b9da278"
+  },
+  "kiorly-clinic": {
+   "336": "c307b551"
+  }
+ },
+ "localRuns": {
+  "date": "2026-12-23",
+  "node": "v24.15.0 (repo asks >=26.13)",
+  "providerUnitAll": {
+   "passed": 1111,
+   "failed": 0,
+   "skipped": 0
+  },
+  "providerIntegrationV5": {
+   "passed": 27,
+   "failed": 0,
+   "skipped": 0,
+   "suites": 5
+  },
+  "marketplaceWebWebsiteDomains": {
+   "passed": 13,
+   "failed": 0
+  },
+  "tofuProviderSiteEdge": {
+   "validate": "ok",
+   "mockTestsPassed": 4,
+   "failed": 0
+  }
+ },
+ "ci": [
+  {
+   "repo": "kiorly-provider-services",
+   "run": 51230588778,
+   "sha": "78f1f0f1",
+   "result": "FAILED overall: unit, integration, typecheck, boot smoke passed; job no-copies failed"
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "run": 50334680236,
+   "sha": "fec4dbd2",
+   "result": "success"
+  }
+ ],
+ "deployments": [
+  {
+   "repo": "kiorly-marketplace",
+   "run": 50428338335,
+   "sha": "649c2184",
+   "result": "success (before separation)"
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "run": 51274410664,
+   "sha": "a644dfac",
+   "result": "success"
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "run": 51277091322,
+   "sha": "1705822b",
+   "result": "FAILED at release step; not VERIFIED_TEST"
+  },
+  {
+   "repo": "kiorly-provider-services",
+   "run": 51156262036,
+   "sha": "881c5ede",
+   "result": "success, latest successful provider deploy seen"
+  },
+  {
+   "repo": "kiorly-provider-services",
+   "run": 51179624068,
+   "result": "failure (latest)"
+  }
+ ],
+ "testEnvironmentObservation": {
+  "url": "https://api.test.kiorly.com/api/v1/public/provider-sites/robots.txt",
+  "result": "403 FEATURE_DISABLED (PROVIDER_SITE_SEO_ENABLED)",
+  "label": "DEPLOYED_TEST for the switch-off answer only",
+  "servingServiceAndSha": "UNVERIFIED"
+ },
+ "hosted": {
+  "dns": "BLOCKED",
+  "tls": "BLOCKED",
+  "browserJourneys": "UNVERIFIED",
+  "reason": "founder admin session: _docs/provider-domains/FOUNDER_APPLY_COMMANDS.md; also the edge header mismatch and missing renderer"
+ },
+ "blockersBeforeHosted": [
+  "Edge headers: CloudFront module sends x-kiorly-viewer-host and x-kiorly-edge-secret; the resolver trusts only signed x-kiorly-edge-host/id/ts/sig. Applying the stack alone will not serve any site.",
+  "No public page renderer for direct sites.",
+  "No certificate issuance automation for customer hostnames."
+ ],
+ "items": [
+  {
+   "id": "D01",
+   "title": "Correct tenant and brand on subdomain, custom alias, legacy path, Marketplace profile",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    375,
+    381,
+    383
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-domains/provider-domains.service.unit.spec.ts",
+     "passed": 26
+    },
+    {
+     "file": "apps/api/src/provider-site-seo/provider-site-seo.service.unit.spec.ts",
+     "passed": 10
+    },
+    {
+     "file": "apps/api/src/provider-site-seo/seo-core.unit.spec.ts",
+     "passed": 39
+    },
+    {
+     "file": "apps/api/src/provider-site-booking/provider-site-booking.unit.spec.ts",
+     "passed": 32
+    }
+   ],
+   "evidence": "Host resolver, cache key, canonical and legacy mapping logic.",
+   "openGaps": [
+    "No public HTML page renderer for direct sites was found (provider-services exposes robots/sitemap/seo/legacy only; marketplace web has no consumer).",
+    "Marketplace profile uses the existing /{locale}/{cc}/doctor|clinic|nurse|pharmacy|lab/:slug routes; no dental or radiology profile route; no category dictionary of the /eg/doctors/<slug> form.",
+    "No browser test."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D02",
+   "title": "Concurrent hostname claim: one winner; wrong org and revoked staff refused",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    375,
+    383
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-domains/provider-domains.service.unit.spec.ts",
+     "passed": 26
+    },
+    {
+     "file": "apps/api/test/provider-domains.int.spec.ts",
+     "passed": 6
+    },
+    {
+     "file": "apps/api/src/provider-domains/provider-domains-self.controller.unit.spec.ts",
+     "passed": 6
+    },
+    {
+     "file": "apps/api/src/provider-entitlements/entitlements.service.unit.spec.ts",
+     "passed": 25
+    }
+   ],
+   "evidence": "Unit plus real-database unique-index race.",
+   "openGaps": [],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D03",
+   "title": "Wildcard, reserved names, IDN, conflicting DNS, apex, www-only, stale AAAA, delayed propagation",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    375,
+    390
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-domains/host-core.unit.spec.ts",
+     "passed": 25
+    },
+    {
+     "file": "apps/api/src/provider-domains/registry-core.unit.spec.ts",
+     "passed": 23
+    },
+    {
+     "file": "apps/api/src/provider-domains/provider-domains.service.unit.spec.ts",
+     "passed": 26
+    },
+    {
+     "file": "apps/api/src/provider-domains/subdomains/slug-policy.unit.spec.ts",
+     "passed": 15
+    }
+   ],
+   "evidence": "Fake DNS probe in tests; NodeDnsProbe is the runtime adapter and has no test against real DNS.",
+   "openGaps": [
+    "Wildcard certificate and record never applied (Clinic PR 336 tofu only)."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D04",
+   "title": "Missing proof, unrelated TXT, failed issuer, renewal, expiry, suspension, recovery; no wrong cert or HTTP fallback",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    375,
+    336
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-domains/registry-core.unit.spec.ts",
+     "passed": 23
+    },
+    {
+     "file": "apps/api/src/provider-domains/provider-domains.service.unit.spec.ts",
+     "passed": 26
+    }
+   ],
+   "evidence": "Proof, activation guard (no cert, expired cert, failed probe), suspend and recovery.",
+   "openGaps": [
+    "Certificate issuance is only recorded through admin routes; no automated issuer adapter, so failed-issuer retry and renewal are UNVERIFIED.",
+    "Expiry alarms (30/14/7) exist in tofu, not applied."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D05",
+   "title": "Shared cache across tenants shows no wrong content, media or metadata",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    375,
+    381,
+    384
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-domains/provider-domains.service.unit.spec.ts",
+     "passed": 26
+    },
+    {
+     "file": "apps/api/src/provider-site-seo/provider-site-seo.service.unit.spec.ts",
+     "passed": 10
+    },
+    {
+     "file": "apps/api/src/provider-sites/provider-sites.service.unit.spec.ts",
+     "passed": 22
+    }
+   ],
+   "evidence": "Cache keys and purge tags, in process.",
+   "openGaps": [
+    "CachePurger is bound to a no-op.",
+    "Real CDN, SSR and media cache behaviour UNVERIFIED."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D06",
+   "title": "Rename, primary switch, printed QR, legacy localized path, signed handoff",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    379,
+    381,
+    383,
+    390
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-domains/subdomains/subdomain-lifecycle.service.unit.spec.ts",
+     "passed": 27
+    },
+    {
+     "file": "apps/api/src/provider-site-booking/provider-site-booking.unit.spec.ts",
+     "passed": 32
+    },
+    {
+     "file": "apps/api/src/provider-site-seo/seo-core.unit.spec.ts",
+     "passed": 39
+    },
+    {
+     "file": "apps/api/src/provider-site-seo/provider-site-seo.service.unit.spec.ts",
+     "passed": 10
+    }
+   ],
+   "evidence": "Rename with 30-day redirect, stable QR redirect id API, legacy mapping, single-use handoff.",
+   "openGaps": [
+    "The Website & Domains screen prints a QR of the primary hostname, not the stable /site-redirects/:id (SitePanels.tsx).",
+    "Legacy redirect mode defaults OFF."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D07",
+   "title": "Checkout, refund and last-slot race across all entry points; one booking, correct fee",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    379
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-site-booking/provider-site-booking.unit.spec.ts",
+     "passed": 32
+    },
+    {
+     "file": "apps/api/test/provider-site-booking.int.spec.ts",
+     "passed": 4
+    }
+   ],
+   "evidence": "Slot claim and attribution ledger, unit and real database.",
+   "openGaps": [
+    "Code read: the core Marketplace BookingService does not call the provider slot claim; only the site adapters do. A race through the real Marketplace path against a direct site is UNVERIFIED.",
+    "No checkout or PSP round trip."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D08",
+   "title": "Direct site works with Marketplace paused; listing withdrawal keeps private portal access",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    375,
+    379
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-domains/provider-domains.service.unit.spec.ts",
+     "passed": 26
+    },
+    {
+     "file": "apps/api/src/provider-site-booking/provider-site-booking.unit.spec.ts",
+     "passed": 32
+    },
+    {
+     "file": "apps/api/src/provider-entitlements/entitlements.service.unit.spec.ts",
+     "passed": 25
+    }
+   ],
+   "evidence": "Publication, entitlement and Marketplace are independent in registry and attribution.",
+   "openGaps": [
+    "Private portal access after listing withdrawal has no dedicated test (UNVERIFIED)."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D09",
+   "title": "Expired plan, branch closure, domain loss, re-verification, transfer, quarantine, included-domain fallback",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    375,
+    380,
+    390
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-domains/provider-domains.service.unit.spec.ts",
+     "passed": 26
+    },
+    {
+     "file": "apps/api/src/provider-entitlements/entitlements.service.unit.spec.ts",
+     "passed": 25
+    },
+    {
+     "file": "apps/api/src/provider-domains/subdomains/subdomain-lifecycle.service.unit.spec.ts",
+     "passed": 27
+    }
+   ],
+   "evidence": "Grace, suspend, detach, resume, transfer, quarantine, included host keeps serving.",
+   "openGaps": [
+    "Branch closure has no test found (UNVERIFIED).",
+    "Owner notifier is a no-op, so no notice is delivered to any sink."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D10",
+   "title": "Canonical, sitemap, noindex, accessibility, guides, monitoring, cost reconciliation, bounded traffic rehearsal",
+   "label": "FIXTURE_TESTED",
+   "mergedPRs": [
+    381,
+    383,
+    380,
+    336
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-site-seo/seo-core.unit.spec.ts",
+     "passed": 39
+    },
+    {
+     "file": "apps/api/src/provider-site-seo/provider-site-seo.service.unit.spec.ts",
+     "passed": 10
+    },
+    {
+     "file": "apps/api/src/provider-sites/my-website/appearance-catalog.unit.spec.ts",
+     "passed": 6
+    },
+    {
+     "file": "apps/api/src/provider-entitlements/entitlements.service.unit.spec.ts",
+     "passed": 25
+    },
+    {
+     "repo": "kiorly-marketplace",
+     "file": "apps/web/src/__tests__/websiteDomains.test.tsx",
+     "passed": 13
+    }
+   ],
+   "evidence": "SEO rules, palette contrast, Arabic RTL wizard, cost model reproduces founder example. Label covers these items only.",
+   "openGaps": [
+    "Screenshot guides: not built.",
+    "Monitoring: tofu alarms only, not applied.",
+    "Cost reconciliation against real bills: none (model only).",
+    "Traffic rehearsal: not built.",
+    "No browser accessibility run.",
+    "fr and es pages stay noindex until review."
+   ],
+   "hosted": "BLOCKED"
+  },
+  {
+   "id": "D11",
+   "title": "Rollback under active synthetic bookings; restore routing, cache, certificates, link compatibility",
+   "label": "UNVERIFIED",
+   "mergedPRs": [
+    379,
+    380,
+    384,
+    390
+   ],
+   "tests": [
+    {
+     "file": "apps/api/src/provider-site-booking/provider-site-booking.unit.spec.ts",
+     "passed": 32
+    },
+    {
+     "file": "apps/api/src/provider-entitlements/entitlements.service.unit.spec.ts",
+     "passed": 25
+    },
+    {
+     "file": "apps/api/src/provider-sites/provider-sites.service.unit.spec.ts",
+     "passed": 22
+    },
+    {
+     "file": "apps/api/src/provider-domains/subdomains/subdomain-lifecycle.service.unit.spec.ts",
+     "passed": 27
+    }
+   ],
+   "evidence": "Parts only are FIXTURE_TESTED: slot release, plan rollback, publish rollback, failed rename rollback.",
+   "openGaps": [
+    "No rollback drill of routing, cache and certificates with bookings in flight."
+   ],
+   "hosted": "BLOCKED"
+  }
+ ]
+}
