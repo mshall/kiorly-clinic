@@ -65,6 +65,7 @@
     "test:e2e": "npm run test:e2e -w web",
     "test:unit": "npm run test:unit -w web && npm run build -w @kiorly/field-visit && npm run test:unit -w api && npm run test -w @kiorly/field-visit && npm run test:unit --prefix infra",
     "ci:test": "bash scripts/ci-test-local.sh",
+    "prepush": "node scripts/prepush.mjs",
     "demo:reset": "npm run demo:reset -w api --",
     "hooks:install": "bash scripts/install-git-hooks.sh",
     "pretest:integration": "bash scripts/ensure-local-dev-db.sh",
