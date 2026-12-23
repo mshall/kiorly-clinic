@@ -258,6 +258,8 @@ data "aws_iam_policy_document" "apply_guardrails" {
 module "ci_oidc" {
   source = "../modules/aws/ci-oidc"
 
+  create_oidc_provider = var.create_oidc_provider
+
   roles = merge(
     {
       "tofu-plan" = {
@@ -266,7 +268,7 @@ module "ci_oidc" {
         inline_policy_json = data.aws_iam_policy_document.plan.json
       }
     },
-    contains(var.environments, "staging") ? {
+    var.enable_apply_roles && contains(var.environments, "staging") ? {
       "tofu-apply-staging" = {
         description          = "OpenTofu apply role for staging (GitHub Environment staging only)"
         subjects             = local.staging_subjects
@@ -275,7 +277,7 @@ module "ci_oidc" {
         max_session_duration = 7200
       }
     } : {},
-    contains(var.environments, "prod") ? {
+    var.enable_apply_roles && contains(var.environments, "prod") ? {
       "tofu-apply-prod" = {
         description          = "OpenTofu apply role for production (GitHub Environment production only, approval gated)"
         subjects             = local.prod_subjects

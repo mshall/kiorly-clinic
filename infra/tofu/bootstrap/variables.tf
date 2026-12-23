@@ -42,6 +42,7 @@ variable "github_repos" {
   }))
   default = {
     "mshall/clinics-management" = { branches = ["main", "kiorly"] }
+    "mshall/kiorly-clinic"      = { branches = ["main"] }
     "mshall/kiorly-marketplace" = { branches = ["main"] }
     "mshall/kiorly-account"     = { branches = ["main"] }
     "mshall/kiorly-pharmacy"    = { branches = ["main"] }
@@ -59,4 +60,16 @@ variable "tags" {
   description = "Extra tags."
   type        = map(string)
   default     = {}
+}
+
+variable "create_oidc_provider" {
+  description = "Create the GitHub OIDC provider. Set false when the account already has token.actions.githubusercontent.com (the TEST account does)."
+  type        = bool
+  default     = true
+}
+
+variable "enable_apply_roles" {
+  description = "Create the tofu-apply-* roles (AdministratorAccess behind GitHub Environments). Set false to bootstrap only state storage and the read-only tofu-plan role."
+  type        = bool
+  default     = true
 }
