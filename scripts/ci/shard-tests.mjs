@@ -2,9 +2,11 @@
 // Deterministic test-file partition for the sharded `CI test` workflow (AH-V1c #1).
 //   node scripts/ci/shard-tests.mjs --cwd apps/api --glob "src/**/*.integration.test.ts" --shard 2 --total 4   -> files of shard 2/4, one per line
 //   node scripts/ci/shard-tests.mjs --cwd apps/api --glob "..." --total 4 --verify                              -> proves every file is in exactly one shard
-// Balance: longest-processing-time greedy on file size (a stable proxy for runtime, no checked-in timing file to rot).
+// Balance: longest-processing-time greedy. Weight = measured per-file milliseconds from scripts/ci/shard-weights.json
+// (MEASURED on CI, 23 Dec 2026, one process per file); a file missing from that map (new test) falls back to its size
+// scaled by the map's median ms/byte, so new files are still spread sensibly. Stale map entries are ignored.
 // Same inputs always give the same partition, so every shard job computes the same plan independently.
-import { globSync, statSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -41,11 +43,24 @@ export function verifyCoverage(allFiles, shards) {
   return problems;
 }
 
-function listFiles(cwd, glob) {
-  return globSync(glob, { cwd })
-    .map((f) => f.split(path.sep).join('/'))
-    .sort()
-    .map((file) => ({ file, weight: Math.max(1, statSync(path.join(cwd, file)).size) }));
+export function weigh(sizes, timings) {
+  // sizes: Map file -> bytes; timings: object file -> ms (may be empty)
+  const ratios = [];
+  for (const [f, bytes] of sizes) if (timings[f] > 0 && bytes > 0) ratios.push(timings[f] / bytes);
+  ratios.sort((a, b) => a - b);
+  const msPerByte = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1;
+  return [...sizes].map(([file, bytes]) => ({ file, weight: Math.max(1, timings[file] > 0 ? timings[file] : Math.round(bytes * msPerByte)) }));
+}
+
+function listFiles(cwd, glob, weightsPath) {
+  const sizes = new Map(
+    globSync(glob, { cwd })
+      .map((f) => f.split(path.sep).join('/'))
+      .sort()
+      .map((file) => [file, statSync(path.join(cwd, file)).size]),
+  );
+  const timings = weightsPath && existsSync(weightsPath) ? JSON.parse(readFileSync(weightsPath, 'utf8')) : {};
+  return weigh(sizes, timings);
 }
 
 function arg(name, argv) {
@@ -62,7 +77,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.error('usage: shard-tests.mjs --cwd <dir> --glob <pattern> --total <n> (--shard <1..n> | --verify)');
     process.exit(2);
   }
-  const entries = listFiles(cwd, glob);
+  const weightsPath = arg('weights', argv) ?? new URL('./shard-weights.json', import.meta.url).pathname;
+  const entries = listFiles(cwd, glob, weightsPath);
   const shards = partition(entries, total);
   if (argv.includes('--verify')) {
     const problems = verifyCoverage(entries.map((e) => e.file), shards);
