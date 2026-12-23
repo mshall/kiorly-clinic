@@ -10,8 +10,15 @@ export type CellDataStore = {
   region: string;
 };
 
+export type CellProvider = "aws" | "huawei";
+
 export type DeploymentCellSpec = {
-  awsRegion: string;
+  /** Hosting provider; a missing value means "aws" (older registries). */
+  provider?: CellProvider;
+  /** AWS region id; present on AWS cells only. */
+  awsRegion?: string;
+  /** Provider-neutral region id (for example Huawei `af-north-1`); falls back to `awsRegion`. */
+  region?: string;
   runtimeTimezone: string;
   stackId: string;
   status?: string;
@@ -36,6 +43,17 @@ export type DataCellsRegistry = {
   cells: Record<string, DeploymentCellSpec>;
   marketProductionBinding: Record<string, MarketProductionBinding>;
 };
+
+/** The region a cell lives in, whatever the provider. */
+export function cellRegion(cell: Pick<DeploymentCellSpec, "region" | "awsRegion">): string {
+  const r = cell.region ?? cell.awsRegion;
+  if (!r) throw new Error("Deployment cell has neither region nor awsRegion");
+  return r;
+}
+
+export function cellProvider(cell: Pick<DeploymentCellSpec, "provider">): CellProvider {
+  return cell.provider ?? "aws";
+}
 
 function repoRootFromApiSrc(): string {
   let dir = __dirname;
@@ -94,7 +112,7 @@ export function attestTenantResidency(
   const binding = marketProductionBinding(market.code);
   const path: DataResidencyPath = binding?.path ?? "A";
   const cell = getDeploymentCell(deploymentCell);
-  const dataRegion = market.dataRegion.trim() || cell.awsRegion;
+  const dataRegion = market.dataRegion.trim() || cellRegion(cell);
   return {
     marketCode: market.code,
     deploymentCell,

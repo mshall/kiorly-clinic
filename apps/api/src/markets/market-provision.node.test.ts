@@ -11,10 +11,18 @@ describe("MarketProvisionService (SC-01)", () => {
     assert.equal(r.dataRegion, "eu-central-1");
   });
 
-  it("cairo cell requires new deploy in me-south-1", () => {
-    const r = svc.resolveProvision("me-south-1", "cairo");
+  it("cairo cell (Huawei) requires a Huawei deploy via OpenTofu, not the AWS script", () => {
+    const r = svc.resolveProvision("af-north-1", "cairo");
     assert.equal(r.mode, "deploy_required");
-    assert.match(r.message, /KIORLY_HOST_CELL=cairo/);
-    assert.match(r.message, /me-south-1/);
+    assert.match(r.message, /Huawei/);
+    assert.match(r.message, /af-north-1/);
+    assert.doesNotMatch(r.message, /KIORLY_HOST_CELL=cairo/);
+  });
+
+  it("uae cell (AWS) requires an AWS deploy in me-central-1", () => {
+    const r = svc.resolveProvision("me-central-1", "uae");
+    assert.equal(r.mode, "deploy_required");
+    assert.match(r.message, /KIORLY_HOST_CELL=uae/);
+    assert.match(r.message, /me-central-1/);
   });
 });
