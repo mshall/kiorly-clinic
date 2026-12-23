@@ -7,6 +7,15 @@
 locals {
   wildcard_domain = "*.${var.wildcard_zone_name}"
   origin_id       = "site-renderer"
+  # The only path that takes writes: the anonymous patient journey (docs/PROVIDER_SITE_JOURNEY_API.md in kiorly-provider-services).
+  journey_path = "/api/v1/public/provider-sites/journey"
+  # POST needs CloudFront's full method set; the edge function answers 405 to PUT, PATCH and DELETE.
+  read_methods = ["GET", "HEAD", "OPTIONS"]
+  all_methods  = ["GET", "HEAD", "OPTIONS", "PUT", "PATCH", "POST", "DELETE"]
+  journey_behaviors = var.enable_edge ? [
+    { path_pattern = local.journey_path, methods = local.read_methods },
+    { path_pattern = "${local.journey_path}/*", methods = local.all_methods },
+  ] : []
   # KeyValueStore key holding the ingress signing secret.
   ingress_secret_key = "ingress-secret"
   alarm_topic_arn    = var.alarm_topic_arn != null ? var.alarm_topic_arn : aws_sns_topic.cert_alerts[0].arn
@@ -160,6 +169,35 @@ resource "aws_cloudfront_cache_policy" "per_host" {
   }
 }
 
+# ---- Patient journey (uncached) -------------------------------------------------------------------------------
+# Nothing is cached, so nothing can be in a cache key: every header the journey needs, the signed host included, is
+# forwarded by this origin request policy. No other viewer header, no cookie and no query string is passed on.
+data "aws_cloudfront_cache_policy" "disabled" {
+  name = "Managed-CachingDisabled" # also keeps CloudFront from holding 404 and 5xx answers
+}
+
+resource "aws_cloudfront_origin_request_policy" "journey" {
+  count   = var.enable_edge ? 1 : 0
+  name    = "${var.name}-journey"
+  comment = "Signed ingress headers plus the patient journey request headers. No cookies, no query strings."
+
+  headers_config {
+    header_behavior = "whitelist"
+    headers {
+      items = [
+        "x-kiorly-edge-host", "x-kiorly-edge-id", "x-kiorly-edge-ts", "x-kiorly-edge-sig",
+        "x-kiorly-guest-session", "idempotency-key", "content-type",
+      ]
+    }
+  }
+  cookies_config {
+    cookie_behavior = "none"
+  }
+  query_strings_config {
+    query_string_behavior = "none" # the journey API takes none
+  }
+}
+
 data "aws_cloudfront_response_headers_policy" "security" {
   name = "Managed-SecurityHeadersPolicy"
 }
@@ -200,6 +238,29 @@ resource "aws_cloudfront_multitenant_distribution" "sites" {
     function_association {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.host_header[0].arn
+    }
+  }
+
+  dynamic "cache_behavior" {
+    for_each = local.journey_behaviors
+    content {
+      path_pattern               = cache_behavior.value.path_pattern
+      target_origin_id           = local.origin_id
+      viewer_protocol_policy     = "https-only"
+      compress                   = false
+      cache_policy_id            = data.aws_cloudfront_cache_policy.disabled.id
+      origin_request_policy_id   = aws_cloudfront_origin_request_policy.journey[0].id
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+
+      allowed_methods {
+        items          = cache_behavior.value.methods
+        cached_methods = ["GET", "HEAD"]
+      }
+
+      function_association {
+        event_type   = "viewer-request"
+        function_arn = aws_cloudfront_function.host_header[0].arn
+      }
     }
   }
 
