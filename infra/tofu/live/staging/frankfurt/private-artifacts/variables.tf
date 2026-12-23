@@ -41,9 +41,15 @@ variable "read_environment" {
 }
 
 variable "allow_same_repo_pull_request" {
-  description = "Founder decision D-N: default false, NO pull_request access. Setting true lets same-repository pull_request jobs assume the read role (GitHub issues no OIDC token to fork PRs, but a same-repo PR can change the workflow). Needs a founder decision."
+  description = "Founder/coordinator decision D-N, 23 Dec 2026: ON. Lets pull_request jobs of the SAME named repository assume the read role, but only from the workflow files in read_workflow_files (job_workflow_ref pinned) so a PR cannot use an arbitrary new workflow file. GitHub issues no OIDC token to workflows triggered by pull requests from forks (read-only token, no id-token), so fork PRs cannot assume it (GitHub documented behaviour, UNVERIFIED in this account). A same-repo PR author who edits a pinned workflow file still changes what that file runs: trust is limited to people with push access to the repo (single owner today)."
   type        = bool
-  default     = false
+  default     = true
+}
+
+variable "read_workflow_files" {
+  description = "Workflow file names (under .github/workflows/) in each consumer repo that may fetch erx-core. The role trust pins job_workflow_ref to these files on main or on a same-repo pull request merge ref."
+  type        = list(string)
+  default     = ["ci.yml", "ci-test.yml", "ci-test-reusable.yml", "release.yml", "deploy.yml", "deploy-kx-test.yml", "deploy-kx-test-services.yml", "deploy-aws.yml"]
 }
 
 variable "admin_principal_arns" {

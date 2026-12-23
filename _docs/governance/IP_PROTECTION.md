@@ -17,7 +17,7 @@ When unsure, treat as the stricter class and ask the coordinator.
 ## 3. Rules
 1. Never commit P1 build outputs: compiled bundles of private packages, `*.map` files, `*.tgz`/archives of private packages, `vendor/` copies of private packages, `dist/` of private code.
 2. Private packages are distributed only from the private artifact store (private S3 now, S3-compatible later), by version, with a pinned SHA-256 and the lockfile integrity, immutable (no overwrite, no delete).
-3. Access is least privilege: OIDC, no stored long-lived key, trust limited to named repositories on `main` (or a protected Environment), no access for `pull_request` events, forks or untrusted workflows. Publishing needs a protected Environment with a reviewer.
+3. Access is least privilege: OIDC, no stored long-lived key, trust limited to named repositories, pinned to named workflow files (`job_workflow_ref`), on `main` or on a same-repository pull request (GitHub gives fork PRs no OIDC token); never wildcard owners or repos; a protected Environment for publishing. Publishing needs a protected Environment with a reviewer.
 4. Never put P1 content in Actions caches, artifacts, logs, releases, issues, PR comments or GitHub Packages of a public repo. Cache keys must not restore private packages into a fork-readable cache.
 5. Every private package ships through a hardened build: no source maps, no `sourcesContent`, a `files` allowlist, `private: true`, a proprietary LICENSE, and a `pack:check` that fails on maps, sources, tests, fixtures, secrets and unexpected paths. Minification raises effort only; it is not protection.
 6. Each consumer stays independently buildable: build-time fetch only, no central runtime dependency.

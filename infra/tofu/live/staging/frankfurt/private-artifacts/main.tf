@@ -33,6 +33,16 @@ locals {
   )
   publish_subjects = ["repo:${var.publish_repo}:environment:${var.publish_environment}"]
 
+  # job_workflow_ref pin for the read role: repo AND workflow file AND ref (main, or a pull request merge ref of the same repo).
+  read_workflow_refs = flatten([
+    for r in var.read_repos : [
+      for f in var.read_workflow_files : concat(
+        ["${r}/.github/workflows/${f}@refs/heads/main"],
+        var.allow_same_repo_pull_request ? ["${r}/.github/workflows/${f}@refs/pull/*/merge"] : [],
+      )
+    ]
+  ])
+
   ci_role_arns = [
     "arn:aws:iam::${var.aws_account_id}:role/kx-erx-core-read",
     "arn:aws:iam::${var.aws_account_id}:role/kx-erx-core-publish",
@@ -68,11 +78,24 @@ resource "aws_s3_bucket_versioning" "this" {
   }
 }
 
+resource "aws_kms_key" "this" {
+  description             = "Private artifacts (proprietary build outputs), D-N"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+}
+
+resource "aws_kms_alias" "this" {
+  name          = "alias/kx-private-artifacts"
+  target_key_id = aws_kms_key.this.key_id
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id
   rule {
+    bucket_key_enabled = true
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.this.arn
     }
   }
 }
@@ -148,6 +171,7 @@ resource "aws_s3_bucket_policy" "this" {
 
   # The policy denies PutBucketVersioning and deletes for everyone, so every other bucket setting must exist first.
   depends_on = [
+    aws_kms_alias.this,
     aws_s3_bucket_public_access_block.this,
     aws_s3_bucket_versioning.this,
     aws_s3_bucket_ownership_controls.this,
@@ -161,6 +185,11 @@ data "aws_iam_policy_document" "read" {
     actions   = ["s3:GetObject"]
     resources = [local.object_arn]
   }
+  statement {
+    sid       = "DecryptArtifacts"
+    actions   = ["kms:Decrypt"]
+    resources = [aws_kms_key.this.arn]
+  }
 }
 
 data "aws_iam_policy_document" "publish" {
@@ -168,6 +197,11 @@ data "aws_iam_policy_document" "publish" {
     sid       = "PublishErxCoreArtifacts"
     actions   = ["s3:PutObject", "s3:GetObject"]
     resources = [local.object_arn]
+  }
+  statement {
+    sid       = "EncryptDecryptArtifacts"
+    actions   = ["kms:GenerateDataKey", "kms:Decrypt"]
+    resources = [aws_kms_key.this.arn]
   }
 }
 
@@ -180,14 +214,29 @@ module "ci_oidc" {
 
   roles = {
     "kx-erx-core-read" = {
-      description        = "Read-only fetch of erx-core artifacts for named consumer repos on main (D-N)"
-      subjects           = local.read_subjects
-      inline_policy_json = data.aws_iam_policy_document.read.json
+      description       = "Read-only fetch of erx-core artifacts for named consumer repos on main (D-N)"
+      subjects          = local.read_subjects
+      job_workflow_refs = local.read_workflow_refs
     }
     "kx-erx-core-publish" = {
-      description        = "Publish erx-core artifacts from the protected GitHub Environment of the erx-core repo (D-N)"
-      subjects           = local.publish_subjects
-      inline_policy_json = data.aws_iam_policy_document.publish.json
+      description = "Publish erx-core artifacts from the protected GitHub Environment of the erx-core repo (D-N)"
+      subjects    = local.publish_subjects
     }
   }
+}
+
+# Policies are attached here (not through the module) because they reference the KMS key arn, which is unknown at plan time and the
+# module filters its inline policies with a for_each condition.
+resource "aws_iam_role_policy" "read" {
+  name       = "read-erx-core"
+  role       = "kx-erx-core-read" # role name equals the module key
+  depends_on = [module.ci_oidc]
+  policy     = data.aws_iam_policy_document.read.json
+}
+
+resource "aws_iam_role_policy" "publish" {
+  name       = "publish-erx-core"
+  role       = "kx-erx-core-publish"
+  depends_on = [module.ci_oidc]
+  policy     = data.aws_iam_policy_document.publish.json
 }
