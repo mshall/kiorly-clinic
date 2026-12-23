@@ -60,6 +60,19 @@ No new service or package is created. Products integrate through versioned contr
 | 7 | Rule 2 notification, renewal conditions, Clinic signed-port acceptance | provider-services, Clinic | 6, 3 |
 | 8 | Rule 1 and 3 adoption in Lab, Pharmacy, Radiology, Dental | each product | 2, 4 |
 
+## Stage tracker (acceptance = tests green on the exact head AND TEST verification evidence; "PR merged" alone is never acceptance)
+| Rule | ADR | Implementation PRs | Test evidence (negative, concurrency, race) | Acceptance on TEST |
+|---|---|---|---|---|
+| 1 Pricing | Done (this ADR) | PR 2 open (workspace #522, commerce-kernel 0.1.5, not merged); PR 3, 8 not started | in PR 2: mandatory validFrom, range, overlap, gap, scheduled-insert, replay, currency, scope precedence, order-independence, ambiguity, lost-race model, DST boundaries (41/41 kernel tests, FIXTURE_TESTED local; CI pending). DB lock and exclusion constraint are PR 3 | none yet |
+| 2 Approval | Done (this ADR) | PR 6, 7 not started | none yet | none |
+| 3 Closing | Done (this ADR); accepted by coordinator 23 Dec | PR 4 open (Clinic #472, not merged); PR 5, 8 not started | in PR 4: parallel close idempotent, held-lock late entry included, closed day not rewritten, timezone boundary, reopen serialised; CI pending | none |
+| 4 Publish | Done (this ADR) | PR 1 open (Clinic #470), not merged | in PR: parallel first publish, same-key parallel, held-lock, key reuse 409, duplicate effectiveFrom 409, DB bypass rejected; CI pending | none yet (needs TEST deploy and a replay/duplicate check against the TEST API) |
+Slice 1 (PR 1) is an initial increment only; D-G is not complete until every rule reaches acceptance.
+
+## Startable now by a second agent without conflicts (disjoint paths)
+- PR 2 (commerce-kernel `price-book`, workspace repo) and PR 6 (provider-services offers) and PR 4 (Clinic `ops-depth-daily-close.service.ts` and its tests) have no dependency on each other or on PR 1. PR 4 must not touch `enterprise-org/**`. PR 3 waits for 2, PR 5 for 4, PR 7 for 6 and 3, PR 8 for 2 and 4.
+- Each PR: additive migration with its own prefix, flag per D-C, negative plus race tests with the held-lock helper, and a TEST verification note before the tracker moves to accepted.
+
 ## Alternatives
 - A new pricing or billing service: rejected, the kernel already owns the rule logic and a service would add runtime coupling.
 - Application-only checks: rejected, races were found; DB constraints are the second line.
