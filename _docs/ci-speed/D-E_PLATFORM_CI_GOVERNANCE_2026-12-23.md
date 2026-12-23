@@ -103,6 +103,7 @@ Never changed by any item: PR and main validation, vulnerability, secret, depend
 ### 4.1 Facts that drive the decision
 - 15 of 18 repos are **public**; `kiorly-health-twin`, `premium-components` and `identity-ml-eval` are private (MEASURED `private` flag). On a public repo anyone can open a fork PR; GitHub's guidance is not to use self-hosted runners with public repos because PR code runs on your machine. Same-repo agent branches are also untrusted code (a prompt-injected or compromised agent can edit the workflow).
 - A personal account has **no organisation runner groups**: a runner registers to one repository. A shared pool across 18 repos is not available (UNVERIFIED, docs recalled), which hurts utilization and failover and means up to 18 registrations to maintain. Creating an organisation is excluded by the standing constraint.
+- Founder decision (23 Dec): the Kiorly repos stay public for now, so the public-repo rule above applies to every product repo; an Organization move is planned after launch and would change the runner-group and merge-queue facts below.
 - Hosted public-repo minutes cost nothing today (ESTIMATE of load above is a concurrency problem, not a bill). Self-hosting trades zero money for money plus operations; the only benefit is more than 20 concurrent slots.
 - Jobs are Linux (`ubuntu-latest`, 24.04, 15 on `ubuntu-24.04-arm`). No macOS or Windows job exists, so a Mac gives no capability advantage.
 
@@ -126,28 +127,28 @@ Never changed by any item: PR and main validation, vulnerability, secret, depend
 
 ## 5. Coverage table (all applicable repos; gaps marked)
 
-Source: workflow files at `main` on 23 Dec (CODE-READ; `.github/workflows` of each repo). `ci-required` is the check name by convention; branch protection is deferred by founder decision, so "required" means the aggregate exists, not that GitHub enforces it (UNVERIFIED). Timeouts: `timeout-minutes` occurrences versus job definitions across all workflows (approximate). Cache: node/Playwright cache evident in workflow text; composites were not opened.
+Source: workflow files at `main` on 23 Dec (CODE-READ; `.github/workflows` of each repo). `ci-required` is the check name by convention; branch protection is deferred by founder decision, so "required" means the aggregate exists, not that GitHub enforces it (UNVERIFIED). Jobs without `timeout-minutes`: `tools/ci-metrics/audit.mjs` over all workflow files at `main` (CODE-READ; supersedes an earlier text-count version of this column, corrected 23 Dec). Full list in `D-E_CI_METRICS_AND_RISK_REGISTER_2026-12-23.md` section 3.1. Cache: node/Playwright cache evident in workflow text; composites were not opened.
 
-| Repo | Cat. | CI | `ci-required` aggregate | Change detection (`changes`) | Impact classifier | Caching | Concurrency / cancel PR | Timeouts | Library adoption (workspace actions) | Release workflow | Scheduled security scan | Gaps |
+| Repo | Cat. | CI | `ci-required` aggregate | Change detection (`changes`) | Impact classifier | Caching | Concurrency / cancel PR | Jobs without `timeout-minutes` (audit) | Library adoption (workspace actions) | Release workflow | Scheduled security scan | Gaps |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| marketplace | A | yes (`ci.yml`, 11 workflows) | yes | yes | shadow only (workspace tool, not wired) | yes (`actions/cache`, npm) | 9 of 11 files, cancel on PR, never on main | 24 of 49 | yes (changes, aggregate, security-scan, kx-test-release@main) | yes | yes Mon 03:23 | `cross-browser`, `drift` no group; 25 jobs without timeout; `@main` pin; two-service not in `ci-required` (until green twice) |
-| provider-services | A | yes | yes | yes | no | not evident | 2 of 3, cancel on PR | 11 of 19 | yes | no | gitleaks Mon 03:15 | no release workflow; 84% red (`no-copies`); `gitleaks.yml` no group; `@main` pin |
-| clinic | B | yes (`ci-test.yml` sharded, `pr-synth-build.yml`) | yes (`CI test` aggregate) | yes | no | yes | 10 of 12, cancel always on `ci-test` | 20 of 38 | yes | yes | yes Mon 03:23 | `ci-test-reusable.yml` listed as failed run (3 of 3 runs, 0 s duration, cause not investigated); duplicate per-PR workflows (P9); main CI skipped by token |
-| account | C | yes | yes | yes | no | npm cache | 5 of 6 | 14 of 23 | yes | yes | **no scheduled scan** | no scan workflow; `@main` pin |
-| pharmacy | C | yes | yes | yes | no | npm cache | 6 of 7 | 11 of 23 | yes | yes | yes | 12 jobs without timeout; `@main` pin |
-| lab | C | yes | yes | yes | no | npm cache | 6 of 7 | 11 of 23 | yes | yes | yes | 12 jobs without timeout; `@main` pin |
-| radiology | C | yes (+`checkout-integrity`, `pay-compat`) | **no `ci-required`** (verify the required check name) | **no** | no | setup-node-cached | 5 of 5 | 2 of 13 | yes | no | yes | no aggregate, no change detection, 11 jobs without timeout; `@main` pin |
-| dental | C | yes (same shape) | **no** | **no** | no | setup-node-cached | 5 of 5 | 2 of 13 | yes | no | yes | same as radiology |
-| migration-hub | C | yes | yes | yes | no | npm cache | 1 of 1 | 3 of 5 | yes | no | **no** | no scan, no release |
-| patient-identity | C | yes | yes | yes | no | npm cache | 1 of 1 | 3 of 5 | yes | no | **no** | no scan, no release |
-| business-mobile | C | yes | yes | yes | no | npm cache | 1 of 1 | 5 of 7 | yes | no | **no** | no scan, no mobile release workflow |
-| ui-components | D | yes (+visual, release, dry-run) | yes | **no** | no | not evident | 1 of 5 | 13 of 19 | partial (local actions only) | yes | **no** | 4 workflows without group; no scan; no `changes` |
-| backend-components | D | yes | yes | yes | no | not evident | 1 of 1 | 10 of 13 | yes | no | **no** | no release or scan workflow |
-| contracts | D | yes (+publish) | yes | yes | no | npm cache | 1 of 2 (`publish` must never cancel) | 3 of 7 | yes | yes (`publish`) | **no** | no scan |
-| pay-contract | D | yes | yes | yes | no | not evident | 2 of 2 | 6 of 9 | yes | no | yes | none found |
-| health-twin (private) | D | yes | yes | yes | no | npm cache | 1 of 1 | 3 of 4 | yes | no | **no** | no scan (W46: no change needed) |
-| workspace | E | yes (15 workflows) | no (architecture aggregate differs) | no | owns `tools/impact` | not evident | 11 of 15 | 21 of 44 | yes (self) | yes | yes + 4 more schedules | `public-sites-uptime` every 15 min (job gated off, still a run per tick); `e2e` nightly failing 8 of 8; no group on 4 workflows |
-| shall-control-center | separate | yes (`ci`, `security`, `release`) | no | no | no | no | **0 of 3**, no cancel | **0 of 10** | no (own boundary) | yes | `security` workflow runs on push | 89% red on `main`; W46 PR #6 adds cancel and timeouts and groups Dependabot |
+| marketplace | A | yes (`ci.yml`, 11 workflows) | yes | yes | shadow only (workspace tool, not wired) | yes (`actions/cache`, npm) | 9 of 11 files, cancel on PR, never on main | 7 jobs of 17 in `ci.yml` | yes (changes, aggregate, security-scan, kx-test-release@main) | yes | yes Mon 03:23 | `cross-browser`, `drift` no group; `@main` pin; two-service not in `ci-required` (until green twice) |
+| provider-services | A | yes | yes | yes | no | not evident | 2 of 3, cancel on PR | 0 | yes | no | gitleaks Mon 03:15 | no release workflow; 84% red (`no-copies`); `gitleaks.yml` no group; `@main` pin |
+| clinic | B | yes (`ci-test.yml` sharded, `pr-synth-build.yml`) | yes (`CI test` aggregate) | yes | no | yes | 10 of 12, cancel always on `ci-test` | 1 (`deploy-aws` `changes`) | yes | yes | yes Mon 03:23 | `ci-test-reusable.yml` listed as failed run (3 of 3 runs, 0 s duration, cause not investigated); duplicate per-PR workflows (P9); main CI skipped by token |
+| account | C | yes | yes | yes | no | npm cache | 5 of 6 | 0 | yes | yes | **no scheduled scan** | no scan workflow; `@main` pin |
+| pharmacy | C | yes | yes | yes | no | npm cache | 6 of 7 | 0 | yes | yes | yes | `@main` pin |
+| lab | C | yes | yes | yes | no | npm cache | 6 of 7 | 0 | yes | yes | yes | `@main` pin |
+| radiology | C | yes (+`checkout-integrity`, `pay-compat`) | **no `ci-required`** (verify the required check name) | **no** | no | setup-node-cached | 5 of 5 | 2 (`csp`, `compat`) | yes | no | yes | no aggregate, no change detection; `@main` pin |
+| dental | C | yes (same shape) | **no** | **no** | no | setup-node-cached | 5 of 5 | 2 (`csp`, `compat`) | yes | no | yes | same as radiology |
+| migration-hub | C | yes | yes | yes | no | npm cache | 1 of 1 | 0 | yes | no | **no** | no scan, no release |
+| patient-identity | C | yes | yes | yes | no | npm cache | 1 of 1 | 0 | yes | no | **no** | no scan, no release |
+| business-mobile | C | yes | yes | yes | no | npm cache | 1 of 1 | 0 | yes | no | **no** | no scan, no mobile release workflow |
+| ui-components | D | yes (+visual, release, dry-run) | yes | **no** | no | not evident | 1 of 5 | 0 | partial (local actions only) | yes | **no** | 4 workflows without group; no scan; no `changes` |
+| backend-components | D | yes | yes | yes | no | not evident | 1 of 1 | 0 | yes | no | **no** | no release or scan workflow |
+| contracts | D | yes (+publish) | yes | yes | no | npm cache | 1 of 2 (`publish` must never cancel) | 1 (`publish`) | yes | yes (`publish`) | **no** | no scan |
+| pay-contract | D | yes | yes | yes | no | not evident | 2 of 2 | 0 | yes | no | yes | none found |
+| health-twin (private) | D | yes | yes | yes | no | npm cache | 1 of 1 | 0 | yes | no | **no** | no scan (W46: no change needed) |
+| workspace | E | yes (15 workflows) | no (architecture aggregate differs) | no | owns `tools/impact` | not evident | 11 of 15 | 1 (`public-sites-uptime`) | yes (self) | yes | yes + 4 more schedules | `public-sites-uptime` every 15 min (job gated off, still a run per tick); `e2e` nightly failing 8 of 8; no group on 4 workflows |
+| shall-control-center | separate | yes (`ci`, `security`, `release`) | no | no | no | no | **0 of 3**, no cancel | **3** | no (own boundary) | yes | `security` workflow runs on push | 89% red on `main`; W46 PR #6 adds cancel and timeouts and groups Dependabot |
 | premium-components, identity-ml-eval (private) | n/a | **no workflows found** | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | no CI; confirm intentional |
 
 Dependabot: no `.github/dependabot.yml` found in the 17 Kiorly repos (HTTP 404, CODE-READ); Renovate config was not checked (UNVERIFIED). W46 adds grouped Dependabot to Control Center only.
