@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** PARTIAL: classifier has no translation category yet (UNVERIFIED)
 **Blocked by:** Needs the change-intelligence category `translation` (AH-V3 / AH-E1); today a locale JSON change is likely classed as code
+**Update 23 Dec 1030Z:** `tools/impact` (kiorly-workspace) is a shadow, report-only classifier: use its report as extra evidence, it never gates yet.
 **Runs in:** Clinic and `kiorly-ui-components` CI
 
 ## Preconditions

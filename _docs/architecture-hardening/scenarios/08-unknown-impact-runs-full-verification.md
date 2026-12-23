@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** PARTIAL: `ci-required` aggregate fails closed when `changes` fails (CODE-READ + `ci-required-aggregate.test.mjs`); an `unknown` class does not exist yet
 **Blocked by:** Classifier categories incl. `unknown` (AH-V3/E1)
+**Update 23 Dec 1030Z:** `tools/impact` shadow classifier exists (MISSED 0 on the seeded replay); it never gates, so the fallback proof stays with `ci-required`.
 **Runs in:** Clinic `changes` job and `ci-required`; the classifier negative tests (V3)
 
 ## Preconditions

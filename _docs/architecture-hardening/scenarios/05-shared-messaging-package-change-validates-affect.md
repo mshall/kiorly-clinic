@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** BLOCKED
 **Blocked by:** Needs AH-D1 (`@kiorly/platform` modularization) and AH-D2 (compat gate still uses retired names so it skips, W17). The messaging-only release test is part of D1 design (W16)
+**Update 23 Dec 1030Z:** `cycle-gate` exists in backend-components (#78, 21-module cycle baselined, may only shrink): attach its output. Compat gate fix is workspace PR #494 (open).
 **Runs in:** `kiorly-backend-components` CI; consumers: clinic, marketplace, provider, pharmacy, lab
 
 ## Preconditions

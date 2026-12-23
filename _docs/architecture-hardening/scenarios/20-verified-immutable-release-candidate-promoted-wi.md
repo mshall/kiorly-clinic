@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** BLOCKED
 **Blocked by:** Needs AH-V4/D3 artifact strategy (digest-pinned promotion) and the TEST redeploy lock (F1 K consumes a deploy slot); promotion across environments without rebuild is not proven
+**Update 23 Dec 1030Z:** Deploys: marketplace #471 (shared TEST deploy lock, main-only deploy); a red `Deploy to kx-test` may still be healthy, check sha and health. TEST has one shared DB, so rollback is code-only and migrations must be additive.
 **Runs in:** TEST release path (`kx-test-release`, ECR images, `kx-deploy.sh`) with image digests
 
 ## Preconditions

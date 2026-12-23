@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** BLOCKED for the full pass; dry run possible
 **Blocked by:** W25 (coordination upgrade, open PR) and a safe way to simulate agents. Real 20-agent load is a planning scenario only, never claimed as proven
+**Update 23 Dec 1030Z:** Mailbox events: sender runs `scripts/mailbox-notify.sh <file> --via-bot`; `scripts/mailbox-verify.sh` lists files without an event. Include both in the dry run.
 **Runs in:** Clinic claims table + mailbox (`_docs/agent-mailbox/`), W25 upgrade
 
 ## Preconditions

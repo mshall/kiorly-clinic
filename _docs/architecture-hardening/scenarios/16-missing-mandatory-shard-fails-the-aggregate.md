@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** PARTIAL: aggregate unit tests runnable today; shard-completeness check depends on W20 (sharding)
 **Blocked by:** W20 (Clinic CI test sharding, open)
+**Update 23 Dec 1030Z:** Clinic CI test is now sharded (4 integration shards plus static/money/e2e, `ci-required` aggregate unchanged), so W20 no longer blocks the shard half; run it when a runner slot is free.
 **Runs in:** Clinic `ci-required-aggregate.mjs`; after W20, the sharded `ci-test.yml`
 
 ## Preconditions

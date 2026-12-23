@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** SIMULATION ONLY today
 **Blocked by:** No controlled-load mechanism that avoids needless external traffic; free-plan concurrency is a platform limit, priorities are not natively supported
+**Update 23 Dec 1030Z:** Measured fact to include: at most 2 heavy CI runs at once (coordinator 23 Dec 1030Z); no `gh run rerun` of main runs.
 **Runs in:** GitHub Actions org/account limits (free plan), AH-V5 capacity model
 
 ## Preconditions

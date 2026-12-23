@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** RUNTIME HALF can run today; BUILD HALF needs a local scratch build
 **Blocked by:** Provider build fetches pinned libs at build time (AH-F1 J); artifact mirror or vendored tarballs belong to AH-B6/D3
+**Update 23 Dec 1030Z:** `Deploy to kx-test` can end red in "Release to kx-test host" while the host is healthy: verify deployed sha and health before concluding. DB is one shared TEST database.
 **Runs in:** TEST host (read-only runtime half); scratch Docker build (build half); F1 experiment J
 
 ## Preconditions

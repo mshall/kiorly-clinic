@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** PARTIAL: `run_api_unit` and `run_integration` hang on one `code` flag (CODE-READ `ci-test.yml` lines 42-45), so a UI change still runs backend jobs
 **Blocked by:** Needs the split of `code` into web/api/backend outputs in the `changes` action (V3)
+**Update 23 Dec 1030Z:** Clinic CI is sharded (4 integration shards plus static/money/e2e jobs, `ci-required` unchanged): count shard jobs when listing. `tools/impact` is report-only evidence, not a gate.
 **Runs in:** Clinic CI (web vs api jobs); `kiorly-ui-components` CI
 
 ## Preconditions

@@ -30,3 +30,4 @@ Source: Addendum 01 section 24 and `audits/AH-F1.md` (failure-isolation experime
 - Partial: 02, 03, 06, 08, 12, 13, 16, 19.
 - Blocked: 05, 07, 10 (full pass), 15 (simulation only), 17, 18, 20.
 - Rules: one scratch PR per run, claim paths first, close and delete branches, never merge, never touch TEST except the read-only parts of 14 and 20 under the F1 lock protocol, do not use the old brand word, label simulations SIMULATED.
+- Update 23 Dec 1030Z (coordinator): separated services, one shared TEST DB, runner pool max 2 heavy runs, no rerun of main runs, mailbox notify with `--via-bot`; see per-scenario Update lines.

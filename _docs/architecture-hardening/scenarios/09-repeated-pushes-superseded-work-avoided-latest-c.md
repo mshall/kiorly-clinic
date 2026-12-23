@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** RUN TODAY
 **Blocked by:** None; deploy and release workflows must be excluded from cancellation (verify separately)
+**Update 23 Dec 1030Z:** Runner pool is saturated: at most 2 heavy CI runs at once. Run this scenario alone, and never `gh run rerun` a main run (auto-deploy side effects).
 **Runs in:** Clinic `ci-test.yml` (concurrency group per PR, cancel-in-progress true)
 
 ## Preconditions

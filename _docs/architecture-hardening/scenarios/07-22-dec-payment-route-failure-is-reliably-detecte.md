@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** BLOCKED
 **Blocked by:** W28 and W27 PRs held until separation HOLD lifts; DEFECT-24 (W26) changes the pay modules. Layers: unit, route-map equality, boot-check, TEST smoke (smoke is scenario-external, read-only)
+**Update 23 Dec 1030Z:** Provider-owned routes are served by `kiorly-provider-services`; the marketplace returns 404 for them (92/92 GET parity VERIFIED ON TEST at a07c2f3e). Check the owner in the route map and both OpenAPI files before choosing the route to break; the TEST database is still one shared DB.
 **Runs in:** Marketplace CI (W28 permanent pay-route test, W27 boot-check, route map)
 
 ## Preconditions
