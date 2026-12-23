@@ -9,6 +9,8 @@ import { lockKey } from "../billing";
 import { PrismaService } from "../prisma/prisma.service";
 import { OpsDepthPeriodAdjustmentService, PERIOD_ADJUSTMENT_FLAG, periodLockKey } from "./ops-depth-period-adjustment.service";
 import type { CloseRecord, ExportRow } from "./daily-close.core";
+import { reconcileClosedDay } from "./closed-day-reconciliation.core";
+import { buildDailyClose } from "./daily-close.core";
 import { attemptClose, ledgerToExportRows, reopenAndClose } from "./daily-close-session.core";
 import { revenueRowsToLedger, visitRowsToFacts, type RevenueLedgerRow } from "./revenue-ledger.adapter";
 
@@ -184,6 +186,29 @@ export class OpsDepthDailyCloseService {
       /** V5 periods: adjustments dated to this day, and later adjustments that corrected it. Null while clinic.period_adjustments_v1 is OFF. */
       adjustments: (await this.periodsOn(tenantId)) ? await this.periods!.dayView(tenantId, clinicId, day.slice(0, 10)) : null,
     };
+  }
+
+  /** ADR-212 rule 3: read-only. Compares the closed record with the ledger now; reports late arrivals and duplicate candidates. Never edits a closed day. */
+  async reconcile(user: JwtUser, clinicId: string, day: string) {
+    this.assertFinance(user);
+    const tenantId = this.tenantId(user);
+    const dayKey = day.slice(0, 10);
+    const { timezone, currency } = await this.clinicTz(clinicId);
+    const { from, to } = this.dayBounds(dayKey, timezone);
+    const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
+    const existing = await this.prisma.opsDailyClose.findUnique({ where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } } });
+    const current = buildDailyClose(dayKey, rowCurrency ?? currency, entries, visits, splitTotals);
+    const rows = await this.prisma.revenueEntry.findMany({
+      where: { tenantId, clinicId, postedAt: { gte: from, lt: to } },
+      select: { id: true, appointmentId: true, category: true, currency: true, netAmount: true, status: true, createdAt: true },
+    });
+    const rec = reconcileClosedDay({
+      closedAt: existing?.closedAt ?? null,
+      closedFingerprint: existing?.fingerprint ?? null,
+      currentFingerprint: current.fingerprint,
+      entries: rows.map((r) => ({ id: r.id, appointmentId: r.appointmentId, category: r.category, currency: r.currency, netMinor: Math.round(Number(r.netAmount) * 100), status: r.status, createdAt: r.createdAt })),
+    });
+    return { day: dayKey, timezone, closedVersion: existing?.version ?? null, ...rec };
   }
 
   /**
