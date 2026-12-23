@@ -1,0 +1,167 @@
+{
+ "at": "2026-12-23T15:31:45.410Z",
+ "out": {
+  "mshall/kiorly-clinic": {
+   "merged": 84,
+   "created_to_merged_p50_min": 2.9,
+   "created_to_merged_p95_min": 102.3,
+   "open": 15,
+   "stale_gt3d": 0,
+   "closed_unmerged": 1,
+   "fetched": 100
+  },
+  "mshall/kiorly-workspace": {
+   "merged": 92,
+   "created_to_merged_p50_min": 2.7,
+   "created_to_merged_p95_min": 58,
+   "open": 7,
+   "stale_gt3d": 0,
+   "closed_unmerged": 1,
+   "fetched": 100
+  },
+  "mshall/kiorly-marketplace": {
+   "merged": 86,
+   "created_to_merged_p50_min": 106.1,
+   "created_to_merged_p95_min": 791.1,
+   "open": 5,
+   "stale_gt3d": 0,
+   "closed_unmerged": 9,
+   "fetched": 100
+  },
+  "mshall/kiorly-account": {
+   "merged": 24,
+   "created_to_merged_p50_min": 47.7,
+   "created_to_merged_p95_min": 1597.7,
+   "open": 2,
+   "stale_gt3d": 0,
+   "closed_unmerged": 1,
+   "fetched": 100
+  },
+  "mshall/kiorly-ui-components": {
+   "merged": 13,
+   "created_to_merged_p50_min": 56,
+   "created_to_merged_p95_min": 309.6,
+   "open": 3,
+   "stale_gt3d": 0,
+   "closed_unmerged": 2,
+   "fetched": 18
+  },
+  "mshall/kiorly-backend-components": {
+   "merged": 87,
+   "created_to_merged_p50_min": 4.5,
+   "created_to_merged_p95_min": 37.8,
+   "open": 10,
+   "stale_gt3d": 0,
+   "closed_unmerged": 3,
+   "fetched": 100
+  },
+  "mshall/kiorly-provider-services": {
+   "merged": 54,
+   "created_to_merged_p50_min": 20,
+   "created_to_merged_p95_min": 142.6,
+   "open": 12,
+   "stale_gt3d": 0,
+   "closed_unmerged": 1,
+   "fetched": 67
+  },
+  "mshall/kiorly-contracts": {
+   "merged": 11,
+   "created_to_merged_p50_min": 12.4,
+   "created_to_merged_p95_min": 2068.8,
+   "open": 2,
+   "stale_gt3d": 0,
+   "closed_unmerged": 0,
+   "fetched": 28
+  },
+  "mshall/kiorly-pharmacy": {
+   "merged": 24,
+   "created_to_merged_p50_min": 19.1,
+   "created_to_merged_p95_min": 247.9,
+   "open": 2,
+   "stale_gt3d": 1,
+   "closed_unmerged": 0,
+   "fetched": 62
+  },
+  "mshall/kiorly-lab": {
+   "merged": 21,
+   "created_to_merged_p50_min": 47.8,
+   "created_to_merged_p95_min": 420.6,
+   "open": 2,
+   "stale_gt3d": 1,
+   "closed_unmerged": 1,
+   "fetched": 52
+  },
+  "mshall/kiorly-radiology": {
+   "merged": 28,
+   "created_to_merged_p50_min": 14,
+   "created_to_merged_p95_min": 1111.6,
+   "open": 4,
+   "stale_gt3d": 0,
+   "closed_unmerged": 1,
+   "fetched": 62
+  },
+  "mshall/kiorly-dental": {
+   "merged": 22,
+   "created_to_merged_p50_min": 16.8,
+   "created_to_merged_p95_min": 1287.5,
+   "open": 2,
+   "stale_gt3d": 0,
+   "closed_unmerged": 1,
+   "fetched": 62
+  },
+  "mshall/kiorly-migration-hub": {
+   "merged": 6,
+   "created_to_merged_p50_min": 2,
+   "created_to_merged_p95_min": 99.3,
+   "open": 2,
+   "stale_gt3d": 1,
+   "closed_unmerged": 0,
+   "fetched": 14
+  },
+  "mshall/kiorly-patient-identity": {
+   "merged": 4,
+   "created_to_merged_p50_min": 2.3,
+   "created_to_merged_p95_min": 99.3,
+   "open": 1,
+   "stale_gt3d": 0,
+   "closed_unmerged": 0,
+   "fetched": 8
+  },
+  "mshall/kiorly-pay-contract": {
+   "merged": 3,
+   "created_to_merged_p50_min": 45.2,
+   "created_to_merged_p95_min": 51.1,
+   "open": 2,
+   "stale_gt3d": 0,
+   "closed_unmerged": 0,
+   "fetched": 6
+  },
+  "mshall/kiorly-health-twin": {
+   "merged": 3,
+   "created_to_merged_p50_min": 3.4,
+   "created_to_merged_p95_min": 45.2,
+   "open": 2,
+   "stale_gt3d": 1,
+   "closed_unmerged": 0,
+   "fetched": 9
+  },
+  "mshall/kiorly-business-mobile": {
+   "merged": 12,
+   "created_to_merged_p50_min": 5.9,
+   "created_to_merged_p95_min": 99.3,
+   "open": 1,
+   "stale_gt3d": 0,
+   "closed_unmerged": 0,
+   "fetched": 28
+  },
+  "mshall/shall-control-center": {
+   "merged": 0,
+   "created_to_merged_p50_min": null,
+   "created_to_merged_p95_min": null,
+   "open": 8,
+   "stale_gt3d": 0,
+   "closed_unmerged": 0,
+   "fetched": 8
+  }
+ }
+}

@@ -4,7 +4,8 @@ data "aws_region" "current" {}
 data "aws_caller_identity" "current" {}
 
 locals {
-  apprunner = var.apprunner_service_name != null && var.apprunner_service_id != null
+  # Plan-time-known switch: the service id is unknown until the first apply, so `count` must not depend on it.
+  apprunner = var.apprunner_enabled != null ? var.apprunner_enabled : (var.apprunner_service_name != null && var.apprunner_service_id != null)
   rds       = var.rds_identifier != null
 
   # PostgreSQL max_connections ~ DBInstanceClassMemory / 9531392 (RDS default); alarm at 80%.
