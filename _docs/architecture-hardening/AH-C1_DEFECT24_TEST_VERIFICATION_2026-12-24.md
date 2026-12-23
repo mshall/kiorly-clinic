@@ -44,8 +44,7 @@ Smallest change: add the unresolved handler inside `@provider_split`'s block in 
 ```diff
  	@provider_split {
  		(unchanged)
--		path_regexp provider ^/api/v1/(admin/enterprise-onboarding|...|widget)(/.*)?$
-+		path_regexp provider ^/api/v1/(admin/enterprise-onboarding|...|widget)(/.*)?$
+		path_regexp provider ^/api/v1/(...)(/.*)?$   (unchanged)
  	}
 +	# paths owned by both zones (route map `unresolved`): the generated snippet sends them to the provider
 +	@provider_split_unresolved {
