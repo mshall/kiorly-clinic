@@ -73,3 +73,23 @@ Order only matters where "needs" is written. Each PR: one repo, small, reversibl
 
 ## E. Not covered
 Private repos (erx-core, premium-components) internals; runtime versions on TEST or the live pilot; mobile store versions; whether ECR tag immutability and GitHub tag rulesets exist; engines, erx-core, field-visit, mobile-foundation and clinic's 1.10.0 and 2.0.1 tarballs were not rebuilt.
+
+## F. Addendum 23 Dec 2026 (W48): ui-components 0.5.0, two tarballs
+
+| Item | Release asset of `v0.5.0` | Vendored in marketplace `vendor/kiorly-ui-components-0.5.0.tgz` |
+|---|---|---|
+| sha256 | `23245a821deb3a406a6e9d6dd806d2d30aad8fc84e0b164c3dfed9b68526adc9` | `a205449afb6df423e978d11114235ebef0cf62e51da54ce7dd28328e14842ee1` |
+| source commit | `283d20a1` (tag `v0.5.0`, 11:17Z 23 Dec) | `ce41eb1c` (PR #8 "tokens ... (0.5.0)", 21 Dec; also equal to `15065fa5`); rebuilt byte for byte (MEASURED) |
+| changelog heading | "0.5.0 (2026-12-23)" | "0.5.0 (unreleased)" |
+
+File-level difference (MEASURED, `diff -rq` of the extracted tarballs): the vendored file lacks `dist/brand-preact.{js,cjs,d.ts,d.cts}` and the `./brand/preact` export in `package.json`, and its `api/surface.json` and `CHANGELOG.md` differ accordingly. Every other file (all other dist files, docs, scripts) is byte-identical. The `./brand/preact` entry came with PR #12 (widget Preact logo) after the vendored pack, before the tag.
+
+Functional impact: additive only. Marketplace web (`apps/web`, `file:../../vendor/...`) does not use `./brand/preact` (its only ui-components reference is the dependency line); the provider widget is the user of that entry. No behavioural difference for existing imports. Both 0.5.0 variants omit `scripts/prepare.mjs` while `package.json` has `"prepare": "node scripts/prepare.mjs"`: a `file:` tarball install works (npm 11.12, MEASURED, both variants and 0.5.1), a directory or git install would fail; fixed in 0.5.1 (release asset sha256 `108e63d75c14a4bbe64387edcdcdb8bdc7ee00ffac23815979656bc339957c1d`).
+
+Other consumers: no other repo vendors a ui-components tarball (CODE-READ, trees of pharmacy, lab, radiology, dental, account, clinic, provider, migration-hub, business-mobile). Pharmacy, lab and clinic hold copied kit files verified by `kit.*.lock.json` hash maps (a different, copy-based mechanism, version not recorded in the lock: UNVERIFIED which ui-components version they were copied from).
+
+D-F resolution: no new version is required because 0.5.1 already exists and corrects the packaging. 0.5.0 is not republished, no tag moves. Steps: (1) ui-components PR #17 records the audit note and adds SBOM + attestation to `release.yml`; (2) marketplace pin PR (after review): `vendor/kiorly-ui-components-0.5.0.tgz` becomes the 0.5.1 release asset, `apps/web/package.json`, lockfile and the `libs.lock.json` `vendored` digest updated, delete the old file after a reference check; (3) pharmacy, lab, clinic: record the source version in their kit lock when next regenerated.
+
+## G. Addendum 23 Dec 2026 (W48): contracts
+
+2.0.0 (`c2a96638`) and 2.0.1 (`43b86104`, also equal at main `f9563e87`) rebuild byte for byte to the vendored tarballs (MEASURED). Neither has a tag. kiorly-contracts#28 adds 2.0.2 (exact `ajv` 8.20.0 and `ajv-formats` 3.0.1, `typescript` 5.9.3, `tsup` 9.0.0), a reproducibility check in CI, and a dry-run-first `release.yml` that can also back-fill `v2.0.0` and `v2.0.1` by rebuilding the source commit and requiring the vendored sha256. No tag has been created; the dry-run plan is `docs/RELEASE_DRY_RUN_PLAN.md` in that PR. Plan rows 3 and 6 above are covered by #28 and ui-components#17 (not merged).
