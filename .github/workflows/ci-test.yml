@@ -43,3 +43,26 @@ jobs:
       run_e2e: ${{ needs.changes.outputs.code != 'false' }}
       run_web_unit: ${{ needs.changes.outputs.code != 'false' }}
       run_api_unit: ${{ needs.changes.outputs.code != 'false' }}
+
+  # Aggregate verdict (AH-V6 #2 / AH-V3 #1). Without it, a failed `changes` job makes `ci_test` SKIPPED and a skipped
+  # check reads as passing. This job fails on any failed, cancelled or unexpectedly skipped needed job; a skip is accepted
+  # only when `changes` succeeded and explicitly reported code=false (docs-only). Logic and tests: scripts/ci/ci-required-aggregate.*
+  # Not a required status via branch protection yet (founder rule: protection deferred).
+  ci-required:
+    name: ci-required
+    if: always()
+    needs: [changes, ci_test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      # if this checkout fails the aggregate fails, which is the safe side
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+          sparse-checkout-cone-mode: false
+      - name: aggregate logic self-test
+        run: node --test "scripts/ci/*.test.mjs"
+      - name: every mandatory job succeeded (or docs-only skip explicitly classified)
+        run: node scripts/ci/ci-required-aggregate.mjs
