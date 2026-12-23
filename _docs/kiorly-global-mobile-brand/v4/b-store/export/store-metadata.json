@@ -1,0 +1,251 @@
+{
+  "generated": "render.mjs",
+  "publicRelease": "NO",
+  "submittable": false,
+  "openBlockers": [
+    "BL-01",
+    "BL-02",
+    "BL-03",
+    "BL-04",
+    "BL-05",
+    "BL-06",
+    "BL-07",
+    "BL-08",
+    "BL-09",
+    "BL-10",
+    "BL-11",
+    "BL-12",
+    "BL-13",
+    "BL-14",
+    "BL-15",
+    "BL-16",
+    "BL-17",
+    "BL-18"
+  ],
+  "listings": [
+    {
+      "product": "patient",
+      "locale": "en",
+      "variant": "A",
+      "review": "brief-literal (subtitle, short); descriptions unreviewed",
+      "platform": "apple",
+      "storeLocale": "en-US",
+      "fields": {
+        "name": "Kiorly",
+        "subtitle": "Your health in one place",
+        "description": "Kiorly is your health passport.\n• Add your own medical documents and photos (PDF, JPEG or PNG).\n• Open your records and reports when you need them.\n• See your appointments with providers that use Kiorly.\n• Delete your account from the app settings.\nKiorly does not give medical advice or diagnosis. Ask a qualified health professional about your health.",
+        "keywords": "health,records,passport,medical,documents,appointments,reports"
+      }
+    },
+    {
+      "product": "patient",
+      "locale": "en",
+      "variant": "A",
+      "review": "brief-literal (subtitle, short); descriptions unreviewed",
+      "platform": "google",
+      "storeLocale": "en-US",
+      "fields": {
+        "title": "Kiorly – Your Health",
+        "shortDescription": "Your health passport, medical records and reports in one place.",
+        "fullDescription": "Kiorly is your health passport.\n• Add your own medical documents and photos (PDF, JPEG or PNG).\n• Open your records and reports when you need them.\n• See your appointments with providers that use Kiorly.\n• Delete your account from the app settings.\nKiorly does not give medical advice or diagnosis. Ask a qualified health professional about your health.",
+        "releaseNotes": "First release."
+      }
+    },
+    {
+      "product": "patient",
+      "locale": "ar",
+      "variant": "A",
+      "review": "brief-literal (subtitle, short); descriptions unreviewed",
+      "platform": "apple",
+      "storeLocale": "ar-SA",
+      "fields": {
+        "name": "Kiorly – كيورلي",
+        "subtitle": "صحتك في مكان واحد",
+        "description": "كيورلي هو جوازك الصحي.\n• أضف مستنداتك وصورك الطبية (PDF أو JPEG أو PNG).\n• افتح سجلاتك وتقاريرك وقت ما تحتاجها.\n• تابع مواعيدك لدى مقدمي الرعاية الذين يستخدمون كيورلي.\n• يمكنك حذف حسابك من إعدادات التطبيق.\nكيورلي لا يقدم استشارة أو تشخيصًا طبيًا. استشر مختصًا صحيًا مؤهلًا بشأن صحتك.",
+        "keywords": "صحة,ملفات,تقارير,جواز,مواعيد,طبية"
+      }
+    },
+    {
+      "product": "patient",
+      "locale": "ar",
+      "variant": "A",
+      "review": "brief-literal (subtitle, short); descriptions unreviewed",
+      "platform": "google",
+      "storeLocale": "ar",
+      "fields": {
+        "title": "Kiorly – كيورلي",
+        "shortDescription": "جوازك الصحي وملفاتك الطبية وتقاريرك في مكان واحد.",
+        "fullDescription": "كيورلي هو جوازك الصحي.\n• أضف مستنداتك وصورك الطبية (PDF أو JPEG أو PNG).\n• افتح سجلاتك وتقاريرك وقت ما تحتاجها.\n• تابع مواعيدك لدى مقدمي الرعاية الذين يستخدمون كيورلي.\n• يمكنك حذف حسابك من إعدادات التطبيق.\nكيورلي لا يقدم استشارة أو تشخيصًا طبيًا. استشر مختصًا صحيًا مؤهلًا بشأن صحتك.",
+        "releaseNotes": "الإصدار الأول."
+      }
+    },
+    {
+      "product": "patient",
+      "locale": "fr",
+      "variant": "A",
+      "review": "unreviewed-translation",
+      "platform": "apple",
+      "storeLocale": "fr-FR",
+      "fields": {
+        "name": "Kiorly",
+        "subtitle": "Votre santé au même endroit",
+        "description": "Kiorly est votre passeport santé.\n• Ajoutez vos documents et photos médicaux (PDF, JPEG ou PNG).\n• Ouvrez vos dossiers et comptes rendus quand vous en avez besoin.\n• Consultez vos rendez-vous avec les soignants qui utilisent Kiorly.\n• Supprimez votre compte depuis les réglages de l’application.\nKiorly ne fournit ni avis médical ni diagnostic. Consultez un professionnel de santé qualifié.",
+        "keywords": "santé,dossier,passeport,médical,documents,rendez-vous"
+      }
+    },
+    {
+      "product": "patient",
+      "locale": "fr",
+      "variant": "A",
+      "review": "unreviewed-translation",
+      "platform": "google",
+      "storeLocale": "fr-FR",
+      "fields": {
+        "title": "Kiorly",
+        "shortDescription": "Passeport santé, dossiers médicaux et comptes rendus au même endroit.",
+        "fullDescription": "Kiorly est votre passeport santé.\n• Ajoutez vos documents et photos médicaux (PDF, JPEG ou PNG).\n• Ouvrez vos dossiers et comptes rendus quand vous en avez besoin.\n• Consultez vos rendez-vous avec les soignants qui utilisent Kiorly.\n• Supprimez votre compte depuis les réglages de l’application.\nKiorly ne fournit ni avis médical ni diagnostic. Consultez un professionnel de santé qualifié.",
+        "releaseNotes": "Première version."
+      }
+    },
+    {
+      "product": "patient",
+      "locale": "es",
+      "variant": "A",
+      "review": "unreviewed-translation",
+      "platform": "apple",
+      "storeLocale": "es-ES",
+      "fields": {
+        "name": "Kiorly",
+        "subtitle": "Tu salud en un solo lugar",
+        "description": "Kiorly es tu pasaporte de salud.\n• Añade tus documentos y fotos médicas (PDF, JPEG o PNG).\n• Abre tus documentos e informes cuando los necesites.\n• Consulta tus citas con los profesionales que usan Kiorly.\n• Elimina tu cuenta desde los ajustes de la aplicación.\nKiorly no ofrece consejo médico ni diagnóstico. Consulta a un profesional sanitario cualificado.",
+        "keywords": "salud,historial,pasaporte,médico,documentos,citas,informes"
+      }
+    },
+    {
+      "product": "patient",
+      "locale": "es",
+      "variant": "A",
+      "review": "unreviewed-translation",
+      "platform": "google",
+      "storeLocale": "es-ES",
+      "fields": {
+        "title": "Kiorly",
+        "shortDescription": "Tu pasaporte de salud, historial médico e informes en un solo lugar.",
+        "fullDescription": "Kiorly es tu pasaporte de salud.\n• Añade tus documentos y fotos médicas (PDF, JPEG o PNG).\n• Abre tus documentos e informes cuando los necesites.\n• Consulta tus citas con los profesionales que usan Kiorly.\n• Elimina tu cuenta desde los ajustes de la aplicación.\nKiorly no ofrece consejo médico ni diagnóstico. Consulta a un profesional sanitario cualificado.",
+        "releaseNotes": "Primera versión."
+      }
+    },
+    {
+      "product": "business",
+      "locale": "en",
+      "variant": "limited",
+      "review": "brief-literal (subtitle, full-variant short); other text unreviewed",
+      "platform": "apple",
+      "storeLocale": "en-US",
+      "fields": {
+        "name": "Kiorly for Business",
+        "subtitle": "Run your healthcare business",
+        "description": "For staff of healthcare organisations that already use Kiorly.\n• See the schedules and patient lists your role allows.\n• Work through your daily tasks.\n• Switch between the workspaces you belong to.\nFeatures depend on your product, plan and role.",
+        "keywords": "clinic,patients,schedule,pharmacy,laboratory,dental,radiology,staff"
+      }
+    },
+    {
+      "product": "business",
+      "locale": "en",
+      "variant": "limited",
+      "review": "brief-literal (subtitle, full-variant short); other text unreviewed",
+      "platform": "google",
+      "storeLocale": "en-US",
+      "fields": {
+        "title": "Kiorly for Business",
+        "shortDescription": "Patients, appointments and daily tasks for your healthcare team.",
+        "fullDescription": "For staff of healthcare organisations that already use Kiorly.\n• See the schedules and patient lists your role allows.\n• Work through your daily tasks.\n• Switch between the workspaces you belong to.\nFeatures depend on your product, plan and role.",
+        "releaseNotes": "First release."
+      }
+    },
+    {
+      "product": "business",
+      "locale": "ar",
+      "variant": "limited",
+      "review": "brief-literal (subtitle, full-variant short); other text unreviewed",
+      "platform": "apple",
+      "storeLocale": "ar-SA",
+      "fields": {
+        "name": "Kiorly Business – كيورلي أعمال",
+        "subtitle": "إدارة منشأتك الطبية",
+        "description": "لفرق المنشآت الطبية التي تستخدم كيورلي بالفعل.\n• اطّلع على الجداول وقوائم المرضى حسب صلاحياتك.\n• أنجز مهامك اليومية.\n• تنقّل بين مساحات العمل التي تنتمي إليها.\nتختلف المزايا حسب المنتج والباقة والدور الوظيفي.",
+        "keywords": "عيادة,مرضى,مواعيد,صيدلية,معمل,أسنان"
+      }
+    },
+    {
+      "product": "business",
+      "locale": "ar",
+      "variant": "limited",
+      "review": "brief-literal (subtitle, full-variant short); other text unreviewed",
+      "platform": "google",
+      "storeLocale": "ar",
+      "fields": {
+        "title": "Kiorly Business – كيورلي أعمال",
+        "shortDescription": "المرضى والمواعيد والمهام اليومية لفريق منشأتك الطبية.",
+        "fullDescription": "لفرق المنشآت الطبية التي تستخدم كيورلي بالفعل.\n• اطّلع على الجداول وقوائم المرضى حسب صلاحياتك.\n• أنجز مهامك اليومية.\n• تنقّل بين مساحات العمل التي تنتمي إليها.\nتختلف المزايا حسب المنتج والباقة والدور الوظيفي.",
+        "releaseNotes": "الإصدار الأول."
+      }
+    },
+    {
+      "product": "business",
+      "locale": "fr",
+      "variant": "limited",
+      "review": "unreviewed-translation",
+      "platform": "apple",
+      "storeLocale": "fr-FR",
+      "fields": {
+        "name": "Kiorly for Business",
+        "subtitle": "Gérez votre activité de santé",
+        "description": "Pour le personnel des établissements de santé qui utilisent déjà Kiorly.\n• Consultez les plannings et les listes de patients autorisés par votre rôle.\n• Traitez vos tâches du jour.\n• Passez d’un espace de travail à l’autre.\nLes fonctions dépendent de votre produit, de votre offre et de votre rôle.",
+        "keywords": "clinique,patients,planning,pharmacie,laboratoire,dentaire"
+      }
+    },
+    {
+      "product": "business",
+      "locale": "fr",
+      "variant": "limited",
+      "review": "unreviewed-translation",
+      "platform": "google",
+      "storeLocale": "fr-FR",
+      "fields": {
+        "title": "Kiorly for Business",
+        "shortDescription": "Patients, rendez-vous et tâches du jour pour votre équipe de santé.",
+        "fullDescription": "Pour le personnel des établissements de santé qui utilisent déjà Kiorly.\n• Consultez les plannings et les listes de patients autorisés par votre rôle.\n• Traitez vos tâches du jour.\n• Passez d’un espace de travail à l’autre.\nLes fonctions dépendent de votre produit, de votre offre et de votre rôle.",
+        "releaseNotes": "Première version."
+      }
+    },
+    {
+      "product": "business",
+      "locale": "es",
+      "variant": "limited",
+      "review": "unreviewed-translation",
+      "platform": "apple",
+      "storeLocale": "es-ES",
+      "fields": {
+        "name": "Kiorly for Business",
+        "subtitle": "Gestiona tu centro de salud",
+        "description": "Para el personal de centros sanitarios que ya usan Kiorly.\n• Consulta las agendas y listas de pacientes que permita tu rol.\n• Resuelve tus tareas diarias.\n• Cambia entre tus espacios de trabajo.\nLas funciones dependen de tu producto, plan y rol.",
+        "keywords": "clínica,pacientes,agenda,farmacia,laboratorio,dental"
+      }
+    },
+    {
+      "product": "business",
+      "locale": "es",
+      "variant": "limited",
+      "review": "unreviewed-translation",
+      "platform": "google",
+      "storeLocale": "es-ES",
+      "fields": {
+        "title": "Kiorly for Business",
+        "shortDescription": "Pacientes, citas y tareas diarias para tu equipo sanitario.",
+        "fullDescription": "Para el personal de centros sanitarios que ya usan Kiorly.\n• Consulta las agendas y listas de pacientes que permita tu rol.\n• Resuelve tus tareas diarias.\n• Cambia entre tus espacios de trabajo.\nLas funciones dependen de tu producto, plan y rol.",
+        "releaseNotes": "Primera versión."
+      }
+    }
+  ]
+}

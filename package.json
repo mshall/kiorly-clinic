@@ -83,7 +83,8 @@
     "infra:deploy": "npm run build -w web && npm run infra:install && npm run deploy --prefix infra",
     "infra:deploy:aws": "bash scripts/deploy-aws.sh",
     "infra:deploy:ci": "bash scripts/cicd-deploy.sh",
-    "passport:v4d:test": "node --test \"tools/passport-qualify/v4/test/*.test.mjs\""
+    "passport:v4d:test": "node --test \"tools/passport-qualify/v4/test/*.test.mjs\"",
+    "passport:v4b:test": "node --test \"tools/passport-qualify/v4/store/test/*.test.mjs\""
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
