@@ -155,7 +155,7 @@ All CODE-READ at the SHAs of `origin/main` on 24 Dec 2026 unless marked.
 
 ## 9. Phase 1 skeleton (draft PR, provider-services)
 
-Content (BUILT, not yet run in CI at the time of writing):
+Content (FIXTURE_TESTED: green CI run 51437395462 on provider-services PR 76, 24 Dec 2026, one job; standard runner):
 - `scripts/independence-smoke.mjs`: runs the existing `scripts/smoke.mjs` unchanged, with the Marketplace made unreachable and a marketplace-database leak scan around it.
   - pre-checks: the configured Marketplace peer host does not resolve; nothing listens on its port; the database in `SMOKE_DATABASE_URL` is not a marketplace database; the environment has no variable that names a marketplace database or role.
   - run: all of `smoke.mjs` (live, ready, onboarding write and replay, signed port call, degraded handle 503) with peer URLs pointing at the unreachable host.
