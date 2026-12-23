@@ -21,6 +21,23 @@ export function s3CompatOptionsFromEnv(env: Record<string, string | undefined> =
 }
 
 /** Constructor config for `new S3Client(...)`. */
-export function s3ClientConfig(region: string, o: S3CompatOptions = {}): { region: string; endpoint?: string; forcePathStyle?: boolean } {
-  return { region, ...(o.endpoint ? { endpoint: o.endpoint } : {}), ...(o.forcePathStyle ? { forcePathStyle: true } : {}) };
+export function s3ClientConfig(region: string, o: S3CompatOptions = {}): {
+  region: string;
+  endpoint?: string;
+  forcePathStyle?: boolean;
+  requestChecksumCalculation?: "WHEN_REQUIRED";
+  responseChecksumValidation?: "WHEN_REQUIRED";
+} {
+  return {
+    region,
+    ...(o.endpoint
+      ? {
+          endpoint: o.endpoint,
+          // Recent SDK versions add CRC32 checksum headers / aws-chunked bodies by default, which non-AWS stores often reject; only when required.
+          requestChecksumCalculation: "WHEN_REQUIRED" as const,
+          responseChecksumValidation: "WHEN_REQUIRED" as const,
+        }
+      : {}),
+    ...(o.forcePathStyle ? { forcePathStyle: true } : {}),
+  };
 }
