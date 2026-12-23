@@ -50,3 +50,18 @@ Passwords are not in SQL: set from the per-service secret inventory (name only r
 ## Next (after design review)
 1. Rehearse on a scratch instance (WS4 copy), run the negative matrix, record outcomes.
 2. Then apply to TEST inside the approved maintenance window (cutover runbook WS7).
+
+## v2 — after design review 2003Z (CHANGES REQUIRED; addresses 1-10)
+1. Migrator schema rights: `GRANT USAGE, CREATE ON SCHEMA public TO kiorly_<db>_migrator;`
+2. Transfer existing objects: per database `ALTER TABLE/SEQUENCE/TYPE/FUNCTION ... OWNER TO kiorly_<db>_migrator` (incl. `_prisma_migrations`), with a before/after catalog count (tables, sequences, types, functions) + reverse `ALTER ... OWNER TO <old>` script for rollback.
+3. Old per-database login role (dental, lab, passport, pharmacy, platform, radiology, split_marketplace, split_provider, split_platform): set `NOLOGIN` only after rollback acceptance; add a negative-matrix row (its CONNECT after NOLOGIN denied).
+4. Jobs role grants: list the job-owned tables (outbox/inbox names from the code) and `GRANT SELECT, INSERT, UPDATE, DELETE` on those + sequences + default privileges to `kiorly_<db>_jobs`.
+5. Functions: `ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_<db>_migrator IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;` list SECURITY DEFINER functions and extensions found in the P0 query.
+6. Schema public USAGE revoke for pharmacy, lab, radiology, dental, passport too; matrix row: each new identity cannot CONNECT to ANY other database on the instance.
+7. Role naming: `<db>` = short name (marketplace, provider, platform) -> kiorly_marketplace_owner, kiorly_provider_migrator, kiorly_platform_runtime, etc. (not kiorly_kiorly_...).
+8. Who runs the SQL: an admin role (postgres) runs it; if no true superuser, the admin needs membership in the migrator role for `ALTER DEFAULT PRIVILEGES FOR ROLE`.
+9. Passwords: set from the secret store/secret manager, not in SQL text, shell history, or server statement logs (no literal passwords in psql commands).
+10. Matrix additions: runtime cannot ALTER DEFAULT PRIVILEGES or CREATE ROLE; runtime can read `_prisma_migrations` only if a service needs it (default: no).
+11. Rehearsal: run the negative matrix on a scratch COPY first, record outcomes, then TEST.
+
+Review verdict recorded: CHANGES REQUIRED -> v2; next step = scratch rehearsal, then record the negative matrix results.
