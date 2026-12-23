@@ -156,6 +156,8 @@ jobs:
 
   deploy:
     needs: [changes, ci_test, ci_web]
+    outputs:
+      launch_refused: ${{ steps.launch.outputs.refused }}
     if: |
       always()
       && needs.changes.outputs.deploy == 'true'
@@ -186,8 +188,27 @@ jobs:
             exit 1
           fi
 
-      - name: Launch block (fail closed, V20 G19/G20)
-        run: node launch-gates/launch-guard.mjs --target clinic-live-pilot --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+      - id: launch
+        name: Launch block (fail closed, V20 G19/G20)
+        run: |
+          set +e
+          node launch-gates/launch-guard.mjs --target clinic-live-pilot --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)" 2>&1 | tee launch-guard.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "refused=true" >> "$GITHUB_OUTPUT"
+            echo "::error title=Launch block refused::$(head -n 4 launch-guard.log | tr '\n' ' ')"
+          else
+            echo "refused=false" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
+
+      - name: Upload launch guard log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: aws-deploy-launch-guard-log
+          path: launch-guard.log
+          if-no-files-found: warn
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
@@ -249,6 +270,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -267,31 +289,81 @@ jobs:
           name: aws-deploy-full-log
           path: .
 
+      - name: Download launch guard log
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: aws-deploy-launch-guard-log
+          path: .
+
+      - name: Capture failed GitHub job logs
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          gh run view "${GITHUB_RUN_ID}" --repo "${GITHUB_REPOSITORY}" --log-failed > deploy-job-failed.log
+          true
+
       - name: Configure AWS credentials (OIDC)
+        if: ${{ needs.deploy.outputs.launch_refused != 'true' }}
         uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Collect CloudFormation & CloudWatch diagnostics
+        if: ${{ needs.deploy.outputs.launch_refused != 'true' }}
         run: bash scripts/cicd-diagnostics-on-failure.sh 2>&1 | tee diagnostics.log
+
+      - name: Write launch-block diagnostics when AWS was skipped
+        if: ${{ always() && needs.deploy.outputs.launch_refused == 'true' }}
+        run: |
+          {
+            echo "LAUNCH BLOCK refused this deploy before AWS credentials."
+            echo "CDK, Docker, App Runner update, seed, and smoke did not run."
+            echo "CloudFormation UPDATE_COMPLETE and App Runner RUNNING would describe the last successful deploy, not this attempt."
+            echo "Do not treat empty App Runner logs as NotStabilized."
+          } | tee diagnostics.log
 
       - name: Append captured deploy log to diagnostics bundle
         if: always()
         run: |
           set -e
-          if [ -f deploy-full.log ]; then
-            {
-              echo ""
+          {
+            echo ""
+            if [ -f launch-guard.log ]; then
+              echo "================================================================================"
+              echo "LAUNCH GUARD LOG"
+              echo "================================================================================"
+              cat launch-guard.log
+              if grep -q 'LAUNCH BLOCK: REFUSED' launch-guard.log; then
+                echo ""
+                echo "NOTE: Launch block refused this deploy before AWS credentials."
+                echo "  CDK, Docker, App Runner update, seed, and smoke did not run."
+                echo "  CloudFormation UPDATE_COMPLETE and App Runner RUNNING describe the last successful deploy, not this attempt."
+                echo "  Do not treat empty App Runner logs as NotStabilized."
+              fi
+            else
+              echo "(launch-guard.log artifact missing)"
+            fi
+            echo ""
+            if [ -f deploy-job-failed.log ] && [ -s deploy-job-failed.log ]; then
+              echo "================================================================================"
+              echo "FAILED GITHUB JOB LOG"
+              echo "================================================================================"
+              tail -c 200000 deploy-job-failed.log
+            fi
+            echo ""
+            if [ -f deploy-full.log ]; then
               echo "================================================================================"
               echo "FULL DEPLOY JOB LOG"
               echo "================================================================================"
               tail -c 950000 deploy-full.log
-            } >> diagnostics.log
-          else
-            echo "" >> diagnostics.log
-            echo "(deploy-full.log artifact missing)" >> diagnostics.log
-          fi
+            else
+              echo "(deploy-full.log artifact missing)"
+            fi
+          } >> diagnostics.log
 
       - name: Upload diagnostics artifact
         if: always()

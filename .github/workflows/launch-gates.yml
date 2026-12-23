@@ -7,6 +7,9 @@ on:
   pull_request:
     paths:
       - "launch-gates/**"
+      - "scripts/deploy-failure-class.mjs"
+      - "scripts/cursor-investigate-deploy-failure.mjs"
+      - "scripts/cicd-diagnostics-on-failure.sh"
       - ".github/workflows/launch-gates.yml"
       - ".github/workflows/deploy*.yml"
       - ".github/workflows/release.yml"
