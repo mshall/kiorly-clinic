@@ -200,6 +200,7 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
       "migration-hub/migration-hub.service.ts",
     ],
   },
+  "clinic.direct_site_api_v1": { kind: "controller", files: ["marketplace/direct-site.controller.ts", "marketplace/direct-site.service.ts"] },
   "clinic.free_forever_v1": {
     kind: "controller",
     files: ["free-forever/free-forever.plan.ts", "free-forever/free-forever.controller.ts", "free-forever/free-forever.service.ts"],

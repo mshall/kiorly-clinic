@@ -3584,6 +3584,9 @@ model PlatformIntegrationClient {
   secretHash    String
   scopes        String[]      @default(["MARKETPLACE"])
   ipAllowlist   String[]      @default([])
+  /// W104: DIRECT_SITE clients only. A direct provider site may act only on these clinics, or on any clinic of these organisations. Both empty = nothing allowed (fail closed). Ignored for MARKETPLACE clients.
+  allowedClinicIds String[]   @default([])
+  allowedTenantIds String[]   @default([])
   lastUsedAt    DateTime?
   deactivatedAt DateTime?
   createdAt     DateTime      @default(now())

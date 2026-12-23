@@ -15,6 +15,9 @@ export type PlatformIntegrationPrincipal = {
   name: string;
   scopes: string[];
   ipAllowlist: string[];
+  /** W104: DIRECT_SITE clients only (empty for MARKETPLACE clients and ignored there). Fail closed: both empty = no clinic allowed. */
+  allowedClinicIds?: string[];
+  allowedTenantIds?: string[];
 };
 
 @Injectable()
@@ -89,6 +92,8 @@ export class PlatformIntegrationClientService {
       name: row.name,
       scopes: row.scopes ?? ["MARKETPLACE"],
       ipAllowlist: row.ipAllowlist ?? [],
+      allowedClinicIds: row.allowedClinicIds ?? [],
+      allowedTenantIds: row.allowedTenantIds ?? [],
     };
   }
 
