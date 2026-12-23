@@ -34,3 +34,14 @@ Register of record. Owners: coordinator assigns; status here is EVIDENCE-LABELLE
 | 12 D-N | wait W59 report before approving distribution; no shared-package bottleneck, no centralised deploy dependency, no CI auth complexity | W59 | Report received, awaiting founder choice |
 | 13 Personal repos | READ-ONLY audit of the 46 old personal repos; escalate criticals; no deletion/archival/visibility/history change | W61 | In progress |
 | 14 Reporting | unified report: Done / In Progress / Blocked / Pending Founder Approval; CI metrics P50/P95, queue, compute, flaky, critical path, cost per repo | coordinator, W47 | Ongoing |
+
+## Cloud-agnostic services and deferred commercial activation (founder decision, 23 Dec 2026, binding)
+Egypt Production = Huawei Cloud Cairo; TEST = AWS; UAE Production = AWS; others per country. Commercial subscriptions and live activation of SMS, Email, WhatsApp and Egypt payment services happen only when Egypt Production is prepared: NO purchase, NO paid service activation, NO financial commitment now. Technical readiness is completed now.
+| Item | Requirement | Owner | Status |
+|---|---|---|---|
+| A Cloud-agnostic architecture | no direct dependency on one cloud in products/shared engines; abstraction only where needed, no new bottleneck | W66 | Audit in progress |
+| B Messaging Hub | provider adapters; SMS, Email, WhatsApp, Push, In-app; country/tenant routing and fallback; delivery tracking/webhooks; retries/DLQ; rate limits; cost tracking; templates; localisation; consent; secure credentials; managed from the Kiorly Control Center | W64 | Gap analysis in progress |
+| C Kiorly Pay | provider-agnostic adapters; init/auth/capture/refund/recurring/links/reconciliation/settlement/webhooks/idempotency/status mapping; no duplicate charge on provider change or retry; unknown-state operations never auto-resent to another provider; no live credentials or real transactions in TEST | W65 | Gap analysis in progress |
+| D Testing without activation | mock providers, sandboxes, contract/integration/e2e, failure simulation, provider switching, timeouts/retries, webhook simulation, duplicate prevention; readiness labels Code Ready / Mock Validated / Sandbox Validated / Production Configuration Pending / Commercial Activation Pending / Production Verified (mock success never equals Production Ready) | W64, W65, W66 | `_docs/architecture-hardening/READINESS_LEVELS.md` |
+| E Operations | AWS-native monitoring and SNS alerts for TEST continue, independent of commercial channels | W44, W62 | In progress |
+| F Activation runbook | 8 steps (account setup, credentials, selection, connectivity/auth, sandbox, compliance, controlled activation, post-activation monitoring); adding a provider = new adapter only | W66 | `PROVIDER_ACTIVATION_RUNBOOK.md` in progress |
