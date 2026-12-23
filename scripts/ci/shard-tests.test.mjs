@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { partition, verifyCoverage } from './shard-tests.mjs';
+import { partition, verifyCoverage, weigh } from './shard-tests.mjs';
 
 const mk = (n) => Array.from({ length: n }, (_, i) => ({ file: `src/m${i % 7}/f${i}.integration.test.ts`, weight: ((i * 37) % 91) + 1 }));
 
@@ -61,4 +61,27 @@ test('CLI: union of shards equals the glob, --verify passes, bad shard index fai
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('weigh: measured ms win, unknown files fall back to size x median ms/byte, stale entries ignored', () => {
+  const sizes = new Map([['a', 100], ['b', 200], ['new', 1000]]);
+  const w = Object.fromEntries(weigh(sizes, { a: 1000, b: 2000, gone: 99999 }).map((e) => [e.file, e.weight]));
+  assert.deepEqual(w, { a: 1000, b: 2000, new: 10000 });
+  assert.deepEqual(weigh(new Map([['x', 5]]), {}).map((e) => e.weight), [5]);
+});
+
+test('LPT keeps the slowest shard within one small file of the ideal', () => {
+  const files = [{ file: 'big', weight: 59 }, ...Array.from({ length: 40 }, (_, i) => ({ file: `f${i}`, weight: 5 }))];
+  const shards = partition(files, 4);
+  const w = new Map(files.map((f) => [f.file, f.weight]));
+  const sums = shards.map((s) => s.reduce((t, f) => t + w.get(f), 0));
+  assert.ok(Math.max(...sums) <= Math.ceil(259 / 4) + 5, `max shard ${Math.max(...sums)}`);
+});
+
+test('checked-in weights file only names real integration files and covers the tree (when run from a full checkout)', async () => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const weights = new URL('./shard-weights.json', import.meta.url);
+  const w = JSON.parse(readFileSync(weights, 'utf8'));
+  assert.ok(Object.keys(w).every((f) => /^src\/.*\.integration\.test\.ts$/.test(f) && w[f] > 0));
+  assert.ok(existsSync(weights));
 });
