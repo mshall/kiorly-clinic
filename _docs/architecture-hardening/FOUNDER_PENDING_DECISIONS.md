@@ -5,10 +5,37 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | ID | Priority | Repos / products | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
 |---|---|---|---|---|---|---|---|---|
 | D-A no-copies ratchet (option B, 12 safeguards) | P0 | provider-services (+ audit all) | W42 (guard), DeepSeek (removal), W43 audit done | Approved 23 Dec | In Progress | none | mailbox 20261223T1330Z; audit report in `_private-findings` | revert guard PR, gate returns to red |
-| D-B AWS SCP / Infra plan | P1 | kiorly-clinic #468, acct 599243104052 | W44 (investigation) | Conditionally approved | In Progress (investigation) | Exact SCP change approval, only if one is needed; root intervention only for a specific operation | trust fix applied on TEST role tofu-plan; plan job reaches AWS then fails on allowed_account_ids | no SCP change applied |
+| D-B AWS SCP / Infra plan | P1 | kiorly-clinic #468, acct the legacy AWS account (id in private findings) | W44 (investigation) | Conditionally approved | In Progress (investigation) | Exact SCP change approval, only if one is needed; root intervention only for a specific operation | trust fix applied on TEST role tofu-plan; plan job reaches AWS then fails on allowed_account_ids | no SCP change applied |
 | D-C Default flag policy | P1 | provider #61 + all products | W45 (verify) | Approved | In Progress (verification) | none | provider #61 merged | revert map from W18 |
 | D-D Launch guards, 9 flags (#423) | P0 | clinic | W45 (matrix) | Deferred | Blocked until G01-G20 + G20 approval | G20 approval later | launch guard run 51310035075 NO_GO | n/a |
 | D-E CI/CD cost and performance governance | P0 | all repos; Control Center separate | W46 (private repos + billing), W47 (platform CI + runners) | Approved | In Progress | Any billing or purchase only with founder approval | GitHub banner: 2,000 min used 100% | revert workflow PRs |
 | D-F Release and dependency governance | P1 | vertical-framework, commerce-kernel, shared libs | W48 | Approved | In Progress | none | W39 provenance findings in AH-D2.md | corrected version, never overwrite |
 | D-G W19 domain rules (4) | P1 | pricing, commerce, policy engines | W49 (design/ADR) | Approved | In Progress (design) | none | W19 findings | per-rule flag and additive migrations |
 | D-H Legacy branding cleanup | P1 | all | purge session local_d7081542 | Approved | In Progress | Only if step E is destructive, a risky DNS cutover, new spend or weakens security | PR #464 | additive cutover, legacy kept |
+
+## Added 2026-12-23 14:00Z
+| ID | Priority | Repos | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
+|---|---|---|---|---|---|---|---|---|
+| D-E-BLOCKER GitHub Actions stalled account-wide | P0 | all | coordinator | n/a | Blocked | Read github.com/settings/billing (payment failed / spending limit?) or run `gh auth refresh -s user`; no agent changes billing | since ~13:25Z no job in progress in any repo, ~25 runs queued; last successes 13:02 to 13:25; Control Center runs showed 'recent account payments have failed or your spending limit needs to be increased' from ~06:00Z; githubstatus all operational | n/a |
+| D-I Locked-flag defaults by declared environment (clinic #471) | P1 | clinic | W45 | Policy approved (D-C) | In Progress | none | PR #471 head 52ed6457, CI queued | revert PR |
+| D-J Flags end state | P1 | all | W45 | Founder intent 23 Dec: ALL flags ON everywhere incl. live after readiness; MFA-gated stay human-only | In Progress (signed launch-state path in #471) | generate Ed25519 key pair, store private key as release secret, commit public key (human step) | #471 body has launch-day sequence | kill switch |
+| D-K Retire account the legacy AWS account (id in private findings) | P2 | marketplace, account, workspace (stale refs) | W44 | Pending | Pending | Decide retire vs keep; its cursor-admin user has a long-lived key and no MFA | D-B report in _private-findings | n/a |
+| D-L Control Center tests fail on Linux (226/253 main runs) | P1 | shall-control-center | Control Center owners (no agent assigned) | Pending | Not started | Assign an owner; approve push-run cancel on main there | W46 report | n/a |
+
+## 2026-12-23 late: founder decided D-M, D-N, D-K, visibility, legacy-backend, SNS, Ed25519, governance, draft-PR CI. See FOUNDER_DECISIONS_2026-12-23_CI_SECURITY_IP_LAUNCH.md (binding register). Founder actions left: confirm SNS emails, final approval of per-repo history plans, account closure and any visibility change.
+
+## 2026-12-23 evening (third founder message): see `FOUNDER_DECISIONS_2026-12-23_GOVERNANCE_SECURITY_INFRA.md` (binding register, supersedes rows below where they differ)
+| Superseded row | Now |
+|---|---|
+| Branch protection / admin role "deferred to after launch" (memory 20 Dec) and merge-queue deferral | Branch protection and auto-merge are NO LONGER deferred: staged pilot, owner W75 (decision 12). Merge queue stays deferred |
+| D-K Retire the legacy AWS account (Pending) | Do NOT close. W44 completes inventory and the final recommendation; no SCP change (decision 7) |
+| D-K cursor-admin key (Pending) | Kept pending W44 correlation evidence; W63 builds least-privilege identities; no persistent admin keys (decision 1) |
+| D-N erx-core | APPROVED: private S3, restricted OIDC, SHA-256, immutable versions; owner W59 (decision 4) |
+| D-M history | No blanket rewrite; per-repo plans; owner W56 (decision 5) |
+| Allemny (personal repos) | Private, MEASURED 23 Dec; key rotation not done (decision 6) |
+| SNS confirmation | Founder clicks; W44 renews and verifies (decision 2) |
+
+## 2026-12-23 night: AH-C2 Database Independence and Data Ownership
+| ID | Priority | Repos | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
+|---|---|---|---|---|---|---|---|---|
+| AH-C2 three independent PostgreSQL databases (`kiorly_marketplace`, `kiorly_provider`, `kiorly_platform`), TEST only | P0, launch-blocking for G02 | provider-services, marketplace, platform, Clinic docs | DeepSeek (implementation); reviewer Claude | APPROVED 23 Dec (founder) | Assigned (mailbox 20261223T2230Z); no implementation evidence yet | none now; escalation BEFORE any destructive step (dropping the old shared database, deleting data) | none (assignment and verification plan only) | old shared database kept recoverable; rollback mechanism with post-cutover writes chosen at design review |
