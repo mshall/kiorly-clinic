@@ -29,6 +29,7 @@ Two or more AI agents now work on Kiorly at the same time (Claude sessions for P
 
 | Agent | Area | Repos and paths | Branches | Migration prefix | Status |
 |---|---|---|---|---|---|
+| Claude W75 branch protection | Staged branch-protection rollout plan and `apply.sh` (pilot kiorly-pay-contract, dry-run only) | Clinic `_docs/governance/BRANCH_PROTECTION_ROLLOUT.md`, `scripts/branch-protection/**` | `claude/w75-bp` | none | RUNNING: dry-run and matrix only; live apply needs coordinator OK |
 | Claude W26 AH-C1 P1 | Pay read port `payReads` for marketplace payment readers (care-hub, continuity, referral, payment-signals, passport-finance) | backend-components `src/pay/pay-reads*.ts`, `src/common/ports/service-handles.ts`, `src/service-ports/owner-port-catalogue.ts`, `src/pay/pay-public.ts` (no `src/pay/orchestration/**`); provider `provider-owned-handles.module.ts` + test; marketplace reader files per PR | `claude/p1-*` | n/a | RUNNING 23 Dec: platform PR first |
 | Claude V2 g1 | Passport SDK, certification, Messaging Hub (V2 01, 26, 21) | marketplace `apps/api/src/passport-v2-g1/`, shared libs, Clinic docs `_docs/kiorly-passport-scale/v2/PROGRESS_g1.md` | `passport/v2-g1*` | 20271218100000+ | RUNNING |
 | Claude V2 g2 | Patient 360, registration, guest conversion, relationships, sync (02-06) | `passport-v2-g2/`, patient-identity lib | `passport/v2-g2*` | 20271218200000+ | MERGED (PR 319, 05143e17, not deployed; deploy on hold). Worktree removed; next work: new worktree from origin/main |
