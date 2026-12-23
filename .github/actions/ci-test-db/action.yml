@@ -8,7 +8,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Build @kiorly/field-visit (api imports its dist; `npm run typecheck` used to build it for later steps)
+    - name: Build field-visit package (api imports its dist)
       shell: bash
       run: npm run build -w @kiorly/field-visit
     - name: Prisma generate
