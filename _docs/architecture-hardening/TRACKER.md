@@ -59,3 +59,4 @@ Rule: separation completion alone does not lift the Aesthetics hold. No marketpl
 | AH-V11 | P1 | Dependency lifecycle, local pre-push feedback, cost model, capacity planning, repo health, runtime profiling, dashboard | claude (cost, capacity, dashboard), deepseek (local feedback, repo health) | each other | V1, V5 | NOT STARTED |
 | AH-V12 | P0 | Daily report extension (items 1 to 25) in `kiorly-ci-speed-daily-review` | claude | deepseek | V1 | IN PROGRESS |
 | AH-V13 | P0 | Acceptance scenarios 01 to 20 with evidence | claude (coordination), owners per scenario | deepseek | V3 to V10 | IN PROGRESS (scenario skeletons 01-20 and evidence template on main) |
+| AH-ALERT-SNS | - | P1 | SNS alert delivery to the operational address (TEST): 3 E2E ids verified in Inbox by the founder; SNS published=delivered, 0 failed; Alertmanager path not tested | w81 | founder | - | VERIFIED ON TEST (23 Dec 2026) |

@@ -33,7 +33,7 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | D-N erx-core | APPROVED: private S3, restricted OIDC, SHA-256, immutable versions; owner W59 (decision 4) |
 | D-M history | No blanket rewrite; per-repo plans; owner W56 (decision 5) |
 | Allemny (personal repos) | Private, MEASURED 23 Dec; key rotation not done (decision 6) |
-| SNS confirmation | Founder clicks; W44 renews and verifies (decision 2) |
+| SNS confirmation | VERIFIED 23 Dec 2026 (TEST): founder independently verified inbox receipt of all three ids; SNS metrics published=delivered, 0 failed; no blanket spam bypass; DKIM separate; Alertmanager path not tested (decision 2) |
 
 ## 2026-12-23 night: AH-C2 Database Independence and Data Ownership
 | ID | Priority | Repos | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
