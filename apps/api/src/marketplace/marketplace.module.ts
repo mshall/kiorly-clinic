@@ -16,11 +16,6 @@ import { MarketplaceAccessService } from "./marketplace-access.service";
 import { MarketplaceApiService } from "./marketplace-api.service";
 import { MarketplaceAuthGuard } from "./marketplace-auth.guard";
 import { MarketplaceController } from "./marketplace.controller";
-import { DirectSiteController } from "./direct-site.controller";
-import { DirectSiteAuthGuard } from "./direct-site-auth.guard";
-import { DirectSiteClientService } from "./direct-site-client.service";
-import { DirectSiteService } from "./direct-site.service";
-import { DirectSiteBusyInterceptor } from "./direct-site-busy.interceptor";
 import { MarketplaceListingService } from "./marketplace-listing.service";
 import { MarketplaceOrgController } from "./marketplace-org.controller";
 import { MarketplaceListingsProfileController } from "./marketplace-listings-profile.controller";
@@ -104,7 +99,6 @@ import { PromotionsMarketplaceController } from "../promotions/promotions-market
   controllers: [
     VerticalV1Controller,
     MarketplaceController,
-    DirectSiteController,
     MarketplaceLabEventsController,
     MarketplaceErxEventsController,
     MarketplaceReferralLinksController,
@@ -138,10 +132,6 @@ import { PromotionsMarketplaceController } from "../promotions/promotions-market
     PlatformIntegrationClientService,
     MarketplaceClientBootstrapService,
     MarketplaceAuthGuard,
-    DirectSiteAuthGuard,
-    DirectSiteClientService,
-    DirectSiteService,
-    DirectSiteBusyInterceptor,
     MarketplaceAccessService,
     MarketplaceListingService,
     MarketplaceApiService,
@@ -156,6 +146,6 @@ import { PromotionsMarketplaceController } from "../promotions/promotions-market
     MarketplaceConnectService,
     MarketplaceFrontDoorService,
   ],
-  exports: [MarketplaceListingService, PlatformIntegrationClientService, MarketplaceProviderProfileService, ClinicBookingPageService],
+  exports: [MarketplaceListingService, PlatformIntegrationClientService, MarketplaceProviderProfileService, ClinicBookingPageService, MarketplaceApiService, SlotHoldService, MarketplaceBookingService],
 })
 export class MarketplaceModule {}

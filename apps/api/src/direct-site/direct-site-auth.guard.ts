@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import type { Request } from "express";
 import { clientIpOf } from "../common/http-hardening";
-import { MARKETPLACE_HMAC_MAX_SKEW_MS, marketplaceCanonicalString, marketplaceSignedBody, sha256BodyHex, verifyMarketplaceSignature } from "./marketplace-hmac";
-import { PlatformIntegrationClientService, type PlatformIntegrationPrincipal } from "./platform-integration-client.service";
+import { MARKETPLACE_HMAC_MAX_SKEW_MS, marketplaceCanonicalString, marketplaceSignedBody, sha256BodyHex, verifyMarketplaceSignature } from "../marketplace/marketplace-hmac.contract";
+import { PlatformIntegrationClientService, type PlatformIntegrationPrincipal } from "../marketplace/platform-integration-client.service";
 import { DIRECT_SITE_SCOPE } from "./direct-site.constants";
 
 /**

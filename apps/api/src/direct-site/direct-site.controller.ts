@@ -4,9 +4,9 @@ import { DirectSiteAuthGuard } from "./direct-site-auth.guard";
 import { DirectSiteBusyInterceptor } from "./direct-site-busy.interceptor";
 import { DirectSiteClient } from "./direct-site-client.decorator";
 import { DirectSiteService } from "./direct-site.service";
-import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
+import type { PlatformIntegrationPrincipal } from "../marketplace/platform-integration-client.service";
 import { DirectSiteHoldBodyDto } from "./direct-site.dto";
-import type { MarketplaceBookingBody } from "./marketplace-booking.service";
+import type { MarketplaceBookingBody } from "../marketplace/marketplace-booking.service";
 
 /**
  * W104 / founder decision 5: slots, hold and confirm for a provider's OWN website, signed with a DIRECT_SITE credential (not a Marketplace one).
