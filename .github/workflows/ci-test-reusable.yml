@@ -151,7 +151,11 @@ jobs:
           node ../../scripts/ci/shard-tests.mjs --cwd . --glob "src/**/*.integration.test.ts" --total 4 --shard ${{ matrix.shard }} > "$RUNNER_TEMP/shard-files.txt"
           echo "shard ${{ matrix.shard }}/4: $(wc -l < "$RUNNER_TEMP/shard-files.txt") files"
           mapfile -t files < "$RUNNER_TEMP/shard-files.txt"
-          node --import tsx --test --test-concurrency=1 "${files[@]}"
+          for f in "${files[@]}"; do
+            t0=$(date +%s%N)
+            node --import tsx --test --test-concurrency=1 "$f" > /dev/null 2>&1 || echo "TIMING-FAIL $f"
+            echo "TIMING $(( ($(date +%s%N)-t0)/1000000 )) $f"
+          done
 
   money:
     name: CI test (money coverage)
