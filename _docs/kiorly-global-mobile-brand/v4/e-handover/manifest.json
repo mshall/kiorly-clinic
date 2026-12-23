@@ -1,0 +1,47 @@
+{
+  "executionId": "KIORLY_GLOBAL_MOBILE_BRAND_04",
+  "lane": "V4-E",
+  "date": "2026-12-23",
+  "publicRelease": "NO",
+  "pilotReadiness": "BLOCKED",
+  "predecessor": { "id": "KIORLY_ONE_PATIENT_APP_03", "handover": "_docs/kiorly-passport-scale/v3/HANDOVER_AR_EG.md", "status": "UNRELEASED" },
+  "revisions": {
+    "clinic": "f85a4c7c (base of claude/v4e)",
+    "businessMobile": "aa2d1f65499381be62347160453914a8ad173d74",
+    "marketplace": "a644dfac"
+  },
+  "pullRequests": {
+    "clinic": { "337": "V4-A launcher names", "341": "V4-D geography", "455": "V4-B store copy" },
+    "businessMobile": { "21": "32a17ee0", "24": "aa2d1f65", "25": "f0a5d29c" }
+  },
+  "ci": { "businessMobileMain_aa2d1f65": { "run": 51273398120, "conclusion": "success" } },
+  "testBinaries": {
+    "note": "Local TEST builds, not distributed, not in any repo. Android: debug key. iOS: simulator, no team signing.",
+    "location": "local private-findings folder, v4e/builds-and-screens",
+    "sha256": {
+      "kiorly-app-test-0.1.0-aa2d1f6.apk": "017b78f90b1a993b776a8e42d421a5a0b715c8cc02b5c0800d610f28faf922a2",
+      "kiorly-mobile-test-0.1.0-a644dfac.apk": "55ae174c2f1eb0f30f0a30aa701bd91f1c48d0d58c8ffea9c2ebcbd45f22195f",
+      "kiorly-app-test.app.zip": "1ebcaa70bf5b5f198bd1d15b3b8f34087b93b92fd67a9267bff7a6c2923e3875",
+      "kiorly-mobile-test.app.zip": "e013002c34c6847019ae8ef3467737ffb0f0b7ac8d45d5d0582ed6c8b7208f6f"
+    }
+  },
+  "deviceMatrix": { "androidEmulatorApi35": "run", "iosSimulator27_2": "run", "physicalDevices": "not run" },
+  "checks": {
+    "businessTypecheck": "pass", "businessJest": "886 passed, 2 skipped", "businessNpmAudit": "0 vulnerabilities", "businessDevUserBundleCheck": "pass",
+    "patientTypecheck": "pass", "patientJest": "550 passed, 1 skipped",
+    "passportV4b": "12/12", "passportV4d": "13/13", "passportV3": "14/14", "storeValidator": "valid, no drift"
+  },
+  "acceptance": {
+    "M01": { "label": "BLOCKED", "outcome": "fail", "owner": "Business app, patient app and mobile-foundation owners", "passed": "application ids, TEST separation, debug signature, side-by-side install, scheme separation", "failed": "launcher labels differ from D3; icons differ by background colour only", "evidence": "compiled APK and iOS simulator app inspection, emulator and simulator" },
+    "M02": { "label": "UNVERIFIED", "outcome": "partial", "passed": "in-place upgrade kept local data (Android language choice and first-install time; iOS data-container marker)", "failed": "versionCode and CFBundleVersion stay 1", "notRun": "account, records, drafts, dependents, consent, links, push, supported older clients" },
+    "M03": { "label": "FIXTURE_TESTED", "outcome": "pass at model level", "notRun": "rendered previews on narrow devices" },
+    "M04": { "label": "FIXTURE_TESTED", "outcome": "pass at model level", "notRun": "hosted rollout (MFA step-up, founder)" },
+    "M05": { "label": "UNVERIFIED", "outcome": "not run", "owner": "V4 follow-up with synthetic TEST accounts" },
+    "M06": { "label": "BLOCKED", "outcome": "fail (guard not wired)", "owner": "Business app", "passed": "unit role matrix and scope guard", "notRun": "hosted role journeys" },
+    "M07": { "label": "BLOCKED", "outcome": "partial", "owner": "web/account hosting; founder for Team ID and signing fingerprint", "passed": "custom scheme routing with both, one and neither app installed (emulator; simulator)", "failed": "Android https app-link verification (legacy_failure)", "notRun": "notification taps, expired invitation, wrong user, region mismatch on device (unit only)" },
+    "M08": { "label": "FIXTURE_TESTED", "outcome": "pass at model level" },
+    "M09": { "label": "BLOCKED", "outcome": "fail", "owner": "Business app, kiorly-workspace, founder (DNS)", "passed": "TEST bundles embed TEST service hosts only; no store release workflow found in app repos", "failed": "old-brand pilot/production sign-in host; old TEST platform API host in workspace registry; legacy API paths and keys", "notRun": "support link content, telemetry PHI, real messages, growth event reconciliation" },
+    "M10": { "label": "FIXTURE_TESTED", "outcome": "pass at model level", "notRun": "native forward-version recovery build" }
+  },
+  "exitCriteria": { "handoverDelivered": true, "publicReleaseNo": true, "readiness": "BLOCKED" }
+}
