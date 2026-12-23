@@ -52,6 +52,7 @@ jobs:
   changes:
     name: Detect deploy scope
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
       api: ${{ steps.scope.outputs.api }}
