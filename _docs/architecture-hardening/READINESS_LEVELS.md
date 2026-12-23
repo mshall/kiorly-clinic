@@ -35,17 +35,20 @@ Decision: the platform hub (`@kiorly/platform` in `kiorly-backend-components`: `
 |---|---|---|
 | Channels SMS, e-mail, WhatsApp, push (FCM, APNs, Expo) | Mock Validated | adapters tested against local HTTP/SMTP mocks (`provider-contract.messaging.unit.spec.ts`) |
 | Browser web push | Code Ready | simulated sender behind launch-locked flag |
-| In-app channel | Code Ready | local inbox row written by the product; not a hub channel; channel list is a closed tuple |
+| In-app channel | Mock Validated (PR #101, open) | open channel registry plus `InAppAdapter`; not wired in; the closed `MSG_CHANNELS` tuple is unchanged |
 | Provider adapter contract (`MessagingAdapter`, vendor `MessagingMapping`) | Code Ready | add a provider by config plus one mapping file |
-| Adapter conformance kit, scripted failure double | Mock Validated | PR kiorly-backend-components#96 (open, CI not run) |
-| Country/market provider selection, per-market overrides | Code Ready | `MESSAGING_CHANNELS` config, market scoped; no per-tenant provider choice |
+| Adapter conformance kit, scripted failure double | Mock Validated | backend-components PR #96 (open, CI not run) |
+| Country/market provider selection, per-market overrides | Code Ready | `MESSAGING_CHANNELS` config, market scoped |
+| Tenant > country > default provider precedence | Mock Validated (PR #101, open) | pure resolver with approved-catalogue check; not wired into `provider-select.ts` |
 | Tenant config (sender profile, org rate limit, org flag) | Code Ready | maker-checker sender and template approval |
 | Routing, fallback chain, quiet hours, consent and suppression | Mock Validated | `comms-routing.unit.spec.ts`; marketing never falls back |
 | Idempotency (product, org, key) and duplicate guard | Mock Validated | ingress and adapter level (PR #96) |
 | Delivery tracking, signed webhooks, SES/Meta/Twilio/aggregator parsers | Mock Validated | no live callback ever received |
 | Retries, dead letter ledger | Code Ready | ledger is the engagement path; the comms path retries through its outbox |
-| Rate limiting (per org, per channel budget) | Code Ready | in-process budgets are per instance |
-| Circuit breaker per provider | Not built | only a rate-limit backoff gate exists |
+| Rate limiting (per org, per channel budget) | Code Ready | in-process channel budgets are per instance |
+| Shared rate-budget port with local fallback | Mock Validated (PR #102, open) | in-memory default only; no store implementation yet |
+| Circuit breaker per provider | Mock Validated (PR #100, open, stacked on #96) | fake-clock tests; disabled by default; optional in `FailoverAdapter`; not configured anywhere yet |
+| Send-intent state, no blind resend after crash or unknown outcome | Mock Validated (PR #97, open, stacked on #96) | crash simulation tests; not wired in; database store not written |
 | Cost tracking (rate card, SMS segments) | Code Ready | no invoice reconciliation |
 | Template management, ar/en/fr/es | Code Ready | fr/es are machine drafts, sensitive copy needs native review before rendering |
 | Secret references, no secrets in repo | Code Ready | AWS and Huawei CSMS resolvers tested against mocks |
