@@ -42,6 +42,7 @@
     "sync:aws": "bash scripts/sync-aws.sh",
     "sync:aws:deploy": "bash scripts/sync-github.sh && SYNC_AWS_DEPLOY=1 bash scripts/sync-aws.sh",
     "sync:aws:smoke": "bash scripts/cicd-post-deploy-smoke.sh",
+    "claims:test": "node --test scripts/claims-check.test.mjs",
     "launch:test": "node --test launch-gates/tests/*.test.mjs",
     "launch:eval": "node launch-gates/launch-eval.mjs",
     "launch:audit": "node launch-gates/tools/audit-deploy-paths.mjs",
