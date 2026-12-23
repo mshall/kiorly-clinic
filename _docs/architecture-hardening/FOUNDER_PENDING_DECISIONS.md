@@ -1,19 +1,14 @@
-# Founder pending decisions (living list, last updated 2026-12-23)
+# Founder decision register (living; last updated 2026-12-23 14:00Z)
 
-Rule (founder, 23 Dec 2026): these wait for the founder's return and MUST NOT block work. Each row says what continues meanwhile. When decided, move the row to "Decided" with the date and answer.
+Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / Closed / Blocked. Founder approval alone never means Implemented. A pending decision blocks only its dependent step. Source of the approved direction: `FOUNDER_DIRECTIVE_2026-12-23_D-B_to_D-H.md` (same folder).
 
-| # | Decision | Options | Coordinator recommendation | What continues meanwhile |
-|---|---|---|---|---|
-| D-B | Account 599243104052 (Organization 541695594648, owner kiorex.cloud@gmail.com) has an SCP denying S3 for cursor-admin; Infra plan check needs a tofu-plan role there | (1) founder signs in on the Browser pane (Root, MFA himself), coordinator reads SCP p-daen9yvk, proposes the narrowest exception, founder approves the exact text, then bootstrap; (2) pause only the `plan` step of Infra plan with a documented condition; fmt/validate/tflint/trivy stay | (1) when back; (2) if the account is legacy | Clinic PR #468 stays open (trust fix already applied on TEST 990597228737); no change to the SCP or the check |
-| D-C | D2: ordinary flags ON at cold start in provider FlagSnapshotConsumer (provider #61, merged) | confirm or revert | confirm | nothing blocked; revert map is in the W18 mailbox FYI |
-| D-D | 9 launch-locked flags (#423) are in code but NOT deployed to the live Clinic: the launch guard refuses (G01-G20 NO_GO) | wait for G01-G20 and G20 approval | n/a | TEST unaffected |
-| D-E | GitHub Actions minutes at 100% (2,000/month, private repos shall-control-center, kiorly-health-twin) | (a) reduce CI usage on those two repos by PR, (b) wait for reset, (c) check billing first | (a) | public repos are unaffected |
-| D-F | Vendored tarballs without tags (vertical-framework 2.0.0 matches an old radiology commit; commerce-kernel unpinned typescript) | adopt tags + release assets as source of truth | adopt | pins stay as they are |
-| D-G | W19 findings 1-4 (explicit validFrom pricing, provider plan-price approve, daily-close lock/flag, enterprise publishPolicy unique key) | approve/decline each | per finding | none |
-| D-H | Old-brand purge: CloudFront logging approval + step E confirmation click | approve | approve | rest of the purge continues |
-
-## Decided
-
-| # | Decision | Answer (date) |
-|---|---|---|
-| D-A | Provider `no-copies` | Option B approved 2026-12-23: ratcheting gate with 12 safeguards (identity-aware baseline, monotonic ceiling, migrations untouched until AH-C2, report, exit criteria, then Zero Unauthorized Copies). Mailbox `20261223T1330Z-...FOUNDER-APPROVED-no-copies-ratchet-option-B.md`; W42 implements on PR #56, W43 audits other repos, DeepSeek removes duplicates. |
+| ID | Priority | Repos / products | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
+|---|---|---|---|---|---|---|---|---|
+| D-A no-copies ratchet (option B, 12 safeguards) | P0 | provider-services (+ audit all) | W42 (guard), DeepSeek (removal), W43 audit done | Approved 23 Dec | In Progress | none | mailbox 20261223T1330Z; audit report in `_private-findings` | revert guard PR, gate returns to red |
+| D-B AWS SCP / Infra plan | P1 | kiorly-clinic #468, acct 599243104052 | W44 (investigation) | Conditionally approved | In Progress (investigation) | Exact SCP change approval, only if one is needed; root intervention only for a specific operation | trust fix applied on TEST role tofu-plan; plan job reaches AWS then fails on allowed_account_ids | no SCP change applied |
+| D-C Default flag policy | P1 | provider #61 + all products | W45 (verify) | Approved | In Progress (verification) | none | provider #61 merged | revert map from W18 |
+| D-D Launch guards, 9 flags (#423) | P0 | clinic | W45 (matrix) | Deferred | Blocked until G01-G20 + G20 approval | G20 approval later | launch guard run 51310035075 NO_GO | n/a |
+| D-E CI/CD cost and performance governance | P0 | all repos; Control Center separate | W46 (private repos + billing), W47 (platform CI + runners) | Approved | In Progress | Any billing or purchase only with founder approval | GitHub banner: 2,000 min used 100% | revert workflow PRs |
+| D-F Release and dependency governance | P1 | vertical-framework, commerce-kernel, shared libs | W48 | Approved | In Progress | none | W39 provenance findings in AH-D2.md | corrected version, never overwrite |
+| D-G W19 domain rules (4) | P1 | pricing, commerce, policy engines | W49 (design/ADR) | Approved | In Progress (design) | none | W19 findings | per-rule flag and additive migrations |
+| D-H Legacy branding cleanup | P1 | all | purge session local_d7081542 | Approved | In Progress | Only if step E is destructive, a risky DNS cutover, new spend or weakens security | PR #464 | additive cutover, legacy kept |
