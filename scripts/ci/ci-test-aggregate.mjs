@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+// Verdict for the `CI test` aggregate job in ci-test-reusable.yml (AH-V1c #1).
+// The old single job named `CI test` is now several parallel jobs; this aggregate keeps the check name `CI test / CI test`.
+// Fail-safe: only 'success' passes. 'skipped' passes ONLY for a job whose input flag was explicitly false
+// (the caller decided that suite is not needed). A skip of an unconditional job, a cancel, a failure or a missing result fails.
+import { pathToFileURL } from 'node:url';
+
+// job -> input flag that may legitimately skip it (null = never skippable)
+export const JOBS = { static: null, integration: 'run_integration', money: 'run_integration', e2e: 'run_e2e' };
+
+export function verdict({ results, flags }) {
+  const problems = [];
+  for (const [job, flag] of Object.entries(JOBS)) {
+    const r = results[job];
+    if (r === 'success') continue;
+    if (r === 'skipped' && flag && flags[flag] === 'false') continue;
+    problems.push(`${job}: ${r || '(missing)'}`);
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  let needs;
+  try {
+    needs = JSON.parse(process.env.NEEDS ?? '');
+  } catch {
+    console.error('CI test aggregate: NEEDS is not valid JSON, failing');
+    process.exit(1);
+  }
+  const results = Object.fromEntries(Object.entries(needs).map(([k, v]) => [k, v?.result]));
+  const flags = { run_integration: process.env.RUN_INTEGRATION, run_e2e: process.env.RUN_E2E };
+  const { ok, problems } = verdict({ results, flags });
+  if (!ok) {
+    console.error(`CI test FAILED: ${problems.join('; ')}`);
+    process.exit(1);
+  }
+  console.log('CI test: every mandatory job succeeded (skips only where the suite was disabled by input)');
+}

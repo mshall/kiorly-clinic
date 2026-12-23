@@ -1,0 +1,25 @@
+name: CI test database
+description: Prisma generate, migrate and seed the job's private Postgres service (one per job, so shards never share a database)
+inputs:
+  demo:
+    description: Also seed demo + mobile fixtures (Kiorly integration tests)
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Prisma generate
+      shell: bash
+      run: npm run prisma:generate -w api
+    - name: Migrate database
+      shell: bash
+      run: npm run db:deploy -w api
+    - name: Seed database
+      shell: bash
+      run: npm run db:seed -w api
+    - name: Seed demo + mobile fixtures (Kiorly integration tests)
+      if: ${{ inputs.demo == 'true' }}
+      shell: bash
+      run: |
+        npm run db:seed:demo -w api
+        npm run db:seed:mobile -w api
