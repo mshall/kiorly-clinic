@@ -12,3 +12,13 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | D-F Release and dependency governance | P1 | vertical-framework, commerce-kernel, shared libs | W48 | Approved | In Progress | none | W39 provenance findings in AH-D2.md | corrected version, never overwrite |
 | D-G W19 domain rules (4) | P1 | pricing, commerce, policy engines | W49 (design/ADR) | Approved | In Progress (design) | none | W19 findings | per-rule flag and additive migrations |
 | D-H Legacy branding cleanup | P1 | all | purge session local_d7081542 | Approved | In Progress | Only if step E is destructive, a risky DNS cutover, new spend or weakens security | PR #464 | additive cutover, legacy kept |
+
+## Added 2026-12-23 14:00Z
+| ID | Priority | Repos | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
+|---|---|---|---|---|---|---|---|---|
+| D-E-BLOCKER GitHub Actions stalled account-wide | P0 | all | coordinator | n/a | Blocked | Read github.com/settings/billing (payment failed / spending limit?) or run `gh auth refresh -s user`; no agent changes billing | since ~13:25Z no job in progress in any repo, ~25 runs queued; last successes 13:02 to 13:25; Control Center runs showed 'recent account payments have failed or your spending limit needs to be increased' from ~06:00Z; githubstatus all operational | n/a |
+| D-I Locked-flag defaults by declared environment (clinic #471) | P1 | clinic | W45 | Policy approved (D-C) | In Progress | none | PR #471 head 52ed6457, CI queued | revert PR |
+| D-J Flags end state | P1 | all | W45 | Founder intent 23 Dec: ALL flags ON everywhere incl. live after readiness; MFA-gated stay human-only | In Progress (signed launch-state path in #471) | generate Ed25519 key pair, store private key as release secret, commit public key (human step) | #471 body has launch-day sequence | kill switch |
+| D-K Retire account 599243104052 | P2 | marketplace, account, workspace (stale refs) | W44 | Pending | Pending | Decide retire vs keep; its cursor-admin user has a long-lived key and no MFA | D-B report in _private-findings | n/a |
+| D-L Control Center tests fail on Linux (226/253 main runs) | P1 | shall-control-center | Control Center owners (no agent assigned) | Pending | Not started | Assign an owner; approve push-run cancel on main there | W46 report | n/a |
+
