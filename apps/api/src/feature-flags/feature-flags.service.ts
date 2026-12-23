@@ -16,6 +16,7 @@ import {
 import { resolveFlag, type FlagBlockedBy, type FlagResolution, type FlagValue } from "./feature-flag-resolution";
 import type { SnapshotFlag } from "./kiorly-flag-snapshot";
 import { unmanagedUnlockEnvDeclared } from "./unmanaged-env-declaration";
+import { isMfaGatedFlag, launchStateOpen } from "./launch-state";
 import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 export type FeatureFlagLayerView = {
@@ -112,7 +113,7 @@ export class FeatureFlagsService {
    */
   async isSpecialtyTemplateVisible(tenantId: string, specialtyFlagKey: string): Promise<boolean> {
     // Unmanaged and no snapshot: visible only in a declared test environment (D-C); undeclared/pilot/production stays hidden.
-    if (!this.snapshots?.getSnapshot()) return !(this.snapshots?.isManaged() ?? false) && unmanagedUnlockEnvDeclared();
+    if (!this.snapshots?.getSnapshot()) return !(this.snapshots?.isManaged() ?? false) && (unmanagedUnlockEnvDeclared() || launchStateOpen());
     if (this.snapshots.holdsLaunchLockedOff()) return false;
     const snap = this.snapshots.getFlag(specialtyFlagKey);
     if (!snap) return true;
@@ -307,7 +308,8 @@ export class FeatureFlagsService {
     // deployment that cold-starts with no snapshot and no cache (or whose cache is older than the staleness bound) keeps launch-locked OFF.
     const managed = this.snapshots?.isManaged() ?? false;
     // D-C: only an explicitly declared non-production test environment (KIORLY_ENV / ENV_TAG) may open launch-locked flags; undeclared, pilot and production stay closed.
-    if (!snapState && !managed && def?.launchLocked && unmanagedUnlockEnvDeclared() && this.unmanagedProductUnlock(key, def)) {
+    // Live/pilot: opened only by a signed launch state from the release evaluator (all G01-G20 PASS + recorded founder approval), never for MFA-gated flags.
+    if (!snapState && !managed && def?.launchLocked && (unmanagedUnlockEnvDeclared() || (!isMfaGatedFlag(def) && launchStateOpen())) && this.unmanagedProductUnlock(key, def)) {
       launchLocked = false;
       gateSatisfied = true;
     }
