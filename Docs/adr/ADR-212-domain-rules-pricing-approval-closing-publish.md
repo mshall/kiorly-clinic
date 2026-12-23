@@ -63,7 +63,7 @@ No new service or package is created. Products integrate through versioned contr
 ## Stage tracker (acceptance = tests green on the exact head AND TEST verification evidence; "PR merged" alone is never acceptance)
 | Rule | ADR | Implementation PRs | Test evidence (negative, concurrency, race) | Acceptance on TEST |
 |---|---|---|---|---|
-| 1 Pricing | Done (this ADR) | PR 2, 3, 8 not started | none yet | none |
+| 1 Pricing | Done (this ADR) | PR 2 open (workspace #522, commerce-kernel 0.1.5, not merged); PR 3, 8 not started | in PR 2: mandatory validFrom, range, overlap, gap, scheduled-insert, replay, currency, scope precedence, order-independence, ambiguity, lost-race model, DST boundaries (41/41 kernel tests, FIXTURE_TESTED local; CI pending). DB lock and exclusion constraint are PR 3 | none yet |
 | 2 Approval | Done (this ADR) | PR 6, 7 not started | none yet | none |
 | 3 Closing | Done (this ADR); accepted by coordinator 23 Dec | PR 4 open (Clinic #472, not merged); PR 5, 8 not started | in PR 4: parallel close idempotent, held-lock late entry included, closed day not rewritten, timezone boundary, reopen serialised; CI pending | none |
 | 4 Publish | Done (this ADR) | PR 1 open (Clinic #470), not merged | in PR: parallel first publish, same-key parallel, held-lock, key reuse 409, duplicate effectiveFrom 409, DB bypass rejected; CI pending | none yet (needs TEST deploy and a replay/duplicate check against the TEST API) |
