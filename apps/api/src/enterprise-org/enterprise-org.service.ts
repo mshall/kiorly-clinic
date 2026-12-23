@@ -203,12 +203,19 @@ export class EnterpriseOrgService {
         },
         data: { effectiveTo: effectiveFrom, status: EnterprisePolicyVersionStatus.SUPERSEDED },
       });
+      // A back-dated publish must not stay open-ended when a later-starting version already exists: bound it at that start,
+      // so exactly one PUBLISHED version is open-ended regardless of arrival order.
+      const nextLater = await tx.enterprisePolicyVersion.findFirst({
+        where: { policyId: policyRow.id, status: EnterprisePolicyVersionStatus.PUBLISHED, effectiveFrom: { gt: effectiveFrom } },
+        orderBy: { effectiveFrom: "asc" },
+      });
       const created = await tx.enterprisePolicyVersion.create({
         data: {
           policyId: policyRow.id,
           version,
           status: EnterprisePolicyVersionStatus.PUBLISHED,
           effectiveFrom,
+          effectiveTo: nextLater?.effectiveFrom ?? null,
           rules: rules as object,
           publishedAt: new Date(),
           publishedByUserId: u.userId,
