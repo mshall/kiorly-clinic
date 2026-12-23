@@ -159,15 +159,21 @@ resource "aws_s3_bucket_policy" "state" {
 # --- GitHub OIDC roles --------------------------------------------------------------------------------
 locals {
   # tofu-plan: PR plans + drift (default/long-lived branches). Never environment-scoped, never write.
+  # Each repo is trusted under its name-based subject and, when subject_prefix is set, its immutable-id subject.
+  repo_prefixes = {
+    for repo, cfg in var.github_repos : repo => compact(["repo:${repo}", cfg.subject_prefix])
+  }
   plan_subjects = flatten([
-    for repo, cfg in var.github_repos : concat(
-      ["repo:${repo}:pull_request"],
-      [for b in cfg.branches : "repo:${repo}:ref:refs/heads/${b}"],
-    )
+    for repo, cfg in var.github_repos : [
+      for p in local.repo_prefixes[repo] : concat(
+        ["${p}:pull_request"],
+        [for b in cfg.branches : "${p}:ref:refs/heads/${b}"],
+      )
+    ]
   ])
   # apply roles: only the matching GitHub Environment (protection rules + deployment branches live in GitHub).
-  staging_subjects = [for repo, _ in var.github_repos : "repo:${repo}:environment:staging"]
-  prod_subjects    = [for repo, _ in var.github_repos : "repo:${repo}:environment:production"]
+  staging_subjects = flatten([for repo, _ in var.github_repos : [for p in local.repo_prefixes[repo] : "${p}:environment:staging"]])
+  prod_subjects    = flatten([for repo, _ in var.github_repos : [for p in local.repo_prefixes[repo] : "${p}:environment:production"]])
 
   state_object_arns = [for b in values(aws_s3_bucket.state) : "${b.arn}/*"]
   lock_object_arns  = [for b in values(aws_s3_bucket.state) : "${b.arn}/*.tflock"]

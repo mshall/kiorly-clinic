@@ -39,14 +39,17 @@ variable "github_repos" {
   description = "GitHub repositories allowed to assume the roles. branches = refs allowed for the read-only plan role (PR plans use the pull_request subject)."
   type = map(object({
     branches = list(string)
+    # GitHub's immutable OIDC subject prefix (repo:<owner>@<id>/<repo>@<id>), from
+    # `gh api repos/<repo>/actions/oidc/customization/sub`. When set, the roles trust it IN ADDITION to the name-based subject.
+    subject_prefix = optional(string)
   }))
   default = {
     "mshall/clinics-management" = { branches = ["main", "kiorly"] }
-    "mshall/kiorly-clinic"      = { branches = ["main"] }
-    "mshall/kiorly-marketplace" = { branches = ["main"] }
-    "mshall/kiorly-account"     = { branches = ["main"] }
-    "mshall/kiorly-pharmacy"    = { branches = ["main"] }
-    "mshall/kiorly-lab"         = { branches = ["main"] }
+    "mshall/kiorly-clinic"      = { branches = ["main"], subject_prefix = "repo:mshall@2468189/kiorly-clinic@1228186725" }
+    "mshall/kiorly-marketplace" = { branches = ["main"], subject_prefix = "repo:mshall@2468189/kiorly-marketplace@1464207611" }
+    "mshall/kiorly-account"     = { branches = ["main"], subject_prefix = "repo:mshall@2468189/kiorly-account@1464207717" }
+    "mshall/kiorly-pharmacy"    = { branches = ["main"], subject_prefix = "repo:mshall@2468189/kiorly-pharmacy@1464207813" }
+    "mshall/kiorly-lab"         = { branches = ["main"], subject_prefix = "repo:mshall@2468189/kiorly-lab@1464207897" }
   }
 }
 
