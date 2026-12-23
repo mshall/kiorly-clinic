@@ -391,6 +391,7 @@ export class FeatureFlagsService {
     "clinic.continuity_events",
     "clinic.rx_clarification",
     "clinic.agency_requests",
+    "clinic.direct_site_api_v1", // W104: new authentication scope, security-sensitive access: never swept on, even unmanaged
   ]);
 
   private unmanagedProductUnlock(key: string, def: { class: string; gate: string | null }): boolean {

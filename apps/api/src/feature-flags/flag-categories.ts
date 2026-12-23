@@ -21,6 +21,7 @@ export type FlagCategory =
   | "AI_OR_CLINICAL_AI"
   | "PROVIDER_MONEY_MESSAGING"
   | "CLINICAL_OR_COUNSEL_GATED"
+  | "SECURITY_SENSITIVE_ACCESS"
   | "SECURITY_CONTROL"
   | "KILL_SWITCH"
   | "READINESS_PREREQUISITE";
@@ -71,12 +72,20 @@ export const CLINICAL_OR_COUNSEL_GATED_KEYS: ReadonlySet<string> = new Set([
   "clinic.specialty_templates.<code>",
 ]);
 
+/**
+ * W104 (24 Dec 2026): flags that switch ON a NEW authentication scope or external access path. They are not safety controls
+ * (ADR-025: no flag ever switches a control OFF), but a new credential surface must be enabled per environment on purpose,
+ * so the enable sweep never turns it on.
+ */
+export const SECURITY_SENSITIVE_ACCESS_KEYS: ReadonlySet<string> = new Set(["clinic.direct_site_api_v1"]);
+
 /** Launch-locked keys that are AI by nature although their class is not `AI`. */
 const AI_BY_NATURE_KEYS: ReadonlySet<string> = new Set(["dental.ai", "dental.dictation", "nurse.dictation", "clinic.physio_dictation"]);
 
 export function categorizeFlag(def: Pick<FlagDefinition, "key" | "class" | "launchLocked">): FlagCategory {
   if (def.class === "AI" || AI_BY_NATURE_KEYS.has(def.key)) return "AI_OR_CLINICAL_AI";
   if (PROVIDER_MONEY_MESSAGING_KEYS.has(def.key)) return "PROVIDER_MONEY_MESSAGING";
+  if (def.launchLocked && SECURITY_SENSITIVE_ACCESS_KEYS.has(def.key)) return "SECURITY_SENSITIVE_ACCESS";
   if (def.launchLocked && CLINICAL_OR_COUNSEL_GATED_KEYS.has(def.key)) return "CLINICAL_OR_COUNSEL_GATED";
   return def.launchLocked ? "LAUNCH_LOCKED_PRODUCT" : "PRODUCT_FEATURE";
 }
@@ -89,6 +98,7 @@ export const NEW_FLAG_MAY_BE_LOCKED: ReadonlySet<FlagCategory> = new Set<FlagCat
   "AI_OR_CLINICAL_AI",
   "PROVIDER_MONEY_MESSAGING",
   "CLINICAL_OR_COUNSEL_GATED",
+  "SECURITY_SENSITIVE_ACCESS",
   "SECURITY_CONTROL",
   "KILL_SWITCH",
   "READINESS_PREREQUISITE",
