@@ -29,17 +29,17 @@ As of 2026-12-23 (evidence: `gh pr view`, mailbox files since 22 Dec, `git log o
 | AH-C3 | C | P0 | Remove accidental runtime dependencies, event or read-model replacements | deepseek | aa724 | B4 | NOT STARTED |
 | AH-C4 | C | P0 | Control plane independence verification | claude (W88) | deepseek | B8 | AUDITED (W88 24 Dec, CODE-READ; `AH-C4_CONTROL_PLANE_INDEPENDENCE_2026-12-24.md`; 11 gaps G1-G11, 7-PR plan; no TEST measurement) |
 | AH-C5 | C | P0 | Async resilience audit and fixes (outbox, idempotency, retries, breakers) | deepseek | claude | B1 | IN PROGRESS (audit #443 MERGED; outbox claim/lease MERGED backend-components #72, default off, not deployed) |
-| AH-C6 | C | P0 | Tenant and regional isolation review | claude | deepseek | B1 | IN PROGRESS (audit and tenant/region design on main) |
+| AH-C6 | C | P0 | Tenant and regional isolation review | claude | deepseek | B1 | IN PROGRESS (audit and tenant/region design on main; check matrix T-01..T-26, R-01..R-09, gaps G-01..G-11, PR plan: `AH-C6_TENANT_REGION_ISOLATION_CHECKS_2026-12-24.md`, W89 2026-12-24, DOC ONLY, no check implemented yet) |
 | AH-D1 | D | P0 | `@kiorly/platform` modularization with compatibility facades; messaging-only release acceptance test | claude | deepseek | B5 | IN PROGRESS (design on main) |
 | AH-D2 | D | P0 | Release/version management, compatibility matrix, mixed-version tests | deepseek | claude | D1 | IN PROGRESS (audit on main; compat gate workspace #494 PR OPEN) |
 | AH-D3 | D | P1 | Immutable artifacts and registry decision (lowest cost) | ab6e41e2 | claude | B6 | DECISION DOC DONE (W92 24 Dec, CODE-READ, PROPOSED; `AH-D3_ARTIFACT_REGISTRY_DECISION_2026-12-24.md`, ADR-214): release assets + SHA-256 for public libs, private S3+OIDC for erx-core, ECR by digest; no new spend; migration P1 to P7 not started |
 | AH-D4 | D | P1 | Duplicate-guard without CI coupling (versioned manifests) | ab6e41e2 | deepseek | B6 | NOT STARTED |
 | AH-D5 | D | P0/P1 | Shared UI boundaries | deepseek | claude | B9 | NOT STARTED |
 | AH-E1 | E | P0 | Decision 12 Option E phases B to D (impact classifier, contracts, smoke, ci-required, shadow 7 days and 30 PRs) | deepseek (design PR #435), aa724 (marketplace side) | claude | A1 | IN PROGRESS (shadow classifier tooling MERGED workspace #501-#506; design PR clinic #435 OPEN; no shadow window evidence) |
-| AH-E2 | E | P1 | Architecture fitness functions + negative fixtures + budgets | claude | deepseek | B10 | IN PROGRESS (fitness registry MERGED workspace #497; design on main) |
+| AH-E2 | E | P1 | Architecture fitness functions + negative fixtures + budgets | claude | deepseek | B10 | IN PROGRESS (registry MERGED workspace #497; F-10 import/DB boundary, F-11 owner-only write, F-12 sites vs marketplace direction: workspace PR #535 head e5f596c1 CI green, FIXTURE_TESTED, shadow, not merged; baselines unmeasured) |
 | AH-F1 | F | P0 | Failure-isolation experiments A to L on TEST | deepseek (A-F), claude (G-L) | each other | C-phase, TEST deploy | IN PROGRESS (runbook on main; no experiment run; needs TEST lock) |
 | AH-F2 | F | P1 | Performance and capacity (100/1,000/10,000 provider models) | deepseek | claude | B7 | IN PROGRESS (synthetic harness MERGED workspace #496; no measurement) |
-| AH-G1 | G | P1 | Synthetic product onboarding proof + guide | claude | deepseek | D, E | IN PROGRESS (design on main; PRM v1 validator MERGED workspace #495) |
+| AH-G1 | G | P1 | Synthetic product onboarding proof + guide | claude | deepseek | D, E | IN PROGRESS (design on main; PRM v1 validator MERGED workspace #495; guide + dry run BUILT/MEASURED in `AH-G1_NEW_PRODUCT_ONBOARDING_GUIDE_2026-12-24.md`: 17 gaps ranked, 6 P0, fix PR1 to PR10 planned, none opened; no onboarding without hand edits yet) |
 | AH-G2 | G | P0 | Final acceptance report and independent review | claude | deepseek | all | NOT STARTED |
 
 Rule: separation completion alone does not lift the Aesthetics hold. No marketplace main merge while the separation HOLD stands. Read-only tasks marked READY may start now; implementation tasks wait on their dependencies.

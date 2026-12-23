@@ -18,3 +18,6 @@ Positive: failure isolation (Business and visitors survive a Provider Sites cont
 
 ## Alternatives rejected
 Host inside Provider Services behind a module boundary (one deploy unit, one DB, shared derived schema); keep in the Marketplace web app (violates Marketplace-unavailable operation).
+
+## Addendum (24 Dec 2026): W82 reconciliation
+W82 proposed hosting the renderer and `business-web` in `kiorly-provider-services`. Decision unchanged: create `kiorly-provider-sites`, because Provider Services is not a dedicated sites repo (site modules are about 13 of 45, shared derived schema, separate failure domain required). Bootstrap: build the renderer and site model now as self-contained workspaces inside Provider Services and move them with history later. Details and the S1 to S11 mapping: design document section 12.
