@@ -48,6 +48,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   plans: "organization",
   kiorly: "organization",
   marketplace: "organization",
+  "direct-site": "organization", // W104 direct provider-site API; consumes marketplace services through their public surface
   "clinician-verification": "organization",
   credits: "organization",
   promotions: "organization", // GRW-P2-S provider-sponsored promotions (provider-owned asset, ADR-041)

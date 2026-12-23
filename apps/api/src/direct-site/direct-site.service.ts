@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
-import { requireFeature } from "../feature-flags/require-feature";
-import { MarketplaceApiService } from "./marketplace-api.service";
-import { SlotHoldService } from "./slot-hold.service";
-import { MarketplaceBookingService, type MarketplaceBookingBody } from "./marketplace-booking.service";
-import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
+import { requireFeature } from "../feature-flags/feature-flags-public";
+import { MarketplaceApiService } from "../marketplace/marketplace-api.service";
+import { SlotHoldService } from "../marketplace/slot-hold.service";
+import { MarketplaceBookingService, type MarketplaceBookingBody } from "../marketplace/marketplace-booking.service";
+import type { PlatformIntegrationPrincipal } from "../marketplace/platform-integration-client.service";
 import { DirectSiteClientService } from "./direct-site-client.service";
 import { DIRECT_SITE_CHANNEL, DIRECT_SITE_ERROR, DIRECT_SITE_FLAG_KEY, directHoldRef } from "./direct-site.constants";
 

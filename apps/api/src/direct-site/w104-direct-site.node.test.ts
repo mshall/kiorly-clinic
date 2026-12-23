@@ -6,8 +6,8 @@ import { DirectSiteAuthGuard } from "./direct-site-auth.guard";
 import { DirectSiteBusyInterceptor, isTransientClinicFailure } from "./direct-site-busy.interceptor";
 import { DirectSiteController } from "./direct-site.controller";
 import { directHoldRef, DIRECT_SITE_CHANNEL, DIRECT_SITE_FLAG_KEY } from "./direct-site.constants";
-import { MarketplaceAuthGuard } from "./marketplace-auth.guard";
-import { MarketplaceController } from "./marketplace.controller";
+import { MarketplaceAuthGuard } from "../marketplace/marketplace-auth.guard";
+import { MarketplaceController } from "../marketplace/marketplace.controller";
 import { CLINIC_FLAG_DEFINITIONS } from "../feature-flags/feature-flag-keys";
 import { categorizeFlag } from "../feature-flags/flag-categories";
 

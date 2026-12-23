@@ -75,6 +75,7 @@ import { MigrationHubModule } from "./migration-hub/migration-hub.module";
 import { LegalModule } from "./legal/legal.module";
 import { KiorlyModule } from "./kiorly/kiorly.module";
 import { MarketplaceModule } from "./marketplace/marketplace.module";
+import { DirectSiteModule } from "./direct-site/direct-site.module";
 import { ClinicianVerificationModule } from "./clinician-verification/clinician-verification.module";
 import { CreditsModule } from "./credits/credits.module";
 import { PromotionsModule } from "./promotions/promotions.module";
@@ -177,6 +178,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     LegalModule,
     KiorlyModule,
     MarketplaceModule,
+    DirectSiteModule,
     ClinicianVerificationModule,
     CreditsModule,
     PromotionsModule,

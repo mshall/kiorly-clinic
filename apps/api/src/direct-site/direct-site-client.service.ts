@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { generateClientSecret, hashIntegrationSecret } from "../integrations/integration-token";
-import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
+import { generateClientSecret, hashIntegrationSecret } from "../integrations/integration-token.contract";
+import type { PlatformIntegrationPrincipal } from "../marketplace/platform-integration-client.service";
 import { DIRECT_SITE_CLIENT_KEY_PREFIX, DIRECT_SITE_ERROR, DIRECT_SITE_SCOPE } from "./direct-site.constants";
 
 export type DirectSiteAllowlist = { clinicIds?: string[]; tenantIds?: string[] };
