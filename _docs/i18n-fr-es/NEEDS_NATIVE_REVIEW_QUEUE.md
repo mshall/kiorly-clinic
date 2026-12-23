@@ -1,6 +1,6 @@
 # NEEDS_NATIVE_REVIEW queue (fr and es)
 
-Counts read from the real catalogue files on `origin/main` of each product repo on 22 Dec 2026 (revisions in `FOUNDER_GATE_EVIDENCE_PACK.md` section 7). Every fr/es string is `MACHINE_DRAFT`. "Held" means clinical, consent, financial or legal (tier T3): written in fr/es for the reviewer, never served, the approved English source shows instead.
+Counts read from the real catalogue files on `origin/main` of each product repo on 22 Dec 2026, re-verified 23 Dec 2026 (held counts unchanged; totals refreshed for Clinic web 6,819 and radiology 1,265; revisions in the evidence pack section 7) (revisions in `FOUNDER_GATE_EVIDENCE_PACK.md` section 7). Every fr/es string is `MACHINE_DRAFT`. "Held" means clinical, consent, financial or legal (tier T3): written in fr/es for the reviewer, never served, the approved English source shows instead.
 
 Two kinds of count, labelled per row:
 
@@ -13,14 +13,14 @@ Read as **held N of M catalogue keys**. fr and es have identical key sets in eve
 
 | Product (owner repo) | Catalogue file (fr / es) | Locale | Held | Of keys | Method | Label |
 |---|---|---|---|---|---|---|
-| Clinic web (`kiorly-clinic`) | `apps/web/src/locales/fr.json` / `es.json` | fr | 947 | 6,812 | rule (clinic-web namespaces) | UNVERIFIED |
-| | | es | 947 | 6,812 | rule | UNVERIFIED |
+| Clinic web (`kiorly-clinic`) | `apps/web/src/locales/fr.json` / `es.json` | fr | 947 | 6,819 | rule (clinic-web namespaces) | UNVERIFIED |
+| | | es | 947 | 6,819 | rule | UNVERIFIED |
 | Lab web (`kiorly-lab`) | `apps/web/src/locales/{fr,es}.json`; mask `held-keys.json` | fr | 272 | 3,657 | explicit mask | BUILT |
 | | | es | 272 | 3,657 | explicit mask | BUILT |
 | Pharmacy web (`kiorly-pharmacy`) | `apps/web/src/locales/{fr,es}.json`; filter `apps/web/src/lib/i18n-critical.ts` | fr | 626 | 3,464 | rule (pharmacy-web namespaces) | UNVERIFIED |
 | | | es | 626 | 3,464 | rule | UNVERIFIED |
-| Radiology web (`kiorly-radiology`) | `apps/web/public/i18n/catalog-fr.js` / `catalog-es.js` (`HELD_FR`, `HELD_ES`) | fr | 93 | 1,259 | explicit list | BUILT |
-| | | es | 93 | 1,259 | explicit list | BUILT |
+| Radiology web (`kiorly-radiology`) | `apps/web/public/i18n/catalog-fr.js` / `catalog-es.js` (`HELD_FR`, `HELD_ES`) | fr | 93 | 1,265 | explicit list | BUILT |
+| | | es | 93 | 1,265 | explicit list | BUILT |
 | Dental web (`kiorly-dental`) | `apps/dental-web/public/js/dict-fr.js` / `dict-es.js` (`HELD_FR`, `HELD_ES`) | fr | 120 | 1,418 | explicit list | BUILT |
 | | | es | 120 | 1,418 | explicit list | BUILT |
 | Passport UI (`kiorly-account`) | `apps/passport-ui/src/i18n/fr/held.ts` / `es/held.ts` (plus 8 live modules, 711 keys served) | fr | 51 | 762 (51 held + 711 live) | explicit file | BUILT |
