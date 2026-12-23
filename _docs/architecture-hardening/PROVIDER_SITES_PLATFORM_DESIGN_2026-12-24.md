@@ -321,3 +321,22 @@ Disagree on placement only. The founder rule is reuse an existing **dedicated** 
 1. **Renderer image + CI build + TEST ingress route, behind `PROVIDER_SITES_ENABLED` off** (W82 S3a + S2 + S4 route; founder gate only for DNS/TLS apply). Owner: DeepSeek (image), Claude (workspace compose/Caddy).
 2. **Business-owned My Website entry**: Clinic sets the My Website URL and nav item (G15) pointing at the editor; first slice of S5, hides when unavailable. Owner: Claude.
 3. **CLINIC_LINK availability served by provider data** (S1): provider-local market-state decision with last-known-good cache; test with a fake Marketplace down. Owner: DeepSeek.
+
+## 13. Addendum (24 Dec 2026, W100): bootstrap state and renderer migration sequence
+
+Evidence labels: BUILT, FIXTURE_TESTED (repo `mshall/kiorly-provider-sites`, CI green; nothing deployed).
+
+**State.** #1 merged (fast pipeline, workspaces). #2 (P0 contracts: snapshot v1, revocation events, `decideServe`, standalone SKU capability contract) and #3 (P1 `apps/snapshot-server` skeleton, Dockerfile) are open and green. Contracts are local to the repo; publication to `kiorly-contracts` stays P1 PR3.
+
+**Two renderers, one direction.** W98's `apps/site-renderer` (provider-services #77) is the API-read renderer (design 6.1 `provider-sites-public` today): it renders the existing React page from the provider API. `apps/snapshot-server` is the snapshot data plane (P4 target) built on P0 contracts. They are not duplicates; the end state is one renderer here that reads snapshots.
+
+**Migration sequence (copy-then-delete, no history rewrite).** Each step is its own PR, reversible, and keeps the duplicate-guard green (the copy and the delete never coexist in a merged state for more than one step, and the no-copies ratchet in the new repo stays 0 because the new repo only ever receives the move):
+1. W98 #77 merges in provider-services (flag off, nothing deployed).
+2. New repo: add `apps/site-renderer-api` as a copy of #77's `apps/site-renderer` at a recorded SHA, with its test and golden fixture, unchanged output (record the source SHA in the PR). CI here runs its tests.
+3. Provider-services: delete `apps/site-renderer` and its workflow in one PR that points the runtime doc and `deploy-kx-test-sites.yml` to the image built from this repo (the image owner moves; one deploy-owner at a time).
+4. Marketplace copy removal (W82 S3) follows #77 as already planned.
+5. P4: switch the renderer from API-read to snapshot read inside this repo (feature switch kept one phase); `apps/site-renderer-api` is deleted after the switch is proven on TEST.
+Shared files rule: nobody edits `apps/site-renderer` in provider-services between steps 2 and 3 (freeze noted in the mailbox).
+
+**Pinned behaviours (tests):** propagation targets 60 s / 10 s as `propagationCompliant`; a revocation always wins over the 24 h stale window; no previous tenant content after domain reassignment (host, binding epoch); fail closed on unknown authorization, consent, binding or clock.
+**Open for P4 (R1):** what to serve when the revocation source itself is unreachable. The skeleton answers 503 (fail closed); node-local retention of received revocations plus a measured bound is the alternative that keeps visitors served during a control-plane outage.
