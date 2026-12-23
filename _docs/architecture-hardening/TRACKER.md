@@ -38,7 +38,7 @@ As of 2026-12-23 (evidence: `gh pr view`, mailbox files since 22 Dec, `git log o
 | AH-E2 | E | P1 | Architecture fitness functions + negative fixtures + budgets | claude | deepseek | B10 | IN PROGRESS (fitness registry MERGED workspace #497; design on main) |
 | AH-F1 | F | P0 | Failure-isolation experiments A to L on TEST | deepseek (A-F), claude (G-L) | each other | C-phase, TEST deploy | IN PROGRESS (runbook on main; no experiment run; needs TEST lock) |
 | AH-F2 | F | P1 | Performance and capacity (100/1,000/10,000 provider models) | deepseek | claude | B7 | IN PROGRESS (synthetic harness MERGED workspace #496; no measurement) |
-| AH-G1 | G | P1 | Synthetic product onboarding proof + guide | claude | deepseek | D, E | IN PROGRESS (design on main; PRM v1 validator MERGED workspace #495) |
+| AH-G1 | G | P1 | Synthetic product onboarding proof + guide | claude | deepseek | D, E | IN PROGRESS (design on main; PRM v1 validator MERGED workspace #495; guide + dry run BUILT/MEASURED in `AH-G1_NEW_PRODUCT_ONBOARDING_GUIDE_2026-12-24.md`: 17 gaps ranked, 6 P0, fix PR1 to PR10 planned, none opened; no onboarding without hand edits yet) |
 | AH-G2 | G | P0 | Final acceptance report and independent review | claude | deepseek | all | NOT STARTED |
 
 Rule: separation completion alone does not lift the Aesthetics hold. No marketplace main merge while the separation HOLD stands. Read-only tasks marked READY may start now; implementation tasks wait on their dependencies.
