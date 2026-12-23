@@ -28,25 +28,6 @@ Decision: Kiorly Pay is provider-agnostic; no live credentials or real transacti
 | Egypt PSP production | Production Configuration Pending and Commercial Activation Pending | |
 | Cloud independence of Pay | Code Ready | secret references are cloud-neutral; cloud-pinned refs refused |
 
-## Cloud independence (W66, 23 Dec 2026)
-Decision: Egypt Production = Huawei Cloud Cairo; TEST = AWS (unchanged); UAE Production = AWS (unchanged); other countries configurable. No product depends directly on one cloud, with abstraction only where needed (no shared platform that products wait for). Infrastructure code may be provider-specific inside provider modules; applications are configured through environment.
-
-| Capability | Level | Note |
-|---|---|---|
-| eRx signing key (AWS KMS or Huawei KMS) | Code Ready | both adapters exist; Huawei SDK not installed, no live key |
-| Secret references (`secret:`, `aws-sm:`, `huawei-csms:`, `env:`) in the workspace engines | Mock Validated | |
-| Application secrets in Clinic (`SECRETS_PROVIDER=aws-sm\|env`) | Code Ready | `env` is new; a CSMS adapter is the next port |
-| Upload and audit-digest storage via S3-compatible options (`S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_SSE`) | Code Ready | not run against Huawei OBS: SigV4, SSE header mapping and conditional PUT are unverified; native OBS adapter is the fallback behind the same port |
-| Boot path that reads the database secret from AWS Secrets Manager (Clinic, marketplace entrypoints) | Code Ready (AWS only) | Huawei needs `DATABASE_URL` injected; change pending |
-| Identity (Cognito or Keycloak mode) | Code Ready | Keycloak adapter unverified live |
-| Email, SMS, WhatsApp vendors | Mock Validated | vendor-neutral HTTP providers; Commercial Activation Pending |
-| Infrastructure modules for Huawei (network, ECS, RDS, OBS, CDN, ELB, KMS, CSMS, LTS, CTS) | Code Ready | `tofu validate` and mock plan only, never applied |
-| Huawei Cairo service availability (RDS, OBS, KMS, CSMS, ELB, CDN) | Production Configuration Pending | verify in the Huawei console and docs for the Cairo region |
-| Huawei account, quotas, certificates, deploy identity | Commercial Activation Pending | founder step |
-| Production on Huawei Cairo | Not started | no level above Code Ready for the runtime |
-
-Full coupling matrix (private): `_private-findings/cloud-agnostic-audit-2026-12-23.md`.
-
 ## Messaging Hub (W64, 23 Dec 2026)
 Decision: the platform hub (`@kiorly/platform` in `kiorly-backend-components`: `src/comms`, `src/messaging`, `src/common/providers`, `src/channel-config`) is the only sender; providers are adapters; no commercial service is bought or activated before Egypt Production on Huawei Cloud Cairo. Evidence is by file and test in the code repo; nothing here has met a real vendor.
 
@@ -75,3 +56,22 @@ Decision: the platform hub (`@kiorly/platform` in `kiorly-backend-components`: `
 | Egypt SMS, WhatsApp Business, e-mail accounts and sender approval | Commercial Activation Pending | |
 | Production secrets, endpoints, sender ids, Cairo network | Production Configuration Pending | |
 | Anything in production | Production Verified: none | |
+
+## Cloud independence (W66, 23 Dec 2026)
+Decision: Egypt Production = Huawei Cloud Cairo; TEST = AWS (unchanged); UAE Production = AWS (unchanged); other countries configurable. No product depends directly on one cloud, with abstraction only where needed (no shared platform that products wait for). Infrastructure code may be provider-specific inside provider modules; applications are configured through environment.
+
+| Capability | Level | Note |
+|---|---|---|
+| eRx signing key (AWS KMS or Huawei KMS) | Code Ready | both adapters exist; Huawei SDK not installed, no live key |
+| Secret references (`secret:`, `aws-sm:`, `huawei-csms:`, `env:`) in the workspace engines | Mock Validated | |
+| Application secrets in Clinic (`SECRETS_PROVIDER=aws-sm\|env`) | Code Ready | `env` is new; a CSMS adapter is the next port |
+| Upload and audit-digest storage via S3-compatible options (`S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_SSE`) | Code Ready | not run against Huawei OBS: SigV4, SSE header mapping and conditional PUT are unverified; native OBS adapter is the fallback behind the same port |
+| Boot database secret (`DATABASE_URL` injection, or `SECRETS_PROVIDER=aws-sm\|huawei-csms\|env`) in the Clinic entrypoint | Mock Validated | 6 tests with fake SDKs; defaults unchanged; Huawei CSMS SDK class names and a live fetch UNVERIFIED; marketplace equivalent proposed by mailbox, not edited |
+| Identity (Cognito or Keycloak mode) | Code Ready | Keycloak adapter unverified live |
+| Email, SMS, WhatsApp vendors | Mock Validated | vendor-neutral HTTP providers; Commercial Activation Pending |
+| Infrastructure modules for Huawei (network, ECS, RDS, OBS, CDN, ELB, KMS, CSMS, LTS, CTS) | Code Ready | `tofu validate` and mock plan only, never applied |
+| Huawei Cairo service availability (RDS, OBS, KMS, CSMS, ELB, CDN) | Production Configuration Pending | verify in the Huawei console and docs for the Cairo region |
+| Huawei account, quotas, certificates, deploy identity | Commercial Activation Pending | founder step |
+| Production on Huawei Cairo | Not started | no level above Code Ready for the runtime |
+
+Full coupling matrix (private): `_private-findings/cloud-agnostic-audit-2026-12-23.md`.

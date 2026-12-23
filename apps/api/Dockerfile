@@ -26,6 +26,7 @@ COPY packages/field-visit/package.json packages/field-visit/
 COPY apps/api/prisma ./apps/api/prisma
 COPY apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY apps/api/docker-entrypoint.mjs ./apps/api/docker-entrypoint.mjs
+COPY apps/api/boot-db-secret.mjs ./apps/api/boot-db-secret.mjs
 # Public RDS CA bundle (https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem); used only when DB_SSL_VERIFY=true.
 COPY apps/api/certs ./apps/api/certs
 COPY apps/api/assets ./apps/api/assets
