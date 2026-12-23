@@ -23,3 +23,14 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | D-L Control Center tests fail on Linux (226/253 main runs) | P1 | shall-control-center | Control Center owners (no agent assigned) | Pending | Not started | Assign an owner; approve push-run cancel on main there | W46 report | n/a |
 
 ## 2026-12-23 late: founder decided D-M, D-N, D-K, visibility, legacy-backend, SNS, Ed25519, governance, draft-PR CI. See FOUNDER_DECISIONS_2026-12-23_CI_SECURITY_IP_LAUNCH.md (binding register). Founder actions left: confirm SNS emails, final approval of per-repo history plans, account closure and any visibility change.
+
+## 2026-12-23 evening (third founder message): see `FOUNDER_DECISIONS_2026-12-23_GOVERNANCE_SECURITY_INFRA.md` (binding register, supersedes rows below where they differ)
+| Superseded row | Now |
+|---|---|
+| Branch protection / admin role "deferred to after launch" (memory 20 Dec) and merge-queue deferral | Branch protection and auto-merge are NO LONGER deferred: staged pilot, owner W75 (decision 12). Merge queue stays deferred |
+| D-K Retire the legacy AWS account (Pending) | Do NOT close. W44 completes inventory and the final recommendation; no SCP change (decision 7) |
+| D-K cursor-admin key (Pending) | Kept pending W44 correlation evidence; W63 builds least-privilege identities; no persistent admin keys (decision 1) |
+| D-N erx-core | APPROVED: private S3, restricted OIDC, SHA-256, immutable versions; owner W59 (decision 4) |
+| D-M history | No blanket rewrite; per-repo plans; owner W56 (decision 5) |
+| Allemny (personal repos) | Private, MEASURED 23 Dec; key rotation not done (decision 6) |
+| SNS confirmation | Founder clicks; W44 renews and verifies (decision 2) |
