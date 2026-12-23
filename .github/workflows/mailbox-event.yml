@@ -1,0 +1,45 @@
+name: Mailbox event
+# Posts the mailbox event comment on the events issue as github-actions[bot] (not as a human login), so
+# subscribers who share that login still get a GitHub notification. Triggered by scripts/mailbox-notify.sh --via-bot.
+# workflow_dispatch runs are not suppressed by [skip ci] in commit messages. No secrets, no checkout.
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Mailbox file path under _docs/agent-mailbox/ (must exist on main)"
+        required: true
+        type: string
+      issue:
+        description: "Events issue number"
+        required: false
+        default: "418"
+        type: string
+
+permissions:
+  issues: write
+
+concurrency:
+  group: mailbox-event
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate input and post event comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FILE: ${{ inputs.file }}
+          ISSUE: ${{ inputs.issue }}
+        run: |
+          set -euo pipefail
+          [[ "$ISSUE" =~ ^[0-9]{1,6}$ ]] || { echo "bad issue number" >&2; exit 2; }
+          [[ "$FILE" =~ ^_docs/agent-mailbox/[A-Za-z0-9._-]+\.md$ ]] || { echo "path must be _docs/agent-mailbox/<name>.md" >&2; exit 2; }
+          [[ "$FILE" != *..* ]] || { echo "path traversal rejected" >&2; exit 2; }
+          CONTENT="$(gh api "repos/$REPO/contents/$FILE?ref=main" --jq .content | base64 -d)" || { echo "file not found on main" >&2; exit 2; }
+          fm() { printf '%s\n' "$CONTENT" | sed -n "s/^$1: *//p" | head -1; }
+          SHA="$(gh api "repos/$REPO/commits?sha=main&path=$FILE&per_page=1" --jq '.[0].sha[0:8]' 2>/dev/null || true)"
+          BODY="MAILBOX $(fm type) | from $(fm from) | to $(fm to) | cc $(fm cc) | subject: $(fm subject) | file: ${FILE} | sha: ${SHA:-unknown} | read: git fetch && git show origin/main:${FILE}"
+          gh issue comment "$ISSUE" -R "$REPO" -b "$BODY"
