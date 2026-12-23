@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { BillingInterval, PlanKey, PriceUnit } from "@prisma/client";
+import { BillingInterval, PlanKey, Prisma, PriceUnit } from "@prisma/client";
 import { OutboxEventService } from "../messaging/outbox-event.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -54,6 +54,44 @@ describe("E24 price publication under concurrency", () => {
     const versions = rows.map((r) => r.priceVersion);
     assert.equal(new Set(versions).size, versions.length, `duplicate versions: ${versions.join(",")} (${res.filter((r) => r.status === "rejected").length} rejected)`);
     assert.equal(active.length, 1, `${active.length} active rows after parallel publish`);
+  });
+
+  it("a publication that waits on the segment lock is stamped after the holder that overtook it (deterministic reorder of the CI flake)", async () => {
+    // Root cause of the one-off CI failure "2 active rows after parallel publish": a default validFrom was taken BEFORE the advisory lock. A call that read the clock
+    // first but got the lock second carried an EARLIER validFrom than the row it had to supersede, so that row looked "not yet active" to it and was never closed.
+    // Reproduce the reorder without timing luck: hold the segment lock in our own transaction, start A (it stamps its clock and blocks), then insert the overtaking
+    // publication B (later validFrom) under the lock and release it.
+    const cohortKey = `e24-reorder-${stamp}`;
+    const segLock = `plan-price:${planId}:${marketId}:${BillingInterval.MONTHLY}:${PriceUnit.PER_TENANT}:${cohortKey}`;
+    const bodyA = { marketId, currency: "EGP", interval: BillingInterval.MONTHLY, unit: PriceUnit.PER_TENANT, amount: "300.00", cohortKey } as never;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let held!: () => void;
+    const holding = new Promise<void>((r) => (held = r));
+    const holder = prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${segLock}))`;
+      held();
+      await gate;
+      await new Promise((r) => setTimeout(r, 25)); // B's row is stamped clearly later than A's clock read
+      await tx.planPrice.create({ data: { planId, marketId, currency: "EGP", interval: BillingInterval.MONTHLY, unit: PriceUnit.PER_TENANT, amount: new Prisma.Decimal("299.00"), includedClinicians: 1, cohortKey, priceVersion: 1, validFrom: new Date() } });
+    });
+    await holding;
+    const aDone = plans.createPlanPriceAs(actor, planId, bodyA);
+    // wait until A is really blocked on the lock (a not-granted advisory lock in pg_locks), so its clock was read before B is written
+    for (let i = 0; i < 200; i++) {
+      const w = await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*)::bigint AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`;
+      if (Number(w[0]!.n) > 0) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    release();
+    await holder;
+    const a = await aDone;
+    const rows = await prisma.planPrice.findMany({ where: { marketId, cohortKey }, orderBy: { priceVersion: "asc" } });
+    const now = new Date(Date.now() + 1000);
+    const active = rows.filter((r) => r.validFrom <= now && (!r.validTo || r.validTo > now));
+    assert.equal(active.length, 1, `${active.length} active rows: A must supersede the overtaking row`);
+    assert.deepEqual(rows.map((r) => r.priceVersion), [1, 2], "versions are gapless and unique");
+    assert.ok("id" in a && active[0]!.id === a.id, "the late publication is the active row");
   });
 
   it("maker-checker: the proposer cannot approve; a missing or malformed record is refused", () => {
