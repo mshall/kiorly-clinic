@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, chmodSync, existsSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const F = '_docs/agent-mailbox/20261223T0000Z-claude-t-to-all.md';
+
+function fixture({ dispatchFails = false } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'mbnotify-'));
+  const work = join(root, 'work'), bin = join(root, 'bin');
+  mkdirSync(bin); mkdirSync(join(work, 'scripts'), { recursive: true }); mkdirSync(join(work, '_docs/agent-mailbox'), { recursive: true });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: work });
+  copyFileSync(join(HERE, 'mailbox-notify.sh'), join(work, 'scripts/mailbox-notify.sh')); chmodSync(join(work, 'scripts/mailbox-notify.sh'), 0o755);
+  writeFileSync(join(work, F), '---\nfrom: t\nto: all\ntype: FYI\nsubject: hello\n---\nx\n');
+  const log = join(root, 'gh.log');
+  writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash
+echo "$*" >> "${log}"
+case "$1 $2" in
+  "workflow run") ${dispatchFails ? 'exit 1' : 'exit 0'};;
+  "issue comment") exit 0;;
+  *) echo "unexpected gh $*" >&2; exit 9;;
+esac
+`);
+  chmodSync(join(bin, 'gh'), 0o755);
+  const run = (...args) => spawnSync('bash', ['scripts/mailbox-notify.sh', ...args], { cwd: work, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  const calls = () => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []);
+  return { run, calls, work };
+}
+
+test('default behaviour unchanged: one direct issue comment, no workflow dispatch', () => {
+  const f = fixture(); const r = f.run(F);
+  assert.equal(r.status, 0); const c = f.calls();
+  assert.equal(c.length, 1); assert.match(c[0], /^issue comment 418 -R mshall\/kiorly-clinic -b MAILBOX FYI \| from t \| to all .*subject: hello \| file: _docs\/agent-mailbox\//);
+});
+test('--via-bot dispatches the workflow and posts no direct comment', () => {
+  const f = fixture(); const r = f.run('--via-bot', F, '419');
+  assert.equal(r.status, 0); assert.match(r.stdout, /dispatched via bot/);
+  const c = f.calls(); assert.equal(c.length, 1);
+  assert.equal(c[0], `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${F} -f issue=419`);
+});
+test('--via-bot works after the path and with an absolute path (sent repo-relative)', () => {
+  const f = fixture(); const abs = join(execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: f.work, encoding: 'utf8' }).trim(), F);
+  const r = f.run(abs, '--via-bot'); assert.equal(r.status, 0, r.stderr);
+  assert.match(f.calls()[0], new RegExp(`-f file=${F} -f issue=418$`));
+});
+test('--via-bot falls back to the direct comment when dispatch fails', () => {
+  const f = fixture({ dispatchFails: true }); const r = f.run(F, '--via-bot');
+  assert.equal(r.status, 0); assert.match(r.stderr, /falling back/);
+  const c = f.calls(); assert.equal(c.length, 2); assert.match(c[0], /^workflow run/); assert.match(c[1], /^issue comment 418/);
+});
+test('missing path still fails as before', () => { assert.notEqual(fixture().run().status, 0); assert.equal(fixture().run('--via-bot', 'nope.md').status, 2); });
+test('workflow file: dispatch only, issues:write only, no secrets, no checkout', () => {
+  const y = readFileSync(join(HERE, '../.github/workflows/mailbox-event.yml'), 'utf8');
+  assert.match(y, /^on:\n  workflow_dispatch:/m); assert.doesNotMatch(y, /pull_request|push:|schedule:/);
+  assert.match(y, /permissions:\n  issues: write\n/); assert.doesNotMatch(y, /secrets\.|actions\/checkout|contents:/);
+  assert.match(y, /\^_docs\/agent-mailbox\//);
+});
