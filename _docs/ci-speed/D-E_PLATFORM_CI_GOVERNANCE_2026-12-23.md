@@ -8,7 +8,7 @@
 
 | # | Finding | Evidence |
 |---|---|---|
-| 1 | Marketplace alone is about 85% of runner minutes (about 13,600 of about 15,500 min/day) and one marketplace PR run can fill the account's 20 concurrent job cap. | ESTIMATE + AH-V5 MEASURED peak 19 to 20 |
+| 1 | Marketplace alone is about 88% of runner minutes (about 13,600 of about 15,400 min/day) and one marketplace PR run can fill the account's 20 concurrent job cap. | ESTIMATE + AH-V5 MEASURED peak 19 to 20 |
 | 2 | Queue, not execution, is the tail: marketplace job queue P95 2164 s, backend-components 777 s, Clinic 702 s, ui-components 503 s (target 60 to 120 s). | MEASURED (baseline) |
 | 3 | 40% of marketplace runs in 7 days were superseded and cancelled (264 of 667). Cancel-in-progress works, but runs are cancelled after burning minutes. | MEASURED |
 | 4 | Provider-services failed 84% of runs, Control Center `ci` 89% of main runs: red runs are the largest avoidable load. | MEASURED |
@@ -51,7 +51,7 @@ Cross-category (daily review fails the report, not the PR):
 
 ## 2. Queue problem: demand versus the Free limit
 
-**Limit.** GitHub Free: 20 concurrent jobs per account, no larger runners, merge queue not offered to user-owned repos (UNVERIFIED, docs recalled; the observed peak of 19 to 20 running jobs in AH-V5 matches). All 18 repos are under the one personal account `mshall`, so the cap is shared across all of them (MEASURED visibility).
+**Limit.** GitHub Free: 20 concurrent jobs per account, no larger runners, merge queue not offered to user-owned repos (UNVERIFIED, docs recalled; the observed peak of 19 to 20 running jobs in AH-V5 matches). All repos are under the one personal account `mshall`, so the cap is shared across all of them (MEASURED visibility).
 
 **Demand (ESTIMATE, Little's law on the 7 day baseline; failed runs count, cancelled partial runs do not, so it is understated):**
 
@@ -80,13 +80,13 @@ Work is not spread over 24 h. If agents work about 12 hours a day the average do
 | P6 | Impact classifier Phase B to D (`tools/impact`, shadow, `MISSED 0` on seeded replay): unaffected PRs take the cheap path, unknown means full. Enforcement only through `ci-required` after the Phase C comparison (7 days and 30 PRs). | removes unaffected shards on PRs | governed by Decision 12; no change here |
 | P7 | Stagger scheduled work: the weekly `security-scan.yml` (Monday 03:23 UTC in clinic, marketplace, pharmacy, lab, radiology, dental, workspace) and `kiorly-gitleaks` move to distinct minutes 10 min apart; keep each scan and its content identical. | removes an 8 job burst | none; the schedule never shrinks |
 | P8 | Fix the red tail before adding capacity: provider `no-copies` (84%), workspace nightly `e2e` (8 of 8 failed), Control Center test failures (W46 finding). | removes a large share of wasted minutes | none; fixes tests, never relaxes them |
-| P9 | Collapse duplicate workflows on the same event where a measured duplicate exists (Clinic `CI test` and `PR synth and build` both run per PR: 147 and 121 runs); verify no coverage overlap first. | up to about 20 runner-min per Clinic PR | **needs owner review**: the two run different checks until proven otherwise |
+| P9 | Collapse duplicate workflows on the same event where a measured duplicate exists (Clinic `CI test` and `PR synth and build` both run per PR: 147 and 121 runs); verify no coverage overlap first. | saves the cost of one of the two workflows per PR (`PR synth and build` P50 20.1 min wall) | **needs owner review**: the two run different checks until proven otherwise |
 
 Never changed by any item: PR and main validation, vulnerability, secret, dependency and release scans, infra validation, tenant isolation, critical integration and E2E, migration safety, boundary enforcement, supply-chain verification. No fake green, no unconditional success.
 
 ## 3. Platform governance design (reusable, independently pinnable, no SPOF)
 
-**Today (CODE-READ).** 17 of 18 repos use composite actions or workflows from `mshall/kiorly-workspace` (`actions/changes` 14 uses, `actions/aggregate` 12, `setup-node-cached` 6, `playwright-cache` 4, `kiorly-security-scan.yml` 6, `kiorly-gitleaks.yml` 2). Refs are full SHAs in three generations (`88d1e5c7`, `48179f42`, `5824d6a8`), so repos already adopt on their own schedule. Exception: ten refs to `kx-test-release.yml@main` (mutable).
+**Today (CODE-READ).** 15 of 18 repos use composite actions or workflows from `mshall/kiorly-workspace` (`actions/changes` 14 uses, `actions/aggregate` 12, `setup-node-cached` 6, `playwright-cache` 4, `kiorly-security-scan.yml` 6, `kiorly-gitleaks.yml` 2). Refs are full SHAs in three generations (`88d1e5c7`, `48179f42`, `5824d6a8`), so repos already adopt on their own schedule. Exception: ten refs to `kx-test-release.yml@main` (mutable).
 
 **Rules for the platform (binding on follow-ups):**
 1. **Pin by full SHA with a semver tag beside it** in a comment; `@main` or a branch is not allowed in a required or deploy path. A repo bumps the pin by its own small PR; a library change never forces a synchronized bump.
@@ -101,7 +101,7 @@ Never changed by any item: PR and main validation, vulnerability, secret, depend
 ## 4. Self-hosted runner evaluation (written decision; no runner is installed)
 
 ### 4.1 Facts that drive the decision
-- All 18 repos but two (`kiorly-health-twin`, `premium-components`/`identity-ml-eval`) are **public** (MEASURED `private:false`). On a public repo anyone can open a fork PR; GitHub's guidance is not to use self-hosted runners with public repos because PR code runs on your machine. Same-repo agent branches are also untrusted code (a prompt-injected or compromised agent can edit the workflow).
+- 15 of 18 repos are **public**; `kiorly-health-twin`, `premium-components` and `identity-ml-eval` are private (MEASURED `private` flag). On a public repo anyone can open a fork PR; GitHub's guidance is not to use self-hosted runners with public repos because PR code runs on your machine. Same-repo agent branches are also untrusted code (a prompt-injected or compromised agent can edit the workflow).
 - A personal account has **no organisation runner groups**: a runner registers to one repository. A shared pool across 18 repos is not available (UNVERIFIED, docs recalled), which hurts utilization and failover and means up to 18 registrations to maintain. Creating an organisation is excluded by the standing constraint.
 - Hosted public-repo minutes cost nothing today (ESTIMATE of load above is a concurrency problem, not a bill). Self-hosting trades zero money for money plus operations; the only benefit is more than 20 concurrent slots.
 - Jobs are Linux (`ubuntu-latest`, 24.04, 15 on `ubuntu-24.04-arm`). No macOS or Windows job exists, so a Mac gives no capability advantage.
@@ -132,7 +132,7 @@ Source: workflow files at `main` on 23 Dec (CODE-READ; `.github/workflows` of ea
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | marketplace | A | yes (`ci.yml`, 11 workflows) | yes | yes | shadow only (workspace tool, not wired) | yes (`actions/cache`, npm) | 9 of 11 files, cancel on PR, never on main | 24 of 49 | yes (changes, aggregate, security-scan, kx-test-release@main) | yes | yes Mon 03:23 | `cross-browser`, `drift` no group; 25 jobs without timeout; `@main` pin; two-service not in `ci-required` (until green twice) |
 | provider-services | A | yes | yes | yes | no | not evident | 2 of 3, cancel on PR | 11 of 19 | yes | no | gitleaks Mon 03:15 | no release workflow; 84% red (`no-copies`); `gitleaks.yml` no group; `@main` pin |
-| clinic | B | yes (`ci-test.yml` sharded, `pr-synth-build.yml`) | yes (`CI test` aggregate) | yes | no | yes | 10 of 12, cancel always on `ci-test` | 20 of 38 | yes | yes | yes Mon 03:23 | `ci-test-reusable.yml` listed as failed run (3 of 3, 0 s: workflow-file error) ; duplicate per-PR workflows (P9); main CI skipped by token |
+| clinic | B | yes (`ci-test.yml` sharded, `pr-synth-build.yml`) | yes (`CI test` aggregate) | yes | no | yes | 10 of 12, cancel always on `ci-test` | 20 of 38 | yes | yes | yes Mon 03:23 | `ci-test-reusable.yml` listed as failed run (3 of 3 runs, 0 s duration, cause not investigated); duplicate per-PR workflows (P9); main CI skipped by token |
 | account | C | yes | yes | yes | no | npm cache | 5 of 6 | 14 of 23 | yes | yes | **no scheduled scan** | no scan workflow; `@main` pin |
 | pharmacy | C | yes | yes | yes | no | npm cache | 6 of 7 | 11 of 23 | yes | yes | yes | 12 jobs without timeout; `@main` pin |
 | lab | C | yes | yes | yes | no | npm cache | 6 of 7 | 11 of 23 | yes | yes | yes | 12 jobs without timeout; `@main` pin |
