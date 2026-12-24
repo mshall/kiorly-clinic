@@ -1,12 +1,28 @@
 # UberDesigner MCP: UI/UX engineering standard (founder directive, 24 Dec 2026)
 
-Version 1.0. Status: POLICY ADOPTED; tool capabilities UNVERIFIED (see section 1).
+Version 1.2. Status: POLICY ADOPTED; connector verified; tool schemas inspected; no tool beyond `browse_library` has been executed. Commercial usage is founder-approved: no licensing, legal or subscription-entitlement work is done under this standard.
 
 ## 1. Verified state (24 Dec 2026, coordinator; evidence in section 6)
 - **What it is:** UberDesigner is a library of finished design templates (sites, sections, app UI screens and effects), each a Vite + React project with a prompt that rebuilds it, plus helper skills. It is NOT a generative "design from a brief" service. The account plan is "monthly": every template's prompt and project open (free and Pro).
 - **Two registrations exist.** (1) The claude.ai connector "Uberdesigner" (id `c0140fc5-865b-49b5-9b6f-ce045362c8e0`): connected, 12 tools. This is the working one. (2) A user-level Claude Code entry `uberdesigner` in `~/.claude.json` (HTTP `https://uberdesigner.ai/api/mcp`): it still says "Needs authentication". It duplicates (1); it is redundant and can be removed by the founder (`claude mcp remove uberdesigner -s user`) or authenticated with `/mcp`. Agents must not authenticate it themselves.
-- **Tools (12):** `browse_library`, `get_template`, `brand_kit`, `ui_morph`, `deploy_stack`, `agent_swarm_build`, `image_effect`, `text_animation`, `ascii_art`, `remove_background`, `upscale_image`, `clean_up_pngs`. Library entries relevant to health UI exist (health dashboards, widgets, body-scan, wellness landing pages); none of them is a Kiorly component.
-- **Hard limit:** `deploy_stack` (hosting) and any upload or image tool send content to a third party. They are forbidden for Kiorly work (no hosting, no uploads of Kiorly assets or real content).
+- **Tool assessment (24 Dec 2026; schemas and descriptions read, NOT executed unless stated; cost per call is not published by the server: UNKNOWN):**
+
+| Tool | What it does (from its schema) | Kiorly policy |
+|---|---|---|
+| `browse_library` | Lists the whole catalog (619 entries: 457 UI, 147 site, 15 section) and what the plan opens. Executed once, no input | Call once per day at most; read the cached index instead (section 8) |
+| `get_template` | One template: summary, group, rebuild prompt, project download link (counts as taking the template) | One call per chosen template, recorded in the cache; never re-fetch |
+| `brand_kit` | A skill (SKILL.md plus script) that builds a brand style layer from stated values, the live site, Figma, logo and words: colour/font/radius roles with contrast checked, CSS variables, type scale, buttons, cards, fields, logo lockup, UI and motion rules, swatch sheet. Follows the brand as given, never invents one | HIGH value: feed it Kiorly's approved tokens and logo only. Output is compared against `kiorly-ui-components`; it never becomes a second source of truth |
+| `ui_morph` | Crosses two sites or designs into a one-file HTML concept and optionally a 1920x1080 video | LOW value for product work; marketing concepts only; never with Kiorly production screens containing real data |
+| `agent_swarm_build` | Build-replay video of how a site was made | Marketing only; not needed for engineering |
+| `image_effect` | 28 WebGL "Glass FX" effects, returned as a `<glass-fx>` embed that renders in the visitor's browser | Allowed on marketing pages only after vendoring the runtime into our repo (no runtime fetch from UberDesigner), `prefers-reduced-motion` respected, performance budget met |
+| `text_animation` | 30 GSAP text animations or 8 recipes returned as React + TypeScript, HTML, JSON or a prompt | Marketing headlines only; reduced-motion required; RTL and Arabic shaping must be verified before use |
+| `ascii_art` | Live ASCII rendering of a photo or video | Not suitable for clinical or patient-facing content |
+| `remove_background` | Returns a local Node script that downloads AI models and writes transparent PNGs on this machine; nothing is uploaded | Allowed for provider marketing photos with usable rights; never for patient photos |
+| `upscale_image` | Same pattern: local script, models downloaded, nothing uploaded | Same as above |
+| `clean_up_pngs` | Installs a daily launchd/cron job deleting PNGs older than 24 h in Claude scratch folders | NOT installed: a persistent machine change that deletes files; the existing low-disk guard already covers disk pressure |
+| `deploy_stack` | Hosting guide for Cloudflare Workers, Supabase and R2 | FORBIDDEN: conflicts with the approved hosting plan (AWS test, Huawei Egypt production) and no new infrastructure is allowed |
+
+- **Hard limit:** no hosting through UberDesigner (`deploy_stack`), no upload of Kiorly assets or any real content, no runtime dependency on any UberDesigner service in shipped code (vendor what we use into our own repos, no vendor lock-in).
 - Sign-in is a human step. Agents never ask for, store or paste tokens or codes.
 - External agents (DeepSeek, Cursor, Codex, Kimi) do not get Claude connectors. They use UberDesigner only through a Claude session handing them reviewed design specs and artifacts via the mailbox or the repo.
 
@@ -41,12 +57,33 @@ Scope of use: Kiorly for Business (all verticals), Patient web and mobile, Biz m
 ## 6. Evidence (24 Dec 2026, Master Session)
 | Item | Result |
 |---|---|
-| Connector authenticated and connected | YES: claude.ai "Uberdesigner" connector, status connected, 12 tools (`session_connectors_status`) |
-| Claude Code user-level entry `uberdesigner` | NOT authenticated (duplicate of the connector; redundant) |
-| Tool execution | YES: `browse_library` returned the library (about 100 KB, plan "monthly", every template prompt and project open). The call takes no input, so nothing about Kiorly was sent |
-| Smoke test with synthetic requirements | PARTIAL: only the no-input library call was run. `get_template` and `brand_kit` were NOT run (they count as taking a template or read brand inputs; run them only for a real, reviewed Kiorly task) |
-| Sub-agent access (Master Session's own sub-agents) | YES for a general-purpose sub-agent: it can load the three tools through ToolSearch. Access is per session and per agent type; it is not assumed for other sessions |
-| Other sessions (Aesthetics, future sessions) | UNVERIFIED: a claude.ai connector must be enabled for each session; each session lead checks `session_connectors_status` and records the result |
-| DeepSeek and other external agents | NO direct access by design; they consume design specs and artifacts through the repo and the mailbox |
-| Limitations found | Not a generative brief-to-design tool; `deploy_stack` and upload tools forbidden; large outputs (100 KB) must be read through a file, not the chat; no Arabic RTL or WCAG guarantee in templates (every design passes the section 4 gate) |
-| First pilot (one real Kiorly screen, gate passed) | NOT YET |
+| Connector authenticated and connected | VERIFIED: claude.ai "Uberdesigner", status connected, 12 tools |
+| Claude Code user-level entry `uberdesigner` | NOT authenticated; redundant duplicate (founder may remove it) |
+| Tool execution | VERIFIED for `browse_library` only (no input). All other tools: schema and description inspected, not executed (UNVERIFIED behaviour and cost) |
+| Catalog fit for healthcare (read from the catalog text) | VERIFIED: 619 entries; most are dark, WebGL-heavy creative templates; the catalog text makes no RTL or accessibility claim. Best fits: app/dashboard groups for Business and Control Center (graphite, quiet-paper, soft-components, frosted); site groups give layout and motion references more than drop-in provider sites |
+| Sub-agent access | VERIFIED for a general-purpose sub-agent of the Master Session only |
+| Other sessions (Aesthetics, future) | UNVERIFIED: each session lead checks `session_connectors_status` and records it |
+| External agents | No direct access by design; specs and artifacts via repo and mailbox |
+| Credit cost per call, ROI | UNKNOWN until the pilot measures actual consumption; no ROI claim is made before then |
+| First pilot (section 9) | NOT YET |
+
+## 7. Provider website template strategy
+Goal: speed up the existing provider website engine (site model and published-snapshot renderer, `mshall/kiorly-provider-sites` and the provider site renderer) for Clinics, Dental, Pharmacies, Labs, Radiology, Nursing, Physiotherapy and future verticals.
+1. **Convert, never import.** A selected template becomes a Kiorly template: configurable sections (hero, services, doctors/staff, booking entry, location and hours, trust and credentials, contact), driven by the site model and design tokens, responsive, WCAG 2.2 AA, Arabic RTL, EN/AR/FR/ES strings in the i18n layer, and a no-JavaScript-heavy fallback. No effect that fails `prefers-reduced-motion` or the performance budget ships on a provider site.
+2. **Provider branding and template switching** go through the existing mechanism (tokens: colours, typography, radius, layout variants chosen per provider; template id in the site model). `brand_kit` output is used to derive token candidates only; the tokens land in the Kiorly Design System through the shared-components rule.
+3. **Vertical presets** are data (section order, default copy keys, icon sets), not forks. One template family covers many verticals by preset.
+4. **No runtime dependency on UberDesigner**: no hotlinked scripts, fonts or media; every asset used is vendored into the Kiorly repo; the UberDesigner project source stays outside public repos until adapted into Kiorly components.
+5. **Selection method**: filter the cached catalog index to light, calm, trust-oriented site and section templates, shortlist at most 3 per need, score them with the section 4 gate, take at most one into `get_template`.
+6. **Public-site data rule**: provider sites only ever hold public snapshot content (no patient or booking data), as the platform design requires.
+
+## 8. Cross-agent portability, caching and resource use
+- **Catalog cache**: one compact index (slug, kind, tier, group, one-line description) of the 619 entries lives privately at `/Users/shall/Documents/Peraonal/Work/_private-findings/uberdesigner/catalog-index-2026-12-24.tsv`. Agents read it with `grep`, never by calling `browse_library` again, and never load the 100 KB listing into chat. Refresh at most weekly or when a template is missing.
+- **Template cache**: a retrieved template (summary, prompt, project) is stored once under `_private-findings/uberdesigner/templates/<slug>/` with the date and who took it; check there before any `get_template`.
+- **Portable artifacts**: every adopted design is persisted in the repo as design specs the agent without MCP can use: tokens (JSON or CSS variables), a component spec (props, states, variants, RTL and responsive rules), screenshots of the approved result (synthetic content only), and the Kiorly component code. DeepSeek and others work from those files and from the mailbox, never from UberDesigner.
+- **Duplicate prevention**: before any generation, search repo, `kiorly-ui-components`, the template cache and the design spec folder; record the decision in the PR.
+- **Context hygiene**: tool results over about 20 KB are read through the saved file with `grep`/`jq`, summarised in a few lines, with the file path recorded; findings are shared once through this document or the mailbox, not repeated per session. Capability discovery is done (section 1); do not repeat it.
+
+## 9. Controlled pilot (one real task, no invented task)
+Trigger: the first genuine UI task in the existing backlog that fits (a provider-sites template or section, a Business or Control Center screen, or a Biz mobile screen). Owner: the agent already assigned that task; independent reviewer: a different agent.
+Steps: template discovery (cached index) -> `get_template` for one template -> brand adaptation (`brand_kit` with Kiorly tokens) -> token mapping -> reusable component -> responsive checks -> accessibility and RTL checks (axe and manual) -> independent design review.
+Measure and record in the PR and here: design quality (reviewer score against the section 4 table), implementation time against comparable earlier tasks, UberDesigner calls and any visible credit use, code maintainability (lines, reuse of existing components, tests), reuse count in later screens. Report ROI only from these measurements.
