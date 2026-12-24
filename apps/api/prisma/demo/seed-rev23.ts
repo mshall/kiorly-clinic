@@ -41,7 +41,7 @@ const NURSE_PASSPORT: Record<string, number> = {
   "mai@demo.kiorly.test": 3010,
 };
 
-type Alert = { id: string; kind: "SOS" | "UNSAFE_ABORT" | "TIMER_EXPIRED"; raisedRel: number; kiorlyStatus: string; kiorlyStatus: string };
+type Alert = { id: string; kind: "SOS" | "UNSAFE_ABORT" | "TIMER_EXPIRED"; raisedRel: number; kiorlyStatus: string };
 export type HvSpec = {
   key: string; provider: string; phone: string; addr?: string; svc: string; dependant?: string; name?: string[]; t: { off?: number; hour?: number; rel?: number };
   origin: "KIORLY" | "PHONE" | "FRONT_DESK"; appt: string; hv: string; assigned?: string | null; enRouteRel?: number; arrivedRel?: number; etaMinutes?: number;
