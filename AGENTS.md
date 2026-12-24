@@ -14,6 +14,7 @@
 
 ## Global agent operating policy (founder, 24 Dec 2026; binding for every agent and LLM)
 - Context management, checkpoints, recovery, protected instructions, memory layers and handoffs: `_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md` (version 1.0). Read it at task start; write a checkpoint before any compression, reset, replacement or handoff; never claim another agent adopted it without evidence.
+- Research and IP governance (founder directive, 25 Dec 2026; permanent): permanent agent rule for possibly original technical work, IP class names, claim classifications, internal invention gates and claim policy are in section 12 of the same file (v1.2); record such work confidentially in restricted private storage only, never in a repo, issue, PR, CI log or report.
 
 ## Specialist review policy (founder, 24 Dec 2026; ongoing governance rule)
 - Healthcare, financial and legal engineering requirements, plugin-use rules (advisory only, never a runtime or CI dependency, no real data to connectors) and the planned cross-product audit: `_docs/governance/SPECIALIST_REVIEW_POLICY.md`. Agents without the plugins follow its checklists and never claim plugin access.
