@@ -70,3 +70,17 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 | GOV-7 | Review item: encryption at rest for the Clinic PWA PHI runtime cache (class A) | NOT_STARTED | POLICY-03 accepted for now |
 | GOV-4 | REQUEST to ui-components owner for web entries and pin policy | NOT_STARTED | mailbox |
 | GOV-5 | Flag catalogue keys `kuxf.*` registered per increment | NOT_STARTED | per increment |
+
+## 5. Backlog READY for new agents (added by W384, 26 Dec 2026; additive section, own rows only)
+Unowned, low-risk, independent items for any new agent system. Full spec, acceptance, rollback and 16-field handoff blocks: `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md`. Status vocabulary for these rows: READY, ASSIGNED, IN_PROGRESS, BLOCKED, IMPLEMENTED, UNDER_REVIEW, CI_VERIFIED, MERGED, DONE (then the KUXF capability statuses for package rows). Claim atomically: `scripts/claims-check.sh`, claims row, then change READY to ASSIGNED in the same push. BK-01 to BK-04 are docs or read-only reports; BK-05 to BK-08 map to CAP-06, CAP-07, CAP-16/29, CAP-18.
+
+| ID | Item | Agent | Depends on | Status | PR / exact-head SHA | CI | Device | TEST | LIVE | Activation | Next action |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| BK-01 | Voice dictation data-handling note (KUXF-13 first step, CAP-12) | unassigned | none | READY | none | n/a | n/a | n/a | n/a | n/a | claim per `_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md`; full spec and handoff block in `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md` |
+| BK-02 | Independent verification of KUXF tracker CI_VERIFIED claims | unassigned | none | READY | none | n/a | n/a | n/a | n/a | n/a | claim per `_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md`; full spec and handoff block in `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md` |
+| BK-03 | Localization parity measurement ar/en/fr/es | unassigned | none | READY | none | n/a | n/a | n/a | n/a | n/a | claim per `_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md`; full spec and handoff block in `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md` |
+| BK-04 | CI pressure baseline per merged change (Clinic repo) | unassigned | none | READY | none | n/a | n/a | n/a | n/a | n/a | claim per `_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md`; full spec and handoff block in `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md` |
+| BK-05 | `@kiorly/media-optimization` 0.1.0 (KUXF-04, CAP-06) | unassigned | none | READY | none | n/a | n/a | n/a | n/a | n/a | claim per `_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md`; full spec and handoff block in `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md` |
+| BK-06 | `@kiorly/smart-forms` 0.1.0 (KUXF-11, CAP-07) | unassigned | none | READY | none | n/a | n/a | n/a | n/a | n/a | claim per `_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md`; full spec and handoff block in `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md` |
+| BK-07 | `@kiorly/device-capabilities` 0.1.0, first slice (KUXF-16, CAP-16 and CAP-29) | unassigned | none | READY | none | n/a | n/a | n/a | n/a | n/a | claim per `_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md`; full spec and handoff block in `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md` |
+| BK-08 | `@kiorly/notification-actions` 0.1.0 (KUXF-18, CAP-18) | unassigned | none | READY | none | n/a | n/a | n/a | n/a | n/a | claim per `_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md`; full spec and handoff block in `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md` |

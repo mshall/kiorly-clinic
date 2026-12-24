@@ -9,6 +9,8 @@ One file for any AI agent that continues this work. It is deliberately short and
 ## 0. Read in this order
 1. This file. 2. `AGENTS.md` and `CLAUDE.md` (permanent rules). 3. The master prompt `Kiorly_Kiorly_50_Engines_Master_Prompt.md` (founder copy in `Work/Kiorly/AI Prompt Project Understanding/`; a context and verification brief, not proof anything is built). 4. `platform/traceability/README.md` and the registries it lists (engines, events, flows, readiness, gaps). 5. `_docs/handbook/` (12 documents; `_docs/README.md`, removed files in `_docs/DOC_MAP.md`). 6. `_docs/LAUNCH_PREPARATION_GUIDE.md` (living open-items list). 7. `_docs/phase0/EXECUTION_CHECKPOINT.md` and `FINAL_READINESS_REPORT.md` (verdict and gates). 8. `_docs/verticals/` (world-class programme: `WORLD_CLASS_GAP_AUDIT_2026-12-04.md`, `gap-table.json` (row status and evidence per session), `CONTRACTS_PIN.md`, `CLINIC_AFFECTING_FEATURES_2026-12-04.md`, `CLINIC_EXISTING_FEATURES_REVIEW_2026-12-04.md` + `clinic-modifications.json` (CM01–CM41 founder-approved 7 Dec 2026; flags stay OFF until a per-org gate)). 9. `_docs/founder-approvals/DECISIONS.json` (git-tracked canvas decisions + execution notes). 10. `_docs/payments/README.md` (Kiorly Pay). 11. `_docs/onboarding/` (provider onboarding; ADR-109).
 
+**New agent of any model?** Start at `_docs/agent-onboarding/00-START-HERE.md` (model-neutral onboarding package, manifest `ONBOARDING_MANIFEST.json`, standard `_docs/governance/AGENT_ONBOARDING_STANDARD.md`). It points to this file; it never replaces it.
+
 Status vocabulary (use it, never invent a stronger word): PLANNED, BUILT, FIXTURE_TESTED, SIMULATED, LOCAL_E2E_TESTED, DEPLOYED, SIGNED_IN_VERIFIED, ENABLED, UNVERIFIED, BLOCKED, NOT_APPLICABLE. "Built" is not "deployed", and "deployed" is not "signed-in verified" or "enabled".
 
 ## 0b. Concurrent agents: claims and sync protocol (18 Dec 2026)
@@ -608,6 +610,8 @@ P0 (reconciled 8 Dec 2026 in Final Product Depth): **G-P0-01 / G-P0-02 / G-P0-03
 - Evidence: FIXTURE_TESTED / BUILT / LOCAL_E2E_TESTED (full continuous xp); flags OFF; enablement NO-GO.
 
 ## 12. Decisions and sessions log (newest first; details in the files named)
+
+- 26 Dec 2026 (claude-w384): model-neutral agent onboarding package `_docs/agent-onboarding/` (00-17, `ONBOARDING_MANIFEST.json`, `VALIDATION_CHECKLIST.md`), standard `_docs/governance/AGENT_ONBOARDING_STANDARD.md`, eight READY backlog rows in the KUXF tracker section 5, mailbox message to Kimi. BUILT (docs), UNVERIFIED that Kimi received or read anything; Kimi execution environment UNVERIFIED (no CLI, chat app only). No deploy, no gate, no register row edited.
 
 - 25 Dec 2026 (claude-w372): KUXF-09 `@kiorly/deep-links` 0.1.0 MERGED (business-mobile PR 51 `9316d08b`, contracts PR 43 `76cfb343` for kill switch `kuxf.deep_links`, exact-head `ci-required` green), FIXTURE_TESTED (99 tests, both app suites as oracle), not deployed, no app migrated (REQUEST in mailbox), association IDs NEEDS_HUMAN, device behaviour UNVERIFIED. Details: `_docs/agent-knowledge/w372.md`.
 - 26 Dec 2026 (claude-w366): DC-03 Android document capture adapter MERGED (business-mobile PR 44, `c30359c5`, exact-head CI green): Google ML Kit Document Scanner Expo module, play-gms-only build isolation, TypeScript FIXTURE_TESTED, Kotlin not compiled, device UNVERIFIED, platform support NOT claimed; device script for DC-14 in the adapter folder; details `_docs/agent-knowledge/w366.md`.
