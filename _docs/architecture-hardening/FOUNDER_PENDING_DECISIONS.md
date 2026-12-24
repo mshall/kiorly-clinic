@@ -20,7 +20,7 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | D-E-BLOCKER GitHub Actions stalled account-wide | P0 | all | coordinator | n/a | Blocked | Read github.com/settings/billing (payment failed / spending limit?) or run `gh auth refresh -s user`; no agent changes billing | since ~13:25Z no job in progress in any repo, ~25 runs queued; last successes 13:02 to 13:25; Control Center runs showed 'recent account payments have failed or your spending limit needs to be increased' from ~06:00Z; githubstatus all operational | n/a |
 | D-I Locked-flag defaults by declared environment (clinic #471) | P1 | clinic | W45 | Policy approved (D-C) | In Progress | none | PR #471 head 52ed6457, CI queued | revert PR |
 | D-J Flags end state | P1 | all | W45 | Founder intent 23 Dec: ALL flags ON everywhere incl. live after readiness; MFA-gated stay human-only | In Progress (signed launch-state path in #471) | generate Ed25519 key pair, store private key as release secret, commit public key (human step) | #471 body has launch-day sequence | kill switch |
-| D-K Retire account the legacy AWS account (id in private findings) | P2 | marketplace, account, workspace (stale refs) | W44, W63 (coordination), W144 (preparation) | Approved 25 Dec 2026: retirement strategy and preparation approved; ACTUAL CLOSURE NOT AUTHORISED (future approval gate, see DEFERRED section) | In Progress (preparation; Cursor TEST role, agent-access status, reversible key deactivation, closure checklist) | none now; separate explicit approval only after the consolidated closure report | D-B report in _private-findings; Clinic #469, marketplace #488, Clinic #481/#482 MERGED; workspace #525 OPEN | Re-activate the deactivated key; no deletion without separate approval |
+| D-K Retire account the legacy AWS account (id in private findings) | P2 | marketplace, account, workspace (stale refs) | W44, W63 (coordination), W144 (preparation) | Approved (retire; closure gated) 25 Dec 2026: retirement strategy and preparation approved; ACTUAL CLOSURE NOT AUTHORISED (future approval gate, see DEFERRED section reg-dk-closure) | In Progress (preparation; Cursor TEST role, agent-access status, reversible key deactivation, closure checklist) | none now; separate explicit approval only after the consolidated closure report | D-B report in _private-findings; Clinic #469, marketplace #488, Clinic #481/#482 MERGED; workspace #525 MERGED (2dad647d); account #126 OPEN, green, waits for W44 merge; agent-access NOT applied on TEST (W144 status doc `D-K_RETIREMENT_STATUS_2026-12-25.md`); key dependency check: none found; key deactivation prepared, human-run, not executed | Re-activate the deactivated key; no deletion without separate approval |
 | D-L Control Center tests fail on Linux (226/253 main runs) | P1 | shall-control-center | DeepSeek dedicated Control Center session | Approved (superseded push-run cancellation on main, Control Center CI only) | Implemented / Verified 25 Dec 2026 (moved to section "Closed and verified" below; no founder action) | none | see section below | see section below |
 
 ## 2026-12-23 late: founder decided D-M, D-N, D-K, visibility, legacy-backend, SNS, Ed25519, governance, draft-PR CI. See FOUNDER_DECISIONS_2026-12-23_CI_SECURITY_IP_LAUNCH.md (binding register). Founder actions left: confirm SNS emails, final approval of per-repo history plans, account closure and any visibility change.
@@ -70,6 +70,7 @@ Items here are NOT in the active founder action queue and must NOT be re-asked. 
 | Id | Decision | Status | Founder action needed | Owner | Evidence / plan | Rollback |
 |---|---|---|---|---|---|---|
 | reg-ps-8 (= PS-8) | P7 destructive operations: deleting the old Provider Sites tables (14 tables in the shared database, `PROVIDER_SITES_DB_MIGRATION_PLAN_2026-12-24.md` section 7). Founder decision 25 Dec 2026: stays NOT APPROVED by design. All non-destructive extraction, migration, verification and independent deployment work continues without waiting | Deferred - future approval gate (not requested until prerequisites met) | none now. Not asked again until the prerequisites below are met and the full evidence package is presented; then a SEPARATE explicit founder approval is requested | Claude coordinator (evidence package); W102 plan owner for the checklist | Prerequisite checklist below; recovery plan `PROVIDER_SITES_P7_RECOVERY_PLAN_2026-12-25.md` (PLANNED, UNVERIFIED, nothing executed) | The old tables are never dropped, truncated or renamed before approval; they stay fenced (read-only) and kept; reverse capture keeps them current |
+| reg-dk-closure (= D-K closure) | Close the legacy AWS account (member of the Organization). Founder decision 25 Dec 2026: strategic retirement APPROVED; ACTUAL CLOSURE NOT AUTHORISED. Key deactivation (reversible) is a preparation step, deletion is separate | FUTURE APPROVAL GATE (not in the active queue; do not re-ask) | none now; separate explicit approval only after the consolidated closure report and the prerequisites below | W144 (coordinating), W44, W63 | `D-K_RETIREMENT_STATUS_2026-12-25.md`; private report `w144-D-K-closure-report-2026-12-25.md` | Reopen within 90 days (Organizations); key: set Active again |
 
 ### reg-ps-8 prerequisites (all must be true before the approval request is made)
 - [ ] Completed and verified migration
@@ -88,6 +89,17 @@ When all are met: present the complete evidence and request SEPARATE explicit fo
 **No automatic deletion under any circumstances.** No script, workflow, migration, job or agent may drop, truncate, rename or delete these tables (or their fence objects: change log, triggers, drill leftovers) without the recorded founder approval of this gate. Any such tooling must refuse to run without that recorded approval reference.
 
 Recovery plan: `PROVIDER_SITES_P7_RECOVERY_PLAN_2026-12-25.md` (registered 25 Dec 2026; PLANNED / UNVERIFIED).
+
+### reg-dk-closure prerequisites (all must be true before the approval request is made)
+- [ ] Agent-access applied on TEST by an approved human change, agents verified on short-lived roles
+- [ ] Legacy admin key Inactive for at least 7 quiet days, no unexplained use, no broken dependency
+- [ ] Remaining repo references repointed or marked historic (account #126, lab, pharmacy, bootstrap decision)
+- [ ] 14 restricted regions reviewed by a principal outside the SCP (or console Tag Editor), recorded
+- [ ] Domains, Marketplace subscriptions, Reserved Instances and Savings Plans, trails, root email, billing and credits confirmed by console
+- [ ] CloudTrail and evidence exported before closure
+- [ ] Separate explicit founder approval (no SCP change is part of it)
+
+Key deletion is also separate and never automatic.
 
 ## Closed and verified (not founder actions; not in the needs-you queue)
 | Id | Approval | Execution | Founder action needed | Owner | Evidence | Rollback |
