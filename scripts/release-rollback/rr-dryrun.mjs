@@ -97,9 +97,9 @@ if (!WS || !existsSync(join(WS, 'infra/tofu/deploy/scripts/deploy.sh'))) {
   } else add('A,B', 'compose coupling', 'SKIPPED', 'docker-compose.yml not found in the workspace dir');
 }
 
-// 3b) blockers per case, from the matrix registry (status as recorded by W195; the live compose check above is the automatic part for B7)
+// 3b) blockers per case, from the matrix registry (state recorded by W195; the live compose check above is the automatic part for B7)
 for (const c of [...matrix.cases, ...(matrix.extras ?? [])]) {
-  if ((c.blockedBy ?? []).length) add(c.id, 'blocked on TEST by', 'FINDING', c.blockedBy.map((b) => `${b}: ${matrix.blockers[b].state}`).join(' | '));
+  if ((c.blockedBy ?? []).length) add(c.id, 'depends on blockers / merged fixes (none is verified on TEST)', 'FINDING', c.blockedBy.map((b) => `${b} [${matrix.blockers[b].status}]: ${matrix.blockers[b].state}`).join(' | '));
 }
 
 // 4) migrations additive and replayable (read-only git diff of immutable history)

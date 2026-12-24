@@ -50,6 +50,13 @@ test('W185 checks are kept as named extras and blockers are mapped to cases', ()
   assert.match(checkMatrix(noX).join(), /W185 extra E-x1 must be kept/);
   const byCase = Object.fromEntries(m.cases.map((c) => [c.id, c.blockedBy]));
   assert.deepEqual(byCase.A, []); assert.ok(byCase.B.includes('B7')); assert.ok(byCase.D.includes('R-G1')); assert.ok(byCase.F.includes('S0-STOP'));
+  for (const id of ['B7', 'R-G1', 'S0-STOP']) assert.equal(m.blockers[id].status, 'FIX_MERGED_UNVERIFIED_ON_TEST', `${id}: merged fix, never verified without a TEST window`);
+  assert.match(m.blockers.B7.state, /d6748160/); assert.match(m.blockers['R-G1'].state, /97a36205/); assert.match(m.blockers['S0-STOP'].state, /2080f55d/);
+  for (const id of ['SMOKE-S0', 'S0-JOURNEY']) assert.equal(m.blockers[id].status, 'OPEN');
+  assert.equal(m.blockers['R3-MIGRATION-OWNER'].status, 'DECIDED_NOT_IMPLEMENTED');
+  assert.ok(byCase.F.includes('SMOKE-S0') && byCase.F.includes('S0-JOURNEY') && byCase.G.includes('R3-MIGRATION-OWNER'));
+  const verified = structuredClone(m); verified.blockers.B7.status = 'VERIFIED';
+  assert.match(checkMatrix(verified).join(), /blocker B7: status must be one of/);
   const unknown = structuredClone(m); unknown.cases[0].blockedBy = ['B99'];
   assert.match(checkMatrix(unknown).join(), /B99 is not in the blockers registry/);
 });

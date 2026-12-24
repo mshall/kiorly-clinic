@@ -16,6 +16,8 @@ export const FOUNDER_LETTERS = { A: /upgrade Marketplace.*Provider Services rema
 const REQUIRED = ['id', 'founderText', 'title', 'kind', 'steps', 'expectChangedKeys', 'released', 'rolledBack', 'absentOrUntouched', 'assertions', 'verification', 'blockedBy', 'needsTestWindow', 'harness', 'existingEvidence'];
 const checkSteps = (m, c, errs) => { for (const s of c.steps ?? []) if (!m.products[s.product] || !['NEW', 'OLD'].includes(s.to)) errs.push(`${c.id}: bad step ${JSON.stringify(s)}`); };
 const checkBlockers = (m, c, errs) => { for (const b of c.blockedBy ?? []) if (!m.blockers?.[b]) errs.push(`${c.id}: blockedBy ${b} is not in the blockers registry`); };
+const BLOCKER_STATUS = ['OPEN', 'DECIDED_NOT_IMPLEMENTED', 'FIX_MERGED_UNVERIFIED_ON_TEST'];
+export const checkBlockerRegistry = (m) => Object.entries(m.blockers ?? {}).flatMap(([k, b]) => [...(BLOCKER_STATUS.includes(b.status) ? [] : [`blocker ${k}: status must be one of ${BLOCKER_STATUS.join(', ')} (a merged fix is never VERIFIED here: only a real TEST window verifies)`]), ...(b.state ? [] : [`blocker ${k}: state text missing`])]);
 export function checkMatrix(m) {
   const errs = [];
   const ids = (m.cases ?? []).map((c) => c.id);
@@ -41,6 +43,7 @@ export function checkMatrix(m) {
     if (!Array.isArray(x.assertions) || x.assertions.length < 3) errs.push(`extra ${x.id}: needs at least 3 assertions`);
     checkSteps(m, x, errs); checkBlockers(m, x, errs);
   }
+  errs.push(...checkBlockerRegistry(m));
   for (const w of ['A-x1', 'B-x1', 'E-x1', 'H-x1']) if (!(m.extras ?? []).some((x) => x.id === w)) errs.push(`W185 extra ${w} must be kept (never silently dropped)`);
   if (!(m.definitionSource ?? '').toLowerCase().includes(FOUNDER_CONFIRMATION.toLowerCase())) errs.push(`definitionSource must say the lettering is ${FOUNDER_CONFIRMATION}`);
   if (/\bNOT confirmed\b/.test(m.definitionSource ?? '')) errs.push('definitionSource still says the lettering is unconfirmed');
