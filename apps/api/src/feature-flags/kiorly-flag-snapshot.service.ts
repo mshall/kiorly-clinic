@@ -204,9 +204,10 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       const snap = row.payload as unknown as FlagSnapshot;
       if (validateSnapshotShape(snap)) return;
       const secret = this.secret();
-      if (secret && !verifySnapshot(secret, snap)) {
-        // A cache that does not verify is not trusted: start cold (launch-locked stay OFF) and let the poll refill it.
-        this.log.warn("Persisted snapshot failed signature verification; ignoring the cache");
+      if (!secret || !verifySnapshot(secret, snap)) {
+        // A cache that does not verify, or that cannot be verified (no secret in production), is not trusted:
+        // start cold (launch-locked stay OFF) and let the poll refill it (AH-C4 G9).
+        this.log.warn(`Persisted snapshot ${secret ? "failed signature verification" : "cannot be verified (no flags secret)"}; ignoring the cache`);
         return;
       }
       this.setCurrent(snap, row.etag, row.fetchedAt);
