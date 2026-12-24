@@ -269,6 +269,10 @@ export class ClinicalService {
     assertClinicalUser(user);
     const patient = await this.prisma.patient.findFirst({ where: { id: body.patientId, tenantId } });
     if (!patient) throw new NotFoundException("Patient not found");
+    if (body.encounterId) {
+      const enc = await this.prisma.encounter.findFirst({ where: { id: body.encounterId, tenantId }, select: { id: true } });
+      if (!enc) throw new NotFoundException("Encounter not found");
+    }
     const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
     const name = `${patient.firstNameEn} ${patient.lastNameEn}`.trim();
     const nameAr = `${patient.firstNameAr ?? patient.firstNameEn} ${patient.lastNameAr ?? patient.lastNameEn}`.trim();
