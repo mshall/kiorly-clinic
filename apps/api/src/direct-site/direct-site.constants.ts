@@ -14,4 +14,6 @@ export const DIRECT_SITE_ERROR = {
   IDEMPOTENCY_KEY_REQUIRED: "IDEMPOTENCY_KEY_REQUIRED",
   IDEMPOTENCY_KEY_REUSED: "IDEMPOTENCY_KEY_REUSED",
   SYSTEM_BUSY: "CLINIC_SYSTEM_BUSY",
+  /** 503, retryable: the organisation switched the clinic off. Reads and cancellations stay open. Raised by `MarketplaceAccessService` (same literal). */
+  CLINIC_PAUSED: "CLINIC_PAUSED",
 } as const;

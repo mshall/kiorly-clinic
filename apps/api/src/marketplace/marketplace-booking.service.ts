@@ -30,10 +30,9 @@ import { mapEffectiveAppointmentType } from "../scheduling/appointment-type-rule
 import { appointmentIntervalsOverlap } from "../common/appointment-scheduling";
 import { MESSAGING_CONSENT_TRANSACTIONAL } from "../patients/messaging-consent.constants";
 import { SlotService } from "../scheduling/slot.service";
-import { SLOT_CHANNEL } from "../scheduling/slot-channel";
 import { addMinutes, effectiveAppointmentEnd } from "../common/appointment-scheduling";
 import { defaultSlotHoldMinutes, MARKETPLACE_BOOKING_CONFIRM_TIMEOUT_TOPIC, SLOT_TAKEN_CODE } from "./marketplace-booking.constants";
-import { MarketplaceAccessService, type BookingAccess } from "./marketplace-access.service";
+import { MarketplaceAccessService, slotChannelFor, type BookingAccess } from "./marketplace-access.service";
 import { MarketplacePatientIntakeService, type MarketplacePatientInput } from "./marketplace-patient-intake.service";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
 import { NewPatientService } from "../patients/new-patient.service";
@@ -113,11 +112,12 @@ export class MarketplaceBookingService {
     @Optional() private readonly promotions?: PromotionBudgetService,
   ) {}
 
-  async getByExternalRef(client: PlatformIntegrationPrincipal, externalRef: string) {
+  async getByExternalRef(client: PlatformIntegrationPrincipal, externalRef: string, access?: BookingAccess) {
     const row = await this.prisma.appointment.findFirst({
       where: {
         platformIntegrationClientId: client.id,
         externalReference: externalRef.trim(),
+        ...(access === "DIRECT" ? { bookingSource: BookingSource.CLINIC_LINK } : {}),
       },
       include: {
         patient: { select: { mrn: true, firstNameEn: true, lastNameEn: true } },
@@ -185,7 +185,7 @@ export class MarketplaceBookingService {
     const start = new Date(body.startsAt);
     if (Number.isNaN(start.getTime())) throw new BadRequestException("Invalid startsAt");
     const typeRow = await this.prisma.appointmentType.findFirst({
-      where: { id: body.typeId, tenantId, clinicId: body.clinicId, isActive: true, marketplaceBookable: true },
+      where: { id: body.typeId, tenantId, clinicId: body.clinicId, isActive: true, ...(access === "DIRECT" ? {} : { marketplaceBookable: true }) }, // the clinic's own channel does not need the Marketplace flag
     });
     if (!typeRow) throw new BadRequestException("Invalid marketplace appointment type");
     const override = await this.prisma.clinicianAppointmentTypeOverride.findFirst({
@@ -306,8 +306,10 @@ export class MarketplaceBookingService {
         }
 
         // Daily marketplace cap on the write path (a booking without a hold never touched the slot list). A held slot already counts, so exclude it.
-        await this.slots.lockMarketplaceDay(tx, tenantId, body.clinicId, body.clinicianId, start);
-        await this.slots.assertMarketplaceDailyCapRoom(tx, { tenantId, clinicId: body.clinicId, clinicianId: body.clinicianId, startsAt: start, excludeHoldId: hold?.id });
+        if (access !== "DIRECT") {
+          await this.slots.lockMarketplaceDay(tx, tenantId, body.clinicId, body.clinicianId, start);
+          await this.slots.assertMarketplaceDailyCapRoom(tx, { tenantId, clinicId: body.clinicId, clinicianId: body.clinicianId, startsAt: start, excludeHoldId: hold?.id });
+        }
 
         const sameDay = await tx.appointment.findMany({
           where: {
@@ -447,7 +449,7 @@ export class MarketplaceBookingService {
       if (e instanceof ConflictException && (e.getResponse() as { code?: string })?.code === SLOT_TAKEN_CODE) {
         const again = await replayForKey(); // the slot is taken by THIS key's booking: a parallel duplicate, answer with it
         if (again) return again;
-        const alternatives = await this.nearestAlternatives(tenantId, body);
+        const alternatives = await this.nearestAlternatives(tenantId, body, access);
         throw new ConflictException({
           code: SLOT_TAKEN_CODE,
           message: "Slot already taken",
@@ -459,7 +461,7 @@ export class MarketplaceBookingService {
         if (again) return again;
         // P2034 = serializable write conflict: a parallel booking for the same slot won the race (GRW-P1-D2 concurrency test). Same answer as SLOT_TAKEN, with alternatives, so Kiorly can retry.
         if (e.code === "P2034") {
-          throw new ConflictException({ code: SLOT_TAKEN_CODE, message: "Slot already taken", alternatives: await this.nearestAlternatives(tenantId, body) });
+          throw new ConflictException({ code: SLOT_TAKEN_CODE, message: "Slot already taken", alternatives: await this.nearestAlternatives(tenantId, body, access) });
         }
       }
       throw e;
@@ -510,9 +512,9 @@ export class MarketplaceBookingService {
     return resolveMarketplaceCancellationPolicy(clinic.tenant.market?.commercialConfig, clinic.kiorlyCancellationPolicy);
   }
 
-  private async findOwnBooking(client: PlatformIntegrationPrincipal, externalRef: string) {
+  private async findOwnBooking(client: PlatformIntegrationPrincipal, externalRef: string, access?: BookingAccess) {
     const row = await this.prisma.appointment.findFirst({
-      where: { platformIntegrationClientId: client.id, externalReference: externalRef.trim() },
+      where: { platformIntegrationClientId: client.id, externalReference: externalRef.trim(), ...(access === "DIRECT" ? { bookingSource: BookingSource.CLINIC_LINK } : {}) },
     });
     if (!row) throw new NotFoundException("Booking not found");
     return row;
@@ -524,8 +526,9 @@ export class MarketplaceBookingService {
     externalRef: string,
     body: { reason?: string } = {},
     now = new Date(),
+    access?: BookingAccess,
   ) {
-    const appt = await this.findOwnBooking(client, externalRef);
+    const appt = await this.findOwnBooking(client, externalRef, access);
     if (appt.status === AppointmentStatus.CANCELLED && appt.cancelledBy === CANCELLED_BY.PATIENT) {
       return this.serializeBooking(appt);
     }
@@ -593,8 +596,9 @@ export class MarketplaceBookingService {
     externalRef: string,
     body: { startsAt: string; endsAt?: string; holdId?: string },
     now = new Date(),
+    access?: BookingAccess,
   ) {
-    const appt = await this.findOwnBooking(client, externalRef);
+    const appt = await this.findOwnBooking(client, externalRef, access);
     const policy = await this.loadCancellationPolicy(appt.tenantId, appt.clinicId);
     const decision = evaluatePatientReschedule(policy, appt, now);
     if (!decision.allowed) {
@@ -604,7 +608,7 @@ export class MarketplaceBookingService {
     const start = new Date(body.startsAt);
     if (Number.isNaN(start.getTime())) throw new BadRequestException("Invalid startsAt");
     if (start.getTime() === appt.startsAt.getTime()) return this.serializeBooking(appt);
-    await this.access.assertListingBookable(appt.clinicId, appt.clinicianId);
+    await this.access.assertBookable(access, appt.clinicId, appt.clinicianId); // MARKETPLACE: LIVE listing; DIRECT: clinic not paused, clinician available
     const typeRow = appt.appointmentTypeId
       ? await this.prisma.appointmentType.findFirst({ where: { id: appt.appointmentTypeId, tenantId: appt.tenantId } })
       : null;
@@ -633,7 +637,7 @@ export class MarketplaceBookingService {
           clinicianId: appt.clinicianId,
           typeId: appt.appointmentTypeId ?? undefined,
           startsAt: start.toISOString(),
-        } as MarketplaceBookingBody),
+        } as MarketplaceBookingBody, access),
       });
     let updated;
     try {
@@ -650,8 +654,10 @@ export class MarketplaceBookingService {
         if (hold && (hold.startsAt.getTime() !== start.getTime() || hold.clinicianId !== appt.clinicianId)) {
           throw new BadRequestException("Hold does not match booking slot");
         }
-        await this.slots.lockMarketplaceDay(tx, appt.tenantId, appt.clinicId, appt.clinicianId, start);
-        await this.slots.assertMarketplaceDailyCapRoom(tx, { tenantId: appt.tenantId, clinicId: appt.clinicId, clinicianId: appt.clinicianId, startsAt: start, excludeHoldId: hold?.id, excludeAppointmentId: appt.id });
+        if (access !== "DIRECT") {
+          await this.slots.lockMarketplaceDay(tx, appt.tenantId, appt.clinicId, appt.clinicianId, start);
+          await this.slots.assertMarketplaceDailyCapRoom(tx, { tenantId: appt.tenantId, clinicId: appt.clinicId, clinicianId: appt.clinicianId, startsAt: start, excludeHoldId: hold?.id, excludeAppointmentId: appt.id });
+        }
         const nearby = await tx.appointment.findMany({
           where: {
             tenantId: appt.tenantId,
@@ -764,7 +770,7 @@ export class MarketplaceBookingService {
     return rows.length;
   }
 
-  private async nearestAlternatives(tenantId: string, body: MarketplaceBookingBody) {
+  private async nearestAlternatives(tenantId: string, body: MarketplaceBookingBody, access?: BookingAccess) {
     const target = new Date(body.startsAt).getTime();
     const from = addMinutes(new Date(body.startsAt), -12 * 60);
     const to = addMinutes(new Date(body.startsAt), 14 * 24 * 60);
@@ -775,7 +781,7 @@ export class MarketplaceBookingService {
       typeId: body.typeId,
       from,
       to,
-      channel: SLOT_CHANNEL.MARKETPLACE,
+      channel: slotChannelFor(access),
     });
     return [...slots]
       .sort((a, b) => Math.abs(new Date(a.startsAt).getTime() - target) - Math.abs(new Date(b.startsAt).getTime() - target))
