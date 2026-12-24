@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { UserRole } from "@prisma/client";
-import { ALL_CAPTURE_MODES, CAPTURE_MANAGER_ROLES, DEFAULT_CAPTURE_LIMITS, DOCUMENT_CAPTURE_MODES, DOCUMENT_MODE_POLICIES, ORIGINAL_FIDELITY_MODES, ORIGINAL_ROUTE_FOR, captureLimitsFromEnv, isDocumentCaptureMode, isOriginalFidelityMode, modeCatalogue } from "./capture-modes";
+import { MEDIA_ROUTE_LIMIT } from "../clinical/clinical-media";
+import { ALL_CAPTURE_MODES, CAPTURE_MANAGER_ROLES, DEFAULT_CAPTURE_LIMITS, DOCUMENT_CAPTURE_MODES, DOCUMENT_ROUTE_LIMIT_BYTES, DOCUMENT_MODE_POLICIES, ORIGINAL_FIDELITY_MODES, ORIGINAL_ROUTE_FOR, captureLimitsFromEnv, isDocumentCaptureMode, isOriginalFidelityMode, modeCatalogue } from "./capture-modes";
 
 describe("DC-07 mode classification at the API", () => {
   it("the 12 SDK modes split exactly into 8 document modes and 4 original-fidelity modes, with no overlap", () => {
@@ -43,5 +44,12 @@ describe("DC-07 mode classification at the API", () => {
     assert.equal(c.modes.length, 12);
     for (const m of c.modes.filter((x) => x.route === "ORIGINAL_FIDELITY")) assert.equal((m as { acceptedHere: boolean }).acceptedHere, false);
     assert.deepEqual([...c.mimeAllowlist], ["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+  });
+});
+
+describe("DC-07 owned constants stay equal to the clinical media route they mirror", () => {
+  it("the per-part cap equals the clinical DOCUMENT route cap (this module imports nothing private from clinical)", () => {
+    assert.equal(DOCUMENT_ROUTE_LIMIT_BYTES, MEDIA_ROUTE_LIMIT.DOCUMENT);
+    assert.equal(DEFAULT_CAPTURE_LIMITS.maxPartBytes, MEDIA_ROUTE_LIMIT.DOCUMENT);
   });
 });

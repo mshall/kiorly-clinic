@@ -14,7 +14,7 @@ import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { ClinicProviderHost } from "../provider-host/provider-host.service";
 import { ScanningUploadBlobStorage } from "../storage/scanning-upload-blob.storage";
-import type { UploadBlobStorage } from "../storage/upload-blob.storage";
+import type { UploadBlobStorage } from "../storage/upload-blob.storage.contract";
 import type { UploadKind } from "../storage/upload-kind";
 import { bombPng, jpeg, pdf, png, sidecarFor, split } from "./capture-fixtures";
 import { sha256Hex } from "./capture-inspect";
