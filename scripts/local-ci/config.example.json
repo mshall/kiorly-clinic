@@ -1,0 +1,25 @@
+{
+  "_comment": "Copy to ~/.kiorly-local-ci/config.json (outside every repository). Placeholders only: real repo slugs and paths stay on the device.",
+  "worktreeRoot": "/path/to/_worktrees",
+  "maxEvidenceAgeHours": 24,
+  "budget": { "maxConcurrentJobs": 1, "jobPeakMemMiB": 1500, "reserveMemMiB": 2048, "maxLoadPerCore": null },
+  "repos": {
+    "owner/private-repo": {
+      "localClone": "/path/to/canonical/clone",
+      "baseBranch": "main",
+      "trustedAuthors": ["owner"],
+      "includeDrafts": false,
+      "deviceClass": "DEVELOPMENT_WORKSTATION",
+      "toolchain": ["gitleaks"],
+      "required": ["FAST_PR_VALIDATION"],
+      "order": ["FAST_PR_VALIDATION"],
+      "inertClasses": ["FAST_PR_VALIDATION"],
+      "fullTriggers": ["package-lock.json", ".github/**"],
+      "areas": [{ "name": "all", "paths": ["**"], "classes": ["FAST_PR_VALIDATION"] }],
+      "env": { "KIORLY_EVIDENCE_DIR": "{artifactDir}" },
+      "classes": {
+        "FAST_PR_VALIDATION": { "steps": [{ "name": "preflight", "argv": ["node", "scripts/ci-local/preflight.mjs"], "cost": 3, "timeoutSec": 1800 }] }
+      }
+    }
+  }
+}
