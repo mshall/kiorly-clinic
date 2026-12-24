@@ -33,6 +33,12 @@ test('NEGATIVE TEST target pointed at a production-looking or non-test resource 
 test('NEGATIVE a repo that is not registered for the TEST target is refused', async () => {
   assert.equal((await d({ target: 'kx-test:lab', repo: 'kiorly-dental', resources: ['kx-test'] })).allowed, false);
 });
+test('TEST allow-list: provider-sites snapshot image goes to the kx-test registry only, from its own repo only', async () => {
+  const ecr = '990597228737.dkr.ecr.eu-central-1.amazonaws.com/kx-test';
+  assert.equal((await d({ target: 'kx-test:provider-sites', repo: 'kiorly-provider-sites', resources: [ecr], manifestSrc: '/nonexistent' })).allowed, true);
+  assert.equal((await d({ target: 'kx-test:provider-sites', repo: 'kiorly-provider-services', resources: [ecr] })).allowed, false, 'another repo may not use the target');
+  assert.equal((await d({ target: 'kx-test:provider-sites', repo: 'kiorly-provider-sites', resources: ['kx-prod-site-bucket'] })).allowed, false, 'a non-test resource is refused');
+});
 test('NEGATIVE unknown and gated targets are refused when the manifest is not ELIGIBLE (current real manifest)', async () => {
   const real = join(HERE, '..', 'launch-manifest.json');
   for (const target of ['clinic-live-pilot', 'tofu-prod', 'tofu-staging', 'package-publish', 'made-up-target', '']) {
