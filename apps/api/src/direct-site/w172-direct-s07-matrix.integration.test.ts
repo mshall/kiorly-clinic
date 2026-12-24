@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { AppointmentStatus, BillingInterval, BookingSource, ClinicRecordStatus, ListingStatus, PlanKey, SlotHoldSource, SubscriptionStatus, UserRole, VerificationStatus } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
+import { DateTime } from "luxon";
 import type { AppointmentsService } from "../appointments/appointments.service";
 import { AuditService } from "../audit/audit.service";
 import { ConsentPolicyService } from "../compliance/consent-policy.service";
@@ -103,7 +104,10 @@ describe("W172 section 07 matrix: direct booking and availability ownership", ()
     await prisma.clinicianAvailabilityTemplate.create({ data: { tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, weekJson: week, marketplaceDailyCap: 1 } });
     if (o.listing) await prisma.marketplaceListing.create({ data: { tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, status: ListingStatus.LIVE, profileJson: {} } });
     const type = await prisma.appointmentType.create({ data: { tenantId: tenant.id, clinicId: clinic.id, nameEn: "Visit", nameAr: "كشف", durationMinutes: 30, feeAmount: 300, colorHex: "#3b82f6", marketplaceBookable: o.listing, minNoticeMinutes: 0, maxDaysAhead: 60, isActive: true } });
-    const s = (await new SlotService(raw, new OutboxEventService(raw)).getSlots({ tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, typeId: type.id, from: new Date(Date.now() + 3 * DAY), to: new Date(Date.now() + 12 * DAY), channel: "INTERNAL" })).slots;
+    // Start at a clinic-local midnight, not "now + 3 days": at 09:00:30 Cairo the day's 09:00 slot is before `from`, the 15-minute phase shifts, a day then has 15 slots instead of 16
+    // and the Marketplace channel (cap 1 = only the day's FIRST free start is offered) no longer offers the slot a test picked. Time-of-day dependent before this (W174 CI, 07:00Z).
+    const fixtureFrom = DateTime.now().setZone("Africa/Cairo").plus({ days: 3 }).startOf("day").toUTC().toJSDate();
+    const s = (await new SlotService(raw, new OutboxEventService(raw)).getSlots({ tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, typeId: type.id, from: fixtureFrom, to: new Date(fixtureFrom.getTime() + 9 * DAY), channel: "INTERNAL" })).slots;
     const free: { s: string; e: string }[] = [];
     for (const x of s) if (!free.length || new Date(x.startsAt).getTime() >= new Date(free[free.length - 1]!.e).getTime()) free.push({ s: x.startsAt, e: x.endsAt });
     assert.ok(free.length >= o.need, `fixture ${tag} needs ${o.need} independent slots, got ${free.length}`);
