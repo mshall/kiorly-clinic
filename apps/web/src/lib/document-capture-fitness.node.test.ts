@@ -5,17 +5,22 @@
  * Rules and how other repos adopt it: `_docs/document-capture/FITNESS_RULE.md`.
  */
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, it } from "node:test";
 
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
+type Engine = { main: (argv: string[], now?: Date) => number };
 
 describe("document capture fitness rule", () => {
-  it("finds no unauthorised document capture implementation, stale or expired allowlist entry", () => {
-    const r = spawnSync(process.execPath, [join(repoRoot, "scripts/ci/document-capture-fitness.mjs"), "--repo", repoRoot], { encoding: "utf8" });
-    assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
-    assert.match(r.stdout, /document-capture-fitness: ok/);
+  it("finds no unauthorised document capture implementation, stale or expired allowlist entry", async () => {
+    const engine = (await import(pathToFileURL(`${repoRoot}scripts/ci/document-capture-fitness.mjs`).href)) as Engine;
+    const out: string[] = [];
+    const log = console.log, err = console.error;
+    console.log = (...a: unknown[]) => { out.push(a.join(" ")); };
+    console.error = (...a: unknown[]) => { out.push(a.join(" ")); };
+    let status: number;
+    try { status = engine.main(["--repo", repoRoot]); } finally { console.log = log; console.error = err; }
+    assert.equal(status, 0, out.join("\n"));
+    assert.ok(out.some((l) => l.includes("document-capture-fitness: ok")));
   });
 });
