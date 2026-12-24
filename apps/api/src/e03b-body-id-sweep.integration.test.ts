@@ -50,8 +50,6 @@ export const KNOWN_REFERENCE_FINDINGS: ReadonlySet<string> = new Set<string>([])
 export const KNOWN_SERVER_ERROR_CALLS: ReadonlySet<string> = new Set<string>([
   "163df11b90", // pay path, owned elsewhere
   "5adad6ea01", // pay path, owned elsewhere
-  "057650e117", // ops-depth (fixed in the ops-depth PR)
-  "1f66dfef71", // ops-depth (fixed in the ops-depth PR)
 ]);
 export const refId = (hit: string) => createHash("sha256").update(hit).digest("hex").slice(0, 10);
 const TOKEN_RE = /[A-Za-z0-9_-]{16,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
