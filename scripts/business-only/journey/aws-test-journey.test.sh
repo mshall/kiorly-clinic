@@ -7,6 +7,7 @@ ok() { PASS=$((PASS+1)); echo "ok   $1"; }; bad() { FAILN=$((FAILN+1)); echo "FA
 rc() { local want="$1" name="$2"; shift 2; "$@" >"$T/out" 2>&1; local r=$?; [ "$r" = "$want" ] && ok "$name (rc=$r)" || { bad "$name (rc=$r, want $want)"; sed 's/^/     /' "$T/out" | tail -5; }; }
 S="$D/aws-test-journey.sh"
 export FI_EVIDENCE_DIR="$T/evidence"
+unset CI GITHUB_ACTIONS # the guard refuses in CI; the CI case is set explicitly below, the stubbed run must see a non-CI shell
 
 rc 0 "dry-run is the default" bash "$S"; grep -q "DRY-RUN" "$T/out" && ok "says DRY-RUN" || bad "says DRY-RUN"
 grep -q "Preconditions for a real run" "$T/out" && ok "prints the exact preconditions" || bad "prints preconditions"
@@ -15,7 +16,7 @@ grep -q "Preconditions for a real run" "$T/out" && ok "prints the exact precondi
 rc 3 "--execute without run id or lock" bash "$S" --execute
 echo "kind=s3-lock run=fi-r1" > "$T/m"
 rc 3 "--execute without the TEST acknowledgement" bash "$S" --execute --run-id r1 --lock-file "$T/m"
-CI=true FI_ENV_LABEL=TEST FI_ACK_TEST_ONLY=yes rc 3 "--execute in CI" bash "$S" --execute --run-id r1 --lock-file "$T/m"
+CI=true GITHUB_ACTIONS=true FI_ENV_LABEL=TEST FI_ACK_TEST_ONLY=yes rc 3 "--execute in CI" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 export FI_ENV_LABEL=TEST FI_ACK_TEST_ONLY=yes
 rc 3 "--execute without the coordinator approval file" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 echo "note" > "$T/appr"; BO_APPROVAL_FILE="$T/appr" rc 3 "--execute with an approval file lacking the approval line" bash "$S" --execute --run-id r1 --lock-file "$T/m"
