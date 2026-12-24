@@ -53,7 +53,7 @@ run "disabled_means_main_only" {
 run "wrong_account_is_refused" {
   command = plan
   variables {
-    aws_account_id = "599243104052"
+    aws_account_id = "000000000000" # dummy: any id other than the TEST account must be refused
   }
   expect_failures = [var.aws_account_id]
 }
