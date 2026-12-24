@@ -56,8 +56,10 @@ approved-by: coordinator          <- written by the coordinator only
 A green verdict must never be claimed; the window proves "held", not "deployed without Marketplace configuration".
 
 ## 4. Remaining blockers (not solved here)
-1. Provider build-only rebuild: the pin `1e954ce0-provider-svc` is at expiry risk (15-image ECR count); the status workflow shows whether the running and rollback tags still exist. Who rebuilds and by which governed path is a coordinator decision.
+1. Provider pin: the status run (24 Dec 17:36Z, MEASURED) shows the running Provider tag `1670db5e-provider-svc` (not `1e954ce0`) and its image FOUND in ECR; the 15-image count still applies, so each platform push moves it toward expiry. Whether a build-only rebuild is still needed right before the window is decided from a fresh status run (coordinator).
 2. Freeze of marketplace and platform main merges for the window (each platform push counts toward the 15-image expiry).
 3. Seed and owner-credential path (section 2 GAP).
+3b. The hold workflow `kx-test-marketplace-hold.yml` lives in kiorly-workspace, which has NO `AWS_DEPLOY_ROLE_ARN` secret (only the product repos have it; measured: a dispatch from workspace fails at `Configure AWS (OIDC)`). The hold/unhold commands in the runbook cannot work from workspace as written: needs a caller workflow in a product repo (same pattern as `kx-test host status` in kiorly-marketplace PR 539) or a secret decision by the coordinator. Not built here (it changes TEST state, outside W306).
+3c. TEST is not quiet: the status run read a kiorly-lab release in flight (deploy lock held, lab-api container 2 seconds old). One window at a time needs a freeze of every product's `Deploy to kx-test`, not only marketplace and platform.
 4. Sequencing with W263 cases F and H-x1: same Marketplace hold, separate grant, after this window.
 5. TEST origins marked UNVERIFIED above: confirm with the status run and one read-only `test-window.sh preflight` by the operator.
