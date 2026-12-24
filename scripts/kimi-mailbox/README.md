@@ -32,3 +32,4 @@ State: `~/.kiorly-mailbox/kimi/state.json` (mode 600, outside the repo), logs in
 - Hooks fail open and only live in the user config, so safety rests on the deny list, the scope check and the secret scan, not on hooks.
 - If the checkpoint file is lost, a replay re-runs the agent (the claim is not duplicated).
 - Test: `npm run kimi-mailbox:test` (fixture tests, local bare origin, fake agent binary; no network, no real Kimi).
+- Mailbox name is a parameter (`--agent`): the same runner serves any CLI agent that can read a prompt on stdin.
