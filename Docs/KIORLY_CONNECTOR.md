@@ -85,3 +85,37 @@ Not implemented: `POST /care-plan-requests` (P3 draft). Docs: [HOME_VISITS.md](.
 
 ## Telehealth additions (ADR-039, proposed contract 1.9.0: `Docs/contracts/telehealth-contract-change.md`)
 `ServiceLocation` gains `VIDEO` (derived `visitType: TELEHEALTH`); booking responses and `APPOINTMENT_CONFIRMED` / `RESCHEDULED` / cancel / `CHECKED_IN` events carry an additive `telehealth` block (`sessionId`, `joinUrl`, `opensAt`, `closesAt`, `status`, `linkVersion`); new events `telehealth.session.created | started | ended | missed`. The join link is unchanged by reschedule; the join window is computed from the appointment's current time. Kiorly must show `joinUrl` for TELEHEALTH bookings and stop creating Daily rooms for them.
+
+## Direct channel `/direct/v1` (W104, W137, W154, W172; flag `clinic.direct_site_api_v1`, OFF and launch-locked)
+
+A provider's OWN website books on the clinic's own channel (source `CLINIC_LINK`, commission-free under the existing commercial model; nothing here changes a commission rule). It signs with its own `DIRECT_SITE` credential (same HMAC headers as `/marketplace/v1`), needs no Marketplace listing or account, and can act only on its allowlisted clinics. Shared client: `KiorlyClient.direct*` in `@kiorly/platform` `kiorly-link` (`directSlots`, `directCreateHold`, `directReleaseHold`, `directConfirmBooking`, `directGetBooking`, `directCancelBooking`, `directRescheduleBooking`; `directErrorKind(e)` classifies a failure).
+
+**One inventory.** A clinician and a time exist once. A hold or appointment from any channel (direct site, Marketplace, reception, staff) blocks that time for every channel; there is no per-channel pool. Only the Marketplace daily cap is per source: a hold carries `source` (`MARKETPLACE` | `DIRECT`, default `MARKETPLACE`) and the cap counts Marketplace bookings and `MARKETPLACE` holds only. A direct hold or booking never consumes the Marketplace cap and the direct channel has no cap. A booking or reschedule without a live hold must land on a slot the direct channel offers (working hours, blocked periods, notice, horizon, no overlapping hold), else 409 `SLOT_TAKEN`.
+
+| Call | Notes |
+|---|---|
+| `GET /direct/v1/clinics/:clinicId/slots` | channel `DIRECT`: visit-type notice and horizon apply; Marketplace bookable flag and cap do not |
+| `POST /direct/v1/holds` | `Idempotency-Key` required; same key and slot returns the same hold |
+| `DELETE /direct/v1/holds/:id` | only a hold this client created |
+| `POST /direct/v1/bookings` | `Idempotency-Key` required; a retry after a timeout with the same key returns the committed booking |
+| `GET /direct/v1/bookings/:externalRef` | own bookings only (the key it was confirmed with); another client's or a Marketplace booking is 404 |
+| `POST /direct/v1/bookings/:externalRef/cancel` | clinic policy applies; idempotent; open while the clinic is paused |
+| `POST /direct/v1/bookings/:externalRef/reschedule` | clinic policy applies; needs a free offered slot |
+
+**Error codes**
+
+| HTTP | Code | Meaning and what the site does |
+|---|---|---|
+| 400 | `IDEMPOTENCY_KEY_REQUIRED` | send an `Idempotency-Key` (max 120 characters) |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | the key was used for a different slot: use a new key for a new request |
+| 409 | `SLOT_TAKEN` | the time is not free (held, booked, outside the hours, blocked); `alternatives` lists the 3 nearest free slots |
+| 403 | `FEATURE_DISABLED` | the organisation's flag is off: definitive |
+| 403 | `DIRECT_SITE_CLINIC_NOT_ALLOWED` | clinic not on this client's allowlist: definitive |
+| 403 | `DIRECT_CLINIC_UNAVAILABLE`, `DIRECT_CLINICIAN_UNAVAILABLE` | clinic or clinician not available for direct booking (clinician needs an active billing seat in the clinic's organisation): definitive |
+| 400 | `MIN_NOTICE`, `BEYOND_HORIZON` | reschedule target inside the notice window or past the horizon |
+| 422 | `OUT_OF_COVERAGE`, `VISIT_ADDRESS_REQUIRED` | home visits: address outside coverage or missing (HOME types only) |
+| 422 | `CANCELLATION_WINDOW_CLOSED`, `RESCHEDULE_WINDOW_CLOSED`, `RESCHEDULE_LIMIT_REACHED`, `BOOKING_NOT_CHANGEABLE` | clinic policy refuses: definitive, show the clinic's contact |
+| 503 | `CLINIC_PAUSED` | the clinic is switched off (`recordStatus` not ACTIVE or `disabledAt` set); `Retry-After: 60`, `retryAfterSeconds` in the body; slots, hold, confirm and reschedule refuse, read and cancel stay open |
+| 503 | `CLINIC_SYSTEM_BUSY` | transient clinic-side failure; `Retry-After: 2`; repeat with the SAME `Idempotency-Key` |
+
+Timeouts and network errors: outcome unknown, repeat with the SAME `Idempotency-Key`; the clinic returns the committed booking and never creates a second one. `CLINIC_PAUSED` and `CLINIC_SYSTEM_BUSY` do not open the client's circuit breaker. Executable matrix: `apps/api/src/direct-site/w172-direct-s07-matrix.integration.test.ts`.
