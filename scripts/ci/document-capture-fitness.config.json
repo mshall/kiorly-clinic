@@ -1,0 +1,6 @@
+{
+  "repo": "kiorly-clinic",
+  "roots": ["apps/web/src", "apps/web/public", "apps/docs/src", "packages"],
+  "sdkHomes": [],
+  "ignoreFiles": []
+}
