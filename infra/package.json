@@ -14,11 +14,11 @@
     "test:unit": "node --import tsx --test src/**/*.node.test.ts"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "aws-cdk": "^2.1149.0",
-    "aws-cdk-lib": "^2.277.0",
+    "@types/node": "^26.6.12",
+    "aws-cdk": "^2.1151.0",
+    "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   }
 }
