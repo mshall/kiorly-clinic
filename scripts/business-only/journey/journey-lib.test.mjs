@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import net from "node:net";
+import { describe, it } from "node:test";
+import { egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { REPO } from "./lib.mjs";
+
+const LSOF = `COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+node    1 u   20u  IPv4 0x1      0t0  TCP 127.0.0.1:3000 (LISTEN)
+node    1 u   21u  IPv4 0x2      0t0  TCP 127.0.0.1:3000->127.0.0.1:50001 (ESTABLISHED)
+node    1 u   22u  IPv4 0x3      0t0  TCP 127.0.0.1:51000->127.0.0.1:5671 (ESTABLISHED)
+node    1 u   23u  IPv4 0x4      0t0  TCP 127.0.0.1:51001->127.0.0.1:5671 (ESTABLISHED)`;
+
+describe("business-only journey harness", () => {
+  it("parses lsof and accepts only database sockets; callers of the API's own port are ignored", () => {
+    const v = egressVerdict(parseLsof(LSOF), [5671], 3000);
+    assert.equal(v.ok, true); assert.equal(v.seen, 2);
+  });
+  it("NEGATIVE: a socket to anything but the database fails the egress verdict", () => {
+    const v = egressVerdict(parseLsof(LSOF + "\nnode 1 u 24u IPv4 0x5 0t0 TCP 127.0.0.1:51002->10.0.0.9:443 (ESTABLISHED)"), [5671], 3000);
+    assert.equal(v.ok, false); assert.equal(v.bad.length, 1);
+  });
+  it("an unavailable lsof is reported as not inspected, never as green", () => {
+    assert.equal(egressVerdict(null, [5671]).ok, null);
+  });
+  it("scrubbedEnv removes every Marketplace variable of the profile, even when the parent shell has them", () => {
+    const dirty = Object.fromEntries(forbiddenEnvKeys().map((k) => [k, "x"])); dirty.KIORLY_MARKETPLACE_EXTRA = "x"; dirty.KEEP_ME = "1";
+    const env = scrubbedEnv(dirty);
+    for (const k of forbiddenEnvKeys()) assert.ok(!(k in env), k);
+    assert.ok(!("KIORLY_MARKETPLACE_EXTRA" in env)); assert.equal(env.KEEP_ME, "1");
+  });
+  it("refusing mode points the Marketplace variables only at closed loopback ports", async () => {
+    const env = scrubbedEnv({}, {}, { refusing: true });
+    for (const k of ["KIORLY_OUTBOX_WEBHOOK_URL", "KIORLY_API_BASE_URL"]) {
+      const u = new URL(env[k]); assert.equal(u.hostname, "127.0.0.1"); assert.equal(await refuses(u.hostname, Number(u.port)), true);
+    }
+  });
+  it("refuses() is true for a closed port and false for a listener (so the absent check can fail)", async () => {
+    const srv = net.createServer(); await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+    assert.equal(await refuses("127.0.0.1", srv.address().port), false);
+    srv.close();
+    assert.equal(await refuses("127.0.0.1", 1), true);
+  });
+  it("gate: a failed step or a missing required PASS is red; NOT_LOCAL is allowed only for steps not required", () => {
+    assert.equal(gate([{ id: "S01", status: "PASS" }, { id: "S10", status: "NOT_LOCAL" }], ["S01"]).ok, true);
+    assert.equal(gate([{ id: "S01", status: "FAIL" }], ["S01"]).ok, false);
+    assert.equal(gate([{ id: "S01", status: "NOT_LOCAL" }], ["S01"]).ok, false);
+    assert.deepEqual(gate([], ["S01"]).missing, ["S01"]);
+  });
+  it("steps.json lists the 20 steps in order; only S10 and S11 are not local", () => {
+    const { steps } = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/business-only/journey/steps.json"), "utf8"));
+    assert.deepEqual(steps.map((s) => s.n), Array.from({ length: 20 }, (_, i) => i + 1));
+    assert.deepEqual(steps.filter((s) => s.kind !== "LOCAL").map((s) => s.id), ["S10", "S11"]);
+  });
+});

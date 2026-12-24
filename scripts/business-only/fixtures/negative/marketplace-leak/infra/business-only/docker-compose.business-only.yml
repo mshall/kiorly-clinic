@@ -1,0 +1,71 @@
+# Business-only compose profile (founder directive V20.2 s09): the MINIMUM Business services and NO Marketplace service, image, alias or database.
+# Service ids and databases mirror infra/business-only/profile.json. The shared TEST host compose lives in mshall/kiorly-workspace
+# (infra/tofu/deploy/compose); this file is the Clinic-side definition that the workspace profile (AH-C2 S2) must reproduce. Not deployed by any workflow.
+# Start:  KX_REGISTRY=<registry> docker compose -f infra/business-only/docker-compose.business-only.yml --profile business-only up
+name: kiorly-business-only
+networks:
+  business:
+    internal: true
+services:
+  postgres:
+    profiles: [business-only]
+    image: postgres:16-alpine
+    networks: [business]
+    environment:
+      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, timeout: 5s, retries: 10 }
+  clinic-api:
+    profiles: [business-only]
+    image: ${KX_REGISTRY:?}/clinic-api:${CLINIC_API_TAG:?}
+    networks: [business]
+    env_file: [env.business-only.example]
+    environment:
+      DATABASE_URL: postgresql://clinic_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_clinic
+    depends_on:
+      postgres: { condition: service_healthy }
+  clinic-web:
+    profiles: [business-only]
+    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}
+    networks: [business]
+    depends_on: [clinic-api]
+  passport:
+    profiles: [business-only]
+    image: ${KX_REGISTRY:?}/passport:${PASSPORT_TAG:?}
+    networks: [business]
+    depends_on:
+      postgres: { condition: service_healthy }
+  identity:
+    profiles: [business-only]
+    image: ${KX_REGISTRY:?}/patient-identity:${IDENTITY_TAG:?}
+    networks: [business]
+    depends_on:
+      postgres: { condition: service_healthy }
+  provider-services:
+    profiles: [business-only]
+    image: ${KX_REGISTRY:?}/provider-services:${PROVIDER_TAG:?}
+    networks: [business]
+    environment:
+      KIORLY_DEPLOYMENT_PROFILE: business-only
+      DATABASE_URL: postgresql://provider_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_provider
+    depends_on:
+      postgres: { condition: service_healthy }
+      passport: { condition: service_started }
+      identity: { condition: service_started }
+  provider-sites:
+    profiles: [business-only]
+    image: ${KX_REGISTRY:?}/provider-sites:${PROVIDER_SITES_TAG:?}
+    networks: [business]
+    environment:
+      READYZ_CHECK_UPSTREAM: "true"
+    depends_on: [provider-services]
+  platform-api:
+    profiles: [business-only]
+    image: ${KX_REGISTRY:?}/platform:${PLATFORM_TAG:?}
+    networks: [business]
+    environment:
+      DATABASE_URL: postgresql://marketplace_app:x@postgres:5432/kiorly_marketplace
+  edge:
+    profiles: [business-only]
+    image: caddy:2-alpine
+    networks: [business]
+    depends_on: [clinic-web, clinic-api, provider-sites, provider-services, passport, platform-api]

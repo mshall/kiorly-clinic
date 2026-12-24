@@ -1,0 +1,28 @@
+{
+  "_generated": "derived from infra/config/kx-test.json by W163 (Business-only profile, founder directive V20.2 s09): every Marketplace-facing value (API base URL, outbox webhook and its secret, marketplace client key and secret, patient web URL, Kiorly Home origin, Marketplace admin and Home CORS origins) removed; selected with KIORLY_ENV_CONFIG=kx-test.business-only.json. Checked by scripts/business-only/profile-check.mjs. No secret values, references only.",
+  "environment": "kx-test",
+  "profile": "business-only",
+  "_unresolved_hosts": {
+    "KIORLY_WIDGET_BASE_URL": "book.test.kiorly.com has no DNS record until the founder applies the test OpenTofu stack (api_host_aliases kiorly.widget) and the platform release sets WIDGET_HOST"
+  },
+  "env": {
+    "APP_WEB_URL": "https://clinics.test.kiorly.com",
+    "CORS_ALLOWED_ORIGINS": "https://clinics.test.kiorly.com,https://d92iz83i79c05.cloudfront.net,https://labs.test.kiorly.com,https://nurse.test.kiorly.com,https://pharmacies.test.kiorly.com",
+    "KIORLY_DEPLOYMENT_PROFILE": "business-only",
+    "KIORLY_OIDC_CLIENT_ID": "kiorly-clinic",
+    "KIORLY_OIDC_ISSUER": "https://passport.test.kiorly.com",
+    "KIORLY_WIDGET_BASE_URL": "https://book.test.kiorly.com",
+    "WEB_BASE_URL": "https://clinics.test.kiorly.com",
+    "WEB_PUBLIC_ORIGIN": "https://clinics.test.kiorly.com"
+  },
+  "secrets": {
+    "KIORLY_OIDC_CLIENT_SECRET": {
+      "secretName": "/kx/test/clinic",
+      "key": "KIORLY_OIDC_CLIENT_SECRET"
+    },
+    "PATIENT_REG_LINK_KEYS": {
+      "secretName": "/kx/test/clinic",
+      "key": "PATIENT_REG_LINK_KEYS"
+    }
+  }
+}
