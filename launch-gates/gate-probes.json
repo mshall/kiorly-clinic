@@ -99,7 +99,24 @@
           "type": "evidence",
           "gate": "G02"
         }
-      ]
+      ],
+      "migrationOwnership": {
+        "about": "G02 evidence must say how migration ownership is settled. Founder decision 24 Dec 2026 approved Option B (the four historical no-copies migration entries are immutable historical compatibility artifacts) as an alternative to the validated AH-C2 transition. Both paths need the same verification evidence; tools/collect-facts.mjs validateG02MigrationOwnership enforces it when launch-gates/evidence/G02.json is read.",
+        "acceptedPaths": [
+          "OPTION_B_IMMUTABLE_HISTORY",
+          "VALIDATED_TRANSITION"
+        ],
+        "requiredEvidence": [
+          "single authoritative migration owner per database (no migration executed by two owners against one database)",
+          "no cross-product schema writes (measured, 0)",
+          "provider independent of Marketplace migration execution",
+          "fresh bootstrap verified for Marketplace and Provider",
+          "existing-installation upgrade verified for Marketplace and Provider",
+          "Option B only: the provider record (4 artifacts, SHA-256) and the provider and Marketplace guard runs on the exact heads of the record"
+        ],
+        "setsGate": false,
+        "setsMigrationTransitionValidated": false
+      }
     },
     "G03": {
       "dependsGates": {},
