@@ -13,7 +13,7 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 
 | ID | Capability | Agent | Wave | Package | Status | Impl | TEST | LIVE | Activation | Mobile | Backend | Device evidence | Kill switch | Evidence | Blockers | Next action |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CAP-01 | Barcode / QR | KUXF-02 | 1 | @kiorly/barcode | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
+| CAP-01 | Barcode / QR | KUXF-02 | 1 | @kiorly/barcode | IN_PROGRESS | BUILT (0.1.0 merged, business-mobile PR 50 `42bdd5a8`, CI green; FIXTURE_TESTED 46 tests) | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.barcode` (contracts PR 42 open, waits behind PR 40) | oracle tests: qrcode 1.5 all 40 versions x 4 levels, pharmacy gs1 cases, app router differential 1500 codes | contracts PR 42 merge order; no native adapter | product migration PRs (one per product), Expo scanner adapter behind the port (DEV) |
 | CAP-02 | Biometrics, passkeys, step-up | KUXF-03 | 1 | @kiorly/biometrics | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-06 | Media optimisation | KUXF-04 | 1 | @kiorly/media-optimization | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-03 | Offline-first | KUXF-05 | 2 | @kiorly/offline | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none (rulings given 25 Dec) | extract classes A-D from Biz `src/offline/*`, tests first |
@@ -46,7 +46,7 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 ## 3. Increment rows (first releasable increments)
 | ID | Increment | Agent | Depends on | Status | PR / exact-head SHA | CI | Device | TEST | LIVE | Activation | Next action |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| INC-02-1 | `@kiorly/barcode` 0.1.0 (classifier, GS1, debounce, QR encode) | KUXF-02 | none | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | dispatch |
+| INC-02-1 | `@kiorly/barcode` 0.1.0 (classifier, GS1, debounce, QR encode) | KUXF-02 | none | BUILT (merged `42bdd5a8`, tarball sha256 `6b48146381090de7ab8945d49fe7d9bd45309fc478bdce88cc00bead29c87662`) | n/a (library, nothing deployed) | n/a | n/a | n/a | n/a | n/a | consume per product |
 | INC-03-1 | `@kiorly/biometrics` 0.1.0 (policy, step-up types) | KUXF-03 | none | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | dispatch |
 | INC-03-2 | Step-up contract draft (REQUEST to `src/auth` owner) | KUXF-03 | INC-03-1 | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | after INC-03-1 |
 | INC-04-1 | `@kiorly/media-optimization` 0.1.0 (policy, budgets) | KUXF-04 | W352 interface agreement | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | message W352 first |
