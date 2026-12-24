@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "gate": "G13",
+  "definitionSource": "DERIVED by W185 (24 Dec 2026). The V20.2 founder text for section 14 is not recorded in the repo, so the letters A-H below are NOT confirmed against it. They are built from the only recorded definitions: launch gate G13 (launch-gates/launch-manifest.json), architecture-hardening DIRECTIVE section 11 (test list), AH-C2 independence test plan IND-16/IND-17 (founder bullet h), and AH-F1 experiment K. The coordinator must confirm or re-letter before any TEST window is requested.",
+  "products": { "marketplace": "PLATFORM_TAG", "provider": "PLATFORM_PROVIDER_TAG" },
+  "cases": [
+    {
+      "id": "A", "title": "Marketplace releases alone", "kind": "release",
+      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }],
+      "expectChangedKeys": ["PLATFORM_TAG"],
+      "released": "marketplace (platform image)", "rolledBack": "nothing", "absentOrUntouched": "provider-services untouched (same container id and start time)",
+      "assertions": ["only PLATFORM_TAG differs in release.env", "marketplace ready 200 after release", "provider container id, image tag and StartedAt unchanged", "provider ready 200 throughout", "no provider request fails because marketplace restarted (provider answers typed degradation, never 5xx crash)"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation A"], "existingEvidence": "see matrix doc section 5"
+    },
+    {
+      "id": "B", "title": "Provider Services releases alone", "kind": "release",
+      "steps": [{ "op": "release", "product": "provider", "to": "NEW" }],
+      "expectChangedKeys": ["PLATFORM_PROVIDER_TAG"],
+      "released": "provider-services (platform image, provider tag key)", "rolledBack": "nothing", "absentOrUntouched": "marketplace untouched (platform-api and platform-jobs keep id and StartedAt)",
+      "assertions": ["only PLATFORM_PROVIDER_TAG differs in release.env", "provider ready 200 after release", "marketplace container ids and StartedAt unchanged", "marketplace patient journeys keep answering during the provider restart (typed degradation allowed, no crash)"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation B", "rr-dryrun: compose coupling (B7)"], "existingEvidence": "see matrix doc section 5"
+    },
+    {
+      "id": "C", "title": "Marketplace rolls back alone", "kind": "rollback",
+      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "OLD" }],
+      "expectChangedKeys": [],
+      "released": "marketplace NEW then re-released at the previous pinned tag", "rolledBack": "marketplace", "absentOrUntouched": "provider-services untouched; no schema down-migration",
+      "assertions": ["release.env after rollback is byte-identical to the baseline", "rollback is a re-release with the previous pinned tag, NOT deploy.sh --rollback (that promotes releases/previous and can revert other products)", "marketplace ready 200 on the previous image", "migrations between OLD and NEW are additive only (k-migration-check exit 0) so the previous image still serves", "provider unchanged"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation C", "rr-dryrun: whole-release rollback hazard", "rr-dryrun: migrations additive"], "existingEvidence": "none"
+    },
+    {
+      "id": "D", "title": "Provider Services rolls back alone", "kind": "rollback",
+      "steps": [{ "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }],
+      "expectChangedKeys": [],
+      "released": "provider NEW then re-released at the previous pinned tag", "rolledBack": "provider-services", "absentOrUntouched": "marketplace untouched; no schema down-migration",
+      "assertions": ["release.env after rollback is byte-identical to the baseline", "provider-services has a rollback entry point that does not need a rebuild (GAP R1: deploy-kx-test.yml only builds main HEAD)", "provider ready 200 on the previous image", "provider migrations additive only", "marketplace unchanged"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation D", "rr-dryrun: migrations additive"], "existingEvidence": "none"
+    },
+    {
+      "id": "E", "title": "Both orders, order 1: Marketplace then Provider, rolled back in reverse", "kind": "order",
+      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }, { "op": "release", "product": "marketplace", "to": "OLD" }],
+      "expectChangedKeys": [],
+      "released": "marketplace NEW, then provider NEW", "rolledBack": "provider, then marketplace", "absentOrUntouched": "the opposite side is unchanged at every step",
+      "assertions": ["after each step only the stepped key differs from the previous step", "final release.env equals the baseline", "both ready 200 after every step", "no cross-service request fails after any step (signed port call and a typed unknown-op answer)"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation E"], "existingEvidence": "none"
+    },
+    {
+      "id": "F", "title": "Both orders, order 2: Provider then Marketplace, rolled back in reverse", "kind": "order",
+      "steps": [{ "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "OLD" }, { "op": "release", "product": "provider", "to": "OLD" }],
+      "expectChangedKeys": [],
+      "released": "provider NEW, then marketplace NEW", "rolledBack": "marketplace, then provider", "absentOrUntouched": "the opposite side is unchanged at every step",
+      "assertions": ["same as E with the order swapped", "provider deploy does not wait on a marketplace health check that blocks it (compose depends_on, finding B7)", "final release.env equals the baseline"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation F", "rr-dryrun: compose coupling (B7)"], "existingEvidence": "none"
+    },
+    {
+      "id": "G", "title": "N-1 compatibility (mixed versions both ways)", "kind": "compat",
+      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "OLD" }, { "op": "release", "product": "provider", "to": "NEW" }],
+      "expectChangedKeys": ["PLATFORM_PROVIDER_TAG"],
+      "released": "one side at current, the other at previous (both directions)", "rolledBack": "n/a (state is the test)", "absentOrUntouched": "neither side is rebuilt for the test",
+      "assertions": ["current marketplace with previous provider: both ready, signed port calls succeed", "previous marketplace with current provider: both ready, signed port calls succeed", "an operation the older side does not know answers a stable 4xx or 501 that does not open the circuit breaker", "migrations between the two tags additive only"],
+      "needsTestWindow": true, "harness": ["scripts/failure-isolation/k-mixed-versions.sh (dry-run)", "rr-dryrun: migrations additive"], "existingEvidence": "none"
+    },
+    {
+      "id": "H", "title": "Rollback after an additive schema change, and Business without Marketplace (IND-16, IND-17)", "kind": "schema",
+      "steps": [{ "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }],
+      "expectChangedKeys": [],
+      "released": "provider NEW with a migration, then previous image on the migrated database", "rolledBack": "provider image only; the database is never migrated down", "absentOrUntouched": "marketplace stopped for the whole case (Business-only profile); every Marketplace host refuses (S0)",
+      "assertions": ["applied migration ledger is unchanged by the rollback (no down-migration)", "previous image serves on the migrated database", "fresh database plus ledger gives prisma migrate diff exit 0 (IND-17)", "Marketplace hosts refuse before and during the case, tripwire hits 0", "aws-test-journey.sh S19/S20 pass with BO_RELEASE_CMD and BO_ROLLBACK_CMD supplied"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: migrations additive", "scripts/business-only/journey/aws-test-journey.sh (dry-run)"], "existingEvidence": "none"
+    }
+  ]
+}
