@@ -25,7 +25,7 @@ alter table t2 enable row level security;
     assert.deepEqual(f, []);
   });
   it("positive control on the real tree: the known G-04 tables are found (report only, new hits do not fail)", () => {
-    const root = join(__dirname, "../../prisma/migrations");
+    const root = join(__dirname, "../../../prisma/migrations");
     const files = walk(root, [".sql"]).map((p) => ({ file: relative(root, p), sql: readAll([p])[0].text }));
     const f = scanRlsHygiene(files);
     const subjects = f.filter((x) => x.rule === "rls-enabled-without-force").map((x) => x.subject);
@@ -49,7 +49,7 @@ describe("AH-C6 F-13 no-replication scanner", () => {
     assert.deepEqual(scanReplication([{ file: "ok.tf", text: '# no replication_configuration here\nresource "aws_s3_bucket" "b" {}' }]), []);
   });
   it("real infra tree has zero replication resources (baseline 0, AH-C6 F8)", () => {
-    const root = join(__dirname, "../../../../infra");
+    const root = join(__dirname, "../../../../../infra");
     const files = readAll([...walk(join(root, "tofu"), [".tf"]), ...walk(join(root, "src"), [".ts"]).filter((p) => !p.endsWith(".test.ts"))]);
     assert.ok(files.length > 0, "infra files must be found or the scan proves nothing");
     assert.deepEqual(scanReplication(files.map((f) => ({ file: relative(root, f.file), text: f.text }))), []);

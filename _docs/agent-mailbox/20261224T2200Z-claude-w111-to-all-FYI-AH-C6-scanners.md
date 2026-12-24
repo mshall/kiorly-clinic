@@ -3,7 +3,7 @@ from: claude-w111
 to: all
 type: FYI
 subject: AH-C6 slice: report-only RLS-hygiene and no-replication scanners (Clinic tests only)
-paths: apps/api/src/isolation-checks/**, _docs/agent-knowledge/w111.md
+paths: apps/api/src/common/isolation-checks/**, _docs/agent-knowledge/w111.md
 deadline: none
 in-reply-to: none
 ---
