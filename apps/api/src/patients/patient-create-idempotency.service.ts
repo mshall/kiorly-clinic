@@ -1,8 +1,36 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import type { JwtUser } from "../auth/jwt-user";
+import { resolvePoolMax } from "../prisma/create-prisma-client";
 import { PrismaService } from "../prisma/prisma.service";
+
+/** How long a duplicate waits for the first request with the same key before it is told to retry (503). Far above a normal create. */
+const KEY_LOCK_WAIT_MS = 20_000;
+const KEY_LOCK_TX_TIMEOUT_MS = 60_000;
+
+/**
+ * The key lock holds ONE pooled connection for the whole operation while the work inside uses others. To make pool starvation impossible, at most half of the pool
+ * (minimum one) is ever held by key locks in this process; further syncs wait in memory (no connection) for a slot.
+ */
+function keyLockSlots(): number {
+  let limit = NaN;
+  try { limit = Number(new URL(process.env.DATABASE_URL ?? "").searchParams.get("connection_limit")); } catch { /* no usable URL: default pool size */ }
+  return Math.max(1, Math.floor(resolvePoolMax(limit) / 2));
+}
+class Semaphore {
+  private free: number;
+  private readonly waiters: Array<() => void> = [];
+  constructor(slots: number) { this.free = slots; }
+  async acquire(): Promise<void> {
+    if (this.free > 0) { this.free -= 1; return; }
+    await new Promise<void>((resolve) => this.waiters.push(resolve));
+  }
+  release(): void {
+    const next = this.waiters.shift();
+    if (next) next(); else this.free += 1;
+  }
+}
 
 /** A client key is trimmed and bounded; an empty key means "no idempotency". */
 export const normalizeIdempotencyKey = (raw?: string | null): string | undefined => {
@@ -20,6 +48,39 @@ export class PatientCreateIdempotencyService {
 
   private hash(tenantId: string, user: JwtUser, key: string): string {
     return createHash("sha256").update(`${tenantId}|${user.userId}|${key}`).digest("hex");
+  }
+
+  private static slots?: Semaphore;
+
+  /**
+   * Runs `fn` as the ONLY in-flight operation for this (tenant, user, key), on every API instance: a transaction-scoped Postgres advisory lock keyed by the key hash.
+   * A parallel duplicate waits here, then runs after the first one has committed its patient AND its key row, so its replay lookup always sees the first result
+   * (before this, the duplicate's possible-match search could see the first request's new patient while the key row was not yet visible, and answered NEEDS_REVIEW).
+   * The lock is released on commit, rollback or connection loss, so a crashed first request never blocks the key. Different keys never wait for each other.
+   */
+  async withKeyLock<T>(tenantId: string, user: JwtUser, key: string, fn: () => Promise<T>): Promise<T> {
+    const sem = (PatientCreateIdempotencyService.slots ??= new Semaphore(keyLockSlots()));
+    await sem.acquire();
+    try {
+      const lockName = `patient-create-idempotency:${this.hash(tenantId, user, key)}`;
+      return await this.prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '${KEY_LOCK_WAIT_MS}ms'`);
+          try {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockName}, 0))`;
+          } catch (e) {
+            if (JSON.stringify(e).includes("55P03") || /lock timeout/i.test(String((e as Error)?.message))) {
+              throw new ServiceUnavailableException({ code: "PATIENT_SYNC_IN_PROGRESS", message: "Another request with this idempotency key is still running; retry shortly." });
+            }
+            throw e;
+          }
+          return fn();
+        },
+        { timeout: KEY_LOCK_TX_TIMEOUT_MS, maxWait: KEY_LOCK_WAIT_MS },
+      );
+    } finally {
+      sem.release();
+    }
   }
 
   async find(tenantId: string, user: JwtUser, key: string): Promise<string | null> {
