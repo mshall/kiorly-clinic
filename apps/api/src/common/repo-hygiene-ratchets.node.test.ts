@@ -3,13 +3,21 @@
    Baselines are the state of main on 26 Dec 2026. A baseline may only go DOWN: lowering is a normal edit, raising needs an explicit reviewed decision.
    Scope limits are stated per block: a pattern scan cannot prove the absence of every form of the offence. */
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { describe, it } from "node:test";
 
 const root = join(__dirname, "..", "..", "..", "..");
-const tracked: string[] = execFileSync("git", ["ls-files", "-z"], { cwd: root, maxBuffer: 1 << 28 }).toString().split("\0").filter(Boolean);
+/** Files of the checkout, found by walking (no child process: the app-test guard forbids it), skipping git data, dependencies and build or report output that is never tracked. */
+const SKIP_DIR = /^(node_modules|\.git|dist.*|coverage|playwright-report|test-results|cdk\.out|\.pgdata|\.data|uploads|reports|\.sync|\.agents|\.tmp-wt|\.wt-.*|\.next|\.turbo)$/;
+const walk = (dir: string, out: string[] = []): string[] => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) { if (!SKIP_DIR.test(e.name)) walk(join(dir, e.name), out); }
+    else if (e.isFile() && statSync(join(dir, e.name)).size < 2_000_000) out.push(relative(root, join(dir, e.name)).split(sep).join("/"));
+  }
+  return out;
+};
+const tracked: string[] = walk(root);
 const read = (f: string): string => {
   try { return readFileSync(join(root, f), "utf8"); } catch { return ""; }
 };
@@ -119,7 +127,7 @@ describe("no placeholder scripts (a script must do what its name says)", () => {
 /* ---------- 4. public repository hygiene: no secret material, no env files, no private keys ---------- */
 /** Known token formats only (zero baseline). Generic high-entropy scanning stays with the weekly secret scan; this is the per-PR floor. */
 const SECRET_PATTERNS: ReadonlyArray<[string, RegExp]> = [
-  ["private key block", /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----/],
+  ["private key block", /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----\s*[A-Za-z0-9+\/=]{40,}/],
   ["AWS access key id", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
   ["GitHub token", /\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{30,}\b/],
   ["Slack token", /\bxox[baprs]-[0-9A-Za-z-]{20,}/],
@@ -141,7 +149,9 @@ describe("public repository hygiene (secrets, keys, env files)", () => {
   it("detectors catch synthetic secrets and ignore documented examples", () => {
     const fake = ["gh", "p_", "a".repeat(36)].join("");
     assert.deepEqual(secretHits("x", `token=${fake}`), ["x: GitHub token"]);
-    assert.deepEqual(secretHits("x", `${["-----BEGIN ", "PRIVATE KEY-----"].join("")}`), ["x: private key block"]);
+    const header = ["-----BEGIN ", "PRIVATE KEY-----"].join("");
+    assert.deepEqual(secretHits("x", `${header}\n${"A".repeat(64)}`), ["x: private key block"]);
+    assert.deepEqual(secretHits("x", `poison = ["${header}"]`), [], "a bare header inside a synthetic list is not key material");
     assert.deepEqual(secretHits("x", "AKIAIOSFODNN7EXAMPLE"), []);
     assert.ok(SECRET_FILE.test(".env.production") && SECRET_FILE.test("infra/terraform.tfstate") && !SECRET_FILE.test(".env.example"));
   });
