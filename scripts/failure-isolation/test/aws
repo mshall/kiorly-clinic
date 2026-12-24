@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Fake aws CLI for the self-test: the S3 lock "is ours".
+case "$*" in *"s3 cp s3://"*" -"*) echo "run=fi-${FI_TEST_RUN:?} repo=failure-isolation" ;; esac
+exit 0

@@ -1,3 +1,8 @@
+# SINGLE SOURCE OF TRUTH (W81, 24 Dec 2026): the live kx-test alarm `kx-test-pay-metrics-feed-missing` is created by the workspace
+# module infra/tofu/modules/payment_alarms (generated from platform/observability/payments/definitions.ts; MEASURED: live alarm tags carry
+# Purpose=kiorly-pay-alerts, ManagedBy=opentofu, no Owner/Escalation, namespace Kiorex/test). Do NOT instantiate this module with name=kx-test
+# (or any name whose alarm names already exist) until the workspace one is retired: two states would overwrite one alarm by name.
+# To use it elsewhere, pass a distinct `name`, or rename the heartbeat alarm below with a `-heartbeat` suffix first.
 # Payment alarm set per product stack. Additive and self-contained: one topic and its alarms per product and
 # environment (no shared topic, no central bottleneck). Alarm bodies are static text plus alarm name, reason and
 # metric values; no patient data, credentials or payment secrets (see _docs/ops/ALERT_POLICY.md).

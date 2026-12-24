@@ -4,7 +4,7 @@ import { IntegrationsAppointmentsService } from "../integrations/integrations-ap
 import type { IntegrationPrincipal } from "../integrations/integration.types";
 import type { IntegrationBookAppointmentDto } from "../integrations/dto/integration-book-appointment.dto";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
-import { MarketplaceAccessService } from "./marketplace-access.service";
+import { MarketplaceAccessService, type BookingAccess } from "./marketplace-access.service";
 import { MarketplaceListingService } from "./marketplace-listing.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ListingStatus } from "@prisma/client";
@@ -66,8 +66,9 @@ export class MarketplaceApiService {
     typeId: string,
     from: string,
     to: string,
+    access?: BookingAccess,
   ) {
-    const tenantId = await this.access.resolveTenantForMarketplaceClinic(clinicId, clinicianId);
+    const tenantId = await this.access.resolveTenant(access, clinicId, clinicianId);
     return this.slots.getSlots({
       tenantId,
       clinicId,
@@ -87,8 +88,9 @@ export class MarketplaceApiService {
     from: string,
     to: string,
     extra: { serviceLocation?: string; district?: string; lat?: string; lng?: string } = {},
+    access?: BookingAccess,
   ) {
-    const base = await this.availability(client, clinicId, clinicianId, typeId, from, to);
+    const base = await this.availability(client, clinicId, clinicianId, typeId, from, to, access);
     const requested = extra.serviceLocation?.trim().toUpperCase();
     if (requested && requested !== "HOME" && requested !== "IN_CLINIC" && requested !== "VIDEO") throw new BadRequestException("serviceLocation must be IN_CLINIC, HOME or VIDEO");
     const type = await this.prisma.appointmentType.findFirst({ where: { id: typeId, clinicId }, select: { serviceLocation: true, tenantId: true } });

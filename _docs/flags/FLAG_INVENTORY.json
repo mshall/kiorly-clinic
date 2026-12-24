@@ -2,18 +2,19 @@
   "rule": "22 Dec 2026 founder: every product flag enabled by default; security controls, kill switches, readiness prerequisites, AI, real money/messaging/providers and clinical/counsel evidence gates are not swept",
   "evidence": "FIXTURE_TESTED (code defaults). Live AWS TEST and live Clinic states: UNVERIFIED (control plane needed).",
   "counts": {
-    "total": 163,
+    "total": 164,
     "resolvesOnByDefault": 100,
-    "launchLocked": 63,
+    "launchLocked": 64,
     "effectiveOnUnmanagedTest": 127,
-    "effectiveOffUnmanagedTest": 36,
+    "effectiveOffUnmanagedTest": 37,
     "proposedUnmanagedUnlock": 0,
     "byCategory": {
       "AI_OR_CLINICAL_AI": 9,
       "PROVIDER_MONEY_MESSAGING": 15,
       "LAUNCH_LOCKED_PRODUCT": 27,
       "CLINICAL_OR_COUNSEL_GATED": 20,
-      "PRODUCT_FEATURE": 92
+      "PRODUCT_FEATURE": 92,
+      "SECURITY_SENSITIVE_ACCESS": 1
     }
   },
   "rows": [
@@ -223,6 +224,19 @@
       "codeDefault": "ON",
       "unmanagedEffective": "ON",
       "managedNoEvidenceEffective": "ON",
+      "proposedUnmanagedUnlock": false
+    },
+    {
+      "key": "clinic.direct_site_api_v1",
+      "product": "kiorly-clinic",
+      "owner": "kiorly-clinic",
+      "class": "Launch-locked",
+      "category": "SECURITY_SENSITIVE_ACCESS",
+      "launchLocked": true,
+      "gate": "Security approval (W104, founder decision 5): the first DIRECT_SITE client, its per-client secret and its clinic allowlist are reviewed and recorded in the control plane before any organisation is enabled",
+      "codeDefault": "OFF_UNTIL_GATE",
+      "unmanagedEffective": "OFF",
+      "managedNoEvidenceEffective": "OFF",
       "proposedUnmanagedUnlock": false
     },
     {

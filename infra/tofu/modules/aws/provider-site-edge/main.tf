@@ -7,6 +7,15 @@
 locals {
   wildcard_domain = "*.${var.wildcard_zone_name}"
   origin_id       = "site-renderer"
+  # The only path that takes writes: the anonymous patient journey (docs/PROVIDER_SITE_JOURNEY_API.md in kiorly-provider-services).
+  journey_path = "/api/v1/public/provider-sites/journey"
+  # POST needs CloudFront's full method set; the edge function answers 405 to PUT, PATCH and DELETE.
+  read_methods = ["GET", "HEAD", "OPTIONS"]
+  all_methods  = ["GET", "HEAD", "OPTIONS", "PUT", "PATCH", "POST", "DELETE"]
+  journey_behaviors = var.enable_edge ? [
+    { path_pattern = local.journey_path, methods = local.read_methods },
+    { path_pattern = "${local.journey_path}/*", methods = local.all_methods },
+  ] : []
   # KeyValueStore key holding the ingress signing secret.
   ingress_secret_key = "ingress-secret"
   alarm_topic_arn    = var.alarm_topic_arn != null ? var.alarm_topic_arn : aws_sns_topic.cert_alerts[0].arn
@@ -42,11 +51,13 @@ resource "aws_route53_record" "wildcard_validation" {
   allow_overwrite = false
 }
 
+# Always waits for issuance. create_validation_records = false only means another owner already publishes the CNAME
+# (ACM uses one name and value per domain and account), not that there is no certificate to serve.
 resource "aws_acm_certificate_validation" "wildcard" {
-  count                   = var.create_validation_records ? 1 : 0
+  count                   = 1
   provider                = aws.us_east_1
   certificate_arn         = aws_acm_certificate.wildcard.arn
-  validation_record_fqdns = [for r in aws_route53_record.wildcard_validation : r.fqdn]
+  validation_record_fqdns = var.create_validation_records ? [for r in aws_route53_record.wildcard_validation : r.fqdn] : null
 }
 
 # ---- Expiry alarms (30/14/7 by default) ------------------------------------------------------------------------
@@ -160,6 +171,35 @@ resource "aws_cloudfront_cache_policy" "per_host" {
   }
 }
 
+# ---- Patient journey (uncached) -------------------------------------------------------------------------------
+# Nothing is cached, so nothing can be in a cache key: every header the journey needs, the signed host included, is
+# forwarded by this origin request policy. No other viewer header, no cookie and no query string is passed on.
+data "aws_cloudfront_cache_policy" "disabled" {
+  name = "Managed-CachingDisabled" # also keeps CloudFront from holding 404 and 5xx answers
+}
+
+resource "aws_cloudfront_origin_request_policy" "journey" {
+  count   = var.enable_edge ? 1 : 0
+  name    = "${var.name}-journey"
+  comment = "Signed ingress headers plus the patient journey request headers. No cookies, no query strings."
+
+  headers_config {
+    header_behavior = "whitelist"
+    headers {
+      items = [
+        "x-kiorly-edge-host", "x-kiorly-edge-id", "x-kiorly-edge-ts", "x-kiorly-edge-sig",
+        "x-kiorly-guest-session", "idempotency-key", "content-type",
+      ]
+    }
+  }
+  cookies_config {
+    cookie_behavior = "none"
+  }
+  query_strings_config {
+    query_string_behavior = "none" # the journey API takes none
+  }
+}
+
 data "aws_cloudfront_response_headers_policy" "security" {
   name = "Managed-SecurityHeadersPolicy"
 }
@@ -203,6 +243,29 @@ resource "aws_cloudfront_multitenant_distribution" "sites" {
     }
   }
 
+  dynamic "cache_behavior" {
+    for_each = local.journey_behaviors
+    content {
+      path_pattern               = cache_behavior.value.path_pattern
+      target_origin_id           = local.origin_id
+      viewer_protocol_policy     = "https-only"
+      compress                   = false
+      cache_policy_id            = data.aws_cloudfront_cache_policy.disabled.id
+      origin_request_policy_id   = aws_cloudfront_origin_request_policy.journey[0].id
+      response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+
+      allowed_methods {
+        items          = cache_behavior.value.methods
+        cached_methods = ["GET", "HEAD"]
+      }
+
+      function_association {
+        event_type   = "viewer-request"
+        function_arn = aws_cloudfront_function.host_header[0].arn
+      }
+    }
+  }
+
   restrictions {
     geo_restriction {
       restriction_type = "none"
@@ -230,12 +293,21 @@ resource "aws_cloudfront_multitenant_distribution" "sites" {
   tags = var.tags
 }
 
+# A multi-tenant distribution has no address of its own: DNS points at the routing endpoint of the tenants' connection group.
+resource "aws_cloudfront_connection_group" "sites" {
+  count   = var.enable_edge ? 1 : 0
+  name    = "${var.name}-connections"
+  enabled = true
+  tags    = var.tags
+}
+
 # Wildcard tenant: *.<test zone> with the ACM wildcard certificate.
 resource "aws_cloudfront_distribution_tenant" "wildcard" {
-  count           = var.enable_edge && var.create_validation_records ? 1 : 0
-  name            = "${var.name}-wildcard"
-  distribution_id = aws_cloudfront_multitenant_distribution.sites[0].id
-  enabled         = true
+  count               = var.enable_edge ? 1 : 0
+  name                = "${var.name}-wildcard"
+  distribution_id     = aws_cloudfront_multitenant_distribution.sites[0].id
+  connection_group_id = aws_cloudfront_connection_group.sites[0].id
+  enabled             = true
 
   domain {
     domain = local.wildcard_domain
@@ -252,10 +324,11 @@ resource "aws_cloudfront_distribution_tenant" "wildcard" {
 
 # External hostnames: one tenant per verified set. Created only when a key is added after DNS control proof.
 resource "aws_cloudfront_distribution_tenant" "custom" {
-  for_each        = var.enable_edge ? var.custom_tenants : {}
-  name            = "${var.name}-${each.key}"
-  distribution_id = aws_cloudfront_multitenant_distribution.sites[0].id
-  enabled         = true
+  for_each            = var.enable_edge ? var.custom_tenants : {}
+  name                = "${var.name}-${each.key}"
+  distribution_id     = aws_cloudfront_multitenant_distribution.sites[0].id
+  connection_group_id = aws_cloudfront_connection_group.sites[0].id
+  enabled             = true
 
   dynamic "domain" {
     for_each = toset(each.value.domains)
@@ -284,12 +357,15 @@ resource "aws_cloudfront_distribution_tenant" "custom" {
   tags = var.tags
 }
 
-# Optional wildcard DNS (OFF by default).
+# Optional wildcard DNS (module default OFF). Additive: an exact record in the zone always wins over the wildcard, and an
+# existing wildcard record is never overwritten.
 resource "aws_route53_record" "wildcard" {
   count   = var.enable_edge && var.create_wildcard_dns ? 1 : 0
   zone_id = var.wildcard_zone_id
   name    = local.wildcard_domain
   type    = "CNAME"
   ttl     = 300
-  records = [aws_cloudfront_multitenant_distribution.sites[0].domain_name]
+  records = [aws_cloudfront_connection_group.sites[0].routing_endpoint]
+
+  depends_on = [aws_cloudfront_distribution_tenant.wildcard]
 }
