@@ -13,9 +13,9 @@ First pass: all 153 are TRANSITIONAL DEPENDENCY by default (they are materialise
 | ApprovalAudit | PLATFORM | transitional |
 | ApprovalRecord | PLATFORM | transitional |
 | AuditChainCheckpoint | PLATFORM | transitional |
-| AuditLog | PLATFORM | transitional |
+| AuditLog | PLATFORM | explicit contract representation (documented DATA_OWNERSHIP.json exception: ACCEPTED_PER_SERVICE_COPY) |
 | AuthSession | PLATFORM | transitional |
-| CareFamilyGrant | PLATFORM | transitional |
+| CareFamilyGrant | PLATFORM | explicit contract representation (documented DATA_OWNERSHIP.json exception: ACCEPTED_PER_SERVICE_COPY) |
 | ChannelDeadLetter | PLATFORM | transitional |
 | CmsContentDocument | PLATFORM | transitional |
 | CmsContentVersion | PLATFORM | transitional |
@@ -104,7 +104,7 @@ First pass: all 153 are TRANSITIONAL DEPENDENCY by default (they are materialise
 | PassportShareGrant | PLATFORM | transitional |
 | PassportTokenIssue | PLATFORM | transitional |
 | PatientInsuranceMembership | MARKETPLACE | transitional |
-| PatientProfile | PLATFORM | transitional |
+| PatientProfile | PLATFORM | explicit contract representation (documented DATA_OWNERSHIP.json exception: ACCEPTED_PER_SERVICE_COPY) |
 | PatientReliabilityPrefs | PLATFORM | transitional |
 | PayFraudAssessment | PLATFORM | transitional |
 | PayKillSwitch | PLATFORM | transitional |
@@ -162,4 +162,4 @@ First pass: all 153 are TRANSITIONAL DEPENDENCY by default (they are materialise
 | WorkflowOpsTask | MARKETPLACE | transitional |
 | WorkforceIdentity | PLATFORM | transitional |
 
-Counts: transitional 153; authorized projection 0; governed shared reference 0 (ALL-5 kernel is out of scope and stays owned/replicated); explicit contract representation 0; unauthorized dependency 0 confirmed.
+Counts after citations: transitional 150; explicit contract representation 3 (AuditLog, CareFamilyGrant, PatientProfile — provider docs/DATA_OWNERSHIP.json exceptions ACCEPTED_PER_SERVICE_COPY, each with reason/removal note; per-service append-only audit, family grant, patient profile); authorized projection 0; governed shared reference 0 (ALL-5 kernel is out of scope and owned/replicated); unauthorized dependency 0 confirmed. Evidence label: CODE-READ (provider docs/DATA_OWNERSHIP.json, 3 exceptions).
