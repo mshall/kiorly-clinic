@@ -403,3 +403,41 @@ Reading the evidence: marketplace, provider-services, backend-components and con
 - New repositories: `_templates/NEW_REPO_CHECKLIST.md`. Founder OK before creation. The template folder plus `bootstrap.sh` works now. A GitHub template repository is free but needs the founder's OK. No repository was created.
 - The template now ships the weekly security scan, grouped Dependabot, dependency review, dup-watch and the `ci-baseline` guard, so a new repo starts at 0 FAIL (unit-tested).
 - Registry: fitness row F-13 (shadow, negative fixture) in `tools/fitness/registry.json`; enforce per repo once its rows are clean.
+
+## Update 24 Dec (later): merged baseline, remediation PRs, policy coverage
+
+Workspace #541 merged (squash `188aee2a`). Row **CB-24** (AGENTS.md references GAOP v1.0, local grep only) is added by workspace PR [#543](https://github.com/mshall/kiorly-workspace/pull/543) (open); the matrix above has 23 rows and was measured before CB-24 existed. Checker false positive fixed by workspace PR [#542](https://github.com/mshall/kiorly-workspace/pull/542): a trailing `# comment` after `timeout-minutes` was read as an invalid value, so the CB-15 FAIL counts above are overstated for repos that comment their timeouts (dental `csp`/`compat`, others); re-run the audit after #542 merges.
+
+Remediation PRs (one repo at a time, one CI run at a time, merged by the coordinator): provider-sites [#5](https://github.com/mshall/kiorly-provider-sites/pull/5) re-pinned to the merged SHA, green at `5a2ff690`; dental [#64](https://github.com/mshall/kiorly-dental/pull/64) (`kx-test-release.yml` pinned to `188aee2a`, build-push timeout 90 to 45, observed max 20 min) green at `a2264d41`; account [#127](https://github.com/mshall/kiorly-account/pull/127) (same pin, kx-test build 30 min, deploy and release 60 min with no run history, UNVERIFIED) green at `bda11382`. Merged by the coordinator: backend-components #108, business-mobile #29, patient-identity #9. Next in queue, nobody else touching `.github`: lab, pharmacy, radiology; marketplace and provider-services have open code PRs (REQUEST only).
+
+### Policy coverage (GAOP v1.0, policy section 7)
+
+1 of 23 repositories reference GAOP v1.0 in AGENTS.md (MEASURED from each repo main, local file read).
+
+| Repo | Existing instruction files | GAOP v1.0 reference in AGENTS.md | Gap |
+|---|---|---|---|
+| account | AGENTS.md | no | add the line to AGENTS.md |
+| backend-components | AGENTS.md | no | add the line to AGENTS.md |
+| business-mobile | AGENTS.md | no | add the line to AGENTS.md |
+| clinic | AGENTS.md | yes | none |
+| contracts | AGENTS.md | no | add the line to AGENTS.md |
+| dental | AGENTS.md | no | add the line to AGENTS.md |
+| erx-core | AGENTS.md | no | add the line to AGENTS.md |
+| health-twin | none | no | no AGENTS.md: create it with the line |
+| identity-ml-eval | none | no | no AGENTS.md: create it with the line |
+| lab | AGENTS.md | no | add the line to AGENTS.md |
+| legacy-backend | none | no | no AGENTS.md: create it with the line |
+| marketplace | AGENTS.md | no | add the line to AGENTS.md |
+| migration-hub | none | no | no AGENTS.md: create it with the line |
+| patient-identity | AGENTS.md | no | add the line to AGENTS.md |
+| pay-contract | AGENTS.md | no | add the line to AGENTS.md |
+| pharmacy | AGENTS.md | no | add the line to AGENTS.md |
+| premium-components | none | no | no AGENTS.md: create it with the line |
+| provider-services | AGENTS.md | no | add the line to AGENTS.md |
+| provider-sites | AGENTS.md | no | add the line to AGENTS.md |
+| radiology | AGENTS.md | no | add the line to AGENTS.md |
+| ui-components | none | no | no AGENTS.md: create it with the line |
+| workspace | AGENTS.md + CLAUDE.md | no | add the line to AGENTS.md |
+| shall-control-center | AGENTS.md | no | add the line to AGENTS.md |
+
+Closing the gaps: one line per repo (the line is in the workspace template `AGENTS.md`); repos without `AGENTS.md` need the file created. CB-24 then keeps it from drifting.
