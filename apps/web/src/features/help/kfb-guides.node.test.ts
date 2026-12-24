@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { blockFor, guidesForRole, inlineSegments, isRtlLocale, safeDeepLink, searchGuides, toKfbLocale, type KfbGuide } from "./kfb-guides";
+// The model itself is unit tested in `@kiorly/ui-components` (test/guides.test.tsx); these tests pin the Clinic role map and the authored data.
 
 const dir = path.resolve(import.meta.dirname, "../../../../../Docs/guides/clinic/guides");
 const guides: KfbGuide[] = readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => JSON.parse(readFileSync(path.join(dir, f), "utf8")));
