@@ -34,4 +34,10 @@ export class RevenueShareMarkPaidBodyDto {
   @Type(() => Number)
   @IsNumber()
   amount?: number;
+
+  /** S05-R058: a retry with the same key never pays twice; it returns the original payout and is audited. */
+  @ApiPropertyOptional({ type: String })
+  @IsOptional()
+  @IsString()
+  idempotencyKey?: string;
 }

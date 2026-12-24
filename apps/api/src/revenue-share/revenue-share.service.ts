@@ -281,8 +281,12 @@ export class RevenueShareService {
     return this.serialize(updated, names.get(updated.clinicianId) ?? updated.clinicianId);
   }
 
-  async markPaid(tenantId: string, user: JwtUser, id: string, body: { method?: string; reference?: string; amount?: number }) {
+  async markPaid(tenantId: string, user: JwtUser, id: string, body: { method?: string; reference?: string; amount?: number; idempotencyKey?: string }) {
     const s = await this.loadForManager(tenantId, user, id);
+    const key = body?.idempotencyKey?.trim().slice(0, 120) || null;
+    // S05-R058: a repeat of a payout that was already made never pays again. With the same idempotency key it returns the original payout; without it
+    // (or with another key) it is refused. Either way the attempt is audited, outside the pay transaction so a refusal still leaves its trace.
+    if (s.status === STATEMENT_STATUS.PAID) return this.duplicatePayout(tenantId, user, s, key);
     if (s.status !== STATEMENT_STATUS.APPROVED) {
       throw new BadRequestException({ message: "Approve the statement before paying it", code: "STATEMENT_NOT_APPROVED" });
     }
@@ -290,29 +294,53 @@ export class RevenueShareService {
     const amount = Math.round(Number(body?.amount ?? totals.netPayable) * 100) / 100;
     if (!Number.isFinite(amount) || amount < 0) throw new BadRequestException("amount must be zero or more");
     const method = (body?.method?.trim() || "TRANSFER").toUpperCase().slice(0, 30);
-    const payout: Payout = { amount, method, reference: body?.reference?.trim()?.slice(0, 120) || null, at: new Date().toISOString(), byUserId: user.userId };
+    const payout: Payout = { amount, method, reference: body?.reference?.trim()?.slice(0, 120) || null, at: new Date().toISOString(), byUserId: user.userId, ...(key ? { idempotencyKey: key } : {}) };
     const payouts = [...((s.payoutsJson as Payout[]) ?? []), payout];
     const nextTotals: StatementTotals = {
       ...totals,
       payouts: Math.round((totals.payouts + amount) * 100) / 100,
       netPayable: Math.round((totals.netPayable - amount) * 100) / 100,
     };
-    const updated = await this.prisma.$transaction(async (tx) => {
-      const r = await tx.doctorStatement.updateMany({
-        where: { id, status: STATEMENT_STATUS.APPROVED },
-        data: {
-          status: STATEMENT_STATUS.PAID,
-          paidAt: new Date(),
-          payoutsJson: payouts as unknown as Prisma.InputJsonValue,
-          totalsJson: nextTotals as unknown as Prisma.InputJsonValue,
-        },
+    let updated;
+    try {
+      updated = await this.prisma.$transaction(async (tx) => {
+        const r = await tx.doctorStatement.updateMany({
+          where: { id, status: STATEMENT_STATUS.APPROVED },
+          data: {
+            status: STATEMENT_STATUS.PAID,
+            paidAt: new Date(),
+            payoutsJson: payouts as unknown as Prisma.InputJsonValue,
+            totalsJson: nextTotals as unknown as Prisma.InputJsonValue,
+          },
+        });
+        if (r.count === 0) throw new BadRequestException({ message: "Approve the statement before paying it", code: "STATEMENT_NOT_APPROVED" });
+        await this.audit(tx, tenantId, user.userId, id, "DOCTOR_STATEMENT_PAID", { ...payout, periodKey: s.periodKey, clinicianId: s.clinicianId });
+        return tx.doctorStatement.findUniqueOrThrow({ where: { id } });
       });
-      if (r.count === 0) throw new BadRequestException({ message: "Approve the statement before paying it", code: "STATEMENT_NOT_APPROVED" });
-      await this.audit(tx, tenantId, user.userId, id, "DOCTOR_STATEMENT_PAID", { ...payout, periodKey: s.periodKey, clinicianId: s.clinicianId });
-      return tx.doctorStatement.findUniqueOrThrow({ where: { id } });
-    });
+    } catch (e) {
+      // Lost the race to a parallel payout of the same statement: treat it as the duplicate it is.
+      const now = await this.prisma.doctorStatement.findFirst({ where: { id, tenantId } });
+      if (now?.status === STATEMENT_STATUS.PAID) return this.duplicatePayout(tenantId, user, now, key);
+      throw e;
+    }
     const names = await this.clinicianNames(tenantId, [updated.clinicianId]);
     return this.serialize(updated, names.get(updated.clinicianId) ?? updated.clinicianId);
+  }
+
+  private async duplicatePayout(tenantId: string, user: JwtUser, s: StatementRow, key: string | null) {
+    const original = ((s.payoutsJson as Payout[]) ?? []).find((p) => key != null && p.idempotencyKey === key) ?? null;
+    await this.audit(this.prisma as unknown as Prisma.TransactionClient, tenantId, user.userId, s.id, "DOCTOR_STATEMENT_PAY_DUPLICATE", {
+      periodKey: s.periodKey,
+      clinicianId: s.clinicianId,
+      idempotencyKey: key,
+      replayedOriginal: original != null,
+      originalReference: original?.reference ?? null,
+    });
+    if (!original) {
+      throw new BadRequestException({ message: "This statement is already paid", code: "STATEMENT_ALREADY_PAID" });
+    }
+    const names = await this.clinicianNames(tenantId, [s.clinicianId]);
+    return { ...this.serialize(s, names.get(s.clinicianId) ?? s.clinicianId), idempotentReplay: true as const, originalPayout: original };
   }
 
   private async recomputeOne(tenantId: string, id: string) {
