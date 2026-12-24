@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+// Read-only observation collector for the launch registry (V20.2 section 13). It records FACTS (repo heads, content
+// fingerprints, contract and runtime versions, PR and CI observations, deploy-path audit, evidence-record validity).
+// It never sets a gate status, never deploys, never writes outside --out. tools/derive.mjs turns facts into statuses.
+//   node collect-facts.mjs [--out launch-gates/evidence/facts.json] [--probes launch-gates/gate-probes.json] [--clinic-dir <git dir>]
+// Network: `git ls-remote` and `gh api` (read-only). Budget: ~2 calls per repo + one per PR/CI probe (no polling).
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { fingerprintsFromEntries, lsTree } from './fingerprint.mjs';
+import { run as auditRun } from './audit-deploy-paths.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..', '..');
+export const OWNER = 'mshall';
+export const SELF_REPO = 'kiorly-clinic';
+
+export const EVIDENCE_LEVELS = ['FIXTURE_TESTED', 'DEPLOYED_TEST', 'RUNTIME_VERIFIED', 'E2E_VERIFIED', 'COMPLETE'];
+const SHA = /^[0-9a-f]{40}$/, FP = /^sha256:[0-9a-f]{64}$/, UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+// ---- evidence record validation (the only way a gate can leave the CI_VERIFIED rung)
+export function validateEvidenceRecord(rec, gate) {
+  const errs = [];
+  const need = (c, m) => { if (!c) errs.push(m); };
+  need(rec && typeof rec === 'object', 'not an object');
+  if (errs.length) return errs;
+  need(rec.gate === gate, `gate must be ${gate}`);
+  need(EVIDENCE_LEVELS.includes(rec.level), `level must be one of ${EVIDENCE_LEVELS.join('|')}`);
+  need(rec.kind === 'REAL_TEST', 'kind must be REAL_TEST (fixture, mock and document records never lift a gate)');
+  need(typeof rec.environment === 'string' && rec.environment.length > 0, 'environment missing');
+  need(UTC.test(rec.executedAtUtc ?? ''), 'executedAtUtc must be UTC');
+  need(UTC.test(rec.validUntilUtc ?? ''), 'validUntilUtc must be UTC');
+  need(rec.shaSet && Object.keys(rec.shaSet).length > 0 && Object.values(rec.shaSet).every((s) => SHA.test(s)), 'shaSet must map repos to 40-hex SHAs');
+  need(rec.fingerprints && Object.values(rec.fingerprints).every((f) => FP.test(f)), 'fingerprints must be sha256:<64 hex>');
+  need(rec.contractVersions && typeof rec.contractVersions === 'object', 'contractVersions missing');
+  need(rec.runtimeVersions && typeof rec.runtimeVersions === 'object', 'runtimeVersions missing');
+  const t = rec.testResults;
+  need(t && Number.isInteger(t.total) && Number.isInteger(t.passed) && Number.isInteger(t.failed) && Number.isInteger(t.skipped), 'testResults needs integer total, passed, failed, skipped');
+  if (t && Number.isInteger(t.total)) need(t.total > 0 && t.passed === t.total && t.failed === 0 && t.skipped === 0, 'testResults must show total>0, all passed, 0 failed, 0 skipped');
+  need(typeof rec.artifactLink === 'string' && /^https:\/\//.test(rec.artifactLink), 'artifactLink must be an https link to the run or report');
+  need(typeof rec.reviewer === 'string' && rec.reviewer.length > 0, 'reviewer missing');
+  need(typeof rec.owner === 'string' && rec.owner.length > 0, 'owner missing');
+  return errs;
+}
+
+// ---- probes. ctx = { heads, files(repo)->Set, gh(args)->string|null, readJson(repo,path)->any|null, root, audit() }
+export const HANDLERS = {
+  path: (p, ctx) => ({ ok: ctx.files(p.repo).has(p.path), observed: { repo: p.repo, path: p.path, atSha: ctx.heads[p.repo] ?? null } }),
+  pr: (p, ctx) => {
+    const raw = ctx.gh(['pr', 'view', String(p.number), '--repo', `${OWNER}/${p.repo}`, '--json', 'state,baseRefName,mergedAt,mergeCommit,headRefOid,statusCheckRollup']);
+    if (!raw) return { ok: null, observed: { repo: p.repo, number: p.number }, error: 'pr unreadable' };
+    const j = JSON.parse(raw);
+    const checks = (j.statusCheckRollup ?? []).map((c) => (c.conclusion || c.state || 'PENDING').toUpperCase());
+    const green = checks.length > 0 && checks.every((c) => ['SUCCESS', 'SKIPPED', 'NEUTRAL'].includes(c));
+    const merged = j.state === 'MERGED' && j.baseRefName === 'main';
+    return { ok: p.level === 'CI_VERIFIED' ? merged && green : merged, observed: { repo: p.repo, number: p.number, state: j.state, base: j.baseRefName, mergedAt: j.mergedAt, mergeCommit: j.mergeCommit?.oid ?? null, headSha: j.headRefOid, checks: checks.length, checksGreen: green } };
+  },
+  mainCi: (p, ctx) => {
+    const raw = ctx.gh(['api', `repos/${OWNER}/${p.repo}/actions/workflows/${p.workflow}/runs?branch=main&status=completed&per_page=1`, '--jq', '.workflow_runs[0]|{conclusion,head_sha,html_url,created_at}']);
+    if (!raw || raw === 'null') return { ok: null, observed: { repo: p.repo }, error: 'no completed run found' };
+    const r = JSON.parse(raw);
+    const head = ctx.heads[p.repo];
+    const behind = r.head_sha === head ? 0 : (() => { const c = ctx.gh(['api', `repos/${OWNER}/${p.repo}/compare/${r.head_sha}...${head}`, '--jq', '.ahead_by']); return c === null ? null : Number(c); })();
+    return { ok: r.conclusion === 'success', observed: { repo: p.repo, workflow: p.workflow, conclusion: r.conclusion, runSha: r.head_sha, runUrl: r.html_url, runAtUtc: r.created_at, headBehindRunBy: behind } };
+  },
+  jsonLen: (p, ctx) => {
+    const j = ctx.readJson(p.repo, p.path);
+    if (j === null) return { ok: null, observed: { repo: p.repo, path: p.path }, error: 'file unreadable' };
+    const node = p.pointer.split('/').filter(Boolean).reduce((o, k) => o?.[k], j);
+    const n = Array.isArray(node) ? node.length : node && typeof node === 'object' ? Object.keys(node).length : null;
+    const ok = n === null ? null : p.op === 'eq' ? n === p.value : p.op === 'lte' ? n <= p.value : null;
+    return { ok, observed: { repo: p.repo, path: p.path, pointer: p.pointer, count: n } };
+  },
+  deployAudit: (p, ctx) => {
+    const results = ctx.audit();
+    const capable = results.filter((r) => r.deployCapable);
+    const bad = results.filter((r) => r.problems.length);
+    const perRepo = {};
+    for (const r of capable) { perRepo[r.repo] ??= { deployCapable: 0, problems: 0 }; perRepo[r.repo].deployCapable++; if (r.problems.length) perRepo[r.repo].problems++; }
+    return { ok: results.length > 0 && bad.length === 0, observed: { workflows: results.length, deployCapable: capable.length, withProblems: bad.length, perRepo } };
+  },
+  evidence: (p, ctx) => {
+    const f = join(ctx.root, 'launch-gates', 'evidence', `${p.gate}.json`);
+    if (!existsSync(f)) return { ok: false, observed: { gate: p.gate, record: null }, error: 'no evidence record' };
+    let rec; try { rec = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { return { ok: false, observed: { gate: p.gate }, error: `unreadable: ${e.message}` }; }
+    const errs = validateEvidenceRecord(rec, p.gate);
+    return { ok: errs.length === 0, observed: { gate: p.gate, record: errs.length ? null : rec }, error: errs.length ? errs.join('; ') : undefined };
+  },
+};
+export function observeProbe(p, ctx) {
+  try { return { id: p.id, level: p.level, type: p.type, ...HANDLERS[p.type](p, ctx) }; }
+  catch (e) { return { id: p.id, level: p.level, type: p.type, ok: null, observed: {}, error: `probe error: ${e.message}` }; }
+}
+
+// ---- real-world context
+const sh = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...opts }); return r.status === 0 ? r.stdout.trim() : null; };
+export function liveContext({ probes, clinicDir }) {
+  const heads = {};
+  for (const repo of probes.candidateRepos) {
+    const out = sh('git', ['ls-remote', `https://github.com/${OWNER}/${repo}.git`, 'refs/heads/main']);
+    const m = out ? /^([0-9a-f]{40})\s/.exec(out) : null;
+    if (m) heads[repo] = m[1];
+  }
+  const trees = {};
+  const filesOf = (repo) => {
+    if (!trees[repo]) {
+      if (repo === SELF_REPO) trees[repo] = lsTree(clinicDir, heads[repo]);
+      else {
+        const raw = sh('gh', ['api', `repos/${OWNER}/${repo}/git/trees/${heads[repo]}?recursive=1`, '--jq', '{truncated:.truncated,tree:[.tree[]|select(.type=="blob")|{blob:.sha,path:.path}]}']);
+        const j = raw ? JSON.parse(raw) : null;
+        if (!j || j.truncated) throw new Error(`tree for ${repo} unreadable or truncated`);
+        trees[repo] = j.tree;
+      }
+    }
+    return trees[repo];
+  };
+  const fileSets = {};
+  return {
+    heads, root: ROOT, trees, filesOf,
+    files: (repo) => (fileSets[repo] ??= new Set(filesOf(repo).map((f) => f.path))),
+    gh: (args) => sh('gh', args),
+    readJson: (repo, path) => {
+      if (repo === SELF_REPO) { const r = sh('git', ['-C', clinicDir, 'show', `${heads[repo]}:${path}`]); return r === null ? null : JSON.parse(r); }
+      const raw = sh('gh', ['api', `repos/${OWNER}/${repo}/contents/${path}?ref=${heads[repo]}`, '--jq', '.content']);
+      return raw === null ? null : JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
+    },
+    audit: () => auditRun({ repos: probes.auditRepos }),
+  };
+}
+
+export function collect({ probes, ctx, now = new Date() }) {
+  const facts = { schemaVersion: 1, collectedAtUtc: now.toISOString().replace(/\.\d+Z$/, 'Z'), collector: 'launch-gates/tools/collect-facts.mjs', repos: {}, fingerprints: null, contractVersions: {}, runtimeVersions: {}, probes: {}, gateProbeIds: {} };
+  for (const repo of probes.candidateRepos) facts.repos[repo] = { branch: 'main', sha: ctx.heads[repo] ?? null };
+  const missing = Object.entries(facts.repos).filter(([, v]) => !v.sha).map(([r]) => r);
+  if (missing.length) throw new Error(`could not read main head of: ${missing.join(', ')}`);
+  facts.fingerprints = fingerprintsFromEntries(probes.candidateRepos.map((name) => ({ name, files: ctx.filesOf(name) })));
+  // runtime versions: package version and declared node engine per repo (CODE-READ from main; not a deployed-version check)
+  for (const repo of probes.candidateRepos) {
+    const pkg = ctx.files(repo).has('package.json') ? ctx.readJson(repo, 'package.json') : null;
+    facts.runtimeVersions[repo] = { packageVersion: pkg?.version ?? null, nodeEngine: pkg?.engines?.node ?? null, source: 'package.json at main head (declared, not deployed)' };
+  }
+  // contract versions: the package version plus every OpenAPI spec info.version of the contracts repo
+  const cr = probes.contractsRepo;
+  const cpkg = ctx.readJson(cr, 'package.json');
+  facts.contractVersions[`${cpkg?.name ?? '@kiorly/contracts'}`] = cpkg?.version ?? null;
+  for (const f of [...ctx.files(cr)].filter((x) => /^openapi\/[^/]+\.openapi\.json$/.test(x)).sort()) {
+    const spec = ctx.readJson(cr, f);
+    facts.contractVersions[`openapi:${f.replace(/^openapi\//, '').replace(/\.openapi\.json$/, '')}`] = spec?.info?.version ?? null;
+  }
+  for (const [g, def] of Object.entries(probes.gates)) {
+    facts.gateProbeIds[g] = def.probes.map((p) => p.id);
+    for (const p of def.probes) if (!facts.probes[p.id]) facts.probes[p.id] = observeProbe(p, ctx);
+  }
+  return facts;
+}
+
+function arg(n, d) { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; }
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const probes = JSON.parse(readFileSync(resolve(ROOT, arg('--probes', 'launch-gates/gate-probes.json')), 'utf8'));
+  const clinicDir = resolve(arg('--clinic-dir', ROOT));
+  const ctx = liveContext({ probes, clinicDir });
+  const facts = collect({ probes, ctx });
+  const out = resolve(ROOT, arg('--out', 'launch-gates/evidence/facts.json'));
+  writeFileSync(out, JSON.stringify(facts, null, 2) + '\n');
+  const ps = Object.values(facts.probes);
+  console.log(`facts written: ${out}\nrepos ${Object.keys(facts.repos).length}; probes ${ps.length}: ok ${ps.filter((x) => x.ok === true).length}, failed ${ps.filter((x) => x.ok === false).length}, unknown ${ps.filter((x) => x.ok === null).length}`);
+}

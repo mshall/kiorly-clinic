@@ -69,7 +69,6 @@
   "dashboard/dashboard.service.ts": 3,
   "dev-inbox/dev-inbox.service.ts": 7,
   "direct-site/direct-site-client.service.ts": 1,
-  "direct-site/direct-site.service.ts": 3,
   "encounters/encounters.service.ts": 1,
   "encounters/note-snapshot.ts": 1,
   "enterprise-org/enterprise-org.service.ts": 1,
