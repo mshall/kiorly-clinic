@@ -19,7 +19,7 @@ runs:
       # SHA is a merged squash commit on mshall/kiorly-workspace main (docker-image-cache v1).
       uses: mshall/kiorly-workspace/.github/actions/docker-image-cache@87278f8c5304a59af8e547e85e6266c59ee54029
       with:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         refresh: ${{ inputs.refresh }}
         save-cache: ${{ inputs.save-cache }}
         run: "true"
