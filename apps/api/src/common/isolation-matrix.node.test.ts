@@ -4,8 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 
 export type IsolationSurface =
@@ -154,7 +153,7 @@ describe("P0.06 isolation matrix", () => {
   });
 
   it("every coveredBy suite exists in apps/api/src (a renamed or deleted suite cannot leave a cell silently covered)", () => {
-    const srcRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+    const srcRoot = join(__dirname, "..");
     const files: string[] = [];
     const walk = (d: string): void => {
       for (const e of readdirSync(d)) {
