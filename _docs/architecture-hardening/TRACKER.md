@@ -2,7 +2,7 @@
 
 Directive: `DIRECTIVE_2026-12-23.md`. Statuses: NOT STARTED, READY, IN PROGRESS, BLOCKED, BUILT, PR OPEN, MERGED, CI VERIFIED, DEPLOYED TO TEST, VERIFIED ON TEST, INDEPENDENTLY REVIEWED, DONE, WAIVED, ON HOLD. Owner = accountable; Reviewer = independent. Claude = coordinator (`claude`), DeepSeek = `deepseek`, aa724 = marketplace code agent, ab6e41e2 = provider-services agent. Assignments are proposals of record and may be rebalanced by the coordinator.
 
-Aesthetics hold: ON HOLD since 23 Dec 2026 (see `AESTHETICS_HOLD.md`). Lifts only when P0/P1 of this programme are closed and verified.
+Aesthetics hold: ON HOLD since 23 Dec 2026 (see `AESTHETICS_HOLD.md`), LIFTED by the founder on 24 Dec 2026 for ONE dedicated sprint only ("Kiorly Aesthetics: World-Class Engineering Sprint 01", max 20 h from receipt of its master prompt, decision D-Q); everything else Aesthetics stays on hold.
 
 As of 2026-12-23 (evidence: `gh pr view`, mailbox files since 22 Dec, `git log origin/main`; no row is DONE, none is independently reviewed): marketplace #471-#474, #477-#479 and #472 MERGED; workspace #489-#506 MERGED except #494 (PR OPEN); Clinic #440, #441, #444-#449, #451-#454, #460 MERGED; backend-components #70-#72 MERGED. Open: provider #56 (approved, unmerged), marketplace #475, provider #54, Clinic #435. Release step of `Deploy to kx-test` run 51284489351 ended red while TEST runs and is healthy at 92c4b7dd (mailbox 0845Z, intermittent exit 1, under investigation). Rows without a change below have no new evidence.
 
