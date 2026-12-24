@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const DEFAULT_REPOS = ['kiorly-clinic', 'kiorly-marketplace', 'kiorly-workspace', 'kiorly-pharmacy', 'kiorly-lab', 'kiorly-dental', 'kiorly-radiology', 'kiorly-account', 'kiorly-migration-hub', 'kiorly-contracts', 'kiorly-business-mobile'];
+export const DEFAULT_REPOS = ['kiorly-clinic', 'kiorly-marketplace', 'kiorly-workspace', 'kiorly-pharmacy', 'kiorly-lab', 'kiorly-dental', 'kiorly-radiology', 'kiorly-account', 'kiorly-migration-hub', 'kiorly-contracts', 'kiorly-business-mobile', 'kiorly-provider-services', 'kiorly-provider-sites'];
 // primitives that change a deployed environment or publish an artifact
 const DEPLOY_PRIMITIVES = [/aws-actions\/configure-aws-credentials/, /npm publish/, /docker\/build-push-action/, /\btofu apply\b/, /\bterraform apply\b/, /\bcdk deploy\b/, /\baws ssm send-command\b/, /\baws s3 (sync|cp)\b/, /gha-kx-test-release\.sh/, /(bash|sh)\s+scripts\/(cicd-deploy|deploy-aws)\.sh/];
 const READ_ONLY_HINT = /tofu plan|READ-ONLY|read-only/i;
@@ -26,7 +26,10 @@ export function triggersOf(yaml) {
 export function analyse(repo, file, rawYaml) {
   const yaml = rawYaml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n'); // comments never count as steps
   const triggers = triggersOf(yaml);
-  const primitives = DEPLOY_PRIMITIVES.filter((re) => re.test(yaml)).map((re) => re.source);
+  // an image build that never pushes and never reaches credentials (every `push:` is the literal false) is CI, not a deploy
+  const pushes = [...yaml.matchAll(/^[ \t]*push:[ \t]+(\S.*)$/gm)].map((m) => m[1].trim());
+  const buildOnly = pushes.length > 0 && pushes.every((v) => v === 'false') && !/configure-aws-credentials|aws-actions\/amazon-ecr-login|docker\/login-action/.test(yaml);
+  const primitives = DEPLOY_PRIMITIVES.filter((re) => !(buildOnly && re.source.includes('build-push-action')) && re.test(yaml)).map((re) => re.source);
   const guarded = GUARD.test(yaml);
   const readOnly = primitives.length > 0 && !/npm publish|tofu apply|cdk deploy|ssm send-command|s3 (sync|cp)|build-push|gha-kx-test-release|cicd-deploy|deploy-aws/.test(primitives.join(' ')) && READ_ONLY_HINT.test(yaml);
   const deployCapable = primitives.length > 0 && !readOnly;
