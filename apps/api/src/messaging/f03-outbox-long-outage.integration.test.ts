@@ -69,7 +69,10 @@ describe("F-03 outbox long-outage recovery (fake clock)", () => {
     tenantId = (await prisma.tenant.create({ data: { name: `F03 ${stamp}`, deploymentCell: "test" } })).id;
   });
   after(async () => { await prisma.outboxEvent.deleteMany({ where: { tenantId } }).catch(() => undefined); await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined); await prisma.$disconnect(); });
-  beforeEach(async () => { await prisma.outboxEvent.deleteMany({ where: { tenantId } }); rawAttempts.length = 0; received.clear(); acceptedOrder.length = 0; peak = 0; down = true; poisonAggregate = ""; now = T0; outboxMetrics.reset(); });
+  beforeEach(async () => {
+    // processBatch is global across tenants and the CI shard shares one database: push other tests' leftover due rows out of reach so the counts below are ours only
+    await prisma.outboxEvent.updateMany({ where: { tenantId: { not: tenantId }, status: { in: ["PENDING", "FAILED"] }, nextAttemptAt: { lte: new Date(T0 + 400 * 24 * HOUR) } }, data: { nextAttemptAt: new Date(T0 + 4000 * 24 * HOUR) } });
+    await prisma.outboxEvent.deleteMany({ where: { tenantId } }); rawAttempts.length = 0; received.clear(); acceptedOrder.length = 0; peak = 0; down = true; poisonAggregate = ""; now = T0; outboxMetrics.reset(); });
 
   it("6 h outage then recovery: nothing DEAD, every event delivered once, per-key order kept, concurrency bounded", async () => {
     const ids = await seed("o6", 12, 4); // 48 events across 12 aggregates
