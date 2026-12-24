@@ -87,8 +87,9 @@ export class FrontDeskService {
       },
     });
     if (!apt) throw new NotFoundException("Appointment not found");
-    if (apt.status === AppointmentStatus.CANCELLED || apt.status === AppointmentStatus.COMPLETED) {
-      throw new BadRequestException("Cannot check in this appointment");
+    // S05-R003: check-in is only valid from a live predecessor state; cancelled, completed and no-show are terminal.
+    if (apt.status === AppointmentStatus.CANCELLED || apt.status === AppointmentStatus.COMPLETED || apt.status === AppointmentStatus.NO_SHOW) {
+      throw new BadRequestException({ message: "Cannot check in this appointment", code: "CHECK_IN_TERMINAL_STATE", status: apt.status });
     }
     // Idempotent: a repeated check-in (double tap, Kiorly offline replay) returns the existing ticket; it never issues a second ticket nor posts the check-in payment / commission again.
     if (apt.status === AppointmentStatus.CHECKED_IN && apt.queueTicketNumber != null && apt.checkedInAt) {
@@ -198,6 +199,17 @@ export class FrontDeskService {
           transferVerificationStatus,
         });
       }
+      // S05-R003: who checked the patient in, and when, is persisted with the status change (one immutable audit row per transition).
+      await tx.auditLog.create({
+        data: {
+          tenantId,
+          actorId: user.userId,
+          action: "APPOINTMENT_CHECKED_IN",
+          resource: "Appointment",
+          resourceId: appointmentId,
+          metadata: { previousStatus: apt.status, queueTicketNumber: ticket, checkedInAt: now.toISOString() },
+        },
+      });
       await this.commissionCharges.onCheckIn(tx, tenantId, appointmentId, now);
       await this.deposits.settleAppointmentDepositsTx(tx, tenantId, appointmentId, user.userId);
       const openEncounterId =
