@@ -26,7 +26,7 @@ Legend for "agent-doable now": YES = an agent can finish it without a TEST windo
 | PR | Repo | What | State |
 |---|---|---|---|
 | 573 | `mshall/kiorly-workspace` | Optional read-only backup restore role (tofu, plan attached, NOT applied) | open |
-| this PR | `mshall/kiorly-clinic` | `scripts/separation/restore-verify.mjs` + tests, rehearsal 2 record, this triage, Pending row D-AE, knowledge and mailbox | see PR |
+| this PR | `mshall/kiorly-clinic` | `scripts/separation/restore-verify.mjs` + tests, rehearsal 2 record, this triage, Pending row D-AF, knowledge and mailbox | see PR |
 
 Candidate next PRs (not started, none needs a decision): (a) criterion 4 independent recompute script; (b) criteria 9 and 10 before-baseline scripts on the restored copy; (c) a scratch-only `restore-rehearsal` runner wrapping download, restore, verify, drop for any dump set (pre-creating app roles found in the dump's GRANTs).
 
@@ -36,7 +36,7 @@ Candidate next PRs (not started, none needs a decision): (a) criterion 4 indepen
 | R1 | WS2 ledger baseline | `AH-C2-WS2-BASELINE-RECOMMENDATION-2026-12-24.md`, "Open for the design review" | Confirm (1) the two-directory 8-migration fresh ledger for `kiorly_provider`, (2) no platform-name mapping on the new DB, (3) `provider-migrate` reads both directories. Unblocks criteria 5, 6, 7, 14 and the `no-copies` 4 |
 | R2 | WS3 role design v2 and SQL template | `AH-C2-WS3-ROLE-DESIGN-2026-12-23.md` (v2) and `AH-C2-WS3-ROLE-SQL-TEMPLATE-2026-12-24.sql` | APPROVE, CHANGES or REJECT per the verification plan section 6 gate 1. Add: roles must exist before a data restore (finding 1 of the rehearsal record: Radiology and Dental dumps GRANT to `rm_app` / `kd_app`) |
 | R3 | WS7 rollback mechanism with post-cutover writes | `AH-C2-WS7-CUTOVER-ROLLBACK-DESIGN-2026-12-24.md`, verification plan section 5 | Choose one mechanism against the section 5 criteria; criterion 13 cannot be rehearsed before this |
-| R4 | Restore read path (PR 573) | workspace PR 573, row D-AE | Review the role (read-only, prefix-scoped, MFA, 1 h); who may assume it is a founder choice; apply is the founder's gate (D-T pattern) |
+| R4 | Restore read path (PR 573) | workspace PR 573, row D-AF | Review the role (read-only, prefix-scoped, MFA, 1 h); who may assume it is a founder choice; apply is the founder's gate (D-T pattern) |
 | R5 | WS4 runbook change | rehearsal record section 3 | Accept that every restore runbook step 1 is "create roles named in the dump's GRANTs", or require a roles file per backup |
 
 G17 note: this work covers the restore part only. Load and accessibility runs were not part of this task. G17 stays IMPLEMENTED in the evaluator; no gate was set.
