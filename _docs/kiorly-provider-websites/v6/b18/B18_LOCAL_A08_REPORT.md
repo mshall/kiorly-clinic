@@ -1,6 +1,6 @@
 # V6 B18: local part of A08 for the public provider page
 
-Agent `claude-v6b18`, 24 Dec 2026. Renderer: `kiorly-provider-services` `apps/site-renderer`, PR #125 (head `c5d92587`).
+Agent `claude-v6b18`, 24 Dec 2026. Renderer: `kiorly-provider-services` `apps/site-renderer`, PR #125, merged as `0d9724c8` (head `c5d92587`, all required checks green).
 All content is fictional. Everything ran on one Mac against a stand-in provider API on loopback (headless Chromium, Playwright). Nothing hosted was contacted.
 
 **This does not close A08.** A08 also needs screen-reader use, real devices and hosted low-bandwidth evidence.
