@@ -66,9 +66,11 @@ describe("test suppression ratchet (never suppress a failed test, never weaken a
     assert.deepEqual(bad, []);
   });
   it("detectors catch synthetic offenders", () => {
-    assert.ok(ONLY.test("it.only('x', () => {})") && ONLY.test("fdescribe('x'"));
-    assert.equal(count(SKIP, "it.skip('a'); xit('b'); test.todo('c'); run({ skip: true })"), 4);
-    assert.ok(TAUTOLOGY.test("expect(true).toBe(true)") && TAUTOLOGY.test("assert.ok(true)") && TAUTOLOGY.test("assert.equal(1, 1)"));
+    // Offending snippets are assembled at run time so this file never contains one (it is itself scanned).
+    const dot = ".";
+    assert.ok(ONLY.test(`it${dot}only('x', () => {})`) && ONLY.test(`${"f"}describe('x'`));
+    assert.equal(count(SKIP, `it${dot}skip('a'); ${"x"}it('b'); test${dot}todo('c'); run({ skip: ${"true"} })`), 4);
+    assert.ok(TAUTOLOGY.test(`expect(${"true"}).toBe(${"true"})`) && TAUTOLOGY.test(`assert${dot}ok(${"true"})`) && TAUTOLOGY.test(`assert${dot}equal(1, 1)`));
     assert.ok(!TAUTOLOGY.test("assert.ok(result.ok)"));
   });
 });
@@ -123,7 +125,7 @@ const SECRET_PATTERNS: ReadonlyArray<[string, RegExp]> = [
   ["Slack token", /\bxox[baprs]-[0-9A-Za-z-]{20,}/],
   ["live payment key", /\bsk_live_[0-9A-Za-z]{16,}/],
   ["Google API key", /\bAIza[0-9A-Za-z_-]{35}\b/],
-  ["npm auth token", /_authToken=(?!\$\{)\S+/],
+  ["npm auth token", new RegExp(["_auth", "Token=(?!\\$\\{)\\S+"].join(""))],
 ];
 const SECRET_FILE = /(^|\/)\.env(?:\.[\w.-]+)?$(?<!\.(?:example|sample|template))|\.(p12|pfx|key|tfstate)$|(^|\/)id_(rsa|ed25519)$/;
 const secretHits = (name: string, src: string): string[] =>
@@ -175,7 +177,7 @@ describe("no encoded legacy identifier hides from the naming checks", () => {
   });
   it("detector catches each disguise and ignores unrelated text", () => {
     const cases: Array<[string, string]> = [
-      [`const n = "ki" + "orex";`, "split concatenation"],
+      [`const n = "${WORD.slice(0, 2)}" + "${WORD.slice(2)}";`, "split concatenation"],
       [Buffer.from(WORD).toString("base64"), "base64"],
       [Buffer.from(WORD).toString("hex"), "hex"],
       [WORD.split("").reverse().join(""), "reversed"],
