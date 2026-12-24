@@ -83,10 +83,12 @@
     "B6": {
       "title": "TEST provider runs on the shared platform database; the provider ledger split is not the applied one (AH-C2 B6)",
       "owner": "AH-C2 lane",
-      "fixPrs": [],
-      "statusAsOf": "26 Dec 2026 (W263, SHAs from the closure status doc and the W189 claims row)",
-      "state": "OPEN until merged and run on TEST: the B6 release ledger is in review as provider-services PR 124 (W263, design docs/B6_RELEASE_LEDGER.md): append-only per-service ledger of migrations and image pins in its own schema, snapshot and ledger-never-shrinks compare. FIXTURE_TESTED on private Postgres 18 (incl. emulated database halves of G and H). The physical database split stays AH-C2 (DeepSeek).",
-      "status": "OPEN"
+      "fixPrs": [
+        "mshall/kiorly-provider-services#124 1b89f4f9"
+      ],
+      "statusAsOf": "26 Dec 2026 (W263, merged SHA verified with gh)",
+      "state": "FIX MERGED: provider-services #124 merged 1b89f4f9 (W263: append-only per-service release ledger of migrations and image pins in its own schema kiorly_release, snapshot, compact snapshot, ledger-never-shrinks compare; design docs/B6_RELEASE_LEDGER.md). FIXTURE_TESTED on private Postgres 18 including the emulated database halves of G and H; never run on TEST (UNVERIFIED). The physical database split stays AH-C2 (DeepSeek); the TEST Provider still shares the platform database.",
+      "status": "FIX_MERGED_UNVERIFIED_ON_TEST"
     }
   },
   "cases": [

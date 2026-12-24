@@ -53,7 +53,7 @@ test('W185 checks are kept as named extras and blockers are mapped to cases', ()
   for (const id of ['B7', 'R-G1', 'S0-STOP']) assert.equal(m.blockers[id].status, 'FIX_MERGED_UNVERIFIED_ON_TEST', `${id}: merged fix, never verified without a TEST window`);
   assert.match(m.blockers.B7.state, /d6748160/); assert.match(m.blockers['R-G1'].state, /97a36205/); assert.match(m.blockers['S0-STOP'].state, /2080f55d/);
   for (const [id, sha] of [['SMOKE-S0', '684958ef'], ['S0-JOURNEY', '65d3b29a'], ['R3-MIGRATION-OWNER', '64653664']]) { assert.equal(m.blockers[id].status, 'FIX_MERGED_UNVERIFIED_ON_TEST', id); assert.match(m.blockers[id].state, new RegExp(sha)); } // W263: merged, never verified without a TEST window
-  assert.equal(m.blockers.B6.status, 'OPEN', 'B6 stays OPEN until its fix is merged and shown in a window');
+  assert.equal(m.blockers.B6.status, 'FIX_MERGED_UNVERIFIED_ON_TEST'); assert.match(m.blockers.B6.state, /1b89f4f9/); // W263
   assert.ok(byCase.F.includes('SMOKE-S0') && byCase.F.includes('S0-JOURNEY') && byCase.G.includes('R3-MIGRATION-OWNER'));
   const verified = structuredClone(m); verified.blockers.B7.status = 'VERIFIED';
   assert.match(checkMatrix(verified).join(), /blocker B7: status must be one of/);

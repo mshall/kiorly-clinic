@@ -603,7 +603,7 @@ End state: only `PLATFORM_PROVIDER_TAG` differs from T0.
 
 Founder text (D-P): release a backward-compatible database change and verify older supported application versions.
 
-Status: **UNVERIFIED** (no REAL_TEST record). Blockers: `R-G1` FIX_MERGED_UNVERIFIED_ON_TEST, `B7` FIX_MERGED_UNVERIFIED_ON_TEST, `B6` OPEN, `R3-MIGRATION-OWNER` FIX_MERGED_UNVERIFIED_ON_TEST.
+Status: **UNVERIFIED** (no REAL_TEST record). Blockers: `R-G1` FIX_MERGED_UNVERIFIED_ON_TEST, `B7` FIX_MERGED_UNVERIFIED_ON_TEST, `B6` FIX_MERGED_UNVERIFIED_ON_TEST, `R3-MIGRATION-OWNER` FIX_MERGED_UNVERIFIED_ON_TEST.
 
 **Preconditions**
 
@@ -613,7 +613,7 @@ Status: **UNVERIFIED** (no REAL_TEST record). Blockers: `R-G1` FIX_MERGED_UNVERI
 - the TEST Provider still shares the platform database (AH-C2 open): the Provider step then reports SKIPPED_SHARED_LEDGER and the ledger rows come from the Marketplace single ledger, recorded as such
 - blocker R-G1: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: provider-services #110 merged 97a36205 (image_tag input on Deploy to kx-test re-releases an existi...)
 - blocker B7: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: workspace #561 merged d6748160 (platform-provider no longer depends_on platform-api). The dry-run ...)
-- blocker B6: OPEN (OPEN until merged and run on TEST: the B6 release ledger is in review as provider-services PR 124 (W263, desig...)
+- blocker B6: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: provider-services #124 merged 1b89f4f9 (W263: append-only per-service release ledger of migrations...)
 - blocker R3-MIGRATION-OWNER: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: provider-services #113 merged 64653664 (guarded additive one-shot Provider migrate step, dry-run d...)
 
 **Steps**
@@ -854,14 +854,14 @@ End state: only `PHARMACY_API_TAG` differs from T0.
 
 ## Case H-x1 (extra): EXTRA (W185): rollback after an additive schema change with Marketplace stopped (IND-16, IND-17), Business without Marketplace
 
-Status: **UNVERIFIED** (no REAL_TEST record). Blockers: `B7` FIX_MERGED_UNVERIFIED_ON_TEST, `B6` OPEN, `R-G1` FIX_MERGED_UNVERIFIED_ON_TEST, `S0-STOP` FIX_MERGED_UNVERIFIED_ON_TEST, `SMOKE-S0` FIX_MERGED_UNVERIFIED_ON_TEST, `S0-JOURNEY` FIX_MERGED_UNVERIFIED_ON_TEST, `R3-MIGRATION-OWNER` FIX_MERGED_UNVERIFIED_ON_TEST.
+Status: **UNVERIFIED** (no REAL_TEST record). Blockers: `B7` FIX_MERGED_UNVERIFIED_ON_TEST, `B6` FIX_MERGED_UNVERIFIED_ON_TEST, `R-G1` FIX_MERGED_UNVERIFIED_ON_TEST, `S0-STOP` FIX_MERGED_UNVERIFIED_ON_TEST, `SMOKE-S0` FIX_MERGED_UNVERIFIED_ON_TEST, `S0-JOURNEY` FIX_MERGED_UNVERIFIED_ON_TEST, `R3-MIGRATION-OWNER` FIX_MERGED_UNVERIFIED_ON_TEST.
 
 **Preconditions**
 
 - FAIL_REF is a DRILL branch whose image never reports ready (built from a DRILL branch, never main)
 - DRILL fixture schema rr_drill is created only for the window and dropped at the end (synthetic rows only)
 - blocker B7: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: workspace #561 merged d6748160 (platform-provider no longer depends_on platform-api). The dry-run ...)
-- blocker B6: OPEN (OPEN until merged and run on TEST: the B6 release ledger is in review as provider-services PR 124 (W263, desig...)
+- blocker B6: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: provider-services #124 merged 1b89f4f9 (W263: append-only per-service release ledger of migrations...)
 - blocker R-G1: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: provider-services #110 merged 97a36205 (image_tag input on Deploy to kx-test re-releases an existi...)
 - blocker S0-STOP: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: workspace #562 merged 2080f55d (`deploy.sh test --hold marketplace` / `--unhold`, workflow kx-test...)
 - blocker SMOKE-S0: FIX_MERGED_UNVERIFIED_ON_TEST (FIX MERGED: workspace #563 merged 684958ef (kx-test smoke suite EXPECTED_DOWN mode, applies only to Marketplac...)
