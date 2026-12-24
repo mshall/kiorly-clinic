@@ -320,7 +320,7 @@ export class FeatureFlagsService {
       launchLocked = false;
       gateSatisfied = true;
     }
-    if (launchLocked && this.snapshots?.holdsLaunchLockedOff()) gateSatisfied = false;
+    if (launchLocked && this.snapshots?.holdsFlagOff(snap, def ? isMfaGatedFlag(def) : false)) gateSatisfied = false;
     this.snapshots?.noteServedFromCache();
     const deps = (def?.dependsOn ?? snap?.dependsOn ?? []);
     const parents = deps.map((p) => {

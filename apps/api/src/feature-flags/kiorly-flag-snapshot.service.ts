@@ -34,6 +34,8 @@ export type SnapshotMeta = {
   /** True when launch-locked flags are held OFF because there is no usable snapshot (cold start or beyond the staleness bound). */
   launchLockedHeldOff: boolean;
   maxStaleSeconds: number | null;
+  /** AH-C4 G2: opt-in longer bound for already-satisfied launch-locked flags; null = no extension. */
+  gateSatisfiedMaxStaleSeconds: number | null;
   refreshOk: number;
   refreshFailed: number;
   consecutiveFailures: number;
@@ -127,6 +129,20 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
     return n === 0 ? null : n;
   }
 
+  /**
+   * AH-C4 G2 (opt-in, default unchanged): a longer bound that applies ONLY to launch-locked flags whose gate was already satisfied in the
+   * last-known snapshot (a launched feature). Beyond `maxStaleMs` such flags stay on their last-known value until this bound, then close.
+   * Unset, invalid, 0 or not above `maxStaleMs` => null (no extension: every launch-locked flag closes at `maxStaleMs`, as before).
+   * Env `KIORLY_FLAGS_GATE_SATISFIED_MAX_STALE_MS`. The proposed 72 h value needs the founder validity-window decision (D4) before it is set anywhere.
+   */
+  gateSatisfiedMaxStaleMs(): number | null {
+    const base = this.maxStaleMs();
+    const raw = this.env("KIORLY_FLAGS_GATE_SATISFIED_MAX_STALE_MS");
+    if (base == null || raw === undefined) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > base ? n : null;
+  }
+
   /** True when this deployment takes flag authority from Kiorly (control plane configured or a snapshot exists). */
   isManaged(): boolean {
     return this.snapshot != null || this.controlPlaneUrl() != null;
@@ -178,6 +194,21 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
   holdsLaunchLockedOff(now = Date.now()): boolean {
     const st = this.cacheState(now);
     return st === "COLD" || st === "EXPIRED";
+  }
+
+  /**
+   * Per-flag form of {@link holdsLaunchLockedOff} (AH-C4 G2). COLD always holds OFF. EXPIRED holds OFF unless the opt-in extension is set,
+   * the flag is not MFA-gated, its gate was satisfied in the last-known snapshot, and the snapshot is still within the extended bound.
+   * Never opens anything: it can only decline to close a flag the last verified snapshot already had open.
+   */
+  holdsFlagOff(flag: { gateSatisfied?: boolean } | undefined, mfaGated: boolean, now = Date.now()): boolean {
+    const st = this.cacheState(now);
+    if (st === "COLD") return true;
+    if (st !== "EXPIRED") return false;
+    const ext = this.gateSatisfiedMaxStaleMs();
+    if (ext == null || mfaGated || flag?.gateSatisfied !== true) return true;
+    const age = now - (this.fetchedAt?.getTime() ?? this.startedAt);
+    return age > ext;
   }
 
   /** Called by evaluation when it answers from a stale or expired cache; counted, never logged per read (no PHI, no noise). */
@@ -259,6 +290,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       cacheState: this.cacheState(now),
       launchLockedHeldOff: this.holdsLaunchLockedOff(now),
       maxStaleSeconds: this.maxStaleMs() == null ? null : Math.floor((this.maxStaleMs() as number) / 1000),
+      gateSatisfiedMaxStaleSeconds: this.gateSatisfiedMaxStaleMs() == null ? null : Math.floor((this.gateSatisfiedMaxStaleMs() as number) / 1000),
       refreshOk: this.refreshOk,
       refreshFailed: this.refreshFailed,
       consecutiveFailures: this.consecutiveFailures,
