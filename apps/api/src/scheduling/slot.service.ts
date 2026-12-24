@@ -3,6 +3,7 @@ import {
   AppointmentStatus,
   BookingSource,
   LeaveStatus,
+  SlotHoldSource,
 } from "@prisma/client";
 import { DateTime } from "luxon";
 import type { Prisma } from "@prisma/client";
@@ -421,6 +422,7 @@ export class SlotService {
           clinicianId: p.clinicianId,
           startsAt: { gte: dayStart, lt: dayEnd },
           expiresAt: { gt: new Date() },
+          source: SlotHoldSource.MARKETPLACE, // G-05: a direct hold is not a Marketplace booking; it blocks the slot (one inventory) but not the Marketplace cap
           ...(p.excludeHoldId ? { NOT: { id: p.excludeHoldId } } : {}),
         },
       }),

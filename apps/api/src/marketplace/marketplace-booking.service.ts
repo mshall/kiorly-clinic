@@ -194,6 +194,25 @@ export class MarketplaceBookingService {
     const effective = mapEffectiveAppointmentType(typeRow, override);
     const end = body.endsAt ? new Date(body.endsAt) : addMinutes(start, effective.durationMinutes);
     if (Number.isNaN(end.getTime()) || end <= start) throw new BadRequestException("Invalid endsAt");
+    // W172 (s07): a direct booking without a live hold must land on a slot the direct channel offers (working hours, blocked periods, notice, horizon, no overlapping hold);
+    // before this only a hold was checked against the slot list, so an unheld booking could land outside the hours or on a blocked period. Marketplace behaviour is unchanged.
+    if (access === "DIRECT") {
+      const nowCheck = new Date();
+      const liveHold = body.holdId
+        ? await this.prisma.slotHold.findFirst({ where: { id: body.holdId, platformIntegrationClientId: client.id, expiresAt: { gt: nowCheck } }, select: { id: true } })
+        : body.holdExternalRef
+          ? await this.prisma.slotHold.findFirst({ where: { externalRef: body.holdExternalRef.trim(), platformIntegrationClientId: client.id, expiresAt: { gt: nowCheck } }, select: { id: true } })
+          : null;
+      if (!liveHold) {
+        try {
+          await this.assertOfferedOrTaken(tenantId, body, start, end, access);
+        } catch (e) {
+          const again = await replayForKey(); // a parallel duplicate of THIS key just took the slot: answer with its booking
+          if (again) return again;
+          throw e;
+        }
+      }
+    }
 
     const clinic = await this.prisma.clinic.findFirst({
       where: { id: body.clinicId, tenantId },
@@ -330,7 +349,8 @@ export class MarketplaceBookingService {
         const conflictingHold = await tx.slotHold.findFirst({
           where: {
             clinicianId: body.clinicianId,
-            startsAt: start,
+            startsAt: { lt: end }, // W172: any overlapping live hold (one inventory), not only an equal start
+            endsAt: { gt: start },
             expiresAt: { gt: now },
             ...(hold ? { NOT: { id: hold.id } } : {}),
           },
@@ -639,6 +659,19 @@ export class MarketplaceBookingService {
           startsAt: start.toISOString(),
         } as MarketplaceBookingBody, access),
       });
+    // W172 (s07): a direct reschedule without a live hold must land on an offered slot too. Moving onto a time that overlaps the booking's own current slot is left to the
+    // conflict check below (the own appointment makes that time look busy in the list).
+    if (access === "DIRECT" && typeRow) {
+      const ownEnd = effectiveAppointmentEnd(appt.startsAt, appt.endsAt);
+      const overlapsOwn = appointmentIntervalsOverlap(start, end, appt.startsAt, ownEnd);
+      const liveHold = body.holdId
+        ? await this.prisma.slotHold.findFirst({ where: { id: body.holdId, platformIntegrationClientId: client.id, expiresAt: { gt: now } }, select: { id: true } })
+        : null;
+      if (!liveHold && !overlapsOwn) {
+        const { slots: offered } = await this.slots.getSlots({ tenantId: appt.tenantId, clinicId: appt.clinicId, clinicianId: appt.clinicianId, typeId: typeRow.id, from: addMinutes(start, -1), to: addMinutes(end, 1), channel: slotChannelFor(access) });
+        if (!offered.some((x) => new Date(x.startsAt).getTime() === start.getTime() && new Date(x.endsAt).getTime() === end.getTime())) throw await slotTaken();
+      }
+    }
     let updated;
     try {
       updated = await this.prisma.$transaction(
@@ -673,7 +706,8 @@ export class MarketplaceBookingService {
         const conflictingHold = await tx.slotHold.findFirst({
           where: {
             clinicianId: appt.clinicianId,
-            startsAt: start,
+            startsAt: { lt: end }, // W172: any overlapping live hold, not only an equal start
+            endsAt: { gt: start },
             expiresAt: { gt: now },
             ...(hold ? { NOT: { id: hold.id } } : {}),
           },
@@ -768,6 +802,13 @@ export class MarketplaceBookingService {
       });
     }
     return rows.length;
+  }
+
+  /** W172: 409 SLOT_TAKEN (with the nearest alternatives) unless the channel offers exactly this start and end. */
+  private async assertOfferedOrTaken(tenantId: string, body: MarketplaceBookingBody, start: Date, end: Date, access?: BookingAccess): Promise<void> {
+    const { slots } = await this.slots.getSlots({ tenantId, clinicId: body.clinicId, clinicianId: body.clinicianId, typeId: body.typeId, from: addMinutes(start, -1), to: addMinutes(end, 1), channel: slotChannelFor(access) });
+    if (slots.some((x) => new Date(x.startsAt).getTime() === start.getTime() && new Date(x.endsAt).getTime() === end.getTime())) return;
+    throw new ConflictException({ code: SLOT_TAKEN_CODE, message: "Slot already taken", alternatives: await this.nearestAlternatives(tenantId, body, access) });
   }
 
   private async nearestAlternatives(tenantId: string, body: MarketplaceBookingBody, access?: BookingAccess) {
