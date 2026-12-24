@@ -51,4 +51,23 @@ grep -q "S19 BLOCKED" "$T/out" && ok "S19/S20 are BLOCKED without operator comma
 [ -s "$FI_EVIDENCE_DIR/r2/journey.tsv" ] && ok "evidence file written outside the repo" || bad "evidence file"
 # negative: a Marketplace host that still answers stops the run before any step
 BO_MARKETPLACE_HOSTS="127.0.0.1:$PORT" run >"$T/out" 2>&1; r=$?; [ "$r" = 3 ] && ok "a Marketplace host that answers refuses the whole run (rc=3)" || { bad "answering Marketplace host (rc=$r)"; tail -3 "$T/out"; }
+
+# S0 status-aware (W189): a stub that always answers 502 plays the TEST edge in front of a held Marketplace
+cat > "$T/edge.mjs" <<'JS'
+import { createServer } from "node:http"; import { writeFileSync } from "node:fs";
+const code = Number(process.argv[3]);
+const srv = createServer((req, res) => { res.statusCode = code; res.end("x"); });
+srv.listen(0, "127.0.0.1", () => writeFileSync(process.argv[2], String(srv.address().port)));
+JS
+node "$T/edge.mjs" "$T/p502" 502 & E1=$!; node "$T/edge.mjs" "$T/p404" 404 & E2=$!; trap 'kill $SRV $E1 $E2 2>/dev/null; rm -rf "$T"' EXIT
+for _ in $(seq 1 30); do [ -s "$T/p502" ] && [ -s "$T/p404" ] && break; sleep 0.1; done
+P502=$(cat "$T/p502"); P404=$(cat "$T/p404")
+printf 'PLATFORM_TAG=x\nKX_MARKETPLACE_SCALE=0\n' > "$T/held.env"; printf 'PLATFORM_TAG=x\n' > "$T/notheld.env"
+BO_MARKETPLACE_HOSTS="127.0.0.1:$P502" BO_RELEASE_ENV_FILE="$T/held.env" run >"$T/out" 2>&1; r=$?
+grep -q "^S0 PASS.*edge" "$T/out" && ok "S0 accepts an edge 502 while the hold is recorded in the applied release.env" || { bad "S0 with held 502 (rc=$r)"; tail -4 "$T/out"; }
+BO_MARKETPLACE_HOSTS="127.0.0.1:$P502" BO_RELEASE_ENV_FILE="$T/notheld.env" run >"$T/out" 2>&1; r=$?; [ "$r" = 3 ] && ok "S0 refuses a 502 when the release.env does NOT record the hold (rc=3)" || bad "502 without hold (rc=$r)"
+BO_MARKETPLACE_HOSTS="127.0.0.1:$P502" run >"$T/out" 2>&1; r=$?; [ "$r" = 3 ] && ok "S0 refuses a 502 with no release.env at all (rc=3)" || bad "502 without file (rc=$r)"
+BO_MARKETPLACE_HOSTS="127.0.0.1:$P404" BO_RELEASE_ENV_FILE="$T/held.env" run >"$T/out" 2>&1; r=$?; [ "$r" = 3 ] && ok "S0 refuses a 404 even with the hold recorded (something serves the host) (rc=3)" || bad "404 held (rc=$r)"
+BO_MARKETPLACE_HOSTS="127.0.0.1:1 127.0.0.1:$P502" BO_RELEASE_ENV_FILE="$T/held.env" run >"$T/out" 2>&1; r=$?
+grep -q "^S0 PASS" "$T/out" && ok "S0 accepts a mix of refused and edge-502 hosts while held" || bad "mixed hosts (rc=$r)"
 echo "---- $PASS passed, $FAILN failed"; [ "$FAILN" = 0 ]

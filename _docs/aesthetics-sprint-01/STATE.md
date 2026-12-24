@@ -1,6 +1,6 @@
 # Aesthetics Sprint 01: current state (lead session, one concise file)
 
-Updated: 24 Dec 2026 09:50Z. Phase: EXECUTION. WINDOW START 2026-12-24T09:35Z (system clock, `date -u`), planned end 2026-12-25T05:35Z. The complete master prompt reached this session directly as a pasted user message at that time (not via the Master Session); Master Session asked to confirm. Evidence labels only.
+Updated: 24 Dec 2026 10:25Z. Phase: EXECUTION (hour 0.9 of 20), then review/fix. WINDOW START 2026-12-24T09:35Z, planned end 2026-12-25T05:35Z. V1.1, V1.2, V1.3, V1.4 addenda applied without resetting the window; cloud GPU spend is USD 0.00.
 
 ## Objective
 Kiorly Aesthetics: World-Class Engineering Sprint 01 (founder directive 24 Dec 2026, D-Q). Max 20 h from receipt of the master prompt, parallel to the primary launch, which keeps top shared-resource priority. Product scope: PENDING the master prompt (nothing is built, no repo created).
@@ -9,7 +9,7 @@ Kiorly Aesthetics: World-Class Engineering Sprint 01 (founder directive 24 Dec 2
 PLACEHOLDER until the master prompt arrives. Each criterion will be tracked requirement -> implementation -> verification, with labels IMPLEMENTED, MERGED, CI_VERIFIED, FIXTURE_TESTED, DEPLOYED_TEST, RUNTIME_VERIFIED, E2E_VERIFIED.
 
 ## Last verified revision
-Clinic `origin/main` 3277041d (24 Dec 09:3xZ). Knowledge package v1 at 721d9872 read in full. Preparation branch `claude/aesthetics-lead-prep` (docs only).
+Product repo `mshall/kiorly-aesthetics` main `19db1c7` (PUBLIC since 2026-12-24T10:22Z per D-R). Local: 981 of 981 unit tests pass, preflight 11 of 11 (FIXTURE_TESTED, synthetic data only). Clinic prep branch `claude/aesthetics-lead-prep` (docs only).
 
 ## Decisions in force
 D-Q approved 24 Dec (hold lifted for this sprint only, `AESTHETICS_HOLD.md`). Any new GitHub repo needs the founder's OK via the Master Session (propose with justification). Everything else on hold stays on hold. Reg-ps-b06-1 (CDN purge) is a P0 release gate before any public patient or before-and-after image is enabled: Aesthetics must not enable such images until that row is Verified.
@@ -18,14 +18,13 @@ D-Q approved 24 Dec (hold lifted for this sprint only, `AESTHETICS_HOLD.md`). An
 Clinic `_docs/aesthetics-sprint-01/**`, own mailbox files `*claude-aesthetics-lead*`, own `_docs/agent-knowledge/aesthetics-lead.md`. No code paths claimed yet. Migration prefix: none yet (will request one from the Master Session when a schema change is needed; never reuse another agent's).
 
 ## Tests / CI
-None run (no code). Nothing deployed. Nothing merged.
+Local only: `node --test "test/**/*.test.*"` 981 pass, 0 fail; `scripts/ci-local/preflight.mjs` 11 of 11. GitHub CI: first run on the public repo queued at 10:22Z (run 51564735975); earlier runs on the private repo were refused for billing (0 minutes). Nothing deployed. No clinical validation. Outcome prediction disabled.
 
 ## Blockers
-1. Master prompt not received (only blocker for starting).
-2. Items found stale or unverifiable in the package: see section "Package verification" below.
+1. HIGH-3 founder/counsel: IP and invention register held OUT of the public repo (private findings folder) until counsel review. 2. No LICENSE file: founder decision. 3. Shared-owner requests R1-R6 (mailbox REQUEST) still open. 4. Real-device benchmarks, native engine binary, clinical validation: not started (see repo docs/local-first/LOCAL_FIRST_REMAINING_BACKLOG.md).
 
 ## Next action
-Fold in discovery (reuse map: health-twin private, media purge unwired, no AI platform/media gateway), pick the first vertical slice, review lane, keep local repo `/Users/shall/Documents/Peraonal/Work/kiorly-aesthetics` (commit d76d0d1, 9 synthetic fixture tests, NOT pushed; D-R pending founder).
+Watch first public CI run; rerun CB baseline (CB-01); fix the CI findings; re-review the fix lanes; build further depth on reconstruction accuracy benchmarks and the reference procedure; update this file hourly.
 
 ## Package verification (24 Dec, against Clinic origin/main 3277041d and workspace worktrees)
 | Package statement | Result |
