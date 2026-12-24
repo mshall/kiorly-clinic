@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Self-test of aws-test-journey.sh. Local doubles only (a 127.0.0.1 stub); nothing touches TEST or any network. Evidence label: FIXTURE_TESTED (guard logic only).
+set -uo pipefail
+D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; T="$(mktemp -d)"; PASS=0; FAILN=0; SRV=0
+trap 'kill $SRV 2>/dev/null; rm -rf "$T"' EXIT
+ok() { PASS=$((PASS+1)); echo "ok   $1"; }; bad() { FAILN=$((FAILN+1)); echo "FAIL $1"; }
+rc() { local want="$1" name="$2"; shift 2; "$@" >"$T/out" 2>&1; local r=$?; [ "$r" = "$want" ] && ok "$name (rc=$r)" || { bad "$name (rc=$r, want $want)"; sed 's/^/     /' "$T/out" | tail -5; }; }
+S="$D/aws-test-journey.sh"
+export FI_EVIDENCE_DIR="$T/evidence"
+
+rc 0 "dry-run is the default" bash "$S"; grep -q "DRY-RUN" "$T/out" && ok "says DRY-RUN" || bad "says DRY-RUN"
+grep -q "Preconditions for a real run" "$T/out" && ok "prints the exact preconditions" || bad "prints preconditions"
+[ ! -e "$FI_EVIDENCE_DIR" ] && ok "dry-run created nothing" || bad "dry-run created files"
+
+rc 3 "--execute without run id or lock" bash "$S" --execute
+echo "kind=s3-lock run=fi-r1" > "$T/m"
+rc 3 "--execute without the TEST acknowledgement" bash "$S" --execute --run-id r1 --lock-file "$T/m"
+CI=true FI_ENV_LABEL=TEST FI_ACK_TEST_ONLY=yes rc 3 "--execute in CI" bash "$S" --execute --run-id r1 --lock-file "$T/m"
+export FI_ENV_LABEL=TEST FI_ACK_TEST_ONLY=yes
+rc 3 "--execute without the coordinator approval file" bash "$S" --execute --run-id r1 --lock-file "$T/m"
+echo "note" > "$T/appr"; BO_APPROVAL_FILE="$T/appr" rc 3 "--execute with an approval file lacking the approval line" bash "$S" --execute --run-id r1 --lock-file "$T/m"
+echo "approved-by: coordinator" > "$T/appr"; export BO_APPROVAL_FILE="$T/appr"
+rc 3 "--execute without the BO_* inputs" bash "$S" --execute --run-id r1 --lock-file "$T/m"
+export BO_PROVIDER_TOKEN=synthetic BO_SITE_ID=site-1 BO_MARKETPLACE_HOSTS=127.0.0.1:1
+BO_PROVIDER_BASE_URL=https://api.prod.example.invalid BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "--execute against a prod-looking provider URL" bash "$S" --execute --run-id r1 --lock-file "$T/m"
+BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=real-provider.example rc 3 "--execute with a non-synthetic site host" bash "$S" --execute --run-id r1 --lock-file "$T/m"
+rc 3 "stale lock marker refused" bash -c "touch -t 202001010000 $T/m; BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test bash $S --execute --run-id r1 --lock-file $T/m"
+
+# Stub: publication toggles the site; the edge answers 200 only while published; an unknown host is 404.
+cat > "$T/stub.mjs" <<'JS'
+import { createServer } from "node:http"; import { writeFileSync } from "node:fs";
+let published = false; const failopen = process.env.STUB_FAILOPEN === "1";
+const srv = createServer((req, res) => {
+  let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
+    if (req.method === "POST" && req.url.endsWith("/publication")) { published = JSON.parse(b).publication === "PUBLISHED"; res.statusCode = 200; return res.end("{}"); }
+    const host = req.headers.host?.split(":")[0]; const h = req.headers["host-override"]; void h;
+    res.statusCode = failopen ? 200 : published ? 200 : 404; res.end("x");
+  });
+});
+srv.listen(0, "127.0.0.1", () => writeFileSync(process.argv[2], String(srv.address().port)));
+JS
+node "$T/stub.mjs" "$T/port" & SRV=$!; for _ in $(seq 1 30); do [ -s "$T/port" ] && break; sleep 0.1; done; PORT=$(cat "$T/port")
+echo "kind=s3-lock run=fi-r2" > "$T/m2"
+run() { BO_PROVIDER_BASE_URL="http://127.0.0.1:$PORT" BO_EDGE_BASE_URL="http://127.0.0.1:$PORT" BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r2 --lock-file "$T/m2" "$@"; }
+run >"$T/out" 2>&1; r=$?
+# the stub cannot tell hosts apart (curl Host header is passed through, the stub ignores it), so S10 sees the unknown host as 404 only while unpublished: the run must NOT be green
+grep -q "^S0 PASS" "$T/out" && ok "S0 passes when the Marketplace host refuses" || bad "S0 should pass"
+grep -q "S11 BLOCKED" "$T/out" && ok "S11 is BLOCKED (not green) without a direct credential" || bad "S11 should be BLOCKED"
+grep -q "S19 BLOCKED" "$T/out" && ok "S19/S20 are BLOCKED without operator commands" || bad "S19 should be BLOCKED"
+[ -s "$FI_EVIDENCE_DIR/r2/journey.tsv" ] && ok "evidence file written outside the repo" || bad "evidence file"
+# negative: a Marketplace host that still answers stops the run before any step
+BO_MARKETPLACE_HOSTS="127.0.0.1:$PORT" run >"$T/out" 2>&1; r=$?; [ "$r" = 3 ] && ok "a Marketplace host that answers refuses the whole run (rc=3)" || { bad "answering Marketplace host (rc=$r)"; tail -3 "$T/out"; }
+echo "---- $PASS passed, $FAILN failed"; [ "$FAILN" = 0 ]
