@@ -1,13 +1,29 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { BadRequestException, InternalServerErrorException, NotFoundException } from "@nestjs/common";
-import { DEFAULT_DLQ_RETENTION_DAYS, INBOUND_DLQ_MAX_ATTEMPTS, dlqRetentionDays, inboundDlqEnabled, isDeadLetterCandidate, nextInboundState, openEnvelope, safeErrorText, sealEnvelope } from "./inbound-dead-letter.service";
+import { DEFAULT_DLQ_RETENTION_DAYS, INBOUND_DLQ_MAX_ATTEMPTS, dlqRetentionDays, dlqLog, inboundDlqEnabled, isDeadLetterCandidate, nextInboundState, openEnvelope, resetDlqKeyWarning, safeErrorText, sealEnvelope } from "./inbound-dead-letter.service";
+
+const KEY = "a".repeat(64);
 
 describe("E46 inbound dead-letter rules (pure)", () => {
-  it("is off unless INBOUND_DLQ_ENABLED is exactly 'true'", () => {
-    assert.equal(inboundDlqEnabled({}), false);
-    for (const v of ["1", "TRUE", "yes", ""]) assert.equal(inboundDlqEnabled({ INBOUND_DLQ_ENABLED: v }), false);
-    assert.equal(inboundDlqEnabled({ INBOUND_DLQ_ENABLED: "true" }), true);
+  it("default ON with the PHI cipher key; kill switch =false turns it off (founder order 26 Dec 2026)", () => {
+    assert.equal(inboundDlqEnabled({ HOME_VISIT_ADDRESS_ENCRYPTION_KEY: KEY }), true);
+    for (const v of ["true", "1", "yes", ""]) assert.equal(inboundDlqEnabled({ INBOUND_DLQ_ENABLED: v, HOME_VISIT_ADDRESS_ENCRYPTION_KEY: KEY }), true, v);
+    for (const v of ["false", " FALSE "]) assert.equal(inboundDlqEnabled({ INBOUND_DLQ_ENABLED: v, HOME_VISIT_ADDRESS_ENCRYPTION_KEY: KEY }), false, v);
+  });
+  it("fails closed to OFF without a usable key, with one clear log line, never throwing", () => {
+    const lines: string[] = [];
+    const prev = dlqLog.warn; dlqLog.warn = (m) => { lines.push(m); }; resetDlqKeyWarning();
+    try {
+      for (const env of [{}, { HOME_VISIT_ADDRESS_ENCRYPTION_KEY: "" }, { HOME_VISIT_ADDRESS_ENCRYPTION_KEY: "tooshort" }, { INBOUND_DLQ_ENABLED: "true" }])
+        assert.equal(inboundDlqEnabled(env), false);
+      assert.equal(lines.length, 1, "logged once, not per call");
+      assert.match(lines[0]!, /inbound dead-letter is OFF.*HOME_VISIT_ADDRESS_ENCRYPTION_KEY/);
+      assert.ok(!lines[0]!.includes("tooshort"), "never prints a value");
+      lines.length = 0;
+      assert.equal(inboundDlqEnabled({ INBOUND_DLQ_ENABLED: "false" }), false);
+      assert.equal(lines.length, 0, "kill switch off needs no warning");
+    } finally { dlqLog.warn = prev; resetDlqKeyWarning(); }
   });
   it("only unexpected failures are candidates; 4xx rejections are not", () => {
     assert.equal(isDeadLetterCandidate(new Error("db down")), true);

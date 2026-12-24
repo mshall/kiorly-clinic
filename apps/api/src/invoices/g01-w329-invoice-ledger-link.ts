@@ -8,7 +8,7 @@
  */
 import { Logger, NotFoundException } from "@nestjs/common";
 import { Prisma, TransferVerificationStatus } from "@prisma/client";
-import { lockKey } from "../billing/patient-money";
+import { lockKey } from "../billing/patient-money.contract";
 import type { PrismaService } from "../prisma/prisma.service";
 import { expectedEntryMinor, plannedLinkRows, type AllocLine, type ExistingPair } from "./g01-w329-invoice-ledger-allocation.core";
 

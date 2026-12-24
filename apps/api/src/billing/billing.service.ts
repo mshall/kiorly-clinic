@@ -6,7 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { resolveMarketForTenant } from "../markets/market-resolver";
 import { flattenBillingPaymentAllocations, sumExpectedCashAndCard } from "./billing-cash-close";
 import { signedMovement } from "./patient-money";
-import { syncInvoiceLedgerLinksForInvoiceAfterCommit } from "../invoices/g01-w329-invoice-ledger-link";
+import { syncInvoiceLedgerLinksForInvoiceAfterCommit } from "../invoices/g01-w329-invoice-ledger-link.contract";
 import { resolveClinicCurrency } from "../common/clinic-currency";
 import { isBaseCurrency } from "../common/base-currencies";
 

@@ -60,7 +60,7 @@ Work breakdown: (1) FIXTURE labelling audit and tests (small, first); (2) port a
 
 ## 5. `kiorly.onboarding_ai_consultant`
 
-Gate unchanged (AI-FOUNDER). The portal is its `dependsOn` parent, so lifting the parent must not make the consultant effective: the catalogue class `AI` is always launch-locked (contracts rule 1.70.1), which already holds. Remediation: add a regression test in backend-components or provider-services asserting that with the portal ON and no AI gate evidence the consultant resolves OFF; keep PHI guard and human approval tests green. Status: guard OPEN (small). Continue qualifying the underlying functionality; no gate weakening.
+Gate unchanged (AI-FOUNDER). The portal is its `dependsOn` parent, so lifting the parent must not make the consultant effective: the catalogue class `AI` is always launch-locked (contracts rule 1.70.1), which already holds. Remediation: add a regression test in backend-components or provider-services asserting that with the portal ON and no AI gate evidence the consultant resolves OFF; keep PHI guard and human approval tests green. Status (W348, 24 Dec): the guard is covered by an integration test (portal ON, consultant gate absent, consultant OFF whatever the applicant sends) in provider-services PR 137, together with explicit AI consent, a confidence gate with a human-review pointer, four-language locale (ar/en/fr/es), a text-free audit row and cross-applicant isolation tests; the UI side is marketplace PR 543. Remaining AI gate and counsel approval stay human. Continue qualifying the underlying functionality; no gate weakening.
 
 ## 6. French and Spanish chain (sequencing, tracked)
 
