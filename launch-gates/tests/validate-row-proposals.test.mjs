@@ -29,12 +29,21 @@ test('row proposal validator: UNVERIFIED needs a future dated next action; NOT_I
   assert.ok(run([{ id: 'S99-R001', proposedLabel: 'NOT_IMPLEMENTED' }]).some((e) => /reason/.test(e)));
 });
 test('row proposal validator: one piece of evidence cannot close rows in several sections or more than ten rows without a justification', () => {
-  const shared = [built('S98-R001'), built('S99-R001')];
+  const shared = [built('S98-R001', { testIds: ['same'] }), built('S99-R001', { testIds: ['same'] })];
   assert.ok(run(shared).some((e) => /backs 2 rows in 2 section/.test(e)));
   assert.deepEqual(run(shared.map((p) => ({ ...p, sharedEvidenceJustification: 'one guard enforces both rules' }))), []);
   const many = Array.from({ length: 11 }, (_, i) => built(`S99-R0${String(i + 10)}`, { testIds: ['same'] }));
   assert.ok(run(many).some((e) => /backs 11 rows/.test(e)));
   assert.deepEqual(run(Array.from({ length: 3 }, (_, i) => built(`S99-R00${i + 1}`, { testIds: ['same'] }))), []);
+});
+test('row proposal validator: one screenshot or recording cannot back several rows; a shared pull request page with distinct tests can', () => {
+  const shot = (id) => built(id, { testIds: [`t-${id}`], evidenceUri: 'evidence/run-1.png' });
+  assert.ok(run([shot('S99-R001'), shot('S99-R002')]).some((e) => /uri/.test(e)));
+  assert.deepEqual(run([built('S99-R001', { evidenceUri: 'https://example.invalid/pull/1' }), built('S98-R001', { evidenceUri: 'https://example.invalid/pull/1' })]), []);
+});
+test('row proposal validator: the next action date may sit in a separate nextActionDate field', () => {
+  assert.deepEqual(run([{ id: 'S99-R001', proposedLabel: 'UNVERIFIED', nextAction: 'run the drill', nextActionDate: '2027-01-08' }]), []);
+  assert.ok(run([{ id: 'S99-R001', proposedLabel: 'UNVERIFIED', nextActionDate: '2027-01-08' }]).some((e) => /with a date/.test(e)));
 });
 test('row proposal validator: proposals never carry ledger fields, duplicate ids or unknown labels', () => {
   assert.ok(run([built('S99-R001', { critical: false })]).some((e) => /never edit the ledger/.test(e)));

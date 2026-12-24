@@ -2,7 +2,7 @@
 // G01 row-proposal validator (governance lane). Read-only: it never edits the ledger, the checker, a gate, a count or a critical flag.
 // Lane agents write proposed row updates to a private results file; before anyone applies them, run this to reject the proposals that could not close a row honestly:
 //   - a BUILT proposal without a merged commit, a PR and at least one test id, or whose evidence points at a backlog, queue, prompt or generated location
-//   - the same evidence (commit+test, or evidenceUri) backing rows in more than one section, or more than 10 rows, without a written justification
+//   - the same evidence (commit+test, or one screenshot/recording location) backing rows in more than one section, or more than 10 rows, without a written justification
 //   - an UNVERIFIED proposal without a dated next action in the future, a NOT_IMPLEMENTED proposal without a reason
 //   - any attempt to carry a ledger field (critical, criticalOpen, owner) in a proposal
 //   node validate-row-proposals.mjs <proposals.json ...> [--ledger <requirements-ledger.json>] [--today YYYY-MM-DD]
@@ -41,14 +41,17 @@ export function validate(proposals, { ledgerRows = null, today = new Date().toIS
       if (!p.evidenceUri) e('BUILT needs an evidenceUri');
       else if (DENY_EVIDENCE.test(String(p.evidenceUri))) e('evidenceUri points at a backlog, queue, prompt or generated location, which can never discharge a row');
       const pairs = (Array.isArray(p.testIds) ? p.testIds : []).map((t) => `${p.commit}:${t}`);
-      for (const k of [...pairs, `uri:${p.evidenceUri}`]) {
+      // evidence is identified by commit+test; a screenshot or recording (image, video, pdf) is identified by its location, so one cannot back several rows
+      const media = /\.(png|jpe?g|gif|webp|mp4|mov|pdf)(\?|#|$)/i.test(String(p.evidenceUri ?? '')) ? [`uri:${p.evidenceUri}`] : [];
+      for (const k of [...pairs, ...media]) {
         if (!byEvidence.has(k)) byEvidence.set(k, []);
         byEvidence.get(k).push(p);
       }
     }
     if (p.proposedLabel === 'UNVERIFIED') {
-      const m = String(p.nextAction ?? '').match(/\b(\d{4}-\d{2}-\d{2})\b/);
-      if (!m) e('UNVERIFIED needs a nextAction with a date (YYYY-MM-DD)');
+      // the date may sit in nextAction itself or in a separate nextActionDate field (both shapes are in use)
+      const m = `${p.nextAction ?? ''} ${p.nextActionDate ?? ''}`.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+      if (!p.nextAction || !m) e('UNVERIFIED needs a nextAction with a date (YYYY-MM-DD)');
       else if (m[1] < today) e(`nextAction date ${m[1]} is in the past`);
     }
     if (p.proposedLabel === 'NOT_IMPLEMENTED' && !String(p.note ?? '').trim()) e('NOT_IMPLEMENTED needs a reason in note');
@@ -56,7 +59,7 @@ export function validate(proposals, { ledgerRows = null, today = new Date().toIS
   for (const [k, rows] of byEvidence) {
     const sections = new Set(rows.map((r) => sectionOf(r.id)));
     const justified = rows.every((r) => String(r.sharedEvidenceJustification ?? '').trim());
-    if ((sections.size > 1 || rows.length > BULK_LIMIT) && !justified) {
+    if (((k.startsWith('uri:') && rows.length > 1) || sections.size > 1 || rows.length > BULK_LIMIT) && !justified) {
       errs.push(`${rows.map((r) => r.id).join(',')}: the same evidence (${k.startsWith('uri:') ? 'uri' : 'commit+test'}) backs ${rows.length} rows in ${sections.size} section(s) without a sharedEvidenceJustification on each`);
     }
   }
