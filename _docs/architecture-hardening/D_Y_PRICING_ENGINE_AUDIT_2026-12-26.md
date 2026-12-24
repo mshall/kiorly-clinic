@@ -32,7 +32,7 @@ Assumptions to confirm with the founder (also in the private presentation draft)
 ## 3. Not built here (honest gaps)
 
 1. Wiring: reading the block from the market pack in the live subscription flow, an additive enum value for PAUSED, an additive table adapter for `CommercialSubscriptionStore`, interplay with dunning and the existing day-based trial, a registered platform flag. Needs the Clinic subscriptions owner, an additive migration with its own prefix, and a coordinated window. Until then the Business site shows no trial, discount or free-period promise.
-2. Shared market-pack schema entry for `kiorlyBilling.commercialTerms` (`markets/commercial-config.schema.ts` is shared; not edited here).
+2. Shared market-pack schema entry and bridge mapping for `kiorlyBilling.commercialTerms` (`markets/commercial-config.schema.ts` and the commercial-config service are shared; not edited here). Until then the validator, a plain zod object, strips the unknown key, so a saved block would be silently dropped.
 3. Control Center screens and endpoints: owned by the dedicated DeepSeek session (contract below).
 4. Real payment, refunds, tax and invoices: out of scope; no real money path was touched.
 
