@@ -2980,6 +2980,8 @@ model RevenueEntry {
   createdAt                  DateTime                   @default(now())
   updatedAt                  DateTime                   @updatedAt
   fiscalDocument             FiscalDocument?
+  /// W329: invoice lines this entry is collected through (reference table, append-only).
+  invoiceLineLinks           InvoiceLineLedgerLink[]
 
   @@index([tenantId, clinicId, postedAt])
   @@index([appointmentId])
@@ -3362,9 +3364,38 @@ model InvoiceLine {
   serviceCatalogItem    ServiceCatalogItem? @relation(fields: [serviceCatalogItemId], references: [id], onDelete: SetNull)
   discountNeedsApproval Boolean             @default(false)
   sortOrder             Int                 @default(0)
+  /// W329 (G01 S05): references to the revenue ledger entries this line is collected through. Additive; empty for every existing line.
+  ledgerLinks           InvoiceLineLedgerLink[]
 
   @@index([invoiceId])
   @@index([serviceCatalogItemId])
+}
+
+/// W329 (G01 S05-R009): append-only reference from an invoice line to the revenue ledger entry that collected (or refunded) it.
+/// One row per (line, entry) plus signed ADJUSTMENT rows when the expected allocation changes; the current allocation is the SUM per pair.
+/// Neither the invoice line nor the revenue entry is modified. Tenant and branch consistency and append-only are enforced by DB triggers.
+model InvoiceLineLedgerLink {
+  id              String       @id @default(cuid())
+  tenantId        String
+  clinicId        String
+  invoiceId       String
+  invoiceLineId   String
+  invoiceLine     InvoiceLine  @relation(fields: [invoiceLineId], references: [id], onDelete: Cascade)
+  revenueEntryId  String
+  revenueEntry    RevenueEntry @relation(fields: [revenueEntryId], references: [id], onDelete: Cascade)
+  /// Signed share of the entry's net amount attributed to this line (refund entries give negative shares; ADJUSTMENT rows give the signed delta).
+  allocatedAmount Decimal      @db.Decimal(14, 2)
+  /// SYNC (first allocation) | ADJUSTMENT (signed delta after the entry or the invoice lines changed) | EXPLICIT (a person mapped it)
+  source          String
+  /// Idempotency key, unique per tenant: `<line>:<entry>:<sequence>`.
+  linkKey         String
+  actorId         String?
+  createdAt       DateTime     @default(now())
+
+  @@unique([tenantId, linkKey])
+  @@index([tenantId, invoiceId])
+  @@index([invoiceLineId, revenueEntryId])
+  @@index([tenantId, revenueEntryId])
 }
 
 model FeatureFlag {
