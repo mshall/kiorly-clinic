@@ -55,7 +55,7 @@ test('status payload is sanitized: fixed keys, fixed text, no token means BLOCKE
   assert.deepEqual(Object.keys(s).sort(), ['context', 'description', 'state']); assert.equal(s.context, 'kiorly-local-ci/fast_pr_validation');
   assert.throws(() => buildStatus({ state: 'success', cls: 'x; rm' })); assert.throws(() => buildStatus({ state: 'weird', cls: 'A' }));
   assert.equal(postStatus({ repo: 'o/r', sha: 'a'.repeat(40), state: 'success', cls: 'A' }).mode, 'DRY_RUN');
-  const calls = []; const r = postStatus({ repo: 'o/r', sha: 'a'.repeat(40), state: 'success', cls: 'A', dryRun: false, env: {}, run: (a) => { calls.push(a); return { status: 0, stdout: '' }; } });
+  const calls = []; const r = postStatus({ repo: 'o/r', sha: 'a'.repeat(40), state: 'success', cls: 'A', dryRun: false, env: {}, secRun: () => ({ status: 44, stdout: '' }), run: (a) => { calls.push(a); return { status: 0, stdout: '' }; } });
   assert.equal(r.mode, 'BLOCKED'); assert.equal(calls.length, 0, 'nothing is sent without a dedicated token');
   const r2 = postStatus({ repo: 'o/r', sha: 'a'.repeat(40), state: 'failure', cls: 'A', dryRun: false, env: { KCI_STATUS_TOKEN: 'x' }, run: (a, env) => { calls.push({ a, env }); return { status: 0, stdout: '' }; } });
   assert.equal(r2.mode, 'POSTED'); assert.equal(calls[0].env.GH_TOKEN, 'x'); assert.ok(calls[0].a.includes('state=failure'));
