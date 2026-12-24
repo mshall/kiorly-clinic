@@ -440,6 +440,16 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffEn: "Spanish is not offered: the language menu shows Arabic and English only and a stored Spanish preference falls back to English",
     whenOffAr: "لا تُعرض الإسبانية: تعرض قائمة اللغات العربية والإنجليزية فقط، وتعود أي لغة الإسبانية محفوظة إلى الإنجليزية",
   }),
+  // KUXF kill switches (contracts 2.7.0 / 2.9.0 / 2.13.0, product "all", class Module, default ON, no launch lock, no gate). The staff app reads them from the bootstrap `flags` map; absent or true = ON, only an explicit false turns the capability off. Registered here (pending contract parity, like platform.i18n_fr) so evaluate() knows them: an unregistered key would evaluate OFF.
+  ...(
+    [
+      ["kuxf.deep_links", "Shared deep-link resolution (@kiorly/deep-links)", "حل الروابط العميقة المشترك (@kiorly/deep-links)", "Apps that adopted @kiorly/deep-links open Home for incoming open links (the sign-in redirect keeps its own handling); in-app navigation and notification taps are unchanged", "تفتح التطبيقات التي اعتمدت @kiorly/deep-links الصفحة الرئيسية للروابط الواردة (يحتفظ مسار تسجيل الدخول بمعالجته)؛ التنقل داخل التطبيق والنقر على الإشعارات دون تغيير"],
+      ["kuxf.barcode", "Shared barcode and QR capability (@kiorly/barcode)", "قدرة الباركود ورمز QR المشتركة (@kiorly/barcode)", "Camera and hardware scanning is unavailable and the scan control falls back to typing the code; QR images, GS1 parsing and code routing keep working; no data is hidden or removed", "يتعذر المسح بالكاميرا والأجهزة ويعود زر المسح إلى كتابة الرمز؛ تستمر صور QR وتحليل GS1 وتوجيه الرموز؛ لا تُخفى أي بيانات ولا تُحذف"],
+      ["kuxf.offline", "Shared offline saving (@kiorly/offline)", "الحفظ دون اتصال المشترك (@kiorly/offline)", "Apps that adopted @kiorly/offline accept no new offline write, draft or read-cache entry and show the online-only message; writes already stored on the device still replay and nothing is discarded", "لا تقبل التطبيقات التي اعتمدت @kiorly/offline أي كتابة أو مسودة أو نسخة قراءة جديدة دون اتصال وتعرض رسالة الاتصال المطلوب؛ تُعاد العمليات المخزنة على الجهاز ولا يُهمل شيء"],
+    ] as const
+  ).map(([key, en, ar, offEn, offAr]) =>
+    clinic({ key, scopes: GMO, class: "Module", dependsOn: [], descriptionEn: `KUXF kill switch: ${en}. Default ON, no launch lock, no gate`, descriptionAr: `مفتاح إيقاف KUXF: ${ar}. مفعّل افتراضيا، دون قفل إطلاق ولا بوابة`, whenOffEn: offEn, whenOffAr: offAr }),
+  ),
   clinic({
     key: "growth.provider_links",
     scopes: GMO,

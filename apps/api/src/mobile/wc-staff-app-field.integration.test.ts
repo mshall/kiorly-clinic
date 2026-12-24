@@ -86,7 +86,7 @@ describe("wc-staff-app field changes (bootstrap, physio plans, visit photos, off
     assert.equal(ph.flags["nurse.visit_verification"], false);
     const g = await mobile.bootstrap(general.clinician.jwt);
     assert.ok(!g.modules.some((m) => m.key === "clinic.field"), "general clinic: no field module");
-    assert.ok(Object.values(g.flags).every((v) => v === false));
+    assert.ok(Object.entries(g.flags).filter(([k]) => !k.startsWith("kuxf.")).every(([, v]) => v === false), "every field flag is OFF for a general clinic (the kuxf.* kill switches are default ON, see kuxf-bootstrap-flags.integration.test.ts)");
     assert.equal((await mobile.bootstrap(nurse.admin.jwt)).modules.filter((m) => m.key === "clinic.field").length, 0, "managers are not field staff by role alone");
   });
 

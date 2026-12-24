@@ -53,8 +53,10 @@ export class MobileService {
     // wc-staff-app: the field module (home visits, vitals, photos, record) only for NURSE-edition or pack_physio organisations; general clinics see no change
     const field = fieldModule(u, tenant.edition, packs, user.profession);
     if (field) roleModules.push(field);
-    const flagKeys = ["clinic.field_offline", "nurse.family_updates", "clinic.physio_hep_app", "nurse.visit_verification"] as const;
-    const flags = Object.fromEntries(await Promise.all(flagKeys.map(async (k) => [k, this.flags ? (await this.flags.evaluate(tenantId, k)).effective : false] as const)));
+    const flagKeys = ["clinic.field_offline", "nurse.family_updates", "clinic.physio_hep_app", "nurse.visit_verification",
+      /** KUXF kill switches (contracts 2.15.0, class Module, default ON): the staff app treats an absent key as ON and only an explicit false turns the capability off. */
+      "kuxf.deep_links", "kuxf.barcode", "kuxf.offline"] as const;
+    const flags = Object.fromEntries(await Promise.all(flagKeys.map(async (k) => [k, this.flags ? (await this.flags.evaluate(tenantId, k)).effective : k.startsWith("kuxf.")] as const)));
     const dev = deviceHeader ? await this.prisma.mobileDevice.findFirst({ where: { tenantId, userId: u.userId, OR: [{ id: deviceHeader }, { deviceId: deviceHeader }] } }) : null;
     return {
       apiVersion: 1 as const,
