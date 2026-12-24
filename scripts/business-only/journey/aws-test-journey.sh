@@ -24,6 +24,8 @@ Preconditions for a real run (all are checked before the first call):
   7. S11 only: BO_DIRECT_BASE_URL, BO_DIRECT_CLIENT_KEY, BO_DIRECT_CLIENT_SECRET (DIRECT_SITE credential) and the Clinic flag clinic.direct_site_api_v1 enabled
      on TEST by the founder gate; W154 (direct channel without a Marketplace listing) merged and deployed. Without it S11 is reported BLOCKED, never green.
   8. S19/S20 TEST variants: BO_RELEASE_CMD and BO_ROLLBACK_CMD (operator-supplied, run only inside the lock), BO_READY_URL
+  9. BO_RELEASE_ENV_FILE (optional): the APPLIED release.env of the TEST host; needed when the Marketplace hosts answer only the edge's 5xx (S0 accepts refusal, or a 5xx while the hold
+     KX_MARKETPLACE_SCALE=0 is recorded there; see kiorly-workspace infra/tofu/docs/MARKETPLACE_HOLD_S0.md)
 TXT
 
 STEPS=(
@@ -55,12 +57,25 @@ row() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" | tee -a "$OUT/journey.tsv" >/dev/n
 code() { curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$@" || echo 000; }
 fail=0
 
-# S0: the Marketplace is genuinely absent: every host must refuse BEFORE any step runs
+# S0: the Marketplace is genuinely absent: every host must refuse (no connection) BEFORE any step runs, or answer only with the edge's 5xx while the Marketplace is HELD (W189).
+# On TEST a CDN/edge sits in front of the Marketplace hosts and answers 5xx when its origin is gone, so a hard "no HTTP answer" can never be met there. A 5xx is accepted only when the
+# applied release.env (BO_RELEASE_ENV_FILE) records the hold (KX_MARKETPLACE_SCALE=0, deploy.sh --hold marketplace): without that record a 5xx may be a failing Marketplace, not a stopped one.
+# Any 2xx, 3xx or 4xx on either scheme still means something serves the host: refused.
+s0_code() { curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$1" 2>/dev/null || true; }
+held_recorded() { [ -n "${BO_RELEASE_ENV_FILE:-}" ] && [ -f "$BO_RELEASE_ENV_FILE" ] && grep -qx 'KX_MARKETPLACE_SCALE=0' "$BO_RELEASE_ENV_FILE"; }
+s0_note=""
 for h in $BO_MARKETPLACE_HOSTS; do
-  # any HTTP answer on either scheme (even a 4xx/5xx) means something still listens; only a transport failure counts as refusing
-  if curl -sS -o /dev/null --max-time 10 "https://$h/" 2>/dev/null || curl -sS -o /dev/null --max-time 10 "http://$h/" 2>/dev/null; then die "Marketplace host $h still answers: stop it first (S0)"; fi
+  for scheme in https http; do
+    c="$(s0_code "$scheme://$h/")"
+    case "$c" in
+      000|"") ;;                                                  # transport failure: refused
+      5??) held_recorded || die "Marketplace host $h answers $c: a 5xx counts as absent only with BO_RELEASE_ENV_FILE recording the hold (KX_MARKETPLACE_SCALE=0); otherwise stop it first (S0)"
+           s0_note="$s0_note $h=$c(edge,held)" ;;
+      *) die "Marketplace host $h still answers ($c): stop it first (S0)" ;;
+    esac
+  done
 done
-row S0 PASS "all Marketplace hosts refuse"
+row S0 PASS "all Marketplace hosts refuse${s0_note:+ or answer only the edge 5xx while held:$s0_note}"
 
 # S10 (route shapes read from provider-services provider-domains-self.controller.ts: POST <prefix>/provider/website/sites/:siteId/publication {publication}; the
 # API prefix is BO_API_PREFIX, default /api/v1 and UNVERIFIED on TEST: set it from the deployed service)
