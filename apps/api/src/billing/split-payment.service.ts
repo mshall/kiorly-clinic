@@ -6,6 +6,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { normalizeIdempotencyKey } from "../patients/patient-create-idempotency.service";
 import { applyVisitBalancePayment } from "../common/visit-fee-ledger";
 import { postRevenue } from "../compliance/post-revenue";
+import { syncInvoiceLedgerLinksAfterCommit } from "../invoices/g01-w329-invoice-ledger-link";
 import { resolveMarketForTenant } from "../markets/market-resolver";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -124,9 +125,11 @@ export class SplitPaymentService {
     const flagOn = await this.overpaymentFlagOn(tenantId);
     const policy = effectiveOverpaymentPolicy(flagOn, clinic.overpaymentPolicy);
 
-    return this.prisma.$transaction(async (tx) => {
+    let linkScope: { encounterId?: string | null; operationId?: string | null } = {};
+    const recorded = await this.prisma.$transaction(async (tx) => {
       // Flag OFF: unchanged legacy refusal (VISIT_/OPERATION_BALANCE_EXCEEDED). Flag ON: the ledger applies the balance and reports the excess; the clinic policy decides below (a refusal rolls the whole transaction back).
       const ctx = await this.applyTarget(tx, tenantId, body, total, market.currency, flagOn);
+      linkScope = { encounterId: ctx.encounterId, operationId: ctx.operationId };
       const split = splitOverpayment({
         currency: ctx.currency,
         outstanding: ctx.balanceBefore ?? total,
@@ -246,6 +249,9 @@ export class SplitPaymentService {
       if (idem) await tx.billingPayment.update({ where: { id: payment.id }, data: { idempotencyResult: result as unknown as Prisma.InputJsonValue } });
       return result;
     });
+    // G01 S05-R009/R024: the entries this payment just posted are pointed at the invoice lines of the same visit/operation (after commit, derived, never blocks the payment).
+    await syncInvoiceLedgerLinksAfterCommit(this.prisma, tenantId, linkScope, user.userId);
+    return recorded;
   }
 
   private async applyTarget(tx: Tx, tenantId: string, body: SplitPaymentBody, total: number, marketCurrency: string, allowExcess = false) {
