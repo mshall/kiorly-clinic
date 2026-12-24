@@ -3584,6 +3584,9 @@ model PlatformIntegrationClient {
   secretHash    String
   scopes        String[]      @default(["MARKETPLACE"])
   ipAllowlist   String[]      @default([])
+  /// W104: DIRECT_SITE clients only. A direct provider site may act only on these clinics, or on any clinic of these organisations. Both empty = nothing allowed (fail closed). Ignored for MARKETPLACE clients.
+  allowedClinicIds String[]   @default([])
+  allowedTenantIds String[]   @default([])
   lastUsedAt    DateTime?
   deactivatedAt DateTime?
   createdAt     DateTime      @default(now())
@@ -9052,8 +9055,13 @@ model EnterprisePolicyVersion {
   publishedByUserId String?
   createdByUserId   String
   createdAt         DateTime                      @default(now())
+  /// Client-supplied Idempotency-Key for publish (ADR-212); null for rows published before it existed.
+  idempotencyKey    String?
+  /// sha256 of the canonical publish payload; a replay with the same key must carry the same hash.
+  requestHash       String?
 
   @@unique([policyId, version])
+  @@unique([policyId, idempotencyKey])
   @@index([policyId, status, effectiveFrom])
 }
 

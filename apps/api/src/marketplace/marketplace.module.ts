@@ -146,6 +146,6 @@ import { PromotionsMarketplaceController } from "../promotions/promotions-market
     MarketplaceConnectService,
     MarketplaceFrontDoorService,
   ],
-  exports: [MarketplaceListingService, PlatformIntegrationClientService, MarketplaceProviderProfileService, ClinicBookingPageService],
+  exports: [MarketplaceListingService, PlatformIntegrationClientService, MarketplaceProviderProfileService, ClinicBookingPageService, MarketplaceApiService, SlotHoldService, MarketplaceBookingService],
 })
 export class MarketplaceModule {}

@@ -9,6 +9,8 @@ import { lockKey } from "../billing";
 import { PrismaService } from "../prisma/prisma.service";
 import { OpsDepthPeriodAdjustmentService, PERIOD_ADJUSTMENT_FLAG, periodLockKey } from "./ops-depth-period-adjustment.service";
 import type { CloseRecord, ExportRow } from "./daily-close.core";
+import { reconcileClosedDay } from "./closed-day-reconciliation.core";
+import { buildDailyClose } from "./daily-close.core";
 import { attemptClose, ledgerToExportRows, reopenAndClose } from "./daily-close-session.core";
 import { revenueRowsToLedger, visitRowsToFacts, type RevenueLedgerRow } from "./revenue-ledger.adapter";
 
@@ -186,64 +188,71 @@ export class OpsDepthDailyCloseService {
     };
   }
 
+  /** ADR-212 rule 3: read-only. Compares the closed record with the ledger now; reports late arrivals and duplicate candidates. Never edits a closed day. */
+  async reconcile(user: JwtUser, clinicId: string, day: string) {
+    this.assertFinance(user);
+    const tenantId = this.tenantId(user);
+    const dayKey = day.slice(0, 10);
+    const { timezone, currency } = await this.clinicTz(clinicId);
+    const { from, to } = this.dayBounds(dayKey, timezone);
+    const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
+    const existing = await this.prisma.opsDailyClose.findUnique({ where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } } });
+    const current = buildDailyClose(dayKey, rowCurrency ?? currency, entries, visits, splitTotals);
+    const rows = await this.prisma.revenueEntry.findMany({
+      where: { tenantId, clinicId, postedAt: { gte: from, lt: to } },
+      select: { id: true, appointmentId: true, category: true, currency: true, netAmount: true, status: true, createdAt: true },
+    });
+    const rec = reconcileClosedDay({
+      closedAt: existing?.closedAt ?? null,
+      closedFingerprint: existing?.fingerprint ?? null,
+      currentFingerprint: current.fingerprint,
+      entries: rows.map((r) => ({ id: r.id, appointmentId: r.appointmentId, category: r.category, currency: r.currency, netMinor: Math.round(Number(r.netAmount) * 100), status: r.status, createdAt: r.createdAt })),
+    });
+    return { day: dayKey, timezone, closedVersion: existing?.version ?? null, ...rec };
+  }
+
+  /**
+   * ADR-212 rule 3. Closing is serialised with adjustments and reopen per clinic by `periodLockKey`, ALWAYS (not only with period adjustments ON),
+   * and the previous record, the ledger and the fingerprint are read INSIDE the lock, so a close can never persist figures read before a concurrent
+   * write that the lock ordered first. A repeat close with unchanged figures is idempotent (no write, no audit).
+   */
   async close(user: JwtUser, clinicId: string, day: string, exportRows: ExportRow[] | undefined, at = new Date()) {
     this.assertFinance(user);
     const tenantId = this.tenantId(user);
     await this.requireEnabled(tenantId);
     const dayKey = day.slice(0, 10);
     const { timezone, currency } = await this.clinicTz(clinicId);
-    const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
-    const cur = rowCurrency ?? currency;
-    const exportUse = exportRows?.length ? exportRows : ledgerToExportRows(entries);
-    const existing = await this.prisma.opsDailyClose.findUnique({
-      where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } },
-    });
-    const prev = existing ? this.toRecord(existing) : undefined;
-    const result = attemptClose({
-      prev,
-      day: dayKey,
-      currency: cur,
-      ledger: entries,
-      exportRows: exportUse,
-      visits,
-      splitTotals,
-      by: user.userId,
-      at,
-    });
-    if (!result.ok) this.failClose(result);
     const periodsOn = await this.periodsOn(tenantId);
-    const adjustmentsBefore = periodsOn ? await this.periods!.dayView(tenantId, clinicId, dayKey) : null;
-    const persist = (db: Pick<PrismaService, "opsDailyClose">) =>
-      db.opsDailyClose.upsert({
-        where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } },
-        create: {
-          tenantId,
-          clinicId,
-          day: dayKey,
+    const out = await this.prisma.$transaction(
+      async (tx) => {
+        await lockKey(tx, periodLockKey(clinicId));
+        const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
+        const cur = rowCurrency ?? currency;
+        const exportUse = exportRows?.length ? exportRows : ledgerToExportRows(entries);
+        const existing = await tx.opsDailyClose.findUnique({ where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } } });
+        const prev = existing ? this.toRecord(existing) : undefined;
+        const result = attemptClose({ prev, day: dayKey, currency: cur, ledger: entries, exportRows: exportUse, visits, splitTotals, by: user.userId, at });
+        if (!result.ok) this.failClose(result);
+        const adjustmentsBefore = periodsOn ? await this.periods!.dayView(tenantId, clinicId, dayKey) : null;
+        const data = {
           version: result.record.version,
           fingerprint: result.record.fingerprint,
           closedBy: result.record.closedBy,
           closedAt: result.record.closedAt,
           history: result.record.history,
-        },
-        update: {
-          version: result.record.version,
-          fingerprint: result.record.fingerprint,
-          closedBy: result.record.closedBy,
-          closedAt: result.record.closedAt,
-          history: result.record.history,
-        },
-      });
-    // With period adjustments ON, closing and posting an adjustment to this day serialize on one lock; an adjustment that landed after the
-    // figures were read would otherwise be dated to a period that is already closed.
-    const saved = periodsOn
-      ? await this.prisma.$transaction(async (tx) => {
-          await lockKey(tx, periodLockKey(clinicId));
-          const now = await this.periods!.countPostedOn(tx, tenantId, clinicId, dayKey);
-          if (now !== adjustmentsBefore!.postedInPeriod.length) throw new ConflictException({ code: "PERIOD_CHANGED_DURING_CLOSE", message: "An adjustment was posted to this day while it was being closed; review and close again" });
-          return persist(tx as unknown as PrismaService);
-        })
-      : await persist(this.prisma);
+        };
+        const saved = result.idempotent && existing
+          ? existing
+          : await tx.opsDailyClose.upsert({
+              where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } },
+              create: { tenantId, clinicId, day: dayKey, ...data },
+              update: data,
+            });
+        return { result, prev, saved, adjustmentsBefore };
+      },
+      { timeout: 30_000, maxWait: 30_000 },
+    );
+    const { result, prev, saved, adjustmentsBefore } = out;
     if (!result.idempotent) {
       await this.audit.recordEvent({
         tenantId,
@@ -268,36 +277,24 @@ export class OpsDepthDailyCloseService {
     }
     const dayKey = day.slice(0, 10);
     const { timezone, currency } = await this.clinicTz(clinicId);
-    const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
-    const cur = rowCurrency ?? currency;
-    const exportUse = exportRows?.length ? exportRows : ledgerToExportRows(entries);
-    const existing = await this.prisma.opsDailyClose.findUnique({
-      where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } },
-    });
-    if (!existing) throw new BadRequestException({ code: "NO_PRIOR_CLOSE" });
-    const result = reopenAndClose({
-      prev: this.toRecord(existing),
-      day: dayKey,
-      currency: cur,
-      ledger: entries,
-      exportRows: exportUse,
-      visits,
-      splitTotals,
-      reason,
-      by: user.userId,
-      at,
-    });
-    if (!result.ok) this.failClose(result);
-    const saved = await this.prisma.opsDailyClose.update({
-      where: { id: existing.id },
-      data: {
-        version: result.record.version,
-        fingerprint: result.record.fingerprint,
-        closedBy: result.record.closedBy,
-        closedAt: result.record.closedAt,
-        history: result.record.history,
+    const { result, saved } = await this.prisma.$transaction(
+      async (tx) => {
+        await lockKey(tx, periodLockKey(clinicId));
+        const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
+        const cur = rowCurrency ?? currency;
+        const exportUse = exportRows?.length ? exportRows : ledgerToExportRows(entries);
+        const existing = await tx.opsDailyClose.findUnique({ where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } } });
+        if (!existing) throw new BadRequestException({ code: "NO_PRIOR_CLOSE" });
+        const res = reopenAndClose({ prev: this.toRecord(existing), day: dayKey, currency: cur, ledger: entries, exportRows: exportUse, visits, splitTotals, reason, by: user.userId, at });
+        if (!res.ok) this.failClose(res);
+        const row = await tx.opsDailyClose.update({
+          where: { id: existing.id },
+          data: { version: res.record.version, fingerprint: res.record.fingerprint, closedBy: res.record.closedBy, closedAt: res.record.closedAt, history: res.record.history },
+        });
+        return { result: res, saved: row };
       },
-    });
+      { timeout: 30_000, maxWait: 30_000 },
+    );
     if (!result.idempotent) {
       await this.audit.recordEvent({
         tenantId,

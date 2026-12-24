@@ -5,7 +5,7 @@ import { SlotService } from "../scheduling/slot.service";
 import { SLOT_CHANNEL } from "../scheduling/slot-channel";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
 import { defaultSlotHoldMinutes, SLOT_TAKEN_CODE } from "./marketplace-booking.constants";
-import { MarketplaceAccessService } from "./marketplace-access.service";
+import { MarketplaceAccessService, type BookingAccess } from "./marketplace-access.service";
 import { ACTIVE_APPOINTMENT_STATUSES, addMinutes } from "../common/appointment-scheduling";
 import { encryptVisitAddress } from "../home-visits/address-crypto";
 import { FeatureFlagsService, requireFeature } from "../feature-flags/feature-flags-public";
@@ -37,9 +37,9 @@ export class SlotHoldService {
     @Optional() private readonly entitlements?: EntitlementsService,
   ) {}
 
-  async createHold(client: PlatformIntegrationPrincipal, body: CreateSlotHoldInput) {
-    const tenantId = await this.access.resolveTenantForMarketplaceClinic(body.clinicId, body.clinicianId);
-    await this.access.assertListingBookable(body.clinicId, body.clinicianId);
+  async createHold(client: PlatformIntegrationPrincipal, body: CreateSlotHoldInput, access?: BookingAccess) {
+    const tenantId = await this.access.resolveTenant(access, body.clinicId, body.clinicianId);
+    await this.access.assertBookable(access, body.clinicId, body.clinicianId);
     await this.access.assertSameMarket(tenantId, (body as { market?: unknown }).market);
     const start = new Date(body.startsAt);
     const end = body.endsAt ? new Date(body.endsAt) : addMinutes(start, 30);

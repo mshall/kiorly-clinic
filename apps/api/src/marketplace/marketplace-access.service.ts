@@ -2,6 +2,12 @@ import { ConflictException, ForbiddenException, Injectable } from "@nestjs/commo
 import { ListingStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 
+/**
+ * Who is asking. `MARKETPLACE` (the default everywhere, so `/marketplace/v1` is byte-identical) needs a LIVE or PAUSED listing, LIVE to book.
+ * `DIRECT` is the `/direct/v1` provider-site API: the clinic's own channel, which needs no Marketplace listing (AH-C2.c G-01).
+ */
+export type BookingAccess = "MARKETPLACE" | "DIRECT";
+
 @Injectable()
 export class MarketplaceAccessService {
   constructor(private readonly prisma: PrismaService) {}
@@ -23,6 +29,36 @@ export class MarketplaceAccessService {
       });
     }
     return row.tenantId;
+  }
+
+  /**
+   * AH-C2.c G-01: tenant of a clinic for the direct provider-site API, from the clinic row, never from a listing. The caller's allowlist
+   * (DirectSiteClientService) has already authorised the clinic. Unknown clinic or a clinician outside the clinic's organisation = 403.
+   */
+  async resolveTenantForDirectClinic(clinicId: string, clinicianId?: string): Promise<string> {
+    const clinic = await this.prisma.clinic.findUnique({ where: { id: clinicId }, select: { tenantId: true } });
+    if (!clinic) throw directUnavailable("DIRECT_CLINIC_UNAVAILABLE", "This clinic is not available for direct booking");
+    if (clinicianId) await this.assertDirectClinician(clinic.tenantId, clinicianId);
+    return clinic.tenantId;
+  }
+
+  /** New direct holds/bookings: the clinician belongs to the clinic's organisation and has an active seat. No listing involved. */
+  async assertDirectBookable(clinicId: string, clinicianId: string): Promise<void> {
+    await this.resolveTenantForDirectClinic(clinicId, clinicianId);
+  }
+
+  private async assertDirectClinician(tenantId: string, clinicianId: string): Promise<void> {
+    const user = await this.prisma.user.findFirst({ where: { id: clinicianId, tenantId, billingSeatActive: true }, select: { id: true } });
+    if (!user) throw directUnavailable("DIRECT_CLINICIAN_UNAVAILABLE", "This clinician is not available for direct booking");
+  }
+
+  /** Channel-aware wrappers. Anything other than exactly `DIRECT` is the Marketplace rule (fail closed). */
+  resolveTenant(access: BookingAccess | undefined, clinicId: string, clinicianId?: string): Promise<string> {
+    return access === "DIRECT" ? this.resolveTenantForDirectClinic(clinicId, clinicianId) : this.resolveTenantForMarketplaceClinic(clinicId, clinicianId);
+  }
+
+  assertBookable(access: BookingAccess | undefined, clinicId: string, clinicianId: string): Promise<void> {
+    return access === "DIRECT" ? this.assertDirectBookable(clinicId, clinicianId) : this.assertListingBookable(clinicId, clinicianId);
   }
 
   /** New holds/bookings need a LIVE listing — PAUSED (owner or billing) stays readable but not bookable. */
@@ -57,3 +93,5 @@ export class MarketplaceAccessService {
     }
   }
 }
+
+const directUnavailable = (code: string, message: string) => new ForbiddenException({ code, message });

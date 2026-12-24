@@ -389,6 +389,20 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     whenOffAr: "عمليات الكتابة والقراءات المقيّدة لمركز الترحيل ترد 403؛ قد تبقى حالة كتالوج الموصلات قابلة للقراءة للمشغّلين",
   }),
   clinic({
+    key: "clinic.direct_site_api_v1",
+    scopes: GMO,
+    class: "Launch-locked",
+    dependsOn: [],
+    launchLocked: true,
+    gate: "Security approval (W104, founder decision 5): the first DIRECT_SITE client, its per-client secret and its clinic allowlist are reviewed and recorded in the control plane before any organisation is enabled",
+    descriptionEn:
+      "Direct provider-site booking API (/direct/v1): a provider website reads slots and holds/confirms bookings with its OWN HMAC credential (scope DIRECT_SITE, per-client clinic allowlist), with no Kiorly Marketplace credential. Bookings are forced to the commission-free CLINIC_LINK source. New authentication scope: classified as security-sensitive access, so it is created OFF and never swept on",
+    descriptionAr:
+      "واجهة الحجز المباشر لموقع مقدّم الخدمة (/direct/v1): يقرأ الموقع المواعيد ويحجز ويؤكد بحجوزات باعتماده الخاص (نطاق DIRECT_SITE وقائمة عيادات مسموحة لكل عميل) دون أي اعتماد لسوق كيورلي. تُسجَّل الحجوزات دائماً على قناة CLINIC_LINK بلا عمولة. نطاق مصادقة جديد: يُصنَّف كوصول حساس أمنياً فيُنشأ مُعطَّلاً ولا يُفعَّل تلقائياً",
+    whenOffEn: "Every /direct/v1 route answers 403 FEATURE_DISABLED; /marketplace/v1 is unchanged",
+    whenOffAr: "كل مسارات /direct/v1 ترد 403 FEATURE_DISABLED؛ ولا يتغير /marketplace/v1",
+  }),
+  clinic({
     key: "clinic.free_forever_v1",
     scopes: GMO,
     class: "Launch-locked",
