@@ -79,6 +79,8 @@ Fields: `repo, kind (pr|branch), pr, head, base, mergeTree, class, selected[], s
 - Verification rejects: unsigned, unknown or revoked device, bad signature (any field edited), head/base/merge-tree/config mismatch, non-PASSED result, dirty tree, a step not PASS, age over the limit or in the future, any changed or missing artifact.
 - Private repos keep their own governance evidence where it exists (the pilot's preflight record is embedded and checksummed, not replaced).
 
+Sanitized, public-safe export of these records (the only form launch-gate probes and reports read): `LOCAL_CI_EVIDENCE_FORMAT.md`.
+
 ## 7. Device enrollment and revocation
 - `kci enroll` runs ON the device and creates its keypair; the public key and a device class (`DEVELOPMENT_WORKSTATION`, `DEDICATED_WORKER`, `DEVICE_COMPATIBILITY_NODE`) are recorded in `devices.json`. A new device is trusted only after the operator copies its public registry entry into the other devices' registries (no automatic trust, no network enrollment).
 - `kci revoke <id>` flags the device; its evidence stops verifying everywhere that registry is used. Rotating a key = enroll new, revoke old, re-qualify open heads.
