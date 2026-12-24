@@ -170,7 +170,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "sales-reps/sales-reps.controller.ts": { kind: "open" },
   "audit/audit-integrity.controller.ts": { kind: "open" }, // E48: read-only audit tamper evidence; AUDIT_INTEGRITY_ENABLED (default ON, =false is the kill switch) and organisation-administrator check in the service; no plan entitlement
   "financial-intelligence/command-center.controller.ts": { kind: "gated", entitlement: "mod_reports" },
-  "clinical/inbound-events.controller.ts": { kind: "open" }, // E46: inbound dead-letter view and replay; INBOUND_DLQ_ENABLED (default off) and organisation-administrator check in the service; no plan entitlement
+  "clinical/inbound-events.controller.ts": { kind: "open" }, // E46: inbound dead-letter view and replay; INBOUND_DLQ_ENABLED (default ON when the PHI cipher key is present, =false is the kill switch) and organisation-administrator check in the service; no plan entitlement
   "observability/slo/slo.controller.ts": { kind: "open" }, // E50: platform operators only (isPlatformSuperAdmin) and SLO_STATS_ENABLED (default ON, =false turns it off); not an organisation feature
   "messaging/whatsapp-webhook.controller.ts": { kind: "webhook" },
   "messaging/email-bounce.controller.ts": { kind: "webhook" },

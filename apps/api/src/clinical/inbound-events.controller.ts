@@ -9,7 +9,7 @@ import { LabResultsService, type LabInboundBody } from "./lab-results.service";
 
 /**
  * E46: dead-letter view and controlled replay of inbound events for the caller's own organisation.
- * Off (404) unless INBOUND_DLQ_ENABLED=true or INBOUND_INBOX_RUNNER=true (G-P1-05, shared runner records); organisation administrators only;
+ * Off (404) when INBOUND_DLQ_ENABLED=false or the PHI cipher key is absent (it is ON by default otherwise), unless INBOUND_INBOX_RUNNER=true (G-P1-05, shared runner records); organisation administrators only;
  * every replay is audited and scoped to the caller's organisation.
  */
 @ApiTags("admin")

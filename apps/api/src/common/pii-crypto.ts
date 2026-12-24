@@ -22,6 +22,13 @@ function resolveKey(): Buffer {
   return scryptSync("kiorly-dev-home-visit-address", SALT, 32);
 }
 
+/** True when `HOME_VISIT_ADDRESS_ENCRYPTION_KEY` is set to a usable key (>= 32 bytes). Never throws; features that must not fall back to the fixed dev key check this first. */
+export function piiKeyConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = env.HOME_VISIT_ADDRESS_ENCRYPTION_KEY?.trim();
+  if (!raw) return false;
+  return Buffer.from(raw, raw.length >= 64 && /^[0-9a-f]+$/i.test(raw) ? "hex" : "base64").length >= 32;
+}
+
 export function encryptJson(value: unknown, aad: string): string {
   const iv = randomBytes(IV_LEN);
   const cipher = createCipheriv(ALGO, resolveKey(), iv);
