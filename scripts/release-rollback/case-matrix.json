@@ -1,72 +1,204 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "gate": "G13",
-  "definitionSource": "DERIVED by W185 (24 Dec 2026). The V20.2 founder text for section 14 is not recorded in the repo, so the letters A-H below are NOT confirmed against it. They are built from the only recorded definitions: launch gate G13 (launch-gates/launch-manifest.json), architecture-hardening DIRECTIVE section 11 (test list), AH-C2 independence test plan IND-16/IND-17 (founder bullet h), and AH-F1 experiment K. The coordinator must confirm or re-letter before any TEST window is requested.",
-  "products": { "marketplace": "PLATFORM_TAG", "provider": "PLATFORM_PROVIDER_TAG" },
+  "definitionSource": "CONFIRMED by the founder, D-P, 24 Dec 2026: the original V20.2 section 14 case list (A Marketplace upgrade with Provider Services unchanged, B Provider Services upgrade with Marketplace unchanged, C Marketplace rollback without a Provider Services rollback, D Provider Services rollback without a Marketplace rollback, E shared-package upgrade in one consumer while another stays on a supported previous version, F Business product upgrade while Marketplace is unavailable, G backward-compatible database change with older supported application versions, H recovery from a failed deployment without customer data loss). W185 (PR 537) had derived E to H differently from G13, DIRECTIVE section 11, AH-C2 IND-16/17 and AH-F1 K; W195 re-lettered them. W185's own checks are kept as named EXTRA checks (section extras) and are never dropped.",
+  "products": { "marketplace": "PLATFORM_TAG", "provider": "PLATFORM_PROVIDER_TAG", "business": "PHARMACY_API_TAG" },
+  "productNotes": { "business": "representative Business product for the tag-only harness: pharmacy-api (compose service pharmacy-api, tag key PHARMACY_API_TAG). Other Business products use the same deploy.sh --tag path." },
+  "verificationPoints": {
+    "artifactIdentity": "the artifact that runs is the one that was released: the pinned tag in release.env, the image digest and the shared-package versions it was built with",
+    "oppositeServiceUnchanged": "the service that was NOT released or rolled back keeps its container id, StartedAt, image tag and ready 200 (only where the case has an opposite service)",
+    "supportedCompatibility": "every supported version pair in the case serves correctly (signed port call, typed answer for an operation the older side does not know)",
+    "criticalJourneys": "the critical business journeys of the affected products pass (smoke suite, G06 business-level journeys, aws-test-journey.sh where Business is involved), synthetic DRILL data only",
+    "dataIntegrity": "no data lost or corrupted: applied migration ledger never shrinks, row counts and checksums of DRILL fixtures equal before and after, no down-migration",
+    "recoveryDuration": "measured seconds from the trigger (release, rollback or recovery start) to ready 200 plus smoke pass; recorded as a number, no budget is claimed until the founder sets one",
+    "noDeploymentCoupling": "no unexpected coupling: the released service does not wait on, restart, or require a release of the other side (compose depends_on, shared tag key, shared lock beyond the one release lock)"
+  },
+  "blockers": {
+    "B7": { "title": "TEST compose: platform-provider depends_on platform-api service_healthy (AH-C2 B7)", "owner": "W189", "fixPrs": ["mshall/kiorly-workspace#561"], "statusAsOf": "24 Dec 2026 (W195, gh read-only)", "state": "OPEN: PR 561 is open and not merged; workspace main compose still carries the depends_on (CODE-READ)" },
+    "R-G1": { "title": "No entry point re-releases an older provider tag without a rebuild (deploy-kx-test.yml builds main HEAD only)", "owner": "W189", "fixPrs": ["mshall/kiorly-provider-services#110"], "statusAsOf": "24 Dec 2026 (W195, gh read-only)", "state": "OPEN: PR 110 is open and not merged; main has no image_tag input (CODE-READ)" },
+    "B6": { "title": "TEST provider runs on the shared platform database; the provider ledger split is not the applied one (AH-C2 B6)", "owner": "AH-C2 lane", "fixPrs": [], "statusAsOf": "24 Dec 2026 (taken from the AH-C2 plan, not re-measured)", "state": "OPEN (CODE-READ of the plan, UNVERIFIED today)" },
+    "S0-STOP": { "title": "No agreed way to stop Marketplace on TEST for a whole case (S0 Business-only profile, fi-window s3-lock kind)", "owner": "window owner / AH-C2 lane", "fixPrs": [], "statusAsOf": "24 Dec 2026 (W195)", "state": "OPEN: Business-only compose profile not created (AH-C2 plan); the stop is a window step, not a harness step" }
+  },
   "cases": [
     {
-      "id": "A", "title": "Marketplace releases alone", "kind": "release",
+      "id": "A", "founderText": "upgrade Marketplace while Provider Services remains unchanged", "title": "Marketplace upgrade, Provider Services unchanged", "kind": "release",
       "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }],
       "expectChangedKeys": ["PLATFORM_TAG"],
       "released": "marketplace (platform image)", "rolledBack": "nothing", "absentOrUntouched": "provider-services untouched (same container id and start time)",
       "assertions": ["only PLATFORM_TAG differs in release.env", "marketplace ready 200 after release", "provider container id, image tag and StartedAt unchanged", "provider ready 200 throughout", "no provider request fails because marketplace restarted (provider answers typed degradation, never 5xx crash)"],
+      "verification": {
+        "artifactIdentity": { "check": "PLATFORM_TAG is the pinned NEW sha; running marketplace image digest equals the built digest; shared-package versions in the image recorded" },
+        "oppositeServiceUnchanged": { "applies": true, "check": "platform-provider container id, StartedAt, image tag unchanged; ready 200 at every 15 s probe" },
+        "supportedCompatibility": { "check": "marketplace NEW with provider OLD: signed port call succeeds, unknown operation answers a typed stable 4xx or 501" },
+        "criticalJourneys": { "check": "kx-test smoke suite passes and the Marketplace patient journeys answer during and after the release" },
+        "dataIntegrity": { "check": "migration range additive (k-migration-check exit 0); applied ledger only grows; DRILL fixture counts equal before and after" },
+        "recoveryDuration": { "check": "seconds from release start to marketplace ready 200 plus smoke pass" },
+        "noDeploymentCoupling": { "check": "the provider was not restarted or redeployed by this release; only the one release lock was taken" }
+      },
+      "blockedBy": [],
       "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation A"], "existingEvidence": "see matrix doc section 5"
     },
     {
-      "id": "B", "title": "Provider Services releases alone", "kind": "release",
+      "id": "B", "founderText": "upgrade Provider Services while Marketplace remains unchanged", "title": "Provider Services upgrade, Marketplace unchanged", "kind": "release",
       "steps": [{ "op": "release", "product": "provider", "to": "NEW" }],
       "expectChangedKeys": ["PLATFORM_PROVIDER_TAG"],
       "released": "provider-services (platform image, provider tag key)", "rolledBack": "nothing", "absentOrUntouched": "marketplace untouched (platform-api and platform-jobs keep id and StartedAt)",
       "assertions": ["only PLATFORM_PROVIDER_TAG differs in release.env", "provider ready 200 after release", "marketplace container ids and StartedAt unchanged", "marketplace patient journeys keep answering during the provider restart (typed degradation allowed, no crash)"],
+      "verification": {
+        "artifactIdentity": { "check": "PLATFORM_PROVIDER_TAG is the pinned NEW sha; running provider image digest equals the built digest; shared-package versions recorded" },
+        "oppositeServiceUnchanged": { "applies": true, "check": "platform-api and platform-jobs container id and StartedAt unchanged; ready 200 throughout" },
+        "supportedCompatibility": { "check": "provider NEW with marketplace OLD: signed port call succeeds, unknown operation answers a typed stable 4xx or 501" },
+        "criticalJourneys": { "check": "kx-test smoke suite passes; Marketplace patient journeys keep answering during the provider restart (typed degradation allowed)" },
+        "dataIntegrity": { "check": "provider migration range additive; applied ledger only grows; DRILL fixture counts equal before and after" },
+        "recoveryDuration": { "check": "seconds from release start to provider ready 200 plus smoke pass" },
+        "noDeploymentCoupling": { "check": "the provider release does not wait on the Marketplace health check (compose depends_on, B7) and does not touch marketplace containers" }
+      },
+      "blockedBy": ["B7"],
       "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation B", "rr-dryrun: compose coupling (B7)"], "existingEvidence": "see matrix doc section 5"
     },
     {
-      "id": "C", "title": "Marketplace rolls back alone", "kind": "rollback",
+      "id": "C", "founderText": "rollback Marketplace without rolling back Provider Services", "title": "Marketplace rollback alone", "kind": "rollback",
       "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "OLD" }],
       "expectChangedKeys": [],
       "released": "marketplace NEW then re-released at the previous pinned tag", "rolledBack": "marketplace", "absentOrUntouched": "provider-services untouched; no schema down-migration",
       "assertions": ["release.env after rollback is byte-identical to the baseline", "rollback is a re-release with the previous pinned tag, NOT deploy.sh --rollback (that promotes releases/previous and can revert other products)", "marketplace ready 200 on the previous image", "migrations between OLD and NEW are additive only (k-migration-check exit 0) so the previous image still serves", "provider unchanged"],
+      "verification": {
+        "artifactIdentity": { "check": "after rollback PLATFORM_TAG is the previous pinned sha and the running image digest equals the previous build digest" },
+        "oppositeServiceUnchanged": { "applies": true, "check": "provider container id, StartedAt, tag unchanged through the upgrade and the rollback; provider rolled forward or back by nobody" },
+        "supportedCompatibility": { "check": "marketplace OLD on the schema left by NEW serves; provider (unchanged) and marketplace OLD answer signed port calls" },
+        "criticalJourneys": { "check": "smoke suite and Marketplace patient journeys pass on the rolled-back image" },
+        "dataIntegrity": { "check": "applied migration ledger not shrunk by the rollback; DRILL fixture counts and checksums equal before the upgrade and after the rollback" },
+        "recoveryDuration": { "check": "seconds from rollback start to marketplace ready 200 plus smoke pass" },
+        "noDeploymentCoupling": { "check": "rollback is a re-release of the previous pinned tag for marketplace only; no whole-release rollback, no provider redeploy" }
+      },
+      "blockedBy": [],
       "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation C", "rr-dryrun: whole-release rollback hazard", "rr-dryrun: migrations additive"], "existingEvidence": "none"
     },
     {
-      "id": "D", "title": "Provider Services rolls back alone", "kind": "rollback",
+      "id": "D", "founderText": "rollback Provider Services without rolling back Marketplace", "title": "Provider Services rollback alone", "kind": "rollback",
       "steps": [{ "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }],
       "expectChangedKeys": [],
       "released": "provider NEW then re-released at the previous pinned tag", "rolledBack": "provider-services", "absentOrUntouched": "marketplace untouched; no schema down-migration",
-      "assertions": ["release.env after rollback is byte-identical to the baseline", "provider-services has a rollback entry point that does not need a rebuild (GAP R1: deploy-kx-test.yml only builds main HEAD)", "provider ready 200 on the previous image", "provider migrations additive only", "marketplace unchanged"],
-      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation D", "rr-dryrun: migrations additive"], "existingEvidence": "none"
+      "assertions": ["release.env after rollback is byte-identical to the baseline", "provider-services has a rollback entry point that does not need a rebuild (GAP R-G1: deploy-kx-test.yml only builds main HEAD)", "provider ready 200 on the previous image", "provider migrations additive only", "marketplace unchanged"],
+      "verification": {
+        "artifactIdentity": { "check": "after rollback PLATFORM_PROVIDER_TAG is the previous pinned sha and the running digest equals the previous build digest (no rebuild)" },
+        "oppositeServiceUnchanged": { "applies": true, "check": "platform-api and platform-jobs container id and StartedAt unchanged through upgrade and rollback" },
+        "supportedCompatibility": { "check": "provider OLD on the schema left by NEW serves; signed port calls with the unchanged marketplace succeed" },
+        "criticalJourneys": { "check": "smoke suite and Marketplace patient journeys pass on the rolled-back provider" },
+        "dataIntegrity": { "check": "provider ledger not shrunk; DRILL fixture counts and checksums equal before the upgrade and after the rollback" },
+        "recoveryDuration": { "check": "seconds from rollback start to provider ready 200 plus smoke pass" },
+        "noDeploymentCoupling": { "check": "rollback does not rebuild and does not wait on or restart Marketplace (compose depends_on, B7)" }
+      },
+      "blockedBy": ["R-G1", "B7"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation D", "rr-dryrun: compose coupling (B7)", "rr-dryrun: migrations additive"], "existingEvidence": "none"
     },
     {
-      "id": "E", "title": "Both orders, order 1: Marketplace then Provider, rolled back in reverse", "kind": "order",
-      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }, { "op": "release", "product": "marketplace", "to": "OLD" }],
-      "expectChangedKeys": [],
-      "released": "marketplace NEW, then provider NEW", "rolledBack": "provider, then marketplace", "absentOrUntouched": "the opposite side is unchanged at every step",
-      "assertions": ["after each step only the stepped key differs from the previous step", "final release.env equals the baseline", "both ready 200 after every step", "no cross-service request fails after any step (signed port call and a typed unknown-op answer)"],
+      "id": "E", "founderText": "upgrade shared packages in one consumer while another remains on a supported previous version", "title": "Shared-package upgrade in one consumer, the other on a supported previous version", "kind": "shared-package",
+      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }],
+      "expectChangedKeys": ["PLATFORM_TAG"],
+      "released": "marketplace image built with the upgraded shared packages (kiorly-contracts, backend and UI components pinned versions)", "rolledBack": "nothing", "absentOrUntouched": "the other consumer (provider-services) stays on its supported previous shared-package versions and previous image",
+      "assertions": ["only the upgraded consumer's tag key differs in release.env", "the shared-package versions in the upgraded image differ from the other consumer's and both versions are inside the supported range of the contract (no unsupported skew)", "upgraded consumer with the previous-version consumer: both ready 200, signed port calls succeed", "an operation the older consumer does not know answers a stable 4xx or 501 that does not open the circuit breaker", "no lockfile or pin of the other consumer changed"],
+      "verification": {
+        "artifactIdentity": { "check": "resolved shared-package versions (contracts, backend-components, ui-components) of each consumer image are read from the image and recorded next to the pinned tags" },
+        "oppositeServiceUnchanged": { "applies": true, "check": "the other consumer keeps container id, StartedAt, tag and its previous shared-package versions" },
+        "supportedCompatibility": { "check": "the supported-version range of the shared contract covers both pins; signed port calls work with the mixed pins; unknown operation answers typed 4xx or 501 and the breaker stays closed" },
+        "criticalJourneys": { "check": "smoke suite and the journeys that cross the shared contract pass with mixed pins" },
+        "dataIntegrity": { "check": "the shared-package upgrade carries no data change, or its migrations are additive and the ledger only grows; DRILL fixture checksums equal" },
+        "recoveryDuration": { "check": "seconds from release start to the upgraded consumer ready 200 plus smoke pass" },
+        "noDeploymentCoupling": { "check": "the shared-package upgrade did not force a synchronized release of the other consumer" }
+      },
+      "blockedBy": [],
       "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation E"], "existingEvidence": "none"
     },
     {
-      "id": "F", "title": "Both orders, order 2: Provider then Marketplace, rolled back in reverse", "kind": "order",
+      "id": "F", "founderText": "upgrade a Business product while Marketplace is unavailable", "title": "Business product upgrade while Marketplace is unavailable", "kind": "business-release",
+      "steps": [{ "op": "release", "product": "business", "to": "NEW" }],
+      "expectChangedKeys": ["PHARMACY_API_TAG"],
+      "marketplaceState": "stopped for the whole case (S0: every Marketplace host refuses); the stop is a TEST window step, the tag-only harness cannot stop a service",
+      "released": "one Business product (pharmacy-api representative; every other Business product uses the same path)", "rolledBack": "nothing", "absentOrUntouched": "Marketplace is stopped and stays stopped; the other Business products and provider-services are untouched",
+      "assertions": ["only the Business product's tag key differs in release.env", "Business product ready 200 after release with Marketplace stopped", "the release and the smoke suite complete without any Marketplace call (tripwire hit count 0)", "other Business containers keep id and StartedAt", "aws-test-journey.sh Business journeys pass with Marketplace stopped"],
+      "verification": {
+        "artifactIdentity": { "check": "the Business product tag in release.env is the pinned NEW sha and the running digest equals the built digest" },
+        "oppositeServiceUnchanged": { "applies": true, "check": "Marketplace stays stopped (no start by the release) and the other Business containers keep id and StartedAt" },
+        "supportedCompatibility": { "check": "Business product NEW with Marketplace absent: typed degradation for Marketplace-dependent calls, stable 4xx or 501 never a crash, breaker behaviour as designed" },
+        "criticalJourneys": { "check": "aws-test-journey.sh Business journeys (without --skip) pass with Marketplace stopped; Marketplace tripwire hits 0" },
+        "dataIntegrity": { "check": "Business ledger additive and only grows; DRILL tenant counts and checksums equal before and after" },
+        "recoveryDuration": { "check": "seconds from release start to Business ready 200 plus journeys pass, measured with Marketplace stopped" },
+        "noDeploymentCoupling": { "check": "the Business release and its smoke suite do not require Marketplace to be up (compose depends_on, workflow smoke steps, release lock only)" }
+      },
+      "blockedBy": ["S0-STOP"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation F", "scripts/business-only/journey/aws-test-journey.sh (dry-run)"], "existingEvidence": "none"
+    },
+    {
+      "id": "G", "founderText": "release a backward-compatible database change and verify older supported application versions", "title": "Backward-compatible database change, older supported application versions", "kind": "schema-compat",
+      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "OLD" }, { "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }],
+      "expectChangedKeys": [],
+      "released": "each service NEW in turn with its additive migration, then the previous supported image on the migrated database", "rolledBack": "image only; the database is never migrated down", "absentOrUntouched": "no database object is dropped, renamed or narrowed",
+      "assertions": ["migrations between the two tags additive only (k-migration-check exit 0) for marketplace and provider", "the previous supported marketplace image serves on the migrated database", "the previous supported provider image serves on the migrated database", "applied migration ledger is identical after the older image runs (no down-migration, no unknown-migration crash on boot)", "fresh database plus ledger gives prisma migrate diff exit 0 (IND-17)"],
+      "verification": {
+        "artifactIdentity": { "check": "the exact OLD and NEW pinned tags, their digests and the migration folder ranges (git refs) are recorded" },
+        "oppositeServiceUnchanged": { "applies": false, "reason": "the subject is a schema shared by versions of one service; each step's opposite service is checked as in A to D, but the case verdict is about older versions on a migrated schema" },
+        "supportedCompatibility": { "check": "every supported older image (N-1) boots and serves on the migrated schema, including the migrate-on-boot behaviour of the older Marketplace image (R3)" },
+        "criticalJourneys": { "check": "smoke suite and critical journeys pass on each older image against the migrated database" },
+        "dataIntegrity": { "check": "ledger unchanged by the older image; DRILL fixture counts and checksums equal; no column or table lost" },
+        "recoveryDuration": { "check": "seconds from starting the older image to ready 200 plus smoke pass, per service" },
+        "noDeploymentCoupling": { "check": "the migration did not require a synchronized app release; each service migrated and rolled back independently (which process migrates the provider schema is recorded, R3)" }
+      },
+      "blockedBy": ["R-G1", "B7", "B6"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation G", "rr-dryrun: migrations additive"], "existingEvidence": "none"
+    },
+    {
+      "id": "H", "founderText": "recover from a failed deployment without customer data loss", "title": "Recovery from a failed deployment without customer data loss", "kind": "recovery",
+      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "OLD" }, { "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }],
+      "expectChangedKeys": [],
+      "failureInjection": "a failing release is simulated in the window (a NEW image whose readiness never turns 200, built from a DRILL branch); the tag-only harness shows the recovery path, not the failure",
+      "released": "a deployment that fails readiness, one service at a time", "rolledBack": "the failed service, by re-release of the previous pinned tag", "absentOrUntouched": "customer data (synthetic DRILL data in the window) is intact; the other service is untouched",
+      "assertions": ["the failed release is detected (ready never 200) and not promoted as healthy", "recovery is a re-release of the previous pinned tag, not a manual repair", "release.env after recovery is byte-identical to the baseline", "no data written before the failed release is missing or changed after recovery (DRILL checksums)", "the other service keeps id and StartedAt through failure and recovery"],
+      "verification": {
+        "artifactIdentity": { "check": "the failed tag and the recovery tag are both pinned shas; the running digest after recovery equals the previous build digest" },
+        "oppositeServiceUnchanged": { "applies": true, "check": "the service that did not fail keeps container id, StartedAt and ready 200 through failure and recovery" },
+        "supportedCompatibility": { "check": "the recovered previous version serves on the schema left by the failed attempt (additive migrations only)" },
+        "criticalJourneys": { "check": "critical journeys pass after recovery; the failed deployment never served customer traffic as healthy" },
+        "dataIntegrity": { "check": "DRILL data written before the failure has equal counts and checksums after recovery; the applied ledger never shrinks; no restore from backup was needed" },
+        "recoveryDuration": { "check": "seconds from failure detection to recovered ready 200 plus smoke pass, per service" },
+        "noDeploymentCoupling": { "check": "recovering one service did not require rolling back or restarting the other, and the whole-release rollback command was not used" }
+      },
+      "blockedBy": ["R-G1", "B7"],
+      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation H", "rr-dryrun: whole-release rollback hazard"], "existingEvidence": "none"
+    }
+  ],
+  "extras": [
+    {
+      "id": "A-x1", "parent": "A", "title": "EXTRA (W185): both release orders, order 1: Marketplace then Provider, rolled back in reverse", "kind": "order",
+      "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }, { "op": "release", "product": "marketplace", "to": "OLD" }],
+      "expectChangedKeys": [],
+      "assertions": ["after each step only the stepped key differs from the previous step", "final release.env equals the baseline", "both ready 200 after every step", "no cross-service request fails after any step (signed port call and a typed unknown-op answer)"],
+      "blockedBy": ["R-G1"],
+      "harness": ["rr-dryrun: tag-isolation A-x1"]
+    },
+    {
+      "id": "B-x1", "parent": "B", "title": "EXTRA (W185): both release orders, order 2: Provider then Marketplace, rolled back in reverse", "kind": "order",
       "steps": [{ "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "OLD" }, { "op": "release", "product": "provider", "to": "OLD" }],
       "expectChangedKeys": [],
-      "released": "provider NEW, then marketplace NEW", "rolledBack": "marketplace, then provider", "absentOrUntouched": "the opposite side is unchanged at every step",
-      "assertions": ["same as E with the order swapped", "provider deploy does not wait on a marketplace health check that blocks it (compose depends_on, finding B7)", "final release.env equals the baseline"],
-      "needsTestWindow": true, "harness": ["rr-dryrun: tag-isolation F", "rr-dryrun: compose coupling (B7)"], "existingEvidence": "none"
+      "assertions": ["same as A-x1 with the order swapped", "provider deploy does not wait on a marketplace health check that blocks it (compose depends_on, finding B7)", "final release.env equals the baseline"],
+      "blockedBy": ["B7", "R-G1"],
+      "harness": ["rr-dryrun: tag-isolation B-x1", "rr-dryrun: compose coupling (B7)"]
     },
     {
-      "id": "G", "title": "N-1 compatibility (mixed versions both ways)", "kind": "compat",
+      "id": "E-x1", "parent": "E", "title": "EXTRA (W185): N-1 compatibility, mixed versions both ways (current marketplace with previous provider, previous marketplace with current provider)", "kind": "compat",
       "steps": [{ "op": "release", "product": "marketplace", "to": "NEW" }, { "op": "release", "product": "marketplace", "to": "OLD" }, { "op": "release", "product": "provider", "to": "NEW" }],
       "expectChangedKeys": ["PLATFORM_PROVIDER_TAG"],
-      "released": "one side at current, the other at previous (both directions)", "rolledBack": "n/a (state is the test)", "absentOrUntouched": "neither side is rebuilt for the test",
       "assertions": ["current marketplace with previous provider: both ready, signed port calls succeed", "previous marketplace with current provider: both ready, signed port calls succeed", "an operation the older side does not know answers a stable 4xx or 501 that does not open the circuit breaker", "migrations between the two tags additive only"],
-      "needsTestWindow": true, "harness": ["scripts/failure-isolation/k-mixed-versions.sh (dry-run)", "rr-dryrun: migrations additive"], "existingEvidence": "none"
+      "blockedBy": ["B7"],
+      "harness": ["scripts/failure-isolation/k-mixed-versions.sh (dry-run)", "rr-dryrun: migrations additive"]
     },
     {
-      "id": "H", "title": "Rollback after an additive schema change, and Business without Marketplace (IND-16, IND-17)", "kind": "schema",
+      "id": "H-x1", "parent": "H", "title": "EXTRA (W185): rollback after an additive schema change with Marketplace stopped (IND-16, IND-17), Business without Marketplace", "kind": "schema",
       "steps": [{ "op": "release", "product": "provider", "to": "NEW" }, { "op": "release", "product": "provider", "to": "OLD" }],
       "expectChangedKeys": [],
-      "released": "provider NEW with a migration, then previous image on the migrated database", "rolledBack": "provider image only; the database is never migrated down", "absentOrUntouched": "marketplace stopped for the whole case (Business-only profile); every Marketplace host refuses (S0)",
       "assertions": ["applied migration ledger is unchanged by the rollback (no down-migration)", "previous image serves on the migrated database", "fresh database plus ledger gives prisma migrate diff exit 0 (IND-17)", "Marketplace hosts refuse before and during the case, tripwire hits 0", "aws-test-journey.sh S19/S20 pass with BO_RELEASE_CMD and BO_ROLLBACK_CMD supplied"],
-      "needsTestWindow": true, "harness": ["rr-dryrun: migrations additive", "scripts/business-only/journey/aws-test-journey.sh (dry-run)"], "existingEvidence": "none"
+      "blockedBy": ["B7", "B6", "R-G1", "S0-STOP"],
+      "harness": ["rr-dryrun: migrations additive", "scripts/business-only/journey/aws-test-journey.sh (dry-run)"]
     }
   ]
 }

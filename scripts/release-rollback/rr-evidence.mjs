@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Turn the results of a REAL authorised TEST window into launch-gates/evidence/G13.json (V20.2 s14, W185). Validates with the launch-gate validator.
 //   node scripts/release-rollback/rr-evidence.mjs --results <results.json> [--write]
-// Default is validate-only. --write refuses unless every case A-H is PASS with a GitHub Actions run link. Exit 0 valid, 1 refused, 2 usage.
+// Default is validate-only. --write refuses unless every founder case A-H (D-P, 24 Dec 2026) and every W185 extra is PASS with a GitHub Actions run link and all seven verification points are recorded with evidence. Exit 0 valid, 1 refused, 2 usage.
 // This script cannot create evidence: it only formats what an operator recorded. Results file shape: see _docs/release-rollback/RELEASE_ROLLBACK_MATRIX_A-H.md section 6.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

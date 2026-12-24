@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local dry-run of the release/rollback matrix A-H (V20.2 s14, W185). NO AWS, NO deploy, NO network, NO credentials.
+// Local dry-run of the release/rollback matrix A-H (V20.2 s14; founder lettering D-P, 24 Dec 2026; W185 built, W195 re-lettered). NO AWS, NO deploy, NO network, NO credentials.
 // It runs the REAL workspace `deploy.sh` against a fake object store (shim/aws maps s3://bucket/key to a temp dir, shim/sleep is a no-op), so the
 // release.env carry-over, per-service tag upsert and `--rollback` semantics are the production code paths, not a re-implementation.
 //
@@ -20,9 +20,9 @@ const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : un
 const optAll = (n) => args.flatMap((a, i) => (a === n ? [args[i + 1]] : []));
 const WS = opt('--workspace') ? resolve(opt('--workspace')) : null;
 
-const OLD = { marketplace: 'aaaaaaa', provider: 'aaaaaaa-provider' };
-const NEW = { marketplace: 'bbbbbbb', provider: 'bbbbbbb-provider' };
-const TAGARG = { marketplace: 'platform', provider: 'platform-provider' };
+const OLD = { marketplace: 'aaaaaaa', provider: 'aaaaaaa-provider', business: 'aaaaaaa' };
+const NEW = { marketplace: 'bbbbbbb', provider: 'bbbbbbb-provider', business: 'bbbbbbb' };
+const TAGARG = { marketplace: 'platform', provider: 'platform-provider', business: 'pharmacy-api' };
 const results = [];
 const add = (id, check, status, detail) => results.push({ id, check, status, detail });
 
@@ -40,13 +40,13 @@ function deployer(root) {
 
 const matrix = loadMatrix();
 const mErrs = checkMatrix(matrix);
-add('-', 'matrix A-H well formed and marked as unconfirmed lettering', mErrs.length ? 'FAIL' : 'PASS', mErrs.join('; ') || `${matrix.cases.length} cases`);
+add('-', 'matrix A-H well formed, founder lettering (D-P) confirmed, seven verification points present on every case, W185 extras kept', mErrs.length ? 'FAIL' : 'PASS', mErrs.join('; ') || `${matrix.cases.length} cases, ${(matrix.extras ?? []).length} extras`);
 
 if (!WS || !existsSync(join(WS, 'infra/tofu/deploy/scripts/deploy.sh'))) {
-  for (const c of matrix.cases) add(c.id, 'tag isolation through real deploy.sh', 'SKIPPED', '--workspace not given or has no infra/tofu/deploy/scripts/deploy.sh: UNVERIFIED');
+  for (const c of [...matrix.cases, ...(matrix.extras ?? [])]) add(c.id, 'tag isolation through real deploy.sh', 'SKIPPED', '--workspace not given or has no infra/tofu/deploy/scripts/deploy.sh: UNVERIFIED');
 } else {
   // 1) per-case tag isolation, pinning, rollback-by-re-release
-  for (const c of matrix.cases) {
+  for (const c of [...matrix.cases, ...(matrix.extras ?? [])]) {
     const root = mkdtempSync(join(tmpdir(), 'rr-'));
     try {
       const d = deployer(root);
@@ -67,7 +67,7 @@ if (!WS || !existsSync(join(WS, 'infra/tofu/deploy/scripts/deploy.sh'))) {
       }
       const end = diffEnv(base, d.current());
       if (!bad && end.join() !== c.expectChangedKeys.join()) bad = `end state differs from baseline in ${JSON.stringify(end)}, expected ${JSON.stringify(c.expectChangedKeys)}`;
-      add(c.id, `tag isolation, pinning and ${c.kind === 'rollback' || c.kind === 'order' ? 'rollback by re-release of the previous pinned tag' : 'carry-over'} (real deploy.sh, fake store)`, bad ? 'FAIL' : 'PASS', bad ?? `${c.steps.length} step(s); each moved only its own tag key; end diff ${JSON.stringify(end)}`);
+      add(c.id, `tag isolation, pinning and ${c.steps.some((x, i) => c.steps.slice(0, i).some((y) => y.product === x.product && y.to !== x.to)) ? 'rollback by re-release of the previous pinned tag' : 'carry-over'} (real deploy.sh, fake store)`, bad ? 'FAIL' : 'PASS', bad ?? `${c.steps.length} step(s); each moved only its own tag key; end diff ${JSON.stringify(end)}`);
     } finally { rmSync(root, { recursive: true, force: true }); }
   }
 
@@ -81,7 +81,7 @@ if (!WS || !existsSync(join(WS, 'infra/tofu/deploy/scripts/deploy.sh'))) {
       const rb = d.run('--rollback');
       const cur = d.current();
       const hazard = rb.code === 0 && cur.PLATFORM_PROVIDER_TAG === NEW.provider && cur.PHARMACY_API_TAG === OLD.marketplace;
-      add('C,D,E,F', 'whole-release rollback hazard: --rollback reverts the last release of any product, not the one you name', hazard ? 'FINDING' : 'FAIL', hazard ? 'confirmed: a provider rollback via --rollback after another product released would revert the other product and keep the provider NEW. Per-service rollback MUST be a re-release with the previous pinned tag (runbook rule R1).' : `unexpected behaviour: exit ${rb.code}, provider ${cur?.PLATFORM_PROVIDER_TAG}, pharmacy ${cur?.PHARMACY_API_TAG}`);
+      add('C,D,H', 'whole-release rollback hazard: --rollback reverts the last release of any product, not the one you name', hazard ? 'FINDING' : 'FAIL', hazard ? 'confirmed: a provider rollback via --rollback after another product released would revert the other product and keep the provider NEW. Per-service rollback MUST be a re-release with the previous pinned tag (runbook rule R1).' : `unexpected behaviour: exit ${rb.code}, provider ${cur?.PLATFORM_PROVIDER_TAG}, pharmacy ${cur?.PHARMACY_API_TAG}`);
     } finally { rmSync(root, { recursive: true, force: true }); }
   }
 
@@ -91,18 +91,24 @@ if (!WS || !existsSync(join(WS, 'infra/tofu/deploy/scripts/deploy.sh'))) {
     const f = composeFacts(readFileSync(compose, 'utf8'));
     const keysOk = f.marketplaceTagKey === matrix.products.marketplace && f.providerTagKey === matrix.products.provider && f.marketplaceTagKey !== f.providerTagKey;
     add('A,B', 'Marketplace and Provider have separate image tag keys in compose', keysOk ? 'PASS' : 'FAIL', JSON.stringify({ marketplace: f.marketplaceTagKey, provider: f.providerTagKey, jobs: f.jobsTagKey }));
-    add('B,F,H', 'provider start does not wait for a healthy Marketplace (compose depends_on)', f.providerDependsOn.includes('platform-api') ? 'FINDING' : 'PASS', f.providerDependsOn.includes('platform-api') ? 'platform-provider depends_on platform-api service_healthy: a provider release/restart is ordered behind the Marketplace health check, so a Marketplace outage blocks a provider deploy on the TEST host (AH-C2 plan blocker B7). Cases B, F and H cannot pass on TEST until this is removed or the Business-only compose profile exists.' : 'no depends_on on the Marketplace');
+    add('B,D,G,H', 'provider start does not wait for a healthy Marketplace (compose depends_on)', f.providerDependsOn.includes('platform-api') ? 'FINDING' : 'PASS', f.providerDependsOn.includes('platform-api') ? 'platform-provider depends_on platform-api service_healthy: a provider release/restart is ordered behind the Marketplace health check, so a Marketplace outage blocks a provider deploy on the TEST host (AH-C2 plan blocker B7). Cases B, D, G, H (and extras B-x1, E-x1, H-x1) cannot show the absence of unexpected deployment coupling on TEST until this is removed (W189 workspace PR 561) or the Business-only compose profile exists.' : 'no depends_on on the Marketplace');
+    add('F', 'Business product (pharmacy-api) does not depend on Marketplace in compose', f.businessDependsOn.some((x) => /^platform-/.test(x)) ? 'FINDING' : 'PASS', f.businessDependsOn.some((x) => /^platform-/.test(x)) ? `pharmacy-api depends_on ${f.businessDependsOn.join(',')}: a Marketplace outage blocks a Business release` : `pharmacy-api depends_on ${JSON.stringify(f.businessDependsOn)}: no Marketplace service. Stopping Marketplace and the smoke/journey behaviour with it stopped stay window assertions (UNVERIFIED).`);
     add('C,D,G,H', 'who applies migrations on boot', 'FINDING', `marketplace PRISMA_MIGRATE_ON_BOOT=${f.marketplaceMigrateOnBoot}, provider PRISMA_MIGRATE_ON_BOOT=${f.providerMigrateOnBoot}: the Marketplace image migrates on boot, so a rollback starts an OLDER image against a ledger that already holds newer migrations: it is safe only if migrations are additive (check 4) AND the older image's boot migrate tolerates unknown applied migrations (UNVERIFIED, must be shown in a TEST window, case H). Which process migrates the provider schema on TEST is UNVERIFIED.`);
   } else add('A,B', 'compose coupling', 'SKIPPED', 'docker-compose.yml not found in the workspace dir');
 }
 
+// 3b) blockers per case, from the matrix registry (status as recorded by W195; the live compose check above is the automatic part for B7)
+for (const c of [...matrix.cases, ...(matrix.extras ?? [])]) {
+  if ((c.blockedBy ?? []).length) add(c.id, 'blocked on TEST by', 'FINDING', c.blockedBy.map((b) => `${b}: ${matrix.blockers[b].state}`).join(' | '));
+}
+
 // 4) migrations additive and replayable (read-only git diff of immutable history)
 const migs = optAll('--migrations');
-if (migs.length === 0) add('C,D,G,H', 'migrations between OLD and NEW are additive only', 'SKIPPED', 'pass --migrations <gitdir>:<oldRef>:<newRef> per repo (marketplace, provider-services): UNVERIFIED');
+if (migs.length === 0) add('A,C,D,G,H', 'migrations between OLD and NEW are additive only', 'SKIPPED', 'pass --migrations <gitdir>:<oldRef>:<newRef> per repo (marketplace, provider-services): UNVERIFIED');
 for (const spec of migs) {
   const [dir, o, n] = spec.split(':');
-  try { const r = migrationsAdditive(dir, o, n); add('C,D,G,H', `migrations additive only (${dir.split('/').pop()} ${o}..${n})`, r.additive ? 'PASS' : 'FAIL', JSON.stringify({ added: r.added, violations: r.violations })); }
-  catch (e) { add('C,D,G,H', `migrations additive only (${spec})`, 'FAIL', String(e.message).slice(0, 200)); }
+  try { const r = migrationsAdditive(dir, o, n); add('A,C,D,G,H', `migrations additive only (${dir.split('/').pop()} ${o}..${n})`, r.additive ? 'PASS' : 'FAIL', JSON.stringify({ added: r.added, violations: r.violations })); }
+  catch (e) { add('A,C,D,G,H', `migrations additive only (${spec})`, 'FAIL', String(e.message).slice(0, 200)); }
 }
 
 const fails = results.filter((r) => r.status === 'FAIL').length;
