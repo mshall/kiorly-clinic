@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: cms
@@ -9,7 +9,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - cms_pg_data:/var/lib/postgresql/data
+      - cms_pg_data:/var/lib/postgresql  # PG 18 image keeps data in a versioned subdirectory under this path
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cms -d cms"]
       interval: 5s

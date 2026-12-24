@@ -9,7 +9,7 @@ networks:
 services:
   postgres:
     profiles: [business-only]
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     networks: [business]
     environment:
       POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}
