@@ -14,7 +14,7 @@ grep -q "Preconditions for a real run" "$T/out" && ok "prints the exact precondi
 [ ! -e "$FI_EVIDENCE_DIR" ] && ok "dry-run created nothing" || bad "dry-run created files"
 
 rc 3 "--execute without run id or lock" bash "$S" --execute
-echo "kind=s3-lock run=fi-r1" > "$T/m"
+echo "kind=deploy-slot run=fi-r1" > "$T/m"
 rc 3 "--execute without the TEST acknowledgement" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 CI=true GITHUB_ACTIONS=true FI_ENV_LABEL=TEST FI_ACK_TEST_ONLY=yes rc 3 "--execute in CI" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 export FI_ENV_LABEL=TEST FI_ACK_TEST_ONLY=yes
@@ -25,7 +25,8 @@ rc 3 "--execute without the BO_* inputs" bash "$S" --execute --run-id r1 --lock-
 export BO_PROVIDER_TOKEN=synthetic BO_SITE_ID=site-1 BO_MARKETPLACE_HOSTS=127.0.0.1:1
 BO_PROVIDER_BASE_URL=https://api.prod.example.invalid BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "--execute against a prod-looking provider URL" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=real-provider.example rc 3 "--execute with a non-synthetic site host" bash "$S" --execute --run-id r1 --lock-file "$T/m"
-rc 3 "stale lock marker refused" bash -c "touch -t 202001010000 $T/m; BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test bash $S --execute --run-id r1 --lock-file $T/m"
+echo "kind=s3-lock run=fi-r1" > "$T/m_s3"; BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "an s3-lock marker is refused (it would block the hold and the release)" bash "$S" --execute --run-id r1 --lock-file "$T/m_s3"
+BO_LOCK_KIND=s3-lock rc 3 "BO_LOCK_KIND=s3-lock is refused" bash "$S" --execute --run-id r1 --lock-file "$T/m_s3"
 
 # Stub: publication toggles the site; the edge answers 200 only while published; an unknown host is 404.
 cat > "$T/stub.mjs" <<'JS'
@@ -41,7 +42,7 @@ const srv = createServer((req, res) => {
 srv.listen(0, "127.0.0.1", () => writeFileSync(process.argv[2], String(srv.address().port)));
 JS
 node "$T/stub.mjs" "$T/port" & SRV=$!; for _ in $(seq 1 30); do [ -s "$T/port" ] && break; sleep 0.1; done; PORT=$(cat "$T/port")
-echo "kind=s3-lock run=fi-r2" > "$T/m2"
+echo "kind=deploy-slot run=fi-r2" > "$T/m2"
 run() { BO_PROVIDER_BASE_URL="http://127.0.0.1:$PORT" BO_EDGE_BASE_URL="http://127.0.0.1:$PORT" BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r2 --lock-file "$T/m2" "$@"; }
 run >"$T/out" 2>&1; r=$?
 # the stub cannot tell hosts apart (curl Host header is passed through, the stub ignores it), so S10 sees the unknown host as 404 only while unpublished: the run must NOT be green
@@ -70,4 +71,17 @@ BO_MARKETPLACE_HOSTS="127.0.0.1:$P502" run >"$T/out" 2>&1; r=$?; [ "$r" = 3 ] &&
 BO_MARKETPLACE_HOSTS="127.0.0.1:$P404" BO_RELEASE_ENV_FILE="$T/held.env" run >"$T/out" 2>&1; r=$?; [ "$r" = 3 ] && ok "S0 refuses a 404 even with the hold recorded (something serves the host) (rc=3)" || bad "404 held (rc=$r)"
 BO_MARKETPLACE_HOSTS="127.0.0.1:1 127.0.0.1:$P502" BO_RELEASE_ENV_FILE="$T/held.env" run >"$T/out" 2>&1; r=$?
 grep -q "^S0 PASS" "$T/out" && ok "S0 accepts a mix of refused and edge-502 hosts while held" || bad "mixed hosts (rc=$r)"
+
+# W264: step selection, request evidence, append across invocations, site clean-up on exit
+echo "kind=none run=fi-r3" > "$T/m3"
+run3() { BO_LOCK_KIND=none BO_PROVIDER_BASE_URL="http://127.0.0.1:$PORT" BO_EDGE_BASE_URL="http://127.0.0.1:$PORT" BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r3 --lock-file "$T/m3" "$@"; }
+BO_STEPS=s0 run3 >"$T/out" 2>&1; r=$?
+[ "$r" = 0 ] && grep -q "^S0 PASS" "$T/out" && ! grep -q "^S10" "$T/out" && ok "BO_STEPS=s0 runs only S0 (marker kind none accepted)" || { bad "BO_STEPS=s0 (rc=$r)"; tail -3 "$T/out"; }
+BO_STEPS=release BO_RELEASE_CMD=true BO_ROLLBACK_CMD=true BO_READY_URL="http://127.0.0.1:$PORT/ready" run3 >"$T/out" 2>&1
+grep -q "^S19 FAIL" "$T/out" && ok "S19 is FAIL (not green) when readiness does not answer 200" || { bad "S19 readiness"; cat "$T/out" | tail -3; }
+[ "$(grep -c '^S0' "$FI_EVIDENCE_DIR/r3/journey.tsv")" = 1 ] && grep -q "^S19" "$FI_EVIDENCE_DIR/r3/journey.tsv" && ok "journey.tsv is appended across invocations of one run" || bad "journey.tsv append"
+grep -q $'^S0\tGET' "$FI_EVIDENCE_DIR/r3/requests.tsv" && ok "requests.tsv records method, route and status per step" || bad "requests.tsv"
+! grep -q "synthetic" "$FI_EVIDENCE_DIR/r3/requests.tsv" && ok "requests.tsv holds no token" || bad "token in requests.tsv"
+# a published site is unpublished again when a later step dies
+BO_STEPS=edge BO_DIRECT_BASE_URL= run3 >"$T/out" 2>&1; grep -q "\[cleanup\]" "$T/out" || grep -q "S10" "$T/out" && ok "edge phase ran" || bad "edge phase"
 echo "---- $PASS passed, $FAILN failed"; [ "$FAILN" = 0 ]

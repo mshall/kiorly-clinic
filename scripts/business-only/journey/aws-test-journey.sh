@@ -3,14 +3,19 @@
 # precondition). Founder directive V20.2 s09, W163. Evidence label: BUILT (never executed against any environment by its author).
 #
 # DRY-RUN IS THE DEFAULT: it prints the exact preconditions and what it would call, and touches nothing.
-# A real run needs ALL of:  --execute --run-id <id> --lock-file <marker kind=s3-lock>  (the TEST lock, opened with scripts/failure-isolation/fi-window.sh
-# after the mailbox approval), FI_ENV_LABEL=TEST, FI_ACK_TEST_ONLY=yes, BO_APPROVAL_FILE=<coordinator approval mailbox file>, and the BO_* inputs below.
+# A real run needs ALL of:  --execute --run-id <id> --lock-file <marker kind=deploy-slot|none>  (a marker from scripts/failure-isolation/fi-window.sh after the mailbox
+# approval; NOT s3-lock: that kind holds the S3 deploy lock for the whole window and would block the Marketplace hold workflow and the S19/S20 release, see
+# kiorly-workspace infra/tofu/docs/MARKETPLACE_HOLD_S0.md "Ordering rule": hold first, then open the window with deploy-slot or none; W264), FI_ENV_LABEL=TEST, FI_ACK_TEST_ONLY=yes, BO_APPROVAL_FILE=<coordinator approval mailbox file>, and the BO_* inputs below.
 # It refuses (exit 3) in CI, against a non-TEST URL, without approval, or while any Marketplace address still answers.
 set -euo pipefail
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../failure-isolation/lib.sh
 source "$D/../../failure-isolation/lib.sh"
 fi_parse_args "$@"
+# BO_STEPS (comma list of s0,edge,release,rollback; default all) lets test-window.sh interleave the Clinic API phases between them (W264). BO_LOCK_KIND: deploy-slot (default) or none.
+BO_STEPS="${BO_STEPS:-s0,edge,release,rollback}"; BO_LOCK_KIND="${BO_LOCK_KIND:-deploy-slot}"
+case "$BO_LOCK_KIND" in deploy-slot|none) ;; *) fi_die "BO_LOCK_KIND must be deploy-slot or none (s3-lock would block the hold and the release)" ;; esac
+want() { case ",$BO_STEPS," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 
 die() { fi_die "$*"; }
 cat <<'TXT'
@@ -36,13 +41,13 @@ STEPS=(
   "S20 rollback (TEST variant): BO_ROLLBACK_CMD restores the previous image; BO_READY_URL ready; nothing to repair"
 )
 if [ "$FI_EXECUTE" != 1 ]; then
-  echo "[dry-run] DRY-RUN (default). A real run needs --execute --run-id <id> --lock-file <marker kind=s3-lock>. Nothing below is executed."
+  echo "[dry-run] DRY-RUN (default). A real run needs --execute --run-id <id> --lock-file <marker kind=$BO_LOCK_KIND>. Nothing below is executed."
   for s in "${STEPS[@]}"; do fi_dry "$s"; done
   exit 0
 fi
 
 # ---- guard (all refusals exit 3) ----
-fi_guard s3-lock
+fi_guard "$BO_LOCK_KIND"
 [ -n "${BO_APPROVAL_FILE:-}" ] && [ -f "$BO_APPROVAL_FILE" ] || die "BO_APPROVAL_FILE (the coordinator approval mailbox file) is required"
 grep -qi '^approved-by: *coordinator' "$BO_APPROVAL_FILE" || die "the approval file has no 'approved-by: coordinator' line"
 for v in BO_PROVIDER_BASE_URL BO_SITE_HOST BO_PROVIDER_TOKEN BO_EDGE_BASE_URL BO_MARKETPLACE_HOSTS; do [ -n "${!v:-}" ] || die "$v is required"; done
@@ -52,57 +57,82 @@ for u in "$BO_PROVIDER_BASE_URL" "$BO_EDGE_BASE_URL"; do
 done
 echo "$BO_SITE_HOST" | grep -Eqi '^bo-synth-[a-z0-9-]+\.' || die "BO_SITE_HOST must be a synthetic host named bo-synth-*"
 
-OUT="$FI_OUT"; : > "$OUT/journey.tsv"
-row() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" | tee -a "$OUT/journey.tsv" >/dev/null; echo "$1 $2 $3"; }
-code() { curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$@" || echo 000; }
+OUT="$FI_OUT"; touch "$OUT/journey.tsv" "$OUT/requests.tsv"   # appended to by every invocation of one window (one file set per run id)
+STEP=""; row() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" | tee -a "$OUT/journey.tsv" >/dev/null; echo "$1 $2 $3"; }
+# req <method> <route-without-host> <status> <ms>: status of every call is evidence; bodies, headers and tokens are never recorded
+req() { printf '%s\t%s\t%s\t%s\t%s\n' "$STEP" "$1" "$2" "$3" "$4" >> "$OUT/requests.tsv"; }
+code() { # curl status code of the LAST argument (a URL); records method/route/status/ms into requests.tsv
+  local last="" a out c t; for a in "$@"; do last="$a"; done
+  out="$(curl -sS -o /dev/null -w '%{http_code} %{time_total}' --max-time 20 "$@" 2>/dev/null || echo '000 0')"; c="${out%% *}"; t="${out##* }"
+  req GET "$(printf '%s' "$last" | sed -E 's#^https?://[^/]+##; s#[?].*##')" "$c" "$(awk -v t="$t" 'BEGIN{printf "%d", t*1000}')"; echo "$c"; }
 fail=0
 
 # S0: the Marketplace is genuinely absent: every host must refuse (no connection) BEFORE any step runs, or answer only with the edge's 5xx while the Marketplace is HELD (W189).
 # On TEST a CDN/edge sits in front of the Marketplace hosts and answers 5xx when its origin is gone, so a hard "no HTTP answer" can never be met there. A 5xx is accepted only when the
 # applied release.env (BO_RELEASE_ENV_FILE) records the hold (KX_MARKETPLACE_SCALE=0, deploy.sh --hold marketplace): without that record a 5xx may be a failing Marketplace, not a stopped one.
 # Any 2xx, 3xx or 4xx on either scheme still means something serves the host: refused.
-s0_code() { curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$1" 2>/dev/null || true; }
+s0_code() { local out c; out="$(curl -sS -o /dev/null -w '%{http_code} %{time_total}' --max-time 10 "$1" 2>/dev/null || echo '000 0')"; c="${out%% *}"; req GET "/ (Marketplace host, $2)" "$c" "$(awk -v t="${out##* }" 'BEGIN{printf "%d", t*1000}')"; echo "$c"; }
 held_recorded() { [ -n "${BO_RELEASE_ENV_FILE:-}" ] && [ -f "$BO_RELEASE_ENV_FILE" ] && grep -qx 'KX_MARKETPLACE_SCALE=0' "$BO_RELEASE_ENV_FILE"; }
 s0_note=""
-for h in $BO_MARKETPLACE_HOSTS; do
-  for scheme in https http; do
-    c="$(s0_code "$scheme://$h/")"
-    case "$c" in
-      000|"") ;;                                                  # transport failure: refused
-      5??) held_recorded || die "Marketplace host $h answers $c: a 5xx counts as absent only with BO_RELEASE_ENV_FILE recording the hold (KX_MARKETPLACE_SCALE=0); otherwise stop it first (S0)"
-           s0_note="$s0_note $h=$c(edge,held)" ;;
-      *) die "Marketplace host $h still answers ($c): stop it first (S0)" ;;
-    esac
+s0_refuse() { row S0 FAIL "$1"; die "$1"; }
+if want s0; then
+  STEP=S0
+  for h in $BO_MARKETPLACE_HOSTS; do
+    for scheme in https http; do
+      c="$(s0_code "$scheme://$h/" "$scheme")"
+      case "$c" in
+        000|"") ;;                                                  # transport failure: refused
+        5??) held_recorded || s0_refuse "Marketplace host $h answers $c: a 5xx counts as absent only with BO_RELEASE_ENV_FILE recording the hold (KX_MARKETPLACE_SCALE=0); otherwise stop it first (S0)"
+             s0_note="$s0_note $h=$c(edge,held)" ;;
+        *) s0_refuse "Marketplace host $h still answers ($c): stop it first (S0)" ;;
+      esac
+    done
   done
-done
-row S0 PASS "all Marketplace hosts refuse${s0_note:+ or answer only the edge 5xx while held:$s0_note}"
+  row S0 PASS "all Marketplace hosts refuse${s0_note:+ or answer only the edge 5xx while held:$s0_note}"
+fi
 
 # S10 (route shapes read from provider-services provider-domains-self.controller.ts: POST <prefix>/provider/website/sites/:siteId/publication {publication}; the
 # API prefix is BO_API_PREFIX, default /api/v1 and UNVERIFIED on TEST: set it from the deployed service)
-P="${BO_API_PREFIX:-/api/v1}/provider/website/sites/${BO_SITE_ID:?BO_SITE_ID (the synthetic site id) is required}/publication"
-pubcall() { curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -H "Authorization: Bearer $BO_PROVIDER_TOKEN" -H 'content-type: application/json' -X POST -d "{\"publication\":\"$1\"}" "$BO_PROVIDER_BASE_URL$P" || echo 000; }
-pub=$(pubcall PUBLISHED)
-case "$pub" in 2??) ;; *) row S10 FAIL "publish returned $pub"; fail=1 ;; esac
-site=$(code -H "Host: $BO_SITE_HOST" "$BO_EDGE_BASE_URL/")
-unk=$(code -H "Host: bo-synth-unknown.invalid" "$BO_EDGE_BASE_URL/")
-if [ "$site" = 200 ] && [ "$unk" = 404 ]; then row S10 PASS "published site 200, unknown host 404"; else row S10 FAIL "site=$site unknown=$unk"; fail=1; fi
-unp=$(pubcall UNPUBLISHED); gone=$(code -H "Host: $BO_SITE_HOST" "$BO_EDGE_BASE_URL/")
-if [ "$gone" = 404 ]; then row S10b PASS "unpublished site 404 (unpublish=$unp)"; else row S10b FAIL "after unpublish site=$gone"; fail=1; fi
+PUBLISHED_NOW=0
+pubcall() { # records the call; the TEST token never appears in evidence
+  local out c; out="$(curl -sS -o /dev/null -w '%{http_code} %{time_total}' --max-time 20 -H "Authorization: Bearer $BO_PROVIDER_TOKEN" -H 'content-type: application/json' -X POST -d "{\"publication\":\"$1\"}" "$BO_PROVIDER_BASE_URL$P" 2>/dev/null || echo '000 0')"; c="${out%% *}"
+  printf '%s\tPOST\t%s\t%s\t%s\n' "$STEP" "${P/$BO_SITE_ID/:id}" "$c" "$(awk -v t="${out##* }" 'BEGIN{printf "%d", t*1000}')" >> "$OUT/requests.tsv"; echo "$c"; }
+# Whatever happens below, a site this run published is unpublished again on exit (clean-up of the synthetic site).
+cleanup_site() { if [ "$PUBLISHED_NOW" = 1 ]; then STEP=S10; local u; u="$(pubcall UNPUBLISHED)"; echo "[cleanup] synthetic site unpublished on exit ($u)"; fi; }
+trap cleanup_site EXIT
+if want edge; then
+  STEP=S10
+  P="${BO_API_PREFIX:-/api/v1}/provider/website/sites/${BO_SITE_ID:?BO_SITE_ID (the synthetic site id) is required}/publication"
+  pub=$(pubcall PUBLISHED)
+  case "$pub" in 2??) PUBLISHED_NOW=1 ;; *) row S10 FAIL "publish returned $pub"; fail=1 ;; esac
+  site=$(code -H "Host: $BO_SITE_HOST" "$BO_EDGE_BASE_URL/")
+  unk=$(code -H "Host: bo-synth-unknown.invalid" "$BO_EDGE_BASE_URL/")
+  if [ "$site" = 200 ] && [ "$unk" = 404 ]; then row S10 PASS "published site 200, unknown host 404"; else row S10 FAIL "site=$site unknown=$unk"; fail=1; fi
+  unp=$(pubcall UNPUBLISHED); case "$unp" in 2??) PUBLISHED_NOW=0 ;; esac
+  gone=$(code -H "Host: $BO_SITE_HOST" "$BO_EDGE_BASE_URL/")
+  if [ "$gone" = 404 ]; then row S10b PASS "unpublished site 404 (unpublish=$unp)"; else row S10b FAIL "after unpublish site=$gone"; fail=1; fi
 
-# S11
-if [ -z "${BO_DIRECT_BASE_URL:-}" ] || [ -z "${BO_DIRECT_CLIENT_KEY:-}" ] || [ -z "${BO_DIRECT_CLIENT_SECRET:-}" ]; then
-  row S11 BLOCKED "no DIRECT_SITE credential/flag on TEST (W154 and the founder flag gate); not green"
-else
-  s=$(code -H "x-kiorly-client-key: $BO_DIRECT_CLIENT_KEY" "$BO_DIRECT_BASE_URL/direct/v1/slots")
-  case "$s" in 2??|4??) row S11 PASS "direct API reachable ($s); full slot->hold->confirm needs the signed client, run the Clinic direct-site contract suite with the same credential" ;; *) row S11 FAIL "direct API $s"; fail=1 ;; esac
+  STEP=S11
+  if [ -z "${BO_DIRECT_BASE_URL:-}" ] || [ -z "${BO_DIRECT_CLIENT_KEY:-}" ] || [ -z "${BO_DIRECT_CLIENT_SECRET:-}" ]; then
+    row S11 BLOCKED "no DIRECT_SITE credential/flag on TEST (W154 and the founder flag gate); not green"
+  else
+    s=$(code -H "x-kiorly-client-key: $BO_DIRECT_CLIENT_KEY" "$BO_DIRECT_BASE_URL/direct/v1/slots")
+    case "$s" in 2??|4??) row S11 PASS "direct API reachable ($s); full slot->hold->confirm needs the signed client, run the Clinic direct-site contract suite with the same credential" ;; *) row S11 FAIL "direct API $s"; fail=1 ;; esac
+  fi
 fi
 
-# S19 / S20 (operator-supplied commands, inside the lock only)
-if [ -n "${BO_RELEASE_CMD:-}" ] && [ -n "${BO_ROLLBACK_CMD:-}" ] && [ -n "${BO_READY_URL:-}" ]; then
-  bash -c "$BO_RELEASE_CMD" && [ "$(code "$BO_READY_URL")" = 200 ] && row S19 PASS "release ready" || { row S19 FAIL "release or readiness"; fail=1; }
-  bash -c "$BO_ROLLBACK_CMD" && [ "$(code "$BO_READY_URL")" = 200 ] && row S20 PASS "rollback ready" || { row S20 FAIL "rollback or readiness"; fail=1; }
-else
-  row S19 BLOCKED "BO_RELEASE_CMD, BO_ROLLBACK_CMD and BO_READY_URL not supplied"; row S20 BLOCKED "see S19"
+# S19 / S20 (operator-supplied commands, inside the window only; the release itself goes through the existing Deploy workflow, never a host edit)
+if want release; then
+  STEP=S19
+  if [ -n "${BO_RELEASE_CMD:-}" ] && [ -n "${BO_READY_URL:-}" ]; then
+    bash -c "$BO_RELEASE_CMD" >/dev/null 2>&1 && [ "$(code "$BO_READY_URL")" = 200 ] && row S19 PASS "release ready" || { row S19 FAIL "release or readiness"; fail=1; }
+  else row S19 BLOCKED "BO_RELEASE_CMD and BO_READY_URL not supplied"; fi
 fi
-echo "evidence: $OUT/journey.tsv"
+if want rollback; then
+  STEP=S20
+  if [ -n "${BO_ROLLBACK_CMD:-}" ] && [ -n "${BO_READY_URL:-}" ]; then
+    bash -c "$BO_ROLLBACK_CMD" >/dev/null 2>&1 && [ "$(code "$BO_READY_URL")" = 200 ] && row S20 PASS "rollback ready" || { row S20 FAIL "rollback or readiness"; fail=1; }
+  else row S20 BLOCKED "BO_ROLLBACK_CMD and BO_READY_URL not supplied"; fi
+fi
+echo "evidence: $OUT/journey.tsv and $OUT/requests.tsv"
 exit "$fail"

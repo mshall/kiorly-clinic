@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "scripts/business-only/**"
+      - "scripts/failure-isolation/lib.sh"
       - "infra/business-only/**"
       - "infra/config/kx-test.business-only.json"
       - "apps/api/scripts/business-only-reference.ts"
@@ -43,16 +44,23 @@ jobs:
       - name: Static gate and harness tests
         run: |
           node scripts/business-only/profile-check.mjs
-          node --test scripts/business-only/journey/journey-lib.test.mjs
+          node --test scripts/business-only/journey/journey-lib.test.mjs scripts/business-only/journey/evidence.test.mjs
           bash scripts/business-only/journey/aws-test-journey.test.sh
+          bash scripts/business-only/journey/test-window.test.sh
       - name: Build the API
         run: npm run build -w api
       - name: Run the journey
         run: node scripts/business-only/journey/run.mjs --report "$RUNNER_TEMP/journey-report.json"
+      - name: Run the TEST-window runner against the private stack (W264)
+        # The runner refuses CI by design (a TEST window is never run from CI). This step starts it on a private 127.0.0.1 stack with stand-ins, so the
+        # variables CI sets are removed for this one command only; every URL the runner accepts here is 127.0.0.1 and TEST is never contacted.
+        run: env -u CI -u GITHUB_ACTIONS node scripts/business-only/journey/local-window.mjs --evidence-dir "$RUNNER_TEMP/window-evidence"
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: business-only-journey-report
-          path: ${{ runner.temp }}/journey-report.json
+          path: |
+            ${{ runner.temp }}/journey-report.json
+            ${{ runner.temp }}/window-evidence/**/evidence-*.json
           if-no-files-found: ignore
