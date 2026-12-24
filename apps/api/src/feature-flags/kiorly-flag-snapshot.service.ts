@@ -40,6 +40,8 @@ export type SnapshotMeta = {
   refreshFailed: number;
   consecutiveFailures: number;
   servedStaleReads: number;
+  /** V20.2 s11: validly signed snapshots refused because their version was lower than the applied one (anti-rollback). */
+  rejectedRollback: number;
   breakerOpen: boolean;
 };
 
@@ -80,6 +82,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
   private refreshFailed = 0;
   private consecutiveFailures = 0;
   private servedStaleReads = 0;
+  private rejectedRollback = 0;
   private lastState: SnapshotCacheState | null = null;
   private nextProbeAt = 0;
   private readonly changeListeners: Array<(changes: SnapshotChange[]) => void | Promise<void>> = [];
@@ -295,6 +298,7 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       refreshFailed: this.refreshFailed,
       consecutiveFailures: this.consecutiveFailures,
       servedStaleReads: this.servedStaleReads,
+      rejectedRollback: this.rejectedRollback,
       breakerOpen: this.breakerOpen(),
     };
   }
@@ -388,6 +392,17 @@ export class MarketplaceFlagSnapshotService implements OnModuleInit, OnModuleDes
       if (shapeError) throw new Error(`invalid snapshot: ${shapeError}`);
       const snap = body as FlagSnapshot;
       if (!verifySnapshot(secret, snap)) throw new Error("snapshot signature mismatch");
+
+      // V20.2 s11 anti-rollback (same rule as provider-services): a validly signed snapshot with a LOWER version than the applied one is refused,
+      // so an older copy can never lift a restriction. Equal is idempotent. A deliberate reset of the origin's version counter needs the operator
+      // override KIORLY_FLAGS_ACCEPT_VERSION_RESET=kiorly-clinic (logged).
+      if (this.snapshot && snap.version < this.snapshot.version) {
+        if (this.env("KIORLY_FLAGS_ACCEPT_VERSION_RESET") !== SNAPSHOT_PRODUCT) {
+          this.rejectedRollback++;
+          throw new Error(`snapshot version ${snap.version} is lower than the applied ${this.snapshot.version}: refused (anti-rollback)`);
+        }
+        this.log.warn(`Snapshot version reset accepted by operator override (from ${this.snapshot.version} to ${snap.version})`);
+      }
 
       const prev = this.snapshot;
       const etag = res.headers.get("etag");

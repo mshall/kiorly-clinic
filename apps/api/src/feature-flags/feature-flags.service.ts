@@ -254,10 +254,10 @@ export class FeatureFlagsService {
     const snapState = this.snapshots?.getSnapshot() ?? null;
     const snap = this.snapshots?.getFlag(key);
     const toVal = (b: boolean | null | undefined): FlagValue => (b === false ? "OFF" : b === true ? "ON" : null);
-    // AH-C4 G5 (opt-in KIORLY_FLAGS_HOLD_EXPIRED_OFF=1): a kill switch (OFF) stays OFF past its expiresAt until a newer verified
-    // snapshot lifts it; the origin sweep already reverts expired OFFs online. Default keeps the contracts-evaluator parity (E06).
+    // AH-C4 G5: a kill switch (OFF) stays OFF past its expiresAt until a newer verified snapshot lifts it; the origin sweep already reverts
+    // expired OFFs online. Default (V20.2 s11): held while the snapshot cannot be confirmed (outage); KIORLY_FLAGS_HOLD_EXPIRED_OFF=1 always, =0 never.
     const live = (() => {
-      if (holdExpiredOffEnabled()) return true;
+      if (holdExpiredOffEnabled(this.snapshots?.cacheState())) return true;
       const exp = snap?.expiresAt ? Date.parse(snap.expiresAt) : NaN;
       return !(Number.isFinite(exp) && exp <= Date.now());
     })();
