@@ -1,0 +1,56 @@
+# PR scope guard (G01, "avoid blanket rewrites"): fails a PR that replaces many existing files wholesale unless the PR body has a reasoned
+# "Rewrite-Approved: <reference and reason>" line. Logic and self-test: scripts/ci/pr-scope-guard.mjs and .test.mjs. Thresholds were measured against
+# the Clinic history of Dec 2026 (no commit trips them). Reads only the PR file list through the API; no checkout of PR code is executed.
+# Not part of ci-required today: making it a required check is a coordinator decision (branch protection is the coordinator's).
+name: pr-scope-guard
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-scope-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  scope:
+    name: pr-scope-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The guard script comes from the base branch, never from the PR head, so a PR cannot weaken its own check.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: scripts/ci
+          sparse-checkout-cone-mode: false
+      - name: Guard present on the base branch?
+        id: have
+        run: |
+          # Bootstrap only: the PR that introduces the guard has no guard on its base yet. Once merged, every later PR is checked.
+          if [ -f scripts/ci/pr-scope-guard.mjs ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::pr-scope-guard is not on the base branch yet (bootstrap PR)"; fi
+      - uses: actions/setup-node@v7
+        if: steps.have.outputs.present == 'true'
+        with:
+          node-version: 24
+      - name: List changed files
+        if: steps.have.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api --paginate "repos/${REPO}/pulls/${PR}/files?per_page=100" --jq '.[]' > "${RUNNER_TEMP}/files.ndjson"
+      - name: Self-test, then scope check
+        if: steps.have.outputs.present == 'true'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          node --test scripts/ci/pr-scope-guard.test.mjs
+          node scripts/ci/pr-scope-guard.mjs --files "${RUNNER_TEMP}/files.ndjson" --body-env PR_BODY
