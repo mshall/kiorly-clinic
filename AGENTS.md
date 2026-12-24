@@ -15,6 +15,9 @@
 ## Global agent operating policy (founder, 24 Dec 2026; binding for every agent and LLM)
 - Context management, checkpoints, recovery, protected instructions, memory layers and handoffs: `_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md` (version 1.0). Read it at task start; write a checkpoint before any compression, reset, replacement or handoff; never claim another agent adopted it without evidence.
 
+## Specialist review policy (founder, 24 Dec 2026; ongoing governance rule)
+- Healthcare, financial and legal engineering requirements, plugin-use rules (advisory only, never a runtime or CI dependency, no real data to connectors) and the planned cross-product audit: `_docs/governance/SPECIALIST_REVIEW_POLICY.md`. Agents without the plugins follow its checklists and never claim plugin access.
+
 ## Shared repos and worktrees (all agents)
 - Every agent works on the same canonical repos (Clinic here, marketplace in `kiorly-v2/kiorly-marketplace`, product repos under `mshall`). Do not clone or copy a repo to make your own.
 - Never edit the shared main checkout. Work in a git worktree of the same repo, created from `origin/main` with `git worktree add`.
