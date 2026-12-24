@@ -59,3 +59,14 @@ test('workflow file: dispatch only, issues:write only, no secrets, no checkout',
   assert.match(y, /permissions:\n  issues: write\n/); assert.doesNotMatch(y, /secrets\.|actions\/checkout|contents:/);
   assert.match(y, /\^_docs\/agent-mailbox\//);
 });
+
+test('denylist guard (D-V): absent file changes nothing; a match blocks before any gh call; override and non-match pass', () => {
+  const f = fixture(); const deny = join(f.work, '..', 'deny.txt');
+  const env = (extra) => ({ ...process.env, KRIP_DENYLIST: deny, ...extra });
+  const runWith = (extra, ...args) => spawnSync('bash', ['scripts/mailbox-notify.sh', ...args], { cwd: f.work, encoding: 'utf8', env: { ...env(extra), PATH: `${join(f.work, '..', 'bin')}:${process.env.PATH}` } });
+  let r = runWith({}, F); assert.equal(r.status, 0, 'missing denylist file: unchanged'); assert.equal(f.calls().length, 1);
+  writeFileSync(deny, '# comment\n\nunlisted-term\nHELLO\n');
+  r = runWith({}, F); assert.equal(r.status, 3); assert.match(r.stderr, /line 4/); assert.doesNotMatch(r.stderr + r.stdout, /hello/i); assert.equal(f.calls().length, 1, 'no new gh call');
+  r = runWith({ MAILBOX_NOTIFY_ALLOW_DENYLIST: '1' }, F); assert.equal(r.status, 0); assert.equal(f.calls().length, 2);
+  writeFileSync(deny, 'nomatch-xyz\n'); r = runWith({}, F); assert.equal(r.status, 0);
+});
