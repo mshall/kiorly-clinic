@@ -199,9 +199,9 @@ export class MarketplaceBookingService {
     if (access === "DIRECT") {
       const nowCheck = new Date();
       const liveHold = body.holdId
-        ? await this.prisma.slotHold.findFirst({ where: { id: body.holdId, platformIntegrationClientId: client.id, expiresAt: { gt: nowCheck } }, select: { id: true } })
+        ? await this.prisma.slotHold.findFirst({ where: { tenantId, id: body.holdId, platformIntegrationClientId: client.id, expiresAt: { gt: nowCheck } }, select: { id: true } })
         : body.holdExternalRef
-          ? await this.prisma.slotHold.findFirst({ where: { externalRef: body.holdExternalRef.trim(), platformIntegrationClientId: client.id, expiresAt: { gt: nowCheck } }, select: { id: true } })
+          ? await this.prisma.slotHold.findFirst({ where: { tenantId, externalRef: body.holdExternalRef.trim(), platformIntegrationClientId: client.id, expiresAt: { gt: nowCheck } }, select: { id: true } })
           : null;
       if (!liveHold) {
         try {
@@ -665,7 +665,7 @@ export class MarketplaceBookingService {
       const ownEnd = effectiveAppointmentEnd(appt.startsAt, appt.endsAt);
       const overlapsOwn = appointmentIntervalsOverlap(start, end, appt.startsAt, ownEnd);
       const liveHold = body.holdId
-        ? await this.prisma.slotHold.findFirst({ where: { id: body.holdId, platformIntegrationClientId: client.id, expiresAt: { gt: now } }, select: { id: true } })
+        ? await this.prisma.slotHold.findFirst({ where: { tenantId: appt.tenantId, id: body.holdId, platformIntegrationClientId: client.id, expiresAt: { gt: now } }, select: { id: true } })
         : null;
       if (!liveHold && !overlapsOwn) {
         const { slots: offered } = await this.slots.getSlots({ tenantId: appt.tenantId, clinicId: appt.clinicId, clinicianId: appt.clinicianId, typeId: typeRow.id, from: addMinutes(start, -1), to: addMinutes(end, 1), channel: slotChannelFor(access) });

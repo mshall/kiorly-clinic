@@ -44,6 +44,7 @@ export class DirectSiteService {
    */
   private async authoriseOwnBooking(client: PlatformIntegrationPrincipal, externalRef: string): Promise<void> {
     const ref = externalRef?.trim();
+    // tenant-scope: by-id-verified selected by this client's own id and its own externalReference; the clinic's allowlist and flag are checked on the next line (W172: the F-10 ratchet had no room for this W154 query)
     const row = ref ? await this.prisma.appointment.findFirst({ where: { platformIntegrationClientId: client.id, externalReference: ref, bookingSource: BookingSource.CLINIC_LINK }, select: { clinicId: true } }) : null;
     if (!row) throw new NotFoundException("Booking not found");
     await this.authorise(client, row.clinicId);
