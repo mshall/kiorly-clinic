@@ -28,7 +28,22 @@ function weekJson() {
   };
 }
 
-export async function ensureKxE2eOrg(prisma: PrismaClient, ownerPassword: string): Promise<void> {
+export type KxE2eOptions = {
+  /**
+   * Business-only mode (W287): the throwaway organisation is created WITHOUT any Marketplace-coupled row: no MarketplaceListing, and its appointment
+   * types are not marketplaceBookable. Default false keeps the original behaviour byte for byte (the live end-to-end suite books through the listing).
+   */
+  businessOnly?: boolean;
+};
+
+/** Reads the opt-in from the environment of the seed CLI (the db-seed Lambda sets KX_E2E_BUSINESS_ONLY=1 only when its payload says kxE2eBusinessOnly: true). */
+export function kxE2eOptionsFromEnv(env: Record<string, string | undefined> = process.env): KxE2eOptions {
+  const v = (env.KX_E2E_BUSINESS_ONLY ?? "").trim().toLowerCase();
+  return { businessOnly: v === "1" || v === "true" };
+}
+
+export async function ensureKxE2eOrg(prisma: PrismaClient, ownerPassword: string, options: KxE2eOptions = {}): Promise<void> {
+  const businessOnly = options.businessOnly === true;
   if (!ownerPassword || ownerPassword.length < 16) throw new Error("kx-e2e-org: owner password (>= 16 characters) is required");
   const market = await prisma.market.findFirst({ where: { code: "EG" } });
   if (!market) throw new Error("kx-e2e-org: EG market missing");
@@ -66,10 +81,11 @@ export async function ensureKxE2eOrg(prisma: PrismaClient, ownerPassword: string
     let at = await prisma.appointmentType.findFirst({ where: { tenantId: tenant.id, clinicId: clinic.id, nameEn: t.nameEn } });
     if (!at) {
       at = await prisma.appointmentType.create({
-        data: { tenantId: tenant.id, clinicId: clinic.id, nameEn: t.nameEn, nameAr: t.nameAr, durationMinutes: t.durationMinutes, feeAmount: t.fee, marketplaceBookable: true, isActive: true },
+        data: { tenantId: tenant.id, clinicId: clinic.id, nameEn: t.nameEn, nameAr: t.nameAr, durationMinutes: t.durationMinutes, feeAmount: t.fee, marketplaceBookable: !businessOnly, isActive: true },
       });
-    } else if (!at.marketplaceBookable || !at.isActive) {
-      at = await prisma.appointmentType.update({ where: { id: at.id }, data: { marketplaceBookable: true, isActive: true } });
+    } else if (!at.isActive || (!businessOnly && !at.marketplaceBookable)) {
+      // business-only never flips an existing type to marketplace-bookable (and never flips one back: an earlier default run owns that row)
+      at = await prisma.appointmentType.update({ where: { id: at.id }, data: businessOnly ? { isActive: true } : { marketplaceBookable: true, isActive: true } });
     }
     types.push({ id: at.id, fee: t.fee });
   }
@@ -111,11 +127,13 @@ export async function ensureKxE2eOrg(prisma: PrismaClient, ownerPassword: string
     education: [{ degreeEn: "Test degree", degreeAr: "شهادة تجريبية" }], yearsExperience: 5, photoRelativePath: "kiorly-dev/kxdev.mona.fahmy.jpg",
     feesByAppointmentTypeId: Object.fromEntries(types.map((t) => [t.id, t.fee])), amenities: ["wifi"], parking: false, wheelchairAccess: true,
   };
-  const listing = await prisma.marketplaceListing.findUnique({ where: { clinicId_clinicianId: { clinicId: clinic.id, clinicianId: doctor.id } } });
-  if (!listing) {
-    await prisma.marketplaceListing.create({ data: { tenantId: tenant.id, clinicId: clinic.id, clinicianId: doctor.id, status: ListingStatus.LIVE, pausedReason: null, listedAt: new Date(), profileJson } });
-  } else {
-    await prisma.marketplaceListing.update({ where: { id: listing.id }, data: { status: ListingStatus.LIVE, pausedReason: null, listedAt: listing.listedAt ?? new Date(), profileJson } });
+  if (!businessOnly) {
+    const listing = await prisma.marketplaceListing.findUnique({ where: { clinicId_clinicianId: { clinicId: clinic.id, clinicianId: doctor.id } } });
+    if (!listing) {
+      await prisma.marketplaceListing.create({ data: { tenantId: tenant.id, clinicId: clinic.id, clinicianId: doctor.id, status: ListingStatus.LIVE, pausedReason: null, listedAt: new Date(), profileJson } });
+    } else {
+      await prisma.marketplaceListing.update({ where: { id: listing.id }, data: { status: ListingStatus.LIVE, pausedReason: null, listedAt: listing.listedAt ?? new Date(), profileJson } });
+    }
   }
   await prisma.tenantFeatureFlag.upsert({
     where: { tenantId_key: { tenantId: tenant.id, key: SYNTHETIC_OPS_DEPTH_FLAG } },
@@ -123,7 +141,7 @@ export async function ensureKxE2eOrg(prisma: PrismaClient, ownerPassword: string
     update: { enabled: true },
   });
 
-  console.log(`kx-e2e-org: ensured tenant ${tenant.id}, clinic ${clinic.id}, provider listing LIVE (owner password set from the invocation payload).`);
+  console.log(`kx-e2e-org: ensured tenant ${tenant.id}, clinic ${clinic.id}, ${businessOnly ? "business-only (no Marketplace listing, types not marketplace-bookable)" : "provider listing LIVE"} (owner password set from the invocation payload).`);
 }
 
 /** Removal on request: pauses every listing of the tagged organisation, so the next platform sync delists it, and deactivates its users. Rows stay (audit and booking history are append-only). */

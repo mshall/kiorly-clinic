@@ -34,7 +34,7 @@ WINDOW PLAN (Business without Marketplace, 20 steps) and PRECONDITIONS
    1. mailbox approval file with an `approved-by: coordinator` line (BO_APPROVAL_FILE); claims row; FI_ENV_LABEL=TEST FI_ACK_TEST_ONLY=yes
    2. hold the Marketplace (workflow above, `action=hold`), then fetch the APPLIED release.env of the host into BO_RELEASE_ENV_FILE (it must contain KX_MARKETPLACE_SCALE=0)
    3. marker file:  scripts/failure-isolation/fi-window.sh open --kind deploy-slot --run-id R --lock-file M   (deploy-slot or none; hold FIRST, then the marker)
-   4. synthetic tenant through the EXISTING seed path (db-seed Lambda {"kxE2eOrg":"ensure"}, owner password from the secret store, never typed here):
+   4. synthetic tenant through the EXISTING seed path (db-seed Lambda {"kxE2eOrg":"ensure","kxE2eBusinessOnly":true} (W287: no Marketplace listing; omit the flag for the original seed), owner password from the secret store, never typed here):
         BO_OWNER_EMAIL (owner@kx-e2e.kiorly.test) and BO_OWNER_PASSWORD or BO_OWNER_PASSWORD_FILE; a synthetic provider site: BO_SITE_HOST (bo-synth-*), BO_SITE_ID, BO_PROVIDER_TOKEN
    5. S19/S20: BO_RELEASE_CMD (existing Deploy workflow of ONE product, blocks until done), BO_ROLLBACK_CMD (re-release of the previous pin), BO_READY_URL (Clinic readiness)
    6. optional S11: BO_DIRECT_BASE_URL, BO_DIRECT_CLIENT_KEY, BO_DIRECT_CLIENT_SECRET (else S11 is BLOCKED, never green)

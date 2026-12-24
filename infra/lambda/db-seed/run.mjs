@@ -122,12 +122,14 @@ function runSeedScript() {
 }
 
 /** Throwaway kx-test e2e organisation (prisma/kx-e2e-org.seed.ts): only on an explicit invocation payload, never on a deploy. */
-function runKxE2eOrg(action, ownerPassword) {
+function runKxE2eOrg(action, ownerPassword, businessOnly = false) {
   const env = {
     ...process.env,
     PATH: `${path.join(__dirname, "node_modules", ".bin")}:/usr/local/bin:${process.env.PATH ?? ""}`,
     KX_E2E_ORG_ACTION: action,
     KX_E2E_ORG_OWNER_PASSWORD: ownerPassword ?? "",
+    // opt-in only (W287): {"kxE2eOrg":"ensure","kxE2eBusinessOnly":true} seeds the throwaway organisation without a Marketplace listing; absent means the original behaviour
+    KX_E2E_BUSINESS_ONLY: businessOnly === true ? "1" : "",
   };
   const result = spawnSync("npx", ["tsx", path.join(__dirname, "prisma", "kx-e2e-org.cli.ts")], { encoding: "utf8", env, cwd: __dirname });
   if (result.stdout) console.log(result.stdout);
@@ -141,7 +143,7 @@ export async function handler(event) {
   process.env.DATABASE_URL = await buildDatabaseUrl();
   if (event && (event.kxE2eOrg === "ensure" || event.kxE2eOrg === "retire")) {
     // the payload (which carries the generated owner password for "ensure") is never logged
-    return runKxE2eOrg(event.kxE2eOrg, event.ownerPassword);
+    return runKxE2eOrg(event.kxE2eOrg, event.ownerPassword, event.kxE2eBusinessOnly === true);
   }
   process.env.PRISMA_SEED_ENSURE_DEMO_PASSWORDS = process.env.PRISMA_SEED_ENSURE_DEMO_PASSWORDS ?? "false";
   const migrate = runMigrateDeploy();
