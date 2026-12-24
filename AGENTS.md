@@ -68,4 +68,7 @@
 - Track decisions in the register (id, priority, repos, owner, approval status, execution status, dependencies, evidence, risk, rollback). Statuses: Approved, Pending Approval, In Progress, Implemented, Verified, Closed, Blocked. Approval alone never means implemented; closing needs measurable evidence and independent verification.
 - Never expose root credentials, MFA codes or unrestricted admin sessions to agents.
 
+## Document Capture SDK (founder P0, 24 Dec 2026)
+- Any paper-document capture (camera, scanner, picker, crop) uses the shared Kiorly Document Capture SDK; never add a new one. Clinical originals, DICOM, wound/dermatology/dental/aesthetics photographs and calibrated 3D inputs are never transformed. Canonical standard, inventory, tracker: `_docs/document-capture/README.md`.
+
 ## 1. What this is
