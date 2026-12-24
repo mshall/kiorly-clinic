@@ -43,6 +43,17 @@ const LOG_TABLES = new Set(["AuditLog"]);
  * SHRINK-ONLY: fixing one means deleting its id; a NEW hit (an id not listed) fails the suite.
  */
 export const KNOWN_REFERENCE_FINDINGS: ReadonlySet<string> = new Set<string>(["eb6a8eb1c6", "b3da2c8cda", "800e08feab", "838f1bfe3c", "81581ef1c5", "c3979cf747", "d9f60bb093", "b688d400c7", "9a74982f39", "6071a3d982", "76f1b54242", "1dc8e8829b", "3a800cf386"]);
+/**
+ * AH-C6 (W174): opaque ids (`refId` of the call label) of the calls that still answer 5xx for an injected foreign id. Every other call must NOT crash:
+ * a missing or foreign id is a controlled 404/400. Shrink-only; a stale id fails too. Route-level detail stays in the private findings folder.
+ */
+export const KNOWN_SERVER_ERROR_CALLS: ReadonlySet<string> = new Set<string>([
+  "163df11b90", // pay path, owned elsewhere
+  "5adad6ea01", // pay path, owned elsewhere
+  "057650e117", // ops-depth (fixed in the ops-depth PR)
+  "1f66dfef71", // ops-depth (fixed in the ops-depth PR)
+  "0f5225df5f", // passport-consent (fixed in the passport-consent PR)
+]);
 export const refId = (hit: string) => createHash("sha256").update(hit).digest("hex").slice(0, 10);
 const TOKEN_RE = /[A-Za-z0-9_-]{16,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
@@ -226,7 +237,11 @@ describe("E03b body/query foreign-id sweep (AH-C6 T-02)", { skip: !MAY_MUTATE ? 
     report.sweep = stat; if (attribute) report.attributed = attributed; report.serverErrors = errors;
     console.log(`E03b sweep: ${stat.calls} calls (${stat.bodyCalls} body, ${stat.queryCalls} query), ${stat.reachedHandler} past validation/404; skipped ${stat.noModel} unmapped, ${stat.noForeignRow} with no B row; ${JSON.stringify(stat.byStatus)}`);
     assert.deepEqual(suspects, [], `cross-tenant exposure through a body/query id:\n${suspects.join("\n")}`);
-    assert.ok(errors.length <= 40, `${errors.length} body/query-id calls crashed (5xx; a crash on a foreign id can hide a missing tenant check):\n${[...new Set(errors)].slice(0, 40).join("\n")}`);
+    const crashed = [...new Set(errors)];
+    const fresh5xx = crashed.filter((e) => !KNOWN_SERVER_ERROR_CALLS.has(refId(e.replace(/ \[\d+\]$/, ""))));
+    assert.deepEqual(fresh5xx, [], `${fresh5xx.length} body/query-id calls crashed (5xx; a missing or foreign id must be a controlled 404/400, and a crash can hide a missing tenant check):\n${fresh5xx.join("\n")}`);
+    const stale5xx = [...KNOWN_SERVER_ERROR_CALLS].filter((id) => !crashed.some((e) => refId(e.replace(/ \[\d+\]$/, "")) === id));
+    assert.deepEqual(stale5xx, [], `known 5xx calls no longer crash (fixed? delete these ids from KNOWN_SERVER_ERROR_CALLS): ${stale5xx.join(", ")}`);
   });
 
   it("no row of A references any injected B id after the sweep (cross-tenant link check over every *Id column of every tenant table)", async () => {
