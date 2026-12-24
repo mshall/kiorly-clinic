@@ -1,0 +1,369 @@
+{
+  "schema": "agent-onboarding-manifest/1",
+  "model_neutral": true,
+  "id": "kiorly-agent-onboarding",
+  "version": "1.0.0",
+  "status": "BUILT as documents; no agent validated yet",
+  "owner": "claude-coordinator (prepared by W384)",
+  "last_verified": "2026-12-26",
+  "last_verified_note": "founder-register date; machine clock 2026-12-25",
+  "base_sha": "7538edac",
+  "superseded_by": null,
+  "rule": "references canonical files by path and SHA; no competing source of truth; on disagreement the canonical source wins",
+  "required_reading": [
+    {
+      "tier": 0,
+      "when": "before any action",
+      "files": [
+        "00-START-HERE",
+        "05-FOUNDER-DIRECTIVES",
+        "07-SECURITY-AND-PRIVACY",
+        "16-AGENT-HANDOFF-PROTOCOL"
+      ]
+    },
+    {
+      "tier": 1,
+      "when": "before touching a repo",
+      "files": [
+        "03-ARCHITECTURE",
+        "04-REPOSITORY-REGISTRY",
+        "06-ENGINEERING-STANDARDS",
+        "08-CI-CD-AND-RELEASES",
+        "09-ENVIRONMENT-TOPOLOGY",
+        "14-TESTING-AND-ACCEPTANCE"
+      ]
+    },
+    {
+      "tier": 2,
+      "when": "before taking work",
+      "files": [
+        "10-CURRENT-EXECUTION-STATE",
+        "11-ACTIVE-WORKSTREAMS",
+        "12-AGENT-OWNERSHIP",
+        "15-DECISION-REGISTER",
+        "17-BACKLOG-FOR-NEW-AGENTS"
+      ],
+      "plus": [
+        "_docs/LLM_HANDOFF.md section 0b (claims table)"
+      ]
+    },
+    {
+      "tier": 3,
+      "when": "on demand",
+      "files": [
+        "01-VISION",
+        "02-PRODUCT-ECOSYSTEM",
+        "13-SKILLS-AND-TOOLS"
+      ]
+    }
+  ],
+  "documents": [
+    "_docs/agent-onboarding/00-START-HERE.md",
+    "_docs/agent-onboarding/01-VISION.md",
+    "_docs/agent-onboarding/02-PRODUCT-ECOSYSTEM.md",
+    "_docs/agent-onboarding/03-ARCHITECTURE.md",
+    "_docs/agent-onboarding/04-REPOSITORY-REGISTRY.md",
+    "_docs/agent-onboarding/05-FOUNDER-DIRECTIVES.md",
+    "_docs/agent-onboarding/06-ENGINEERING-STANDARDS.md",
+    "_docs/agent-onboarding/07-SECURITY-AND-PRIVACY.md",
+    "_docs/agent-onboarding/08-CI-CD-AND-RELEASES.md",
+    "_docs/agent-onboarding/09-ENVIRONMENT-TOPOLOGY.md",
+    "_docs/agent-onboarding/10-CURRENT-EXECUTION-STATE.md",
+    "_docs/agent-onboarding/11-ACTIVE-WORKSTREAMS.md",
+    "_docs/agent-onboarding/12-AGENT-OWNERSHIP.md",
+    "_docs/agent-onboarding/13-SKILLS-AND-TOOLS.md",
+    "_docs/agent-onboarding/14-TESTING-AND-ACCEPTANCE.md",
+    "_docs/agent-onboarding/15-DECISION-REGISTER.md",
+    "_docs/agent-onboarding/16-AGENT-HANDOFF-PROTOCOL.md",
+    "_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md"
+  ],
+  "canonical_sources": [
+    {
+      "path": "AGENTS.md",
+      "owner": "founder via coordinator",
+      "purpose": "repo rules and shared-component rule",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "033a2de4"
+    },
+    {
+      "path": "_docs/LLM_HANDOFF.md",
+      "owner": "claude-coordinator",
+      "purpose": "claims table 0b, standing rules, repos (sections 2 and 7 are historical)",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "7538edac"
+    },
+    {
+      "path": "_docs/agent-mailbox/README.md",
+      "owner": "claude-coordinator",
+      "purpose": "mailbox, events, claims-check, idle protocol",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "10580e66"
+    },
+    {
+      "path": "_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md",
+      "owner": "founder",
+      "purpose": "12 rules, checkpoints, IP governance, deploy policy",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "64016a41"
+    },
+    {
+      "path": "_docs/governance/FOUNDER_DECISION_GOVERNANCE.md",
+      "owner": "founder",
+      "purpose": "what needs founder approval",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "f1662daf"
+    },
+    {
+      "path": "_docs/governance/SPECIALIST_REVIEW_POLICY.md",
+      "owner": "founder",
+      "purpose": "healthcare, finance, legal checklists",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "6e3026e6"
+    },
+    {
+      "path": "_docs/governance/CREATIVE_TOOLING_SELECTION.md",
+      "owner": "claude-coordinator",
+      "purpose": "six creative MCPs matrix",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "20b6a215"
+    },
+    {
+      "path": "_docs/governance/UBERDESIGNER_UI_UX_STANDARD.md",
+      "owner": "claude-coordinator",
+      "purpose": "design standard",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "f17ac625"
+    },
+    {
+      "path": "_docs/governance/IP_PROTECTION.md",
+      "owner": "founder",
+      "purpose": "IP classes",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "cc7f8986"
+    },
+    {
+      "path": "_docs/governance/INACTIVE_CONTRIBUTOR_RECORDS_2026-12-24.md",
+      "owner": "W326",
+      "purpose": "contributor status record",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "23752840"
+    },
+    {
+      "path": "_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md",
+      "owner": "claude-coordinator",
+      "purpose": "decision register",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "f1fa07d2"
+    },
+    {
+      "path": "_docs/architecture-hardening/SEPARATION_CLOSURE_STATUS_2026-12-25.md",
+      "owner": "W244",
+      "purpose": "V20.2 evidence snapshot",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "a630f22e"
+    },
+    {
+      "path": "_docs/architecture-hardening/LAUNCH_READINESS_MATRIX.md",
+      "owner": "W45",
+      "purpose": "G01-G20 matrix",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "a6039601"
+    },
+    {
+      "path": "_docs/kuxf/CAPABILITY_REGISTRY.md",
+      "owner": "KUXF-01 (W353)",
+      "purpose": "capability registry",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "a13f1e81"
+    },
+    {
+      "path": "_docs/kuxf/WAVE_PLAN.md",
+      "owner": "KUXF-01 (W353)",
+      "purpose": "wave plan and offline classes",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "a13f1e81"
+    },
+    {
+      "path": "_docs/kuxf/OWNERSHIP_AND_FILE_MAP.md",
+      "owner": "KUXF-01 (W353)",
+      "purpose": "file ownership and hotspots",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "123cd60c"
+    },
+    {
+      "path": "_docs/kuxf/EXECUTION_TRACKER.md",
+      "owner": "KUXF-01 (W353) + row owners",
+      "purpose": "tracker (READY backlog rows in section 5)",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "33ded9b7"
+    },
+    {
+      "path": "_docs/document-capture/README.md",
+      "owner": "DC-01 (W352)",
+      "purpose": "document capture SDK",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "7376c9c4"
+    },
+    {
+      "path": "_docs/document-capture/EXECUTION_TRACKER.md",
+      "owner": "DC-01 (W352) + row owners",
+      "purpose": "document capture tracker",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "1160549b"
+    },
+    {
+      "path": "_docs/i18n-fr-es/README.md",
+      "owner": "W347",
+      "purpose": "four-language chain",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "0d66a3d1"
+    },
+    {
+      "path": "_docs/ci-speed/CI_BASELINE_2026-12-22.md",
+      "owner": "W106",
+      "purpose": "CI baseline",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "1ef33e97"
+    },
+    {
+      "path": "_docs/governance/LOCAL_CI_PLATFORM.md",
+      "owner": "W327 and Local CI lane",
+      "purpose": "local CI for private repos",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "a1b2d857"
+    },
+    {
+      "path": "scripts/claims-check.sh",
+      "owner": "claude-coordinator",
+      "purpose": "claims overlap check",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "3808a06a"
+    },
+    {
+      "path": "scripts/mailbox-notify.sh",
+      "owner": "claude-coordinator",
+      "purpose": "event push",
+      "last_verified": "2026-12-26",
+      "last_commit_sha": "ea73a752"
+    }
+  ],
+  "validation": {
+    "checklist": "_docs/agent-onboarding/VALIDATION_CHECKLIST.md",
+    "checks": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11"
+    ],
+    "sequential_barrier": false,
+    "high_risk_ownership_requires": "all checks PASS and at least one package-level item merged on exact-head green; granted by the coordinator, never by this file",
+    "result_log": "agent knowledge file + one FYI; reviewer must be a different agent system or the coordinator"
+  },
+  "communication_protocol": {
+    "claim": "one row in _docs/LLM_HANDOFF.md section 0b after scripts/claims-check.sh exit 0; oldest commit wins",
+    "messages": "_docs/agent-mailbox/<UTC>-<from>-to-<to>-<TYPE>-<generic-subject>.md with front matter; then scripts/mailbox-notify.sh once",
+    "receive": "scripts/mailbox-watch.sh <agent> --once at task start; no polling",
+    "ack": "assignee writes its own ACK in its own words; receipt verified only by content that requires reading; relayed receipts are labelled relayed",
+    "no_direct_access_fallback": "human relay with relayed-by field; never recorded as direct execution",
+    "handoff_fields": [
+      "1 objective",
+      "2 business context",
+      "3 product context",
+      "4 repo and sources",
+      "5 current state",
+      "6 founder directives",
+      "7 architecture constraints",
+      "8 security and clinical constraints",
+      "9 dependencies",
+      "10 ownership boundaries",
+      "11 deliverables",
+      "12 acceptance criteria",
+      "13 testing",
+      "14 deployment",
+      "15 rollback",
+      "16 reporting"
+    ]
+  },
+  "context_compression_rules": {
+    "load": "progressive by tier; task context bundle = handoff block + 3 to 6 named files + claim row",
+    "compress_only_at": [
+      "after verified merge",
+      "after finished investigation",
+      "before switching repo or product"
+    ],
+    "never_compress_during": [
+      "migration",
+      "deploy",
+      "hard merge conflict",
+      "open root-cause hunt",
+      "unrecorded infrastructure change"
+    ],
+    "never_compress_away": [
+      "security and privacy rules",
+      "clinical safety rules",
+      "architecture boundaries",
+      "founder directives and founder-only list",
+      "owned paths",
+      "open defects",
+      "pending approvals",
+      "rejected options with reasons"
+    ],
+    "restore_from": "checkpoints and files, not conversational memory; unrecoverable facts are marked UNVERIFIED",
+    "thresholds_reference": "_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md section 3"
+  },
+  "founder_only": [
+    "launch gates G01-G20 and G20 approval",
+    "MFA-gated and LAUNCH_LOCKED flags",
+    "new GitHub repositories",
+    "visibility or billing changes",
+    "irreversible data or infrastructure operations",
+    "unapproved spend",
+    "legally required approvals",
+    "privileged access changes"
+  ],
+  "status_vocabulary": [
+    "PLANNED",
+    "BUILT",
+    "FIXTURE_TESTED",
+    "SIMULATED",
+    "LOCAL_E2E_TESTED",
+    "DEPLOYED",
+    "SIGNED_IN_VERIFIED",
+    "ENABLED",
+    "UNVERIFIED",
+    "BLOCKED",
+    "NOT_APPLICABLE",
+    "MEASURED",
+    "CODE-READ"
+  ],
+  "task_statuses": [
+    "READY",
+    "ASSIGNED",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "IMPLEMENTED",
+    "UNDER_REVIEW",
+    "CI_VERIFIED",
+    "MERGED",
+    "TEST_VERIFIED",
+    "LIVE_VERIFIED",
+    "ENABLED",
+    "DONE"
+  ],
+  "never_include_in_repo": [
+    "secrets",
+    "credentials",
+    "real or patient data",
+    "private findings content",
+    "security findings",
+    "invention or IP-sensitive details",
+    "Aesthetics proprietary details"
+  ]
+}
