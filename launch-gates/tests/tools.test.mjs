@@ -53,3 +53,14 @@ test('audit: a docker build that never pushes and has no credentials is CI, a bu
   assert.equal(analyse('r', 'd.yml', dep).deployCapable, true);
   assert.equal(analyse('r', 'e.yml', ci + '      - uses: aws-actions/configure-aws-credentials@v6\n').deployCapable, true);
 });
+
+test('audit: a routine-LIVE release workflow must never have an automatic trigger, even though it mentions kx-test for its TEST evidence', () => {
+  const live = (on) => `${on}\njobs:\n  release:\n    steps:\n      - run: node workspace/scripts/launch-block/live-evidence.mjs collect --test-environment kx-test\n      - run: node workspace/scripts/launch-block/launch-guard.mjs --target "$TARGET" --phase preflight\n      - uses: aws-actions/configure-aws-credentials@v6\n`;
+  const ok = analyse('r', 'live-release.yml', live('on:\n  workflow_dispatch:\n  workflow_call:'));
+  assert.equal(ok.deployCapable, true); assert.deepEqual(ok.problems, []);
+  for (const trig of ['on:\n  push:\n    branches: [main]', 'on:\n  schedule:\n    - cron: "0 3 * * *"', 'on:\n  workflow_run:\n    workflows: [CI]']) {
+    assert.ok(analyse('r', 'live-release.yml', live(trig)).problems.some((p) => /automatic trigger/.test(p)), trig);
+  }
+  const noGuard = live('on:\n  workflow_dispatch:').replace('launch-guard.mjs', 'something.mjs');
+  assert.ok(analyse('r', 'live-release.yml', noGuard).problems.some((p) => /without launch guard/.test(p)));
+});

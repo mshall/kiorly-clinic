@@ -36,7 +36,9 @@ export function analyse(repo, file, rawYaml) {
   const auto = triggers.filter((t) => ['push', 'schedule', 'workflow_run', 'release', 'create'].includes(t));
   const problems = [];
   if (deployCapable && !guarded) problems.push('deploy-capable workflow without launch guard step');
-  if (deployCapable && auto.length && !/kx-test/.test(yaml)) problems.push(`automatic trigger(s) ${auto.join(',')} on a non-TEST deploy workflow`);
+  // a routine-LIVE release (guard target "live:*" or the LIVE evidence builder) is never automatic, even if the file also mentions kx-test (TEST evidence inputs)
+  const liveClass = /--target\s+["']?(\$\{\{[^}]*\}\}|live:)|live-evidence\.mjs/.test(yaml);
+  if (deployCapable && auto.length && (!/kx-test/.test(yaml) || liveClass)) problems.push(`automatic trigger(s) ${auto.join(',')} on a non-TEST deploy workflow`);
   return { repo, file, triggers, deployCapable, readOnly, guarded, primitives, problems };
 }
 function ghJson(args) { const r = spawnSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return r.status === 0 ? r.stdout : null; }
