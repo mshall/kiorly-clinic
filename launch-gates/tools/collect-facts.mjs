@@ -10,6 +10,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fingerprintsFromEntries, lsTree } from './fingerprint.mjs';
 import { run as auditRun } from './audit-deploy-paths.mjs';
+import { remoteHead } from '../lib/remote-head.mjs';
+import { readPublic, verifyRaw } from '../../scripts/local-ci/lib/sanitized.mjs';
+import { readRegistry } from '../../scripts/local-ci/lib/evidence.mjs';
 import { run as traceRun, loadSpec as traceSpec, resolvePrivateDir as tracePrivateDir } from './check-traceability.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -83,6 +86,23 @@ export const HANDLERS = {
     const behind = r.head_sha === head ? 0 : (() => { const c = ctx.gh(['api', `repos/${OWNER}/${p.repo}/compare/${r.head_sha}...${head}`, '--jq', '.ahead_by']); return c === null ? null : Number(c); })();
     return { ok: r.conclusion === 'success', observed: { repo: p.repo, workflow: p.workflow, conclusion: r.conclusion, runSha: r.head_sha, runUrl: r.html_url, runAtUtc: r.created_at, headBehindRunBy: behind, ...(supersededCancelled ? { supersededCancelled } : {}), ...(newerPending ? { newerPending } : {}) } };
   },
+  // Private repositories run no GitHub Actions: their CI is the local CI platform. This probe reads the SANITIZED, device-signed
+  // evidence for the exact main head and verifies it (signature, exact commit and tree, freshness, required classes and checks, no failed
+  // check). Fail closed: anything but a verified ALLOW is not a pass. No local store on this machine = unobserved (null); a store
+  // without valid evidence for this head = false. Never a fallback to GitHub Actions, never a hand-set status.
+  localCi: (p, ctx) => {
+    const head = ctx.heads[p.repo];
+    const base = { repo: p.repo, source: 'local-ci', head: head ?? null };
+    if (!head) return { ok: false, observed: base, error: 'main head unknown: denied' };
+    const store = ctx.localEvidence?.(p.repo, head);
+    if (!store?.storePresent) return { ok: null, observed: base, error: 'no Local CI store on this machine: unobserved, never a pass' };
+    if (store.raw === null || store.raw === undefined) return { ok: false, observed: { ...base, verdict: 'DENY', problems: ['NO_EVIDENCE: nothing stored for this exact commit'] }, error: 'no sanitized evidence for this exact commit' };
+    const tree = ctx.treeOf?.(p.repo, head) ?? null;
+    if (!tree) return { ok: false, observed: { ...base, verdict: 'DENY', problems: ['TREE_UNAVAILABLE: cannot bind the evidence to the commit tree'] }, error: 'commit tree not readable: denied' };
+    const v = verifyRaw(store.raw, { registry: store.registry, now: (ctx.now ?? new Date()).getTime(), expect: { repo: `${OWNER}/${p.repo}`, head, kind: 'branch', tree }, requiredClasses: p.requiredClasses, requiredChecks: p.requiredChecks ?? {}, maxAgeMs: (p.maxAgeHours ?? 24) * 3600e3 });
+    let doc = null; try { doc = JSON.parse(store.raw); } catch { /* verdict already DENY */ }
+    return { ok: v.allow, observed: { ...base, tree, verdict: v.verdict, problems: v.problems.slice(0, 10), ...(v.allow ? { createdAtUtc: doc.createdAt, expiresAtUtc: doc.expiresAt, runner: doc.runner.deviceId, profile: doc.profile, classes: doc.classes.map((c) => `${c.class}:${c.result}`) } : {}) } };
+  },
   jsonLen: (p, ctx) => {
     const j = ctx.readJson(p.repo, p.path);
     if (j === null) return { ok: null, observed: { repo: p.repo, path: p.path }, error: 'file unreadable' };
@@ -124,9 +144,8 @@ const sh = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, { encoding
 export function liveContext({ probes, clinicDir }) {
   const heads = {};
   for (const repo of probes.candidateRepos) {
-    const out = sh('git', ['ls-remote', `https://github.com/${OWNER}/${repo}.git`, 'refs/heads/main']);
-    const m = out ? /^([0-9a-f]{40})\s/.exec(out) : null;
-    if (m) heads[repo] = m[1];
+    const head = remoteHead(repo, 'main');
+    if (head) heads[repo] = head;
   }
   const trees = {};
   const filesOf = (repo) => {
@@ -151,6 +170,8 @@ export function liveContext({ probes, clinicDir }) {
       const raw = sh('gh', ['api', `repos/${OWNER}/${repo}/contents/${path}?ref=${heads[repo]}`, '--jq', '.content']);
       return raw === null ? null : JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
     },
+    localEvidence: (repo, head) => ({ ...readPublic(`${OWNER}/${repo}`, head), registry: readRegistry() }),
+    treeOf: (repo, head) => sh('gh', ['api', `repos/${OWNER}/${repo}/git/commits/${head}`, '--jq', '.tree.sha']),
     audit: () => auditRun({ repos: probes.auditRepos }),
     traceability: () => { const spec = traceSpec(); const dir = tracePrivateDir(spec); return dir ? traceRun({ spec, privateDir: dir }) : null; },
   };
@@ -177,7 +198,7 @@ export function collect({ probes, ctx, now = new Date() }) {
   }
   for (const [g, def] of Object.entries(probes.gates)) {
     facts.gateProbeIds[g] = def.probes.map((p) => p.id);
-    for (const p of def.probes) if (!facts.probes[p.id]) facts.probes[p.id] = observeProbe(p, ctx);
+    for (const p of def.probes) if (!facts.probes[p.id]) facts.probes[p.id] = observeProbe(p, ctx.now ? ctx : { ...ctx, now });
   }
   return facts;
 }

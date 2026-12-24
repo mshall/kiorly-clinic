@@ -101,6 +101,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "provider-host/insurance-provider.controller.ts": { kind: "gated", entitlement: "mod_invoices" }, // E34: also off by default (PROVIDER_INSURANCE_ENABLED, 404)
   "billing/claims.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
   "revenue-share/revenue-share.controller.ts": { kind: "gated", entitlement: "mod_revenue" },
+  "revenue-share/g01-w329-invoice-ledger-reconcile.controller.ts": { kind: "gated", entitlement: "mod_revenue" },
   "dev-inbox/dev-inbox.controller.ts": { kind: "open" },
   "feature-flags/feature-flags.controller.ts": { kind: "open" },
   "scope-of-practice/scope-of-practice.controller.ts": { kind: "open" },
