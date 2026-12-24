@@ -344,7 +344,9 @@ Logical package: `device-capabilities`.
 | D9 | Consent service | backend-components, pharmacy, lab | copies | CAP-11 (backend-components owner) |
 | D10 | Auth handoff | clinic, pharmacy, lab, account | copies | not KUXF (identity programme); CAP-26 references only |
 
-## 6. Policy reviews raised by this scan (for the coordinator; nothing changed here)
+## 6. Policy reviews raised by this scan (coordinator ruled 25 Dec 2026; nothing changed in code)
+Rulings: POLICY-01 and POLICY-02 violate the founder rule and are register risk rows (CODE-READ, owners pharmacy and Biz) with remediation lane KUXF-05b; production behaviour unchanged until the owners' remediation PR. POLICY-03 accepted (class A, sign-out purge) with an encryption-at-rest review item. POLICY-04 stays a screen lock; step-up goes to the identity owner as a REQUEST.
+
 - POLICY-01: pharmacy POS web queue (`apps/web/src/lib/offline.ts`, KPPOS01) queues sales whose payload includes a `payments` array and syncs via `/pos/sync`. The KUXF hard rule says no offline payments or dispensing. Classification and ruling needed before KUXF-05 absorbs this code. Not changed.
 - POLICY-02: `Docs/OFFLINE_SYNC.md` (Biz) lists pharmacy stock-count lines as "last write wins per lot". The KUXF rule forbids last-write-wins on financial and clinical records. Whether stock counts are in that class needs a ruling.
 - POLICY-03: Clinic PWA runtime cache holds patient and appointment responses (PHI) with a documented sign-out purge. Confirm against the offline class table before reuse.

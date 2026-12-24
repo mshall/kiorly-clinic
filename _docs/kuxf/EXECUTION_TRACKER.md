@@ -16,8 +16,8 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 | CAP-01 | Barcode / QR | KUXF-02 | 1 | @kiorly/barcode | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-02 | Biometrics, passkeys, step-up | KUXF-03 | 1 | @kiorly/biometrics | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-06 | Media optimisation | KUXF-04 | 1 | @kiorly/media-optimization | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
-| CAP-03 | Offline-first | KUXF-05 | 2 | @kiorly/offline | BLOCKED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | coordinator ruling POLICY-01/02/03 and class A-E definitions | ruling, then extract from Biz `src/offline/*` |
-| CAP-04 | Background sync | KUXF-06 | 2 | @kiorly/sync | BLOCKED | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | coordinator ruling POLICY-01/02/03 and class A-E definitions | ruling, then extract from Biz `src/offline/*` |
+| CAP-03 | Offline-first | KUXF-05 | 2 | @kiorly/offline | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none (rulings given 25 Dec) | extract classes A-D from Biz `src/offline/*`, tests first |
+| CAP-04 | Background sync | KUXF-06 | 2 | @kiorly/sync | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none (rulings given 25 Dec) | extract classes A-D from Biz `src/offline/*`, tests first |
 | CAP-05 | Network adaptation | KUXF-07 | 2 | @kiorly/network-adaptation | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-08 | Printing and labels | KUXF-08 | 2 | @kiorly/printing | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-10 | Deep links | KUXF-09 | 2 | @kiorly/deep-links | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
@@ -53,8 +53,8 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 | INC-07-1 | `@kiorly/network-adaptation` 0.1.0 | KUXF-07 | none | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | dispatch |
 | INC-09-1 | `@kiorly/deep-links` 0.1.0 | KUXF-09 | none | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | dispatch |
 | INC-08-1 | `@kiorly/printing` 0.1.0 (job model, idempotent id) | KUXF-08 | none | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | queue |
-| INC-05-1 | `@kiorly/offline` 0.1.0 | KUXF-05 | rulings | BLOCKED | n/a | n/a | n/a | n/a | n/a | n/a | rulings |
-| INC-06-1 | `@kiorly/sync` 0.1.0 | KUXF-06 | INC-05-1 | BLOCKED | n/a | n/a | n/a | n/a | n/a | n/a | after INC-05-1 |
+| INC-05-1 | `@kiorly/offline` 0.1.0 | KUXF-05 | none | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | dispatch |
+| INC-06-1 | `@kiorly/sync` 0.1.0 | KUXF-06 | INC-05-1 | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | after INC-05-1 |
 | INC-10-1 | `@kiorly/secure-sharing` 0.1.0 + share-token entry | KUXF-10 | INC-09-1 | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | queue |
 | INC-11-1 | `@kiorly/smart-forms` 0.1.0 | KUXF-11 | INC-05-1 (draft encryption port) | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | queue |
 
@@ -63,6 +63,8 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 |---|---|---|---|
 | GOV-1 | Registry, matrix, ownership, tracker, platform facts, wave plan (this folder) | IN_PROGRESS | PR for `w353/docs` (see mailbox FYI) |
 | GOV-2 | Pointer lines in `AGENTS.md` and the Global Experience Standard | NOT_STARTED | second PR `w353/governance`, merged after the W352 pointer PR to union |
-| GOV-3 | Rulings POLICY-01 to 03 and class A-E ratification | NOT_STARTED | mailbox REQUEST to coordinator |
+| GOV-3 | Rulings POLICY-01 to 03 and class A-E ratification | DONE 25 Dec | coordinator message; classes ratified, E refused, remediation lane KUXF-05b |
+| GOV-6 | KUXF-05b remediation of pharmacy POS offline payments queue and stock-count last-write-wins (owner pharmacy, Biz) | NOT_STARTED | register risk rows, CODE-READ |
+| GOV-7 | Review item: encryption at rest for the Clinic PWA PHI runtime cache (class A) | NOT_STARTED | POLICY-03 accepted for now |
 | GOV-4 | REQUEST to ui-components owner for web entries and pin policy | NOT_STARTED | mailbox |
 | GOV-5 | Flag catalogue keys `kuxf.*` registered per increment | NOT_STARTED | per increment |
