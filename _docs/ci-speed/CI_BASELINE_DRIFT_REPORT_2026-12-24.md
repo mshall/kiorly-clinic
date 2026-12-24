@@ -441,3 +441,59 @@ Remediation PRs (one repo at a time, one CI run at a time, merged by the coordin
 | shall-control-center | AGENTS.md | no | add the line to AGENTS.md |
 
 Closing the gaps: one line per repo (the line is in the workspace template `AGENTS.md`); repos without `AGENTS.md` need the file created. CB-24 then keeps it from drifting.
+
+## Re-audit after #542, #543 and the first remediation merges (24 Dec, later)
+
+MEASURED from workflow files at each repo's `main` (checker at workspace `aa18890`, includes the comment fix #542 and CB-24). Run-evidence rows (CB-21..CB-23, CB-05 wall-time branch) were NOT re-sampled in this pass (API budget): the evidence table above still stands as of its sample time, and CB-05 shows FAIL/PASS only from YAML here. The earlier CB-15 overstatement is gone: CB-15 FAIL fell from 12 to 10 and CB-06 from 12 to 10 after the merged account and dental PRs, CB-07 from 22 to 18 after Dependabot merges (backend-components, business-mobile, patient-identity, provider-sites). **Repositories with 0 FAIL on rows 01..20 and 24: none yet.** provider-sites is at 1 FAIL (CB-24 only); PR [#8](https://github.com/mshall/kiorly-provider-sites/pull/8) adds the line.
+
+| Req | PASS | FAIL | N-A |
+|---|--:|--:|--:|
+| CB-01 | 19 | 0 | 4 |
+| CB-02 | 19 | 4 | 0 |
+| CB-03 | 18 | 5 | 0 |
+| CB-04 | 18 | 5 | 0 |
+| CB-05 | 11 | 3 | 0 |
+| CB-06 | 13 | 10 | 0 |
+| CB-07 | 5 | 18 | 0 |
+| CB-08 | 4 | 19 | 0 |
+| CB-09 | 14 | 9 | 0 |
+| CB-10 | 1 | 22 | 0 |
+| CB-11 | 2 | 21 | 0 |
+| CB-12 | 3 | 20 | 0 |
+| CB-13 | 2 | 21 | 0 |
+| CB-14 | 16 | 7 | 0 |
+| CB-15 | 13 | 10 | 0 |
+| CB-16 | 16 | 7 | 0 |
+| CB-17 | 20 | 3 | 0 |
+| CB-18 | 20 | 3 | 0 |
+| CB-19 | 8 | 7 | 8 |
+| CB-20 | 17 | 6 | 0 |
+| CB-24 | 1 | 22 | 0 |
+
+| Repo | FAIL rows (CB-01..CB-20, CB-24) |
+|---|---|
+| account | 7: 07 08 10 11 12 13 24 |
+| backend-components | 4: 10 11 13 24 |
+| business-mobile | 6: 08 10 11 12 13 24 |
+| clinic | 9: 07 08 10 11 12 13 15 16 19 |
+| contracts | 7: 07 08 10 11 12 13 24 |
+| dental | 7: 07 08 10 11 12 13 24 |
+| erx-core | 20: 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 24 |
+| health-twin | 8: 07 08 09 10 11 12 13 24 |
+| identity-ml-eval | 20: 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 24 |
+| lab | 9: 06 07 08 10 11 12 13 15 24 |
+| legacy-backend | 16: 02 03 04 06 07 08 09 10 11 12 13 14 15 16 20 24 |
+| marketplace | 14: 03 06 07 08 09 10 11 12 13 14 15 16 20 24 |
+| migration-hub | 7: 07 08 10 11 12 13 24 |
+| patient-identity | 6: 08 10 11 12 13 24 |
+| pay-contract | 9: 04 07 08 09 10 11 12 13 24 |
+| pharmacy | 9: 06 07 08 10 11 12 13 15 24 |
+| premium-components | 20: 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 24 |
+| provider-services | 9: 06 07 09 10 11 12 13 19 24 |
+| provider-sites | 1: 24 |
+| radiology | 10: 06 07 08 10 11 12 13 15 16 24 |
+| ui-components | 7: 07 08 10 12 13 19 24 |
+| workspace | 8: 07 10 11 14 15 19 20 24 |
+| shall-control-center | 9: 06 08 09 10 11 12 13 14 24 |
+
+Open remediation PRs (green heads, coordinator merges): lab [#54](https://github.com/mshall/kiorly-lab/pull/54) `03f98826`, pharmacy [#64](https://github.com/mshall/kiorly-pharmacy/pull/64) `0ce6eb2f`, radiology [#64](https://github.com/mshall/kiorly-radiology/pull/64) `d3470019` (pin `kx-test-release.yml@188aee2a`, deploy timeouts, radiology also `permissions`), legacy-backend [#3](https://github.com/mshall/kiorly-legacy-backend/pull/3) `836b267f` (new AGENTS.md; the repo has no PR CI, so there is no check to be green). Policy-line REQUESTs (comment with the exact line) on the existing AGENTS.md PRs of health-twin #9, identity-ml-eval #1, premium-components #32, migration-hub #14, ui-components #18: another agent (W50) already has those PRs open, so I did not open duplicates. Remaining deploy-timeout and pin work (marketplace, provider-services, clinic, workspace) has open code PRs by other agents: REQUEST only.
