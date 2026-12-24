@@ -51,7 +51,7 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | PS-5 | Clinic and Nursing Marketplace backend dependencies are P0 product-independence gaps; start now; audit every other vertical (frontend, auth, booking, payment, notification) | Approved; W99 redirected to a signed direct Clinic availability port; W103 vertical audit | Claude (W99, W103) |
 | PS-6 | Bidirectional failure isolation with automated drills and E2E evidence (Business vs Provider Sites vs Marketplace vs control plane; vertical vs vertical; booking vs page rendering; Growth optional) | Approved; drill plan in W103 | Claude (W103, W84) |
 | PS-7 | Standalone commercial model: independent subscription SKU capability, entitlement contracts, feature controls, standalone onboarding compatibility; pricing and commercial activation DEFERRED | Approved (capability only); contract in W100 PR2 | Claude (W100) |
-| PS-8 | P7 destructive operations (deleting old shared/production tables) NOT approved; separate explicit founder approval after migration, retention period, zero consumers, backup+restore drill, reconciliation and stable operation. Non-destructive extraction continues | NOT APPROVED (by design); gate checklist in W102 plan | Founder |
+| PS-8 | P7 destructive operations (deleting old shared/production tables) NOT approved; separate explicit founder approval after migration, retention period, zero consumers, backup+restore drill, reconciliation and stable operation. Non-destructive extraction continues | Deferred - future approval gate (not requested until prerequisites met); moved 25 Dec 2026 per founder decision reg-ps-8, see section "DEFERRED / FUTURE APPROVAL GATES" at the end of this file | Founder |
 | PS-9 | Coordination: Claude, DeepSeek, W78, W84, W86, AH-C2 owners without duplication; support all verticals incl. Physiotherapy; cloud portability (AWS, Huawei Cairo, future); no Growth/Aesthetics; no live customer data change; no unapproved cutover | Approved | Claude coordinator |
 
 ## 2026-12-24: provider-site media purge (V6-B06)
@@ -64,3 +64,27 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 |---|---|---|---|---|---|---|---|---|
 | reg-ps-b06-1 active CDN invalidation for withdrawn patient media | P1 while image serving is unavailable; **P0 RELEASE GATE before public patient media or before-and-after images are enabled** (gate recorded here: no such image is enabled until this row is Verified) | backend-components (shared purge capability), Clinic infra (OpenTofu role and worker), provider-services (consumer, PR 87 review), all products via the shared interface (Dental, Clinic, Nursing, Provider Sites, future Aesthetics) | W142 | Approved with constraints 25 Dec 2026: (1) least privilege, dedicated purge worker with isolated IAM role, only `cloudfront:CreateInvalidationForDistributionTenant` and `cloudfront:GetInvalidationForDistributionTenant`, resource-scoped; (2) targeted invalidation, no `/*` by default, controlled fallback only; (3) revoke origin access first, durable jobs, idempotency, retries, dead letter, audit, verify completion and retrieval before confirm, failure never restores content; (4) one shared cloud-neutral capability, AWS adapter now, Huawei stub later; (5) revocation enforcement target <= 10 s independent of CDN completion, measure and report limits, synthetic images only; (6) implementation and scoped TEST validation via the reviewed plan/apply process only, no production, no extra paid infra, no SCP change, no unexecuted plan reported as success | In Progress (design started 25 Dec; nothing built or applied yet, UNVERIFIED) | none now; a separate approval is needed for any production change or paid infrastructure | design `AH-PS-B06_MEDIA_PURGE_DESIGN_2026-12-25.md` (this folder); PR 87 review in `_private-findings` | remove the worker role and queue module (additive, `tofu destroy` of the module only); purge jobs stay PENDING; origin revocation stays on, so withdrawn media is never restored |
 
+## DEFERRED / FUTURE APPROVAL GATES
+Items here are NOT in the active founder action queue and must NOT be re-asked. Each is requested only when its prerequisites are all met and evidenced. Tools that build a "needs you" list must read only the active tables above, not this section.
+
+| Id | Decision | Status | Founder action needed | Owner | Evidence / plan | Rollback |
+|---|---|---|---|---|---|---|
+| reg-ps-8 (= PS-8) | P7 destructive operations: deleting the old Provider Sites tables (14 tables in the shared database, `PROVIDER_SITES_DB_MIGRATION_PLAN_2026-12-24.md` section 7). Founder decision 25 Dec 2026: stays NOT APPROVED by design. All non-destructive extraction, migration, verification and independent deployment work continues without waiting | Deferred - future approval gate (not requested until prerequisites met) | none now. Not asked again until the prerequisites below are met and the full evidence package is presented; then a SEPARATE explicit founder approval is requested | Claude coordinator (evidence package); W102 plan owner for the checklist | Prerequisite checklist below; recovery plan `PROVIDER_SITES_P7_RECOVERY_PLAN_2026-12-25.md` (PLANNED, UNVERIFIED, nothing executed) | The old tables are never dropped, truncated or renamed before approval; they stay fenced (read-only) and kept; reverse capture keeps them current |
+
+### reg-ps-8 prerequisites (all must be true before the approval request is made)
+- [ ] Completed and verified migration
+- [ ] Full data reconciliation
+- [ ] Zero remaining consumers
+- [ ] Old tables in read-only mode
+- [ ] Minimum 30 days of verified stable operation
+- [ ] Verified encrypted backup
+- [ ] Successful restore drill
+- [ ] Tested recovery and rollback procedures
+- [ ] No unresolved migration integrity issues
+- [ ] Explicit inventory of all proposed deletions
+
+When all are met: present the complete evidence and request SEPARATE explicit founder approval. The migration plan section 7 proposals (90-day retention, 12-month cold dump) are stricter than the 30-day minimum and remain the working target; the founder may confirm them at that time.
+
+**No automatic deletion under any circumstances.** No script, workflow, migration, job or agent may drop, truncate, rename or delete these tables (or their fence objects: change log, triggers, drill leftovers) without the recorded founder approval of this gate. Any such tooling must refuse to run without that recorded approval reference.
+
+Recovery plan: `PROVIDER_SITES_P7_RECOVERY_PLAN_2026-12-25.md` (registered 25 Dec 2026; PLANNED / UNVERIFIED).
