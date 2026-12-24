@@ -10,6 +10,8 @@
 | Anthropic Financial Services | same three checks | UNVERIFIED, not available in this session |
 | Anthropic Legal | same three checks | UNVERIFIED, not available in this session |
 
+| Anthropic Life Sciences (`anthropics/life-sciences`, public repo, last push 22 Dec 2026) | marketplace not registered in `~/.claude/plugins/known_marketplaces.json` (only two marketplaces), no cache folder, no skills in the session list | repo exists; marketplace registration and installed skills UNVERIFIED in this session |
+
 Likely cause: the plugins were installed in another Claude surface (desktop chat or Cowork, or enabled only for the account's web sessions) and are not enabled in Claude Code sessions. Founder action if they should be usable here: enable them for Claude Code (`/plugin`), then ask the coordinator to re-run the check. Until then no agent may claim plugin access; skill names, connectors and limits cannot be listed because nothing could be read. Locally enabled partial substitutes (advisory only, US/EU oriented, not jurisdiction-complete): `ra-qm-skills:gdpr-dsgvo-expert`, `ra-qm-skills:mdr-745-specialist`, `ra-qm-skills:dora-readiness`, `c-level-skills:general-counsel-advisor`, `finance-skills:financial-analyst`.
 
 ## 2. How the rule works
@@ -19,6 +21,11 @@ Likely cause: the plugins were installed in another Claude surface (desktop chat
 4. No actual patient records, financial credentials, confidential contracts or production secrets go to any external connector. Synthetic or properly anonymised data only. No production integrations, no purchases.
 5. No extra CI weight or tokens without a measurable quality gain; reusable rules live in this repo as documents and, where cheap, as existing test fixtures.
 6. Findings that touch a launch gate go to the gap register (section 7) with an owner; legal and clinical conclusions are marked "needs qualified review".
+
+### 2a. Life Sciences addendum (founder, 24 Dec 2026)
+- Use selectively for: scientific research planning, clinical evidence evaluation, AI validation methodology, clinical outcomes measurement, research feasibility and risk, future Digital Twin validation, future Aesthetics scientific validation. Combine with Healthcare when designing clinical evaluation methods; do not duplicate a capability Healthcare already provides (check the Healthcare skill list first once it is readable).
+- Never for unrelated engineering, CI/CD or infrastructure tasks. No new research workstream and no Aesthetics work until the agreed priorities are complete. No runtime dependency, no real patient data, no extra token use without a quality gain.
+- Until the marketplace is registered and its skills listed, agents follow section 4 (AI evaluation bullet) and mark life-sciences guidance "plugin not used".
 
 ## 3. Jurisdiction rule (legal)
 Priority: Egypt, then Saudi Arabia, UAE, other GCC, MENA, later EU. Never assume a US rule (for example HIPAA) applies elsewhere, and never assume an EU rule applies to Egypt or the GCC without checking. Every legal finding names its jurisdiction and its source; anything not read from a primary source is UNVERIFIED. Starting points to verify with local counsel (not conclusions): Egypt Personal Data Protection Law 151/2020 and its executive regulation; Saudi PDPL and SDAIA rules; UAE federal PDPL (Decree-Law 45/2021) plus emirate health-data rules; cross-border transfer conditions in each.
