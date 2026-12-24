@@ -145,6 +145,10 @@ function passesChannelRules(
       input.marketplaceCountsByDay.find((d) => d.localDate === localDate)?.count ?? 0;
     if (existing + newSlotCountOnDay > input.marketplaceDailyCap) return false;
   }
+  if (input.channel === SLOT_CHANNEL.DIRECT) {
+    if (slotStart < addMinutes(now, type.minNoticeMinutes)) return false;
+    if (slotStart > addMinutes(now, type.maxDaysAhead * 24 * 60)) return false;
+  }
   return true;
 }
 

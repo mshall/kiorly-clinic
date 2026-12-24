@@ -2,10 +2,9 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { SlotService } from "../scheduling/slot.service";
-import { SLOT_CHANNEL } from "../scheduling/slot-channel";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
 import { defaultSlotHoldMinutes, SLOT_TAKEN_CODE } from "./marketplace-booking.constants";
-import { MarketplaceAccessService, type BookingAccess } from "./marketplace-access.service";
+import { MarketplaceAccessService, slotChannelFor, type BookingAccess } from "./marketplace-access.service";
 import { ACTIVE_APPOINTMENT_STATUSES, addMinutes } from "../common/appointment-scheduling";
 import { encryptVisitAddress } from "../home-visits/address-crypto";
 import { FeatureFlagsService, requireFeature } from "../feature-flags/feature-flags-public";
@@ -86,7 +85,7 @@ export class SlotHoldService {
       typeId: body.typeId,
       from: addMinutes(start, -1),
       to: addMinutes(end, 1),
-      channel: SLOT_CHANNEL.MARKETPLACE,
+      channel: slotChannelFor(access),
     });
     const ok = available.slots.some(
       (s) => new Date(s.startsAt).getTime() === start.getTime() && new Date(s.endsAt).getTime() === end.getTime(),
@@ -95,7 +94,7 @@ export class SlotHoldService {
       throw new ConflictException({
         code: SLOT_TAKEN_CODE,
         message: "Slot is not available",
-        alternatives: await this.nearestAlternatives(tenantId, body, start),
+        alternatives: await this.nearestAlternatives(tenantId, body, start, access),
       });
     }
 
@@ -104,8 +103,10 @@ export class SlotHoldService {
       // above (check-then-insert race). The overlap re-check runs under the lock against committed rows, not the cache.
       const hold = await this.prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`slot-hold:${body.clinicianId}`}))`;
-        await this.slots.lockMarketplaceDay(tx, tenantId, body.clinicId, body.clinicianId, start);
-        await this.slots.assertMarketplaceDailyCapRoom(tx, { tenantId, clinicId: body.clinicId, clinicianId: body.clinicianId, startsAt: start });
+        if (access !== "DIRECT") { // the daily cap is a Marketplace rule; the clinic's own channel has none (AH-C2.c G-02)
+          await this.slots.lockMarketplaceDay(tx, tenantId, body.clinicId, body.clinicianId, start);
+          await this.slots.assertMarketplaceDailyCapRoom(tx, { tenantId, clinicId: body.clinicId, clinicianId: body.clinicianId, startsAt: start });
+        }
         const clashingHold = await tx.slotHold.findFirst({
           where: { clinicianId: body.clinicianId, startsAt: { lt: end }, endsAt: { gt: start }, expiresAt: { gt: new Date() } },
           select: { id: true },
@@ -142,7 +143,7 @@ export class SlotHoldService {
         throw new ConflictException({
           code: SLOT_TAKEN_CODE,
           message: "Slot is not available",
-          alternatives: await this.nearestAlternatives(tenantId, body, start),
+          alternatives: await this.nearestAlternatives(tenantId, body, start, access),
         });
       }
       await this.slots.invalidateAndNotify(tenantId, body.clinicId, body.clinicianId, "slot_hold_created");
@@ -156,7 +157,7 @@ export class SlotHoldService {
   }
 
   /** BK-04: the 3 free slots nearest the requested one (the plain availability window around it is empty by definition). */
-  private async nearestAlternatives(tenantId: string, body: CreateSlotHoldInput, start: Date) {
+  private async nearestAlternatives(tenantId: string, body: CreateSlotHoldInput, start: Date, access?: BookingAccess) {
     const target = start.getTime();
     const { slots } = await this.slots.getSlots({
       tenantId,
@@ -165,7 +166,7 @@ export class SlotHoldService {
       typeId: body.typeId,
       from: addMinutes(start, -12 * 60),
       to: addMinutes(start, 14 * 24 * 60),
-      channel: SLOT_CHANNEL.MARKETPLACE,
+      channel: slotChannelFor(access),
     });
     return [...slots]
       .filter((x) => new Date(x.startsAt).getTime() !== target)

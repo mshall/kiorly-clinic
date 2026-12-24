@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BookingSource } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { requireFeature } from "../feature-flags/feature-flags-public";
@@ -35,6 +36,34 @@ export class DirectSiteService {
   private async authorise(client: PlatformIntegrationPrincipal, clinicId: string | undefined): Promise<void> {
     const tenantId = await this.clients.assertClinicAllowed(client, clinicId);
     await requireFeature(this.flags, tenantId, DIRECT_SITE_FLAG_KEY); // 403 FEATURE_DISABLED
+  }
+
+  /**
+   * G-06: an own booking of this CLINIC_LINK source, then the same allowlist + flag checks as every other call, against the booking's own clinic (a clinic removed from the
+   * allowlist since, or an organisation whose flag is off, is refused). Unknown, another client's, another organisation's and non-CLINIC_LINK bookings are one 404.
+   */
+  private async authoriseOwnBooking(client: PlatformIntegrationPrincipal, externalRef: string): Promise<void> {
+    const ref = externalRef?.trim();
+    const row = ref ? await this.prisma.appointment.findFirst({ where: { platformIntegrationClientId: client.id, externalReference: ref, bookingSource: BookingSource.CLINIC_LINK }, select: { clinicId: true } }) : null;
+    if (!row) throw new NotFoundException("Booking not found");
+    await this.authorise(client, row.clinicId);
+  }
+
+  async getBooking(client: PlatformIntegrationPrincipal, externalRef: string) {
+    await this.authoriseOwnBooking(client, externalRef);
+    return this.bookings.getByExternalRef(client, externalRef, "DIRECT");
+  }
+
+  /** Allowed while the clinic is paused (a patient can always cancel). Clinic policy applies; repeating a cancel returns the same result. */
+  async cancelBooking(client: PlatformIntegrationPrincipal, externalRef: string, body: { reason?: string } = {}) {
+    await this.authoriseOwnBooking(client, externalRef);
+    return this.bookings.cancelByPatient(client, externalRef, body ?? {}, new Date(), "DIRECT");
+  }
+
+  /** Needs a free slot, so a paused clinic refuses it (503 CLINIC_PAUSED). Clinic policy, notice and horizon apply; a taken slot is 409 SLOT_TAKEN with alternatives. */
+  async rescheduleBooking(client: PlatformIntegrationPrincipal, externalRef: string, body: { startsAt: string; endsAt?: string; holdId?: string }) {
+    await this.authoriseOwnBooking(client, externalRef);
+    return this.bookings.rescheduleByPatient(client, externalRef, pick(body ?? ({} as never), ["startsAt", "endsAt", "holdId"]) as never, new Date(), "DIRECT");
   }
 
   async listSlots(client: PlatformIntegrationPrincipal, clinicId: string, q: { clinicianId: string; typeId: string; from: string; to: string; serviceLocation?: string; district?: string; lat?: string; lng?: string }) {
