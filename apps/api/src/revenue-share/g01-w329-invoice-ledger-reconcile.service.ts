@@ -15,12 +15,13 @@ import { canApproveRefunds } from "../billing/patient-money";
 import { syncInvoiceLedgerLinks, scopeOfInvoice } from "../invoices/g01-w329-invoice-ledger-link";
 import { resolveMarketForTenant } from "../markets/market-resolver";
 import { PrismaService } from "../prisma/prisma.service";
-import { classifyUnlinked, collectionState } from "./g01-w329-invoice-ledger-reconcile.core";
+import { AGING_BUCKETS, ageDaysOf, agingBucket, classifyUnlinked, collectionState, type AgingBucket } from "./g01-w329-invoice-ledger-reconcile.core";
 import { currentPeriodKey, periodRange } from "./revenue-share-engine";
 import { RevenueShareService } from "./revenue-share.service";
 import { reconcileThreeWay, toMinor, type ReconLine } from "./three-way-reconcile.core";
 
 const DRILL_LIMIT = 200;
+const RECEIVABLES_LIMIT = 500;
 const minorOf = (d: { mul(n: number): { toNumber(): number } }) => Math.round(d.mul(100).toNumber());
 
 @Injectable()
@@ -125,5 +126,57 @@ export class InvoiceLedgerReconcileService {
     const scope = await scopeOfInvoice(this.prisma, tenantId, invoiceId);
     const sync = await syncInvoiceLedgerLinks(this.prisma, tenantId, scope, user.userId);
     return { sync: { rowsAppended: sync.rowsAppended, adjustments: sync.adjustments, unallocatableEntries: sync.unallocatableEntries }, ...(await this.reconcileInvoice(tenantId, user, invoiceId)) };
+  }
+
+  /**
+   * Patient receivables from invoices: expected (invoice lines) minus collected (ledger references), aged by ISSUE date (the invoice has no due date, so
+   * this is NOT an overdue-by-terms report). Invoices that show no collection although their visit holds collected ledger rows are listed apart
+   * (`needsSync`): their references are missing, which is a derived-data gap, not an unpaid invoice.
+   */
+  async receivables(tenantId: string, user: JwtUser, opts: { asOf?: Date; clinicId?: string } = {}) {
+    this.assertManager(user);
+    const asOf = opts.asOf ?? new Date();
+    const invs = await this.prisma.invoice.findMany({
+      where: { tenantId, issueDate: { lte: asOf }, ...(opts.clinicId ? { clinicId: opts.clinicId } : {}) },
+      select: { id: true, invoiceNumber: true, issueDate: true, currency: true, encounterId: true, operationId: true, lines: { select: { amountPaid: true } } },
+      orderBy: [{ issueDate: "asc" }, { id: "asc" }],
+      take: RECEIVABLES_LIMIT + 1,
+    });
+    const truncated = invs.length > RECEIVABLES_LIMIT;
+    const page = invs.slice(0, RECEIVABLES_LIMIT);
+    const refs = page.length ? await this.prisma.invoiceLineLedgerLink.findMany({ where: { tenantId, invoiceId: { in: page.map((i) => i.id) } }, select: { invoiceId: true, allocatedAmount: true } }) : [];
+    const collected = new Map<string, number>();
+    for (const r of refs) collected.set(r.invoiceId, (collected.get(r.invoiceId) ?? 0) + minorOf(r.allocatedAmount));
+    const unpaid = page.filter((i) => (collected.get(i.id) ?? 0) <= 0);
+    const encIds = unpaid.map((i) => i.encounterId).filter((x): x is string => !!x);
+    const opIds = unpaid.map((i) => i.operationId).filter((x): x is string => !!x);
+    const posted = encIds.length || opIds.length
+      ? await this.prisma.revenueEntry.findMany({ where: { tenantId, status: RevenueStatus.POSTED, netAmount: { gt: 0 }, OR: [{ encounterId: { in: encIds } }, { operationId: { in: opIds } }] }, select: { encounterId: true, operationId: true } })
+      : [];
+    const hasMoney = (i: { encounterId: string | null; operationId: string | null }) => posted.some((p) => (i.encounterId && p.encounterId === i.encounterId) || (i.operationId && p.operationId === i.operationId));
+    const rows: { invoiceId: string; invoiceNumber: string; issueDate: string; ageDays: number; bucket: AgingBucket; totalMinor: number; collectedMinor: number; outstandingMinor: number; state: string }[] = [];
+    const needsSync: { invoiceId: string; invoiceNumber: string }[] = [];
+    const buckets: Record<AgingBucket, number> = { "0-30": 0, "31-60": 0, "61-90": 0, "90+": 0 };
+    for (const i of page) {
+      const c = collectionState(i.lines.reduce((s, l) => s + minorOf(l.amountPaid), 0), collected.get(i.id) ?? 0);
+      if (c.outstandingMinor <= 0) continue;
+      if ((collected.get(i.id) ?? 0) <= 0 && hasMoney(i)) {
+        needsSync.push({ invoiceId: i.id, invoiceNumber: i.invoiceNumber });
+        continue;
+      }
+      const ageDays = ageDaysOf(i.issueDate, asOf);
+      const bucket = agingBucket(ageDays);
+      buckets[bucket] += c.outstandingMinor;
+      rows.push({ invoiceId: i.id, invoiceNumber: i.invoiceNumber, issueDate: i.issueDate.toISOString(), ageDays, bucket, totalMinor: c.totalMinor, collectedMinor: c.collectedMinor, outstandingMinor: c.outstandingMinor, state: c.state });
+    }
+    return {
+      asOf: asOf.toISOString(),
+      agingBasis: "ISSUE_DATE" as const,
+      outstandingMinor: rows.reduce((s, r) => s + r.outstandingMinor, 0),
+      buckets: AGING_BUCKETS.map((b) => ({ bucket: b, outstandingMinor: buckets[b], count: rows.filter((r) => r.bucket === b).length })),
+      invoices: rows,
+      needsSync,
+      truncated,
+    };
   }
 }

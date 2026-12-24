@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -27,6 +27,14 @@ export class InvoiceLedgerReconcileController {
   @ApiOperation({ summary: "Expected vs collected per invoice line with drill-down to the ledger entries" })
   invoice(@CurrentUser() user: JwtUser, @Param("id") id: string) {
     return this.svc.reconcileInvoice(requireTenantId(user), user, id);
+  }
+
+  @Get("receivables")
+  @ApiOperation({ summary: "Patient receivables from invoices (expected minus collected), aged by issue date; invoices with missing references are listed apart" })
+  receivables(@CurrentUser() user: JwtUser, @Query("clinicId") clinicId?: string, @Query("asOf") asOf?: string) {
+    const when = asOf ? new Date(asOf) : undefined;
+    if (when && Number.isNaN(when.getTime())) throw new BadRequestException("asOf must be an ISO date");
+    return this.svc.receivables(requireTenantId(user), user, { clinicId: clinicId?.trim() || undefined, asOf: when });
   }
 
   @Post("invoices/:id/sync")

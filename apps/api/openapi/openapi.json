@@ -12583,6 +12583,43 @@
         ]
       }
     },
+    "/revenue-share/invoice-ledger/receivables": {
+      "get": {
+        "operationId": "InvoiceLedgerReconcileController_receivables",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asOf",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Patient receivables from invoices (expected minus collected), aged by issue date; invoices with missing references are listed apart",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
     "/revenue-share/invoice-ledger/invoices/{id}/sync": {
       "post": {
         "operationId": "InvoiceLedgerReconcileController_sync",

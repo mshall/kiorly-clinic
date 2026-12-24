@@ -28,3 +28,16 @@ describe("classifyUnlinked", () => {
     assert.equal(classifyUnlinked({ hasVisitReference: true, invoiceCountForVisit: 2 }), "NOT_LINKED_YET");
   });
 });
+
+import { agingBucket, ageDaysOf } from "./g01-w329-invoice-ledger-reconcile.core";
+describe("aging (basis: issue date; the invoice has no due date)", () => {
+  it("buckets are 0-30, 31-60, 61-90, 90+ by whole days since issue", () => {
+    assert.deepEqual([0, 30, 31, 60, 61, 90, 91, 400].map(agingBucket), ["0-30", "0-30", "31-60", "31-60", "61-90", "61-90", "90+", "90+"]);
+  });
+  it("age is whole elapsed days, never negative", () => {
+    const asOf = new Date("2026-12-24T12:00:00Z");
+    assert.equal(ageDaysOf(new Date("2026-12-14T12:00:00Z"), asOf), 10);
+    assert.equal(ageDaysOf(new Date("2026-12-14T13:00:00Z"), asOf), 9, "9 days 23 hours is 9");
+    assert.equal(ageDaysOf(new Date("2027-01-01T00:00:00Z"), asOf), 0, "a future issue date is age 0");
+  });
+});

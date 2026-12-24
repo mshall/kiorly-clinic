@@ -30,3 +30,18 @@ export function classifyUnlinked(e: { hasVisitReference: boolean; invoiceCountFo
   if (!e.hasVisitReference) return "NO_VISIT_REFERENCE";
   return e.invoiceCountForVisit === 0 ? "VISIT_HAS_NO_INVOICE" : "NOT_LINKED_YET";
 }
+
+export type AgingBucket = "0-30" | "31-60" | "61-90" | "90+";
+export const AGING_BUCKETS: readonly AgingBucket[] = ["0-30", "31-60", "61-90", "90+"];
+
+/** Whole elapsed days since the invoice was issued (never negative). The invoice carries no due date, so aging is by ISSUE date and is labelled so. */
+export function ageDaysOf(issueDate: Date, asOf: Date): number {
+  return Math.max(Math.floor((asOf.getTime() - issueDate.getTime()) / 86_400_000), 0);
+}
+
+export function agingBucket(ageDays: number): AgingBucket {
+  if (ageDays <= 30) return "0-30";
+  if (ageDays <= 60) return "31-60";
+  if (ageDays <= 90) return "61-90";
+  return "90+";
+}
