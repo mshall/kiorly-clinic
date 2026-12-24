@@ -12,7 +12,7 @@ describe("W66 cloud portability seams (defaults unchanged)", () => {
   it("S3 options: endpoint, path style and SSE none are read from env; bad values are refused", () => {
     const o = s3CompatOptionsFromEnv({ S3_ENDPOINT: "https://obs.example.test", S3_FORCE_PATH_STYLE: "true", S3_SSE: "none" });
     assert.deepEqual(o, { endpoint: "https://obs.example.test", forcePathStyle: true, sse: "none" });
-    assert.deepEqual(s3ClientConfig("r", o), { region: "r", endpoint: "https://obs.example.test", forcePathStyle: true });
+    assert.deepEqual(s3ClientConfig("r", o), { region: "r", endpoint: "https://obs.example.test", requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED", forcePathStyle: true });
     assert.throws(() => s3CompatOptionsFromEnv({ S3_ENDPOINT: "obs.example.test" }));
     assert.throws(() => s3CompatOptionsFromEnv({ S3_SSE: "kms" }));
   });

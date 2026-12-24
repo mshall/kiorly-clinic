@@ -72,7 +72,7 @@ Decision: Egypt Production = Huawei Cloud Cairo; TEST = AWS (unchanged); UAE Pro
 | eRx signing key (AWS KMS or Huawei KMS) | Code Ready | both adapters exist; Huawei SDK not installed, no live key |
 | Secret references (`secret:`, `aws-sm:`, `huawei-csms:`, `env:`) in the workspace engines | Mock Validated | |
 | Application secrets in Clinic (`SECRETS_PROVIDER=aws-sm\|env`) | Code Ready | `env` is new; a CSMS adapter is the next port |
-| Upload and audit-digest storage via S3-compatible options (`S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_SSE`) | Code Ready | not run against Huawei OBS: SigV4, SSE header mapping and conditional PUT are unverified; native OBS adapter is the fallback behind the same port |
+| Upload and audit-digest storage via S3-compatible options (`S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_SSE`) | Code Ready | not run against Huawei OBS: SigV4, SSE header mapping and conditional PUT are unverified; native OBS adapter is the fallback behind the same port; pass/fail checklist with Huawei doc references: `OBS_S3_COMPATIBILITY_CHECKLIST.md` (3 of 10 items blocking and likely to fail: SigV4, conditional PUT, ListObjectsV2) |
 | Boot database secret (`DATABASE_URL` injection, or `SECRETS_PROVIDER=aws-sm\|huawei-csms\|env`) in the Clinic entrypoint | Mock Validated | 6 tests with fake SDKs; defaults unchanged; Huawei CSMS SDK class names and a live fetch UNVERIFIED; marketplace equivalent proposed by mailbox, not edited |
 | Identity (Cognito or Keycloak mode) | Code Ready | Keycloak adapter unverified live |
 | Email, SMS, WhatsApp vendors | Mock Validated | vendor-neutral HTTP providers; Commercial Activation Pending |
