@@ -3,6 +3,9 @@
  * Documents required surfaces and asserts pure scope predicates used by services.
  */
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 
 export type IsolationSurface =
@@ -43,6 +46,21 @@ export const ISOLATION_MATRIX: readonly IsolationCase[] = [
   { id: "P0.06-backup-restore", scope: "tenant", surface: "backup", coveredBy: "isolation-matrix.node.test.ts#backupRestoreSameTenant" },
   { id: "P0.06-group-totals", scope: "group", surface: "report", coveredBy: "isolation-matrix.node.test.ts#groupTotalsRequireMembership" },
   { id: "P0.06-event-cross-tenant", scope: "tenant", surface: "event", coveredBy: "isolation-matrix.node.test.ts#eventSameTenant" },
+  // AH-C6 T-07 (G-06): refund of a payment is platform-operator only; a clinic's own finance officer is refused.
+  { id: "P0.06-pay-refund-operator-only", scope: "tenant", surface: "mutation", coveredBy: "billing-platform/ws5-kiorly-pay-refunds.integration.test.ts" },
+];
+
+/**
+ * AH-C6 gaps that are known and tracked, kept apart from ISOLATION_MATRIX so the "no uncovered cell" rule
+ * above stays strict. Each entry names the check and gap id in
+ * `_docs/architecture-hardening/AH-C6_TENANT_REGION_ISOLATION_CHECKS_2026-12-24.md`. Closing one means
+ * adding a real suite, moving the cell into ISOLATION_MATRIX and deleting the entry here (the pinned id list
+ * in the test below then has to change in the same PR).
+ */
+export const ISOLATION_KNOWN_GAPS: readonly { id: string; check: string; why: string }[] = [
+  { id: "P0.06-outbox-fairness", check: "T-17", why: "OutboxEvent processBatch takes N rows across all tenants; no test shows tenant A cannot starve tenant B" },
+  { id: "P0.06-rls-fi-action", check: "T-23 / G-04", why: "fi_action and fi_action_event enable RLS without FORCE and no test runs under a non-owner role" },
+  { id: "P0.06-messaging-tenant-market", check: "T-15", why: "no messaging suite read that asserts tenant or market separation of contact windows (UNVERIFIED)" },
 ];
 
 export function sameTenant(actorTenantId: string, resourceTenantId: string): boolean {
@@ -133,5 +151,31 @@ describe("P0.06 isolation matrix", () => {
     assert.equal(groupTotalsRequireMembership(["g1"], "g9"), false);
     assert.equal(eventSameTenant("t1", "t1"), true);
     assert.equal(eventSameTenant("t1", "t2"), false);
+  });
+
+  it("every coveredBy suite exists in apps/api/src (a renamed or deleted suite cannot leave a cell silently covered)", () => {
+    const srcRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+    const files: string[] = [];
+    const walk = (d: string): void => {
+      for (const e of readdirSync(d)) {
+        if (e === "node_modules") continue;
+        const full = join(d, e);
+        if (statSync(full).isDirectory()) walk(full);
+        else files.push(relative(srcRoot, full).split("\\").join("/"));
+      }
+    };
+    walk(srcRoot);
+    const missing = ISOLATION_MATRIX.map((c) => ({ id: c.id, file: (c.coveredBy ?? "").split("#")[0] })).filter(
+      ({ file }) => !files.some((f) => f === file || f.endsWith(`/${file}`)),
+    );
+    assert.deepEqual(missing, [], `coveredBy points at a missing suite: ${missing.map((m) => `${m.id}:${m.file}`).join(",")}`);
+  });
+
+  it("tracked gaps are explicit, unique, not duplicated in the matrix, and pinned", () => {
+    const ids = ISOLATION_KNOWN_GAPS.map((g) => g.id);
+    assert.equal(new Set(ids).size, ids.length);
+    const covered = new Set(ISOLATION_MATRIX.map((c) => c.id));
+    for (const id of ids) assert.equal(covered.has(id), false, `${id} is both covered and a known gap`);
+    assert.deepEqual([...ids].sort(), ["P0.06-messaging-tenant-market", "P0.06-outbox-fairness", "P0.06-rls-fi-action"]);
   });
 });
