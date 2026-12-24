@@ -12,7 +12,7 @@ Pre-publication scan (tree and the published history): forbidden brand word 0; p
 Independent review round (reviewers did not write the code): 5 reviews, 0 critical, 13 high, 55 medium, 54 low. All highs and mediums are fixed with regression tests; 981 of 981 tests pass; preflight 11 of 11. Findings live in the private folder, not in any repo.
 
 Needs a human decision:
-1. IP and invention register: held OUT of the public repo (10 patent candidates would be disclosed before counsel review). Founder/counsel to decide.
+1. IP and invention register: held OUT of the public repo (invention candidates would be disclosed before counsel review). Founder/counsel to decide.
 2. No LICENSE file yet (all rights reserved by default). Founder decision.
 3. R1-R6 REQUESTs still open.
 
