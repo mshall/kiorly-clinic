@@ -410,6 +410,8 @@ export class Patient360Service {
     body: { toPatientId: string; relation: PatientFamilyRelation },
   ) {
     if (fromPatientId === body.toPatientId) throw new BadRequestException("Cannot link patient to self");
+    const owned = await this.prisma.patient.findMany({ where: { tenantId, id: { in: [fromPatientId, body.toPatientId] } }, select: { id: true } });
+    if (owned.length !== 2) throw new NotFoundException("Patient not found");
     return this.prisma.patientFamilyLink.create({
       data: {
         tenantId,
