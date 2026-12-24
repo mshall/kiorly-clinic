@@ -86,7 +86,7 @@ export type NormalizedMarketCreate = {
 export function cellForRegion(region: string): string {
   try {
     const cells = loadDataCellsRegistry().cells;
-    const hit = Object.entries(cells).find(([, c]) => c.awsRegion === region && c.status !== "prepared-not-deployed");
+    const hit = Object.entries(cells).find(([, c]) => (c.region ?? c.awsRegion) === region && c.status !== "prepared-not-deployed");
     return hit?.[0] ?? region;
   } catch {
     return region;

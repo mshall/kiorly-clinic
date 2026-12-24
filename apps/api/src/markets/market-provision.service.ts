@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { getDeploymentCell } from "./data-cells";
+import { cellProvider, cellRegion as regionOfCell, getDeploymentCell } from "./data-cells";
 
 const execFileAsync = promisify(execFile);
 
@@ -20,7 +20,7 @@ export class MarketProvisionService {
   private readonly log = new Logger(MarketProvisionService.name);
 
   resolveProvision(dataRegion: string, hostCell: string): MarketProvisionResult {
-    const cellRegion = getDeploymentCell(hostCell.trim() || "frankfurt").awsRegion;
+    const cellRegion = regionOfCell(getDeploymentCell(hostCell.trim() || "frankfurt"));
     const region = dataRegion.trim() || cellRegion;
     if (region !== cellRegion) {
       this.log.warn(
@@ -36,6 +36,13 @@ export class MarketProvisionService {
         mode: "shared",
         dataRegion: region,
         message: `Using existing Kiorly platform stack in ${region} (${hostCell} cell). No separate instance required.`,
+      };
+    }
+    if (cellProvider(getDeploymentCell(hostCell.trim() || "frankfurt")) === "huawei") {
+      return {
+        mode: "deploy_required",
+        dataRegion: region,
+        message: `New Huawei Cloud deploy required for cell ${hostCell} (${cellRegion}). Use the OpenTofu root infra/tofu/envs/prod-huawei-split in the workspace repo (plan-only until the founder approves); scripts/deploy-aws.sh does not apply.`,
       };
     }
     return {

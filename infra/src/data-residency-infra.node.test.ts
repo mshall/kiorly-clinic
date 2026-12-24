@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { resolveCellDeployConfig } from "./data-cells";
 
 const infraDir = join(__dirname, "..");
 const skipCdkSynth = process.env.SKIP_INFRA_CDK_SYNTH === "1" || process.env.GITHUB_ACTIONS === "true";
@@ -41,11 +42,21 @@ function resourcesTagged(template: Record<string, unknown>, key: string, value: 
 }
 
 describe("SC-01 data cells registry", () => {
-  it("platform/data-cells.json defines frankfurt and cairo host cells", () => {
+  it("platform/data-cells.json defines frankfurt and uae (AWS) and cairo (Huawei) host cells", () => {
     const path = join(infraDir, "..", "platform", "data-cells.json");
-    const reg = JSON.parse(readFileSync(path, "utf8")) as { cells: Record<string, { awsRegion: string }> };
+    const reg = JSON.parse(readFileSync(path, "utf8")) as { cells: Record<string, { provider?: string; awsRegion?: string; region?: string }> };
     assert.ok(reg.cells.frankfurt?.awsRegion);
-    assert.ok(reg.cells.cairo?.awsRegion);
+    assert.equal(reg.cells.uae?.awsRegion, "me-central-1");
+    assert.equal(reg.cells.cairo?.provider, "huawei");
+    assert.equal(reg.cells.cairo?.region, "af-north-1");
+    assert.equal(reg.cells.cairo?.awsRegion, undefined);
+  });
+
+  it("the CDK resolver refuses a Huawei cell and still resolves AWS cells", () => {
+    assert.throws(() => resolveCellDeployConfig("cairo"), /hosted on huawei/);
+    assert.equal(resolveCellDeployConfig("frankfurt").awsRegion, "eu-central-1");
+    assert.equal(resolveCellDeployConfig("uae").awsRegion, "me-central-1");
+    assert.throws(() => resolveCellDeployConfig("uae", "eu-central-1"), /requires AWS region me-central-1/);
   });
 });
 
@@ -110,21 +121,21 @@ describe("SC-01 CDK cell tagging", { skip: skipCdkSynth }, () => {
     );
   });
 
-  it("cairo stack synthesizes separate stack id and me-south-1 region", () => {
+  it("uae stack synthesizes separate stack id and me-central-1 region", () => {
     execFileSync("npm", ["run", "build"], { cwd: infraDir, stdio: "pipe" });
     const synthEnv = {
       ...synthEnvBase,
-      CDK_DEFAULT_REGION: "me-south-1",
+      CDK_DEFAULT_REGION: "me-central-1",
     };
     execFileSync(
       "npx",
-      ["cdk", "synth", "-c", "hostCell=cairo", "-c", "deployRegion=me-south-1", "--quiet"],
+      ["cdk", "synth", "-c", "hostCell=uae", "-c", "deployRegion=me-central-1", "--quiet"],
       { cwd: infraDir, stdio: "pipe", env: synthEnv, timeout: 180_000 },
     );
-    const templatePath = join(infraDir, "cdk.out", "kiorly-cell-cairo.template.json");
+    const templatePath = join(infraDir, "cdk.out", "kiorly-cell-uae.template.json");
     const template = JSON.parse(readFileSync(templatePath, "utf8")) as Record<string, unknown>;
     const outputs = template.Outputs as Record<string, { Value: string }>;
-    assert.equal(outputs.HostCell?.Value, "cairo");
-    assert.equal(outputs.DataRegion?.Value, "me-south-1");
+    assert.equal(outputs.HostCell?.Value, "uae");
+    assert.equal(outputs.DataRegion?.Value, "me-central-1");
   });
 });

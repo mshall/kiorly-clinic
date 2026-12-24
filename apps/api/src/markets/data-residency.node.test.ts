@@ -4,6 +4,8 @@ import {
   assertMarketMatchesProductionBinding,
   assertTenantDeploymentCellMatchesMarket,
   attestTenantResidency,
+  cellProvider,
+  cellRegion,
   loadDataCellsRegistry,
   marketProductionBinding,
 } from "./data-cells";
@@ -43,7 +45,7 @@ describe("SC-01 data residency registry", () => {
         assertMarketMatchesProductionBinding({
           code: "EG",
           hostCell: "cairo",
-          dataRegion: "me-south-1",
+          dataRegion: "af-north-1",
         }),
       /hostCell=frankfurt/,
     );
@@ -60,14 +62,26 @@ describe("SC-01 data residency registry", () => {
     );
   });
 
-  it("cairo cell is prepared for Path B with all stores in me-south-1", () => {
+  it("cairo cell is Huawei Cloud (AF-Cairo, af-north-1) with all stores in that region and no AWS region (founder decision 23 Dec 2026)", () => {
     const reg = loadDataCellsRegistry();
     const cairo = reg.cells.cairo;
     assert.ok(cairo);
-    assert.equal(cairo.awsRegion, "me-south-1");
+    assert.equal(cellProvider(cairo), "huawei");
+    assert.equal(cellRegion(cairo), "af-north-1");
+    assert.equal(cairo.awsRegion, undefined);
     for (const store of Object.values(cairo.dataStores)) {
-      assert.equal(store.region, "me-south-1");
+      assert.equal(store.region, "af-north-1");
+      assert.match(store.service, /^huawei-/);
     }
+  });
+
+  it("uae cell is AWS me-central-1; frankfurt stays AWS eu-central-1; EG production binding is unchanged", () => {
+    const reg = loadDataCellsRegistry();
+    assert.equal(cellProvider(reg.cells.uae!), "aws");
+    assert.equal(cellRegion(reg.cells.uae!), "me-central-1");
+    assert.equal(cellProvider(reg.cells.frankfurt!), "aws");
+    for (const store of Object.values(reg.cells.uae!.dataStores)) assert.equal(store.region, "me-central-1");
+    assert.equal(reg.marketProductionBinding.EG?.hostCell, "frankfurt");
   });
 
   it("market cell routing resolves stack id from registry", () => {

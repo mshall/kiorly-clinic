@@ -23,6 +23,7 @@ export const AWS_DATA_REGIONS = [
   { id: "me-central-1", label: "Middle East (UAE)" },
   { id: "me-south-1", label: "Middle East (Bahrain)" },
   { id: "af-south-1", label: "Africa (Cape Town)" },
+  { id: "af-north-1", label: "Africa (Cairo, Huawei Cloud)" },
   { id: "us-east-1", label: "US East (N. Virginia)" },
   { id: "us-west-2", label: "US West (Oregon)" },
 ] as const;

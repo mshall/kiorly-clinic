@@ -1,6 +1,6 @@
 import type { Market, Tenant } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
-import { attestTenantResidency, getDeploymentCell } from "./data-cells";
+import { attestTenantResidency, cellRegion, getDeploymentCell } from "./data-cells";
 import { assertMarketPackConfigured } from "./market-pack-validation";
 
 export type ResolvedMarketContext = {
@@ -72,7 +72,7 @@ export function tenantResidencyAttestation(
     const cell = deploymentCellForTenant(tenant);
     return {
       deploymentCell: cell,
-      dataRegion: getDeploymentCell(cell).awsRegion,
+      dataRegion: cellRegion(getDeploymentCell(cell)),
       dataStores: getDeploymentCell(cell).dataStores,
     };
   }

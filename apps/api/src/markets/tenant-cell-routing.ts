@@ -1,5 +1,5 @@
 import type { Market } from "@prisma/client";
-import { getDeploymentCell, loadDataCellsRegistry } from "./data-cells";
+import { cellRegion, getDeploymentCell, loadDataCellsRegistry } from "./data-cells";
 
 /**
  * When multiple cells are live, map market → public app URL (CloudFront AppUrl).
@@ -28,7 +28,7 @@ export function describeMarketCellRouting(market: Pick<Market, "code" | "hostCel
   const cell = getDeploymentCell(cellId);
   return {
     hostCell: cellId,
-    awsRegion: market.dataRegion.trim() || cell.awsRegion,
+    awsRegion: market.dataRegion.trim() || cellRegion(cell),
     stackId: cell.stackId,
     appUrl: resolvePlatformAppUrlForMarket(market),
   };

@@ -18,7 +18,7 @@ export type LaunchForm = {
 export type LaunchFormField = "code" | "nameEn" | "currency" | "timezone" | "locale" | "phoneRegion" | "weekend" | "languages" | "region" | "hostCell";
 
 /** Host cells the Clinic registry knows (platform/data-cells.json). Any other region keeps the region id as the cell and is flagged by the API at Go live. */
-export const KNOWN_CELL_FOR_REGION: Record<string, string> = { "eu-central-1": "frankfurt", "me-south-1": "cairo" };
+export const KNOWN_CELL_FOR_REGION: Record<string, string> = { "eu-central-1": "frankfurt", "af-north-1": "cairo", "me-central-1": "uae" };
 
 export function hostCellForRegion(region: string): string {
   return KNOWN_CELL_FOR_REGION[region] ?? region;

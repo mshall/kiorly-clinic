@@ -6,30 +6,85 @@
     "hostCell": "frankfurt",
     "dataRegion": "eu-central-1",
     "legalGate": "pdpc-controller-processor-and-cross-border-transfer-licence-or-gov-approval-frankfurt-before-live-phi",
-    "note": "Production EG patients remain in frankfurt (eu-central-1); cairo cell is prepared only for a future in-country cutover."
+    "note": "Production EG patients remain in frankfurt (eu-central-1); cairo cell is prepared only for a future in-country cutover. Founder decision 23 Dec 2026: the in-country Egypt cell is hosted on Huawei Cloud Cairo (AF-Cairo), not AWS; the production binding below stays on frankfurt until the residency gate and cutover are approved."
   },
   "cells": {
     "frankfurt": {
+      "provider": "aws",
       "awsRegion": "eu-central-1",
       "runtimeTimezone": "Europe/Berlin",
       "stackId": "kiorly-clinics-management",
       "dataStores": {
-        "primaryDatabase": { "service": "rds-postgresql", "region": "eu-central-1" },
-        "uploads": { "service": "s3", "region": "eu-central-1" },
-        "webAssets": { "service": "s3", "region": "eu-central-1" },
-        "rdsAutomatedBackups": { "service": "rds-automated-backup", "region": "eu-central-1" }
+        "primaryDatabase": {
+          "service": "rds-postgresql",
+          "region": "eu-central-1"
+        },
+        "uploads": {
+          "service": "s3",
+          "region": "eu-central-1"
+        },
+        "webAssets": {
+          "service": "s3",
+          "region": "eu-central-1"
+        },
+        "rdsAutomatedBackups": {
+          "service": "rds-automated-backup",
+          "region": "eu-central-1"
+        }
       }
     },
     "cairo": {
-      "awsRegion": "me-south-1",
+      "provider": "huawei",
+      "region": "af-north-1",
+      "regionLabel": "AF-Cairo",
+      "regionEvidence": "DOC_VERIFIED 23 Dec 2026: Huawei OBS Endpoints and Domain Names table (support.huaweicloud.com/intl/en-us/usermanual-obs/obs_41_0003.html) lists AF-Cairo, region ID af-north-1, endpoint obs.af-north-1.myhuaweicloud.com; per-service availability and quotas to be confirmed in the Huawei console before any apply",
       "runtimeTimezone": "Africa/Cairo",
       "stackId": "kiorly-cell-cairo",
       "status": "prepared-not-deployed",
+      "iac": "infra/tofu/envs/prod-huawei-split (workspace repo, plan-only)",
       "dataStores": {
-        "primaryDatabase": { "service": "rds-postgresql", "region": "me-south-1" },
-        "uploads": { "service": "s3", "region": "me-south-1" },
-        "webAssets": { "service": "s3", "region": "me-south-1" },
-        "rdsAutomatedBackups": { "service": "rds-automated-backup", "region": "me-south-1" }
+        "primaryDatabase": {
+          "service": "huawei-rds-postgresql",
+          "region": "af-north-1"
+        },
+        "uploads": {
+          "service": "huawei-obs",
+          "region": "af-north-1"
+        },
+        "webAssets": {
+          "service": "huawei-obs",
+          "region": "af-north-1"
+        },
+        "rdsAutomatedBackups": {
+          "service": "huawei-rds-automated-backup",
+          "region": "af-north-1"
+        }
+      }
+    },
+    "uae": {
+      "provider": "aws",
+      "awsRegion": "me-central-1",
+      "regionLabel": "AWS UAE",
+      "runtimeTimezone": "Asia/Dubai",
+      "stackId": "kiorly-cell-uae",
+      "status": "prepared-not-deployed",
+      "dataStores": {
+        "primaryDatabase": {
+          "service": "rds-postgresql",
+          "region": "me-central-1"
+        },
+        "uploads": {
+          "service": "s3",
+          "region": "me-central-1"
+        },
+        "webAssets": {
+          "service": "s3",
+          "region": "me-central-1"
+        },
+        "rdsAutomatedBackups": {
+          "service": "rds-automated-backup",
+          "region": "me-central-1"
+        }
       }
     }
   },

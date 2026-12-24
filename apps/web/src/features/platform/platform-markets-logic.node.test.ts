@@ -47,7 +47,8 @@ describe("Initiate country launch form", () => {
   });
   it("region choice maps to the registry cell", () => {
     assert.equal(hostCellForRegion("eu-central-1"), "frankfurt");
-    assert.equal(hostCellForRegion("me-south-1"), "cairo");
+    assert.equal(hostCellForRegion("af-north-1"), "cairo");
+    assert.equal(hostCellForRegion("me-central-1"), "uae");
     assert.equal(hostCellForRegion("us-west-2"), "us-west-2");
   });
   it("the body trims, upper-cases and sorts", () => {
