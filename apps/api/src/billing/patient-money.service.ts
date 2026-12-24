@@ -4,6 +4,7 @@ import { PaymentMethod, Prisma, RevenueStatus } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { resolveClinicCurrency } from "../common/clinic-currency";
 import { postRevenue } from "../compliance/post-revenue";
+import { syncInvoiceLedgerLinksAfterCommit } from "../invoices/g01-w329-invoice-ledger-link";
 import { resolveMarketForTenant } from "../markets/market-resolver";
 import { effectiveRefundThreshold } from "../enterprise-org/refund-policy.core";
 import { EnterpriseOrgService } from "../enterprise-org/enterprise-org.service";
@@ -110,7 +111,7 @@ export class PatientMoneyService {
     const marketThreshold = refundApprovalThreshold(market.providerConfig);
     const approver = canApproveRefunds(user);
 
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const source = await this.loadRefundSource(tx, tenantId, body);
       await lockKey(tx, `refund:${source.key}`);
       // Enterprise policy hook: a published refundAmountMinor for this clinic can only tighten the market threshold.
@@ -172,6 +173,19 @@ export class PatientMoneyService {
       if (needsApproval) return { ...refund, approvalThreshold: threshold };
       return this.completeRefund(tx, refund.id, user.userId, source);
     });
+    await this.linkRefundReversal(tenantId, user.userId, (created as { reversalRevenueEntryId?: string | null }).reversalRevenueEntryId);
+    return created;
+  }
+
+  /** G01 S05-R009: a completed refund posts a negative ledger entry; point it at the invoice lines of its visit/operation (after commit, derived, never blocks the refund). */
+  private async linkRefundReversal(tenantId: string, actorId: string, reversalRevenueEntryId?: string | null): Promise<void> {
+    if (!reversalRevenueEntryId) return;
+    try {
+      const e = await this.prisma.revenueEntry.findFirst({ where: { id: reversalRevenueEntryId, tenantId }, select: { encounterId: true, operationId: true } });
+      if (e) await syncInvoiceLedgerLinksAfterCommit(this.prisma, tenantId, e, actorId);
+    } catch {
+      /* derived data: the next sync repairs it */
+    }
   }
 
   /**
@@ -321,7 +335,7 @@ export class PatientMoneyService {
 
   async decideRefund(tenantId: string, user: JwtUser, refundId: string, decision: "approve" | "reject", note?: string) {
     if (!canApproveRefunds(user)) throw new ForbiddenException("Only owners, admins and finance can approve refunds");
-    return this.prisma.$transaction(async (tx) => {
+    const decided = await this.prisma.$transaction(async (tx) => {
       const pending = await tx.billingRefund.findFirst({ where: { id: refundId, tenantId } });
       if (!pending) throw new NotFoundException("Refund not found");
       if (pending.requestedByUserId === user.userId) throw new ForbiddenException("You cannot approve your own refund");
@@ -350,6 +364,8 @@ export class PatientMoneyService {
       });
       return this.completeRefund(tx, refundId, user.userId, source);
     });
+    await this.linkRefundReversal(tenantId, user.userId, (decided as { reversalRevenueEntryId?: string | null }).reversalRevenueEntryId);
+    return decided;
   }
 
   async listRefunds(tenantId: string, user: JwtUser, status?: string, clinicId?: string) {

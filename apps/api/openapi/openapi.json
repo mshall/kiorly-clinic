@@ -12525,6 +12525,93 @@
         ]
       }
     },
+    "/revenue-share/invoice-ledger/period": {
+      "get": {
+        "operationId": "InvoiceLedgerReconcileController_period",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Statement, invoice and ledger for a month (YYYY-MM), per ledger entry, every difference explicit",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/invoice-ledger/invoices/{id}": {
+      "get": {
+        "operationId": "InvoiceLedgerReconcileController_invoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Expected vs collected per invoice line with drill-down to the ledger entries",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/invoice-ledger/invoices/{id}/sync": {
+      "post": {
+        "operationId": "InvoiceLedgerReconcileController_sync",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Append the missing invoice-line references for this invoice's visit (idempotent), then reconcile",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
     "/hr/summary": {
       "get": {
         "operationId": "HrController_summary",

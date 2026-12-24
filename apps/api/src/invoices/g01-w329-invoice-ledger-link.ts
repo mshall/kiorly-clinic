@@ -113,6 +113,16 @@ export async function syncInvoiceLedgerLinksAfterCommit(prisma: PrismaService, t
   }
 }
 
+/** Same, for a caller that only knows the invoice (tenant-scoped lookup inside the guarded block). */
+export async function syncInvoiceLedgerLinksForInvoiceAfterCommit(prisma: PrismaService, tenantId: string, invoiceId: string, actorId?: string | null): Promise<void> {
+  try {
+    const scope = await scopeOfInvoice(prisma, tenantId, invoiceId);
+    await syncInvoiceLedgerLinks(prisma, tenantId, scope, actorId);
+  } catch (e) {
+    log.warn(`invoice ledger link sync failed (will be repaired by the next sync): ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 /** Batch backfill for existing invoices (idempotent, tenant-scoped, keyset-paged). Not scheduled anywhere: a LIVE run is a data backfill and stays founder-gated. */
 export async function backfillInvoiceLedgerLinks(prisma: PrismaService, tenantId: string, opts: { afterInvoiceId?: string; limit?: number; actorId?: string | null } = {}): Promise<{ processed: number; rowsAppended: number; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 100, 1), 500);

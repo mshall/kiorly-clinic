@@ -6,6 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { resolveMarketForTenant } from "../markets/market-resolver";
 import { flattenBillingPaymentAllocations, sumExpectedCashAndCard } from "./billing-cash-close";
 import { signedMovement } from "./patient-money";
+import { syncInvoiceLedgerLinksForInvoiceAfterCommit } from "../invoices/g01-w329-invoice-ledger-link";
 import { resolveClinicCurrency } from "../common/clinic-currency";
 import { isBaseCurrency } from "../common/base-currencies";
 
@@ -150,7 +151,7 @@ export class BillingService {
     }
     const currency = invoice?.currency ?? asked ?? (await resolveClinicCurrency(this.prisma, tenantId, body.clinicId));
 
-    return this.prisma.$transaction(async (tx) => {
+    const recorded = await this.prisma.$transaction(async (tx) => {
       const payment = await tx.billingPayment.create({
         data: {
           tenantId,
@@ -171,6 +172,9 @@ export class BillingService {
       });
       return payment;
     });
+    // G01 S05-R009: the payment itself posts no revenue here; link whatever the visit's ledger already holds to this invoice's lines (after commit, derived).
+    if (body.invoiceId) await syncInvoiceLedgerLinksForInvoiceAfterCommit(this.prisma, tenantId, body.invoiceId, user.userId);
+    return recorded;
   }
 
   async closeCashierShift(

@@ -33,6 +33,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
 import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
+import { syncInvoiceLedgerLinksAfterCommit } from "./g01-w329-invoice-ledger-link";
 import type { CreateInvoiceDto } from "./dto/create-invoice.dto";
 import type { InvoiceDto, InvoiceListItemDto } from "./dto/invoice.dto";
 import { hasAnyRole, hasAnyRoleInSet, hasRole } from "../common/effective-roles";
@@ -371,6 +372,9 @@ export class InvoicesService {
         await new Promise((r) => setTimeout(r, Math.floor(Math.random() * 15 * attempt)));
       }
     }
+
+    // G01 S05-R009: point each line at the ledger entries already collected for this visit/operation (derived data, after commit, never blocks the invoice).
+    await syncInvoiceLedgerLinksAfterCommit(this.prisma, tenantId, { encounterId, operationId }, viewer.userId);
 
     return this.withMarketTaxLabels(tenantId, this.mapInvoice(row));
   }

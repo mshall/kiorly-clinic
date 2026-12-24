@@ -1,0 +1,129 @@
+/**
+ * G01 S05-R056/R057 + S15 hand-total reconcile on REAL sources: invoice lines, the revenue ledger and practitioner-statement lines are matched by the
+ * pure three-way core (PR 569) through the invoice-line to ledger-entry reference. Read-only except `refreshInvoice` (appends missing references).
+ *
+ *  period view  : keyed by ledger entry. statement = the period's attributed collected lines (same source as the doctor statements),
+ *                 ledger = every collected entry of the period, invoice = the sum of the references that point at the entry.
+ *  invoice view : keyed by invoice line. invoice = the line amount, ledger = the sum of its references, statement = the part of that sum whose
+ *                 entry would appear on a statement (collected, not a rejected transfer, a practitioner attributable).
+ * Every difference is returned explicitly with a reason class; nothing is netted off. Owners, admins and finance only; tenant-scoped throughout.
+ */
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { RevenueStatus, TransferVerificationStatus } from "@prisma/client";
+import type { JwtUser } from "../auth/jwt-user";
+import { canApproveRefunds } from "../billing/patient-money";
+import { syncInvoiceLedgerLinks, scopeOfInvoice } from "../invoices/g01-w329-invoice-ledger-link";
+import { resolveMarketForTenant } from "../markets/market-resolver";
+import { PrismaService } from "../prisma/prisma.service";
+import { classifyUnlinked, collectionState } from "./g01-w329-invoice-ledger-reconcile.core";
+import { currentPeriodKey, periodRange } from "./revenue-share-engine";
+import { RevenueShareService } from "./revenue-share.service";
+import { reconcileThreeWay, toMinor, type ReconLine } from "./three-way-reconcile.core";
+
+const DRILL_LIMIT = 200;
+const minorOf = (d: { mul(n: number): { toNumber(): number } }) => Math.round(d.mul(100).toNumber());
+
+@Injectable()
+export class InvoiceLedgerReconcileService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly share: RevenueShareService,
+  ) {}
+
+  private assertManager(user: JwtUser) {
+    if (!canApproveRefunds(user)) throw new ForbiddenException("Only owners, admins and finance can reconcile invoices to the ledger");
+  }
+
+  /** Statement vs invoice vs ledger for one month, per ledger entry. */
+  async reconcilePeriod(tenantId: string, user: JwtUser, period?: string) {
+    this.assertManager(user);
+    const market = await resolveMarketForTenant(this.prisma, tenantId);
+    const periodKey = period?.trim() || currentPeriodKey(new Date(), market.timezone);
+    const range = periodRange(periodKey, market.timezone);
+    const { lines, unattributed } = await this.share.collectedLines(tenantId, range);
+    const ledger: ReconLine[] = [...lines.map((l) => ({ ref: l.id, minor: toMinor(l.net) })), ...unattributed.map((u) => ({ ref: u.id, minor: toMinor(u.net) }))];
+    const statement: ReconLine[] = lines.map((l) => ({ ref: l.id, minor: toMinor(l.net) }));
+    const ids = ledger.map((l) => l.ref);
+    const refs = ids.length ? await this.prisma.invoiceLineLedgerLink.findMany({ where: { tenantId, revenueEntryId: { in: ids } }, select: { revenueEntryId: true, allocatedAmount: true } }) : [];
+    const byEntry = new Map<string, number>();
+    for (const r of refs) byEntry.set(r.revenueEntryId, (byEntry.get(r.revenueEntryId) ?? 0) + minorOf(r.allocatedAmount));
+    const invoice: ReconLine[] = [...byEntry.entries()].map(([ref, minor]) => ({ ref, minor }));
+    const result = reconcileThreeWay({ statement, invoice, ledger });
+    const shown = result.differences.slice(0, DRILL_LIMIT);
+    const meta = shown.length ? await this.prisma.revenueEntry.findMany({ where: { tenantId, id: { in: shown.map((d) => d.ref) } }, select: { id: true, category: true, encounterId: true, operationId: true, postedAt: true } }) : [];
+    const metaById = new Map(meta.map((m) => [m.id, m]));
+    const encIds = [...new Set(meta.map((m) => m.encounterId).filter((x): x is string => !!x))];
+    const opIds = [...new Set(meta.map((m) => m.operationId).filter((x): x is string => !!x))];
+    const invs = encIds.length || opIds.length ? await this.prisma.invoice.findMany({ where: { tenantId, OR: [{ encounterId: { in: encIds } }, { operationId: { in: opIds } }] }, select: { id: true, invoiceNumber: true, encounterId: true, operationId: true } }) : [];
+    const invoicesFor = (e: { encounterId: string | null; operationId: string | null }) => invs.filter((i) => (e.encounterId && i.encounterId === e.encounterId) || (e.operationId && i.operationId === e.operationId));
+    const differences = shown.map((d) => {
+      const m = metaById.get(d.ref);
+      const linked = invoicesFor({ encounterId: m?.encounterId ?? null, operationId: m?.operationId ?? null });
+      return {
+        ...d,
+        entry: m ? { category: m.category, encounterId: m.encounterId, operationId: m.operationId, postedAt: m.postedAt.toISOString() } : null,
+        invoiceMissingReason: d.invoiceMinor === null ? classifyUnlinked({ hasVisitReference: !!(m?.encounterId || m?.operationId), invoiceCountForVisit: linked.length }) : null,
+        invoices: linked.map((i) => ({ id: i.id, invoiceNumber: i.invoiceNumber })),
+      };
+    });
+    return { periodKey, currency: market.currency, ...result, differences, differenceCount: result.differences.length, differencesTruncated: result.differences.length > DRILL_LIMIT };
+  }
+
+  /** Expected (invoice) vs collected (ledger references) per line, with drill-down to the ledger entries, plus the three-way match. */
+  async reconcileInvoice(tenantId: string, user: JwtUser, invoiceId: string) {
+    this.assertManager(user);
+    const inv = await this.prisma.invoice.findFirst({
+      where: { id: invoiceId, tenantId },
+      select: { id: true, invoiceNumber: true, currency: true, encounterId: true, operationId: true, lines: { select: { id: true, purpose: true, amountPaid: true, sortOrder: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } },
+    });
+    if (!inv) throw new NotFoundException("Invoice not found");
+    const links = await this.prisma.invoiceLineLedgerLink.findMany({
+      where: { tenantId, invoiceId },
+      select: {
+        invoiceLineId: true,
+        allocatedAmount: true,
+        source: true,
+        revenueEntry: { select: { id: true, category: true, status: true, transferVerificationStatus: true, postedAt: true, encounter: { select: { clinicianId: true } }, appointment: { select: { clinicianId: true } }, operation: { select: { clinicianId: true } } } },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+    const ledgerByLine = new Map<string, number>();
+    const statementByLine = new Map<string, number>();
+    const byEntry = new Map<string, { entryId: string; category: string; status: string; postedAt: string; statementEligible: boolean; allocatedMinor: number; perLine: Record<string, number> }>();
+    for (const l of links) {
+      const m = minorOf(l.allocatedAmount);
+      const e = l.revenueEntry;
+      const eligible = e.status === RevenueStatus.POSTED && e.transferVerificationStatus !== TransferVerificationStatus.REJECTED && !!(e.encounter?.clinicianId ?? e.appointment?.clinicianId ?? e.operation?.clinicianId);
+      ledgerByLine.set(l.invoiceLineId, (ledgerByLine.get(l.invoiceLineId) ?? 0) + m);
+      if (eligible) statementByLine.set(l.invoiceLineId, (statementByLine.get(l.invoiceLineId) ?? 0) + m);
+      const row = byEntry.get(e.id) ?? { entryId: e.id, category: e.category, status: e.status, postedAt: e.postedAt.toISOString(), statementEligible: eligible, allocatedMinor: 0, perLine: {} };
+      row.allocatedMinor += m;
+      row.perLine[l.invoiceLineId] = (row.perLine[l.invoiceLineId] ?? 0) + m;
+      byEntry.set(e.id, row);
+    }
+    const invoiceLines: ReconLine[] = inv.lines.map((l) => ({ ref: l.id, minor: minorOf(l.amountPaid) }));
+    const threeWay = reconcileThreeWay({
+      invoice: invoiceLines,
+      ledger: [...ledgerByLine.entries()].map(([ref, minor]) => ({ ref, minor })),
+      statement: [...statementByLine.entries()].map(([ref, minor]) => ({ ref, minor })),
+    });
+    const perLine = inv.lines.map((l) => ({ lineId: l.id, purpose: l.purpose, ...collectionState(minorOf(l.amountPaid), ledgerByLine.get(l.id) ?? 0) }));
+    const total = collectionState(invoiceLines.reduce((s, l) => s + l.minor, 0), [...ledgerByLine.values()].reduce((s, v) => s + v, 0));
+    return {
+      invoiceId: inv.id,
+      invoiceNumber: inv.invoiceNumber,
+      currency: inv.currency,
+      collection: { ...total, lines: perLine },
+      entries: [...byEntry.values()].sort((a, b) => (a.postedAt < b.postedAt ? -1 : 1)),
+      threeWay,
+    };
+  }
+
+  /** Appends the missing references for this invoice's visit (idempotent), then answers the invoice view. */
+  async refreshInvoice(tenantId: string, user: JwtUser, invoiceId: string) {
+    this.assertManager(user);
+    const scope = await scopeOfInvoice(this.prisma, tenantId, invoiceId);
+    const sync = await syncInvoiceLedgerLinks(this.prisma, tenantId, scope, user.userId);
+    return { sync: { rowsAppended: sync.rowsAppended, adjustments: sync.adjustments, unallocatableEntries: sync.unallocatableEntries }, ...(await this.reconcileInvoice(tenantId, user, invoiceId)) };
+  }
+}
