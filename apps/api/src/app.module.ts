@@ -62,6 +62,7 @@ import { FieldVisitModule } from "./field-visit/field-visit.module";
 import { HomeVisitsModule } from "./home-visits/home-visits.module";
 import { TelehealthModule } from "./telehealth/telehealth.module";
 import { NurseModule } from "./nurse/nurse.module";
+import { DocumentCaptureModule } from "./document-capture/document-capture.module";
 import { ProvidersModule } from "./providers/providers.module";
 import { PlansModule } from "./plans/plans.module";
 import { EntitlementsModule } from "./entitlements/entitlements.module";
@@ -166,6 +167,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     PassportV2G3Module,
     PatientCrmModule,
     NurseModule,
+    DocumentCaptureModule,
     ProvidersModule,
     PlansModule,
     EntitlementsModule,

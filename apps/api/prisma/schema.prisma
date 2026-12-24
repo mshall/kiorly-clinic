@@ -1397,6 +1397,7 @@ model Tenant {
   doctorSigningEnrolments                    DoctorSigningEnrolment[]
   rxSigningSessions                          RxSigningSession[]
   storageJobs                                StorageJob[]
+  captureUploads                             CaptureUpload[]
   users                                      User[]
   clinics                                    Clinic[]
   clinicAdminScopes                          ClinicAdminScope[]
@@ -10598,3 +10599,86 @@ model PassportV2EntitlementRefund {
 }
 
 // ===== PASSPORT_V2 g3 END =====
+
+/// W364 DC-07: Document Capture upload. One idempotent upload (key from the SDK) = one or more parts (pages, plus the untouched original for consent and historical modes).
+/// Bytes live in the shared upload storage (kind "document-capture", key `<tenantId>/...`); this row holds metadata only: no file names, no content, no personal data in the sidecar.
+model CaptureUpload {
+  id               String              @id @default(cuid())
+  tenantId         String
+  tenant           Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdById      String
+  /// Optional patient binding (validated against the tenant at upload time).
+  patientId        String?
+  mode             String
+  idempotencyKey   String              @db.VarChar(128)
+  /// OPEN | FINALISING | COMPLETED | DELETED
+  status           String              @default("OPEN")
+  partCount        Int
+  /// Tenant data region at upload time (portable label, not a cloud type).
+  dataRegion       String
+  /// Sanitised processing metadata (allowlist; no personal data).
+  sidecar          Json?
+  /// NOT_REQUIRED | ACCESS_ALLOWED | ACCESS_REVOKED
+  consentState     String              @default("NOT_REQUIRED")
+  consentRevokedAt DateTime?
+  /// STANDARD | LEGAL_OR_HISTORICAL
+  retentionClass   String              @default("STANDARD")
+  /// Lifecycle hook: set by a retention policy; null = keep until deleted.
+  retainUntil      DateTime?
+  /// OPEN uploads are abandoned (chunks deleted) after this instant.
+  expiresAt        DateTime?
+  completedAt      DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  parts            CaptureUploadPart[]
+
+  @@unique([tenantId, createdById, idempotencyKey])
+  @@index([tenantId, status])
+  @@index([tenantId, patientId])
+  @@index([status, expiresAt])
+}
+
+model CaptureUploadPart {
+  id             String               @id @default(cuid())
+  uploadId       String
+  upload         CaptureUpload        @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+  tenantId       String
+  partIndex      Int
+  /// DELIVERY_COPY | ORIGINAL_AS_CAPTURED
+  role           String
+  declaredMime   String
+  declaredBytes  Int
+  declaredSha256 String
+  chunkCount     Int
+  /// OPEN | STORED | DELETED
+  status         String               @default("OPEN")
+  mimeType       String?
+  sizeBytes      Int?
+  sha256         String?
+  /// Final object key in the upload storage (first segment is the tenant id).
+  storageKey     String?
+  pageCount      Int?
+  width          Int?
+  height         Int?
+  createdAt      DateTime             @default(now())
+  chunks         CaptureUploadChunk[]
+
+  @@unique([uploadId, partIndex])
+  @@index([tenantId])
+}
+
+model CaptureUploadChunk {
+  partId     String
+  part       CaptureUploadPart @relation(fields: [partId], references: [id], onDelete: Cascade)
+  tenantId   String
+  chunkIndex Int
+  /// Byte offset of this chunk inside the part (the SDK plan: fixed-size ranges).
+  byteOffset Int
+  sizeBytes  Int
+  sha256     String
+  createdAt  DateTime          @default(now())
+
+  @@id([partId, chunkIndex])
+  @@index([tenantId])
+}
