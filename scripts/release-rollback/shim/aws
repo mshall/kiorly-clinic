@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Local stand-in for the AWS CLI used ONLY by rr-dryrun.mjs (dry-run harness). It maps s3://<bucket>/<key> to $RR_FAKE_S3/<key>, answers the few
+# subcommands workspace deploy.sh uses, and "applies" a release by recording its RELEASE_ID. It never contacts a network and never reads credentials.
+set -euo pipefail
+: "${RR_FAKE_S3:?RR_FAKE_S3 is required (this shim refuses to run outside the harness)}"
+loc() { case "$1" in s3://*) local r="${1#s3://}"; echo "$RR_FAKE_S3/${r#*/}";; *) echo "$1";; esac; }
+mirror() { local src; src="$(loc "$1")"; local dst; dst="$(loc "$2")"; rm -rf "$dst"; mkdir -p "$dst"; [ -d "$src" ] && cp -R "$src/." "$dst/" || true; }
+echo "aws $*" >> "$RR_FAKE_S3/.calls"
+svc="${1:-}"; sub="${2:-}"
+case "$svc $sub" in
+  "s3 sync") mirror "$3" "$4" ;;
+  "s3 cp")
+    if [ "$4" = "-" ]; then f="$(loc "$3")"; [ -f "$f" ] && cat "$f" || exit 1
+    elif [ "${5:-}" = "--recursive" ]; then mirror "$3" "$4"
+    else mkdir -p "$(dirname "$(loc "$4")")"; cp "$(loc "$3")" "$(loc "$4")"; fi ;;
+  "ssm send-command")
+    mkdir -p "$RR_FAKE_S3/state/test"; cp "$RR_FAKE_S3/releases/current/RELEASE_ID" "$RR_FAKE_S3/state/test/applied"
+    echo "fake-command-id" ;;
+  "ssm list-command-invocations") echo "Success" ;;
+  *) echo "rr shim: unsupported aws call: $*" >&2; exit 90 ;;
+esac
