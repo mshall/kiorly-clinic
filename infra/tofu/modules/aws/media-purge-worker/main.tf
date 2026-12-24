@@ -4,12 +4,10 @@
 # Plan/validate only. Apply is a founder action through the reviewed plan/apply process; nothing here is applied.
 
 data "aws_caller_identity" "current" {}
-data "aws_region" "current" {}
 data "aws_partition" "current" {}
 
 locals {
   account   = data.aws_caller_identity.current.account_id
-  region    = data.aws_region.current.region
   partition = data.aws_partition.current.partition
 
   tenant_arns = [for t in var.distribution_tenant_ids : "arn:${local.partition}:cloudfront::${local.account}:distribution-tenant/${t}"]
