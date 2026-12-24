@@ -1,0 +1,10 @@
+# Founder directive "Global Experience" (24 Dec 2026): verbatim lists used by W208 (coordinator, 25 Dec 2026)
+These are the two lists W208 reconstructed. They are the founder's wording and replace the provisional versions in the standard and the package plan.
+
+## Section 31: shared component consolidation procedure (14 steps)
+1 Identify existing implementations. 2 Identify canonical ownership. 3 Compare actual semantics and requirements. 4 Identify security and clinical differences. 5 Determine whether reuse is justified. 6 Define the shared API. 7 Establish compatibility requirements. 8 Create deterministic tests. 9 Establish visual baselines where applicable. 10 Introduce the shared component through a controlled release. 11 Migrate consuming products incrementally. 12 Verify product-specific behavior. 13 Remove obsolete duplicate implementations only after verification. 14 Document ownership and migration status.
+
+## Section 39: V23 execution package contents (20 items)
+1 Global experience standard. 2 Current platform experience assessment. 3 Canonical design system assessment. 4 Shared component inventory. 5 Duplicate component inventory. 6 Product-specific experience requirements. 7 Aesthetics reusable capability assessment. 8 Branding assessment. 9 Accessibility assessment. 10 Internationalization assessment. 11 Frontend performance assessment. 12 Visual regression strategy. 13 Independent UX review strategy. 14 Product-specific acceptance criteria. 15 Prioritized remediation backlog. 16 Cross-product dependency map. 17 Proposed execution ownership. 18 Migration strategy. 19 CI/CD impact assessment. 20 Estimated resource requirements and launch-impact analysis (the founder lists "estimated resource requirements" and "launch-impact analysis" as two items; the package plan keeps them as 20 and 21).
+
+Experience owner (coordinator decision, reversible): governance and independent reviews are owned by the Master Session; changes to canonical components stay with their existing owners (DeepSeek for what it already owns). No new person or layer is created.
