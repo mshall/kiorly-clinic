@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
-import * as QRCode from "qrcode";
+import { encodeQr } from "@kiorly/barcode/qr";
 import { helveticaAdvance, isInvisibleFormatControl, winAnsiPdfLiteral } from "./pdf-latin";
 
 export { isolateLtr, isolateRtl, unsupportedLatinCodePoints } from "./pdf-latin";
@@ -412,14 +412,14 @@ class TextShaper {
 }
 
 /** QR code as filled squares (bottom-left at x,y). */
-function qrOps(text: string, x: number, y: number, side: number): string {
-  const { modules } = QRCode.create(text, { errorCorrectionLevel: "M" });
-  const n = modules.size;
+export function qrOps(text: string, x: number, y: number, side: number): string {
+  const modules = encodeQr(text, { ecc: "M", compat: "qrcode" }).modules;
+  const n = modules.length;
   const cell = side / n;
   const rects: string[] = [];
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
-      if (!modules.get(r, c)) continue;
+      if (!modules[r]![c]) continue;
       rects.push(`${(x + c * cell).toFixed(2)} ${(y + (n - 1 - r) * cell).toFixed(2)} ${cell.toFixed(2)} ${cell.toFixed(2)} re`);
     }
   }
