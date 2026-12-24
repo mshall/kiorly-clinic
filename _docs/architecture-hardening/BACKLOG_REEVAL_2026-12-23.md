@@ -11,7 +11,7 @@ Rule from the founder: up to 20 concurrent agents on independent tasks; stop an 
 | P4 Decision 12 Option E | A (separation) -> B shadow (contracts, smoke, classifier) -> C 7 days AND 30 PRs -> D enforce | time-gated, B can start |
 | P5 DeepSeek legacy queue | Q1b fake-provider harness, Q1d CI jobs, Q2a P5 refresh, Q2b extraction playbook, Q2c defect hygiene, Q3b G07/G08/G12/G13 drill prep, Q3c Phase 2 prep, Q4 PR CI review | DeepSeek; Q1b was blocked on aa724 (aa724 gone: coordinator unblocks) |
 | P6 Control Center recovery A-G, KFB guides, FR/ES | peer sessions (idle); nudged to resume or report DONE | owners idle |
-| P7 V21 Nursing + Physio separation | waits for P1 steps 1 to 7 | BLOCKED (sequential) |
+| P7 V21 Nursing + Physio separation | waits for the technical V21 entry conditions P1 to P5 (separation steps 1 to 6, through `SEPARATION VERIFIED`; step 7 queue items only where they are P3 technical gaps); commercial and production items are launch gates, not entry conditions (reworded 24 Dec 2026, see note) | BLOCKED (sequential) |
 | P8 Passport V2/V3 queue | runner sessions | runners |
 | P9 Aesthetics | ON HOLD | HOLD |
 
@@ -41,3 +41,6 @@ All independent: disjoint repos/paths, no dependency on the separation steps, no
 
 ## Blocked or sequential (do not start)
 F1 failure-isolation experiments (need TEST redeploy lock), C2 DB independence (shared DB), D4 duplicate-guard rewrite (DeepSeek in same files), E1 phases C/D (7 days AND 30 PRs), P7 V21, G1 proof, G2 final report.
+
+## Note 24 Dec 2026 (W205): P7 wording changed, history kept
+Previous P7 text: "waits for P1 steps 1 to 7". Step 7 (DEFECT-24 and aa724 queue) is not an entry condition by itself; it counts only where an item is a P3 technical gap (data ownership, single writers, payment routing). V21 technical entry is P1 to P5 only (`_docs/architecture-hardening/V21_ENTRY_PREREQUISITES_2026-12-25.md`). Launch gates that do not block V21 engineering: V20 launch approval and G20, G14 to G19, production credentials and DNS, Huawei, payment-provider contracts, D2, commercial onboarding of Nursing or Physio providers, Aesthetics, G01 contributor ACKs.

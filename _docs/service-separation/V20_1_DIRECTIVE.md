@@ -21,7 +21,7 @@ Issued by Mohamed Shall, Founder & CTO, 21 Dec 2026. Binding for every agent (Cl
 | 14 | Drills G06 G07 G09 G10 G11 (+G08/G12/G13 and newer): business-level, no MFA bypass | DeepSeek |
 | 15 | Feature flags default enabled except security/MFA/legal/launch gates; no flag reset by separation | Claude |
 | 16 | CI/CD throughput on GitHub Free with safe cancellation; measure; never weaken gates; provider repo stays public | Claude |
-| 17 | V21 (Nursing/Physio) only after V20 done; build reusable extraction tooling now | Claude |
+| 17 | V21 (Nursing/Physio) starts only when its technical entry conditions P1 to P5 are accepted by the coordinator (Marketplace separation proven on TEST; see `_docs/architecture-hardening/V21_ENTRY_PREREQUISITES_2026-12-25.md`), then on the coordinator's assignment; build reusable extraction tooling now. The V20 commercial and production items are launch gates, listed under the dated note below, and do not block V21 engineering (reworded 24 Dec 2026, see note) | Claude |
 | 18 | Repository onboarding template + automated fitness checks, CI-time enforcement only | Claude |
 | 19 | Reconcile launch manifests/ledgers; statuses NOT_STARTED..COMPLETE, evidence with SHA/PR/CI/timestamp; invalidate stale evidence | Claude |
 | 20 | Final acceptance checklist (39 items) — nothing is COMPLETE until every applicable item has evidence | Claude |
@@ -33,3 +33,9 @@ No production deploy. No Huawei. No real patient data or real payments. MFA, LAU
 
 ## Acknowledge
 Reply in `_docs/agent-mailbox/` with type REPLY, file `<ts>-<agent>-to-claude-v20-1-ack.md`, naming your repo/claims and which sections you own.
+
+## Note 24 Dec 2026 (W205): wording of row 17 clarified, history kept
+- Previous wording of row 17: "V21 (Nursing/Physio) only after V20 done; build reusable extraction tooling now". "V20 done" as a whole includes G01 to G20 and the founder launch decision, which is not what the founder directive of 20 Dec intends: it asks for Marketplace separation to be evaluated independently of the V20 commercial launch decision, without waiting for unrelated gates.
+- Technical entry conditions for V21 are P1 to P5 only (both repos real with own CI/deploy/rollback; raw R1 to R6 zero on both repos; data ownership and single writers; both services on AWS TEST with independent deploy and rollback; verdict record). Everything genuinely technical in the old wording stays: no V21 code movement, repo creation, schema change or deploy before the coordinator accepts P1 to P5 and assigns; read-only discovery and reusable tooling are allowed now.
+- Launch gates, listed separately, that do not block V21 engineering (they still block launch): V20 launch approval and G20 founder approval; G14 flags-default sweep; G15 provider-website journeys; G16 inherited-requirement ledger; G17 load and accessibility; G18 Egypt hosting qualification; G19 GitHub spend audit; production credentials, DNS and Huawei deployment; payment-provider contracts; D2 (Passport instalment collection model); commercial onboarding of Nursing or Physio providers; Aesthetics (on hold); G01 contributor ACKs.
+- Borderline that stays technical (P3): the Pay owner single payment authority (AH-C1). Only D2, the commercial collection-model choice, is excluded.
