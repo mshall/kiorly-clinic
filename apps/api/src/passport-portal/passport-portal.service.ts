@@ -209,6 +209,8 @@ export class PassportPortalService {
     if (!isTouchpoint(input.touchpoint)) throw new BadRequestException({ code: "TOUCHPOINT_INVALID", message: "Unknown touchpoint" });
     const src = sanitiseSource(input.source ?? {});
     if (!src.ok) throw new BadRequestException({ code: "INVITE_SOURCE_NOT_ALLOWED", message: `Not allowed: ${src.rejected.join(", ")}` });
+    const patient = await this.prisma.patient.findFirst({ where: { id: input.patientId, tenantId }, select: { id: true } });
+    if (!patient) throw new NotFoundException("Patient not found");
     const rows = await this.prisma.passportTouchpointInvite.findMany({ where: { tenantId, patientId: input.patientId }, orderBy: { createdAt: "desc" }, take: 50 });
     const history: InviteHistory = rows.map((r) => ({ touchpoint: r.touchpoint as InviteHistory[number]["touchpoint"], channel: r.channel, at: r.createdAt, outcome: r.outcome }));
     const decision = decideInvite({ touchpoint: input.touchpoint, channel: input.channel, now, accountActive: input.accountActive ?? false, suppressed: input.suppressed ?? false, quiet: input.quiet ?? null, history });
