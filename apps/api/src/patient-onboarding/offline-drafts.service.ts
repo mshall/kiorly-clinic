@@ -40,6 +40,11 @@ export class OfflineDraftsService {
    * (MRN generated, phone / national id / identity guards). Any case a human must judge answers 200 NEEDS_REVIEW and writes nothing.
    */
   async sync(tenantId: string, user: JwtUser, key: string, body: OfflineDraftSyncDto): Promise<DraftSyncResult> {
+    // one in-flight sync per key (all instances): a parallel duplicate waits and then replays the first request's patient, never a false NEEDS_REVIEW
+    return this.idem.withKeyLock(tenantId, user, key, () => this.syncLocked(tenantId, user, key, body));
+  }
+
+  private async syncLocked(tenantId: string, user: JwtUser, key: string, body: OfflineDraftSyncDto): Promise<DraftSyncResult> {
     const load = (id: string) => this.patients.getById(tenantId, id, user);
     const prior = await this.idem.find(tenantId, user, key);
     if (prior) {
