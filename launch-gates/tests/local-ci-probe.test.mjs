@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { observeProbe } from '../tools/collect-facts.mjs';
-import { deriveGate, rank } from '../tools/derive.mjs';
+import { deriveGate, rank, ciRunOf } from '../tools/derive.mjs';
 import { remoteHead } from '../lib/remote-head.mjs';
 import { enroll, revoke, signRecord, readRegistry, signDoc } from '../../scripts/local-ci/lib/evidence.mjs';
 import { buildSanitized } from '../../scripts/local-ci/lib/sanitized.mjs';
@@ -91,4 +91,10 @@ test('remoteHead: anonymous first, authenticated fallback for private repos, unk
   assert.equal(remoteHead('r', 'main', run), ok); assert.deepEqual(calls, ['git', 'gh']);
   assert.equal(remoteHead('r', 'main', (c) => (c === 'git' ? `${ok}\trefs/heads/main` : null)), ok);
   assert.equal(remoteHead('r', 'main', () => null), null); assert.equal(remoteHead('r', 'main', (c) => (c === 'git' ? null : 'not a sha')), null);
+});
+test('ciRunOf: a passing local evidence probe names its evidence (repo, exact head, runner); a denied one names nothing; GitHub runs still win', () => {
+  const pass = observeProbe(probe, ctxFor(world())); const r = ciRunOf([{ type: 'localCi', ...pass }]);
+  assert.match(r, /^local-ci:r@a1b2c3d4e5f6:dev-[0-9a-f]{12}$/);
+  assert.equal(ciRunOf([{ type: 'localCi', ok: false, observed: { repo: 'r', head: H } }]), null); assert.equal(ciRunOf([{ type: 'localCi', ok: null, observed: {} }]), null);
+  assert.equal(ciRunOf([{ type: 'mainCi', ok: true, observed: { runUrl: 'https://x.invalid/run/1' } }, { type: 'localCi', ...pass }]), 'https://x.invalid/run/1');
 });
