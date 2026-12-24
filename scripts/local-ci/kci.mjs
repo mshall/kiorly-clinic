@@ -8,6 +8,8 @@
 //   report --repo R --sha S --class C --state S [--post]   sanitized commit status (DRY RUN unless --post and KCI_STATUS_TOKEN)
 //   export --repo R --sha S [--ttl-hours N]   sanitized, signed public evidence for one exact commit (no secrets, logs or paths)
 //   verify-evidence --file F --repo R --sha S --classes A,B [--tree T]   fail-closed check of a sanitized document (exit 0 ALLOW, 1 DENY)
+//   status --repo R --sha S [--post]     sanitized commit statuses for the exact tested commit (dry run unless --post and a status credential)
+//   merge --repo R --pr N [--execute]    governed merge: gate + plan; dry run by default, real merge disabled by policy (no unattended mode)
 //   status                               queue, devices, worker heartbeat
 //   select --repo R --pr N               show the affected selection for a PR
 import fs from 'node:fs';
@@ -25,11 +27,15 @@ import { decide } from './lib/gate.mjs';
 import { discoverRepo } from './lib/discover.mjs';
 import { runJob, mergeTreeOf, changedFiles } from './lib/runner.mjs';
 import { postStatus } from './lib/reporter.mjs';
-import { exportPublic, verifyRaw, SCHEMA_ID } from './lib/sanitized.mjs';
+import { exportPublic, verifyRaw, readPublic, SCHEMA_ID } from './lib/sanitized.mjs';
+import { evaluateGate } from './lib/livegate.mjs';
+import { planMerge, executeMerge } from './lib/merge.mjs';
+import { statusesFromEvidence, publishPayloads } from './lib/reporter.mjs';
+import { prState, approvalCount, ghRun } from './lib/github.mjs';
 
 const { positionals, values: v } = parseArgs({ allowPositionals: true, options: {
   repo: { type: 'string' }, branch: { type: 'string' }, pr: { type: 'string' }, sha: { type: 'string' }, class: { type: 'string' }, state: { type: 'string' },
-  label: { type: 'string' }, file: { type: 'string' }, classes: { type: 'string' }, tree: { type: 'string' }, 'ttl-hours': { type: 'string' }, post: { type: 'boolean' }, 'max-jobs': { type: 'string' }, 'max-age-hours': { type: 'string' }, loop: { type: 'boolean' }, json: { type: 'boolean' },
+  label: { type: 'string' }, file: { type: 'string' }, classes: { type: 'string' }, tree: { type: 'string' }, 'ttl-hours': { type: 'string' }, post: { type: 'boolean' }, execute: { type: 'boolean' }, 'max-jobs': { type: 'string' }, 'max-age-hours': { type: 'string' }, loop: { type: 'boolean' }, json: { type: 'boolean' },
 } });
 const h = home(); const cmd = positionals[0];
 const out = (x) => console.log(typeof x === 'string' ? x : JSON.stringify(x, null, 2));
@@ -61,38 +67,35 @@ async function work(cfg) {
   q.close();
 }
 
-function liveFor(repo, prof) {
-  try {
-    const pr = prLive(repo, Number(v.pr));
-    return { state: pr.merged ? 'merged' : pr.state, head: pr.head, baseSha: branchTip(repo, pr.baseRef), author: pr.author, sameRepo: pr.headRepo === pr.baseRepo, baseRef: pr.baseRef };
-  } catch { return null; } // offline or API error: the gate denies
+async function gate(cfg) {
+  const { res, live, required } = evaluateGate({ cfg, repo: v.repo, pr: v.pr, branch: v.branch, h });
+  out({ decision: res.allow ? 'ALLOW' : 'DENY', repo: v.repo, ...(v.branch ? { branch: v.branch } : { pr: Number(v.pr) }), head: live?.head?.slice(0, 8) ?? null, required, problems: res.problems });
+  process.exit(res.allow ? 0 : 1);
 }
 
-async function gate(cfg) {
-  const repo = v.repo; const prof = profileFor(cfg, repo);
-  let live = null; let required = []; let mt = null;
-  if (v.branch) { // qualification of a branch tip (post-merge audit): full required set, identity = the tip tree
-    try { const head = branchTip(repo, v.branch); live = { kind: 'branch', state: 'open', head, baseSha: '', author: null, sameRepo: true }; git(prof.localClone, ['fetch', '--quiet', 'origin']); mt = git(prof.localClone, ['rev-parse', `${head}^{tree}`]).stdout.trim() || null; required = prof.required ?? []; } catch { live = null; }
-  } else live = liveFor(repo, prof);
-  if (!v.branch && live && isSha(live.head) && isSha(live.baseSha)) {
-    git(prof.localClone, ['fetch', '--quiet', 'origin']);
-    mt = mergeTreeOf(prof.localClone, live.baseSha, live.head);
-    required = select(changedFiles(prof.localClone, live.baseSha, live.head), prof).classes;
-  }
-  const res = decide({
-    repo, live, required, registry: readRegistry(h), configVersion: configVersion(prof), mergeTreeNow: mt, trustedAuthors: prof.trustedAuthors ?? [],
-    maxAgeMs: (cfg.maxEvidenceAgeHours ?? 24) * 3600e3,
-    readEvidence: (cls) => readEvidence(repo, live.head, cls, h),
-    checksumProblems: (rec) => verifyChecksums(rec, path.dirname(evidencePath(repo, rec.head, rec.class, h))),
-  });
-  out({ decision: res.allow ? 'ALLOW' : 'DENY', repo, ...(v.branch ? { branch: v.branch } : { pr: Number(v.pr) }), head: live?.head?.slice(0, 8) ?? null, required, problems: res.problems });
-  process.exit(res.allow ? 0 : 1);
+// `kci status --repo R --sha S [--post]`: publish sanitized commit statuses for the exact tested commit (dry run unless --post).
+function statusPublish(cfg) {
+  const prof = profileFor(cfg, v.repo); const { raw } = readPublic(v.repo, v.sha, h);
+  let doc = null; try { doc = raw ? JSON.parse(raw) : null; } catch { doc = null; }
+  const { verdict, payloads } = statusesFromEvidence({ doc, repo: v.repo, sha: v.sha, registry: readRegistry(h), now: Date.now(), requiredClasses: prof.required ?? [], maxAgeMs: (cfg.maxEvidenceAgeHours ?? 24) * 3600e3 });
+  const r = publishPayloads({ repo: v.repo, sha: v.sha, payloads, dryRun: !v.post });
+  out({ ...r, evidence: verdict.verdict, problems: verdict.problems }); if (r.mode === 'BLOCKED') process.exitCode = 3;
+}
+
+// `kci merge --repo R --pr N [--execute]`: governed merge. Dry run by default; real merging is disabled by policy (see lib/merge.mjs).
+async function mergeCmd(cfg) {
+  const prof = profileFor(cfg, v.repo); const gateRes = evaluateGate({ cfg, repo: v.repo, pr: v.pr, h });
+  let state = null; let approvals = null;
+  try { state = prState(v.repo, Number(v.pr)); approvals = approvalCount(v.repo, Number(v.pr), state.author); } catch { /* unreadable: the plan denies */ }
+  const plan = planMerge({ repo: v.repo, pr: Number(v.pr), gate: gateRes, state, approvals, prof });
+  const res = executeMerge({ plan, prof, execute: !!v.execute, isTTY: !!process.stdin.isTTY, confirm: (q) => { process.stdout.write(q); const b = Buffer.alloc(64); const n = fs.readSync(0, b, 0, 64, null); return b.toString('utf8', 0, n).trim(); }, run: (a, env) => ghRun(a, env) });
+  out(res); process.exit(res.mode === 'DRY_RUN' || res.merged ? 0 : res.mode === 'BLOCKED' || res.mode === 'DISABLED' ? 3 : 1);
 }
 
 async function main() {
   if (cmd === 'enroll') return out(enroll({ h, label: v.label ?? os.hostname().split('.')[0].replace(/\d+/g, 'N'), deviceClass: v.class ?? 'DEVELOPMENT_WORKSTATION' }));
   if (cmd === 'revoke') return out({ revoked: revoke(positionals[1], { h }) });
-  if (cmd === 'status') {
+  if (cmd === 'status' && !v.repo) {
     let beat = null; try { beat = JSON.parse(fs.readFileSync(path.join(h, 'worker-heartbeat.json'), 'utf8')); } catch { /* none */ }
     const q = queue(); const s = { kci: KCI_VERSION, counts: q.counts(), jobs: q.list().slice(-10), devices: readRegistry(h).devices.map((d) => ({ id: d.id, class: d.deviceClass, revoked: d.revoked })), worker: beat ? { ...beat, online: Date.now() - Date.parse(beat.at) < 120000 } : { online: false } };
     q.close(); return out(s);
@@ -106,6 +109,8 @@ async function main() {
   if (cmd === 'discover') return out(await discover(cfg));
   if (cmd === 'work') return work(cfg);
   if (cmd === 'gate') return gate(cfg);
+  if (cmd === 'status') return statusPublish(cfg);
+  if (cmd === 'merge') return mergeCmd(cfg);
   if (cmd === 'select') { const prof = profileFor(cfg, v.repo); const live = liveFor(v.repo, prof); git(prof.localClone, ['fetch', '--quiet', 'origin']); return out(select(changedFiles(prof.localClone, live.baseSha, live.head), prof)); }
   if (cmd === 'report') { const r = postStatus({ repo: v.repo, sha: v.sha, state: v.state, cls: v.class, dryRun: !v.post }); out(r); if (r.mode === 'BLOCKED') process.exitCode = 3; return; }
   console.error('usage: kci <enroll|revoke|discover|work|gate|report|status|select> [options]  (see header of kci.mjs)'); process.exit(2);
