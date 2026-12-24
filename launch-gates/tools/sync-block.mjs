@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Copies (or verifies) the guard bundle into another repo at scripts/launch-block/.
-// The bundle is: launch-guard.mjs, launch-eval.mjs, launch-manifest.schema.json, guard-policy.json.
+// The bundle is: launch-guard.mjs, launch-eval.mjs, launch-manifest.schema.json, guard-policy.json, live-evidence.mjs (routine-LIVE evidence builder).
 //   node sync-block.mjs --to <repo-dir>      write the bundle
 //   node sync-block.mjs --check <repo-dir>   exit 1 if any file differs (drift) or is missing
 import { copyFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-export const FILES = ['launch-guard.mjs', 'launch-eval.mjs', 'launch-manifest.schema.json', 'guard-policy.json'];
+export const FILES = ['launch-guard.mjs', 'launch-eval.mjs', 'launch-manifest.schema.json', 'guard-policy.json', 'live-evidence.mjs'];
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sum = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 export function check(repoDir) {
