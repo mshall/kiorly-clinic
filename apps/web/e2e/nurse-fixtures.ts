@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { showPasswordForm } from "./helpers";
+import { CLINIC_ZONE, startTodayInClinic } from "./support/clinic-clock";
 
 /**
  * Kiorly Nurse E2E fixtures (Q7). Test-only: data is created directly in the dev database (unique per run, tagged "E2E Nurse") and through the
@@ -116,7 +117,9 @@ export async function homeType(tenantId: string): Promise<{ id: string; nameEn: 
 }
 
 export async function bookHomeVisit(request: APIRequestContext, baseURL: string, token: string, input: { clinicId: string; patientId: string; clinicianId: string; typeId: string; minutesFromNow: number; district?: string }) {
-  const start = new Date(Date.now() + input.minutesFromNow * 60_000);
+  // "Today" in the nurse app is the clinic-local day; keep a visit booked shortly before clinic midnight on that day (W203).
+  const zone = (await prisma.clinic.findUnique({ where: { id: input.clinicId }, select: { timezone: true } }))?.timezone?.trim() || CLINIC_ZONE;
+  const start = startTodayInClinic(input.minutesFromNow, 60, zone);
   start.setSeconds(0, 0);
   const res = await request.post(`${apiBase(baseURL)}/home-visits/bookings`, {
     headers: { Authorization: `Bearer ${token}` },

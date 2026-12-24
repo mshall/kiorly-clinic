@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MarketLaunchStatus, type Market } from "@prisma/client";
+import { futureDate } from "../../test/helpers/clock-anchor";
 import { assertLiveMarketHasCrossBorderApproval, assertLiveMarketHasTaxPack } from "./market-pack-validation";
 
 test("assertLiveMarketHasTaxPack rejects LIVE market without tax keys", () => {
@@ -25,7 +26,7 @@ test("assertLiveMarketHasCrossBorderApproval passes EG with pilot exception", ()
     status: MarketLaunchStatus.LIVE,
     hostCell: "frankfurt",
     dataRegion: "eu-central-1",
-    legalConfig: { pilotException: { active: true, legalRef: "pilot-1", expiresAt: "2028-01-01" } },
+    legalConfig: { pilotException: { active: true, legalRef: "pilot-1", expiresAt: futureDate(365) } },
   } as unknown as Market;
   assert.doesNotThrow(() => assertLiveMarketHasCrossBorderApproval(market));
 });

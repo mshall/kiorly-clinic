@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MarketLaunchStatus, type Market } from "@prisma/client";
+import { futureDate } from "../../test/helpers/clock-anchor";
 import {
   assertSubProcessorAllowedForFeatureFlag,
   hasCrossBorderLaunchApproval,
@@ -28,7 +29,7 @@ test("SC-01: pilot exception satisfies launch gate", () => {
   const market = {
     ...egLiveBase,
     legalConfig: {
-      pilotException: { active: true, legalRef: "legal-signed-2026", expiresAt: "2028-12-31" },
+      pilotException: { active: true, legalRef: "legal-signed-2026", expiresAt: futureDate(730) },
     },
   } as Market;
   assert.equal(hasCrossBorderLaunchApproval(readLegalConfig(market)), true);
