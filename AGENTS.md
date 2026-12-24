@@ -71,4 +71,7 @@
 ## Document Capture SDK (founder P0, 24 Dec 2026)
 - Any paper-document capture (camera, scanner, picker, crop) uses the shared Kiorly Document Capture SDK; never add a new one. Clinical originals, DICOM, wound/dermatology/dental/aesthetics photographs and calibrated 3D inputs are never transformed. Canonical standard, inventory, tracker: `_docs/document-capture/README.md`.
 
+## Universal Experience Framework (KUXF, founder P0, 24 Dec 2026)
+- Before building barcode/QR, biometrics, offline, sync, media, forms, printing, deep links, sharing, consent, voice, search, accessibility, clipboard, wallet, notification actions, NFC, widgets, devices, queue or handoff, check `_docs/kuxf/CAPABILITY_REGISTRY.md` and reuse; add capabilities as independently versioned shared components, never a copy. Index, ownership, tracker, platform facts: `_docs/kuxf/README.md`.
+
 ## 1. What this is
