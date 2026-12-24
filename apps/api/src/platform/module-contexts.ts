@@ -82,6 +82,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   "passport-consent": "clinical",
   "passport-v2-g2": "clinical",
   "passport-v2-g3": "engagement",
+  "passport-instalments": "engagement", // D-AC pure instalment routing and records (no Nest wiring yet)
   "patient-onboarding": "clinical",
   receptionist: "clinical",
   appointments: "clinical",
