@@ -8,7 +8,7 @@ import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { hasAnyRole, hasAnyRoleInSet } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
-import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
+import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage.contract";
 import { reject, inspectCapturePart, isSha256Hex, sha256Hex } from "./capture-inspect";
 import {
   CAPTURE_MANAGER_ROLES, CAPTURE_MIME_ALLOWLIST, DOCUMENT_MODE_POLICIES, ORIGINAL_ROUTE_FOR, PART_ROLES, PATIENT_CAPTURE_READER_ROLES, captureLimitsFromEnv, isDocumentCaptureMode, isOriginalFidelityMode,

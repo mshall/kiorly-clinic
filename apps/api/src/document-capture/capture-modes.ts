@@ -1,5 +1,4 @@
 import { UserRole } from "@prisma/client";
-import { MEDIA_ROUTE_LIMIT } from "../clinical/clinical-media";
 
 /**
  * DC-07 (W364): server-side classification of the Document Capture SDK modes. The SDK contract (`@kiorly/document-capture`, modes.ts) is the source of the
@@ -98,8 +97,11 @@ export interface CaptureLimits {
   readonly openUploadTtlMs: number;
 }
 
+/** Per-part cap, equal to the clinical media DOCUMENT route cap. Owned here so this module imports nothing private from `clinical`; a test asserts the two stay equal. */
+export const DOCUMENT_ROUTE_LIMIT_BYTES = 10 * 1024 * 1024;
+
 export const DEFAULT_CAPTURE_LIMITS: CaptureLimits = Object.freeze({
-  maxPartBytes: MEDIA_ROUTE_LIMIT.DOCUMENT,
+  maxPartBytes: DOCUMENT_ROUTE_LIMIT_BYTES,
   maxParts: 100,
   maxTotalBytes: 100 * 1024 * 1024,
   maxPdfPages: 100,
