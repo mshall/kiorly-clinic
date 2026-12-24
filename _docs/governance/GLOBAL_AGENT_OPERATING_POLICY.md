@@ -1,7 +1,7 @@
 # Global Agent Operating Policy (canonical, versioned)
 
-- Policy id: GAOP, version 1.2, issued by the founder (Mohamed) 24 Dec 2026, priority P0, persistent until he supersedes it.
-- Changelog: 1.2 (26 Dec 2026) adds section 12, research and IP governance (permanent agent rule, IP class names, claim classifications, internal gates, claim policy; generic, no invention detail). 1.1 (25 Dec 2026) adds section 11, standing authorization for read-only external research (founder, 24 Dec 2026, confirmed 25 Dec). 1.0 (24 Dec 2026) initial text.
+- Policy id: GAOP, version 1.3, issued by the founder (Mohamed) 24 Dec 2026, priority P0, persistent until he supersedes it.
+- Changelog: 1.3 (25 Dec 2026) adds section 13, deployment policy (founder final directive of 25 Dec 2026: mandatory TEST and LIVE deployment; four separate statuses, definition of done, deployment versus activation, safeguards not waived, founder-only list; supersedes earlier TEST-only and per-deploy approval wording). 1.2 (26 Dec 2026) adds section 12, research and IP governance (permanent agent rule, IP class names, claim classifications, internal gates, claim policy; generic, no invention detail). 1.1 (25 Dec 2026) adds section 11, standing authorization for read-only external research (founder, 24 Dec 2026, confirmed 25 Dec). 1.0 (24 Dec 2026) initial text.
 - Scope: every project, repo, session, agent and sub-agent (Claude, DeepSeek, Codex, Cursor, Kimi, local or remote LLMs, orchestrators, workers, future providers). Kiorly ecosystem and Shall Control Center included.
 - This file is the condensed canonical text for Kiorly repos. Repos reference it by link and version; they never copy it. If this file is unreachable, fall back to the 12 rules in section 2.
 - Never changes: security, privacy and authorization boundaries; deferred products stay deferred (this policy does not start Growth or Aesthetics); no billing, visibility, production or subscription change comes from it.
@@ -98,3 +98,29 @@ Internal governance only: no new product, repository or infrastructure, and no h
 **Claim policy.** Never state or imply "world first", "unique", "unprecedented accuracy" or "patentable" (internally or externally) without independent evidence and approval. A failed prior-art search is not proof of no prior art; an application is not a granted patent; a third party owns nothing until applicant, assignee and legal status are verified from official records. Never name AI as an inventor or auto-name a sole inventor; record real contributions. Prior-art and literature queries sent to external services are generalised and carry no confidential text.
 
 **Where things live.** The confidential register, its template, assessments and any scan list: the restricted private-findings area (mode 700 folders, 600 files). Public places carry only generic, sanitized, aggregate statements. Do not copy this section into other repos; link to it. Launch-critical work keeps priority; if a planned public disclosure could compromise classified material, isolate that item and notify the coordinator without stopping unrelated work.
+
+
+## 13. Deployment policy (founder final directive, 25 Dec 2026; permanent, every agent and sub-agent; supersedes earlier TEST-only, "no deploy without authorization" and "ask before a routine LIVE deploy" wording in any repo, brief or note)
+**Rule.** Deploy every completed capability to TEST, then LIVE, verify both, and stop only at the definition of done. Routine LIVE deploys need no further founder approval. Do not stop at a PR, a green CI run or TEST.
+
+**Four separate statuses (always reported separately, with an evidence label each).** (1) implementation (merged); (2) TEST deployment (verified); (3) LIVE deployment (verified); (4) feature activation (flag state). Never merge them into one word such as "done" or "released".
+
+**Definition of done.** Complete, CI and security gates pass, PR merged on its exact head, TEST verified, LIVE verified, production health checks pass, activation status reported, operations docs and a rollback path available.
+
+**Deployment is not activation.** Complete and safe capabilities are ON by default. Incomplete ones deploy behind OFF flags. Anything with an unresolved security, privacy, clinical-safety, regulatory or external-integration gate stays inaccessible until that gate passes (regulatory, clinical or commercial authorisation still applies where it applies). Capabilities auto-enable once their gates pass. A flag is never a reason to postpone implementation or deployment.
+
+**Safeguards that are NOT waived.**
+- Mandatory CI and security gates: never weakened, skipped or red-merged. Exact-head merges.
+- Backward-compatible, additive database and API migrations; no destructive or irreversible change on the routine path.
+- Progressive rollout where applicable; automated health checks and smoke tests; observability and alerting; safe automated rollback.
+- Tenant isolation and data protection; no real patient data, payments or messages in tests; never touch Dr Ahmed's live data.
+- No unapproved recurring spend; cloud-portable architecture (Huawei Cairo readiness).
+- One deploy at a time per target; shared TEST and LIVE windows are granted one at a time by the coordinator; no force-push.
+
+**Still founder-only (never hand-set, never delegated by this policy).** Launch approval G20 and gates G01-G20 (production deployment is not commercial launch; the launch after Eid al-Fitr is unchanged); MFA-gated and LAUNCH_LOCKED flags (human-only); new GitHub repositories; destructive or irreversible infrastructure or data operations; new unapproved spend; legally required approvals; privileged infrastructure access changes.
+
+**Repo-level launch guards.** Where a guard (for example the Clinic launch guard, V20 G19) blocks a LIVE target, an agent must not edit, bypass or weaken it. The agent sends the coordinator the exact guard, target and rule; the coordinator reviews it against this section and authorises the change through the repo's normal governed path (own PR, tests, synced copies and pins). Until then the guard stays in force.
+
+**Escalate only** genuinely new material risk, irreversible or destructive operations, unapproved spend, or legally required approvals. A routine LIVE deploy, a TEST deploy and a default-OFF flag registration are not escalations. Deployment records use the evidence labels in section 10 (DEPLOYED only with run id and health check evidence).
+
+**Repo pointers.** Repos link to this section by version and never copy it (section 7). A repo line that still says "no deploy" is read as: deploy only through this section and the repo's governed path.
