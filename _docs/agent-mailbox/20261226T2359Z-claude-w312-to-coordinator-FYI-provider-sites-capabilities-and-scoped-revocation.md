@@ -1,0 +1,9 @@
+# W312 to coordinator: FYI provider-sites capabilities endpoint and scoped revocation, PRs 28 and 29
+
+Status (four separate): implementation BUILT + FIXTURE_TESTED; TEST not deployed; LIVE not deployed; activation not applicable (library and serving code, no flag touched).
+
+- PR 28 (merged `ce8cf55f`, exact-head `db10854e`, ci-required green): `GET /__capabilities` on the snapshot-server, internal-only like `/healthz`/`/readyz`/`/metrics` (edge-signed request: 404, any ingress header: 421; edge-denial test). Build-time constant, `no-cache` + ETag/304. Publisher probe/endpoint contract test with the real route. Publisher `build.ts` uses `SNAPSHOT_SCHEMA_VERSION`.
+- PR 29 (scoped revocation, see status in the final line of this file): optional `upToVersion` on `site.suspended` and `site.unpublished`; covers versions 1..N, newer published versions serve again; missing or malformed scope covers everything; never allowed on deletion, takedown, entitlement, domain, consent. `compat.json` unchanged.
+- MEASURED (local container, synthetic data): `npm run e2e:local` 24/24 on the merged result (new checks: capabilities, scoped suspension denial in 423 ms commit-to-denial, republished version serves, revoked version stays dead after a pointer regression); unit tests 993.
+- Needs the TEST window (UNVERIFIED until then): publisher host can reach the renderer service address for `/__capabilities` and the edge has no route to it; serving nodes must run the PR 29 build BEFORE any producer files a scoped event (older nodes reject the field and fail closed with 503 for that shard); the feed producer that maps `RevocationPort.revoke({upToVersion})` to the signed event is not built yet.
+- Not touched: `compat.json`, workspace release scripts (W307 follow-up wiring of `KX_COMPAT_FILE` remains open for the infra claim owners).
