@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pinLocaleAndTheme } from "./crash-sweep-helpers";
+import { CLINIC_ZONE, clinicLocalInstant } from "./support/clinic-clock";
 import { provisionOrg, type Fixtures } from "./support/db-fixtures";
 import { apiToken, authed, axeClean, egPhone, uniq } from "./support/onboarding-helpers";
 
@@ -13,6 +14,8 @@ let kioskUrl = "";
 let sessionId = "";
 const PHONE = egPhone();
 const DOB = "1991-03-04";
+// The booking is "12:00 today" in the CLINIC's zone (the API decides today there) and the browser shows times in the same zone, so the test does not depend on the host zone or the hour it runs (W203).
+test.use({ timezoneId: CLINIC_ZONE });
 
 test.beforeAll(async ({ playwright, baseURL }) => {
   fx = await provisionOrg({});
@@ -26,7 +29,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   // a returning patient with a booking today
   const patient = await fx.prisma.patient.create({ data: { tenantId: fx.org.tenantId, mrn: `KX-${uniq()}`, firstNameEn: "Hoda", lastNameEn: "Said", firstNameAr: "هدى", lastNameAr: "سعيد", gender: "F", phone: PHONE, dob: new Date(DOB), homeBranchId: fx.org.clinicId } });
   const doctor = await fx.prisma.user.findFirstOrThrow({ where: { tenantId: fx.org.tenantId, role: "PHYSICIAN" } });
-  const noon = new Date(); noon.setHours(12, 0, 0, 0);
+  const noon = clinicLocalInstant(12, 0);
   await fx.prisma.appointment.create({ data: { tenantId: fx.org.tenantId, clinicId: fx.org.clinicId, patientId: patient.id, clinicianId: doctor.id, startsAt: noon, status: "SCHEDULED" } });
   await request.dispose();
 });

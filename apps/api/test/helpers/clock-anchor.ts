@@ -17,3 +17,11 @@ export function clinicDayWindow(startDaysAhead = 1, days = 5, zone: string = FIX
   const from = clinicMidnight(startDaysAhead, zone);
   return { from, to: DateTime.fromJSDate(from, { zone }).plus({ days }).toUTC().toJSDate() };
 }
+
+/**
+ * A calendar date (`YYYY-MM-DD`, clinic-local) `daysAhead` days from today, for fixtures that must stay "not yet expired" whenever the suite runs (W203).
+ * A literal such as `expiresAt: "2028-01-01"` is valid only until that day, then the test fails with no code change; found by running the unit suite at pinned instants in 2028 and 2029.
+ */
+export function futureDate(daysAhead = 365, zone: string = FIXTURE_ZONE): string {
+  return DateTime.now().setZone(zone).plus({ days: daysAhead }).toISODate()!;
+}

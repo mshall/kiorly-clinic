@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { API_BASE, apiLogin, authHeaders, bookAppointmentViaApi } from "./golden-flow-helpers";
 import { login } from "./helpers";
+import { clinicLocalDate } from "./support/clinic-clock";
 
 const receptionistEmail = "receptionist.hel@drahmedshall.com";
 const physicianEmail = "physician.hel@drahmedshall.com";
@@ -25,7 +26,7 @@ test("MN-06 split payment posts one revenue row per method; installments screen 
   expect(op.ok(), await op.text()).toBeTruthy();
   const operationId = ((await op.json()) as { id: string }).id;
 
-  const plus = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+  const plus = (d: number) => clinicLocalDate(d); // clinic calendar dates, not UTC dates (W203)
   const sched = await request.put(`${API_BASE}/billing/operations/${operationId}/installments`, {
     headers,
     data: { rows: [{ dueOn: plus(1), amount: 750 }, { dueOn: plus(30), amount: 750 }] },

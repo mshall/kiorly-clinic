@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { clinicLocalDate } from "./support/clinic-clock";
 
 export const API_BASE = process.env.PLAYWRIGHT_API_URL ?? `${process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:5174"}/api/v1`;
 export type ApiSession = {
@@ -228,7 +229,7 @@ export async function runGoldenFlowViaApi(
     }),
   );
 
-  const shiftDate = new Date().toISOString().slice(0, 10);
+  const shiftDate = clinicLocalDate(0); // the clinic's calendar day, not the UTC date (W203)
   await jsonOk(
     await request.post(`${API_BASE}/billing/cash-close`, {
       headers: fh,
@@ -241,8 +242,8 @@ export async function runGoldenFlowViaApi(
     }),
   );
 
-  const from = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-  const to = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const from = clinicLocalDate(-1);
+  const to = clinicLocalDate(1);
   const clinicTotals = await jsonOk<{ grossTotal: number }>(
     await request.get(
       `${API_BASE}/revenue/totals?from=${from}&to=${to}&clinicId=${encodeURIComponent(clinic!.id)}`,

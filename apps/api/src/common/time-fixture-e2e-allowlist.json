@@ -1,0 +1,7 @@
+{
+  "_doc": "Playwright files (path relative to apps/web/e2e -> number of lines) that read the host calendar. Allowed only where the value goes into a BROWSER date field, so the browser and the spec share the host zone and nothing server-side compares it with the clinic's today. The count may only go DOWN. New code never adds an entry: use clinicLocalInstant / clinicLocalDate from e2e/support/clinic-clock.",
+  "files": {
+    "lab-orders-doctor.spec.ts": 1,
+    "promotions.spec.ts": 1
+  }
+}
