@@ -18,6 +18,9 @@
 ## Specialist review policy (founder, 24 Dec 2026; ongoing governance rule)
 - Healthcare, financial and legal engineering requirements, plugin-use rules (advisory only, never a runtime or CI dependency, no real data to connectors) and the planned cross-product audit: `_docs/governance/SPECIALIST_REVIEW_POLICY.md`. Agents without the plugins follow its checklists and never claim plugin access.
 
+## UI/UX design tool (founder directive, 24 Dec 2026)
+- UberDesigner (claude.ai connector) is the preferred source of design references for new screens, responsive and mobile layouts and on-brand restyling, where it adds measurable value. The Kiorly Design System (`kiorly-ui-components`) stays the single source of truth; never replace production components with generated or template output. Never send patient data, PHI, credentials or production records; never use its hosting or upload tools. Full standard, acceptance gate (WCAG 2.2 AA, Arabic RTL, i18n, responsive, review) and evidence: `_docs/governance/UBERDESIGNER_UI_UX_STANDARD.md`. Agents without the connector (for example DeepSeek) receive design specs via the repo and mailbox; never claim access you did not verify in your own session.
+
 ## Shared repos and worktrees (all agents)
 - Every agent works on the same canonical repos (Clinic here, marketplace in `kiorly-v2/kiorly-marketplace`, product repos under `mshall`). Do not clone or copy a repo to make your own.
 - Never edit the shared main checkout. Work in a git worktree of the same repo, created from `origin/main` with `git worktree add`.
