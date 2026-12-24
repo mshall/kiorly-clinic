@@ -44,7 +44,7 @@ export class DirectSiteService {
    */
   private async authoriseOwnBooking(client: PlatformIntegrationPrincipal, externalRef: string): Promise<void> {
     const ref = externalRef?.trim();
-    // tenant-scope: by-id-verified selected by this client's own id and its own externalReference; the clinic's allowlist and flag are checked on the next line (W172: the F-10 ratchet had no room for this W154 query)
+    // tenant-scope: by-id-verified keyed to the calling integration client (platformIntegrationClientId); the clinic allowlist and flag check follow in authorise()
     const row = ref ? await this.prisma.appointment.findFirst({ where: { platformIntegrationClientId: client.id, externalReference: ref, bookingSource: BookingSource.CLINIC_LINK }, select: { clinicId: true } }) : null;
     if (!row) throw new NotFoundException("Booking not found");
     await this.authorise(client, row.clinicId);
@@ -77,6 +77,7 @@ export class DirectSiteService {
     const key = requireKey(idempotencyKey);
     await this.authorise(client, body?.clinicId);
     const ref = directHoldRef(client.id, key);
+    // tenant-scope: by-id-verified externalRef is derived from the calling client id (directHoldRef), so it cannot address another client's hold; authorise() ran first
     const existing = await this.prisma.slotHold.findUnique({ where: { externalRef: ref } });
     if (existing && existing.expiresAt > new Date()) {
       const sameSlot = existing.clinicId === body.clinicId && existing.clinicianId === body.clinicianId && existing.appointmentTypeId === body.typeId && existing.startsAt.getTime() === new Date(body.startsAt).getTime();
@@ -88,6 +89,7 @@ export class DirectSiteService {
     } catch (e) {
       // A parallel double submit: the other request created this key's hold between our check and our insert. Same key + same slot = same result, never "slot taken".
       if (e instanceof ConflictException) {
+        // tenant-scope: by-id-verified same client-derived externalRef as above, re-read after a parallel double submit
         const won = await this.prisma.slotHold.findUnique({ where: { externalRef: ref } });
         if (won && won.expiresAt > new Date() && won.clinicianId === body.clinicianId && won.startsAt.getTime() === new Date(body.startsAt).getTime()) return { ...(await this.holds.createHold(client, input, "DIRECT")), externalRef: key };
       }
@@ -103,6 +105,7 @@ export class DirectSiteService {
   async confirmBooking(client: PlatformIntegrationPrincipal, idempotencyKey: string | undefined, body: MarketplaceBookingBody) {
     const key = requireKey(idempotencyKey);
     await this.authorise(client, body?.clinicId);
+    // tenant-scope: by-id-verified keyed to the calling integration client (platformIntegrationClientId); authorise() ran first
     const existing = await this.prisma.appointment.findFirst({ where: { platformIntegrationClientId: client.id, externalReference: key } });
     if (existing && (existing.clinicId !== body.clinicId || existing.clinicianId !== body.clinicianId || existing.startsAt.getTime() !== new Date(body.startsAt).getTime())) throw reused();
     const safe = pick(body ?? ({} as MarketplaceBookingBody), BOOKING_FIELDS) as MarketplaceBookingBody;
