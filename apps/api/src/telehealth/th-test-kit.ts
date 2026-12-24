@@ -49,7 +49,7 @@ export async function buildThWorld(prisma: PrismaClient, suffix: string) {
   });
   // the existing market rate row: EGP 40 flat per attended new Kiorly patient (NOT a telehealth-specific row)
   await prisma.kiorlyCommissionRate.create({ data: { marketId: market.id, feeType: FeeType.FLAT, amount: 40, validFrom: new Date("2020-01-01") } });
-  const tenant = await prisma.tenant.create({ data: { name: `TH ${suffix}`, deploymentCell: "frankfurt", marketId: market.id, baseCurrency: "EGP" } });
+  const tenant = await prisma.tenant.create({ data: { name: `TH ${suffix}`, deploymentCell: "frankfurt", marketId: market.id, baseCurrency: "EGP", providerSettings: { kiorlyConnect: { status: "LIVE", consent: { at: "2020-06-01T00:00:00.000Z", userId: "synthetic", termsVersion: "2026-11", feeAcknowledged: true, feeSnapshot: { fees: [] } } } } } });
   const tenantId = tenant.id;
   const clinic = await prisma.clinic.create({ data: { tenantId, nameEn: "TH Clinic", nameAr: "عيادة", country: "EG", city: "Cairo", addressEn: "St", addressAr: "شارع", locationUrl: "https://maps.example/th", timezone: "Africa/Cairo", phone: "+201000000077", email: `th.${suffix}@example.com`, licenseNumber: "EG-TH", defaultCurrency: "EGP" } });
   const mkUser = async (label: string, role: UserRole) => {
@@ -84,7 +84,7 @@ export async function seedVideoAppointment(prisma: PrismaClient, w: ThWorld, kit
     data: {
       tenantId: w.tenantId, clinicId: w.clinicId, patientId: w.patient.id, clinicianId: opts.clinicianId ?? w.doctor.row.id, appointmentTypeId: w.videoType.id,
       startsAt, endsAt: new Date(startsAt.getTime() + (opts.minutes ?? 20) * 60_000), feeAmount: 250, status: AppointmentStatus.CONFIRMED, serviceLocation: "VIDEO",
-      bookingSource: opts.kiorly ? BookingSource.KIORLY_MARKETPLACE : BookingSource.FRONT_DESK, isNewPatientAtBooking: opts.kiorly ? true : null, notes: opts.notes ?? null,
+      bookingSource: opts.kiorly ? BookingSource.KIORLY_MARKETPLACE : BookingSource.FRONT_DESK, ...(opts.kiorly ? { acquisitionOrigin: "MARKETPLACE" as const } : {}), isNewPatientAtBooking: opts.kiorly ? true : null, notes: opts.notes ?? null,
       ...(client ? { platformIntegrationClientId: client.id, externalReference: `kx_th_${client.clientKey}` } : {}),
     },
   });

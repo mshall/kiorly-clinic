@@ -31,9 +31,15 @@ export class CommissionDecisionsService {
       const exists = await this.prisma.appointment.count({ where: { id: appointmentId, tenantId } });
       if (!exists) throw new NotFoundException("Appointment not found");
     }
+    // D-AQ: the immutable commercial evidence of each decision (agreement version/hash, attribution source, channel, eligibility, rule, rate, base); tenant-scoped. null for decisions written before D-AQ (never backfilled).
+    const evidence = rows.length ? await this.prisma.kiorlyCommissionEvidence.findMany({ where: { tenantId, decisionId: { in: rows.map((r) => r.id) } } }) : [];
+    const evByDecision = new Map(evidence.map((e) => [e.decisionId, e]));
     return {
       appointmentId,
       items: rows.map((r) => ({
+        evidence: evByDecision.get(r.id)
+          ? (({ id: _id, tenantId: _t, amount, calculatedAt, agreementAcceptedAt, createdAt, ...rest }) => ({ ...rest, amount: amount?.toFixed(2) ?? null, calculatedAt: calculatedAt.toISOString(), agreementAcceptedAt: agreementAcceptedAt?.toISOString() ?? null, createdAt: createdAt.toISOString() }))(evByDecision.get(r.id)!)
+          : null,
         id: r.id,
         policyVersion: r.policyVersion,
         origin: r.origin,
@@ -130,6 +136,13 @@ const EXPLAIN_EN: Record<string, string> = {
   PROVIDER_LED_EVIDENCE: "Evidence showed the patient came through your own channel; the fee was removed.",
   GOODWILL_WAIVER: "Kiorly waived the fee as goodwill.",
   POLICY_CORRECTION: "Kiorly corrected the fee under policy.",
+  ATTRIBUTION_UNKNOWN: "No verified Kiorly marketplace attribution was recorded for this booking, so no marketplace fee applies. The attribution can be corrected by an authorised administrator.",
+  INTEGRATION_NO_CONTRACT_RULE: "The booking arrived through an integration channel and no applicable contractual rule makes it fee-eligible.",
+  INTEGRATION_CONTRACT_RULE: "An applicable accepted contractual rule makes this integration booking fee-eligible.",
+  ATTRIBUTION_CONFLICT: "The attribution evidence for this booking conflicts; no fee applies until an administrator reviews it.",
+  AGREEMENT_MISSING: "No accepted marketplace agreement was on record for this visit, so no fee applies.",
+  AGREEMENT_EXPIRED: "The accepted marketplace agreement had expired for this visit, so no fee applies.",
+  AGREEMENT_INVALID: "The marketplace agreement on record was not valid for this visit, so no fee applies.",
   MANUAL_OVERRIDE: "Applied manually by an authorised Kiorly administrator.",
 };
 export function explainDecision(decision: string, reasonCodes: string[]): string {

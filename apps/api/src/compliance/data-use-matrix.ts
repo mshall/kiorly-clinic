@@ -765,7 +765,7 @@ const ROWS: readonly DataUseItem[] = [
     purposes: ["COMMISSION_BILLING"],
     proposedLawfulBasis: "Marketplace connect terms and contract — proposed, not approved",
     lawfulBasisNote:
-      "Connect terms 2026-11 + feeAcknowledged + feeSnapshot are stored and audited; termsVersion is not attached to per-charge/claim (S12 G7); legal allocation NEEDS_HUMAN.",
+      "Connect terms 2026-11 + feeAcknowledged + feeSnapshot are stored and audited; since D-AQ (25 Dec 2026) every NEW commission decision also writes an immutable evidence record (agreement id, version, integrity hash, consent reference, acceptance time) and older records are not backfilled; legal allocation NEEDS_HUMAN.",
     consentNote:
       "Not consent-based: connect terms, fee acknowledgement and commission policy version govern; no patient withdrawal applies.",
     minimizationFields: [

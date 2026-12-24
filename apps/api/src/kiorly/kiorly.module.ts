@@ -8,6 +8,7 @@ import { CommissionDisputeService } from "./commission-dispute.service";
 import { AttributionEvidenceService } from "./attribution-evidence.service";
 import { CommissionDecisionsController } from "./commission-decisions.controller";
 import { CommissionDecisionsService } from "./commission-decisions.service";
+import { AttributionCorrectionService } from "./attribution-correction.service";
 import { KiorlyBillingChargesController } from "./kiorly-billing-charges.controller";
 import { CommissionCollectionsController } from "./commission-collections.controller";
 import { CommissionCollectionsService } from "./commission-collections.service";
@@ -26,7 +27,7 @@ import { PublicKiorlyFeesController } from "./public-kiorly-fees.controller";
     CommissionCollectionsController,
     CommissionDecisionsController,
   ],
-  providers: [CommissionCollectionsService, MarketplaceCommissionService, CommissionChargeService, CommissionDisputeService, CommissionChargeScheduler, AttributionEvidenceService, CommissionDecisionsService],
+  providers: [CommissionCollectionsService, MarketplaceCommissionService, CommissionChargeService, CommissionDisputeService, CommissionChargeScheduler, AttributionEvidenceService, CommissionDecisionsService, AttributionCorrectionService],
   exports: [CommissionCollectionsService, MarketplaceCommissionService, CommissionChargeService, CommissionDisputeService, AttributionEvidenceService, CommissionDecisionsService],
 })
 export class KiorlyModule {}

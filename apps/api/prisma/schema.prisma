@@ -621,6 +621,8 @@ model KiorlyCommissionCharge {
   kiorlyInvoiceId   String?
   kiorlyInvoice     KiorlyInvoice?         @relation(fields: [kiorlyInvoiceId], references: [id], onDelete: SetNull)
   reversalReason    String?
+  /// D-AQ (additive, 25 Dec 2026): the immutable commercial evidence written with the decision that priced THIS charge (agreement version/hash, attribution, rule, rate, base). null = a charge written before D-AQ; never backfilled.
+  commercialEvidenceId String?
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
   commissionDispute CommissionDispute?
@@ -3185,6 +3187,8 @@ model Appointment {
   rescheduleToken              AppointmentRescheduleToken?
   kiorlyCommissionCharge       KiorlyCommissionCharge?
   kiorlyCommissionDecisions    KiorlyCommissionDecision[]
+  commissionEvidence KiorlyCommissionEvidence[]
+  attributionCorrections KiorlyAttributionCorrection[]
   createdAt                    DateTime                     @default(now())
   updatedAt                    DateTime                     @updatedAt
 
@@ -6783,6 +6787,67 @@ model KiorlyCommissionDecision {
   @@index([tenantId, createdAt])
   @@index([clinicId, createdAt])
   @@map("KiorexCommissionDecision")
+}
+
+/// D-AP / D-AQ (founder 25 Dec 2026): immutable commercial evidence, one row per commission decision, written in the same transaction. References canonical records (agreement id/version/hash, consent ref, rate source/id/version); never copies agreement documents. UPDATE is refused by a trigger. No historical backfill.
+model KiorlyCommissionEvidence {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  clinicId              String
+  appointmentId         String
+  appointment           Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  decisionId            String   @unique
+  schemaVersion         Int
+  agreementId           String
+  agreementVersion      String?
+  agreementStatus       String
+  agreementHash         String?
+  consentRef            String?
+  agreementAcceptedAt   DateTime?
+  attributionSource     String
+  bookingChannel        String
+  attributionEvidenceRef String?
+  eligibility           String
+  eligibilityReason     String
+  ruleId                String
+  ruleVersion           String
+  rateSource            String?
+  rateId                String?
+  rateVersion           Int?
+  rateTreatment         String?
+  calculationBaseMinor  Int?
+  amount                Decimal? @db.Decimal(14, 2)
+  currency              String?
+  calculatedAt          DateTime
+  bookingRef            String
+  jurisdiction          String?
+  commissionPolicyVersion String
+  evidenceHash          String
+  createdAt             DateTime @default(now())
+
+  @@index([tenantId, appointmentId])
+  @@index([tenantId, createdAt])
+  @@map("KiorlyCommissionEvidence")
+}
+
+/// D-AP (founder 25 Dec 2026): audited attribution correction. Append-only; the appointment origin changes only through this record. A correction never creates a charge by itself.
+model KiorlyAttributionCorrection {
+  id               String             @id @default(cuid())
+  tenantId         String
+  clinicId         String
+  appointmentId    String
+  appointment      Appointment        @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  fromOrigin       AcquisitionOrigin?
+  toOrigin         AcquisitionOrigin
+  reason           String
+  evidenceRef      String
+  actorId          String
+  authorizationRef String?
+  retroactiveCharge Boolean           @default(false)
+  createdAt        DateTime           @default(now())
+
+  @@index([tenantId, appointmentId])
+  @@map("KiorlyAttributionCorrection")
 }
 
 /// Shared rate-limit counters (PgRateLimiter): one row per (key|windowMs, aligned window). Backs the sign-in and client-secret throttles across API instances; expired rows are swept opportunistically.

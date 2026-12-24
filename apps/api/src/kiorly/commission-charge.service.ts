@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   BadRequestException,
   ForbiddenException,
@@ -32,8 +33,11 @@ import {
   decideCommissionGate,
   resolveCommissionHandling,
   writeCommissionDecision,
+  type DecisionRowInput,
 } from "./commission-decision";
 import { isActiveCommissionChargeStatus } from "./commission-charge-status";
+import { buildCommercialEvidence, detectAttributionConflict } from "./commercial-evidence";
+import { integrationRuleFor, resolveCommercialPolicy, verifyAgreement, type ConnectConsentFacts } from "./commercial-policy";
 import { MarketplaceCommissionService } from "./kiorly-commission.service";
 import { resolveDisputeDeadlineDays } from "./kiorly-commission-config";
 import { disputeWindowDaysWith } from "./commission-rate-params";
@@ -44,6 +48,19 @@ import { commissionAmountMinor, effectiveRateAt, specForTender, type RateHistory
 const AUTO_CONFIRM_MS = 24 * 60 * 60 * 1000;
 
 type Tx = Prisma.TransactionClient;
+type EvidenceRate = { source: string | null; rateId: string | null; version: number | null; treatment: string | null };
+type EvidenceCtx = {
+  origin: AcquisitionOrigin | null;
+  bookingSource: DecisionRowInput["bookingSource"];
+  attributionJson: unknown;
+  attributionDecisionId: string | null;
+  conflicting: boolean;
+  agreement: ReturnType<typeof verifyAgreement>;
+  integrationRule: ReturnType<typeof integrationRuleFor>;
+  jurisdiction: string | null;
+  rate: EvidenceRate | null;
+  calculationBaseMinor: number | null;
+};
 
 export type BilledReversalCreditIntent = {
   tenantId: string;
@@ -89,7 +106,8 @@ export class CommissionChargeService {
     @Optional() private readonly flags?: FeatureFlagsService,
   ) {}
 
-  async onCheckIn(tx: Tx, tenantId: string, appointmentId: string, attendedAt: Date): Promise<void> {
+  /** `opts.policyTag` (attribution correction only) names a NEW policy version `<policy>+<tag>` so a re-calculation appends its own decision and evidence instead of reusing the first outcome. */
+  async onCheckIn(tx: Tx, tenantId: string, appointmentId: string, attendedAt: Date, opts?: { policyTag?: string }): Promise<void> {
     const apt = await tx.appointment.findFirst({
       where: { id: appointmentId, tenantId },
       select: {
@@ -103,9 +121,10 @@ export class CommissionChargeService {
         isNewPatientAtBooking: true,
         acquisitionOrigin: true,
         attributionJson: true,
+        acquisitionDecisionRef: true,
         serviceLocation: true,
         patient: { select: { isSample: true } },
-        clinic: { select: { defaultCurrency: true, tenant: { select: { marketId: true, market: { select: { id: true, featureDefaults: true } } } } } },
+        clinic: { select: { defaultCurrency: true, tenant: { select: { marketId: true, providerSettings: true, market: { select: { id: true, code: true, featureDefaults: true } } } } } },
         clinician: { select: { profession: true, role: true, additionalRoles: true, employee: { select: { clinicalSpecialty: true } } } },
       },
     });
@@ -126,19 +145,33 @@ export class CommissionChargeService {
     const origin = apt.acquisitionOrigin ?? AcquisitionOrigin.UNATTRIBUTED;
     const isNew = Boolean(apt.isNewPatientAtBooking);
     const rows = marketId ? await tx.kiorlyCommissionRate.findMany({ where: { marketId } }) : [];
-    const policyVersion = commissionPolicyVersion(rows, attendedAt);
+    const policyVersion = `${commissionPolicyVersion(rows, attendedAt)}${opts?.policyTag ? `+${opts.policyTag}` : ""}`;
     // GRW-P2-S: a sponsored booking names the basis the fee is computed on (default: the fee before the sponsored discount, so the amount is unchanged); other bookings get no new field
     const sponsoredBasis = await loadSponsoredBasis(tx, tenantId, apt.id, apt.feeAmount);
     const base = { tenantId, clinicId: apt.clinicId, appointmentId: apt.id, policyVersion, origin, bookingSource: apt.bookingSource, isNewPatient: isNew, followUpVisit, currency, ...sponsoredBasis };
 
     // GRW-P1-D2: one append-only explanation per appointment and policy version, for BOTH outcomes ("why was I charged" / "why was I not").
-    const gate = decideCommissionGate({ origin, bookingSource: apt.bookingSource, isNewPatient: isNew, followUpVisit });
+    // D-AP Option B / D-AQ Option A: eligibility needs a VERIFIED marketplace attribution (or an explicit contractual rule) and an applicable accepted agreement.
+    const policy = resolveCommercialPolicy(apt.clinic.tenant.market?.featureDefaults);
+    const integrationRule = integrationRuleFor(policy, tenantId, attendedAt);
+    const agreement = verifyAgreement({ consent: this.consentOf(apt.clinic.tenant.providerSettings), tenantId, policy, at: attendedAt });
+    const conflicting = detectAttributionConflict(origin, apt.attributionJson);
+    const gate = decideCommissionGate({
+      origin,
+      bookingSource: apt.bookingSource,
+      isNewPatient: isNew,
+      followUpVisit,
+      agreementStatus: agreement.status,
+      integrationRuleApplies: integrationRule != null,
+      conflictingEvidence: conflicting,
+    });
+    const evidenceCtx = { origin: apt.acquisitionOrigin, bookingSource: apt.bookingSource, attributionJson: apt.attributionJson, attributionDecisionId: apt.acquisitionDecisionRef, conflicting, agreement, integrationRule, jurisdiction: apt.clinic.tenant.market?.code ?? null, rate: null as EvidenceRate | null, calculationBaseMinor: null as number | null };
     if (gate.decision === "NO_CHARGE") {
-      await writeCommissionDecision(tx, { ...base, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: gate.reasonCodes });
+      await this.writeDecision(tx, { ...base, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: gate.reasonCodes }, evidenceCtx);
       return;
     }
     if (!marketId) {
-      await writeCommissionDecision(tx, { ...base, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: [DECISION_REASON.NO_MARKET] });
+      await this.writeDecision(tx, { ...base, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: [DECISION_REASON.NO_MARKET] }, evidenceCtx);
       return;
     }
 
@@ -158,13 +191,15 @@ export class CommissionChargeService {
       : { commissionAmount: marketRate.commissionAmount, rate: marketRate.rate, source: marketRate.rate ? "MARKET_ROW" : null, version: null, treatment: null };
     const tenderData = tenderNow ? { tender: tenderNow.tender, tenderMethod: tenderNow.tenderMethod, tenderDetail: tenderNow.tenderDetail } : {};
     if (!orgRate && !resolved.rate) {
-      await writeCommissionDecision(tx, { ...base, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: [DECISION_REASON.NO_RATE_CONFIGURED] });
+      await this.writeDecision(tx, { ...base, decision: CommissionDecisionKind.NO_CHARGE, reasonCodes: [DECISION_REASON.NO_RATE_CONFIGURED] }, evidenceCtx);
       return;
     }
     const amount = new Prisma.Decimal(resolved.commissionAmount.toFixed(2));
     // a Kiorly rate change is a new policy version: the decision of an earlier version stays as it was written (append-only), the new one explains the new price
     const priced = orgRate ? { ...base, policyVersion: `${base.policyVersion}+${resolved.source}:v${resolved.version}` } : base;
-    await writeCommissionDecision(tx, {
+    evidenceCtx.rate = { source: resolved.source, rateId: resolved.rate?.id ?? null, version: resolved.version, treatment: resolved.treatment };
+    evidenceCtx.calculationBaseMinor = Math.round(visitFee * 100);
+    const written = await this.writeDecision(tx, {
       ...priced,
       decision: CommissionDecisionKind.CHARGE,
       reasonCodes: gate.reasonCodes,
@@ -172,7 +207,7 @@ export class CommissionChargeService {
       rateSource: orgRate ? resolved.source : null,
       amount: amount.toFixed(2),
       extra: { visitFee: visitFee.toFixed(2), ...(resolved.source ? { rateSource: resolved.source, ...(resolved.version != null ? { rateVersion: resolved.version } : {}) } : {}), ...(resolved.treatment ? { rateTreatment: resolved.treatment, tenderKind: tenderKindName(tenderNow ?? {}) } : {}) },
-    });
+    }, evidenceCtx);
 
     // COM-3: the dispute window Kiorly set on the organisation's rate (days) replaces the market-pack / built-in 30 when present
     const disputeDays = disputeWindowDaysWith(resolveDisputeDeadlineDays(apt.clinic.tenant.market?.featureDefaults), rateParamsOf(orgRate?.spec));
@@ -198,6 +233,7 @@ export class CommissionChargeService {
             amount,
             currency,
             reversalReason: null,
+            commercialEvidenceId: written.evidenceId,
           },
         });
         await this.auditCharge(tx, tenantId, "kiorly.commission_charge.reactivated", charge);
@@ -211,8 +247,12 @@ export class CommissionChargeService {
       return;
     }
 
-    const charge = await tx.kiorlyCommissionCharge.create({
-      data: {
+    // Concurrency: two simultaneous calculations for one appointment race on the unique appointmentId. The loser writes nothing (skipDuplicates) and stops; the winner's charge stands.
+    const chargeId = randomUUID();
+    const inserted = await tx.kiorlyCommissionCharge.createMany({
+      skipDuplicates: true,
+      data: [{
+        id: chargeId,
         tenantId,
         clinicId: apt.clinicId,
         appointmentId: apt.id,
@@ -228,10 +268,55 @@ export class CommissionChargeService {
         status: CommissionChargeStatus.PENDING,
         attendedAt,
         disputeDeadline,
-      },
+        commercialEvidenceId: written.evidenceId,
+      }],
     });
+    if (inserted.count === 0) return;
+    const charge = await tx.kiorlyCommissionCharge.findUniqueOrThrow({ where: { id: chargeId, tenantId } });
     await this.auditCharge(tx, tenantId, "kiorly.commission_charge.created", charge);
     await this.outbox.enqueue(tenantId, COMMISSION_CHARGE_CREATED, await this.outboxPayload(tx, charge), tx);
+  }
+
+  /** The organisation's accepted marketplace agreement (connect consent), or null when none is on record. */
+  private consentOf(providerSettings: unknown): ConnectConsentFacts | null {
+    const doc = (providerSettings as { kiorlyConnect?: { consent?: ConnectConsentFacts } } | null | undefined)?.kiorlyConnect;
+    return doc?.consent ?? null;
+  }
+
+  /**
+   * D-AQ: appends the decision and, in the same transaction, its immutable commercial evidence (idempotent: one evidence row per decision id).
+   * The STORED decision (the first outcome for the policy version) drives the evidence, so a retry or a concurrent calculation records nothing new.
+   */
+  private async writeDecision(tx: Tx, row: DecisionRowInput, ctx: EvidenceCtx): Promise<{ decisionId: string; evidenceId: string | null }> {
+    // D-AQ: a decision written BEFORE this change (no evidence row) is historical: it is never given evidence computed from today's agreement. Re-delivery leaves it as it was.
+    const prior = await tx.kiorlyCommissionDecision.findUnique({ where: { appointmentId_policyVersion: { appointmentId: row.appointmentId, policyVersion: row.policyVersion }, tenantId: row.tenantId }, select: { id: true } });
+    const dec = await writeCommissionDecision(tx, row);
+    if (prior && !(await tx.kiorlyCommissionEvidence.findUnique({ where: { decisionId: prior.id, tenantId: row.tenantId }, select: { id: true } }))) return { decisionId: dec.id, evidenceId: null };
+    const ev = buildCommercialEvidence({
+      tenantId: dec.tenantId,
+      clinicId: dec.clinicId,
+      appointmentId: dec.appointmentId,
+      decisionId: dec.id,
+      decision: dec.decision === CommissionDecisionKind.CHARGE ? "CHARGE" : "NO_CHARGE",
+      reasonCodes: dec.reasonCodes,
+      origin: ctx.origin,
+      bookingSource: ctx.bookingSource,
+      attributionJson: ctx.attributionJson,
+      attributionDecisionId: ctx.attributionDecisionId,
+      conflicting: ctx.conflicting,
+      agreement: ctx.agreement,
+      integrationRule: ctx.integrationRule ? { ruleId: ctx.integrationRule.ruleId, version: ctx.integrationRule.version } : null,
+      commissionPolicyVersion: dec.policyVersion,
+      jurisdiction: ctx.jurisdiction,
+      rate: ctx.rate ?? (dec.rateSource || dec.rateId ? { source: dec.rateSource, rateId: dec.rateId, version: null, treatment: null } : null),
+      calculationBaseMinor: ctx.calculationBaseMinor,
+      amount: dec.amount?.toFixed(2) ?? null,
+      currency: dec.currency,
+      calculatedAt: new Date(),
+    });
+    await tx.kiorlyCommissionEvidence.createMany({ data: [ev], skipDuplicates: true });
+    const stored = await tx.kiorlyCommissionEvidence.findUniqueOrThrow({ where: { decisionId: dec.id, tenantId: dec.tenantId }, select: { id: true } });
+    return { decisionId: dec.id, evidenceId: stored.id };
   }
 
   /** LG-COM-20: how the visit was paid, as a kind (see commission-tender.ts); null when unknown. */

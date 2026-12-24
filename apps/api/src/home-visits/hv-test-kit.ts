@@ -77,6 +77,8 @@ export async function buildWorld(prisma: PrismaClient, suffix: string, opts: { p
   const plan = await prisma.plan.findFirstOrThrow({ where: { key: opts.plan ?? PlanKey.PRO } });
   const tenant = await prisma.tenant.create({
     data: {
+      // D-AQ: a connected organisation has an accepted marketplace agreement on record
+      providerSettings: { kiorlyConnect: { status: "LIVE", consent: { at: "2020-06-01T00:00:00.000Z", userId: "synthetic", termsVersion: "2026-11", feeAcknowledged: true, feeSnapshot: { fees: [] } } } },
       name: `HV ${suffix}`,
       deploymentCell: "frankfurt",
       marketId: market.id,
@@ -119,7 +121,7 @@ export async function seedVisit(prisma: PrismaClient, w: World, opts: { start: D
   const clientKey = `plt_hv_${Math.random().toString(36).slice(2, 10)}`;
   const client = opts.kiorly ? await prisma.platformIntegrationClient.create({ data: { name: clientKey, clientKey, secretHash: "x", scopes: ["MARKETPLACE"] } }) : null;
   const appt = await prisma.appointment.create({
-    data: { tenantId: w.tenantId, clinicId: w.clinicId, patientId: w.patient.id, clinicianId: opts.clinicianId ?? w.clinician.row.id, appointmentTypeId: w.homeType.id, startsAt: opts.start, endsAt: end, feeAmount: 300, homeSurchargeAmount: 50, serviceLocation: "HOME", status: AppointmentStatus.CONFIRMED, bookingSource: opts.kiorly ? BookingSource.KIORLY_MARKETPLACE : BookingSource.FRONT_DESK, ...(client ? { platformIntegrationClientId: client.id, externalReference: `kx_bk_${clientKey}` } : {}) },
+    data: { tenantId: w.tenantId, clinicId: w.clinicId, patientId: w.patient.id, clinicianId: opts.clinicianId ?? w.clinician.row.id, appointmentTypeId: w.homeType.id, startsAt: opts.start, endsAt: end, feeAmount: 300, homeSurchargeAmount: 50, serviceLocation: "HOME", status: AppointmentStatus.CONFIRMED, bookingSource: opts.kiorly ? BookingSource.KIORLY_MARKETPLACE : BookingSource.FRONT_DESK, ...(opts.kiorly ? { acquisitionOrigin: "MARKETPLACE" as const } : {}), ...(client ? { platformIntegrationClientId: client.id, externalReference: `kx_bk_${clientKey}` } : {}) },
   });
   const address = opts.address ?? { district: opts.district ?? "nasr-city", line1: "12 Example St" };
   const visit = await prisma.homeVisit.create({
