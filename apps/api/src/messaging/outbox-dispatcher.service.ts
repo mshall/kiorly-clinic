@@ -133,6 +133,7 @@ export class OutboxDispatcherService {
   /** Dead-letter report (read only): DEAD rows grouped by type and target, with age bounds. Counts only, no payloads. */
   async deadLetterReport(filter: DeadLetterFilter = {}): Promise<DeadLetterReport> {
     const where = this.deadWhere(filter);
+    // tenant-scope: system operator dead-letter report; tenantId is an optional filter, counts only, no payloads
     const rows = await this.prisma.outboxEvent.findMany({ where, select: { type: true, target: true, createdAt: true, attempts: true }, orderBy: { createdAt: "asc" }, take: 100_000 });
     const byKey = new Map<string, { type: string; target: string; count: number; oldest: Date; newest: Date }>();
     for (const r of rows) {
@@ -154,10 +155,12 @@ export class OutboxDispatcherService {
    */
   async replayDead(filter: DeadLetterFilter & { limit?: number; dryRun?: boolean } = {}): Promise<{ matched: number; replayed: number; dryRun: boolean }> {
     const limit = Math.min(Math.max(1, filter.limit ?? 500), 5_000);
+    // tenant-scope: system operator replay selection; tenantId is an optional filter, the command is an operator tool, not a request path
     const rows = await this.prisma.outboxEvent.findMany({ where: this.deadWhere(filter), orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: limit, select: { id: true } });
     if (filter.dryRun) return { matched: rows.length, replayed: 0, dryRun: true };
     if (rows.length === 0) return { matched: 0, replayed: 0, dryRun: false };
     const now = new Date(this.clock());
+    // tenant-scope: system operator replay; rows were selected by deadWhere(filter) (optional tenant filter) and are matched by id
     const res = await this.prisma.outboxEvent.updateMany({
       where: { id: { in: rows.map((r) => r.id) }, status: OUTBOX_STATUS.DEAD },
       data: { status: OUTBOX_STATUS.PENDING, attempts: 0, nextAttemptAt: now, horizonStartedAt: now },
@@ -282,6 +285,7 @@ export class OutboxDispatcherService {
 
   /** Alert hook: fires once when parked events appear (a downstream outage longer than the fast retry phase), clears when none are left. */
   private async evaluateParkedAlert(): Promise<void> {
+    // tenant-scope: system outbox is a cross-tenant platform worker; parked-event alert counts all dispatchable rows
     const parked = await this.prisma.outboxEvent.count({
       where: { status: OUTBOX_STATUS.FAILED, attempts: { gte: this.cfg.maxFastAttempts }, OR: [{ target: "KIORLY" }, { target: { startsWith: "TENANT_WEBHOOK:" } }] },
     });
