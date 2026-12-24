@@ -1,11 +1,16 @@
 /*
   Twinlit Paper surfaces for the shared primitives and for the hand-written panels pages already use ("rounded-* border bg-card").
-  Unlayered on purpose, so it wins over the utility shadow and radius those panels carry. Borders keep their colour: status borders still read.
+  Unlayered on purpose, so it wins over the utility shadow and radius those panels carry. Borders keep their colour (status borders still read); only the panel border is softened, see below.
 */
 html:not(.theme-material) .kx-paper,
 html:not(.theme-material) main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border.bg-card {
   border-radius: 1.25rem;
   box-shadow: var(--kc-shadow);
+}
+/* Panel borders are softened; form controls are not panels. Input, Textarea and the native select carry the same "rounded-* border bg-card" classes, so they
+   are excluded here and keep the design-system --input border (WCAG 2.2 SC 1.4.11 needs 3:1 for a control boundary; the soft panel border measured 1.2:1). */
+html:not(.theme-material) .kx-paper,
+html:not(.theme-material) main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border.bg-card:not(input, textarea, select, .border-input) {
   border-color: hsl(var(--border) / 0.6);
 }
 html:not(.theme-material)[data-density="compact"] .kx-paper,
