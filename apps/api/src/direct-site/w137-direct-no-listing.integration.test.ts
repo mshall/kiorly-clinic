@@ -30,6 +30,7 @@ import { SlotService } from "../scheduling/slot.service";
 import { DIRECT_SITE_FLAG_KEY } from "./direct-site.constants";
 import { DirectSiteClientService } from "./direct-site-client.service";
 import { DirectSiteService } from "./direct-site.service";
+import { clinicDayWindow } from "../../test/helpers/clock-anchor";
 
 const prisma = createPrismaClient();
 const p = prisma as unknown as PrismaService;
@@ -79,7 +80,7 @@ describe("W137 direct booking without a Marketplace listing (G-01)", () => {
     await prisma.clinicianAvailabilityTemplate.create({ data: { tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, weekJson: week } });
     const type = await prisma.appointmentType.create({ data: { tenantId: tenant.id, clinicId: clinic.id, nameEn: "Visit", nameAr: "كشف", durationMinutes: 30, feeAmount: 300, colorHex: "#3b82f6", marketplaceBookable: true, minNoticeMinutes: 0, maxDaysAhead: 60, isActive: true } });
     if (listing) await prisma.marketplaceListing.create({ data: { tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, status: listing, profileJson: {} } });
-    const s = (await stack().slots.getSlots({ tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, typeId: type.id, from: new Date(), to: new Date(Date.now() + 10 * 86_400_000), channel: "MARKETPLACE" })).slots;
+    const s = (await stack().slots.getSlots({ tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, typeId: type.id, ...clinicDayWindow(1, 10), channel: "MARKETPLACE" })).slots;
     slotAt[clinic.id] = { s: s[0]!.startsAt, e: s[0]!.endsAt, s2: s[3]!.startsAt, e2: s[3]!.endsAt };
     return { tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, typeId: type.id };
   }
@@ -117,7 +118,7 @@ describe("W137 direct booking without a Marketplace listing (G-01)", () => {
   };
   const patient = { phone: "+201011110137", firstNameEn: "Sara", lastNameEn: "Direct", gender: "F" as never };
   const bookBody = (f: Fixture, over: Record<string, unknown> = {}) => ({ clinicId: f.clinicId, clinicianId: f.clinicianId, typeId: f.typeId, startsAt: slotAt[f.clinicId]!.s, endsAt: slotAt[f.clinicId]!.e, patient, marketplaceConsentGranted: true, remindersConsentGranted: true, ...over }) as never;
-  const q = (f: Fixture) => ({ clinicianId: f.clinicianId, typeId: f.typeId, from: new Date().toISOString(), to: new Date(Date.now() + 5 * 86_400_000).toISOString() });
+  const q = (f: Fixture) => ({ clinicianId: f.clinicianId, typeId: f.typeId, from: clinicDayWindow(1, 5).from.toISOString(), to: clinicDayWindow(1, 5).to.toISOString() });
 
   for (const [label, f] of [["never listed (no MarketplaceListing row)", none], ["listing PAUSED", paused]] as const) {
     describe(`direct API, ${label}`, () => {
@@ -169,7 +170,7 @@ describe("W137 direct booking without a Marketplace listing (G-01)", () => {
     it("no listing: slots, hold and booking are 403 MARKETPLACE_LISTING_REQUIRED", async () => {
       const client = await principalFor(none);
       const s = stack();
-      assert.equal(await codeOf(() => s.api.listSlots(client, none.clinicId, none.clinicianId, none.typeId, new Date().toISOString(), new Date(Date.now() + 5 * 86_400_000).toISOString())), "MARKETPLACE_LISTING_REQUIRED");
+      assert.equal(await codeOf(() => s.api.listSlots(client, none.clinicId, none.clinicianId, none.typeId, clinicDayWindow(1, 5).from.toISOString(), clinicDayWindow(1, 5).to.toISOString())), "MARKETPLACE_LISTING_REQUIRED");
       assert.equal(await codeOf(() => s.holds.createHold(client, { clinicId: none.clinicId, clinicianId: none.clinicianId, typeId: none.typeId, startsAt: slotAt[none.clinicId]!.s, endsAt: slotAt[none.clinicId]!.e } as never)), "MARKETPLACE_LISTING_REQUIRED");
       assert.equal(await codeOf(() => s.bookings.createBooking(client, `m-${suffix}`, bookBody(none))), "MARKETPLACE_LISTING_REQUIRED");
     });
@@ -177,7 +178,7 @@ describe("W137 direct booking without a Marketplace listing (G-01)", () => {
     it("paused listing: readable, but hold and booking are 403 MARKETPLACE_LISTING_PAUSED", async () => {
       const client = await principalFor(paused);
       const s = stack();
-      assert.equal(await codeOf(() => s.api.listSlots(client, paused.clinicId, paused.clinicianId, paused.typeId, new Date().toISOString(), new Date(Date.now() + 5 * 86_400_000).toISOString())), undefined);
+      assert.equal(await codeOf(() => s.api.listSlots(client, paused.clinicId, paused.clinicianId, paused.typeId, clinicDayWindow(1, 5).from.toISOString(), clinicDayWindow(1, 5).to.toISOString())), undefined);
       assert.equal(await codeOf(() => s.holds.createHold(client, { clinicId: paused.clinicId, clinicianId: paused.clinicianId, typeId: paused.typeId, startsAt: slotAt[paused.clinicId]!.s, endsAt: slotAt[paused.clinicId]!.e } as never)), "MARKETPLACE_LISTING_PAUSED");
       assert.equal(await codeOf(() => s.bookings.createBooking(client, `mp-${suffix}`, bookBody(paused))), "MARKETPLACE_LISTING_PAUSED");
     });
