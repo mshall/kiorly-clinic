@@ -53,32 +53,38 @@
     "SMOKE-S0": {
       "title": "Shared smoke suite (scripts/kx-test-smoke.mjs) probes Marketplace hosts, so a Business release with Marketplace held cannot rely on it",
       "owner": "W189",
-      "status": "OPEN",
-      "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (W195 follow-up, gh read-only; merge SHAs verified)",
-      "state": "OPEN: W189 is adding an EXPECTED_DOWN mode (in progress, not merged at this check). Until then case F and H-x1 smoke steps are UNVERIFIED."
+      "status": "FIX_MERGED_UNVERIFIED_ON_TEST",
+      "fixPrs": [
+        "mshall/kiorly-workspace#563 684958ef"
+      ],
+      "statusAsOf": "24 Dec 2026 (W262, gh read-only; PR merge state and SHAs verified against GitHub)",
+      "state": "FIX MERGED: workspace #563 merged 684958ef (`scripts/kx-test-smoke.mjs --release-env <applied release.env>`: when the applied release.env records the Marketplace hold the Marketplace host rows are EXPECTED_DOWN, an answering Marketplace host is a FAIL, flag checks stay UNVERIFIED; no key = behaviour unchanged). FIXTURE_TESTED only; never run on TEST. Callers pick the change up on their next pin bump of kx-test-release.yml (not verified here). Case F and H-x1 smoke steps stay UNVERIFIED until a window."
     },
     "S0-JOURNEY": {
       "title": "Business-only journey step S0 requires every Marketplace host to refuse the connection; on TEST the CDN/edge still answers an edge 5xx",
       "owner": "W189",
-      "status": "OPEN",
-      "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (W195 follow-up, gh read-only; merge SHAs verified)",
-      "state": "OPEN: S0 needs status-aware handling; W189 in progress, not merged at this check. aws-test-journey.sh as coded refuses to start on TEST with Marketplace held."
+      "status": "FIX_MERGED_UNVERIFIED_ON_TEST",
+      "fixPrs": [
+        "mshall/kiorly-clinic#544 65d3b29a"
+      ],
+      "statusAsOf": "24 Dec 2026 (W262, gh read-only; PR merge state and SHAs verified against GitHub)",
+      "state": "FIX MERGED: Clinic #544 merged 65d3b29a (aws-test-journey.sh step S0 accepts a connection refusal as before, and an edge 5xx only when BO_RELEASE_ENV_FILE records the Marketplace hold; 2xx, 3xx and 4xx are still refused). FIXTURE_TESTED only (aws-test-journey.test.sh); never run against TEST."
     },
     "R3-MIGRATION-OWNER": {
       "title": "Who migrates the Provider schema on TEST (R3): Provider image never runs prisma migrate deploy; Provider tables arrive only through the Marketplace's migration copies",
       "owner": "W189 (decision: coordinator)",
-      "status": "DECIDED_NOT_IMPLEMENTED",
-      "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (W195 follow-up, gh read-only; merge SHAs verified)",
-      "state": "DECIDED by the coordinator: the Provider owns its own migrations and ledger. W189 is implementing the guarded migration step (in progress, not merged at this check). Until it exists on TEST, G and H-x1 cannot show an independent Provider migration."
+      "status": "FIX_MERGED_UNVERIFIED_ON_TEST",
+      "fixPrs": [
+        "mshall/kiorly-provider-services#113 64653664"
+      ],
+      "statusAsOf": "24 Dec 2026 (W262, gh read-only; PR merge state and SHAs verified against GitHub)",
+      "state": "STEP MERGED: provider-services #113 merged 64653664 (scripts/provider-migrate.mjs and Dockerfile target `migrate`; Deploy to kx-test input provider_migrate; dry-run default, TEST only, additive-only, idempotent). The decision stands: the Provider owns its migrations and ledger. On today's shared `platform` database the step SKIPS (a foreign ledger is never baselined into), so it cannot yet apply an independent Provider migration: that needs the Provider's own database (B6, still OPEN). FIXTURE_TESTED only; never run on TEST (neither dry-run nor apply)."
     },
     "B6": {
       "title": "TEST provider runs on the shared platform database; the provider ledger split is not the applied one (AH-C2 B6)",
       "owner": "AH-C2 lane",
       "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (taken from the AH-C2 plan, not re-measured)",
+      "statusAsOf": "24 Dec 2026 (W262: no new evidence of a split; taken from the AH-C2 plan and the #113 skip-on-shared-ledger behaviour, not re-measured on TEST)",
       "state": "OPEN (CODE-READ of the plan, UNVERIFIED today)",
       "status": "OPEN"
     }
