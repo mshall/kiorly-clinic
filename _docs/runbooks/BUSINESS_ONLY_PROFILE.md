@@ -9,7 +9,7 @@ Kiorly for Business must deploy and run with NO Marketplace runtime component. T
 | Env profile file | `infra/business-only/env.business-only.example` | Clinic API environment: `KIORLY_DEPLOYMENT_PROFILE=business-only`, every Marketplace variable absent |
 | Compose profile | `infra/business-only/docker-compose.business-only.yml` | the minimum services on an `internal` network; no Marketplace image, alias, database. The TEST host compose is in `mshall/kiorly-workspace` (AH-C2 S2) and must reproduce this service set |
 | Deploy manifest | `infra/config/kx-test.business-only.json` | selected with the EXISTING switch `KIORLY_ENV_CONFIG=kx-test.business-only.json` (`infra/src/env-wiring.ts`); the default `kx-test.json` is unchanged |
-| Static gate | `scripts/business-only/profile-check.mjs`, run by `apps/api/src/business-only/profile-check.node.test.ts` in the existing `test:unit` CI | fails on any Marketplace host, database, role, queue, service id, alias, image, package or env key; negative fixture `scripts/business-only/fixtures/negative/marketplace-leak` and 15 mutations must fail |
+| Static gate | `scripts/business-only/profile-check.mjs`, run by `apps/api/src/platform/business-only-profile-check.node.test.ts` in the existing `test:unit` CI | fails on any Marketplace host, database, role, queue, service id, alias, image, package or env key; negative fixture `scripts/business-only/fixtures/negative/marketplace-leak` and 15 mutations must fail |
 | Profile-scoped secrets (F-04) | backend-components PR 120 | a Business-only profile does not require secrets of capabilities it does not enable; default profile unchanged; needs DeepSeek review |
 
 ## Minimum services
