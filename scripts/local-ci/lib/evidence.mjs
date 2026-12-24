@@ -63,3 +63,21 @@ export function verifyChecksums(rec, baseDir) {
   }
   return out;
 }
+
+// ---- generic signed documents (sanitized public evidence, merge/status receipts). Same device keys, same registry, same trust rules.
+const docPayload = (doc) => { const { signature, ...rest } = doc; return Buffer.from(canonical(rest)); };
+export function signDoc(doc, deviceId, h = home()) {
+  const key = createPrivateKey(fs.readFileSync(path.join(h, 'keys', `${deviceId}.key`)));
+  return { ...doc, signature: { alg: 'ed25519', keyId: deviceId, sig: sign(null, docPayload(doc), key).toString('base64') } };
+}
+/** Problem codes for a signed document: unsigned, unknown or revoked key, invalid signature. Empty = authentic. */
+export function verifyDoc(doc, reg = readRegistry()) {
+  const s = doc?.signature;
+  if (!s || typeof s !== 'object' || s.alg !== 'ed25519' || typeof s.keyId !== 'string' || typeof s.sig !== 'string') return ['EVIDENCE_UNSIGNED'];
+  const d = (reg?.devices ?? []).find((x) => x.id === s.keyId);
+  if (!d) return ['EVIDENCE_UNKNOWN_DEVICE'];
+  if (d.revoked) return ['EVIDENCE_DEVICE_REVOKED'];
+  let ok = false;
+  try { ok = verify(null, docPayload(doc), createPublicKey(d.publicKeyPem), Buffer.from(s.sig, 'base64')); } catch { ok = false; }
+  return ok ? [] : ['EVIDENCE_SIGNATURE_INVALID'];
+}
