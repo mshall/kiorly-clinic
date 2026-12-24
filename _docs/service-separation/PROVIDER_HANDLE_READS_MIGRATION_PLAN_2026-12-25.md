@@ -69,7 +69,7 @@ Limits (honest): it is a regex scan of production source. It does not see a hand
 
 | Item | Owner | Note |
 |---|---|---|
-| Merge PR 129 on exact-head green | W288 | `RATCHET_BASE_REF` compare is a no-op until the base has a baseline |
+| PR 129 | W288 | MERGED `9ba9e101` (exact head `98f33afe` green); the PR-base comparison is active from the next PR; main push CI result not read by W288 |
 | Contract pieces for W1 (package types, owner exposure rows, owner implementation) | contracts lane (assign) | specification above; nothing built |
 | Provider file conversions, steps 1-7 | DeepSeek | mailbox REQUEST sent with the first three files |
 | Records owner read port (W5) | DeepSeek AH-C2.c with Marketplace records owner | blocked on clinical review |
