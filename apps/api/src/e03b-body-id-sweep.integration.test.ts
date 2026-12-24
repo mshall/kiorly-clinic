@@ -42,7 +42,7 @@ const LOG_TABLES = new Set(["AuditLog"]);
  * route/field list lives in the private findings folder, not here. Each id is the first 10 hex chars of sha256("Table.column").
  * SHRINK-ONLY: fixing one means deleting its id; a NEW hit (an id not listed) fails the suite.
  */
-export const KNOWN_REFERENCE_FINDINGS: ReadonlySet<string> = new Set<string>(["eb6a8eb1c6", "b3da2c8cda", "800e08feab", "838f1bfe3c", "81581ef1c5", "c3979cf747", "d9f60bb093", "b688d400c7", "9a74982f39", "6071a3d982", "76f1b54242", "1dc8e8829b", "3a800cf386"]);
+export const KNOWN_REFERENCE_FINDINGS: ReadonlySet<string> = new Set<string>([]);
 export const refId = (hit: string) => createHash("sha256").update(hit).digest("hex").slice(0, 10);
 const TOKEN_RE = /[A-Za-z0-9_-]{16,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
