@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
+import { TtlCache } from "../common/ttl-cache";
 
 const SRC = join(__dirname, "..");
 const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, "$1");
@@ -73,6 +74,21 @@ describe("S12-R025 every in-process cache is registered and keyed without a pers
     const s = all.find((x) => x.file === "clinics/clinics.service.ts")!.raw;
     assert.ok(s.indexOf("`clinics:${tenantId}:") > 0);
     assert.ok(s.includes("bustClinicListCache(tenantId)"));
+  });
+  it("behaviour: dropping one tenant's prefix leaves another tenant's entries, even when one tenant id is a prefix of the other", () => {
+    const c = new TtlCache<string[]>(60_000);
+    c.set("clinics:t1:u1:active", ["A"]);
+    c.set("clinics:t10:u1:active", ["B"]);
+    c.set("clinics:t2:u1:active", ["C"]);
+    c.deletePrefix("clinics:t1:");
+    assert.equal(c.get("clinics:t1:u1:active"), undefined);
+    assert.deepEqual(c.get("clinics:t10:u1:active"), ["B"]);
+    assert.deepEqual(c.get("clinics:t2:u1:active"), ["C"]);
+  });
+  it("behaviour: an expired entry is never served", () => {
+    const c = new TtlCache<number>(1);
+    c.set("k", 1, -1);
+    assert.equal(c.get("k"), undefined);
   });
   it("the multi-tenant execution store is read only through tenant-checked runtime calls, with the tenant taken from the signed-in user", () => {
     const svc = all.find((x) => x.file === "workflow-automation/workflow-automation.service.ts")!.text;
