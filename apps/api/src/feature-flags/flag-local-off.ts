@@ -13,18 +13,12 @@
  *   - `1`: always hold (W118 opt-in);
  *   - `0`: never hold (the rollback to the pre-V20.2 behaviour).
  */
+import { parseExpiredOffHold, parseLocalOffKeys } from "@kiorly/flag-snapshot";
+
 let cachedRaw: string | undefined;
 let cachedSet: ReadonlySet<string> = new Set();
 
-export function parseLocalOffKeys(raw: string | undefined): ReadonlySet<string> {
-  if (!raw) return new Set();
-  return new Set(
-    raw
-      .split(",")
-      .map((k) => k.trim())
-      .filter((k) => /^[a-z0-9][a-z0-9._-]{0,127}$/i.test(k)),
-  );
-}
+export { parseLocalOffKeys };
 
 export function localOffKeys(env: NodeJS.ProcessEnv = process.env): ReadonlySet<string> {
   const raw = env.KIORLY_FLAGS_LOCAL_OFF;
@@ -45,8 +39,7 @@ export function isLocallyOff(key: string, env: NodeJS.ProcessEnv = process.env):
 export type HoldExpiredOffMode = "always" | "never" | "outage";
 
 export function holdExpiredOffMode(env: NodeJS.ProcessEnv = process.env): HoldExpiredOffMode {
-  const v = env.KIORLY_FLAGS_HOLD_EXPIRED_OFF?.trim();
-  return v === "1" ? "always" : v === "0" ? "never" : "outage";
+  return parseExpiredOffHold(env.KIORLY_FLAGS_HOLD_EXPIRED_OFF, "outage");
 }
 
 /** True when an expired OFF must be held until a newer verified snapshot (G5): always, never, or only while the snapshot cannot be confirmed. */

@@ -2,6 +2,7 @@
  * FF03 — Kiorly control-plane snapshot contract helpers (see kiorly-contracts/openapi/kiorly-control-plane.v1.openapi.json).
  * Pure functions only; the poller lives in `kiorly-flag-snapshot.service.ts`.
  */
+import { SNAPSHOT_PATH as SHARED_SNAPSHOT_PATH, diffSnapshots as sharedDiffSnapshots } from "@kiorly/flag-snapshot";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   marketplaceCanonicalString,
@@ -11,7 +12,8 @@ import {
 import type { FlagClass, FlagScopeName } from "./feature-flag-keys";
 
 export const SNAPSHOT_PRODUCT = "kiorly-clinic";
-export const SNAPSHOT_PATH = "/api/v1/control/v1/flags/snapshot";
+/** The shared consumer owns the route constant (W242); the Clinic keeps its own name for it. */
+export const SNAPSHOT_PATH = SHARED_SNAPSHOT_PATH;
 
 export type SnapshotFlagValues = {
   global?: "OFF";
@@ -111,55 +113,7 @@ export type SnapshotChange = {
   to: string;
 };
 
-/** Diff of explicit OFF values and gate evidence between two snapshots (previous may be null). */
+/** Diff of explicit OFF values, gate evidence and OFF expiry between two snapshots (previous may be null): the shared implementation (W242). */
 export function diffSnapshots(prev: FlagSnapshot | null, next: FlagSnapshot): SnapshotChange[] {
-  const out: SnapshotChange[] = [];
-  const prevByKey = new Map((prev?.flags ?? []).map((f) => [f.key, f]));
-  const nextByKey = new Map(next.flags.map((f) => [f.key, f]));
-  const keys = new Set([...prevByKey.keys(), ...nextByKey.keys()]);
-  for (const key of [...keys].sort()) {
-    const a = prevByKey.get(key);
-    const b = nextByKey.get(key);
-    const val = (v: "OFF" | undefined) => v ?? "INHERIT";
-    if (val(a?.values.global) !== val(b?.values.global)) {
-      out.push({ key, scope: "global", scopeId: null, from: val(a?.values.global), to: val(b?.values.global) });
-    }
-    for (const [scope, pick] of [
-      ["market", (f?: SnapshotFlag) => f?.values.markets ?? {}],
-      ["org", (f?: SnapshotFlag) => f?.values.orgs ?? {}],
-    ] as const) {
-      const pa = pick(a);
-      const pb = pick(b);
-      for (const id of new Set([...Object.keys(pa), ...Object.keys(pb)])) {
-        if (val(pa[id]) !== val(pb[id])) out.push({ key, scope, scopeId: id, from: val(pa[id]), to: val(pb[id]) });
-      }
-    }
-    if ((a?.gateSatisfied ?? false) !== (b?.gateSatisfied ?? false)) {
-      out.push({
-        key,
-        scope: "gate",
-        scopeId: null,
-        from: String(a?.gateSatisfied ?? false),
-        to: String(b?.gateSatisfied ?? false),
-      });
-    }
-    if ((a?.expiresAt ?? null) !== (b?.expiresAt ?? null) && a && b) {
-      out.push({ key, scope: "global", scopeId: null, from: `expires:${a.expiresAt ?? "-"}`, to: `expires:${b.expiresAt ?? "-"}` });
-    }
-  }
-  return out;
-}
-
-/** Structural validation of an untrusted snapshot body. Returns an error string or null. */
-export function validateSnapshotShape(body: unknown): string | null {
-  if (!body || typeof body !== "object") return "not an object";
-  const s = body as Partial<FlagSnapshot>;
-  if (s.product !== SNAPSHOT_PRODUCT) return `unexpected product ${String(s.product)}`;
-  if (!Number.isInteger(s.version) || (s.version as number) < 0) return "bad version";
-  if (typeof s.generatedAt !== "string" || Number.isNaN(Date.parse(s.generatedAt))) return "bad generatedAt";
-  if (!Array.isArray(s.flags)) return "flags must be an array";
-  for (const f of s.flags) {
-    if (!f || typeof f.key !== "string" || typeof f.values !== "object" || f.values === null) return "bad flag entry";
-  }
-  return null;
+  return sharedDiffSnapshots(prev as never, next as never) as SnapshotChange[];
 }

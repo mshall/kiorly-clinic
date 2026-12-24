@@ -116,7 +116,8 @@ describe("FF03 snapshot client (ETag, fail-static)", () => {
     }) as never;
     assert.equal(await svc.refresh("poll"), false);
     assert.equal(svc.getSnapshot()?.version, 1);
-    assert.match(svc.meta().lastError ?? "", /ECONNREFUSED/);
+    // W242: the shared consumer reports a fixed, sanitised reason (no raw network error text reaches `lastError` or the logs).
+    assert.match(svc.meta().lastError ?? "", /control plane request failed/);
 
     const tampered = { ...makeSnap(3), version: 9 };
     globalThis.fetch = (async () => new Response(JSON.stringify(tampered), { status: 200 })) as never;

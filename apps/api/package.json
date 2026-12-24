@@ -47,6 +47,7 @@
     "@kiorly/patient-identity": "file:../../vendor/kiorly-patient-identity-0.6.0.tgz",
     "@kiorly/pay-contract": "file:../../vendor/kiorly-pay-contract-2.0.0.tgz",
     "@kiorly/field-visit": "0.1.0",
+    "@kiorly/flag-snapshot": "file:../../vendor/kiorly-flag-snapshot-0.3.1.tgz",
     "@kiorly/vertical-framework": "file:../../vendor/kiorly-vertical-framework-1.10.0.tgz",
     "@nestjs/common": "^12.7.6",
     "@nestjs/config": "^12.1.2",
