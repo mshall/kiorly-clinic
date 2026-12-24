@@ -412,7 +412,7 @@ class TextShaper {
 }
 
 /** QR code as filled squares (bottom-left at x,y). */
-function qrOps(text: string, x: number, y: number, side: number): string {
+export function qrOps(text: string, x: number, y: number, side: number): string {
   const { modules } = QRCode.create(text, { errorCorrectionLevel: "M" });
   const n = modules.size;
   const cell = side / n;
