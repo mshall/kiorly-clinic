@@ -64,3 +64,6 @@ Never expose root credentials, MFA codes or unrestricted admin sessions to agent
 
 ## 7. Global constraints (from the same directive)
 Write once, reuse via versioned contracts; independent repos and CI/CD; no circular dependencies; bounded contexts; multi-tenant isolation; multi-region; country config; backward-compatible APIs; replaceable infrastructure; no shared package or central repo as a bottleneck; audit before creating new services or packages.
+
+## 8. Verify before presenting a historical finding as a pending action (added 25 Dec 2026)
+Before presenting a historical finding (an old audit, report or register row) as a pending founder action, verify the current repository state, merged PRs and recent CI evidence. If it is already fixed, record it as Implemented / Verified with that evidence, keep the history (dated supersession note, never delete), and keep it out of the founder action queue. Example: D-L (Control Center Linux tests) was listed Pending from a 23 Dec finding but PR #6 had merged and CI was green.

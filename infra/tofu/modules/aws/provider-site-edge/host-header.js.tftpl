@@ -7,6 +7,12 @@ const kvs = cf.kvs('${kvs_id}');
 async function handler(event) {
   var request = event.request;
   var headers = request.headers;
+  // CloudFront can only allow POST together with PUT, PATCH and DELETE: refuse those here.
+  if (!/^(GET|HEAD|OPTIONS|POST)$/.test(request.method)) {
+    return { statusCode: 405, statusDescription: 'Method Not Allowed', headers: { 'cache-control': { value: 'no-store' } } };
+  }
+  // The origin counts client addresses from this header. Drop the client's copy; CloudFront then adds the real one.
+  delete headers['x-forwarded-for'];
   var host = ((headers.host && headers.host.value) || '').toLowerCase().replace(/\.$/, '');
   // If the secret cannot be read this throws and CloudFront answers an error: nothing goes to the origin unsigned.
   var secret = await kvs.get('${secret_key}');

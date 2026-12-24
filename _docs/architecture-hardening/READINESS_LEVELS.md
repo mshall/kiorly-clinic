@@ -21,8 +21,12 @@ Decision: Kiorly Pay is provider-agnostic; no live credentials or real transacti
 | Webhooks (signature, replay, dedupe, inbox) | Mock Validated | |
 | Idempotency (intent and provider level) | Mock Validated | |
 | Canonical state machines | Code Ready | orchestrator uses its own states; mapping test missing |
-| Routing and failover | Mock Validated | failover is implicit, an explicit approved-failover policy is missing |
-| Payment-level duplicate-charge guard (pay-contract PR #6) | Mock Validated | not yet wired into the orchestrator |
+| Routing | Mock Validated | |
+| Payment-level duplicate-charge guard (pay-contract PR #6, unmerged) | Mock Validated | enforced in confirm() by backend PR #103 (unmerged, pinned to the contract PR head) |
+| Concurrent confirm: one order, one submitted attempt (backend PR #98) | Mock Validated | in-memory store with an advisory-lock model and a negative control; not run on real Postgres |
+| RETRYABLE never fails over; backend and contract parity test (backend PR #99) | Mock Validated | |
+| Approved failover policy, default none; UNKNOWN never failed over (contract #6, backend #103) | Mock Validated | deployments that relied on implicit failover need a policy entry |
+| STARTED-attempt sweeper to UNKNOWN, flag off by default (backend PR #104) | Mock Validated | enabling the flag is an ops decision |
 | Reconciliation and settlement import | Mock Validated | |
 | Egypt PSP sandboxes (Paymob, Fawry, Kashier) | Commercial Activation Pending | availability to verify with each provider's docs |
 | Egypt PSP production | Production Configuration Pending and Commercial Activation Pending | |
@@ -35,17 +39,20 @@ Decision: the platform hub (`@kiorly/platform` in `kiorly-backend-components`: `
 |---|---|---|
 | Channels SMS, e-mail, WhatsApp, push (FCM, APNs, Expo) | Mock Validated | adapters tested against local HTTP/SMTP mocks (`provider-contract.messaging.unit.spec.ts`) |
 | Browser web push | Code Ready | simulated sender behind launch-locked flag |
-| In-app channel | Code Ready | local inbox row written by the product; not a hub channel; channel list is a closed tuple |
+| In-app channel | Mock Validated (PR #101, open) | open channel registry plus `InAppAdapter`; not wired in; the closed `MSG_CHANNELS` tuple is unchanged |
 | Provider adapter contract (`MessagingAdapter`, vendor `MessagingMapping`) | Code Ready | add a provider by config plus one mapping file |
-| Adapter conformance kit, scripted failure double | Mock Validated | PR kiorly-backend-components#96 (open, CI not run) |
-| Country/market provider selection, per-market overrides | Code Ready | `MESSAGING_CHANNELS` config, market scoped; no per-tenant provider choice |
+| Adapter conformance kit, scripted failure double | Mock Validated | backend-components PR #96 (open, CI not run) |
+| Country/market provider selection, per-market overrides | Code Ready | `MESSAGING_CHANNELS` config, market scoped |
+| Tenant > country > default provider precedence | Mock Validated (PR #101, open) | pure resolver with approved-catalogue check; not wired into `provider-select.ts` |
 | Tenant config (sender profile, org rate limit, org flag) | Code Ready | maker-checker sender and template approval |
 | Routing, fallback chain, quiet hours, consent and suppression | Mock Validated | `comms-routing.unit.spec.ts`; marketing never falls back |
 | Idempotency (product, org, key) and duplicate guard | Mock Validated | ingress and adapter level (PR #96) |
 | Delivery tracking, signed webhooks, SES/Meta/Twilio/aggregator parsers | Mock Validated | no live callback ever received |
 | Retries, dead letter ledger | Code Ready | ledger is the engagement path; the comms path retries through its outbox |
-| Rate limiting (per org, per channel budget) | Code Ready | in-process budgets are per instance |
-| Circuit breaker per provider | Not built | only a rate-limit backoff gate exists |
+| Rate limiting (per org, per channel budget) | Code Ready | in-process channel budgets are per instance |
+| Shared rate-budget port with local fallback | Mock Validated (PR #102, open) | in-memory default only; no store implementation yet |
+| Circuit breaker per provider | Mock Validated (PR #100, open, stacked on #96) | fake-clock tests; disabled by default; optional in `FailoverAdapter`; not configured anywhere yet |
+| Send-intent state, no blind resend after crash or unknown outcome | Mock Validated (PR #97, open, stacked on #96) | crash simulation tests; not wired in; database store not written |
 | Cost tracking (rate card, SMS segments) | Code Ready | no invoice reconciliation |
 | Template management, ar/en/fr/es | Code Ready | fr/es are machine drafts, sensitive copy needs native review before rendering |
 | Secret references, no secrets in repo | Code Ready | AWS and Huawei CSMS resolvers tested against mocks |

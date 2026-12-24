@@ -33,7 +33,7 @@ import { SlotService } from "../scheduling/slot.service";
 import { SLOT_CHANNEL } from "../scheduling/slot-channel";
 import { addMinutes, effectiveAppointmentEnd } from "../common/appointment-scheduling";
 import { defaultSlotHoldMinutes, MARKETPLACE_BOOKING_CONFIRM_TIMEOUT_TOPIC, SLOT_TAKEN_CODE } from "./marketplace-booking.constants";
-import { MarketplaceAccessService } from "./marketplace-access.service";
+import { MarketplaceAccessService, type BookingAccess } from "./marketplace-access.service";
 import { MarketplacePatientIntakeService, type MarketplacePatientInput } from "./marketplace-patient-intake.service";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
 import { NewPatientService } from "../patients/new-patient.service";
@@ -131,6 +131,7 @@ export class MarketplaceBookingService {
     client: PlatformIntegrationPrincipal,
     idempotencyKey: string,
     body: MarketplaceBookingBody,
+    access?: BookingAccess,
   ) {
     const key = idempotencyKey?.trim() || "";
     if (!key) throw new BadRequestException("Idempotency-Key header is required");
@@ -147,13 +148,15 @@ export class MarketplaceBookingService {
     if (replay) return replay;
     const sponsoredBlock = parseSponsoredDiscountBlock(body.sponsoredDiscount); // a malformed block is a contract violation (400); a stale or unusable reservation is not (the booking goes on without the discount)
 
-    const tenantId = await this.access.resolveTenantForMarketplaceClinic(body.clinicId, body.clinicianId);
-    await this.access.assertListingBookable(body.clinicId, body.clinicianId);
+    const tenantId = await this.access.resolveTenant(access, body.clinicId, body.clinicianId);
+    await this.access.assertBookable(access, body.clinicId, body.clinicianId);
     await this.access.assertSameMarket(tenantId, (body as { market?: unknown }).market);
     // GRW-GC-2 (G-9, contracts 1.12.0): KIORLY_WHATSAPP is accepted; it is commissioned like MARKETPLACE (isCommissionChargeableBooking) unless PROVIDER_LED evidence applies.
     if (body.channel !== undefined && body.channel !== CLINIC_LINK_CHANNEL && body.channel !== "MARKETPLACE" && body.channel !== MARKETPLACE_WHATSAPP_CHANNEL) {
       throw new BadRequestException("Invalid channel");
     }
+    // G-01: the listing-free path is only for the clinic's own channel; it can never produce a commissioned (marketplace) booking.
+    if (access === "DIRECT" && body.channel !== CLINIC_LINK_CHANNEL) throw new BadRequestException("Direct access is CLINIC_LINK only");
     const viaClinicLink = body.channel === CLINIC_LINK_CHANNEL;
     if (viaClinicLink) {
       await assertBookingSlugMatchesClinic(this.prisma, body.bookingPageSlug, body.clinicId, body.clinicianId);

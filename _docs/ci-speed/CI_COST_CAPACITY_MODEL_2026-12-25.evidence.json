@@ -1,0 +1,1862 @@
+{
+  "generated": "2026-12-24T12:00:00Z",
+  "window_days": 7,
+  "since": "2026-12-17T12:00:00Z",
+  "month_start": "2026-12-01",
+  "repos": [
+    {
+      "private": false,
+      "repo": "kiorly-clinic",
+      "runs_total": 469,
+      "runs_read": 256,
+      "wall_p50_min": 5.7,
+      "wall_p95_min": 34.5,
+      "failure_pct": 9.8,
+      "cancelled_pct": 9.8,
+      "pr_share_pct": 72.7,
+      "billable_min_window": 6235,
+      "raw_min_window": 5902,
+      "workflows": [
+        {
+          "workflow": "CI test",
+          "runs": 161,
+          "completed_share": 0.9772727272727273,
+          "wall_mean_min": 19.9,
+          "job_samples": 2,
+          "billable_min_per_run": 25,
+          "basis": "sampled",
+          "billable_min_window": 3934,
+          "raw_min_window": 3859,
+          "families": {
+            "CI test / CI test": 24.5,
+            "changes": 0.5
+          }
+        },
+        {
+          "workflow": "PR synth and build",
+          "runs": 136,
+          "completed_share": 1,
+          "wall_mean_min": 15.5,
+          "job_samples": 2,
+          "billable_min_per_run": 11.5,
+          "basis": "sampled",
+          "billable_min_window": 1564,
+          "raw_min_window": 1443,
+          "families": {
+            "CI test / CI test": 9.5,
+            "synth-and-build": 2
+          }
+        },
+        {
+          "workflow": "Deploy to AWS",
+          "runs": 13,
+          "completed_share": 1,
+          "wall_mean_min": 33.2,
+          "job_samples": 2,
+          "billable_min_per_run": 37,
+          "basis": "sampled",
+          "billable_min_window": 481,
+          "raw_min_window": 463,
+          "families": {
+            "Detect deploy scope": 1,
+            "CI test / CI test": 23,
+            "deploy": 13
+          }
+        },
+        {
+          "workflow": "Mailbox event",
+          "runs": 106,
+          "completed_share": 1,
+          "wall_mean_min": 0.8,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 106,
+          "raw_min_window": 10,
+          "families": {
+            "post": 1
+          }
+        },
+        {
+          "workflow": "Infra plan (OpenTofu)",
+          "runs": 22,
+          "completed_share": 1,
+          "wall_mean_min": 3,
+          "job_samples": 2,
+          "billable_min_per_run": 2.5,
+          "basis": "sampled",
+          "billable_min_window": 55,
+          "raw_min_window": 38,
+          "families": {
+            "fmt / validate / tflint / trivy": 2,
+            "plan staging": 0.5
+          }
+        },
+        {
+          "workflow": "Deploy Demo test environment",
+          "runs": 7,
+          "completed_share": 1,
+          "wall_mean_min": 15.7,
+          "job_samples": 2,
+          "billable_min_per_run": 7.5,
+          "basis": "sampled",
+          "billable_min_window": 53,
+          "raw_min_window": 47,
+          "families": {
+            "deploy-demo": 7.5
+          }
+        },
+        {
+          "workflow": "Launch gates",
+          "runs": 22,
+          "completed_share": 1,
+          "wall_mean_min": 1.8,
+          "job_samples": 0,
+          "billable_min_per_run": 1.8,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 39,
+          "raw_min_window": 39,
+          "families": {}
+        },
+        {
+          "workflow": "security-scan",
+          "runs": 2,
+          "completed_share": 1,
+          "wall_mean_min": 1.3,
+          "job_samples": 0,
+          "billable_min_per_run": 1.3,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 3,
+          "raw_min_window": 3,
+          "families": {}
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-workspace",
+      "runs_total": 715,
+      "runs_read": 300,
+      "wall_p50_min": 1.6,
+      "wall_p95_min": 16.9,
+      "failure_pct": 7.1,
+      "cancelled_pct": 5.1,
+      "pr_share_pct": 53.3,
+      "billable_min_window": 2123,
+      "raw_min_window": 1325,
+      "workflows": [
+        {
+          "workflow": "architecture",
+          "runs": 608,
+          "completed_share": 0.9921568627450981,
+          "wall_mean_min": 4.6,
+          "job_samples": 2,
+          "billable_min_per_run": 3,
+          "basis": "sampled",
+          "billable_min_window": 1810,
+          "raw_min_window": 1061,
+          "families": {
+            "fitness": 2,
+            "brand": 1
+          }
+        },
+        {
+          "workflow": "workspace e2e",
+          "runs": 5,
+          "completed_share": 1,
+          "wall_mean_min": 16.3,
+          "job_samples": 2,
+          "billable_min_per_run": 49,
+          "basis": "sampled",
+          "billable_min_window": 245,
+          "raw_min_window": 233,
+          "families": {
+            "e2e 01..49, nurse, security, real-Passport widget": 16,
+            "own stack 41-lab-orders": 7.5,
+            "own stack 39b-corporate-pay": 5.5,
+            "own stack 39-growth": 6.5,
+            "own stack 40-real-clinic": 6,
+            "own stack 58-erx-relay": 7.5
+          }
+        },
+        {
+          "workflow": "ci-library-selftest",
+          "runs": 33,
+          "completed_share": 0.9285714285714286,
+          "wall_mean_min": 3,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 31,
+          "raw_min_window": 9,
+          "families": {
+            "selftest": 1
+          }
+        },
+        {
+          "workflow": "security-scan",
+          "runs": 2,
+          "completed_share": 1,
+          "wall_mean_min": 4.3,
+          "job_samples": 1,
+          "billable_min_per_run": 9,
+          "basis": "sampled",
+          "billable_min_window": 18,
+          "raw_min_window": 14,
+          "families": {
+            "scan / gitleaks": 2,
+            "scan / gitleaks 8.30.1": 5,
+            "scan / semgrep": 1,
+            "scan / npm audit": 1
+          }
+        },
+        {
+          "workflow": "capacity-harness-test",
+          "runs": 12,
+          "completed_share": 1,
+          "wall_mean_min": 12.3,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 12,
+          "raw_min_window": 2,
+          "families": {
+            "unit": 1
+          }
+        },
+        {
+          "workflow": "prm-selftest",
+          "runs": 5,
+          "completed_share": 1,
+          "wall_mean_min": 0.5,
+          "job_samples": 0,
+          "billable_min_per_run": 0.5,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 3,
+          "raw_min_window": 3,
+          "families": {}
+        },
+        {
+          "workflow": "commerce-kernel",
+          "runs": 2,
+          "completed_share": 1,
+          "wall_mean_min": 44.9,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 2,
+          "raw_min_window": 1,
+          "families": {
+            "kernel": 1
+          }
+        },
+        {
+          "workflow": "Public sites uptime",
+          "runs": 29,
+          "completed_share": 1,
+          "wall_mean_min": 0.1,
+          "job_samples": 0,
+          "billable_min_per_run": 0.1,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {}
+        },
+        {
+          "workflow": "prm-validate",
+          "runs": 2,
+          "completed_share": 1,
+          "wall_mean_min": 0.3,
+          "job_samples": 0,
+          "billable_min_per_run": 0.3,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {}
+        },
+        {
+          "workflow": "artifacts-selftest",
+          "runs": 2,
+          "completed_share": 0,
+          "wall_mean_min": 0,
+          "job_samples": 0,
+          "billable_min_per_run": 0,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        },
+        {
+          "workflow": ".github/workflows/capacity-harness-test.yml",
+          "runs": 14,
+          "completed_share": 1,
+          "wall_mean_min": 0,
+          "job_samples": 0,
+          "billable_min_per_run": 0,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-marketplace",
+      "runs_total": 1509,
+      "runs_read": 300,
+      "wall_p50_min": 4.2,
+      "wall_p95_min": 61.3,
+      "failure_pct": 14.8,
+      "cancelled_pct": 20.5,
+      "pr_share_pct": 38.3,
+      "billable_min_window": 123376,
+      "raw_min_window": 112338,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 714,
+          "completed_share": 0.9859154929577465,
+          "wall_mean_min": 34.8,
+          "job_samples": 2,
+          "billable_min_per_run": 175,
+          "basis": "sampled",
+          "billable_min_window": 123190,
+          "raw_min_window": 112314,
+          "families": {
+            "abandon superseded CI": 1,
+            "api": 4,
+            "workspaces": 2.5,
+            "secrets": 1,
+            "changed paths": 1,
+            "security + edge-case specs": 5,
+            "web, ops, widget, public site": 3.5,
+            "SEO audit + Lighthouse": 7.5,
+            "deep links + widget": 3.5,
+            "api-integration": 106.5,
+            "ci-required": 1,
+            "two-service-prepare": 0.5,
+            "lint + typecheck": 1,
+            "boot check": 0.5,
+            "two-service shard": 35,
+            "patient mobile app": 1,
+            "two-service": 0.5
+          }
+        },
+        {
+          "workflow": "drain-superseded-ci",
+          "runs": 156,
+          "completed_share": 1,
+          "wall_mean_min": 2.7,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 156,
+          "raw_min_window": 10,
+          "families": {
+            "cancel superseded ci runs": 1
+          }
+        },
+        {
+          "workflow": "Infra plan (OpenTofu)",
+          "runs": 15,
+          "completed_share": 1,
+          "wall_mean_min": 7.4,
+          "job_samples": 2,
+          "billable_min_per_run": 2,
+          "basis": "sampled",
+          "billable_min_window": 30,
+          "raw_min_window": 14,
+          "families": {
+            "fmt / validate / tflint / trivy": 1,
+            "plan staging": 1
+          }
+        },
+        {
+          "workflow": "Deploy to kx-test",
+          "runs": 619,
+          "completed_share": 1,
+          "wall_mean_min": 2.1,
+          "job_samples": 2,
+          "billable_min_per_run": 0,
+          "basis": "sampled",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        },
+        {
+          "workflow": "cross-browser",
+          "runs": 5,
+          "completed_share": 0,
+          "wall_mean_min": 0,
+          "job_samples": 0,
+          "billable_min_per_run": 0,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-lab",
+      "runs_total": 105,
+      "runs_read": 105,
+      "wall_p50_min": 4.6,
+      "wall_p95_min": 16.3,
+      "failure_pct": 14.6,
+      "cancelled_pct": 2.9,
+      "pr_share_pct": 32.4,
+      "billable_min_window": 844,
+      "raw_min_window": 707,
+      "workflows": [
+        {
+          "workflow": "CI",
+          "runs": 47,
+          "completed_share": 0.9574468085106383,
+          "wall_mean_min": 12.7,
+          "job_samples": 2,
+          "billable_min_per_run": 18.5,
+          "basis": "sampled",
+          "billable_min_window": 833,
+          "raw_min_window": 702,
+          "families": {
+            "web production bundle": 1,
+            "web Playwright": 6.5,
+            "typecheck + tests": 10,
+            "changes": 0.5,
+            "ci-required": 0.5
+          }
+        },
+        {
+          "workflow": "Infra plan (OpenTofu)",
+          "runs": 4,
+          "completed_share": 1,
+          "wall_mean_min": 1.4,
+          "job_samples": 2,
+          "billable_min_per_run": 2,
+          "basis": "sampled",
+          "billable_min_window": 8,
+          "raw_min_window": 4,
+          "families": {
+            "fmt / validate / tflint / trivy": 1,
+            "plan staging": 1
+          }
+        },
+        {
+          "workflow": "security-scan",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 0.8,
+          "job_samples": 1,
+          "billable_min_per_run": 3,
+          "basis": "sampled",
+          "billable_min_window": 3,
+          "raw_min_window": 1,
+          "families": {
+            "scan / gitleaks": 1,
+            "scan / npm audit": 1,
+            "scan / semgrep": 1
+          }
+        },
+        {
+          "workflow": "Deploy to kx-test",
+          "runs": 53,
+          "completed_share": 1,
+          "wall_mean_min": 1.6,
+          "job_samples": 2,
+          "billable_min_per_run": 0,
+          "basis": "sampled",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-business-mobile",
+      "runs_total": 25,
+      "runs_read": 25,
+      "wall_p50_min": 4.5,
+      "wall_p95_min": 39.9,
+      "failure_pct": 16.7,
+      "cancelled_pct": 0,
+      "pr_share_pct": 52,
+      "billable_min_window": 84,
+      "raw_min_window": 40,
+      "workflows": [
+        {
+          "workflow": "CI",
+          "runs": 21,
+          "completed_share": 0.9523809523809523,
+          "wall_mean_min": 8.8,
+          "job_samples": 2,
+          "billable_min_per_run": 4,
+          "basis": "sampled",
+          "billable_min_window": 80,
+          "raw_min_window": 36,
+          "families": {
+            "changes": 1,
+            "web export hygiene": 0.5,
+            "typecheck + jest": 1,
+            "npm audit": 0.5,
+            "ci-required": 1
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1819157075",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 3,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in / /e2e-web - Update #1819157081",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 4.5,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in / /e2e-web - Update #1819157030",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 1.4,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1819157026",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 1.1,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-provider-sites",
+      "runs_total": 27,
+      "runs_read": 27,
+      "wall_p50_min": 2.9,
+      "wall_p95_min": 9.5,
+      "failure_pct": 4,
+      "cancelled_pct": 4,
+      "pr_share_pct": 55.6,
+      "billable_min_window": 135,
+      "raw_min_window": 37,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 22,
+          "completed_share": 0.9090909090909091,
+          "wall_mean_min": 5,
+          "job_samples": 2,
+          "billable_min_per_run": 6.5,
+          "basis": "sampled",
+          "billable_min_window": 130,
+          "raw_min_window": 32,
+          "families": {
+            "dependency-review": 1,
+            "gitleaks / gitleaks": 1,
+            "changes": 1,
+            "test": 1,
+            "fitness": 1,
+            "ci": 0.5,
+            "baseline": 0.5,
+            "ci-required": 0.5
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1819252932",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 0.9,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "docker in /apps/snapshot-server - Update #1819252970",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 0.7,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in /. - Update #1819252955",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 1.1,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1818731792",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 1.3,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in /. - Update #1818731796",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 0.9,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-pharmacy",
+      "runs_total": 88,
+      "runs_read": 88,
+      "wall_p50_min": 6.8,
+      "wall_p95_min": 19,
+      "failure_pct": 12.8,
+      "cancelled_pct": 0,
+      "pr_share_pct": 31.8,
+      "billable_min_window": 703,
+      "raw_min_window": 556,
+      "workflows": [
+        {
+          "workflow": "CI",
+          "runs": 43,
+          "completed_share": 0.9534883720930233,
+          "wall_mean_min": 13.7,
+          "job_samples": 2,
+          "billable_min_per_run": 17,
+          "basis": "sampled",
+          "billable_min_window": 697,
+          "raw_min_window": 552,
+          "families": {
+            "changes": 1,
+            "web production bundle": 1,
+            "web Playwright": 4,
+            "typecheck + tests": 10,
+            "ci-required": 1
+          }
+        },
+        {
+          "workflow": "security-scan",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 0.7,
+          "job_samples": 1,
+          "billable_min_per_run": 3,
+          "basis": "sampled",
+          "billable_min_window": 3,
+          "raw_min_window": 1,
+          "families": {
+            "scan / npm audit": 1,
+            "scan / semgrep": 1,
+            "scan / gitleaks": 1
+          }
+        },
+        {
+          "workflow": "Infra plan (OpenTofu)",
+          "runs": 2,
+          "completed_share": 1,
+          "wall_mean_min": 1.4,
+          "job_samples": 2,
+          "billable_min_per_run": 1.5,
+          "basis": "sampled",
+          "billable_min_window": 3,
+          "raw_min_window": 3,
+          "families": {
+            "fmt / validate / tflint / trivy": 1,
+            "plan staging": 0.5
+          }
+        },
+        {
+          "workflow": "Deploy to kx-test",
+          "runs": 42,
+          "completed_share": 1,
+          "wall_mean_min": 2.2,
+          "job_samples": 2,
+          "billable_min_per_run": 0,
+          "basis": "sampled",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-backend-components",
+      "runs_total": 270,
+      "runs_read": 200,
+      "wall_p50_min": 3.1,
+      "wall_p95_min": 59.7,
+      "failure_pct": 0,
+      "cancelled_pct": 9.5,
+      "pr_share_pct": 56.5,
+      "billable_min_window": 2906,
+      "raw_min_window": 845,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 265,
+          "completed_share": 0.9948979591836735,
+          "wall_mean_min": 10.9,
+          "job_samples": 2,
+          "billable_min_per_run": 11,
+          "basis": "sampled",
+          "billable_min_window": 2900,
+          "raw_min_window": 841,
+          "families": {
+            "changes": 1,
+            "gitleaks / gitleaks": 1,
+            "typecheck": 1,
+            "package-guards": 1,
+            "consumer-guard": 1,
+            "unit": 1.5,
+            "pack-and-boot-proof": 1.5,
+            "tree-gate": 1,
+            "ci-required": 1,
+            "outbox-db": 0.5,
+            "cycle-gate": 0.5
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in /. - Update #1819183865",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 3.8,
+          "job_samples": 1,
+          "billable_min_per_run": 2,
+          "basis": "sampled",
+          "billable_min_window": 2,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 2
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in /. - Update #1819183765",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 2.5,
+          "job_samples": 1,
+          "billable_min_per_run": 2,
+          "basis": "sampled",
+          "billable_min_window": 2,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 2
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1819183840",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 2.2,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1819183743",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 2.1,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-radiology",
+      "runs_total": 205,
+      "runs_read": 196,
+      "wall_p50_min": 3,
+      "wall_p95_min": 35.5,
+      "failure_pct": 4.6,
+      "cancelled_pct": 0,
+      "pr_share_pct": 43.4,
+      "billable_min_window": 574,
+      "raw_min_window": 474,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 50,
+          "completed_share": 0.9791666666666666,
+          "wall_mean_min": 13.7,
+          "job_samples": 2,
+          "billable_min_per_run": 7.5,
+          "basis": "sampled",
+          "billable_min_window": 367,
+          "raw_min_window": 353,
+          "families": {
+            "test": 7.5
+          }
+        },
+        {
+          "workflow": "checkout-integrity",
+          "runs": 51,
+          "completed_share": 1,
+          "wall_mean_min": 5.8,
+          "job_samples": 2,
+          "billable_min_per_run": 1.5,
+          "basis": "sampled",
+          "billable_min_window": 77,
+          "raw_min_window": 45,
+          "families": {
+            "csp": 1.5
+          }
+        },
+        {
+          "workflow": "Deploy to kx-test",
+          "runs": 50,
+          "completed_share": 1,
+          "wall_mean_min": 2.6,
+          "job_samples": 2,
+          "billable_min_per_run": 1.5,
+          "basis": "sampled",
+          "billable_min_window": 75,
+          "raw_min_window": 65,
+          "families": {
+            "build-push": 0.5,
+            "release / release": 1
+          }
+        },
+        {
+          "workflow": "kiorly-pay-compat",
+          "runs": 51,
+          "completed_share": 1,
+          "wall_mean_min": 5.6,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 51,
+          "raw_min_window": 10,
+          "families": {
+            "compat": 1
+          }
+        },
+        {
+          "workflow": "security-scan",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 0.8,
+          "job_samples": 1,
+          "billable_min_per_run": 3,
+          "basis": "sampled",
+          "billable_min_window": 3,
+          "raw_min_window": 1,
+          "families": {
+            "scan / gitleaks": 1,
+            "scan / npm audit": 1,
+            "scan / semgrep": 1
+          }
+        },
+        {
+          "workflow": "ci-aggregate-selftest",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 42.1,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 0,
+          "families": {
+            "selftest": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-provider-services",
+      "runs_total": 260,
+      "runs_read": 200,
+      "wall_p50_min": 15.4,
+      "wall_p95_min": 64.2,
+      "failure_pct": 50.5,
+      "cancelled_pct": 18.7,
+      "pr_share_pct": 57.5,
+      "billable_min_window": 6887,
+      "raw_min_window": 5244,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 243,
+          "completed_share": 0.9893048128342246,
+          "wall_mean_min": 20.4,
+          "job_samples": 2,
+          "billable_min_per_run": 28.5,
+          "basis": "sampled",
+          "billable_min_window": 6851,
+          "raw_min_window": 5219,
+          "families": {
+            "changes": 1,
+            "gitleaks / gitleaks": 1,
+            "integration": 14.5,
+            "no-copies": 1.5,
+            "typecheck": 1.5,
+            "tree-gate": 1,
+            "build-and-boot-smoke": 2,
+            "unit": 2,
+            "widget-e2e": 3,
+            "ci-required": 1
+          }
+        },
+        {
+          "workflow": "Deploy to kx-test",
+          "runs": 4,
+          "completed_share": 1,
+          "wall_mean_min": 1.2,
+          "job_samples": 2,
+          "billable_min_per_run": 4.5,
+          "basis": "sampled",
+          "billable_min_window": 18,
+          "raw_min_window": 14,
+          "families": {
+            "build-push": 3.5,
+            "release / release": 1
+          }
+        },
+        {
+          "workflow": "site-renderer",
+          "runs": 9,
+          "completed_share": 1,
+          "wall_mean_min": 1.9,
+          "job_samples": 2,
+          "billable_min_per_run": 1.5,
+          "basis": "sampled",
+          "billable_min_window": 14,
+          "raw_min_window": 9,
+          "families": {
+            "image": 1.5
+          }
+        },
+        {
+          "workflow": "independence",
+          "runs": 3,
+          "completed_share": 1,
+          "wall_mean_min": 0.6,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 3,
+          "raw_min_window": 2,
+          "families": {
+            "independence-smoke": 1
+          }
+        },
+        {
+          "workflow": "gitleaks",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 0.2,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 0,
+          "families": {
+            "gitleaks": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "shall-control-center",
+      "runs_total": 590,
+      "runs_read": 100,
+      "wall_p50_min": 16.8,
+      "wall_p95_min": 83.7,
+      "failure_pct": 9.1,
+      "cancelled_pct": 43.4,
+      "pr_share_pct": 21,
+      "billable_min_window": 2255,
+      "raw_min_window": 1601,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 313,
+          "completed_share": 0.9811320754716981,
+          "wall_mean_min": 41.1,
+          "job_samples": 2,
+          "billable_min_per_run": 6.5,
+          "basis": "sampled",
+          "billable_min_window": 1996,
+          "raw_min_window": 1495,
+          "families": {
+            "test": 5.5,
+            "classify-changes": 0.5,
+            "secret-scan": 0.5
+          }
+        },
+        {
+          "workflow": "security",
+          "runs": 201,
+          "completed_share": 1,
+          "wall_mean_min": 27.4,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 201,
+          "raw_min_window": 49,
+          "families": {
+            "secret-scan": 1
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in /. - Update #1817927713",
+          "runs": 6,
+          "completed_share": 1,
+          "wall_mean_min": 1.8,
+          "job_samples": 0,
+          "billable_min_per_run": 1.8,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 11,
+          "raw_min_window": 11,
+          "families": {}
+        },
+        {
+          "workflow": "npm_and_yarn in /. - Update #1818626861",
+          "runs": 6,
+          "completed_share": 1,
+          "wall_mean_min": 1.4,
+          "job_samples": 0,
+          "billable_min_per_run": 1.4,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 9,
+          "raw_min_window": 9,
+          "families": {}
+        },
+        {
+          "workflow": "github_actions in / for actions/setup-node - Update #1817929443",
+          "runs": 6,
+          "completed_share": 1,
+          "wall_mean_min": 1.5,
+          "job_samples": 0,
+          "billable_min_per_run": 1.5,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 9,
+          "raw_min_window": 9,
+          "families": {}
+        },
+        {
+          "workflow": "npm_and_yarn in / for @hono/node-server - Update #1818626945",
+          "runs": 6,
+          "completed_share": 1,
+          "wall_mean_min": 2.6,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 6,
+          "raw_min_window": 6,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "github_actions in / for actions/checkout - Update #1817929459",
+          "runs": 6,
+          "completed_share": 1,
+          "wall_mean_min": 2.8,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 6,
+          "raw_min_window": 5,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "github_actions in / for actions/upload-artifact - Update #1817929444",
+          "runs": 6,
+          "completed_share": 1,
+          "wall_mean_min": 2.7,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 6,
+          "raw_min_window": 6,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1817927722",
+          "runs": 6,
+          "completed_share": 1,
+          "wall_mean_min": 2,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 6,
+          "raw_min_window": 6,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "ci-hygiene",
+          "runs": 6,
+          "completed_share": 1,
+          "wall_mean_min": 0.9,
+          "job_samples": 0,
+          "billable_min_per_run": 0.9,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 5,
+          "raw_min_window": 5,
+          "families": {}
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "runs": 18,
+          "completed_share": 1,
+          "wall_mean_min": 0,
+          "job_samples": 0,
+          "billable_min_per_run": 0,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        },
+        {
+          "workflow": ".github/workflows/security.yml",
+          "runs": 12,
+          "completed_share": 1,
+          "wall_mean_min": 0,
+          "job_samples": 0,
+          "billable_min_per_run": 0,
+          "basis": "wall-clock fallback (lower bound)",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-pay-contract",
+      "runs_total": 20,
+      "runs_read": 20,
+      "wall_p50_min": 3.7,
+      "wall_p95_min": 39.7,
+      "failure_pct": 10,
+      "cancelled_pct": 10,
+      "pr_share_pct": 60,
+      "billable_min_window": 42,
+      "raw_min_window": 9,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 18,
+          "completed_share": 1,
+          "wall_mean_min": 8.7,
+          "job_samples": 2,
+          "billable_min_per_run": 2,
+          "basis": "sampled",
+          "billable_min_window": 36,
+          "raw_min_window": 8,
+          "families": {
+            "verify": 1,
+            "changes": 0.5,
+            "ci-required": 0.5
+          }
+        },
+        {
+          "workflow": "security-scan",
+          "runs": 2,
+          "completed_share": 1,
+          "wall_mean_min": 1.3,
+          "job_samples": 2,
+          "billable_min_per_run": 3,
+          "basis": "sampled",
+          "billable_min_window": 6,
+          "raw_min_window": 1,
+          "families": {
+            "scan / npm audit": 0.5,
+            "scan / semgrep": 0.5,
+            "scan / gitleaks": 0.5,
+            "gitleaks": 0.5,
+            "npm audit": 0.5,
+            "semgrep": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-dental",
+      "runs_total": 186,
+      "runs_read": 181,
+      "wall_p50_min": 2.5,
+      "wall_p95_min": 28.2,
+      "failure_pct": 4.4,
+      "cancelled_pct": 0,
+      "pr_share_pct": 43.1,
+      "billable_min_window": 417,
+      "raw_min_window": 303,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 46,
+          "completed_share": 1,
+          "wall_mean_min": 10.2,
+          "job_samples": 2,
+          "billable_min_per_run": 6,
+          "basis": "sampled",
+          "billable_min_window": 276,
+          "raw_min_window": 248,
+          "families": {
+            "test": 6
+          }
+        },
+        {
+          "workflow": "checkout-integrity",
+          "runs": 45,
+          "completed_share": 1,
+          "wall_mean_min": 4.9,
+          "job_samples": 2,
+          "billable_min_per_run": 1.5,
+          "basis": "sampled",
+          "billable_min_window": 68,
+          "raw_min_window": 41,
+          "families": {
+            "csp": 1.5
+          }
+        },
+        {
+          "workflow": "kiorly-pay-compat",
+          "runs": 46,
+          "completed_share": 1,
+          "wall_mean_min": 4.5,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 46,
+          "raw_min_window": 11,
+          "families": {
+            "compat": 1
+          }
+        },
+        {
+          "workflow": "Deploy to kx-test",
+          "runs": 46,
+          "completed_share": 1,
+          "wall_mean_min": 1.8,
+          "job_samples": 2,
+          "billable_min_per_run": 0.5,
+          "basis": "sampled",
+          "billable_min_window": 23,
+          "raw_min_window": 2,
+          "families": {
+            "build-push": 0.5
+          }
+        },
+        {
+          "workflow": "security-scan",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 0.6,
+          "job_samples": 1,
+          "billable_min_per_run": 3,
+          "basis": "sampled",
+          "billable_min_window": 3,
+          "raw_min_window": 1,
+          "families": {
+            "scan / npm audit": 1,
+            "scan / semgrep": 1,
+            "scan / gitleaks": 1
+          }
+        },
+        {
+          "workflow": "ci-aggregate-selftest",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 35.3,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 0,
+          "families": {
+            "selftest": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-legacy-backend",
+      "runs_total": 1,
+      "runs_read": 1,
+      "wall_p50_min": 9.1,
+      "wall_p95_min": 9.1,
+      "failure_pct": 0,
+      "cancelled_pct": 0,
+      "pr_share_pct": 0,
+      "billable_min_window": 1,
+      "raw_min_window": 0,
+      "workflows": [
+        {
+          "workflow": "w57-probe",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 9.1,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 0,
+          "families": {
+            "probe": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-account",
+      "runs_total": 128,
+      "runs_read": 128,
+      "wall_p50_min": 3,
+      "wall_p95_min": 18.3,
+      "failure_pct": 13.3,
+      "cancelled_pct": 5.5,
+      "pr_share_pct": 37.5,
+      "billable_min_window": 1053,
+      "raw_min_window": 848,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 58,
+          "completed_share": 1,
+          "wall_mean_min": 12.4,
+          "job_samples": 2,
+          "billable_min_per_run": 18,
+          "basis": "sampled",
+          "billable_min_window": 1044,
+          "raw_min_window": 844,
+          "families": {
+            "bundles": 1,
+            "test": 3,
+            "seo": 3,
+            "browser": 9,
+            "security-edge": 1,
+            "changes": 0.5,
+            "ci-required": 0.5
+          }
+        },
+        {
+          "workflow": "Infra plan (OpenTofu)",
+          "runs": 9,
+          "completed_share": 1,
+          "wall_mean_min": 3.5,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 9,
+          "raw_min_window": 4,
+          "families": {
+            "fmt / validate / tflint / trivy": 1
+          }
+        },
+        {
+          "workflow": "Deploy to kx-test",
+          "runs": 61,
+          "completed_share": 1,
+          "wall_mean_min": 1,
+          "job_samples": 2,
+          "billable_min_per_run": 0,
+          "basis": "sampled",
+          "billable_min_window": 0,
+          "raw_min_window": 0,
+          "families": {}
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-patient-identity",
+      "runs_total": 18,
+      "runs_read": 18,
+      "wall_p50_min": 3.2,
+      "wall_p95_min": 43.3,
+      "failure_pct": 5.6,
+      "cancelled_pct": 5.6,
+      "pr_share_pct": 55.6,
+      "billable_min_window": 39,
+      "raw_min_window": 11,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 14,
+          "completed_share": 1,
+          "wall_mean_min": 8.5,
+          "job_samples": 2,
+          "billable_min_per_run": 2.5,
+          "basis": "sampled",
+          "billable_min_window": 35,
+          "raw_min_window": 7,
+          "families": {
+            "changes": 1,
+            "ci-required": 1,
+            "test": 0.5
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in /. - Update #1819156803",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 2.8,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1819156796",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 1.9,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "npm_and_yarn in /. - Update #1819156731",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 1,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        },
+        {
+          "workflow": "github_actions in /. - Update #1819156720",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 1.8,
+          "job_samples": 1,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 1,
+          "raw_min_window": 1,
+          "families": {
+            "Dependabot": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": true,
+      "repo": "kiorly-erx-core",
+      "runs_total": 1,
+      "runs_read": 1,
+      "wall_p50_min": 11.6,
+      "wall_p95_min": 11.6,
+      "failure_pct": 100,
+      "cancelled_pct": 0,
+      "pr_share_pct": 0,
+      "billable_min_window": 12,
+      "raw_min_window": 12,
+      "workflows": [
+        {
+          "workflow": "w57-probe",
+          "runs": 1,
+          "completed_share": 1,
+          "wall_mean_min": 11.6,
+          "job_samples": 1,
+          "billable_min_per_run": 12,
+          "basis": "sampled",
+          "billable_min_window": 12,
+          "raw_min_window": 12,
+          "families": {
+            "probe": 12
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-contracts",
+      "runs_total": 24,
+      "runs_read": 24,
+      "wall_p50_min": 2.5,
+      "wall_p95_min": 38.4,
+      "failure_pct": 4.2,
+      "cancelled_pct": 4.2,
+      "pr_share_pct": 62.5,
+      "billable_min_window": 36,
+      "raw_min_window": 13,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 24,
+          "completed_share": 1,
+          "wall_mean_min": 6.9,
+          "job_samples": 2,
+          "billable_min_per_run": 1.5,
+          "basis": "sampled",
+          "billable_min_window": 36,
+          "raw_min_window": 13,
+          "families": {
+            "verify": 0.5,
+            "changes": 0.5,
+            "ci-required": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-ui-components",
+      "runs_total": 77,
+      "runs_read": 77,
+      "wall_p50_min": 2.8,
+      "wall_p95_min": 58.9,
+      "failure_pct": 14.3,
+      "cancelled_pct": 13,
+      "pr_share_pct": 71.4,
+      "billable_min_window": 485,
+      "raw_min_window": 94,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 51,
+          "completed_share": 1,
+          "wall_mean_min": 11,
+          "job_samples": 2,
+          "billable_min_per_run": 9,
+          "basis": "sampled",
+          "billable_min_window": 459,
+          "raw_min_window": 87,
+          "families": {
+            "gitleaks": 1,
+            "tokens are generated from source": 1,
+            "consumer smoke": 1,
+            "naming gate": 1,
+            "unit": 1,
+            "public API surface": 1,
+            "typecheck": 1,
+            "a11y": 1,
+            "ci-required": 1
+          }
+        },
+        {
+          "workflow": "visual",
+          "runs": 18,
+          "completed_share": 1,
+          "wall_mean_min": 2.7,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 18,
+          "raw_min_window": 3,
+          "families": {
+            "visual": 1
+          }
+        },
+        {
+          "workflow": "release-dry-run",
+          "runs": 4,
+          "completed_share": 1,
+          "wall_mean_min": 1.4,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 4,
+          "raw_min_window": 2,
+          "families": {
+            "dry-run": 1
+          }
+        },
+        {
+          "workflow": "visual-update-baselines",
+          "runs": 2,
+          "completed_share": 1,
+          "wall_mean_min": 17.3,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 2,
+          "raw_min_window": 1,
+          "families": {
+            "update": 1
+          }
+        },
+        {
+          "workflow": "release",
+          "runs": 2,
+          "completed_share": 1,
+          "wall_mean_min": 1.9,
+          "job_samples": 2,
+          "billable_min_per_run": 1,
+          "basis": "sampled",
+          "billable_min_window": 2,
+          "raw_min_window": 1,
+          "families": {
+            "release": 1
+          }
+        }
+      ]
+    },
+    {
+      "private": false,
+      "repo": "kiorly-migration-hub",
+      "runs_total": 17,
+      "runs_read": 17,
+      "wall_p50_min": 2,
+      "wall_p95_min": 45.5,
+      "failure_pct": 11.8,
+      "cancelled_pct": 5.9,
+      "pr_share_pct": 52.9,
+      "billable_min_window": 34,
+      "raw_min_window": 9,
+      "workflows": [
+        {
+          "workflow": "CI",
+          "runs": 17,
+          "completed_share": 1,
+          "wall_mean_min": 6.2,
+          "job_samples": 2,
+          "billable_min_per_run": 2,
+          "basis": "sampled",
+          "billable_min_window": 34,
+          "raw_min_window": 9,
+          "families": {
+            "unit": 1,
+            "changes": 0.5,
+            "ci-required": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "private": true,
+      "repo": "kiorly-identity-ml-eval",
+      "runs_total": 0,
+      "runs_read": 0,
+      "wall_p50_min": 0,
+      "wall_p95_min": 0,
+      "failure_pct": 0,
+      "cancelled_pct": 0,
+      "pr_share_pct": 0,
+      "billable_min_window": 0,
+      "raw_min_window": 0,
+      "workflows": []
+    },
+    {
+      "private": true,
+      "repo": "kiorly-premium-components",
+      "runs_total": 0,
+      "runs_read": 0,
+      "wall_p50_min": 0,
+      "wall_p95_min": 0,
+      "failure_pct": 0,
+      "cancelled_pct": 0,
+      "pr_share_pct": 0,
+      "billable_min_window": 0,
+      "raw_min_window": 0,
+      "workflows": []
+    },
+    {
+      "private": true,
+      "repo": "kiorly-health-twin",
+      "runs_total": 7,
+      "runs_read": 7,
+      "wall_p50_min": 3.5,
+      "wall_p95_min": 15.6,
+      "failure_pct": 14.3,
+      "cancelled_pct": 14.3,
+      "pr_share_pct": 71.4,
+      "billable_min_window": 14,
+      "raw_min_window": 5,
+      "workflows": [
+        {
+          "workflow": "ci",
+          "runs": 7,
+          "completed_share": 1,
+          "wall_mean_min": 5.5,
+          "job_samples": 2,
+          "billable_min_per_run": 2,
+          "basis": "sampled",
+          "billable_min_window": 14,
+          "raw_min_window": 5,
+          "families": {
+            "ci": 1,
+            "changes": 0.5,
+            "ci-required": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "private": true,
+      "repo": "shall-control-center-backups",
+      "runs_total": 0,
+      "runs_read": 0,
+      "wall_p50_min": 0,
+      "wall_p95_min": 0,
+      "failure_pct": 0,
+      "cancelled_pct": 0,
+      "pr_share_pct": 0,
+      "billable_min_window": 0,
+      "raw_min_window": 0,
+      "workflows": []
+    }
+  ],
+  "private_month": [
+    {
+      "repo": "kiorly-erx-core",
+      "runs_total": 1,
+      "runs_read": 1,
+      "billable_min_month_to_date": 12,
+      "raw_min": 12,
+      "by_workflow": {
+        "w57-probe": 12
+      }
+    },
+    {
+      "repo": "kiorly-identity-ml-eval",
+      "runs_total": 0,
+      "runs_read": 0,
+      "billable_min_month_to_date": 0,
+      "raw_min": 0,
+      "by_workflow": {}
+    },
+    {
+      "repo": "kiorly-premium-components",
+      "runs_total": 0,
+      "runs_read": 0,
+      "billable_min_month_to_date": 0,
+      "raw_min": 0,
+      "by_workflow": {}
+    },
+    {
+      "repo": "kiorly-health-twin",
+      "runs_total": 28,
+      "runs_read": 28,
+      "billable_min_month_to_date": 51,
+      "raw_min": 30,
+      "by_workflow": {
+        "ci": 51
+      }
+    },
+    {
+      "repo": "shall-control-center-backups",
+      "runs_total": 0,
+      "runs_read": 0,
+      "billable_min_month_to_date": 0,
+      "raw_min": 0,
+      "by_workflow": {}
+    }
+  ],
+  "private_total": {
+    "billable_min_month_to_date": 63,
+    "projected_month": 81,
+    "allowance": 2000,
+    "pct_of_allowance": 3.1
+  },
+  "separation": {
+    "pattern": "two-service",
+    "family_min_window": 25342,
+    "keep": 0.1,
+    "moved": 0.25,
+    "marketplace_after": 100568,
+    "total_before": 148255,
+    "total_after": 131783,
+    "delta_pct": -11.1
+  },
+  "requests_used": 0
+}

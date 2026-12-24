@@ -48,3 +48,61 @@ ae689c65 has no `ci` run, only Deploy to kx-test runs. Its squash body carries t
 3. Fewer simultaneous jobs or benchmarked shard counts to cut runner waiting: 1 to 3 min.
 4. Shared setup action costs 34 to 59 s per two-service shard (MEASURED): prebuilt artifact, under 1 min.
 Reliability: provider-services failed 29/29 sampled runs (baseline: mostly no-copies); owner ab6e41e2.
+
+## 2026-12-24T00:37Z - daily review 2 - Phase A (measure and report only)
+
+Phase A: `SEPARATION VERIFIED on TEST` is still not posted in the mailbox. This review changed no workflow. All numbers are MEASURED with gh unless marked ESTIMATE. Previous reference: 23 Dec 00:27Z.
+
+### Decision 12 conflict to record (needs coordinator note)
+- Marketplace PR #497 (`ec8214e6`, merged 23 Dec 21:55Z, W68) makes web-only PRs skip api-integration and two-service. It cites the founder directive of 24 Dec section 5 (affected checks "where safe").
+- Decision 12 allows no selective execution before the Phase C proof (7 days and 30 PRs). That comparison has not been run for this rule.
+- Not reverted by this job. Mitigations seen in the PR and workflow: push to main stays full, unknown or mixed paths stay full, 23-case fixture test. Missing: a record that the 24 Dec directive supersedes the Phase C gate for web-only, and a per-skip miss check.
+
+### Primary CI wall minutes (main = push, up to 20; PR up to 10; success+failure)
+| Repo | main P50 before > now | main P95 before > now | PR P50 before > now | PR P95 before > now | runner min P50 main / PR |
+|---|---|---|---|---|---|
+| marketplace | 36.1 > 25.6 | 63.2 > 45.0 | 19.4 > 23.9 | 26.5 > 36.4 | 163.7 / 152.3 |
+| provider-services | 20.1 > 30.2 | 23.9 > 53.2 | 18.0 > 18.4 | 23.9 > 35.2 | 26.1 / 21.8 |
+| clinic | n/a (see note) | n/a | 21.8 > 12.2 | 27.6 > 21.8 | 15.1 (deploy, old) / 30.8 |
+| account | 9.0 > 9.1 | 18.4 > 18.3 | 9.7 > 9.7 | 10.1 > 69.4 | 14.7 / 15.5 |
+| pharmacy | 10.1 > 11.2 | 19.1 > 19.0 | 9.4 > 12.4 | 13.8 > 45.5 | 13.9 / 13.4 |
+| lab | 10.2 > 10.9 | 14.1 > 15.1 | 8.1 > 12.7 | 12.2 > 57.4 | 15.4 / 14.9 |
+| radiology | 7.8 > 7.8 | 14.2 > 19.3 | 7.8 > 15.7 | 10.4 > 70.3 | 6.7 / 7.1 |
+| dental | 5.8 > 5.9 | 7.8 > 12.4 | 5.3 > 10.2 | 6.0 > 57.8 | 5.6 / 5.5 |
+| workspace | 1.4 > 2.2 | 1.6 > 4.9 | 1.3 > 3.1 | 1.7 > 5.3 | 1.6 / 1.6 |
+| backend-components | 2.7 > 11.1 | 3.4 > 111.5 | 2.7 > 10.5 | 4.4 > 19.9 | 5.4 / 5.6 |
+| ui-components | 1.6 > 5.1 | 14.1 > 17.7 | 1.2 > 11.4 | 6.2 > 86.8 | 1.8 / 1.7 |
+
+- Small repos: runner minutes are flat while wall time grew, and job queue P95 is high (radiology PR 41.2, dental PR 47.2, ui-components PR 62.4, account PR 23.4 min). Inference: the shared 20-job account cap (risk R1). No concurrency sample was taken in this run.
+- Clinic main: last 20 "Deploy to AWS" runs date from 14 to 16 Dec, so they are not comparable.
+- Windows differ between repos and overlap the previous sample on quiet repos. No change is attributed to any single PR.
+
+### Merge readiness
+- Head push to all checks green, first attempt (P50 / P95 min): marketplace 24.1 / 46.4 (n=11), provider 25.9 / 46.1 (n=15), clinic 13.1 / 25.6 (n=16), workspace 3.1 / 5.3 (n=16).
+- PR created to merged, last 24 h, collector (P50 / P95 min): marketplace 76.4 / 565.4 (n=33), provider 47.7 / 1115.7 (n=33), clinic 22.0 / 320.8 (n=55).
+- Target "normal PR P95 <= 8 min" is NOT met (marketplace PR P95 36.4).
+
+### Two-service watch (20 green main runs, marketplace)
+- Shard max P50 9.2 / P95 13.0 min; imbalance (max/mean) P50 1.39 / P95 1.70; prepare P50 0.1 / P95 3.6 min (cache hit rate not counted).
+- Shard step medians: provider-flow suites 309 s, shared setup 44 s, containers 16 s, provider restore 6 s.
+- Last job to finish: api-integration 8 of 20, SEO audit + Lighthouse 8 of 20, two-service 4 of 20. SEO audit median 12.7 min is now co-critical.
+- api-integration max P50 8.9 / P95 11.5 min. In the 11 runs after the duration refresh (#489) the median imbalance is 1.37; per-shard medians span 5.0 to 7.3 min.
+- two-service is still not in ci-required.
+
+### Item 12
+- Full-suite execution: 10 of 11 marketplace PR runs since #497 did not skip (includes failed and cancelled runs). Legitimately skipped: 1 (run 51452969506, web-only; also mobile).
+- Runner minutes saved: about 126 on that run (ESTIMATE: PR P50 152.3 minus 26.3 actual).
+- Flaky rate: not isolated. PR reruns: marketplace 2/10, account 3/10, lab 2/10.
+- Contract failures: none seen in the inspected runs. Real integration failures: two-service shards 1, 2, 10 failed in run 51459995981 (w108/pay-e2e, cause not read; branch later green, 51469221064). Runs 51459911088 and 51454442988 failed at checkout.
+- Provider-services main: 5 of 20 failed (previous 19 of 19); the 3 inspected failed in the no-copies guard.
+- Missed regressions: none known. Classification accuracy: fixture test only; real accuracy not measured.
+- Audit (R2/R3): no non-ok finding in the 11 repos listed. R4: no run older than 60 min in progress at check time.
+
+### Applied this run
+Nothing. ci.yml is under active work by other owners, and a further api-integration rebalance is worth about 1 min at most (ESTIMATE) while SEO audit is co-critical.
+
+### Remaining improvements (ESTIMATE)
+1. SEO audit + Lighthouse (12.7 min): split or shard it with the same pages and assertions, 3 to 5 min off main wall time.
+2. Provider-services `integration` (18.0 min main median): shard behind an aggregate with the same check name, up to 8 min. Owner: provider separation.
+3. Account-cap waiting: benchmark fewer shard counts; take the 60-minute concurrency sample on a busy hour.
+4. Cancel superseded runs is already on; no action.

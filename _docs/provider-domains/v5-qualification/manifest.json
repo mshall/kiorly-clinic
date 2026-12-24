@@ -477,5 +477,32 @@
    "functionNodeTestsPassed": 3,
    "note": "Edge function now signs x-kiorly-edge-host/id/ts/sig; resolver unchanged. Never run on real CloudFront."
   }
- }
+ },
+  "closingUpdate": {
+    "date": "2026-12-23",
+    "supersedes": [
+      "blockersBeforeHosted[2]: renderer now exists (switch OFF)"
+    ],
+    "mergedPRs": {
+      "kiorly-marketplace": {
+        "480": "32a45e17"
+      },
+      "kiorly-provider-services": {
+        "57": "fcd05495",
+        "58": "3acbd775"
+      },
+      "kiorly-clinic": {
+        "459": "35ea04f2"
+      }
+    },
+    "labels": {
+      "publicRenderer": "FIXTURE_TESTED",
+      "edgeSigning": "FIXTURE_TESTED",
+      "D11": "FIXTURE_TESTED",
+      "hostedDns": "BLOCKED",
+      "hostedTls": "BLOCKED",
+      "certificateAutomation": "NOT_BUILT"
+    },
+    "publicRelease": "NO"
+  }
 }

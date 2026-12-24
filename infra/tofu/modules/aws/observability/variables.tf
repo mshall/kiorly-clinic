@@ -27,6 +27,12 @@ variable "apprunner_service_name" {
   default     = null
 }
 
+variable "apprunner_enabled" {
+  description = "Plan-time-known switch for the App Runner alarms and log retention. null = derive from the service name and id (they are unknown until apply on a first deploy, which breaks count)."
+  type        = bool
+  default     = null
+}
+
 variable "apprunner_service_id" {
   description = "App Runner service id (alarm dimension and log group names)."
   type        = string
