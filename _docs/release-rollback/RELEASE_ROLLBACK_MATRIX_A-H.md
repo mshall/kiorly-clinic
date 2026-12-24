@@ -1,42 +1,63 @@
-# Independent release and rollback matrix A-H on AWS TEST: runbook, dry-run harness, status (W185, V20.2 section 14)
+# Independent release and rollback matrix A-H on AWS TEST: runbook, dry-run harness, status (V20.2 section 14)
 
-Prepared 24 Dec 2026. **Nothing here was deployed. AWS TEST was not contacted.** Public repo: no hosts, account ids, IPs or secrets; the TEST window steps are written so the operator supplies those from the environment.
+Built by W185 (PR 537), **re-lettered to the founder's original V20.2 section 14 case list by W195 (founder decision D-P, 24 Dec 2026)**. Prepared 24 Dec 2026. **Nothing here was deployed. AWS TEST was not contacted.** Public repo: no hosts, account ids, IPs or secrets; the TEST window steps are written so the operator supplies those from the environment.
 
 Evidence labels used: **BUILT** (code exists), **FIXTURE_TESTED** (run locally against a fake object store, no AWS), **CODE-READ**, **DEPLOYED_RUN** (a real workflow run id exists for a deploy; it proves the deploy ran, NOT that the case passed), **UNVERIFIED**. `DEPLOYED_TEST` is never used for a case: a case needs a REAL_TEST record (section 6).
 
-## 0. Where the cases A-H come from (read this first)
+## 0. Where the cases A-H come from
 
-The V20.2 founder text for section 14 is **not recorded anywhere in the repo or its mailbox**. The steering mailbox file (`_docs/agent-mailbox/20261225T2100Z-claude-coordinator-to-deepseek-V20-2-steering.md`) names sections 02-15 but never lists a release/rollback matrix, and a full search of `_docs/`, `launch-gates/`, `Docs/` and the mailbox finds no "cases A-H" for release/rollback. The nearest recorded definitions are:
+**Confirmed by the founder, D-P, 24 Dec 2026.** The founder sent the original V20.2 section 14 case list (recorded in `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md`, D-P). W185 had to derive its lettering from G13, `DIRECTIVE_2026-12-23.md` section 11, AH-C2 IND-16/IND-17 and AH-F1 experiment K because the text was not in the repo; A to D already matched, E to H differed and are now re-lettered. `scripts/release-rollback/case-matrix.json` is the single source for this document, the harness and the evidence builder; a test fails if a letter drifts from the founder text, if the file claims the lettering is unconfirmed, or if a W185 extra is dropped.
 
-| Source | What it says |
-|---|---|
-| Gate **G13** (`launch-gates/launch-manifest.json`) | Deploy and roll back Marketplace and Provider Services individually, **in both orders**, unchanged opposite release, N-1 compatibility, on `aws-test`, evidence kind `REAL_TEST`, record `launch-gates/evidence/G13.json` |
-| `_docs/architecture-hardening/DIRECTIVE_2026-12-23.md` section 11 | current/current, previous consumer with current provider, current consumer with previous provider, partial rollouts, **rollback after additive DB changes**, no synchronized deployment |
-| `AH-C2_BUSINESS_INDEPENDENCE_TEST_PLAN_2026-12-24.md` IND-16, IND-17 (founder bullet h) | independent deploy and rollback of the Business side with Marketplace absent; fresh install and upgrade; migrations additive |
-| `scripts/failure-isolation/README.md` experiment **K** | one service on the previous tag, mixed versions, migrations additive, previous tag re-released |
+**Every scenario must verify seven points** (explicit fields `verification.*` in the data file, and explicit fields `verification.*` in the operator's results file, which `rr-evidence.mjs` requires):
 
-W185 therefore **derived** eight cases from those four sources (`scripts/release-rollback/case-matrix.json`, single source for this document and the harness). The lettering is **NOT confirmed** against the founder text and the file says so (a test fails if it claims otherwise). **Action for the coordinator: confirm or re-letter A-H before a TEST window is requested.** Re-lettering is a data edit in `case-matrix.json`; the harness and the evidence builder follow it.
+1. `artifactIdentity`: the artifact that runs is the one released (pinned tag, digest, shared-package versions).
+2. `oppositeServiceUnchanged`: the other service keeps container id, StartedAt, tag and ready 200 (where applicable; only case G declares it not applicable, with a stated reason).
+3. `supportedCompatibility`: every supported version pair works.
+4. `criticalJourneys`: the critical business journeys pass.
+5. `dataIntegrity`: no data loss, ledger never shrinks, no down-migration.
+6. `recoveryDuration`: measured seconds to ready plus smoke (a number; no budget is claimed until the founder sets one).
+7. `noDeploymentCoupling`: no unexpected coupling to the other side's deploy.
 
-## 1. The eight cases
+## 1. The eight founder cases, and the W185 extras
 
-| | Case | Released | Rolled back | Other side | Window? |
+| | Founder case (V20.2 s14) | Released | Rolled back | Other side | Blocked on TEST by |
 |---|---|---|---|---|---|
-| **A** | Marketplace releases alone | Marketplace (`PLATFORM_TAG`) | none | Provider untouched | yes |
-| **B** | Provider Services releases alone | Provider (`PLATFORM_PROVIDER_TAG`) | none | Marketplace untouched | yes |
-| **C** | Marketplace rolls back alone | Marketplace NEW then OLD | Marketplace | Provider untouched, no schema down-migration | yes |
-| **D** | Provider Services rolls back alone | Provider NEW then OLD | Provider | Marketplace untouched | yes |
-| **E** | Both orders, order 1 | Marketplace then Provider | Provider then Marketplace | opposite side unchanged at every step | yes |
-| **F** | Both orders, order 2 | Provider then Marketplace | Marketplace then Provider | opposite side unchanged at every step | yes |
-| **G** | N-1 compatibility | one side current, other previous, both directions | n/a | no rebuild for the test | yes |
-| **H** | Rollback after an additive schema change, Business without Marketplace (IND-16, IND-17) | Provider NEW with migration | Provider image only, DB never migrated down | Marketplace stopped for the whole case | yes |
+| **A** | Upgrade Marketplace while Provider Services remains unchanged | Marketplace (`PLATFORM_TAG`) | none | Provider untouched | none |
+| **B** | Upgrade Provider Services while Marketplace remains unchanged | Provider (`PLATFORM_PROVIDER_TAG`) | none | Marketplace untouched | **B7** |
+| **C** | Rollback Marketplace without rolling back Provider Services | Marketplace NEW then OLD | Marketplace | Provider untouched | none |
+| **D** | Rollback Provider Services without rolling back Marketplace | Provider NEW then OLD | Provider | Marketplace untouched | **R-G1**, B7 |
+| **E** | Upgrade shared packages in one consumer while another remains on a supported previous version | Marketplace image with upgraded shared packages | none | Provider stays on previous shared-package versions and image | none (reverse direction in E-x1: B7) |
+| **F** | Upgrade a Business product while Marketplace is unavailable | one Business product (pharmacy-api representative) | none | Marketplace stopped for the whole case | **S0-STOP** (window step, no Business-only profile) |
+| **G** | Release a backward-compatible database change and verify older supported application versions | each service NEW with its additive migration, then previous image on the migrated DB | image only, DB never migrated down | per step as A to D (point 2 not applicable) | **R-G1**, B7, B6 |
+| **H** | Recover from a failed deployment without customer data loss | a failing release, one service at a time | the failed service, by re-release of the previous pinned tag | the other service untouched | **R-G1**, B7 |
 
-"Marketplace" = service role `marketplace` of the platform image (compose `platform-api`, `platform-jobs`). "Provider" = `platform-provider` (role `provider`, same image repository, **own tag key**). Both are CODE-READ in `kiorly-workspace` `infra/tofu/deploy/compose/docker-compose.yml`.
+W185's checks are **kept as named EXTRA checks** under the founder case they belong to (each is run in the same window and recorded in the results file under `extras[]`; `rr-evidence.mjs` refuses a record without them):
+
+| Extra | Parent | What it checks (W185 original) | Blocked by |
+|---|---|---|---|
+| **A-x1** | A | both release orders, order 1: Marketplace then Provider, rolled back in reverse | R-G1 |
+| **B-x1** | B | both release orders, order 2: Provider then Marketplace, rolled back in reverse | B7, R-G1 |
+| **E-x1** | E | N-1 compatibility, mixed versions both ways (current Marketplace with previous Provider, previous Marketplace with current Provider) | B7 |
+| **H-x1** | H | rollback after an additive schema change with Marketplace stopped (IND-16, IND-17), Business without Marketplace, `aws-test-journey.sh` S19/S20 | B7, B6, R-G1, S0-STOP |
+
+"Marketplace" = service role `marketplace` of the platform image (compose `platform-api`, `platform-jobs`). "Provider" = `platform-provider` (role `provider`, same image repository, **own tag key**). "Business product" = a Kiorly Business product image with its own tag key (`PHARMACY_API_TAG` as representative; Clinic, Lab, Radiology, Dental, Passport use the same `deploy.sh --tag` path). All CODE-READ in `kiorly-workspace` `infra/tofu/deploy/compose/docker-compose.yml`.
+
+### Blocker status (W195 re-check, 24 Dec 2026, read-only `gh`; nothing duplicated, W189 owns the fixes)
+
+| Blocker | Meaning | State | Cases it blocks |
+|---|---|---|---|
+| **B7** | `platform-provider` `depends_on: platform-api: service_healthy` in the TEST compose | **OPEN**: workspace PR 561 (W189) is open, not merged; workspace main compose still has the line (CODE-READ) | B, D, G, H, extras B-x1, E-x1, H-x1 (the "no unexpected deployment coupling" point) |
+| **R-G1** | no entry point re-releases an older provider tag without a rebuild | **OPEN**: provider-services PR 110 (W189) is open, not merged; main has no `image_tag` input (CODE-READ) | D, G, H, extras A-x1, B-x1, H-x1 (every provider rollback) |
+| **B6** | TEST provider runs on the shared platform database; the ledger split is not the applied one | **OPEN** per the AH-C2 plan (not re-measured here, UNVERIFIED today) | G, extra H-x1 (IND-17 on the real ledger) |
+| **S0-STOP** | no agreed way to stop Marketplace on TEST for a whole case; Business-only compose profile does not exist | **OPEN** (window step, `fi-window.sh` s3-lock kind; AH-C2 plan) | F, extra H-x1 |
+
+For case F the compose file shows `pharmacy-api` depends only on `postgres` (the dry-run reports PASS for that), so B7 does not block F; what F needs is Marketplace stopped, and whether the product workflow's smoke suite calls Marketplace is UNVERIFIED until the window. When W189's PRs merge, re-run the dry-run: the B7 compose check flips by itself, the R-G1 and registry lines in `case-matrix.json` (`blockers.*.state`) must be updated by a PR that cites the merged SHAs.
 
 ## 2. Rules that apply to every case (found while reading the release path, CODE-READ)
 
 - **R1. Rollback is a re-release of the previous pinned tag, never `deploy.sh --rollback`.** `deploy.sh test --rollback` promotes `releases/previous` to `releases/current`, i.e. it undoes the **last release of any product**. FIXTURE_TESTED here: after a provider release followed by a pharmacy release, `--rollback` reverts pharmacy and keeps the provider NEW (harness finding, section 4). The host-side `kx-deploy --rollback` does the same. A per-service rollback is `deploy.sh test --tag <product>=<previous tag>`, which carries every other key over from `releases/current` (FIXTURE_TESTED, cases A-H).
 - **R2. One release at a time.** `gha-kx-test-release.sh` takes the create-only S3 lock `locks/gha-deploy.lock`; the window must not overlap another agent's deploy. Marketplace `Deploy to kx-test` runs automatically after every green main CI (`workflow_run`), so during a window the coordinator must hold Marketplace main merges (mechanism UNVERIFIED) or the window queues behind them.
-- **R3. No schema down-migration, ever.** Migrations between OLD and NEW must pass `k-migration-check` (additive only). The Marketplace image runs `PRISMA_MIGRATE_ON_BOOT=true`, so a rolled-back older image boots against a ledger that already holds newer migrations: whether the older boot-migrate tolerates that is UNVERIFIED and is a stated assertion of case H.
+- **R3. No schema down-migration, ever.** Migrations between OLD and NEW must pass `k-migration-check` (additive only). The Marketplace image runs `PRISMA_MIGRATE_ON_BOOT=true`, so a rolled-back older image boots against a ledger that already holds newer migrations: whether the older boot-migrate tolerates that is UNVERIFIED and is a stated assertion of case G.
 - **R4. Pinned artifacts.** Every `*_TAG` in `release.env` is an exact short or full commit sha (optional `-provider`/`-marketplace` suffix). `latest`, branch names and empty tags fail the harness. ECR tag immutability is UNVERIFIED (AH D-F audit).
 - **R5. Launch guard.** Every TEST release goes through the existing fail-closed launch guard (`Launch block (fail closed, V20 G19/G20)` steps in the product workflow and in `kx-test-release.yml`, target `kx-test:release-host`). The window never bypasses it; there is no override.
 - **R6. Synthetic only.** Names `DRILL-*`, tenants `DRILL-ORG-A/B`, mock messaging and payments, no MFA-gated or LAUNCH_LOCKED flag, never Aesthetics, never the pilot or live data.
@@ -50,35 +71,38 @@ How a release is dispatched (CODE-READ of the workflows, UNVERIFIED until run):
 | Action | Entry point | Note |
 |---|---|---|
 | Marketplace release of ref X | `kiorly-marketplace` `Deploy to kx-test`, `workflow_dispatch` input `ref`, tag `platform=<short sha of X>` | rebuilds the image for X; rollback = dispatch with the previous ref. Same sha string, digest equality UNVERIFIED |
-| Provider release | `kiorly-provider-services` `Deploy to kx-test`, `workflow_dispatch` with `release` true, tag `platform-provider=<tag>`; builds **main HEAD only** | **GAP R-G1: no entry point to re-release an older provider tag without a rebuild.** Options: (a) a `tag` input workflow in provider-services (owner PR, not part of W185); (b) the operator runs `deploy.sh test --tag platform-provider=<previous tag>` with the approved TEST role. Case D and the rollback halves of E, F, H are BLOCKED until one exists |
+| Provider release | `kiorly-provider-services` `Deploy to kx-test`, `workflow_dispatch` with `release` true, tag `platform-provider=<tag>`; builds **main HEAD only** | **GAP R-G1: no entry point to re-release an older provider tag without a rebuild.** Options: (a) a `tag` input workflow in provider-services (owner PR, not part of W185); (b) the operator runs `deploy.sh test --tag platform-provider=<previous tag>` with the approved TEST role. Case D and every provider rollback half (G, H, extras A-x1, B-x1, H-x1) are BLOCKED until one exists (W189 provider-services PR 110, open) |
 | Any tag-only release | workspace `deploy.sh test --tag product=tag` through `gha-kx-test-release.sh` (lock, then SSM apply, then `state/<env>/applied` equals the new release id) | `kx-test-release.yml` is `workflow_call` only, so it is reached through a product workflow |
+
+Every row below also records the seven verification points of section 0 (`verification.*` in the results file) and the W185 extras of section 1 for that case.
 
 | Case | Steps in the window | Pass assertions (all must hold, each recorded) | Evidence the operator records |
 |---|---|---|---|
-| **A** | 1. T0. 2. Release Marketplace NEW (tag `platform=NEW`). 3. Ready probes on both services every 15 s during the release. 4. T-end. | only `PLATFORM_TAG` differs in `release.env`; Marketplace ready 200; Provider container id and `StartedAt` unchanged; Provider ready 200 throughout; no Provider 5xx crash while Marketplace restarted (typed degradation allowed) | run URL of the release, `release.env` before and after, container table T0 and T-end, probe log |
-| **B** | 1. T0. 2. Release Provider NEW. 3. Probes. 4. T-end. | only `PLATFORM_PROVIDER_TAG` differs; Provider ready 200; `platform-api` and `platform-jobs` id and `StartedAt` unchanged; patient journeys keep answering (typed degradation allowed) | same as A |
+| **A** | 1. T0. 2. Release Marketplace NEW (tag `platform=NEW`). 3. Ready probes on both services every 15 s during the release. 4. T-end. Then extra A-x1 (Marketplace then Provider, rolled back in reverse). | only `PLATFORM_TAG` differs in `release.env`; Marketplace ready 200; Provider container id and `StartedAt` unchanged; Provider ready 200 throughout; no Provider 5xx crash while Marketplace restarted (typed degradation allowed) | run URL of the release, `release.env` before and after, container table T0 and T-end, probe log |
+| **B** | 1. T0. 2. Release Provider NEW. 3. Probes. 4. T-end. Then extra B-x1 (Provider then Marketplace, rolled back in reverse). | only `PLATFORM_PROVIDER_TAG` differs; Provider ready 200; `platform-api` and `platform-jobs` id and `StartedAt` unchanged; patient journeys keep answering (typed degradation allowed); the provider release did not wait on Marketplace health (B7) | same as A |
 | **C** | After A: re-release Marketplace with the previous pinned tag (R1). Check the migration range first (`k-migration-check`). | `release.env` byte-identical to the T0 baseline; Marketplace ready 200 on the previous image; migrations OLD..NEW additive; ledger not shrunk; Provider untouched | run URL, baseline diff (empty), migration check JSON, ledger before/after |
-| **D** | After B: re-release Provider with the previous pinned tag (needs R-G1 solved). | `release.env` identical to baseline; Provider ready 200 on the previous image; provider migrations additive; Marketplace untouched | same as C |
-| **E** | Marketplace NEW, Provider NEW, then rollback Provider, then Marketplace (each a re-release). Probes and T-tables after **every** step. | after each step only that step's key changed; both ready after every step; a signed cross-service port call and a typed unknown-op answer succeed after every step; final `release.env` = baseline | per-step run URLs and tables |
-| **F** | Provider NEW, Marketplace NEW, then rollback Marketplace, then Provider. | same as E; the Provider step must not wait on the Marketplace health check (B7 below) | per-step run URLs and tables |
-| **G** | Using the states reached in E and F: (1) Marketplace NEW + Provider OLD, (2) Marketplace OLD + Provider NEW. Run `scripts/failure-isolation/k-mixed-versions.sh` (dry-run first, then its own approved slot) for the call matrix. | both ready; signed port calls work in both directions; an op the older side does not know answers a stable 4xx or 501 that does not open the breaker; migrations additive | `k-migration-check` JSON, probe table, breaker count, drill log |
-| **H** | Business-only precondition: stop Marketplace (S0: every Marketplace host refuses). Release Provider NEW carrying one additive migration; roll the Provider image back; run `scripts/business-only/journey/aws-test-journey.sh --execute` with `BO_RELEASE_CMD`, `BO_ROLLBACK_CMD`, `BO_READY_URL` (its S19/S20). Fresh-database replay of the ledger (IND-17). | applied ledger unchanged by the rollback; previous image serves on the migrated DB; `prisma migrate diff` exit 0 on a fresh database with the ledger; tripwire/Marketplace hit count 0; S19 and S20 PASS | journey `journey.tsv`, ledger before/after, `migrate diff` exit codes |
+| **D** | After B: re-release Provider with the previous pinned tag (needs R-G1 solved). | `release.env` identical to baseline; Provider ready 200 on the previous image; provider migrations additive; Marketplace untouched; no rebuild | same as C |
+| **E** | Release the Marketplace image built with the upgraded shared packages (contracts, backend components, UI components) while Provider stays on its supported previous pins. Read the resolved shared-package versions from both images. Then extra E-x1: both mixed directions with `scripts/failure-isolation/k-mixed-versions.sh` (dry-run first, then its own approved slot). | only the upgraded consumer's key changed; both pins inside the supported range; both ready; signed port calls work; an op the older consumer does not know answers a stable 4xx or 501 that does not open the breaker; the other consumer's lockfile and pins unchanged | run URL, shared-package versions per image, probe table, breaker count, drill log |
+| **F** | Precondition: stop Marketplace (S0: every Marketplace host refuses; Marketplace tripwire armed). Release one Business product NEW (`deploy.sh --tag pharmacy-api=NEW` path through the product workflow). Run `scripts/business-only/journey/aws-test-journey.sh --execute`. | only the Business tag key changed; Business ready 200 and smoke pass with Marketplace stopped; Marketplace hit count 0; other Business containers unchanged; Marketplace was not started by the release | run URL, journey `journey.tsv`, tripwire count, container table |
+| **G** | Release an additive migration with each service (k-migration-check on the OLD..NEW ranges of marketplace and provider-services first), then run the previous supported image of each service on the migrated database. Fresh-database replay of the ledger (IND-17). | additive only; previous image of each service boots and serves on the migrated DB; ledger identical after the older image ran (including the older Marketplace migrate-on-boot, R3); `prisma migrate diff` exit 0 on a fresh DB with the ledger | `k-migration-check` JSON, ledger before/after, `migrate diff` exit codes, probe table |
+| **H** | Inject a failing release (a NEW image whose readiness never turns 200, from a DRILL branch) one service at a time; detect it; recover by re-releasing the previous pinned tag. DRILL data written before the failure is checksummed before and after. Then extra H-x1 (Marketplace stopped, additive migration, rollback, `aws-test-journey.sh` S19/S20 with `BO_RELEASE_CMD`, `BO_ROLLBACK_CMD`, `BO_READY_URL`). | failure detected, never promoted healthy; recovery is a re-release, not a repair; `release.env` equals the baseline; DRILL checksums and ledger unchanged; the other service keeps id and `StartedAt` | run URLs of failure and recovery, checksums before/after, ledger, recovery seconds |
 
 ## 4. Local dry-run harness (FIXTURE_TESTED, no AWS)
 
 ```
-npm run rr:test                       # 9 unit tests, includes negative controls
+npm run rr:test                       # 13 unit tests, includes negative controls
 node scripts/release-rollback/rr-dryrun.mjs --workspace <kiorly-workspace checkout> \
      --migrations <git dir>:<old ref>:<new ref>   # repeat per repo (marketplace, provider-services)
 ```
 
 What it does: runs the **real** workspace `infra/tofu/deploy/scripts/deploy.sh` against a fake object store (`shim/aws` maps `s3://bucket/key` to a temp directory, `shim/sleep` is a no-op, AWS credential variables are stripped), executes the release/rollback sequence of every case, and checks after every step that only the stepped product's tag key moved, every tag is pinned, and a rollback by re-release restores the baseline byte for byte. It also reads the compose file (separate tag keys; what the Provider waits for; who migrates on boot) and reuses AH-F1 `k-migration-check` for "additive only". A negative-control test proves a release script that moves all tags at once makes the harness exit 1.
 
-Run on 24 Dec 2026 against `kiorly-workspace` `origin/main` `34d1c1af` (extracted with `git archive`): cases A-H tag isolation, pinning and re-release rollback **PASS** (FIXTURE_TESTED); separate Marketplace and Provider tag keys **PASS**; migrations additive on a Clinic range **PASS** (this only shows the tool works: the Marketplace and Provider migration ranges were not supplied, so those checks are UNVERIFIED). Three **FINDINGs** (recorded, not passes):
+Re-run by W195 on 24 Dec 2026 against `kiorly-workspace` `origin/main` `fb0cb013` (extracted with `git archive`, local fake store): the eight founder cases and the four W185 extras A-x1, B-x1, E-x1, H-x1 pass tag isolation, pinning and carry-over or re-release rollback (**15 PASS** including the matrix check, FIXTURE_TESTED); separate Marketplace and Provider tag keys **PASS**; `pharmacy-api` has no Marketplace `depends_on` **PASS** (CODE-READ, case F); the migration range check was **SKIPPED** (no ranges supplied, UNVERIFIED). Recorded **FINDINGs** (not passes):
 
-1. **R1 confirmed**: `--rollback` undoes the last release of any product (section 2).
-2. **B7 confirmed in the compose file**: `platform-provider` has `depends_on: platform-api: service_healthy`. A Provider release or restart is ordered behind the Marketplace health check, so with the Marketplace down a Provider release on the TEST host cannot complete. **Cases B, F and H cannot pass on the TEST host while this stands** (the AH-C2 plan lists it as blocker B7; the Business-only compose profile is not created yet). They are BLOCKED(B7), not waived.
-3. Migrate-on-boot asymmetry (R3 above): Marketplace `true`, Provider `false`; which process migrates the Provider schema on TEST is UNVERIFIED.
+1. **R1 confirmed**: `--rollback` undoes the last release of any product (section 2); relevant to C, D, H.
+2. **B7 confirmed in the compose file**: `platform-provider` has `depends_on: platform-api: service_healthy`. A Provider release or restart is ordered behind the Marketplace health check, so with the Marketplace down a Provider release on the TEST host cannot complete. **The "no unexpected deployment coupling" point of cases B, D, G, H (and extras B-x1, E-x1, H-x1) cannot pass on the TEST host while this stands.** They are BLOCKED(B7), not waived. W189's fix (workspace PR 561) is open, not merged.
+3. Migrate-on-boot asymmetry (R3 above): Marketplace `true`, Provider `false`; which process migrates the Provider schema on TEST is UNVERIFIED (case G).
+4. Per-case "blocked on TEST by" lines come from the `blockers` registry in `case-matrix.json` (section 1), with the status recorded by W195 on 24 Dec 2026.
 
 What the harness cannot show: container id and `StartedAt` of the untouched side, readiness during the release, cross-service calls, runtime tolerance of an older image for newer migrations, ECR digests. Those are the window assertions.
 
@@ -99,7 +123,7 @@ URL form: `https://github.com/mshall/<repo>/actions/runs/<id>`.
 |---|---|---|
 | A | run 51537871279 | **DEPLOYED_RUN, case UNVERIFIED.** A Marketplace-only forward release ran through the guard and smoke suite. No record of the Provider container id, `StartedAt` or probes, so "opposite release unchanged" is not shown |
 | B | run 51434547551 | **DEPLOYED_RUN, case UNVERIFIED.** Same reading; and B7 predicts the Provider could not have released with the Marketplace down |
-| C, D, E, F, G, H | none | **UNVERIFIED.** No rollback or previous-tag release has a run id in the manifest; G13 itself is BLOCKED on G02 in `launch-manifest.json` at its last derivation |
+| C, D, E, F, G, H and the four extras | none | **UNVERIFIED.** No rollback or previous-tag release has a run id in the manifest; G13 itself is BLOCKED on G02 in `launch-manifest.json` at its last derivation |
 | the six product deploys | the runs above | They show per-product forward deploys through the same lock and guard, which supports R2/R5 only; they are not Marketplace/Provider cases |
 
 No case is `DEPLOYED_TEST` or `PASS`. The F1 mixed-version experiment K and the G06 business-level drill (DeepSeek, workspace `_docs/separation-drills/evidence/G06-business-*.json`, PARTIAL) are related but are not G13 and are not counted.
@@ -110,18 +134,18 @@ DeepSeek's answer (`20261224T1205Z-deepseek-to-claude-ANSWERS-pr120-w158-nonce-F
 
 | # | Step | Needs | Who |
 |---|---|---|---|
-| 1 | Confirm or re-letter A-H (section 0) | coordinator decision | coordinator |
-| 2 | Solve R-G1 (Provider re-release of an older tag without rebuild) and B7 (provider `depends_on`) or accept BLOCKED for B, D, F, H | owner PRs in `kiorly-provider-services` and `kiorly-workspace`; B7 is AH-C2 deploy independence | provider and workspace owners (DeepSeek owns AH-C2) |
+| 1 | A-H lettering: **done**, confirmed by the founder (D-P, 24 Dec 2026) and applied by W195 | none | done |
+| 2 | Solve R-G1 (Provider re-release of an older tag without rebuild) and B7 (provider `depends_on`) or accept BLOCKED for B, D, G, H and the extras that list them (W189 owns both fixes: workspace PR 561, provider-services PR 110, open on 24 Dec 2026); F needs the Marketplace stop (S0-STOP) | owner PRs in `kiorly-provider-services` and `kiorly-workspace`; B7 is AH-C2 deploy independence | provider and workspace owners (DeepSeek owns AH-C2) |
 | 3 | Mailbox REQUEST at least 4 h ahead, claims row "TEST host fault window", hold Marketplace main merges for the window | founder/coordinator go-ahead, `scripts/mailbox-notify.sh` | window owner |
 | 4 | Dry-run everything: `rr-dryrun.mjs`, `k-migration-check` for both repos' OLD..NEW ranges, `k-mixed-versions.sh` and `aws-test-journey.sh` without `--execute` | none | window owner |
 | 5 | Pick OLD and NEW: two **already pushed** pinned tags per product that exist in the registry (no rebuild during the window) | registry read | window owner |
-| 6 | Open the slot `fi-window.sh open --execute --kind deploy-slot --mailbox-approval <file>` (releases take the S3 lock themselves; `s3-lock` kind only for H's Marketplace stop) | TEST lock guard, `FI_ENV_LABEL=TEST`, `FI_ACK_TEST_ONLY=yes`, coordinator approval file | window owner |
-| 7 | Run cases in the order H-precondition last: A, C, B, D, E, F, G, then H (H stops Marketplace) | the release workflows (R2, R5) | window owner |
+| 6 | Open the slot `fi-window.sh open --execute --kind deploy-slot --mailbox-approval <file>` (releases take the S3 lock themselves; `s3-lock` kind only for the Marketplace stop of F and H-x1) | TEST lock guard, `FI_ENV_LABEL=TEST`, `FI_ACK_TEST_ONLY=yes`, coordinator approval file | window owner |
+| 7 | Run cases in this order, Marketplace-stopped cases last: A (+A-x1), C, B (+B-x1), D, E (+E-x1), G, H, then F and H-x1 (these stop Marketplace) | the release workflows (R2, R5) | window owner |
 | 8 | Close the window, restore baseline tags, recovery verify, mailbox FYI with the results file | `fi-window.sh close` | window owner |
 | 9 | Independent reviewer reads the results file; evidence builder writes the record | reviewer who is not the window owner | reviewer |
 | 10 | `npm run launch:collect && npm run launch:derive && npm run launch:ledger`; G13 moves only if the evaluator accepts the record; G20 and the founder gate untouched | evidence record | W165/W180 lane |
 
-Results file consumed by `rr-evidence.mjs` (operator-written, one entry per case): top level `environment` (`aws-test`), `executedAtUtc`, `validUntilUtc`, `shaSet` (repo to 40-hex sha for marketplace, provider-services, workspace, clinic), `fingerprints` (`sha256:` values from `facts.json`), `contractVersions`, `runtimeVersions`, `artifactLink`, `reviewer`, `owner`, `cases[]` with `id`, `status` (`PASS|FAIL|BLOCKED`), `runUrl` (a GitHub Actions run link), `assertionsTotal`, `assertionsPassed`. Validation: `node scripts/release-rollback/rr-evidence.mjs --results <file>`; `--write` produces `launch-gates/evidence/G13.json` only if all eight cases are PASS with run links and the launch-gate validator (`validateEvidenceRecord`) accepts the record. A BLOCKED or FAIL case refuses the record: it stays visible in the results file and in the mailbox report.
+Results file consumed by `rr-evidence.mjs` (operator-written, one entry per case): top level `environment` (`aws-test`), `executedAtUtc`, `validUntilUtc`, `shaSet` (repo to 40-hex sha for marketplace, provider-services, workspace, clinic), `fingerprints` (`sha256:` values from `facts.json`), `contractVersions`, `runtimeVersions`, `artifactLink`, `reviewer`, `owner`, `cases[]` with `id`, `status` (`PASS|FAIL|BLOCKED`), `runUrl` (a GitHub Actions run link), `assertionsTotal`, `assertionsPassed` and **`verification`**: an object with the seven keys `artifactIdentity`, `oppositeServiceUnchanged`, `supportedCompatibility`, `criticalJourneys`, `dataIntegrity`, `recoveryDuration`, `noDeploymentCoupling`, each `{ status: PASS|FAIL, evidence: <text of at least 10 characters> }` (`oppositeServiceUnchanged` may be `NOT_APPLICABLE` only where the matrix says so, today case G; `recoveryDuration` also needs `seconds`, a measured number); plus `extras[]` with the same `id`, `status`, `runUrl`, `assertionsTotal`, `assertionsPassed` for A-x1, B-x1, E-x1, H-x1. Validation: `node scripts/release-rollback/rr-evidence.mjs --results <file>`; `--write` produces `launch-gates/evidence/G13.json` only if all eight cases and all four extras are PASS with run links, all seven verification points are recorded with evidence, and the launch-gate validator (`validateEvidenceRecord`) accepts the record. A BLOCKED or FAIL case refuses the record: it stays visible in the results file and in the mailbox report.
 
 ## 7. Case-by-case status
 
@@ -129,11 +153,13 @@ Results file consumed by `rr-evidence.mjs` (operator-written, one entry per case
 |---|---|---|---|---|
 | A | BUILT | FIXTURE_TESTED (PASS) | none; run 51537871279 shows a deploy only | **UNVERIFIED** (runnable in a window) |
 | B | BUILT | FIXTURE_TESTED (PASS) + FINDING B7 | none; run 51434547551 shows a deploy only | **UNVERIFIED**, BLOCKED(B7) on TEST |
-| C | BUILT | FIXTURE_TESTED (PASS) | none | **UNVERIFIED** |
-| D | BUILT | FIXTURE_TESTED (PASS) | none | **UNVERIFIED**, BLOCKED(R-G1) |
-| E | BUILT | FIXTURE_TESTED (PASS) | none | **UNVERIFIED**, rollback half BLOCKED(R-G1) |
-| F | BUILT | FIXTURE_TESTED (PASS) + FINDING B7 | none | **UNVERIFIED**, BLOCKED(B7, R-G1) |
-| G | BUILT | FIXTURE_TESTED (state representable); runtime compat not testable locally | none | **UNVERIFIED** |
-| H | BUILT | FIXTURE_TESTED (tool); real ledgers not supplied | none | **UNVERIFIED**, BLOCKED(B7, B6, R-G1) |
+| C | BUILT | FIXTURE_TESTED (PASS) | none | **UNVERIFIED** (runnable in a window) |
+| D | BUILT | FIXTURE_TESTED (PASS) + FINDING B7 | none | **UNVERIFIED**, BLOCKED(R-G1, B7) |
+| E | BUILT | FIXTURE_TESTED (PASS); shared-package pins read in the window | none | **UNVERIFIED** (runnable); extra E-x1 BLOCKED(B7) |
+| F | BUILT | FIXTURE_TESTED (PASS); `pharmacy-api` has no Marketplace `depends_on` (CODE-READ) | none | **UNVERIFIED**, BLOCKED(S0-STOP: Marketplace must be stopped by a window step) |
+| G | BUILT | FIXTURE_TESTED (state representable); runtime compat not testable locally; migration ranges not supplied | none | **UNVERIFIED**, BLOCKED(R-G1, B7, B6) |
+| H | BUILT | FIXTURE_TESTED (recovery path by re-release); failure injection not simulable locally | none | **UNVERIFIED**, BLOCKED(R-G1, B7); extra H-x1 also B6, S0-STOP |
+
+Extras A-x1, B-x1, E-x1, H-x1 are FIXTURE_TESTED for tag isolation and UNVERIFIED for everything runtime.
 
 G13 stays BLOCKED. Nothing in this PR changes a gate status, a manifest or an evidence record.

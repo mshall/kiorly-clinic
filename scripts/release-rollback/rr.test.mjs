@@ -6,20 +6,52 @@ import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync, existsSync } 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadMatrix, checkMatrix, parseEnv, diffEnv, unpinnedTags, composeFacts, buildG13Record } from './rr-lib.mjs';
+import { loadMatrix, checkMatrix, VERIFICATION_KEYS, parseEnv, diffEnv, unpinnedTags, composeFacts, buildG13Record } from './rr-lib.mjs';
 import { checkMigrations } from '../failure-isolation/k-migration-check.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DRY = join(HERE, 'rr-dryrun.mjs');
 
-test('matrix has exactly A..H and says the lettering is unconfirmed', () => {
+test('matrix has exactly A..H in the founder lettering (D-P) and says it is confirmed by the founder', () => {
   const m = loadMatrix();
   assert.deepEqual(checkMatrix(m), []);
   assert.equal(m.cases.map((c) => c.id).join(''), 'ABCDEFGH');
+  assert.match(m.definitionSource, /confirmed by the founder, D-P, 24 Dec 2026/i);
   const bad = structuredClone(m); bad.cases.pop();
   assert.ok(checkMatrix(bad).length > 0, 'a missing case must be reported');
-  const claimed = structuredClone(m); claimed.definitionSource = 'confirmed';
-  assert.ok(checkMatrix(claimed).some((e) => /not confirmed/i.test(e)), 'the matrix may not claim a confirmation nobody gave');
+  const derived = structuredClone(m); derived.definitionSource = 'derived by W185';
+  assert.ok(checkMatrix(derived).some((e) => /confirmed by the founder/i.test(e)), 'the matrix must carry the founder confirmation text');
+  const stale = structuredClone(m); stale.definitionSource += ' The lettering is NOT confirmed.';
+  assert.ok(checkMatrix(stale).some((e) => /still says/.test(e)), 'a stale unconfirmed claim is refused');
+});
+
+test('every letter carries the founder case text; a swap or a W185 letter is caught', () => {
+  const m = loadMatrix();
+  const want = { A: /upgrade Marketplace/i, B: /upgrade Provider/i, C: /rollback Marketplace/i, D: /rollback Provider/i, E: /shared packages/i, F: /Business product.*Marketplace is unavailable/i, G: /database change/i, H: /failed deployment/i };
+  for (const c of m.cases) assert.match(c.founderText, want[c.id], `case ${c.id}`);
+  const sw = structuredClone(m); [sw.cases[4].founderText, sw.cases[5].founderText] = [sw.cases[5].founderText, sw.cases[4].founderText];
+  assert.ok(checkMatrix(sw).some((e) => /E: founderText does not match/.test(e)), 're-lettering drift must be reported');
+});
+
+test('every case has the seven verification points as explicit fields; a missing one is reported', () => {
+  const m = loadMatrix();
+  assert.deepEqual([...VERIFICATION_KEYS].sort(), ['artifactIdentity', 'criticalJourneys', 'dataIntegrity', 'noDeploymentCoupling', 'oppositeServiceUnchanged', 'recoveryDuration', 'supportedCompatibility']);
+  for (const c of m.cases) for (const k of VERIFICATION_KEYS) assert.ok(c.verification[k], `${c.id}.${k}`);
+  const bad = structuredClone(m); delete bad.cases[2].verification.dataIntegrity;
+  assert.match(checkMatrix(bad).join(), /C: verification.dataIntegrity missing/);
+  const na = structuredClone(m); na.cases[0].verification.oppositeServiceUnchanged = { applies: false };
+  assert.match(checkMatrix(na).join(), /A: verification.oppositeServiceUnchanged not applicable needs a stated reason/);
+});
+
+test('W185 checks are kept as named extras and blockers are mapped to cases', () => {
+  const m = loadMatrix();
+  assert.deepEqual(m.extras.map((x) => x.id), ['A-x1', 'B-x1', 'E-x1', 'H-x1']);
+  const noX = structuredClone(m); noX.extras = noX.extras.filter((x) => x.id !== 'E-x1');
+  assert.match(checkMatrix(noX).join(), /W185 extra E-x1 must be kept/);
+  const byCase = Object.fromEntries(m.cases.map((c) => [c.id, c.blockedBy]));
+  assert.deepEqual(byCase.A, []); assert.ok(byCase.B.includes('B7')); assert.ok(byCase.D.includes('R-G1')); assert.ok(byCase.F.includes('S0-STOP'));
+  const unknown = structuredClone(m); unknown.cases[0].blockedBy = ['B99'];
+  assert.match(checkMatrix(unknown).join(), /B99 is not in the blockers registry/);
 });
 
 test('env diff and pinning', () => {
@@ -55,7 +87,8 @@ const base = () => ({
   shaSet: { 'kiorly-marketplace': 'a'.repeat(40), 'kiorly-provider-services': 'b'.repeat(40) },
   fingerprints: { fp: 'sha256:' + 'c'.repeat(64) }, contractVersions: { contracts: '2.0.1' }, runtimeVersions: { node: '24' },
   artifactLink: 'https://github.com/mshall/kiorly-clinic/actions/runs/1', reviewer: 'independent-reviewer', owner: 'release lane',
-  cases: loadMatrix().cases.map((c) => ({ id: c.id, status: 'PASS', runUrl: 'https://github.com/mshall/kiorly-workspace/actions/runs/123', assertionsTotal: c.assertions.length, assertionsPassed: c.assertions.length })),
+  cases: loadMatrix().cases.map((c) => ({ id: c.id, status: 'PASS', runUrl: 'https://github.com/mshall/kiorly-workspace/actions/runs/123', assertionsTotal: c.assertions.length, assertionsPassed: c.assertions.length, verification: Object.fromEntries(VERIFICATION_KEYS.map((k) => [k, k === 'oppositeServiceUnchanged' && c.verification[k].applies === false ? { status: 'NOT_APPLICABLE', evidence: 'synthetic fixture, not applicable' } : { status: 'PASS', evidence: 'synthetic fixture evidence', ...(k === 'recoveryDuration' ? { seconds: 42 } : {}) }])) })),
+  extras: (loadMatrix().extras ?? []).map((x) => ({ id: x.id, status: 'PASS', runUrl: 'https://github.com/mshall/kiorly-workspace/actions/runs/124', assertionsTotal: x.assertions.length, assertionsPassed: x.assertions.length })),
 });
 
 test('G13 record builder accepts only a complete, linked, all-pass window (synthetic fixture, never written to launch-gates/evidence)', () => {
@@ -67,11 +100,23 @@ test('G13 record builder accepts only a complete, linked, all-pass window (synth
 
 test('G13 record builder refuses missing case, BLOCKED, no run link, skipped, fingerprint garbage', () => {
   const r1 = base(); r1.cases.pop(); assert.match(buildG13Record(r1).errors.join(), /case H: no result/);
+  const rx = base(); rx.extras = rx.extras.filter((x) => x.id !== 'H-x1'); assert.match(buildG13Record(rx).errors.join(), /extra H-x1: no result/);
   const r2 = base(); r2.cases[1].status = 'BLOCKED'; assert.match(buildG13Record(r2).errors.join(), /case B: status BLOCKED/);
   const r3 = base(); r3.cases[2].runUrl = 'not a run'; assert.match(buildG13Record(r3).errors.join(), /case C: runUrl/);
   const r4 = base(); r4.cases[3].assertionsPassed -= 1; assert.match(buildG13Record(r4).errors.join(), /case D: all/);
   const r5 = base(); r5.cases[0].assertionsSkipped = 1; assert.equal(buildG13Record(r5).ok, false, 'a skipped step must not produce a record');
   const r6 = base(); r6.fingerprints = { fp: 'nope' }; assert.equal(buildG13Record(r6).ok, false);
+});
+
+test('G13 record builder requires all seven verification points per case, with evidence and a measured recovery duration', () => {
+  const v1 = base(); delete v1.cases[0].verification.dataIntegrity; assert.match(buildG13Record(v1).errors.join(), /case A: verification.dataIntegrity not recorded/);
+  const v2 = base(); v2.cases[0].verification.oppositeServiceUnchanged.status = 'NOT_APPLICABLE'; assert.match(buildG13Record(v2).errors.join(), /case A: verification.oppositeServiceUnchanged may not be NOT_APPLICABLE/);
+  const v3 = base(); v3.cases[1].verification.recoveryDuration.seconds = undefined; assert.match(buildG13Record(v3).errors.join(), /case B: verification.recoveryDuration.seconds/);
+  const v4 = base(); v4.cases[2].verification.criticalJourneys.status = 'FAIL'; assert.match(buildG13Record(v4).errors.join(), /case C: verification.criticalJourneys status FAIL/);
+  const v5 = base(); v5.cases[3].verification.artifactIdentity.evidence = ''; assert.match(buildG13Record(v5).errors.join(), /case D: verification.artifactIdentity needs evidence/);
+  const v6 = base(); v6.extras[0].status = 'BLOCKED'; assert.match(buildG13Record(v6).errors.join(), /extra A-x1: status BLOCKED/);
+  const g = loadMatrix().cases.find((c) => c.verification.oppositeServiceUnchanged.applies === false);
+  assert.equal(g.id, 'G', 'only G may declare the opposite-service point not applicable, with a reason');
 });
 
 test('dry-run without a workspace reports SKIPPED (UNVERIFIED), never PASS, and does not touch the network', () => {
