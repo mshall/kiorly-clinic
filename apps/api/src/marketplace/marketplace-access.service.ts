@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { ClinicRecordStatus, ListingStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { SLOT_CHANNEL } from "../scheduling/slot-channel";
+import { SLOT_CHANNEL } from "../scheduling/slot-channel.contract";
 
 /**
  * Who is asking. `MARKETPLACE` (the default everywhere, so `/marketplace/v1` is byte-identical) needs a LIVE or PAUSED listing, LIVE to book.
