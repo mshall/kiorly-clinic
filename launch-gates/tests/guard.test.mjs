@@ -76,3 +76,12 @@ test('CLI: exits 1 for the live-pilot target against the real manifest and 0 for
   assert.equal(spawnSync('node', [g, '--target', 'tofu-prod'], { encoding: 'utf8' }).status, 1, 'missing --repo');
   assert.equal(spawnSync('node', [g, '--target', 'kx-test:lab', '--repo', 'kiorly-lab', '--resources', 'kx-test', '--policy', join(dir, 'nope.json')], { encoding: 'utf8' }).status, 2, 'missing policy');
 });
+
+test('guard run through a symlinked directory still decides (never a silent exit 0)', async () => {
+  const { symlinkSync, mkdtempSync: mk, realpathSync: rp } = await import('node:fs');
+  const dir = mk(join(rp(tmpdir()), 'lg-link-')); const link = join(dir, 'link');
+  symlinkSync(dirname(fileURLToPath(import.meta.url)).replace(/tests$/, ''), link);
+  const r = spawnSync('node', [join(link, 'launch-guard.mjs'), '--target', 'tofu-prod', '--repo', 'kiorly-clinic', '--sha', 'x', '--manifest', join(dir, 'missing.json')], { encoding: 'utf8' });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /LAUNCH BLOCK: REFUSED/);
+});
