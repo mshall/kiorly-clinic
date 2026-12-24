@@ -45,6 +45,7 @@ Who owns the person-level role: the Experience owner is the agent the coordinato
 11. **Reduced motion:** `prefers-reduced-motion` respected; no motion carries meaning alone.
 12. **Evidence:** PR records which items were checked, how, and the evidence label. Synthetic data only.
 13. **Document capture:** any screen that captures a paper document uses the shared Document Capture SDK in the right capture mode (never a new camera, scanner or picker); clinical photographs are never transformed. See `_docs/document-capture/README.md`.
+14. **Shared device and experience capabilities (KUXF):** barcode/QR, biometrics, offline, sync, media, forms, printing, deep links, sharing, consent, voice, search, clipboard, notification actions and the rest come from the shared capability packages, never a screen-local copy. Registry, ownership and tracker: `_docs/kuxf/README.md`.
 
 ## 5. Shared-component consolidation procedure
 Applies when two products carry the same capability. (Condensed reconstruction of the directive steps; the coordinator confirms the numbering, see open questions in the package plan.)

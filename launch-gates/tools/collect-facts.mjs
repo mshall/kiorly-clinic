@@ -23,6 +23,43 @@ export const SELF_REPO = 'kiorly-clinic';
 export const EVIDENCE_LEVELS = ['FIXTURE_TESTED', 'DEPLOYED_TEST', 'RUNTIME_VERIFIED', 'E2E_VERIFIED', 'COMPLETE'];
 const SHA = /^[0-9a-f]{40}$/, FP = /^sha256:[0-9a-f]{64}$/, UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
+// ---- G02 migration ownership (founder decision 24 Dec 2026, W344). A G02 record must say HOW migration ownership is settled and carry the same verification evidence on either path.
+// OPTION_B_IMMUTABLE_HISTORY: the four historical no-copies migration entries are immutable artifacts (record + guard in the provider and Marketplace repositories); the
+// validated-transition flag stays false. VALIDATED_TRANSITION: the AH-C2 ownership transition was validated (flag true, set by its own reviewed change, never by this code).
+// This validator only accepts or refuses a record; it never sets a gate or the flag.
+export const G02_MIGRATION_OWNERSHIP_PATHS = { OPTION_B_IMMUTABLE_HISTORY: { migrationTransitionValidated: false }, VALIDATED_TRANSITION: { migrationTransitionValidated: true } };
+const HTTPS = /^https:\/\//;
+export function validateG02MigrationOwnership(rec) {
+  const errs = []; const need = (c, m) => { if (!c) errs.push(`migrationOwnership: ${m}`); };
+  const mo = rec.migrationOwnership;
+  if (!mo || typeof mo !== 'object') return ['migrationOwnership missing: a G02 record must name its ownership path (OPTION_B_IMMUTABLE_HISTORY or VALIDATED_TRANSITION) and carry the verification evidence'];
+  const def = G02_MIGRATION_OWNERSHIP_PATHS[mo.path];
+  need(Object.prototype.hasOwnProperty.call(G02_MIGRATION_OWNERSHIP_PATHS, mo.path), `path must be one of ${Object.keys(G02_MIGRATION_OWNERSHIP_PATHS).join('|')}`);
+  if (def) need(mo.migrationTransitionValidated === def.migrationTransitionValidated, `migrationTransitionValidated must be ${def.migrationTransitionValidated} on path ${mo.path} (recorded, never inferred or hand-set)`);
+  const so = mo.singleOwner;
+  need(so && so.providerMigrationsExecutedOnlyByProvider === true, 'singleOwner.providerMigrationsExecutedOnlyByProvider must be true');
+  need(so && so.marketplaceExecutesProviderMigrations === false, 'singleOwner.marketplaceExecutesProviderMigrations must be false');
+  need(so && so.twoOwnersOnOneDatabase === 0, 'singleOwner.twoOwnersOnOneDatabase must be 0 (no migration executed by two owners against one database)');
+  need(so && so.providerIndependentOfMarketplaceMigrationExecution === true, 'singleOwner.providerIndependentOfMarketplaceMigrationExecution must be true');
+  need(so && HTTPS.test(so.link ?? ''), 'singleOwner.link must be an https link to the measurement');
+  need(mo.crossProductSchemaWrites === 0, 'crossProductSchemaWrites must be 0 (measured)');
+  for (const k of ['bootstrap', 'upgrade']) for (const prod of ['marketplace', 'provider']) {
+    const x = mo[k]?.[prod]; need(x && x.ok === true && HTTPS.test(x.link ?? ''), `${k}.${prod} needs ok true and an https link (fresh bootstrap and existing-installation upgrade are verified for BOTH products)`);
+  }
+  if (mo.path === 'OPTION_B_IMMUTABLE_HISTORY') {
+    need(typeof mo.founderDecisionRef === 'string' && mo.founderDecisionRef.trim().length > 0, 'founderDecisionRef missing');
+    const ar = mo.artifactRecord;
+    need(ar && ar.repository === 'kiorly-provider-services' && ar.path === 'scripts/ratchet/historical-migration-artifacts.json', 'artifactRecord must name the provider record scripts/ratchet/historical-migration-artifacts.json');
+    need(ar && /^[0-9a-f]{64}$/.test(ar.sha256 ?? ''), 'artifactRecord.sha256 must be a SHA-256');
+    need(ar && ar.artifactCount === 4, 'artifactRecord.artifactCount must be exactly 4');
+    need(ar && HTTPS.test(ar.guardRunUrl ?? '') && SHA.test(ar.guardRunSha ?? ''), 'artifactRecord needs the provider guard run (https link, 40-hex exact head)');
+    need(ar && HTTPS.test(ar.marketplaceGuardRunUrl ?? '') && SHA.test(ar.marketplaceGuardRunSha ?? ''), 'artifactRecord needs the Marketplace guard run (https link, 40-hex exact head)');
+    need(!ar || !rec.shaSet?.['kiorly-provider-services'] || ar.guardRunSha === rec.shaSet['kiorly-provider-services'], 'the provider guard run must be on the exact provider head of the record shaSet');
+    need(!ar || !rec.shaSet?.['kiorly-marketplace'] || ar.marketplaceGuardRunSha === rec.shaSet['kiorly-marketplace'], 'the Marketplace guard run must be on the exact Marketplace head of the record shaSet');
+  }
+  return errs;
+}
+
 // ---- evidence record validation (the only way a gate can leave the CI_VERIFIED rung)
 export function validateEvidenceRecord(rec, gate) {
   const errs = [];
@@ -45,6 +82,7 @@ export function validateEvidenceRecord(rec, gate) {
   need(typeof rec.artifactLink === 'string' && /^https:\/\//.test(rec.artifactLink), 'artifactLink must be an https link to the run or report');
   need(typeof rec.reviewer === 'string' && rec.reviewer.length > 0, 'reviewer missing');
   need(typeof rec.owner === 'string' && rec.owner.length > 0, 'owner missing');
+  if (gate === 'G02') errs.push(...validateG02MigrationOwnership(rec));
   return errs;
 }
 

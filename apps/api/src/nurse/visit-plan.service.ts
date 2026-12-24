@@ -269,8 +269,18 @@ export class VisitPlanService {
       // a pinned nurse who is not free: nothing is booked, the plan stays paused, and the reason is plain
       throw new ConflictException({ code: "PIN_NURSE_UNAVAILABLE", pin: spec.nursePin, message: "The nurse you chose is not free for these visits. Choose the other nurse or a different start date.", messageAr: "الممرضة التي اخترتها غير متاحة لهذه الزيارات. اختر الممرضة الأخرى أو موعد بدء مختلفا." });
     }
-    const r = await this.autoBook(tenantId, actor, p, window, tz, now, choice.nurseId);
-    await this.prisma.carePlan.update({ where: { id }, data: { status: "ACTIVE", visitsTotal: p.visitsTotal + r.booked, ...(monthly ? { periodStart: new Date(r.shape.from), periodEnd: new Date(r.shape.to) } : {}) } });
+    // W356: claim PAUSED to ACTIVE atomically (a racing second resume gets PLAN_NOT_PAUSED and books nothing) and add only what this resume booked
+    // (`increment`, never a value read before booking); the visits the pause released already left the count.
+    const claimed = await this.prisma.carePlan.updateMany({ where: { id, tenantId, status: "PAUSED" }, data: { status: "ACTIVE" } });
+    if (claimed.count !== 1) throw new ConflictException({ code: "PLAN_NOT_PAUSED", message: "Only a paused plan can be resumed" });
+    let r: Awaited<ReturnType<VisitPlanService["autoBook"]>>;
+    try {
+      r = await this.autoBook(tenantId, actor, p, window, tz, now, choice.nurseId);
+    } catch (e) {
+      await this.prisma.carePlan.updateMany({ where: { id, tenantId, status: "ACTIVE" }, data: { status: "PAUSED" } }); // nothing booked: stay paused, as before
+      throw e;
+    }
+    await this.prisma.carePlan.update({ where: { id }, data: { visitsTotal: { increment: r.booked }, ...(monthly ? { periodStart: new Date(r.shape.from), periodEnd: new Date(r.shape.to) } : {}) } });
     await this.audit.recordEvent({ tenantId, actorId: actor.userId, clinicId: p.clinicId, action: "visit_plan.resumed", resource: "CarePlan", resourceId: id, metadata: { from: r.shape.from, booked: r.booked, unscheduled: r.unscheduled, nurseId: choice.nurseId, reason: choice.reason } });
     return { ...(await this.view(tenantId, id)), booked: r.booked, unscheduled: r.unscheduled, servedBy: choice.nurseId, servedByReason: choice.reason };
   }

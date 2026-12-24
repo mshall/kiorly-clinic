@@ -40292,6 +40292,356 @@
         ]
       }
     },
+    "/document-capture/modes": {
+      "get": {
+        "operationId": "DocumentCaptureController_modes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: capture modes the API accepts, the routes of the original-fidelity modes, MIME allowlist and limits",
+        "tags": [
+          "document-capture"
+        ]
+      }
+    },
+    "/document-capture/uploads": {
+      "post": {
+        "operationId": "DocumentCaptureController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: one-request upload (one part, one chunk) for web and small files; idempotent by idempotencyKey",
+        "tags": [
+          "document-capture"
+        ]
+      },
+      "get": {
+        "operationId": "DocumentCaptureController_list",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: finished captures you may see (own, or all for managers; patient-bound for care staff)",
+        "tags": [
+          "document-capture"
+        ]
+      }
+    },
+    "/document-capture/uploads/by-key/{key}/parts/{partIndex}/status": {
+      "get": {
+        "operationId": "DocumentCaptureController_status",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partIndex",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: chunk indexes already held for this idempotency key and part (resume)",
+        "tags": [
+          "document-capture"
+        ]
+      }
+    },
+    "/document-capture/uploads/by-key/{key}/parts/{partIndex}/chunks/{chunkIndex}": {
+      "put": {
+        "operationId": "DocumentCaptureController_putChunk",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partIndex",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "chunkIndex",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: put one chunk (idempotent; the same chunk twice is acknowledged, different bytes for the same index is 409)",
+        "tags": [
+          "document-capture"
+        ]
+      }
+    },
+    "/document-capture/uploads/by-key/{key}/complete": {
+      "post": {
+        "operationId": "DocumentCaptureController_complete",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureCompleteBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: assemble, verify checksums, inspect, scan and store every part; repeating it returns the stored result (replayed: true)",
+        "tags": [
+          "document-capture"
+        ]
+      }
+    },
+    "/document-capture/uploads/{id}": {
+      "get": {
+        "operationId": "DocumentCaptureController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: upload metadata (no content)",
+        "tags": [
+          "document-capture"
+        ]
+      },
+      "delete": {
+        "operationId": "DocumentCaptureController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: secure delete (objects first, then a tombstone without hash, size or metadata)",
+        "tags": [
+          "document-capture"
+        ]
+      }
+    },
+    "/document-capture/uploads/{id}/parts/{partIndex}/content": {
+      "get": {
+        "operationId": "DocumentCaptureController_content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partIndex",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: stream one stored part (audited; refused after consent revocation)",
+        "tags": [
+          "document-capture"
+        ]
+      }
+    },
+    "/document-capture/uploads/{id}/access/revoke": {
+      "post": {
+        "operationId": "DocumentCaptureController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DC-07: revoke access to a patient-bound capture (one way; delete stays possible)",
+        "tags": [
+          "document-capture"
+        ]
+      }
+    },
     "/public/plans": {
       "get": {
         "operationId": "PublicPlansController_list",
@@ -65831,6 +66181,78 @@
           "specialty",
           "clinic",
           "planKey"
+        ]
+      },
+      "CapturePartDeclarationDto": {
+        "type": "object",
+        "properties": {
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf"
+            ]
+          },
+          "byteSize": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "DELIVERY_COPY",
+              "ORIGINAL_AS_CAPTURED"
+            ]
+          }
+        },
+        "required": [
+          "mime",
+          "byteSize",
+          "sha256",
+          "role"
+        ]
+      },
+      "CaptureCompleteBodyDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "DOCUMENT_SCAN",
+              "PRESCRIPTION_SCAN",
+              "ID_DOCUMENT",
+              "INSURANCE_DOCUMENT",
+              "FINANCIAL_DOCUMENT",
+              "CONSENT_DOCUMENT",
+              "HISTORICAL_RECORD",
+              "GENERIC_FILE_IMPORT",
+              "CLINICAL_ORIGINAL",
+              "AESTHETICS_ORIGINAL",
+              "CALIBRATED_3D_CAPTURE",
+              "DICOM_ORIGINAL"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapturePartDeclarationDto"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "description": "SDK ProcessingMetadata (allowlisted server side; unknown fields are dropped)"
+          }
+        },
+        "required": [
+          "mode",
+          "parts"
         ]
       },
       "PlatformPlansCreateBodyDto": {
