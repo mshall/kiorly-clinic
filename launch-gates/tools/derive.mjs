@@ -28,6 +28,14 @@ export function reachedLevel(probeResults) {
   return reached;
 }
 
+/** CI reference of a gate row: the GitHub Actions run URL, or for a private repo the identifier of the verified local evidence (repo, exact head, runner). Never invented: only from an observed passing probe. */
+export function ciRunOf(results) {
+  const gh = results.find((r) => (r.type === 'mainCi' || r.type === 'localCi') && r.ok && r.observed?.runUrl)?.observed.runUrl;
+  if (gh) return gh;
+  const l = results.find((r) => r.type === 'localCi' && r.ok === true)?.observed;
+  return l?.head ? `local-ci:${l.repo}@${l.head.slice(0, 12)}:${l.runner}` : null;
+}
+
 export function deriveGate(id, def, facts) {
   const results = def.probes.map((p) => ({ ...facts.probes[p.id], level: p.level, type: p.type }));
   const evidence = results.find((r) => r.type === 'evidence');
@@ -127,7 +135,7 @@ export function derive({ facts, probes, prevManifest, now = new Date(), maxAgeHo
       commitSha: facts.repos[repos[0]]?.sha ?? null,
       repo: repos[0] ?? null,
       pr: ps.filter((r) => r.type === 'pr' && r.ok).map((r) => `${r.observed.repo}#${r.observed.number}`).join(', ') || null,
-      ciRun: ps.find((r) => r.type === 'mainCi' && r.ok)?.observed.runUrl ?? null,
+      ciRun: ciRunOf(ps),
       deployEvidence: rec && rank(rec.level) >= rank('DEPLOYED_TEST') ? rec.artifactLink : null,
       verifiedAt: rec ? rec.executedAtUtc : null,
       highestVerifiedLevel: d.level,

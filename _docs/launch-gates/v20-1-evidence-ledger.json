@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAtUtc": "2026-12-24T08:54:41Z",
+  "generatedAtUtc": "2026-12-24T18:09:50Z",
   "derivedFrom": "launch-gates/evidence/facts.json via launch-gates/tools/derive.mjs (never hand-edited)",
   "about": "V20.1/V20.2 evidence registry beside the launch manifest. The manifest stays the launch authority; a registry status never upgrades a manifest PASS. G20 and founder approval are reserved for the founder and are not rows here.",
   "statuses": [
@@ -30,17 +30,18 @@
   },
   "totals": {
     "registryStatus": {
-      "FAILED": 1,
-      "CI_VERIFIED": 4,
+      "IN_PROGRESS": 1,
+      "CI_VERIFIED": 1,
+      "MERGED": 4,
+      "IMPLEMENTED": 7,
       "BLOCKED": 4,
       "FIXTURE_TESTED": 1,
-      "IMPLEMENTED": 6,
-      "MERGED": 3
+      "FAILED": 1
     },
     "manifestStatusG01toG19": {
-      "FAIL": 1,
       "NOT_RUN": 14,
-      "BLOCKED": 4
+      "BLOCKED": 4,
+      "FAIL": 1
     }
   },
   "rows": [
@@ -48,13 +49,13 @@
       "id": "G01",
       "gate": "G01",
       "title": "Original requirements traced, critical work and ownership conflicts cleared, contributors aligned",
-      "status": "FAILED",
+      "status": "IN_PROGRESS",
       "owner": "coordinator",
       "responsibleAgent": "coordinator",
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-clinic": "c8588c44b5a681f6b26bc5f9e13571cce327d632"
+        "kiorly-clinic": "1a080d1e1316d79ab8072ee2412596c65ad3dfae"
       },
       "runtimeVersions": {
         "kiorly-clinic": {
@@ -72,23 +73,23 @@
       "testResults": {
         "total": 3,
         "passed": 1,
-        "failed": 2,
-        "skipped": 0,
+        "failed": 1,
+        "skipped": 1,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c8588c44b5a681f6b26bc5f9e13571cce327d632",
+      "commitSha": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
       "repo": "kiorly-clinic",
       "pr": null,
       "ciRun": null,
       "deployEvidence": null,
       "verifiedAt": null,
       "highestVerifiedLevel": null,
-      "manifestStatus": "FAIL",
-      "limitations": "probes 1/3 ok, 2 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G01.json): runtime behaviour not demonstrated; measured failure: traceability:G01 {\"gate\":\"G01\",\"gapCount\":9,\"gapsByCode\":{\"CONTRIBUTOR_NOT_ACKNOWLEDGED\":8,\"LEDGER_MISSING\":1},\"counts\":{\"sources\":{\"declared\":3,\"verified\":3},\"ledger\":{\"expectedSections\":33,\"reconciledSections\":0,\"unresolvedCritical\":0},\"contributors\":{\"contributors\":9,\"acknowledged\":1},\"conflicts\":{\"recorded\":0,\"unresolved\":0}}}",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 1/3 ok, 1 failed, 1 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G01.json): runtime behaviour not demonstrated",
       "blockedBy": [],
       "invalidatedBy": null,
       "evidenceValidity": "CURRENT"
@@ -103,7 +104,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-provider-services": "9390e21ea4ea3e349bc0c5ad0d71ce34c54610a2"
+        "kiorly-provider-services": "e77d7c11826fbbcffedc7aeff0493179a5fcdf50"
       },
       "runtimeVersions": {
         "kiorly-provider-services": {
@@ -114,11 +115,11 @@
       },
       "contractVersions": {},
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
-        "infrastructure": "sha256:85483ee2f1da0c58c18f3e8c15dc1e02349f1ca5dd983d92713856430dd2254a"
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
+        "infrastructure": "sha256:3db411f61afcd9d274eeee276f78059a3e7eeb7a27be3e70e953a2c976291d6d"
       },
       "testResults": {
         "total": 5,
@@ -127,16 +128,16 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [
-        "https://github.com/mshall/kiorly-provider-services/actions/runs/51531314492"
+        "https://github.com/mshall/kiorly-provider-services/actions/runs/51632822976"
       ],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "9390e21ea4ea3e349bc0c5ad0d71ce34c54610a2",
+      "commitSha": "e77d7c11826fbbcffedc7aeff0493179a5fcdf50",
       "repo": "kiorly-provider-services",
       "pr": "kiorly-provider-services#61",
-      "ciRun": "https://github.com/mshall/kiorly-provider-services/actions/runs/51531314492",
+      "ciRun": "https://github.com/mshall/kiorly-provider-services/actions/runs/51632822976",
       "deployEvidence": null,
       "verifiedAt": null,
       "highestVerifiedLevel": "CI_VERIFIED",
@@ -150,13 +151,13 @@
       "id": "G03",
       "gate": "G03",
       "title": "R1-R6 all zero across the combined estate; no grandfathered debt, hidden copies or disabled scanners",
-      "status": "CI_VERIFIED",
+      "status": "MERGED",
       "owner": "boundary lane",
       "responsibleAgent": "boundary lane",
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-marketplace": {
@@ -166,10 +167,12 @@
         }
       },
       "contractVersions": {
-        "@kiorly/contracts": "2.0.1",
+        "@kiorly/contracts": "2.3.0",
+        "openapi:kiorly-analytics-event.v1": "1.0.0",
         "openapi:kiorly-communications.v1": "1.1.0",
         "openapi:kiorly-control-plane.v1": "1.0.0",
         "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth-owner.v1": "1.0.0",
         "openapi:kiorly-growth.v1": "1.1.0",
         "openapi:kiorly-lab.v1": "0.6.0",
         "openapi:kiorly-marketplace.v1": "1.7.0",
@@ -179,6 +182,7 @@
         "openapi:kiorly-provider-onboarding.v1": "1.0.0",
         "openapi:kiorly-radiology-partner.v1": "1.0.0",
         "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-reviews-public.v1": "1.0.0",
         "openapi:kiorly-supplier-order-link.v1": "1.0.0",
         "openapi:kiorly-vertical-grants.v1": "0.1.0",
         "openapi:kiorly-vertical-reliability.v1": "0.1.0",
@@ -186,33 +190,31 @@
         "openapi:kiorly-webhooks.v1": "1.3.0"
       },
       "configFingerprint": null,
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
-        "contracts": "sha256:9018d69e4eec4633d720bcca9b9a43278c78069800cec6075520f2cbb70b4efb",
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff"
+        "contracts": "sha256:a0768db08a84a7a10d0efd6eaa775c3773e76de7bdb33b82e6065d7b671f0ecd",
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0"
       },
       "testResults": {
         "total": 5,
-        "passed": 4,
-        "failed": 1,
+        "passed": 3,
+        "failed": 2,
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
-      "evidenceLinks": [
-        "https://github.com/mshall/kiorly-marketplace/actions/runs/51544976632"
-      ],
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
+      "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c80587f218422c9c72930b4705aa100e87deae7e",
+      "commitSha": "620920426751640032a4e1c951d43401431d3463",
       "repo": "kiorly-marketplace",
       "pr": "kiorly-marketplace#418",
-      "ciRun": "https://github.com/mshall/kiorly-marketplace/actions/runs/51544976632",
+      "ciRun": null,
       "deployEvidence": null,
       "verifiedAt": null,
-      "highestVerifiedLevel": "CI_VERIFIED",
+      "highestVerifiedLevel": "MERGED",
       "manifestStatus": "NOT_RUN",
-      "limitations": "probes 4/5 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G03.json): runtime behaviour not demonstrated",
+      "limitations": "probes 3/5 ok, 2 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G03.json): runtime behaviour not demonstrated",
       "blockedBy": [],
       "invalidatedBy": null,
       "evidenceValidity": "CURRENT"
@@ -221,13 +223,13 @@
       "id": "G04",
       "gate": "G04",
       "title": "All data writes have one owner; forbidden cross-role access denied; reconciliation and restoration pass",
-      "status": "CI_VERIFIED",
+      "status": "MERGED",
       "owner": "data-split lane",
       "responsibleAgent": "data-split lane",
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-marketplace": {
@@ -238,34 +240,32 @@
       },
       "contractVersions": {},
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
-        "infrastructure": "sha256:85483ee2f1da0c58c18f3e8c15dc1e02349f1ca5dd983d92713856430dd2254a"
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
+        "infrastructure": "sha256:3db411f61afcd9d274eeee276f78059a3e7eeb7a27be3e70e953a2c976291d6d"
       },
       "testResults": {
         "total": 7,
-        "passed": 6,
-        "failed": 1,
+        "passed": 5,
+        "failed": 2,
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
-      "evidenceLinks": [
-        "https://github.com/mshall/kiorly-marketplace/actions/runs/51544976632"
-      ],
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
+      "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c80587f218422c9c72930b4705aa100e87deae7e",
+      "commitSha": "620920426751640032a4e1c951d43401431d3463",
       "repo": "kiorly-marketplace",
       "pr": "kiorly-marketplace#421, kiorly-marketplace#423, kiorly-marketplace#426, kiorly-marketplace#429",
-      "ciRun": "https://github.com/mshall/kiorly-marketplace/actions/runs/51544976632",
+      "ciRun": null,
       "deployEvidence": null,
       "verifiedAt": null,
-      "highestVerifiedLevel": "CI_VERIFIED",
+      "highestVerifiedLevel": "MERGED",
       "manifestStatus": "NOT_RUN",
-      "limitations": "probes 6/7 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G04.json): runtime behaviour not demonstrated",
+      "limitations": "probes 5/7 ok, 2 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G04.json): runtime behaviour not demonstrated",
       "blockedBy": [],
       "invalidatedBy": null,
       "evidenceValidity": "CURRENT"
@@ -274,13 +274,13 @@
       "id": "G05",
       "gate": "G05",
       "title": "Real provider, identity, booking, payment-sandbox and messaging-sandbox contracts incl. version skew and outage handling",
-      "status": "CI_VERIFIED",
+      "status": "IMPLEMENTED",
       "owner": "service-ports lane",
       "responsibleAgent": "service-ports lane",
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-marketplace": {
@@ -290,10 +290,12 @@
         }
       },
       "contractVersions": {
-        "@kiorly/contracts": "2.0.1",
+        "@kiorly/contracts": "2.3.0",
+        "openapi:kiorly-analytics-event.v1": "1.0.0",
         "openapi:kiorly-communications.v1": "1.1.0",
         "openapi:kiorly-control-plane.v1": "1.0.0",
         "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth-owner.v1": "1.0.0",
         "openapi:kiorly-growth.v1": "1.1.0",
         "openapi:kiorly-lab.v1": "0.6.0",
         "openapi:kiorly-marketplace.v1": "1.7.0",
@@ -303,6 +305,7 @@
         "openapi:kiorly-provider-onboarding.v1": "1.0.0",
         "openapi:kiorly-radiology-partner.v1": "1.0.0",
         "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-reviews-public.v1": "1.0.0",
         "openapi:kiorly-supplier-order-link.v1": "1.0.0",
         "openapi:kiorly-vertical-grants.v1": "0.1.0",
         "openapi:kiorly-vertical-reliability.v1": "0.1.0",
@@ -312,31 +315,29 @@
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
       "migrationFingerprint": null,
       "fingerprints": {
-        "contracts": "sha256:9018d69e4eec4633d720bcca9b9a43278c78069800cec6075520f2cbb70b4efb",
+        "contracts": "sha256:a0768db08a84a7a10d0efd6eaa775c3773e76de7bdb33b82e6065d7b671f0ecd",
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
       },
       "testResults": {
         "total": 4,
-        "passed": 3,
-        "failed": 1,
+        "passed": 2,
+        "failed": 2,
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
-      "evidenceLinks": [
-        "https://github.com/mshall/kiorly-marketplace/actions/runs/51544976632"
-      ],
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
+      "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c80587f218422c9c72930b4705aa100e87deae7e",
+      "commitSha": "620920426751640032a4e1c951d43401431d3463",
       "repo": "kiorly-marketplace",
       "pr": null,
-      "ciRun": "https://github.com/mshall/kiorly-marketplace/actions/runs/51544976632",
+      "ciRun": null,
       "deployEvidence": null,
       "verifiedAt": null,
-      "highestVerifiedLevel": "CI_VERIFIED",
+      "highestVerifiedLevel": "IMPLEMENTED",
       "manifestStatus": "NOT_RUN",
-      "limitations": "probes 3/4 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G05.json): runtime behaviour not demonstrated",
+      "limitations": "probes 2/4 ok, 2 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G05.json): runtime behaviour not demonstrated",
       "blockedBy": [],
       "invalidatedBy": null,
       "evidenceValidity": "CURRENT"
@@ -351,7 +352,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-marketplace": {
@@ -364,9 +365,9 @@
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
       "migrationFingerprint": null,
       "fingerprints": {
-        "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+        "flags": "sha256:6465007267ce7b5a9d1e3e6e804533f96fe845d20da69df9c00dd3be43ea4fe5",
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-        "infrastructure": "sha256:85483ee2f1da0c58c18f3e8c15dc1e02349f1ca5dd983d92713856430dd2254a"
+        "infrastructure": "sha256:3db411f61afcd9d274eeee276f78059a3e7eeb7a27be3e70e953a2c976291d6d"
       },
       "testResults": {
         "total": 2,
@@ -375,11 +376,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c80587f218422c9c72930b4705aa100e87deae7e",
+      "commitSha": "620920426751640032a4e1c951d43401431d3463",
       "repo": "kiorly-marketplace",
       "pr": null,
       "ciRun": null,
@@ -387,10 +388,10 @@
       "verifiedAt": null,
       "highestVerifiedLevel": "IMPLEMENTED",
       "manifestStatus": "BLOCKED",
-      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G06.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G06.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now IMPLEMENTED)",
       "blockedBy": [
         "G02 (needs DEPLOYED_TEST, now CI_VERIFIED)",
-        "G05 (needs DEPLOYED_TEST, now CI_VERIFIED)"
+        "G05 (needs DEPLOYED_TEST, now IMPLEMENTED)"
       ],
       "invalidatedBy": null,
       "evidenceValidity": "CURRENT"
@@ -405,7 +406,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-marketplace": {
@@ -419,7 +420,7 @@
       "migrationFingerprint": null,
       "fingerprints": {
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-        "infrastructure": "sha256:85483ee2f1da0c58c18f3e8c15dc1e02349f1ca5dd983d92713856430dd2254a"
+        "infrastructure": "sha256:3db411f61afcd9d274eeee276f78059a3e7eeb7a27be3e70e953a2c976291d6d"
       },
       "testResults": {
         "total": 2,
@@ -428,11 +429,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c80587f218422c9c72930b4705aa100e87deae7e",
+      "commitSha": "620920426751640032a4e1c951d43401431d3463",
       "repo": "kiorly-marketplace",
       "pr": null,
       "ciRun": null,
@@ -440,10 +441,10 @@
       "verifiedAt": null,
       "highestVerifiedLevel": "IMPLEMENTED",
       "manifestStatus": "BLOCKED",
-      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G07.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G07.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now IMPLEMENTED)",
       "blockedBy": [
         "G02 (needs DEPLOYED_TEST, now CI_VERIFIED)",
-        "G05 (needs DEPLOYED_TEST, now CI_VERIFIED)"
+        "G05 (needs DEPLOYED_TEST, now IMPLEMENTED)"
       ],
       "invalidatedBy": null,
       "evidenceValidity": "CURRENT"
@@ -458,21 +459,21 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-migration-hub": "0145cda876b789e7e65e8b39e6909bb4cdd372f3"
+        "kiorly-migration-hub": "86df4d5b51b910a0d2342356f458a4d902054628"
       },
       "runtimeVersions": {
         "kiorly-migration-hub": {
           "packageVersion": "0.1.0",
-          "nodeEngine": ">=20",
+          "nodeEngine": ">=26.13.0",
           "source": "package.json at main head (declared, not deployed)"
         }
       },
       "contractVersions": {},
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff"
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0"
       },
       "testResults": {
         "total": 3,
@@ -481,16 +482,14 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
-      "evidenceLinks": [
-        "https://github.com/mshall/kiorly-migration-hub/actions/runs/51369164936"
-      ],
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
+      "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "0145cda876b789e7e65e8b39e6909bb4cdd372f3",
+      "commitSha": "86df4d5b51b910a0d2342356f458a4d902054628",
       "repo": "kiorly-migration-hub",
       "pr": null,
-      "ciRun": "https://github.com/mshall/kiorly-migration-hub/actions/runs/51369164936",
+      "ciRun": "local-ci:kiorly-migration-hub@86df4d5b51b9:dev-78efd72e7462",
       "deployEvidence": null,
       "verifiedAt": null,
       "highestVerifiedLevel": "FIXTURE_TESTED",
@@ -510,7 +509,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-clinic": "c8588c44b5a681f6b26bc5f9e13571cce327d632"
+        "kiorly-clinic": "1a080d1e1316d79ab8072ee2412596c65ad3dfae"
       },
       "runtimeVersions": {
         "kiorly-clinic": {
@@ -520,10 +519,12 @@
         }
       },
       "contractVersions": {
-        "@kiorly/contracts": "2.0.1",
+        "@kiorly/contracts": "2.3.0",
+        "openapi:kiorly-analytics-event.v1": "1.0.0",
         "openapi:kiorly-communications.v1": "1.1.0",
         "openapi:kiorly-control-plane.v1": "1.0.0",
         "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth-owner.v1": "1.0.0",
         "openapi:kiorly-growth.v1": "1.1.0",
         "openapi:kiorly-lab.v1": "0.6.0",
         "openapi:kiorly-marketplace.v1": "1.7.0",
@@ -533,6 +534,7 @@
         "openapi:kiorly-provider-onboarding.v1": "1.0.0",
         "openapi:kiorly-radiology-partner.v1": "1.0.0",
         "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-reviews-public.v1": "1.0.0",
         "openapi:kiorly-supplier-order-link.v1": "1.0.0",
         "openapi:kiorly-vertical-grants.v1": "0.1.0",
         "openapi:kiorly-vertical-reliability.v1": "0.1.0",
@@ -540,10 +542,10 @@
         "openapi:kiorly-webhooks.v1": "1.3.0"
       },
       "configFingerprint": null,
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
-        "contracts": "sha256:9018d69e4eec4633d720bcca9b9a43278c78069800cec6075520f2cbb70b4efb",
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff"
+        "contracts": "sha256:a0768db08a84a7a10d0efd6eaa775c3773e76de7bdb33b82e6065d7b671f0ecd",
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0"
       },
       "testResults": {
         "total": 2,
@@ -552,11 +554,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c8588c44b5a681f6b26bc5f9e13571cce327d632",
+      "commitSha": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
       "repo": "kiorly-clinic",
       "pr": null,
       "ciRun": null,
@@ -579,7 +581,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-marketplace": {
@@ -589,10 +591,12 @@
         }
       },
       "contractVersions": {
-        "@kiorly/contracts": "2.0.1",
+        "@kiorly/contracts": "2.3.0",
+        "openapi:kiorly-analytics-event.v1": "1.0.0",
         "openapi:kiorly-communications.v1": "1.1.0",
         "openapi:kiorly-control-plane.v1": "1.0.0",
         "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth-owner.v1": "1.0.0",
         "openapi:kiorly-growth.v1": "1.1.0",
         "openapi:kiorly-lab.v1": "0.6.0",
         "openapi:kiorly-marketplace.v1": "1.7.0",
@@ -602,6 +606,7 @@
         "openapi:kiorly-provider-onboarding.v1": "1.0.0",
         "openapi:kiorly-radiology-partner.v1": "1.0.0",
         "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-reviews-public.v1": "1.0.0",
         "openapi:kiorly-supplier-order-link.v1": "1.0.0",
         "openapi:kiorly-vertical-grants.v1": "0.1.0",
         "openapi:kiorly-vertical-reliability.v1": "0.1.0",
@@ -611,7 +616,7 @@
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
       "migrationFingerprint": null,
       "fingerprints": {
-        "contracts": "sha256:9018d69e4eec4633d720bcca9b9a43278c78069800cec6075520f2cbb70b4efb",
+        "contracts": "sha256:a0768db08a84a7a10d0efd6eaa775c3773e76de7bdb33b82e6065d7b671f0ecd",
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
       },
       "testResults": {
@@ -621,11 +626,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c80587f218422c9c72930b4705aa100e87deae7e",
+      "commitSha": "620920426751640032a4e1c951d43401431d3463",
       "repo": "kiorly-marketplace",
       "pr": null,
       "ciRun": null,
@@ -648,7 +653,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-marketplace": {
@@ -658,10 +663,12 @@
         }
       },
       "contractVersions": {
-        "@kiorly/contracts": "2.0.1",
+        "@kiorly/contracts": "2.3.0",
+        "openapi:kiorly-analytics-event.v1": "1.0.0",
         "openapi:kiorly-communications.v1": "1.1.0",
         "openapi:kiorly-control-plane.v1": "1.0.0",
         "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth-owner.v1": "1.0.0",
         "openapi:kiorly-growth.v1": "1.1.0",
         "openapi:kiorly-lab.v1": "0.6.0",
         "openapi:kiorly-marketplace.v1": "1.7.0",
@@ -671,6 +678,7 @@
         "openapi:kiorly-provider-onboarding.v1": "1.0.0",
         "openapi:kiorly-radiology-partner.v1": "1.0.0",
         "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-reviews-public.v1": "1.0.0",
         "openapi:kiorly-supplier-order-link.v1": "1.0.0",
         "openapi:kiorly-vertical-grants.v1": "0.1.0",
         "openapi:kiorly-vertical-reliability.v1": "0.1.0",
@@ -678,10 +686,10 @@
         "openapi:kiorly-webhooks.v1": "1.3.0"
       },
       "configFingerprint": null,
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
-        "contracts": "sha256:9018d69e4eec4633d720bcca9b9a43278c78069800cec6075520f2cbb70b4efb",
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff"
+        "contracts": "sha256:a0768db08a84a7a10d0efd6eaa775c3773e76de7bdb33b82e6065d7b671f0ecd",
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0"
       },
       "testResults": {
         "total": 3,
@@ -690,11 +698,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c80587f218422c9c72930b4705aa100e87deae7e",
+      "commitSha": "620920426751640032a4e1c951d43401431d3463",
       "repo": "kiorly-marketplace",
       "pr": "kiorly-marketplace#426",
       "ciRun": null,
@@ -717,7 +725,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-clinic": "c8588c44b5a681f6b26bc5f9e13571cce327d632"
+        "kiorly-clinic": "1a080d1e1316d79ab8072ee2412596c65ad3dfae"
       },
       "runtimeVersions": {
         "kiorly-clinic": {
@@ -730,7 +738,7 @@
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
       "migrationFingerprint": null,
       "fingerprints": {
-        "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+        "flags": "sha256:6465007267ce7b5a9d1e3e6e804533f96fe845d20da69df9c00dd3be43ea4fe5",
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
       },
       "testResults": {
@@ -740,11 +748,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c8588c44b5a681f6b26bc5f9e13571cce327d632",
+      "commitSha": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
       "repo": "kiorly-clinic",
       "pr": null,
       "ciRun": null,
@@ -767,8 +775,8 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-provider-services": "9390e21ea4ea3e349bc0c5ad0d71ce34c54610a2",
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-provider-services": "e77d7c11826fbbcffedc7aeff0493179a5fcdf50",
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-provider-services": {
@@ -784,10 +792,10 @@
       },
       "contractVersions": {},
       "configFingerprint": null,
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
-        "infrastructure": "sha256:85483ee2f1da0c58c18f3e8c15dc1e02349f1ca5dd983d92713856430dd2254a"
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
+        "infrastructure": "sha256:3db411f61afcd9d274eeee276f78059a3e7eeb7a27be3e70e953a2c976291d6d"
       },
       "testResults": {
         "total": 3,
@@ -796,11 +804,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "9390e21ea4ea3e349bc0c5ad0d71ce34c54610a2",
+      "commitSha": "e77d7c11826fbbcffedc7aeff0493179a5fcdf50",
       "repo": "kiorly-provider-services",
       "pr": null,
       "ciRun": null,
@@ -825,7 +833,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-clinic": "c8588c44b5a681f6b26bc5f9e13571cce327d632"
+        "kiorly-clinic": "1a080d1e1316d79ab8072ee2412596c65ad3dfae"
       },
       "runtimeVersions": {
         "kiorly-clinic": {
@@ -835,10 +843,12 @@
         }
       },
       "contractVersions": {
-        "@kiorly/contracts": "2.0.1",
+        "@kiorly/contracts": "2.3.0",
+        "openapi:kiorly-analytics-event.v1": "1.0.0",
         "openapi:kiorly-communications.v1": "1.1.0",
         "openapi:kiorly-control-plane.v1": "1.0.0",
         "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth-owner.v1": "1.0.0",
         "openapi:kiorly-growth.v1": "1.1.0",
         "openapi:kiorly-lab.v1": "0.6.0",
         "openapi:kiorly-marketplace.v1": "1.7.0",
@@ -848,6 +858,7 @@
         "openapi:kiorly-provider-onboarding.v1": "1.0.0",
         "openapi:kiorly-radiology-partner.v1": "1.0.0",
         "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-reviews-public.v1": "1.0.0",
         "openapi:kiorly-supplier-order-link.v1": "1.0.0",
         "openapi:kiorly-vertical-grants.v1": "0.1.0",
         "openapi:kiorly-vertical-reliability.v1": "0.1.0",
@@ -857,8 +868,8 @@
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
       "migrationFingerprint": null,
       "fingerprints": {
-        "contracts": "sha256:9018d69e4eec4633d720bcca9b9a43278c78069800cec6075520f2cbb70b4efb",
-        "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+        "contracts": "sha256:a0768db08a84a7a10d0efd6eaa775c3773e76de7bdb33b82e6065d7b671f0ecd",
+        "flags": "sha256:6465007267ce7b5a9d1e3e6e804533f96fe845d20da69df9c00dd3be43ea4fe5",
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
       },
       "testResults": {
@@ -868,11 +879,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c8588c44b5a681f6b26bc5f9e13571cce327d632",
+      "commitSha": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
       "repo": "kiorly-clinic",
       "pr": null,
       "ciRun": null,
@@ -895,7 +906,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-marketplace": {
@@ -905,10 +916,12 @@
         }
       },
       "contractVersions": {
-        "@kiorly/contracts": "2.0.1",
+        "@kiorly/contracts": "2.3.0",
+        "openapi:kiorly-analytics-event.v1": "1.0.0",
         "openapi:kiorly-communications.v1": "1.1.0",
         "openapi:kiorly-control-plane.v1": "1.0.0",
         "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth-owner.v1": "1.0.0",
         "openapi:kiorly-growth.v1": "1.1.0",
         "openapi:kiorly-lab.v1": "0.6.0",
         "openapi:kiorly-marketplace.v1": "1.7.0",
@@ -918,6 +931,7 @@
         "openapi:kiorly-provider-onboarding.v1": "1.0.0",
         "openapi:kiorly-radiology-partner.v1": "1.0.0",
         "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-reviews-public.v1": "1.0.0",
         "openapi:kiorly-supplier-order-link.v1": "1.0.0",
         "openapi:kiorly-vertical-grants.v1": "0.1.0",
         "openapi:kiorly-vertical-reliability.v1": "0.1.0",
@@ -927,8 +941,8 @@
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
       "migrationFingerprint": null,
       "fingerprints": {
-        "contracts": "sha256:9018d69e4eec4633d720bcca9b9a43278c78069800cec6075520f2cbb70b4efb",
-        "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+        "contracts": "sha256:a0768db08a84a7a10d0efd6eaa775c3773e76de7bdb33b82e6065d7b671f0ecd",
+        "flags": "sha256:6465007267ce7b5a9d1e3e6e804533f96fe845d20da69df9c00dd3be43ea4fe5",
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
       },
       "testResults": {
@@ -938,11 +952,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c80587f218422c9c72930b4705aa100e87deae7e",
+      "commitSha": "620920426751640032a4e1c951d43401431d3463",
       "repo": "kiorly-marketplace",
       "pr": "kiorly-marketplace#408, kiorly-marketplace#410, kiorly-marketplace#411, kiorly-marketplace#412, kiorly-marketplace#413, kiorly-marketplace#414",
       "ciRun": null,
@@ -965,7 +979,7 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-clinic": "c8588c44b5a681f6b26bc5f9e13571cce327d632"
+        "kiorly-clinic": "1a080d1e1316d79ab8072ee2412596c65ad3dfae"
       },
       "runtimeVersions": {
         "kiorly-clinic": {
@@ -975,10 +989,12 @@
         }
       },
       "contractVersions": {
-        "@kiorly/contracts": "2.0.1",
+        "@kiorly/contracts": "2.3.0",
+        "openapi:kiorly-analytics-event.v1": "1.0.0",
         "openapi:kiorly-communications.v1": "1.1.0",
         "openapi:kiorly-control-plane.v1": "1.0.0",
         "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth-owner.v1": "1.0.0",
         "openapi:kiorly-growth.v1": "1.1.0",
         "openapi:kiorly-lab.v1": "0.6.0",
         "openapi:kiorly-marketplace.v1": "1.7.0",
@@ -988,6 +1004,7 @@
         "openapi:kiorly-provider-onboarding.v1": "1.0.0",
         "openapi:kiorly-radiology-partner.v1": "1.0.0",
         "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-reviews-public.v1": "1.0.0",
         "openapi:kiorly-supplier-order-link.v1": "1.0.0",
         "openapi:kiorly-vertical-grants.v1": "0.1.0",
         "openapi:kiorly-vertical-reliability.v1": "0.1.0",
@@ -995,11 +1012,11 @@
         "openapi:kiorly-webhooks.v1": "1.3.0"
       },
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
-        "contracts": "sha256:9018d69e4eec4633d720bcca9b9a43278c78069800cec6075520f2cbb70b4efb",
+        "contracts": "sha256:a0768db08a84a7a10d0efd6eaa775c3773e76de7bdb33b82e6065d7b671f0ecd",
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff"
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0"
       },
       "testResults": {
         "total": 2,
@@ -1008,11 +1025,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c8588c44b5a681f6b26bc5f9e13571cce327d632",
+      "commitSha": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
       "repo": "kiorly-clinic",
       "pr": null,
       "ciRun": null,
@@ -1035,8 +1052,8 @@
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-clinic": "c8588c44b5a681f6b26bc5f9e13571cce327d632",
-        "kiorly-marketplace": "c80587f218422c9c72930b4705aa100e87deae7e"
+        "kiorly-clinic": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
+        "kiorly-marketplace": "620920426751640032a4e1c951d43401431d3463"
       },
       "runtimeVersions": {
         "kiorly-clinic": {
@@ -1052,11 +1069,11 @@
       },
       "contractVersions": {},
       "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-      "migrationFingerprint": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
+      "migrationFingerprint": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
       "fingerprints": {
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-        "migrations": "sha256:ac9087599c277c209cefd425767c9cf99265df78949003c96d2a2df62f0588ff",
-        "infrastructure": "sha256:85483ee2f1da0c58c18f3e8c15dc1e02349f1ca5dd983d92713856430dd2254a"
+        "migrations": "sha256:dd4b7ee83b0e1d1d2795b4e6b7f7d1bd51413f1ba777a1a083b602a380a57bf0",
+        "infrastructure": "sha256:3db411f61afcd9d274eeee276f78059a3e7eeb7a27be3e70e953a2c976291d6d"
       },
       "testResults": {
         "total": 3,
@@ -1065,11 +1082,11 @@
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c8588c44b5a681f6b26bc5f9e13571cce327d632",
+      "commitSha": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
       "repo": "kiorly-clinic",
       "pr": null,
       "ciRun": null,
@@ -1138,13 +1155,13 @@
       "id": "G19",
       "gate": "G19",
       "title": "Zero incremental GitHub spend, budget-aware CI, trustworthy merge checks, no accidental release path",
-      "status": "MERGED",
+      "status": "FAILED",
       "owner": "release lane",
       "responsibleAgent": "release lane",
       "reviewer": null,
       "releaseCandidate": "observed-main-heads-2026-12-24",
       "repoShas": {
-        "kiorly-clinic": "c8588c44b5a681f6b26bc5f9e13571cce327d632"
+        "kiorly-clinic": "1a080d1e1316d79ab8072ee2412596c65ad3dfae"
       },
       "runtimeVersions": {
         "kiorly-clinic": {
@@ -1158,28 +1175,28 @@
       "migrationFingerprint": null,
       "fingerprints": {
         "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
-        "infrastructure": "sha256:85483ee2f1da0c58c18f3e8c15dc1e02349f1ca5dd983d92713856430dd2254a"
+        "infrastructure": "sha256:3db411f61afcd9d274eeee276f78059a3e7eeb7a27be3e70e953a2c976291d6d"
       },
       "testResults": {
         "total": 4,
-        "passed": 3,
-        "failed": 1,
+        "passed": 2,
+        "failed": 2,
         "skipped": 0,
         "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
       },
-      "evidenceTimestampUtc": "2026-12-24T08:54:41Z",
-      "evidenceValidUntilUtc": "2026-12-27T08:54:41Z",
+      "evidenceTimestampUtc": "2026-12-24T18:09:50Z",
+      "evidenceValidUntilUtc": "2026-12-27T18:09:50Z",
       "evidenceLinks": [],
       "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
-      "commitSha": "c8588c44b5a681f6b26bc5f9e13571cce327d632",
+      "commitSha": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
       "repo": "kiorly-clinic",
       "pr": "kiorly-clinic#374",
       "ciRun": null,
       "deployEvidence": null,
       "verifiedAt": null,
-      "highestVerifiedLevel": "MERGED",
-      "manifestStatus": "NOT_RUN",
-      "limitations": "probes 3/4 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G19.json): runtime behaviour not demonstrated",
+      "highestVerifiedLevel": null,
+      "manifestStatus": "FAIL",
+      "limitations": "probes 2/4 ok, 2 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G19.json): runtime behaviour not demonstrated; measured failure: deploy audit 1 of 29 deploy-capable workflows have a problem",
       "blockedBy": [],
       "invalidatedBy": null,
       "evidenceValidity": "CURRENT"
