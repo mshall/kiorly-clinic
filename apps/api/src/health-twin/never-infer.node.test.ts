@@ -16,7 +16,7 @@ const union = (src: string, field: string) => {
 };
 const FILES = ["health-twin.service.ts", "health-twin.controller.ts", "health-twin.dto.ts"];
 
-describe("health twin never infers a diagnosis or a healthy state (S17-R014, S17-R015)", () => {
+describe("health twin never infers a diagnosis or a healthy state (G01 experience)", () => {
   it("a mark can only be attention, historical or not_assessed", () => {
     assert.deepEqual(union(code("health-twin.service.ts"), "status"), ["attention", "historical", "not_assessed"]);
   });

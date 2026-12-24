@@ -1,4 +1,4 @@
-/* G01 guard (S17-R036: do not expand decorative rendering). Shrink-only ratchet, baseline = the code on main when this file was added (26 Dec 2026).
+/* G01 guard (G01 experience: do not expand decorative rendering). Shrink-only ratchet, baseline = the code on main when this file was added (26 Dec 2026).
    The Health Twin viewer is the only 3D/WebGL surface in the staff web, it is reached only through features/health-twin, and it keeps a text list view.
    A new 3D, animation-runtime or shader dependency, or a new WebGL-using file, fails this test; remove entries when code is deleted, never add one
    without a measured-utility decision (the twin continues only on measured utility). */
@@ -22,7 +22,7 @@ const files = (dir: string): string[] =>
     .map((e) => `${e.parentPath}${sep}${e.name}`);
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
-describe("decorative rendering does not grow (S17-R036)", () => {
+describe("decorative rendering does not grow (G01 experience)", () => {
   it("no new 3D, animation-runtime or shader dependency in apps/web", () => {
     const pkg = JSON.parse(readFileSync(`${webRoot}package.json`, "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
     const found = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((d) => DECORATIVE_DEPS.test(d)).sort();
