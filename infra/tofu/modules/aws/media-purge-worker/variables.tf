@@ -28,18 +28,21 @@ variable "purge_tag_key" {
 }
 
 variable "purge_tag_value" {
-  type    = string
-  default = "enabled"
+  description = "Value of the purge tag a distribution tenant must carry."
+  type        = string
+  default     = "enabled"
 }
 
 variable "environment_tag_key" {
-  type    = string
-  default = "kiorly-environment"
+  description = "Tag key holding the environment label on distribution tenants (IAM condition)."
+  type        = string
+  default     = "kiorly-environment"
 }
 
 variable "queue_visibility_timeout_seconds" {
-  type    = number
-  default = 120
+  description = "Visibility timeout of the purge job queue in seconds."
+  type        = number
+  default     = 120
 }
 
 variable "max_receive_count" {
@@ -49,8 +52,9 @@ variable "max_receive_count" {
 }
 
 variable "log_retention_days" {
-  type    = number
-  default = 30
+  description = "CloudWatch log retention for the worker in days."
+  type        = number
+  default     = 30
 }
 
 variable "alarm_topic_arn" {
@@ -78,6 +82,7 @@ variable "worker_environment" {
 }
 
 variable "tags" {
-  type    = map(string)
-  default = {}
+  description = "Tags applied to every resource."
+  type        = map(string)
+  default     = {}
 }

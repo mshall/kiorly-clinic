@@ -4,19 +4,23 @@ output "worker_role_arn" {
 }
 
 output "job_queue_url" {
-  value = aws_sqs_queue.jobs.url
+  description = "URL of the purge job queue."
+  value       = aws_sqs_queue.jobs.url
 }
 
 output "job_queue_arn" {
-  value = aws_sqs_queue.jobs.arn
+  description = "ARN of the purge job queue."
+  value       = aws_sqs_queue.jobs.arn
 }
 
 output "dead_letter_queue_arn" {
-  value = aws_sqs_queue.dlq.arn
+  description = "ARN of the purge dead letter queue."
+  value       = aws_sqs_queue.dlq.arn
 }
 
 output "job_table_name" {
-  value = aws_dynamodb_table.jobs.name
+  description = "Name of the purge job table."
+  value       = aws_dynamodb_table.jobs.name
 }
 
 output "producer_policy_json" {

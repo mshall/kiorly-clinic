@@ -9,16 +9,19 @@ variable "distribution_tenant_ids" {
 }
 
 variable "alarm_topic_arn" {
-  type    = string
-  default = null
+  description = "Existing SNS topic for alarms; null creates alarms without an action."
+  type        = string
+  default     = null
 }
 
 variable "enable_worker" {
-  type    = bool
-  default = false
+  description = "Create the Lambda worker; default false."
+  type        = bool
+  default     = false
 }
 
 variable "worker_package_path" {
-  type    = string
-  default = null
+  description = "Path to the built worker zip, required when enable_worker is true."
+  type        = string
+  default     = null
 }
