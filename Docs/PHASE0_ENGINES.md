@@ -4,11 +4,11 @@ Seven launch-critical capability engines were worked in the Clinic. The rule for
 
 Plan and scores: `kiorly-v2/_docs/phase0/ENGINE_INTEGRATION_PLAN.md`.
 
-## Flags (E46 and E12 default OFF, the exact value `true` turns one on; E48 and E50 default ON since 26 Dec 2026, the exact value `false` turns one off)
+## Flags (all default ON since 26 Dec 2026; the exact value `false` turns one off. E46 is ON only while `HOME_VISIT_ADDRESS_ENCRYPTION_KEY` is set, otherwise it fails closed to OFF with one log line)
 
 | Env var | Engine | Effect when ON | When OFF |
 |---|---|---|---|
-| `INBOUND_DLQ_ENABLED` | E46 | Unexpectedly failed inbound lab events are recorded FAILED, then DEAD after 5 attempts, with their envelope (stored encrypted with the existing PHI cipher, kept `INBOUND_DLQ_RETENTION_DAYS` days, default 30, then removed by an hourly sweep); `GET /admin/inbound-events`, `POST /admin/inbound-events/:id/replay` (organisation administrators, audited) | Identical to before; both endpoints answer 404 |
+| `INBOUND_DLQ_ENABLED` (default ON with the PHI cipher key; `false` turns it off) | E46 | Unexpectedly failed inbound lab events are recorded FAILED, then DEAD after 5 attempts, with their envelope (stored encrypted with the existing PHI cipher, kept `INBOUND_DLQ_RETENTION_DAYS` days, default 30, then removed by an hourly sweep); `GET /admin/inbound-events`, `POST /admin/inbound-events/:id/replay` (organisation administrators, audited) | `false` or no key: identical to before, nothing stored, both endpoints answer 404 |
 | `FHIR_EXPORT_ENABLED` (default ON since 26 Dec 2026; `false` turns it off) | E12 | `GET /fhir/r4/patients/:patientId/bundle`: one patient as a read-only FHIR R4 bundle (finalized encounters only). Enables the capability only, nothing is pushed anywhere. Clinical and administrative roles only, tenant- and branch-scoped, every export audited, rate limited to 30 per user per minute and 300 per organisation per hour (429, shared Postgres limiter) | `false`: 404 |
 | `AUDIT_INTEGRITY_ENABLED` (default ON since 26 Dec 2026; `false` turns it off) | E48 | `GET /admin/audit-integrity`, `GET /admin/audit-integrity/stored`, `POST /admin/audit-integrity/verify` (read-only, organisation administrators) and the daily 02:00 UTC digest job (below) | `false`: 404 and no daily job. The job script `npm run audit:verify -w api` needs no flag (it only reads) |
 | `SLO_STATS_ENABLED` (default ON since 26 Dec 2026; `false` turns it off) | E50 | Request statistics middleware and a one-minute burn-rate check; `GET /platform/observability/slo` and `/metrics` (platform operators) | `false`: no middleware, no timer, 404 |

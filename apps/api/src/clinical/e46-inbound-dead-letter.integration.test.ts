@@ -40,7 +40,9 @@ describe("E46 inbound dead-letter and replay", () => {
   }
   const event = (t: (typeof T)[number], alertId: string) => ({ type: "LabCriticalEscalated", data: { orderId: t.orderId, alertId, level: 2 } });
 
+  const prevKey = process.env.HOME_VISIT_ADDRESS_ENCRYPTION_KEY;
   before(async () => {
+    process.env.HOME_VISIT_ADDRESS_ENCRYPTION_KEY = "b".repeat(64); // the PHI cipher key: the dead-letter is ON only with it
     await prisma.$connect();
     T.push(await org("A"), await org("B"));
     // the effect fails after the claim: the critical-alert notification throws while enabled
@@ -48,12 +50,13 @@ describe("E46 inbound dead-letter and replay", () => {
   });
   after(async () => {
     delete process.env.INBOUND_DLQ_ENABLED;
+    if (prevKey === undefined) delete process.env.HOME_VISIT_ADDRESS_ENCRYPTION_KEY; else process.env.HOME_VISIT_ADDRESS_ENCRYPTION_KEY = prevKey;
     for (const t of T) { await prisma.auditLog.deleteMany({ where: { tenantId: t.id } }).catch(() => undefined); await prisma.tenant.delete({ where: { id: t.id } }).catch(() => undefined); }
     await prisma.$disconnect();
   });
 
-  it("flag OFF (default): identical behaviour. A failing delivery rethrows, the claim stays PROCESSED, no envelope is kept, redelivery is a duplicate, endpoints answer 404", async () => {
-    delete process.env.INBOUND_DLQ_ENABLED; failNotify = true;
+  it("kill switch INBOUND_DLQ_ENABLED=false: identical behaviour. A failing delivery rethrows, the claim stays PROCESSED, no envelope is kept, redelivery is a duplicate, endpoints answer 404", async () => {
+    process.env.INBOUND_DLQ_ENABLED = "false"; failNotify = true;
     const [A] = T;
     await assert.rejects(results.handleInbound(event(A!, "off-1")), /push provider down/);
     const row = await prisma.labInboundEvent.findFirstOrThrow({ where: { tenantId: A!.id, eventKey: "critical:off-1:2" } });
@@ -143,6 +146,34 @@ describe("E46 inbound dead-letter and replay", () => {
     const out = await Promise.allSettled([dlq.replay(A!.admin, id, handle), dlq.replay(A!.admin, id, handle)]);
     assert.equal(out.filter((o) => o.status === "fulfilled").length, 1);
     assert.equal(await prisma.labCriticalAlert.count({ where: { tenantId: A!.id, alertId: "race-1" } }), 1);
+  });
+
+  it("default ON (INBOUND_DLQ_ENABLED unset) with the key: a failed delivery is stored encrypted; the kill switch then stops storing", async () => {
+    delete process.env.INBOUND_DLQ_ENABLED; failNotify = true;
+    const [A] = T;
+    await assert.rejects(results.handleInbound(event(A!, "def-1")), /push provider down/);
+    const row = await prisma.labInboundEvent.findFirstOrThrow({ where: { tenantId: A!.id, eventKey: "critical:def-1:2" } });
+    assert.equal(row.state, "FAILED");
+    assert.equal((row.envelope as { sealed?: string }).sealed, "v1");
+    process.env.INBOUND_DLQ_ENABLED = "false";
+    await assert.rejects(results.handleInbound(event(A!, "def-2")), /push provider down/);
+    const off = await prisma.labInboundEvent.findFirstOrThrow({ where: { tenantId: A!.id, eventKey: "critical:def-2:2" } });
+    assert.equal(off.state, "PROCESSED"); assert.equal(off.envelope, null);
+    await assert.rejects(dlq.replay(A!.admin, row.id, async () => ({})), NotFoundException, "replay answers 404 under the kill switch");
+  });
+
+  it("ON without the key: fails closed to OFF, stores nothing (no plaintext, no dev-key ciphertext), the error and duplicate answer are unchanged", async () => {
+    delete process.env.INBOUND_DLQ_ENABLED; failNotify = true;
+    const saved = process.env.HOME_VISIT_ADDRESS_ENCRYPTION_KEY;
+    delete process.env.HOME_VISIT_ADDRESS_ENCRYPTION_KEY;
+    try {
+      const [A] = T;
+      await assert.rejects(results.handleInbound(event(A!, "nokey-1")), /push provider down/);
+      const row = await prisma.labInboundEvent.findFirstOrThrow({ where: { tenantId: A!.id, eventKey: "critical:nokey-1:2" } });
+      assert.equal(row.state, "PROCESSED"); assert.equal(row.envelope, null); assert.equal(row.attempts, 0);
+      assert.deepEqual(await results.handleInbound(event(A!, "nokey-1")), { applied: false, duplicate: true, type: "LabCriticalEscalated" });
+      await assert.rejects(dlq.replay(A!.admin, row.id, async () => ({})), NotFoundException);
+    } finally { process.env.HOME_VISIT_ADDRESS_ENCRYPTION_KEY = saved; }
   });
 
   it("retention: an envelope older than the retention is removed by the sweep (claim row stays, redelivery still a duplicate) and a replay of an expired one is refused", async () => {

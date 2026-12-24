@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { HttpException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit, UnauthorizedException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
-import { decryptJson, encryptJson } from "../common/pii-crypto";
+import { decryptJson, encryptJson, piiKeyConfigured } from "../common/pii-crypto";
 import { decideCapability } from "../auth/authorization-matrix";
 import type { JwtUser } from "../auth/jwt-user";
 import { PrismaService } from "../prisma/prisma.service";
@@ -16,7 +16,7 @@ import { PrismaService } from "../prisma/prisma.service";
  * `MAX_ATTEMPTS`), keeps its envelope, and lets an organisation administrator replay it.
  *
  * Behaviour contract:
- *  - OFF by default (`INBOUND_DLQ_ENABLED` unset): `capture` is a pass-through, the endpoints answer 404, nothing is written. Responses to
+ *  - OFF (`INBOUND_DLQ_ENABLED=false`, or no PHI cipher key, see `inboundDlqEnabled`): `capture` is a pass-through, the endpoints answer 404, nothing is written. Responses to
  *    Kiorly are identical in both modes (the original error is always rethrown, a redelivery is still answered as a duplicate).
  *  - Client errors (4xx HttpException) are never captured: they are deterministic rejections, not lost work.
  *  - Replay is explicit, org-scoped (tenant from the caller's token), restricted to organisation administrators and audited.
@@ -54,7 +54,25 @@ export function openEnvelope(tenantId: string, eventKey: string, stored: unknown
   return stored;
 }
 
-export const inboundDlqEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.INBOUND_DLQ_ENABLED === "true";
+/** Warning sink (replaceable in tests). */
+export const dlqLog = { logger: new Logger("InboundDeadLetter"), warn: (m: string): void => dlqLog.logger.warn(m) };
+let warnedNoKey = false;
+export const resetDlqKeyWarning = (): void => { warnedNoKey = false; };
+
+/**
+ * ON by default since 26 Dec 2026 (founder order), with two conditions: `INBOUND_DLQ_ENABLED=false` is the kill switch, and the PHI cipher key
+ * (`HOME_VISIT_ADDRESS_ENCRYPTION_KEY`) must be present. Without it the feature fails closed to OFF with one log line: nothing is stored, nothing
+ * falls back to the fixed dev key or to plaintext, and boot is never affected.
+ */
+export const inboundDlqEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => {
+  if (env.INBOUND_DLQ_ENABLED?.trim().toLowerCase() === "false") return false;
+  if (piiKeyConfigured(env)) return true;
+  if (!warnedNoKey) {
+    warnedNoKey = true;
+    dlqLog.warn("inbound dead-letter is OFF: HOME_VISIT_ADDRESS_ENCRYPTION_KEY is not set (or too short), so failed event envelopes are not stored; set the key to enable it, or INBOUND_DLQ_ENABLED=false to silence this");
+  }
+  return false;
+};
 
 /** Only unexpected failures are dead-letter candidates; a 4xx HttpException is a rejection of the event itself. */
 export function isDeadLetterCandidate(err: unknown): boolean {

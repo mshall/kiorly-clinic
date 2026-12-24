@@ -88,7 +88,7 @@ export class LabResultsService {
   private async dedupe(tenantId: string, eventKey: string, type: string): Promise<boolean> {
     try {
       await this.prisma.labInboundEvent.create({ data: { tenantId, eventKey: eventKey.slice(0, 300), type } });
-      noteInboundClaim(tenantId, eventKey.slice(0, 300)); // E46: lets a later failure of this delivery be dead-lettered (no-op unless INBOUND_DLQ_ENABLED)
+      noteInboundClaim(tenantId, eventKey.slice(0, 300)); // E46: lets a later failure of this delivery be dead-lettered (no-op while the dead-letter is off)
       return false;
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return true;
@@ -96,7 +96,7 @@ export class LabResultsService {
     }
   }
 
-  /** E46: with INBOUND_DLQ_ENABLED unset this is exactly the previous behaviour (`capture` calls straight through). */
+  /** E46: with the dead-letter off (INBOUND_DLQ_ENABLED=false, or no PHI cipher key) this is exactly the previous behaviour (`capture` calls straight through). */
   async handleInbound(body: LabInboundBody): Promise<{ applied: boolean; duplicate?: boolean; deadLettered?: boolean; type: string }> {
     // G-P1-05: on the shared inbox runner when INBOUND_INBOX_RUNNER=true (OFF by default); otherwise E46 capture (INBOUND_DLQ_ENABLED) or plain
     if (this.inbox && inboxRunnerEnabled()) return this.inbox.handle(LAB_EVENTS_CONSUMER, await this.tenantOfInbound(body), body, () => this.handleInboundCore(body));
