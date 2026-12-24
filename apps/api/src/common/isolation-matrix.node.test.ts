@@ -47,6 +47,11 @@ export const ISOLATION_MATRIX: readonly IsolationCase[] = [
   { id: "P0.06-event-cross-tenant", scope: "tenant", surface: "event", coveredBy: "isolation-matrix.node.test.ts#eventSameTenant" },
   // AH-C6 T-07 (G-06): refund of a payment is platform-operator only; a clinic's own finance officer is refused.
   { id: "P0.06-pay-refund-operator-only", scope: "tenant", surface: "mutation", coveredBy: "billing-platform/ws5-kiorly-pay-refunds.integration.test.ts" },
+  // AH-C6 T-02: a tenant-owned id in the body or query of any method (E03 covers path ids). Route list generated from OpenAPI.
+  { id: "P0.06-tenant-body-query-id", scope: "tenant", surface: "mutation", coveredBy: "e03b-body-id-sweep.integration.test.ts" },
+  { id: "P0.06-tenant-body-query-id-gate", scope: "tenant", surface: "read", coveredBy: "common/isolation-checks/body-id-sweep.node.test.ts" },
+  // AH-C6 F-10: static ratchet on unscoped tenant-keyed Prisma calls (negative fixtures included).
+  { id: "P0.06-tenant-unscoped-query-ratchet", scope: "tenant", surface: "read", coveredBy: "common/isolation-checks/tenant-id-scan.node.test.ts" },
 ];
 
 /**
