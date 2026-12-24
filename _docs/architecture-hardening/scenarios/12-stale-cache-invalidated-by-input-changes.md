@@ -4,6 +4,7 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 
 **Can run today:** PARTIAL: key derivation not yet fully read (UNVERIFIED)
 **Blocked by:** Read the cache key expressions in the shared setup action first
+**Inference (24 Dec, W132, CODE-READ, NOT confirmed):** the `node_modules` cache key hashes only the root `package-lock.json`. A workspace `package.json` edit with no lock change would hit the cache and skip `npm ci`, the step that would reject it. Treat this as an INFERENCE until the controlled run below. Evidence: `evidence/12-2026-12-24-w132.md`.
 **Runs in:** Clinic CI (lockfile, prisma schema, toolchain inputs in cache keys)
 
 ## Preconditions
@@ -12,7 +13,8 @@ Source: `ADDENDUM_01_ENGINEERING_VELOCITY_2026-12-23.md` section 24. Evidence ru
 ## Steps
 1. Run 1 warm (hit). Run 2: change `package-lock.json` by adding a synthetic devDependency (scratch only). Run 3: change `schema.prisma` with a comment only if keys include it.
 2. For each, record hit/miss per cache step.
-3. Confirm a changed input yields a miss and a rebuilt cache; unchanged inputs still hit.
+3. Controlled run that confirms or refutes the inference (scratch DRAFT PR only): run 4 edits a workspace `package.json` (add a synthetic devDependency to `apps/web/package.json`) and leaves `package-lock.json` untouched. Record the `node_modules` cache hit/miss and whether `npm ci` ran or was skipped. A hit with `npm ci` skipped confirms the gap (FAIL, stale-cache risk); a miss or an `npm ci` rejection refutes it.
+4. Confirm a changed input yields a miss and a rebuilt cache; unchanged inputs still hit.
 
 ## Expected result
 - Each changed input invalidates exactly the caches that depend on it; unrelated caches still hit (target >= 90% eligible hit rate).
