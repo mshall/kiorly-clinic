@@ -23,7 +23,7 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 | CAP-10 | Deep links | KUXF-09 | 2 | @kiorly/deep-links | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-09 | Secure sharing | KUXF-10 | 2 | @kiorly/secure-sharing | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-07 | Smart forms | KUXF-11 | 2 | @kiorly/smart-forms | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
-| CAP-11 | E-signature and consent | KUXF-12 | 3 | @kiorly/signature | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
+| CAP-11 | E-signature and consent | KUXF-12 | 3 | @kiorly/signature | IMPLEMENTED | BUILT | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.signature` (contracts PR 45, open) | business-mobile PR 52 (FIXTURE_TESTED, 78 tests); proposal doc in `_docs/kuxf/` | none | merge PRs, then drawing surface adapters with device evidence and human review of strings |
 | CAP-12 | Voice dictation | KUXF-13 | 3 | @kiorly/voice | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | verified data-handling note before any engine | data-handling note, then state machine only |
 | CAP-13 | Smart search | KUXF-14 | 3 | @kiorly/search | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | none | dispatch agent; claim paths; first increment per WAVE_PLAN |
 | CAP-14 | Accessibility | KUXF-15 | 3 | ui-components + mobile-foundation minor | DISCOVERY | NOT_STARTED | NOT_STARTED | NOT_STARTED | NOT_STARTED | none | none | none | `kuxf.<name>` (to register) | registry row set, CODE-READ | ui-components claim: web items by REQUEST | dispatch agent; claim paths; first increment per WAVE_PLAN |
@@ -57,6 +57,7 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 | INC-06-1 | `@kiorly/sync` 0.1.0 | KUXF-06 | INC-05-1 | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | after INC-05-1 |
 | INC-10-1 | `@kiorly/secure-sharing` 0.1.0 + share-token entry | KUXF-10 | INC-09-1 | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | queue |
 | INC-11-1 | `@kiorly/smart-forms` 0.1.0 | KUXF-11 | INC-05-1 (draft encryption port) | NOT_STARTED | n/a | n/a | n/a | n/a | n/a | n/a | queue |
+| INC-12-1 | `@kiorly/signature` 0.1.0 (receipt, canonical hash, revocation ledger, stroke model, port) | KUXF-12 | none | IMPLEMENTED | business-mobile PR 52, contracts PR 45 (open) | pending | n/a | n/a | n/a | n/a | merge on exact-head green; owners review the unification proposal |
 
 ## 4. Governance rows
 | ID | Item | Status | Evidence |
