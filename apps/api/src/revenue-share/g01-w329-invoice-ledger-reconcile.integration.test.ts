@@ -6,7 +6,8 @@
  *   entries 30050 + 10025; per line collected CONS 24045, LAB 16030 (total 40075); outstanding 5955 + 3970 = 9925; PARTIAL.
  *   three-way by line: invoice 30000 / 20000 vs ledger 24045 / 16030 -> two AMOUNT_MISMATCH, invoice-vs-ledger 9925, statement-vs-ledger 0.
  * Visit 2: invoice 500.00 paid in full by one card payment (50000): PAID, reconciled, zero difference.
- * Period (all three collected entries, 30050 + 10025 + 50000 = 90075): statement 90075 = invoice 90075 = ledger 90075, reconciled.
+ * Period (all three collected entries, 30050 + 10025 + 50000 = 90075): statement 90075 = invoice 90075 = ledger 90075, reconciled; the owner dashboard
+ *   (moneyPosition) agrees: billed 1000.00 = collected 900.75 + outstanding 99.25.
  * Then: a package sale with no visit (700.00) shows MISSING_IN_INVOICE (NO_VISIT_REFERENCE) and MISSING_IN_STATEMENT; a visit without an invoice (250.00) is
  *   VISIT_HAS_NO_INVOICE; an entry posted outside the money flows on an invoiced visit is NOT_LINKED_YET until refresh; a ledger edit 500.00 -> 480.00 is an
  *   AMOUNT_MISMATCH of 2000 (drift is never hidden) and a refresh books the adjustment so the books agree again.
@@ -17,6 +18,7 @@ import { RevenueStatus, UserRole, Prisma } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { SplitPaymentService } from "../billing/split-payment.service";
 import { postRevenue } from "../compliance/post-revenue";
+import { moneyPosition } from "../dashboard/money-position";
 import { InvoicesService } from "../invoices/invoices.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -105,6 +107,10 @@ describe("G01 invoice <-> ledger <-> statement reconcile on real data", () => {
     const mine = list.statements.find((s) => s.clinicianId === doctor.userId)!;
     assert.equal(Math.round(mine.totals.collectedNet * 100), 90075, "the doctor statement itself says 900.75 collected");
     assert.equal(Math.round(mine.totals.doctorShare * 100), 36030, "40 % of 900.75 = 360.30");
+    // the owner dashboard says the same thing by hand: billed 500 + 500 = 1000.00 = collected 900.75 + outstanding 99.25, nothing refunded
+    const pos = await moneyPosition(svc, tenantId, { from: new Date(Date.now() - 86_400_000), to: new Date(Date.now() + 86_400_000) });
+    assert.deepEqual([pos.billed, pos.collected, pos.outstanding, pos.refunded, pos.balanced], [1000, 900.75, 99.25, 0, true]);
+    assert.equal(Math.round(pos.collected * 100), r.totalsMinor.ledger, "dashboard collected = ledger total of the reconcile");
   });
 
   it("a package sale with no visit, a visit with no invoice and an unlinked entry are each listed with their reason", async () => {
