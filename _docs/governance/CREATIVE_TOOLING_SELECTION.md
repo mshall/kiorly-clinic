@@ -118,6 +118,8 @@ No provider is clinically validated. Aesthetics visuals made with these tools ar
 ### 7.1 Creative lookup through the coordinator
 An agent with no access to a provider (including Forge) sends a mailbox REQUEST to `claude-coordinator` with: need (one sentence), product, surface, locales, constraints (RTL, reduced motion, performance budget), provider preference if any, synthetic content only, and the registry check result (section 4, step 2). The coordinator or a session that has the tool runs the selection sequence, makes at most one taking call, registers the row and answers with files in a private scratch location plus a repo spec. An agent never claims access it has not verified in its own tool list.
 
+Since 25 Dec 2026 (standing authorization, `GLOBAL_AGENT_OPERATING_POLICY.md` v1.1 section 11) read-only discovery with generic queries no longer needs a coordinator REQUEST; mutation, hosting, export, quota-spending downloads and purchases still do.
+
 ## 8. Findings from the 24 Dec verification (generic)
 - The redundant user-level `uberdesigner` entry is gone (checked in `claude mcp list` and the user config); only the claude.ai connector remains.
 - No duplicate registrations across the four new servers. No project-level MCP configuration files exist in the Kiorly repos checked.
