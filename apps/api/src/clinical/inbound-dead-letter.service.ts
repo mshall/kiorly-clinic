@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { HttpException, Injectable, Logger, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { HttpException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit, UnauthorizedException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
+import { decryptJson, encryptJson } from "../common/pii-crypto";
 import { decideCapability } from "../auth/authorization-matrix";
 import type { JwtUser } from "../auth/jwt-user";
 import { PrismaService } from "../prisma/prisma.service";
@@ -19,6 +20,10 @@ import { PrismaService } from "../prisma/prisma.service";
  *    Kiorly are identical in both modes (the original error is always rethrown, a redelivery is still answered as a duplicate).
  *  - Client errors (4xx HttpException) are never captured: they are deterministic rejections, not lost work.
  *  - Replay is explicit, org-scoped (tenant from the caller's token), restricted to organisation administrators and audited.
+ *  - W340 safeguards (the envelope can carry PHI): it is stored ENCRYPTED (AES-256-GCM through the existing `common/pii-crypto`, the AAD binds tenant and event
+ *    key, so a copy in another row or organisation does not open) and it is KEPT only for `INBOUND_DLQ_RETENTION_DAYS` (default 30, 1..365): a daily sweep
+ *    and the replay itself enforce it; the claim row (dedupe) stays, only the envelope is removed. Rows written before this change (plain JSON) are still
+ *    replayable and fall under the same retention. The list endpoint never returns the envelope.
  */
 export const INBOUND_DLQ_MAX_ATTEMPTS = 5;
 const MAX_ENVELOPE_BYTES = 256 * 1024;
@@ -28,6 +33,26 @@ export type InboundState = "PROCESSED" | "FAILED" | "DEAD";
 type Claim = { tenantId: string; eventKey: string };
 type Ctx = { claims: Claim[]; priorAttempts: number };
 const als = new AsyncLocalStorage<Ctx>();
+
+export const DEFAULT_DLQ_RETENTION_DAYS = 30;
+/** Days a failed envelope is kept (INBOUND_DLQ_RETENTION_DAYS, clamped to 1..365; anything unreadable means the default). */
+export function dlqRetentionDays(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.INBOUND_DLQ_RETENTION_DAYS);
+  return Number.isFinite(n) && n >= 1 ? Math.min(Math.floor(n), 365) : DEFAULT_DLQ_RETENTION_DAYS;
+}
+const SEAL_VERSION = "v1";
+const sealAad = (tenantId: string, eventKey: string) => `inbound-dlq:${tenantId}:${eventKey}`;
+/** Envelope at rest: `{ sealed: "v1", ct }`. Oversize placeholders (`{ truncated }`) carry no payload and stay as they are. */
+export function sealEnvelope(tenantId: string, eventKey: string, envelope: Prisma.InputJsonValue): Prisma.InputJsonValue {
+  if ((envelope as { truncated?: boolean } | null)?.truncated === true) return envelope;
+  return { sealed: SEAL_VERSION, ct: encryptJson(envelope, sealAad(tenantId, eventKey)) };
+}
+/** The envelope as the handler needs it; `undefined` when a sealed value does not open (wrong key, copied row, tampering). Legacy plain JSON passes through. */
+export function openEnvelope(tenantId: string, eventKey: string, stored: unknown): unknown {
+  const s = stored as { sealed?: string; ct?: string } | null;
+  if (s && typeof s === "object" && s.sealed === SEAL_VERSION && typeof s.ct === "string") return decryptJson<unknown>(s.ct, sealAad(tenantId, eventKey)) ?? undefined;
+  return stored;
+}
 
 export const inboundDlqEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.INBOUND_DLQ_ENABLED === "true";
 
@@ -72,14 +97,23 @@ export class InboundDeadLetterService {
 
   private async recordFailure(ctx: Ctx, envelope: unknown, err: unknown) {
     const json = JSON.stringify(envelope ?? null);
-    const stored = json.length <= MAX_ENVELOPE_BYTES ? (JSON.parse(json) as Prisma.InputJsonValue) : ({ truncated: true, bytes: json.length } as Prisma.InputJsonValue);
+    const plain = json.length <= MAX_ENVELOPE_BYTES ? (JSON.parse(json) as Prisma.InputJsonValue) : ({ truncated: true, bytes: json.length } as Prisma.InputJsonValue);
     const attempts = ctx.priorAttempts + 1;
     for (const c of ctx.claims) {
       await this.prisma.labInboundEvent.updateMany({
         where: { tenantId: c.tenantId, eventKey: c.eventKey },
-        data: { state: nextInboundState(attempts), attempts, lastError: safeErrorText(err), lastFailedAt: new Date(), envelope: stored },
+        data: { state: nextInboundState(attempts), attempts, lastError: safeErrorText(err), lastFailedAt: new Date(), envelope: sealEnvelope(c.tenantId, c.eventKey, plain) },
       });
     }
+  }
+
+  /** Removes the envelope of FAILED/DEAD rows older than the retention (the claim row stays, so redeliveries are still deduplicated). Returns how many were removed. */
+  async purgeExpired(now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - dlqRetentionDays() * 86_400_000);
+    // tenant-scope: system retention sweep over every organisation by age only; it removes data, never reads or returns any
+    const r = await this.prisma.labInboundEvent.updateMany({ where: { state: { in: ["FAILED", "DEAD"] }, lastFailedAt: { lt: cutoff }, NOT: { envelope: { equals: Prisma.DbNull } } }, data: { envelope: Prisma.DbNull, lastError: "envelope removed after the retention period" } });
+    if (r.count) this.log.log(`inbound dead-letter retention: removed ${r.count} envelope(s) older than ${dlqRetentionDays()} days`);
+    return r.count;
   }
 
   assertAdmin(user: JwtUser): string {
@@ -112,11 +146,17 @@ export class InboundDeadLetterService {
     if (!row || row.envelope === null) throw new NotFoundException("No failed inbound event with that id");
     const env = row.envelope as { truncated?: boolean };
     if (env.truncated) throw new NotFoundException("The event was too large to keep; ask the sender to resend it");
+    if (row.lastFailedAt && row.lastFailedAt.getTime() < Date.now() - dlqRetentionDays() * 86_400_000) {
+      await this.purgeExpired(); // retention is enforced at the point of use as well as by the daily sweep
+      throw new NotFoundException("The event is past its retention period and was removed; ask the sender to resend it");
+    }
+    const opened = openEnvelope(tenantId, row.eventKey, row.envelope);
+    if (opened === undefined) throw new NotFoundException("The stored event cannot be opened; ask the sender to resend it");
     const claimed = await this.prisma.labInboundEvent.deleteMany({ where: { id, tenantId, state: { in: ["FAILED", "DEAD"] } } });
     if (claimed.count !== 1) throw new NotFoundException("No failed inbound event with that id");
     await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: null, action: "INBOUND_EVENT_REPLAY_REQUESTED", resource: "LabInboundEvent", resourceId: id, metadata: { eventKey: row.eventKey, type: row.type, previousState: row.state, attempts: row.attempts } });
     try {
-      const result = await this.capture(row.envelope, () => handle(row.envelope), row.attempts);
+      const result = await this.capture(opened, () => handle(opened), row.attempts);
       await this.prisma.labInboundEvent.updateMany({ where: { tenantId, eventKey: row.eventKey }, data: { replayedAt: new Date(), replayedBy: user.userId, attempts: row.attempts + 1, envelope: Prisma.DbNull } });
       await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: null, action: "INBOUND_EVENT_REPLAYED", resource: "LabInboundEvent", resourceId: id, metadata: { eventKey: row.eventKey, outcome: "APPLIED_OR_DUPLICATE", result: result as never } });
       return { replayed: true, eventKey: row.eventKey, result };
@@ -147,4 +187,22 @@ export async function releaseClaimsOnFailure<T>(prisma: Pick<PrismaService, "lab
       throw err;
     }
   });
+}
+
+const SWEEP_MS = 60 * 60_000;
+/** Hourly retention sweep while the dead-letter is on (in-memory timer like the other schedulers; the update is idempotent, so several instances are harmless). */
+@Injectable()
+export class InboundDeadLetterRetentionScheduler implements OnModuleInit, OnModuleDestroy {
+  private timer?: NodeJS.Timeout;
+  constructor(private readonly dlq: InboundDeadLetterService) {}
+  async tick(now = new Date()): Promise<number | null> {
+    if (!inboundDlqEnabled()) return null;
+    return this.dlq.purgeExpired(now);
+  }
+  onModuleInit() {
+    if (!inboundDlqEnabled()) return;
+    this.timer = setInterval(() => void this.tick().catch(() => undefined), SWEEP_MS);
+    this.timer.unref();
+  }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 }

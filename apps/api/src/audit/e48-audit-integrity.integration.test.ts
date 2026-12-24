@@ -80,9 +80,12 @@ describe("E48 audit tamper evidence (real database)", () => {
     assert.equal(r.verdict, "TAMPERING_SUSPECTED"); assert.equal(r.firstSuspectDay, "2026-01-01");
   });
 
-  it("endpoint rules: off by default (404), administrators of the caller's own organisation only", async () => {
-    delete process.env.AUDIT_INTEGRITY_ENABLED;
+  it("endpoint rules: ON by default, 404 only with the kill switch AUDIT_INTEGRITY_ENABLED=false, administrators of the caller's own organisation only", async () => {
+    process.env.AUDIT_INTEGRITY_ENABLED = "false";
     await assert.rejects(svc.verifyForUser(O[0]!.admin), NotFoundException);
+    delete process.env.AUDIT_INTEGRITY_ENABLED; // founder order 26 Dec 2026: unset means ON
+    assert.equal((await svc.verifyForUser(O[1]!.admin)).rows, 4, "unset = on");
+    await assert.rejects(svc.verifyForUser(O[0]!.desk), UnauthorizedException, "still administrators only with the default");
     process.env.AUDIT_INTEGRITY_ENABLED = "true";
     await assert.rejects(svc.verifyForUser(O[0]!.desk), UnauthorizedException);
     assert.equal((await svc.verifyForUser(O[1]!.admin)).rows, 4, "B's administrator sees only B's log");

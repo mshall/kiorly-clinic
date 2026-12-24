@@ -8,7 +8,7 @@ import { OutboxEventService } from "../messaging/outbox-event.service";
 import { RecordShareService } from "../marketplace/record-share.service";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
-import { INBOUND_DLQ_MAX_ATTEMPTS, InboundDeadLetterService } from "./inbound-dead-letter.service";
+import { INBOUND_DLQ_MAX_ATTEMPTS, InboundDeadLetterRetentionScheduler, InboundDeadLetterService, openEnvelope } from "./inbound-dead-letter.service";
 import { LabResultsService } from "./lab-results.service";
 
 /**
@@ -72,7 +72,13 @@ describe("E46 inbound dead-letter and replay", () => {
     assert.equal(row.state, "FAILED");
     assert.equal(row.attempts, 1);
     assert.match(row.lastError ?? "", /push provider down/);
-    assert.deepEqual((row.envelope as { data: { alertId: string } }).data.alertId, "on-1");
+    // W340: the envelope is encrypted at rest (no plaintext field of the event can be found in the stored JSON) and opens only for its own tenant and event key
+    const stored = JSON.stringify(row.envelope);
+    assert.ok(!stored.includes("on-1") && !stored.includes(A!.orderId), "no plaintext field in the stored envelope");
+    assert.equal((row.envelope as { sealed?: string }).sealed, "v1");
+    assert.deepEqual((openEnvelope(A!.id, "critical:on-1:2", row.envelope) as { data: { alertId: string } }).data.alertId, "on-1");
+    assert.equal(openEnvelope(A!.id, "critical:other:2", row.envelope), undefined, "another event key does not open it");
+    assert.equal(openEnvelope(T[1]!.id, "critical:on-1:2", row.envelope), undefined, "another organisation does not open it");
     assert.deepEqual(await results.handleInbound(event(A!, "on-1")), { applied: false, duplicate: true, type: "LabCriticalEscalated" }, "redelivery still answered as before");
   });
 
@@ -137,5 +143,36 @@ describe("E46 inbound dead-letter and replay", () => {
     const out = await Promise.allSettled([dlq.replay(A!.admin, id, handle), dlq.replay(A!.admin, id, handle)]);
     assert.equal(out.filter((o) => o.status === "fulfilled").length, 1);
     assert.equal(await prisma.labCriticalAlert.count({ where: { tenantId: A!.id, alertId: "race-1" } }), 1);
+  });
+
+  it("retention: an envelope older than the retention is removed by the sweep (claim row stays, redelivery still a duplicate) and a replay of an expired one is refused", async () => {
+    process.env.INBOUND_DLQ_ENABLED = "true"; failNotify = true;
+    const [A] = T;
+    await assert.rejects(results.handleInbound(event(A!, "old-1")), /push provider down/);
+    await assert.rejects(results.handleInbound(event(A!, "old-2")), /push provider down/);
+    const k1 = "critical:old-1:2", k2 = "critical:old-2:2";
+    const old = new Date(Date.now() - 45 * 86_400_000);
+    await prisma.labInboundEvent.updateMany({ where: { tenantId: A!.id, eventKey: k1 }, data: { lastFailedAt: old } });
+    const row2 = await prisma.labInboundEvent.findFirstOrThrow({ where: { tenantId: A!.id, eventKey: k2 } });
+    await prisma.labInboundEvent.update({ where: { id: row2.id }, data: { lastFailedAt: old } });
+    failNotify = false;
+    await assert.rejects(dlq.replay(A!.admin, row2.id, (e) => results.handleInbound(e as never)), NotFoundException, "expired: replay refused");
+    assert.equal((await prisma.labInboundEvent.findFirstOrThrow({ where: { id: row2.id } })).envelope, null, "and its envelope was removed on the spot");
+    const sch = new InboundDeadLetterRetentionScheduler(dlq);
+    assert.ok((await sch.tick()) !== null, "sweep runs while the dead-letter is on");
+    const r1 = await prisma.labInboundEvent.findFirstOrThrow({ where: { tenantId: A!.id, eventKey: k1 } });
+    assert.equal(r1.envelope, null, "removed by the sweep");
+    assert.equal(r1.state, "FAILED", "the claim row stays");
+    assert.deepEqual(await results.handleInbound(event(A!, "old-1")), { applied: false, duplicate: true, type: "LabCriticalEscalated" });
+    process.env.INBOUND_DLQ_ENABLED = "false";
+    assert.equal(await sch.tick(), null, "no sweep while it is off");
+  });
+
+  it("rows written before the encryption (plain envelope) are still replayable", async () => {
+    process.env.INBOUND_DLQ_ENABLED = "true"; failNotify = false;
+    const [A] = T;
+    const row = await prisma.labInboundEvent.create({ data: { tenantId: A!.id, eventKey: "critical:legacy-1:2", type: "LabCriticalEscalated", state: "FAILED", attempts: 1, lastFailedAt: new Date(), envelope: event(A!, "legacy-1") } });
+    assert.equal((await dlq.replay(A!.admin, row.id, (e) => results.handleInbound(e as never))).replayed, true);
+    assert.equal(await prisma.labCriticalAlert.count({ where: { tenantId: A!.id, alertId: "legacy-1" } }), 1);
   });
 });

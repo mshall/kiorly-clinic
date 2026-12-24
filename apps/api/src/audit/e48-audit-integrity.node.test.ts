@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { auditIntegrityEnabled } from "./audit-integrity.service";
+import { AuditDigestService, AuditDigestScheduler } from "./audit-digest.service";
 import { AuditChain, type AuditRowLite, canonical, compareWithBaseline, cuidTime, rowDigest } from "./audit-integrity";
 
 const row = (n: number, over: Partial<AuditRowLite> = {}): AuditRowLite => ({
@@ -64,5 +66,36 @@ describe("E48 verify request body (DTO)", () => {
     assert.ok(check({ baseline: [{ day: "02/01/2026", digest: "a".repeat(64) }] }) > 0);
     assert.ok(check({ baseline: [{ day: "2026-01-02", digest: "xyz" }] }) > 0);
     assert.ok(check({ baseline: Array.from({ length: 4001 }, () => ok.baseline[0]) }) > 0);
+  });
+});
+
+describe("E48 default ON (founder order 26 Dec 2026) and kill switch", () => {
+  it("is ON unless AUDIT_INTEGRITY_ENABLED is 'false'", () => {
+    assert.equal(auditIntegrityEnabled({}), true);
+    assert.equal(auditIntegrityEnabled({ AUDIT_INTEGRITY_ENABLED: "true" }), true);
+    assert.equal(auditIntegrityEnabled({ AUDIT_INTEGRITY_ENABLED: "1" }), true);
+    assert.equal(auditIntegrityEnabled({ AUDIT_INTEGRITY_ENABLED: "false" }), false);
+    assert.equal(auditIntegrityEnabled({ AUDIT_INTEGRITY_ENABLED: " False " }), false);
+  });
+  it("no regression with the default and no digest store: the job logs a skip and never touches the database", async () => {
+    const boom = new Proxy({}, { get() { throw new Error("database must not be touched"); } });
+    const svc = new AuditDigestService(boom as never, boom as never);
+    svc.storeFactory = () => null;
+    const r = await svc.runOnce(new Date(Date.UTC(2026, 0, 6, 2, 0)));
+    assert.equal(r.status, "SKIPPED_NO_STORE");
+    assert.equal(r.tenants, 0);
+  });
+  it("the kill switch keeps the scheduler from starting a timer", () => {
+    const prev = process.env.AUDIT_INTEGRITY_ENABLED;
+    try {
+      process.env.AUDIT_INTEGRITY_ENABLED = "false";
+      const s = new AuditDigestScheduler({} as never) as unknown as { timer?: unknown; onModuleInit(): void; onModuleDestroy(): void };
+      s.onModuleInit();
+      assert.equal(s.timer, undefined);
+      delete process.env.AUDIT_INTEGRITY_ENABLED;
+      s.onModuleInit();
+      assert.ok(s.timer, "default ON starts the (unref'd, five-minute) check");
+      s.onModuleDestroy();
+    } finally { if (prev === undefined) delete process.env.AUDIT_INTEGRITY_ENABLED; else process.env.AUDIT_INTEGRITY_ENABLED = prev; }
   });
 });

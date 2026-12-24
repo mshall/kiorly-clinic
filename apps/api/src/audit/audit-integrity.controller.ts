@@ -20,7 +20,7 @@ export class AuditIntegrityVerifyDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(4000) @ValidateNested({ each: true }) @Type(() => BaselineDayDto) baseline!: BaselineDayDto[];
 }
 
-/** E48: read-only audit-log tamper evidence for the caller's organisation. 404 unless AUDIT_INTEGRITY_ENABLED=true; administrators only. */
+/** E48: read-only audit-log tamper evidence for the caller's organisation. ON by default, 404 only when AUDIT_INTEGRITY_ENABLED=false; administrators only. */
 @ApiTags("admin")
 @ApiBearerAuth("bearer")
 @Controller("admin/audit-integrity")

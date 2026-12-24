@@ -116,7 +116,7 @@ describe("E48 daily digest store, job and tamper detection", () => {
   });
 
   describe("schedule", () => {
-    it("is due only at 02:00 UTC and once per UTC day, and only while AUDIT_INTEGRITY_ENABLED=true", async () => {
+    it("is due only at 02:00 UTC and once per UTC day, ON by default, and off only with the kill switch AUDIT_INTEGRITY_ENABLED=false", async () => {
       assert.equal(AuditDigestScheduler.due(new Date(Date.UTC(2026, 0, 6, 2, 3)), ""), true);
       assert.equal(AuditDigestScheduler.due(new Date(Date.UTC(2026, 0, 6, 3, 0)), ""), false);
       assert.equal(AuditDigestScheduler.due(new Date(Date.UTC(2026, 0, 6, 1, 59)), ""), false);
@@ -124,10 +124,10 @@ describe("E48 daily digest store, job and tamper detection", () => {
       const svc = mk(() => new FileAuditDigestStore(join(dir, "sched"))); const sch = new AuditDigestScheduler(svc);
       const prev = process.env.AUDIT_INTEGRITY_ENABLED;
       try {
-        delete process.env.AUDIT_INTEGRITY_ENABLED;
-        assert.equal(await sch.tick(NOW), null, "OFF by default: nothing runs");
-        process.env.AUDIT_INTEGRITY_ENABLED = "true";
-        assert.ok(await sch.tick(NOW), "runs at 02:00");
+        process.env.AUDIT_INTEGRITY_ENABLED = "false";
+        assert.equal(await sch.tick(NOW), null, "kill switch: nothing runs");
+        delete process.env.AUDIT_INTEGRITY_ENABLED; // unset = ON (founder order 26 Dec 2026)
+        assert.ok(await sch.tick(NOW), "runs at 02:00 with the default");
         assert.equal(await sch.tick(new Date(NOW.getTime() + 5 * 60_000)), null, "not twice the same day");
       } finally { if (prev === undefined) delete process.env.AUDIT_INTEGRITY_ENABLED; else process.env.AUDIT_INTEGRITY_ENABLED = prev; }
     });

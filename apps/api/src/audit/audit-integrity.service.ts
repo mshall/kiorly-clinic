@@ -7,7 +7,8 @@ import { AuditChain, type Baseline, compareWithBaseline, type AuditRowLite } fro
 const PAGE = 5000;
 const MAX_ROWS = 5_000_000;
 
-export const auditIntegrityEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.AUDIT_INTEGRITY_ENABLED === "true";
+/** E48 is ON by default (founder order 26 Dec 2026, flags default ON); AUDIT_INTEGRITY_ENABLED=false is the kill switch (endpoints answer 404, no daily job). Read-only: it never changes an audit row. */
+export const auditIntegrityEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.AUDIT_INTEGRITY_ENABLED?.trim().toLowerCase() !== "false";
 
 /** E48: read-only verification of an organisation's audit log. Never writes. */
 @Injectable()
@@ -70,7 +71,7 @@ export class AuditIntegrityService {
     return tenantId;
   }
 
-  /** Endpoint entry: off (404) unless AUDIT_INTEGRITY_ENABLED=true; the organisation comes from the caller's token, never from the request. */
+  /** Endpoint entry: 404 only when AUDIT_INTEGRITY_ENABLED=false (kill switch); the organisation comes from the caller's token, never from the request. */
   async verifyForUser(user: JwtUser, baseline?: Baseline) {
     const tenantId = this.assertAdmin(user);
     if (!auditIntegrityEnabled()) throw new NotFoundException();

@@ -8,7 +8,7 @@ import { LabIntakeGuard } from "./lab-intake.guard";
 import { LabPolicyAdminService } from "./lab-policy-admin.service";
 import { LabOrdersService } from "./lab-orders.service";
 import { MarketplaceLabOrderSync } from "./kiorly-lab-order-sync";
-import { InboundDeadLetterService } from "./inbound-dead-letter.service";
+import { InboundDeadLetterRetentionScheduler, InboundDeadLetterService } from "./inbound-dead-letter.service";
 import { InboundInboxService } from "./inbound-inbox.service";
 import { InboundEventsController } from "./inbound-events.controller";
 import { LabResultsService } from "./lab-results.service";
@@ -18,7 +18,7 @@ import { RxVerifyRateLimitGuard, RxVerifyThrottle } from "./rx-verify-throttle";
 @Module({
   imports: [AuditModule, MessagingModule, RecordShareModule],
   controllers: [ExternalLabOrdersController, LabOrdersController, LabOrderIntakeController, PublicLabOrderVerifyController, InboundEventsController],
-  providers: [InboundDeadLetterService, InboundInboxService, LabOrdersService, MarketplaceLabOrderSync, LabResultsService, LabExternalOrdersService, LabPolicyAdminService, LabIntakeGuard, RxVerifyThrottle, RxVerifyRateLimitGuard],
+  providers: [InboundDeadLetterService, InboundDeadLetterRetentionScheduler, InboundInboxService, LabOrdersService, MarketplaceLabOrderSync, LabResultsService, LabExternalOrdersService, LabPolicyAdminService, LabIntakeGuard, RxVerifyThrottle, RxVerifyRateLimitGuard],
   exports: [InboundDeadLetterService, InboundInboxService, LabOrdersService, LabResultsService, LabExternalOrdersService],
 })
 export class LabOrdersModule {}
