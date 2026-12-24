@@ -22,3 +22,4 @@ See `_docs/agent-mailbox/20261223T1030Z-claude-coordinator-to-all-ARCHITECTURE-U
 - A pending decision blocks only its dependent workstream; independent work continues.
 - Track decisions in the register (id, priority, repos, owner, approval status, execution status, dependencies, evidence, risk, rollback). Statuses: Approved, Pending Approval, In Progress, Implemented, Verified, Closed, Blocked. Approval alone never means implemented; closing needs measurable evidence and independent verification.
 - Never expose root credentials, MFA codes or unrestricted admin sessions to agents.
+- Document capture (founder P0, 24 Dec 2026): use the shared Document Capture SDK for any paper-document capture; never add a new document camera or scanner; clinical originals are never transformed. Canonical: `_docs/document-capture/README.md` (Definition of Done and review checklist there).
