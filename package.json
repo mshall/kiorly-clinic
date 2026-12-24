@@ -42,6 +42,7 @@
     "sync:aws": "bash scripts/sync-aws.sh",
     "sync:aws:deploy": "bash scripts/sync-github.sh && SYNC_AWS_DEPLOY=1 bash scripts/sync-aws.sh",
     "sync:aws:smoke": "bash scripts/cicd-post-deploy-smoke.sh",
+    "kimi-mailbox:test": "node --test scripts/kimi-mailbox/kimi-mailbox.test.mjs",
     "claims:test": "node --test scripts/claims-check.test.mjs scripts/mailbox-verify.test.mjs scripts/mailbox-notify.test.mjs",
     "launch:test": "node --test launch-gates/tests/*.test.mjs",
     "rr:test": "node --test scripts/release-rollback/rr.test.mjs scripts/release-rollback/rr-window.test.mjs",

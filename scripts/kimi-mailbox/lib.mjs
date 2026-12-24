@@ -184,6 +184,7 @@ export const RULES_BLOCK = `KIORLY RULES (binding; read _docs/agent-onboarding/0
 - Never: force-push, merge a PR, run deploy workflows, change flags, weaken a gate or CI check, use --no-verify, touch production, spend money, create accounts, or edit ~/.kimi-code or any Kimi session/credential file.
 - No secrets, tokens, patient data, private findings, KRIP/Aesthetics material in any file, commit, PR text or output. Synthetic data only.
 - Evidence labels only (BUILT, FIXTURE_TESTED, MEASURED, CODE-READ, UNVERIFIED). Never claim what you did not run. Quote exact commands and results.
+- Do not add Co-authored-by or other attribution trailers to commits or PR text; attribution is decided by the coordinator.
 - Commit only your own paths (git add <path>, never -A). Docs-only commits carry the token [skip ci] in the message. Push your branch (normal push), then open ONE pull request with gh pr create (base main). Do not merge it.
 - The PR body must contain: what changed, test evidence (commands and results), deploy and rollback impact (docs-only: none; delete the files).
 - If something is ambiguous or outdated, resolve it from canonical files in the repo and say so in the PR body; if you cannot, stop and report BLOCKED instead of guessing.`;
