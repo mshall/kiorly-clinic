@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "about": "Declared original requirement sources for gate G01 (V20 section 04). Names, byte counts and SHA-256 digests only: the originals stay in private storage and are never committed. A digest is read from the private DIGEST_MANIFEST files at the time of recording. A source that is not listed here is not covered by the check.",
+  "privateDirEnv": "KIORLY_PRIVATE_DIR",
+  "privateDirDefault": "../_private-findings",
+  "ledgerFile": "passport-queue/requirements-ledger.json",
+  "sections": { "first": 0, "last": 32, "prefix": "S", "width": 2 },
+  "contributorReceipts": [
+    "passport-queue/v20/BROADCAST_RECEIPT_LEDGER.md",
+    "passport-queue/v21/BROADCAST_RECEIPT_LEDGER.md"
+  ],
+  "sources": [
+    { "id": "V20", "file": "passport-queue/v20/Kiorly_V20_Claude_Global_Execution_and_Launch_Gates.txt", "bytes": 38937, "sha256": "c2076c27a902d60ccd63e8292deef9715016e3839421cc9d41627b3e31ebd04d", "owner": "coordinator" },
+    { "id": "MH-SUP02", "file": "passport-queue/v20/Kiorly_Switch_MH_SUP02_Master_Prompt.txt", "bytes": 41794, "sha256": "944258f85c0e73b6ca0e5bc69c63874c1182f4b5d5cbc86356334f157acf2080", "owner": "coordinator" },
+    { "id": "V21", "file": "passport-queue/v21/Kiorly_V21_Nursing_and_Physio_Separation.txt", "bytes": 29018, "sha256": "b6dfdc5266c4557ef9adbf19553fe4f28c23476354b8e9acfbbbd53640ec25d2", "owner": "coordinator" }
+  ]
+}
