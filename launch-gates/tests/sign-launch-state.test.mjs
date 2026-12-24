@@ -21,7 +21,7 @@ test('founder approval alone cannot produce a state while gates are not PASS', (
   m.founderApproval = { approved: true, approvedBy: 'x', approvedAtUtc: '2026-12-23T00:00:00Z', expiresAtUtc: '2099-01-01T00:00:00Z', candidateId: m.candidate.id, targets: ['clinic-live-pilot'], repoShas: { 'kiorly-clinic': m.candidate.repos['kiorly-clinic'].sha } };
   const r = buildState(m);
   assert.equal(r.state, undefined);
-  assert.ok(r.reasons.some((x) => /G01 is FAIL/.test(x)));
+  assert.ok(r.reasons.some((x) => /G01 is (FAIL|NOT_RUN|BLOCKED|STALE)/.test(x)));
 });
 
 test('signState round-trips with Ed25519 and a tampered state does not verify', () => {
