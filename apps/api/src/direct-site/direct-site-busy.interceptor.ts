@@ -15,6 +15,11 @@ export class DirectSiteBusyInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     return next.handle().pipe(
       catchError((e) => {
+        // A paused clinic is already the documented 503 body; only add the Retry-After header.
+        if ((e as { getResponse?: () => { code?: string; retryAfterSeconds?: number } })?.getResponse?.()?.code === DIRECT_SITE_ERROR.CLINIC_PAUSED) {
+          context.switchToHttp().getResponse<{ setHeader?: (n: string, v: string) => void }>().setHeader?.("Retry-After", String((e as { getResponse: () => { retryAfterSeconds?: number } }).getResponse().retryAfterSeconds ?? 60));
+          return throwError(() => e);
+        }
         if (!isTransientClinicFailure(e)) return throwError(() => e);
         context.switchToHttp().getResponse<{ setHeader?: (n: string, v: string) => void }>().setHeader?.("Retry-After", "2");
         return throwError(() => new ServiceUnavailableException({ statusCode: HttpStatus.SERVICE_UNAVAILABLE, code: DIRECT_SITE_ERROR.SYSTEM_BUSY, message: "The clinic system is briefly busy. Please retry.", retryAfterSeconds: 2 }));

@@ -1,12 +1,20 @@
-import { ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
-import { ListingStatus } from "@prisma/client";
+import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { ClinicRecordStatus, ListingStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { SLOT_CHANNEL } from "../scheduling/slot-channel";
 
 /**
  * Who is asking. `MARKETPLACE` (the default everywhere, so `/marketplace/v1` is byte-identical) needs a LIVE or PAUSED listing, LIVE to book.
  * `DIRECT` is the `/direct/v1` provider-site API: the clinic's own channel, which needs no Marketplace listing (AH-C2.c G-01).
  */
 export type BookingAccess = "MARKETPLACE" | "DIRECT";
+
+/** Documented `/direct/v1` error for a clinic that is switched off (503, retryable). Reads and cancellations of existing bookings stay open. */
+export const DIRECT_CLINIC_PAUSED_CODE = "CLINIC_PAUSED";
+export const DIRECT_CLINIC_PAUSED_RETRY_SECONDS = 60;
+
+/** The slot channel of a call: exactly `DIRECT` is the clinic's own channel, anything else is the Marketplace channel (fail closed). */
+export const slotChannelFor = (access: BookingAccess | undefined) => (access === "DIRECT" ? SLOT_CHANNEL.DIRECT : SLOT_CHANNEL.MARKETPLACE);
 
 @Injectable()
 export class MarketplaceAccessService {
@@ -36,8 +44,12 @@ export class MarketplaceAccessService {
    * (DirectSiteClientService) has already authorised the clinic. Unknown clinic or a clinician outside the clinic's organisation = 403.
    */
   async resolveTenantForDirectClinic(clinicId: string, clinicianId?: string): Promise<string> {
-    const clinic = await this.prisma.clinic.findUnique({ where: { id: clinicId }, select: { tenantId: true } });
+    const clinic = await this.prisma.clinic.findUnique({ where: { id: clinicId }, select: { tenantId: true, recordStatus: true, disabledAt: true } });
     if (!clinic) throw directUnavailable("DIRECT_CLINIC_UNAVAILABLE", "This clinic is not available for direct booking");
+    // AH-C2.c G-06: a clinic the organisation switched off (INACTIVE or disabled) takes no new direct slots, holds or bookings. Retryable: the renderer shows "booking unavailable".
+    if (clinic.recordStatus !== ClinicRecordStatus.ACTIVE || clinic.disabledAt) {
+      throw new ServiceUnavailableException({ statusCode: 503, code: DIRECT_CLINIC_PAUSED_CODE, message: "This clinic is not taking direct bookings right now", retryAfterSeconds: DIRECT_CLINIC_PAUSED_RETRY_SECONDS });
+    }
     if (clinicianId) await this.assertDirectClinician(clinic.tenantId, clinicianId);
     return clinic.tenantId;
   }
