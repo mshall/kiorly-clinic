@@ -15,3 +15,9 @@ Evidence: MEASURED on TEST postgres instance via SSM (read/write ONLY to a scrat
 - This is a partial rehearsal: it used the Dec 20 local precutover dump (not the 2026-12-24 S3 backup, which the host cannot download). No per-table row counts/checksum comparison, no sequence max check; the scratch DB was dropped after basic counts.
 - FINDING: the host cannot read the S3 backup dump (403 HeadObject) — the restore path from S3 on the host does not work; needs a different access path (backup role credential or download elsewhere) before a tested restore from the latest backup.
 - No TEST target DB was modified; scratch only (created and dropped).
+
+## Addendum — per-table row-count comparison (MEASURED, same scratch restore)
+- Scratch restore repeated: `pg_restore ... --no-owner --exit-on-error` → exit 0; 601 tables.
+- Per-table `count(*)` on both DBs (601 vs 606): common tables 601, **36 tables differ** (all scratch ≤ platform; e.g. AuditLog 1888 vs 2045, AuthSession 158 vs 169, BookingEvent 59 vs 85, FlagDefinition 353 vs 337), 5 platform-only tables (new since Dec 20). Expected: the dump is 4 days old.
+- Scratch DB dropped again (pg_database count 0). No TESET target touched.
+- Not yet: exact per-row checksum comparison; a restore from the latest 24 Dec backup (S3 403 finding stands).
