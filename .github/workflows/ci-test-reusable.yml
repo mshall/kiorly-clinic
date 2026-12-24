@@ -1,7 +1,7 @@
 # Reusable quality gate: typecheck, unit tests, optional DB integration + E2E.
 # AH-V1c #1: formerly one serial job (P50 24 / P95 35 min), now parallel jobs. The final job is still named `CI test`
 # (check name `CI test / CI test` is unchanged) and is the only one callers/branch protection need to look at:
-#   static       typecheck + passport gate + unit tests (own Postgres: unit tests read the seeded DB)
+#   static       (skipped only for a classified docs-only PR) typecheck + passport gate + unit tests (own Postgres: unit tests read the seeded DB)
 #   integration  API integration tests in 4 shards, each with its OWN Postgres service (private DB and ports per shard)
 #   money        QA-02 money-path coverage gate (own Postgres)
 #   e2e          build + Playwright (own Postgres)
@@ -12,6 +12,11 @@ name: CI test (reusable)
 on:
   workflow_call:
     inputs:
+      run_static:
+        description: Run the static job (typecheck, passport gate, unit tests, shard check). Only false for an explicitly classified docs-only PR (W401); every other caller keeps the default
+        type: boolean
+        required: false
+        default: true
       run_integration:
         description: Run API integration + money-coverage suites (needs Postgres)
         type: boolean
@@ -39,6 +44,7 @@ permissions:
 jobs:
   static:
     name: CI test (static)
+    if: ${{ inputs.run_static }}
     # Pinned: on the ubuntu-26.04 image `playwright install-deps` cannot find its apt packages, so E2E never ran.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -239,6 +245,7 @@ jobs:
     timeout-minutes: 3
     env:
       NEEDS: ${{ toJSON(needs) }}
+      RUN_STATIC: ${{ inputs.run_static }}
       RUN_INTEGRATION: ${{ inputs.run_integration }}
       RUN_E2E: ${{ inputs.run_e2e }}
     steps:

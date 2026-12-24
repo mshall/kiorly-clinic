@@ -6,7 +6,7 @@
 import { pathToFileURL } from 'node:url';
 
 // job -> input flag that may legitimately skip it (null = never skippable)
-export const JOBS = { static: null, integration: 'run_integration', money: 'run_integration', e2e: 'run_e2e' };
+export const JOBS = { static: 'run_static', integration: 'run_integration', money: 'run_integration', e2e: 'run_e2e' };
 
 export function verdict({ results, flags }) {
   const problems = [];
@@ -28,7 +28,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     process.exit(1);
   }
   const results = Object.fromEntries(Object.entries(needs).map(([k, v]) => [k, v?.result]));
-  const flags = { run_integration: process.env.RUN_INTEGRATION, run_e2e: process.env.RUN_E2E };
+  const flags = { run_static: process.env.RUN_STATIC, run_integration: process.env.RUN_INTEGRATION, run_e2e: process.env.RUN_E2E };
   const { ok, problems } = verdict({ results, flags });
   if (!ok) {
     console.error(`CI test FAILED: ${problems.join('; ')}`);
