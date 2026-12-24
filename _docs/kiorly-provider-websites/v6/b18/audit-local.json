@@ -1,0 +1,271 @@
+{
+ "axe": {
+  "runs": 53,
+  "runsWithViolations": []
+ },
+ "reflowBeforeFix": {
+  "runs": 34,
+  "overflowing": 16
+ },
+ "reflowAfterFix": {
+  "runs": 34,
+  "overflowing": 0
+ },
+ "keyboard": {
+  "en": {
+   "log": [
+    [
+     "first stop",
+     "A.ps-skip#:Skip to content",
+     "onscreen",
+     true
+    ],
+    [
+     "reach product",
+     true
+    ],
+    [
+     "focus after menu",
+     "H3.#:Choose a service"
+    ],
+    [
+     "reach service",
+     true
+    ],
+    [
+     "focus after service",
+     "H3.#:Choose a time"
+    ],
+    [
+     "reach time",
+     true
+    ],
+    [
+     "focus after time",
+     "H3.#:Check before sending"
+    ],
+    [
+     "reach submit",
+     true
+    ],
+    [
+     "focus on empty submit",
+     "INPUT.#ps-name:"
+    ],
+    [
+     "focus after send",
+     "H3.#:Your request was sent"
+    ],
+    [
+     "panel",
+     "Your request was sent\nRequest number\nreq_0001\nRequest status\nReceived, not confi"
+    ]
+   ],
+   "noRing": [],
+   "stops": 17,
+   "afterSkip": {
+    "inMain": true,
+    "el": "When are you open?"
+   }
+  },
+  "ar": {
+   "log": [
+    [
+     "first stop",
+     "A.ps-skip#:انتقل إلى المحتوى",
+     "onscreen",
+     true
+    ],
+    [
+     "reach product",
+     true
+    ],
+    [
+     "focus after menu",
+     "H3.#:اختر الخدمة"
+    ],
+    [
+     "reach service",
+     true
+    ],
+    [
+     "focus after service",
+     "H3.#:اختر الوقت"
+    ],
+    [
+     "reach time",
+     true
+    ],
+    [
+     "focus after time",
+     "H3.#:راجع قبل الإرسال"
+    ],
+    [
+     "reach submit",
+     true
+    ],
+    [
+     "focus on empty submit",
+     "INPUT.#ps-name:"
+    ],
+    [
+     "focus after send",
+     "H3.#:تم إرسال طلبك"
+    ],
+    [
+     "panel",
+     "تم إرسال طلبك\nرقم الطلب\nreq_0001\nحالة الطلب\nتم الاستلام، ولم يتأكد بعد\nينتهي الح"
+    ]
+   ],
+   "noRing": [],
+   "stops": 17,
+   "afterSkip": {
+    "inMain": true,
+    "el": "ما مواعيد العمل؟"
+   }
+  }
+ },
+ "landmarks": {
+  "ar": {
+   "lang": "ar",
+   "dir": "rtl",
+   "header": 1,
+   "main": 1,
+   "footer": 1,
+   "navs": [
+    "صفحات الموقع",
+    "اللغة"
+   ],
+   "headings": [
+    "H1:أهلا بكم في عيادتنا",
+    "H2:الخدمات",
+    "H2:أسئلة شائعة",
+    "H2:الحجز والطلب أونلاين",
+    "H2:تواصل معنا"
+   ]
+  },
+  "ar/about": {
+   "lang": "ar",
+   "dir": "rtl",
+   "header": 1,
+   "main": 1,
+   "footer": 1,
+   "navs": [
+    "صفحات الموقع",
+    "اللغة"
+   ],
+   "headings": [
+    "H1:من نحن",
+    "H2:قصتنا",
+    "H2:الحجز والطلب أونلاين",
+    "H2:تواصل معنا"
+   ]
+  },
+  "en": {
+   "lang": "en",
+   "dir": "ltr",
+   "header": 1,
+   "main": 1,
+   "footer": 1,
+   "navs": [
+    "Site pages",
+    "Language"
+   ],
+   "headings": [
+    "H1:Welcome to our clinic",
+    "H2:Services",
+    "H2:Questions",
+    "H2:Book or order online",
+    "H2:Contact"
+   ]
+  },
+  "en/about": {
+   "lang": "en",
+   "dir": "ltr",
+   "header": 1,
+   "main": 1,
+   "footer": 1,
+   "navs": [
+    "Site pages",
+    "Language"
+   ],
+   "headings": [
+    "H1:About us",
+    "H2:Our story",
+    "H2:Book or order online",
+    "H2:Contact"
+   ]
+  },
+  "fr": {
+   "lang": "fr",
+   "dir": "ltr",
+   "header": 1,
+   "main": 1,
+   "footer": 1,
+   "navs": [
+    "Pages du site",
+    "Langue"
+   ],
+   "headings": [
+    "H1:Bienvenue dans notre clinique",
+    "H2:Services",
+    "H2:Questions fréquentes",
+    "H2:Réserver ou commander en ligne",
+    "H2:Contact"
+   ]
+  },
+  "fr/about": {
+   "lang": "fr",
+   "dir": "ltr",
+   "header": 1,
+   "main": 1,
+   "footer": 1,
+   "navs": [
+    "Pages du site",
+    "Langue"
+   ],
+   "headings": [
+    "H1:À propos",
+    "H2:Notre histoire",
+    "H2:Réserver ou commander en ligne",
+    "H2:Contact"
+   ]
+  },
+  "es": {
+   "lang": "es",
+   "dir": "ltr",
+   "header": 1,
+   "main": 1,
+   "footer": 1,
+   "navs": [
+    "Páginas del sitio",
+    "Idioma"
+   ],
+   "headings": [
+    "H1:Bienvenidos a nuestra clínica",
+    "H2:Servicios",
+    "H2:Preguntas frecuentes",
+    "H2:Reservar o pedir en línea",
+    "H2:Contacto"
+   ]
+  },
+  "es/about": {
+   "lang": "es",
+   "dir": "ltr",
+   "header": 1,
+   "main": 1,
+   "footer": 1,
+   "navs": [
+    "Páginas del sitio",
+    "Idioma"
+   ],
+   "headings": [
+    "H1:Sobre nosotros",
+    "H2:Nuestra historia",
+    "H2:Reservar o pedir en línea",
+    "H2:Contacto"
+   ]
+  }
+ },
+ "consoleErrors": []
+}

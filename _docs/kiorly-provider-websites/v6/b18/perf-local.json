@@ -1,0 +1,86 @@
+{
+ "weight": {
+  "ar": {
+   "bytes": 81738,
+   "gzip": 20434,
+   "brotli": 17289,
+   "contentEncoding": "none",
+   "css": 45523,
+   "script": 27353
+  },
+  "en": {
+   "bytes": 80084,
+   "gzip": 19712,
+   "brotli": 16795,
+   "contentEncoding": "none",
+   "css": 45523,
+   "script": 27353
+  },
+  "fr": {
+   "bytes": 80771,
+   "gzip": 20144,
+   "brotli": 17337,
+   "contentEncoding": "none",
+   "css": 45523,
+   "script": 27353
+  },
+  "es": {
+   "bytes": 80456,
+   "gzip": 20051,
+   "brotli": 17178,
+   "contentEncoding": "none",
+   "css": 45523,
+   "script": 27353
+  }
+ },
+ "load": {
+  "unthrottled ar": {
+   "fcp": 28,
+   "lcp": 28,
+   "cls": 0,
+   "load": 12,
+   "journeyReady": 34,
+   "requests": 2
+  },
+  "unthrottled en": {
+   "fcp": 32,
+   "lcp": 32,
+   "cls": 0,
+   "load": 13,
+   "journeyReady": 36,
+   "requests": 2
+  },
+  "slow4g-cpu4x (150ms, 1.6Mbps down) ar": {
+   "fcp": 468,
+   "lcp": 468,
+   "cls": 0,
+   "load": 577,
+   "journeyReady": 793,
+   "requests": 2
+  },
+  "slow4g-cpu4x (150ms, 1.6Mbps down) en": {
+   "fcp": 424,
+   "lcp": 472,
+   "cls": 0,
+   "load": 571,
+   "journeyReady": 795,
+   "requests": 2
+  },
+  "slow3g-cpu4x (400ms, 400kbps) ar": {
+   "fcp": 1428,
+   "lcp": 1428,
+   "cls": 0.001,
+   "load": 2055,
+   "journeyReady": 2879,
+   "requests": 2
+  },
+  "slow3g-cpu4x (400ms, 400kbps) en": {
+   "fcp": 1380,
+   "lcp": 1424,
+   "cls": 0.004,
+   "load": 2025,
+   "journeyReady": 2848,
+   "requests": 2
+  }
+ }
+}
