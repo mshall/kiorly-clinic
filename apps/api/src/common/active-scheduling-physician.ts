@@ -80,3 +80,5 @@ export async function assertActiveSchedulingPhysician(
     throw new BadRequestException("Selected physician is not active or is not available for scheduling");
   }
 }
+
+// W401 probe: benign comment, PR will be closed unmerged
