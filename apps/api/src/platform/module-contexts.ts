@@ -98,6 +98,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   telehealth: "clinical",
   dental: "clinical",
   nurse: "clinical",
+  "document-capture": "clinical", // DC-07: capture upload contract over the shared storage; reads clinical-media limits
 
   "front-desk": "front-office",
   "agency-requests": "front-office",
