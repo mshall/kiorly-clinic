@@ -1,6 +1,6 @@
 # Creative asset registry (extension of the Experience Coordination Register)
 
-Version 0.1 (W233, 24 Dec 2026). PROPOSED for coordinator adoption. Standard: `_docs/governance/CREATIVE_TOOLING_SELECTION.md`. This extends `EXPERIENCE_COORDINATION_REGISTER.md` (capability rows `EXP-nnn`); it does not replace it and does not duplicate component, token or icon registries.
+Version 0.2 (W233 24 Dec 2026; W251 25 Dec 2026: Forge provider code, prototype type, proposed ROI columns in 3.1). PROPOSED for coordinator adoption. Standard: `_docs/governance/CREATIVE_TOOLING_SELECTION.md`. This extends `EXPERIENCE_COORDINATION_REGISTER.md` (capability rows `EXP-nnn`); it does not replace it and does not duplicate component, token or icon registries.
 
 ## 1. What already exists (audited 24 Dec 2026, CODE-READ)
 | Registry | Where | Covers | Gap for creative assets |
@@ -20,10 +20,10 @@ Links: an adopted asset that became a Kiorly component, token or template gets a
 ## 3. Fields
 | Field | Meaning |
 |---|---|
-| `asset_id` | `CA-<provider code>-<nnnn>`; provider codes: `UI8`, `SPL`, `HZX`, `T21`, `UBD`, `OWN`; ids are never reused |
+| `asset_id` | `CA-<provider code>-<nnnn>`; provider codes: `UI8`, `SPL`, `HZX`, `T21`, `UBD`, `FRG` (Forge by UI8), `OWN`; ids are never reused |
 | `source_platform` | Provider name |
 | `source_ref` | Provider's own product, component or template slug or id (private layer: exact; public layer: omit if it reveals an entitlement) |
-| `type` | component, section, template, shader, texture, 3d-model, scene, illustration, photo, icon-set, design-system, mockup, motion, token-set |
+| `type` | prototype (disposable, reference-only; never `IN_USE`), component, section, template, shader, texture, 3d-model, scene, illustration, photo, icon-set, design-system, mockup, motion, token-set |
 | `version` | Provider version or date seen, plus our adapted version label |
 | `frameworks` | react, svelte, html, native, figma-only, none |
 | `approved_usage` | Per product class: marketing, provider-sites, staff-app, patient-app, reference-only, forbidden; with the decision reference |
@@ -37,6 +37,22 @@ Links: an adopted asset that became a Kiorly component, token or template gets a
 | `allowance_note` | Private layer only: which allowance was used |
 | `exp_id` | Link to the register row, if any |
 | `status` | `CANDIDATE`, `TAKEN`, `ADAPTED`, `IN_USE`, `RETIRED` |
+
+### 3.1 Proposed ROI columns (PROPOSED, W251; additive, none are required for existing rows)
+Purpose: show whether each provider earns its allowance. Public layer holds counts and codes only; any figure that reveals an allowance, plan or price stays in the private layer. Estimates are labelled as estimates.
+| Field | Meaning | Layer |
+|---|---|---|
+| `calls_read` | Count of R class calls spent on this asset or need | Public |
+| `calls_take` | Count of D and G class calls (downloads, exports, generations, pulls) | Public |
+| `downloads` | Number of files or packages actually taken | Public |
+| `credits_used` | Credits or allowance units consumed (before and after in `allowance_note`) | Private only; public layer carries `credit_class` instead |
+| `credit_class` | `none`, `low`, `medium`, `high` relative to the provider's period allowance | Public |
+| `outputs_accepted` | Outputs that passed the checklist and reached `ADAPTED` or `IN_USE` | Public |
+| `reuse_count` | Products or surfaces that consume the result after the first | Public |
+| `outputs_rejected` | Count rejected | Public |
+| `reject_reason` | Code: `a11y`, `rtl`, `perf`, `licence`, `security`, `brand`, `fit`, `quality`, `dependency`, `other`, with a one-line generic note | Public |
+| `time_saved_min` | Estimated minutes saved against building from scratch, labelled `ESTIMATE` with the method; never a measured claim without a baseline | Public |
+Roll-up per provider (counts, accepted ratio, reuse) is computed by the coordinator from the rows and kept in the private layer; it is the input to any renewal or plan discussion, which stays a founder decision.
 
 ## 4. Rules
 **Dedupe (agents never take the same asset twice).**

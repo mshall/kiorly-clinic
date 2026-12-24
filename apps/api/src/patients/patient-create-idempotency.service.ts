@@ -1,5 +1,6 @@
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { JwtUser } from "../auth/jwt-user";
 import { resolvePoolMax } from "../prisma/create-prisma-client";
@@ -18,6 +19,8 @@ function keyLockSlots(): number {
   try { limit = Number(new URL(process.env.DATABASE_URL ?? "").searchParams.get("connection_limit")); } catch { /* no usable URL: default pool size */ }
   return Math.max(1, Math.floor(resolvePoolMax(limit) / 2));
 }
+/** Key locks held by the current async call chain: a nested `withKeyLock` for the same key (sync -> run) joins the held lock instead of waiting for itself on a second connection. */
+const heldKeyLocks = new AsyncLocalStorage<ReadonlySet<string>>();
 class Semaphore {
   private free: number;
   private readonly waiters: Array<() => void> = [];
@@ -57,12 +60,16 @@ export class PatientCreateIdempotencyService {
    * A parallel duplicate waits here, then runs after the first one has committed its patient AND its key row, so its replay lookup always sees the first result
    * (before this, the duplicate's possible-match search could see the first request's new patient while the key row was not yet visible, and answered NEEDS_REVIEW).
    * The lock is released on commit, rollback or connection loss, so a crashed first request never blocks the key. Different keys never wait for each other.
+   * Re-entrant for the same call chain and key (W238: `run` takes this lock itself and `OfflineDraftsService.sync` already holds it around `run`): the nested call just runs,
+   * so one request never holds two connections for one key and never deadlocks on itself.
    */
   async withKeyLock<T>(tenantId: string, user: JwtUser, key: string, fn: () => Promise<T>): Promise<T> {
+    const lockName = `patient-create-idempotency:${this.hash(tenantId, user, key)}`;
+    const held = heldKeyLocks.getStore();
+    if (held?.has(lockName)) return fn();
     const sem = (PatientCreateIdempotencyService.slots ??= new Semaphore(keyLockSlots()));
     await sem.acquire();
     try {
-      const lockName = `patient-create-idempotency:${this.hash(tenantId, user, key)}`;
       return await this.prisma.$transaction(
         async (tx) => {
           await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '${KEY_LOCK_WAIT_MS}ms'`);
@@ -74,7 +81,7 @@ export class PatientCreateIdempotencyService {
             }
             throw e;
           }
-          return fn();
+          return heldKeyLocks.run(new Set([...(held ?? []), lockName]), fn);
         },
         { timeout: KEY_LOCK_TX_TIMEOUT_MS, maxWait: KEY_LOCK_WAIT_MS },
       );
@@ -91,18 +98,20 @@ export class PatientCreateIdempotencyService {
   /**
    * `create` runs at most once per key. A parallel duplicate whose create fails (phone already used by the first request's patient) is answered with the first request's patient.
    * `load` returns the patient view by id (the stored one), so a replay answers exactly like the first call.
+   * W238: the whole find -> create -> key-row sequence runs under `withKeyLock`, so a parallel duplicate (same tenant, user, key) waits and then replays the first result;
+   * it can no longer create a second patient or fail on the first request's phone before that request's key row is visible.
    */
   async run<T extends { id: string }>(tenantId: string, user: JwtUser, key: string, create: () => Promise<T>, load: (patientId: string) => Promise<T>): Promise<{ patient: T; replayed: boolean }> {
+    return this.withKeyLock(tenantId, user, key, () => this.runLocked(tenantId, user, key, create, load));
+  }
+
+  private async runLocked<T extends { id: string }>(tenantId: string, user: JwtUser, key: string, create: () => Promise<T>, load: (patientId: string) => Promise<T>): Promise<{ patient: T; replayed: boolean }> {
     const prior = await this.find(tenantId, user, key);
     if (prior) return { patient: await load(prior), replayed: true };
     let patient: T;
     try {
       patient = await create();
     } catch (e) {
-      // the first of two parallel requests may have just committed: answer with ITS patient instead of an error
-      await new Promise((r) => setTimeout(r, 120));
-      const raced = await this.find(tenantId, user, key);
-      if (raced) return { patient: await load(raced), replayed: true };
       throw e;
     }
     try {

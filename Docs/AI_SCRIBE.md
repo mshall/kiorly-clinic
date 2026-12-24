@@ -35,3 +35,12 @@ Encounter detail (draft): consent checkboxes, Record / Stop & draft, review pane
 
 - `ai02-scribe-stt.node.test.ts` — pilot latency + mixed AR/EN draft.
 - `ai02-scribe-stt.integration.test.ts` — chunks → stop → purge / retain.
+- `w239-scribe-audio-integrity.integration.test.ts`, `scribe-audio-integrity.node.test.ts`, web `scribe-chunk-uploader.node.test.ts`, `scribe-apply.node.test.ts` — audio integrity and apply safety (below).
+
+## Audio integrity and apply safety (W239)
+
+- The browser numbers each chunk in recording order, retries it with backoff, waits for the recorder's own `stop` event (the last chunk is emitted after `stop()`), then flushes every upload before it asks for a draft.
+- `POST /clinic-ai/scribe/:id/stop` accepts `expectedChunks` and `acknowledgeIncomplete`. With missing chunks (a gap, a missing tail, or no audio) it answers `409 SCRIBE_AUDIO_INCOMPLETE` and keeps the session open; no draft is created. `acknowledgeIncomplete: true` drafts anyway and stores `audioIncomplete` and `missingChunks` in the draft, which stay on the session after approval and show in the UI. No audio at all is never drafted.
+- A chunk that arrives after stop is refused (`409 SCRIBE_SESSION_NOT_RECORDING`) and no longer reopens a drafted session. Approve before a draft exists is refused (`409 SCRIBE_DRAFT_NOT_READY`).
+- Applying a draft is per field (the clinician ticks "reviewed"), never overwrites typed text (the AI text is added below it after a confirmation), and the AI-drafted label stays on those fields, also after a reload (`GET /clinic-ai/encounters/:id/scribe/provenance`).
+- The development STT stub returns a fixed transcript whatever the audio; the UI labels such a transcript as simulated.

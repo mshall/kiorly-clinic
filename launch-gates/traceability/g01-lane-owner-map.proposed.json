@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "status": "PROPOSED",
+  "about": "W249 (25 Dec 2026). PROPOSED default lane-to-owner map and scope tags for UNASSIGNED rows of the private G01 requirements ledger. Not read by check-traceability, launch-eval or any gate. Nothing here sets, lowers or reclassifies a gate, a status, a severity or a critical flag; the evaluator definition of critical stays authoritative. Section ids and role names only: no row text, no findings. Reclassifying a row out of the G01 denominator is a founder decision (never applied by tools). Tier T1 = accountable and responsible both named with a capacity record (claims row, roll-call, or a defined role). Tier T2 = interim accountable role only, responsible lane UNAPPOINTED (needs a coordinator appointment or a roll-call).",
+  "scopeTags": {
+    "SEPARATION_CLOSURE": "Rows that describe the service-separation, boundary, drill, release or governance work that the NO_GO closure depends on. Always counted.",
+    "ACTIVE_PRODUCT": "Kiorly provider products in the active track (Clinic+Nurse, Pharmacy, Lab, Dental, Radiology, staff app, shared libs). Always counted.",
+    "FOUNDER_DECISION": "Commercial, positioning or risk-acceptance rows: only the founder can close them (founder decision governance). Always counted; owner is the founder.",
+    "DEFER_CANDIDATE": "Marketplace growth, patient-OS or field-data rows that the 12 Dec scope revision lists as out of the active track. Still counted today. Moving them out of the denominator is a gate-definition change: founder decision, row-by-row list, reversible, never applied by a tool. Prohibition rows in these sections are never deferral candidates."
+  },
+  "lanes": {
+    "governance": {
+      "accountable": "coordinator",
+      "responsible": "coordinator",
+      "tier": "T1",
+      "basis": "TRACKER AH-V8, AH-E2, AH-G2 name the coordinator; global operating policy"
+    },
+    "control-center-flags": {
+      "accountable": "coordinator",
+      "responsible": "DeepSeek",
+      "tier": "T1",
+      "basis": "Experience register EXP-021 and founder register D-L name DeepSeek for Control Center"
+    },
+    "enterprise-drills": {
+      "accountable": "coordinator",
+      "responsible": "DeepSeek",
+      "tier": "T1",
+      "basis": "TRACKER AH-F1/AH-F2, claims DS-4b G09-G11 drills, work order 25 Dec item 3 (TEST window)"
+    },
+    "architecture-cost": {
+      "accountable": "coordinator",
+      "responsible": "DeepSeek",
+      "tier": "T1",
+      "basis": "TRACKER AH-B1/AH-B4/AH-B7 (DeepSeek) for diagram and inventory rows"
+    },
+    "support": {
+      "accountable": "coordinator",
+      "responsible": "DeepSeek",
+      "tier": "T1",
+      "basis": "DeepSeek claims row paths apps/api/src/support (path match only, MED)"
+    },
+    "security-recovery": {
+      "accountable": "coordinator",
+      "responsible": "DeepSeek",
+      "tier": "T1",
+      "basis": "AH-C2 WS4 restore rehearsal (DeepSeek); AH-S1 audit planned (coordinator)"
+    },
+    "scorecard": {
+      "accountable": "coordinator",
+      "responsible": "DeepSeek",
+      "tier": "T1",
+      "basis": "closure-32 scorecard lane and test file shared with DeepSeek (W206)"
+    },
+    "founder-decisions": {
+      "accountable": "founder",
+      "responsible": "founder",
+      "tier": "T1",
+      "basis": "Founder decision governance; S02 risk owners TO BE APPOINTED by the founder"
+    },
+    "regional-portability": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "cloud-agnostic audit author finished; no live owner"
+    },
+    "pay-finance": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "aa724 gone, W26 DONE 24 Dec; AH-C1.h Pay-owner ADR and founder decision D2 pending"
+    },
+    "migration-hub": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "Hub lane unowned (COORDINATION_BOARD item 7); DeepSeek wave50 claim names evidence only"
+    },
+    "identity-passport": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "Passport sessions finished; AH-A2 owner aa724 gone"
+    },
+    "marketplace-boundary": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "aa724 gone; separation boundary lane has per-task W agents only"
+    },
+    "marketplace-growth": {
+      "accountable": "founder",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "12 Dec scope revision: marketplace product delivery out of the active track; scope is a founder call"
+    },
+    "product-clinic": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "no Clinic operations owner with a capacity record"
+    },
+    "product-pharmacy": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "W240/W229 are per-task agents, not row owners"
+    },
+    "product-dental": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "W222 per-task only"
+    },
+    "product-lab": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "W241 per-task only"
+    },
+    "product-radiology": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "W221/W246 per-task only"
+    },
+    "product-nursing": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "V21 successors W190-W194 own nothing (D-O option B)"
+    },
+    "experience": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "Experience register lists the owner as unassigned"
+    },
+    "field-programme": {
+      "accountable": "founder",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "needs field data; an agent cannot close it"
+    },
+    "flags": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "flags governance owner W45 finished; Control Center flag-metadata link to DeepSeek is LOW confidence (W212), not used"
+    },
+    "security-privacy": {
+      "accountable": "coordinator",
+      "responsible": "UNAPPOINTED",
+      "tier": "T2",
+      "basis": "non-recovery security and privacy rows: no live owner; AH-S1 audit is PLANNED only"
+    },
+    "cost-metrics": {
+      "accountable": "coordinator",
+      "responsible": "coordinator",
+      "tier": "T1",
+      "basis": "TRACKER AH-V11 cost and capacity (claude)"
+    }
+  },
+  "sections": {
+    "S00": {
+      "lane": "governance",
+      "product": "cross-product",
+      "theme": "execution contract and release procedure",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S01": {
+      "lane": "governance",
+      "product": "cross-product",
+      "theme": "executive reality check",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S02": {
+      "lane": "founder-decisions",
+      "product": "cross-product",
+      "theme": "existential risk register",
+      "scope": "FOUNDER_DECISION",
+      "titleRules": [
+        {
+          "kind": "scenario",
+          "lane": "enterprise-drills",
+          "note": "synthetic drill scenarios: drill owner not named; TEST window"
+        }
+      ]
+    },
+    "S03": {
+      "lane": "founder-decisions",
+      "product": "cross-product",
+      "theme": "product identity and value",
+      "scope": "FOUNDER_DECISION"
+    },
+    "S04": {
+      "lane": "experience",
+      "product": "staff web and mobile apps",
+      "theme": "busy-shift UX",
+      "scope": "ACTIVE_PRODUCT"
+    },
+    "S05": {
+      "lane": "product-clinic",
+      "product": "Clinic",
+      "theme": "clinic operations and compensation",
+      "scope": "ACTIVE_PRODUCT"
+    },
+    "S06": {
+      "lane": "product-pharmacy",
+      "product": "Pharmacy",
+      "theme": "pharmacy and hardware",
+      "scope": "ACTIVE_PRODUCT"
+    },
+    "S07": {
+      "lane": "product-dental",
+      "product": "Dental",
+      "theme": "dental specialty",
+      "scope": "ACTIVE_PRODUCT"
+    },
+    "S08": {
+      "lane": "product-lab",
+      "product": "Lab",
+      "theme": "laboratory traceability",
+      "scope": "ACTIVE_PRODUCT"
+    },
+    "S09": {
+      "lane": "product-radiology",
+      "product": "Radiology",
+      "theme": "radiology and cost",
+      "scope": "ACTIVE_PRODUCT"
+    },
+    "S10": {
+      "lane": "product-nursing",
+      "product": "Nurse edition of Clinic",
+      "theme": "nursing and home care",
+      "scope": "ACTIVE_PRODUCT"
+    },
+    "S11": {
+      "lane": "marketplace-growth",
+      "product": "Marketplace",
+      "theme": "liquidity, trust, repeat use",
+      "scope": "DEFER_CANDIDATE"
+    },
+    "S12": {
+      "lane": "marketplace-boundary",
+      "product": "Business and Marketplace",
+      "theme": "conflict of interest, data-use separation",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S13": {
+      "lane": "migration-hub",
+      "product": "Migration Hub",
+      "theme": "standalone shared service",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S14": {
+      "lane": "pay-finance",
+      "product": "Kiorly Pay",
+      "theme": "pay, subscriptions, top-up",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S15": {
+      "lane": "pay-finance",
+      "product": "Finance",
+      "theme": "owner-usable finance",
+      "scope": "ACTIVE_PRODUCT"
+    },
+    "S16": {
+      "lane": "identity-passport",
+      "product": "Passport and identity",
+      "theme": "identity, consent",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S17": {
+      "lane": "experience",
+      "product": "Health Twin (Clinic module)",
+      "theme": "digital twin utility",
+      "scope": "DEFER_CANDIDATE"
+    },
+    "S18": {
+      "lane": "control-center-flags",
+      "product": "Control Center",
+      "theme": "operations workspace",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S19": {
+      "lane": "flags",
+      "product": "Feature flags",
+      "theme": "flags and safety",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S20": {
+      "lane": "architecture-cost",
+      "product": "platform",
+      "theme": "architecture and unit cost",
+      "scope": "SEPARATION_CLOSURE",
+      "titleRules": [
+        {
+          "match": "cost|unit|price|spend|margin|capacity",
+          "lane": "cost-metrics",
+          "note": "unit-cost rows: coordinator AH-V11"
+        }
+      ]
+    },
+    "S21": {
+      "lane": "regional-portability",
+      "product": "platform",
+      "theme": "regional portability",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S22": {
+      "lane": "security-privacy",
+      "product": "platform",
+      "theme": "security, privacy, recovery",
+      "scope": "SEPARATION_CLOSURE",
+      "titleRules": [
+        {
+          "match": "restore|backup|recover",
+          "lane": "security-recovery",
+          "note": "recovery rows: AH-C2 WS4 restore rehearsal"
+        }
+      ]
+    },
+    "S23": {
+      "lane": "founder-decisions",
+      "product": "commercial",
+      "theme": "pricing and packages",
+      "scope": "FOUNDER_DECISION"
+    },
+    "S24": {
+      "lane": "marketplace-growth",
+      "product": "Marketplace and Business",
+      "theme": "acquisition through retained usage",
+      "scope": "DEFER_CANDIDATE"
+    },
+    "S25": {
+      "lane": "support",
+      "product": "support",
+      "theme": "scalable support",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S26": {
+      "lane": "governance",
+      "product": "cross-product",
+      "theme": "engineering governance for multiple agents",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S27": {
+      "lane": "enterprise-drills",
+      "product": "cross-product",
+      "theme": "enterprise qualification drills",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S28": {
+      "lane": "marketplace-growth",
+      "product": "Marketplace connected care",
+      "theme": "defensible connected care scorecard",
+      "scope": "DEFER_CANDIDATE"
+    },
+    "S29": {
+      "lane": "founder-decisions",
+      "product": "cross-product",
+      "theme": "stop and defer rules",
+      "scope": "FOUNDER_DECISION"
+    },
+    "S30": {
+      "lane": "field-programme",
+      "product": "field programme",
+      "theme": "90-day validation",
+      "scope": "DEFER_CANDIDATE"
+    },
+    "S31": {
+      "lane": "scorecard",
+      "product": "cross-product",
+      "theme": "enterprise acceptance scorecard",
+      "scope": "SEPARATION_CLOSURE"
+    },
+    "S32": {
+      "lane": "founder-decisions",
+      "product": "cross-product",
+      "theme": "founder decisions and delivery closure",
+      "scope": "FOUNDER_DECISION",
+      "titleRules": [
+        {
+          "match": "prepar|list|report|evidence|record",
+          "lane": "governance",
+          "note": "preparation rows: coordinator"
+        }
+      ]
+    }
+  },
+  "repoToProduct": {
+    "kiorly-clinic": "Clinic",
+    "kiorly-pharmacy": "Pharmacy",
+    "kiorly-lab": "Lab",
+    "kiorly-dental": "Dental",
+    "kiorly-radiology": "Radiology",
+    "kiorly-marketplace": "Marketplace",
+    "kiorly-migration-hub": "Migration Hub",
+    "kiorly-pay-contract": "Kiorly Pay",
+    "kiorly-account": "Account and identity",
+    "kiorly-patient-identity": "Passport and identity",
+    "kiorly-workspace": "workspace"
+  }
+}
