@@ -31,7 +31,7 @@ export type ShareLine = {
 };
 
 export type Adjustment = { amount: number; note: string; at: string; byUserId: string };
-export type Payout = { amount: number; method: string; reference: string | null; at: string; byUserId: string };
+export type Payout = { amount: number; method: string; reference: string | null; at: string; byUserId: string; idempotencyKey?: string | null };
 
 type Breakdown = { key: string; visits: number; collectedNet: number; doctorShare: number };
 

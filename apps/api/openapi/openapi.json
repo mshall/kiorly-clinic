@@ -29226,6 +29226,34 @@
         ]
       }
     },
+    "/clinic-ai/encounters/{encounterId}/scribe/provenance": {
+      "get": {
+        "operationId": "ClinicAiController_scribeProvenance",
+        "parameters": [
+          {
+            "name": "encounterId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "clinic-ai"
+        ]
+      }
+    },
     "/clinic-ai/scribe/{sessionId}": {
       "get": {
         "operationId": "ClinicAiController_getScribe",
@@ -56240,6 +56268,9 @@
           },
           "amount": {
             "type": "number"
+          },
+          "idempotencyKey": {
+            "type": "string"
           }
         }
       },
@@ -62013,6 +62044,12 @@
         "properties": {
           "audioSeconds": {
             "type": "number"
+          },
+          "expectedChunks": {
+            "type": "number"
+          },
+          "acknowledgeIncomplete": {
+            "type": "boolean"
           }
         }
       },
