@@ -20,10 +20,14 @@ export function lsTree(dir, sha) {
   if (r.status !== 0) throw new Error(`git ls-tree failed for ${dir}@${sha}: ${r.stderr.trim()}`);
   return r.stdout.split('\n').filter(Boolean).map((l) => { const m = /^\d+ blob ([0-9a-f]+)\t(.*)$/.exec(l); return m ? { blob: m[1], path: m[2] } : null; }).filter(Boolean);
 }
-export function fingerprints(repos) { // repos: [{name, dir, sha}]
+// entries: [{name, files: [{blob, path}]}]; the same hashing as fingerprints(), for trees read from the GitHub API.
+export function fingerprintsFromEntries(entries) {
   const lines = Object.fromEntries(Object.keys(RULES).map((k) => [k, []]));
-  for (const r of repos) for (const f of lsTree(r.dir, r.sha)) for (const [k, re] of Object.entries(RULES)) if (re.test(f.path)) lines[k].push(`${r.name}:${f.path}:${f.blob}`);
+  for (const r of entries) for (const f of r.files) for (const [k, re] of Object.entries(RULES)) if (re.test(f.path)) lines[k].push(`${r.name}:${f.path}:${f.blob}`);
   return Object.fromEntries(Object.entries(lines).map(([k, v]) => [k, `sha256:${createHash('sha256').update(v.sort().join('\n')).digest('hex')}`]));
+}
+export function fingerprints(repos) { // repos: [{name, dir, sha}]
+  return fingerprintsFromEntries(repos.map((r) => ({ name: r.name, files: lsTree(r.dir, r.sha) })));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2), repos = [];

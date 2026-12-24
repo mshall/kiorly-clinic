@@ -4,73 +4,83 @@
     "id": "V20",
     "sha256": "c2076c27a902d60ccd63e8292deef9715016e3839421cc9d41627b3e31ebd04d"
   },
-  "generatedAtUtc": "2026-12-19T17:10:00Z",
+  "generatedAtUtc": "2026-12-24T03:33:04Z",
   "candidate": {
-    "id": "observed-main-heads-2026-12-19",
+    "id": "observed-main-heads-2026-12-24",
     "environment": "aws-test",
     "repos": {
       "kiorly-clinic": {
         "branch": "main",
-        "sha": "9f1ddca61d046449abe8aeea1894643bbe6a21e9",
+        "sha": "77dc17545a4b95ff64d9fb41c6ef06ebd59fe881",
         "artifactDigest": null
       },
       "kiorly-marketplace": {
         "branch": "main",
-        "sha": "d8a3cf1043b6019ae7b687128794f8429f7a6225",
+        "sha": "91a38fb1243b634c3d85b25dec0dc411f2c7b8f6",
         "artifactDigest": null
       },
       "kiorly-workspace": {
         "branch": "main",
-        "sha": "c400e582635207503a561206e1c81fabfffc08ae",
+        "sha": "87278f8c5304a59af8e547e85e6266c59ee54029",
         "artifactDigest": null
       },
       "kiorly-pharmacy": {
         "branch": "main",
-        "sha": "2eb1626966f52fdf2cfc71b315374372ef3f706c",
+        "sha": "a5d809549c3988e5cf5fdeeacb7ca2ffa65bfb1f",
         "artifactDigest": null
       },
       "kiorly-lab": {
         "branch": "main",
-        "sha": "25f941b0dfabd359afdc4b9600f9252d55d0bb97",
+        "sha": "5c6a7815806087c506a647d6d01f6966b3b424e0",
         "artifactDigest": null
       },
       "kiorly-dental": {
         "branch": "main",
-        "sha": "05f826af82db546ff537fd4e449f7994420a2b4b",
+        "sha": "7cf636433b6fde3721b102d7143b0601d32acd09",
         "artifactDigest": null
       },
       "kiorly-radiology": {
         "branch": "main",
-        "sha": "80e75c75780c0b52e30b4cd46b5884b190260480",
+        "sha": "4f0d7953783d47b9654121dd5a273d372355e24a",
         "artifactDigest": null
       },
       "kiorly-account": {
         "branch": "main",
-        "sha": "487ae666650dd3d0fdf098a20068eac5a187bd09",
+        "sha": "309a2d8e8df99752844f8a6bb5ec3032b2488311",
         "artifactDigest": null
       },
       "kiorly-migration-hub": {
         "branch": "main",
-        "sha": "e38c88b50bd0206cbb7e7dadab9b6e2862a44998",
+        "sha": "0145cda876b789e7e65e8b39e6909bb4cdd372f3",
         "artifactDigest": null
       },
       "kiorly-contracts": {
         "branch": "main",
-        "sha": "760a0482838bb5a371d1b55ed05af8e60d6d3be3",
+        "sha": "9066400d173d024f5ad16ec6ff2a5293887f4ed5",
         "artifactDigest": null
       },
       "kiorly-business-mobile": {
         "branch": "main",
-        "sha": "8913e29833e07f9b7f5e14ee842490de3d65ebfc",
+        "sha": "b91bf53accf3cde2d9cffe413f8605f1fa8f129d",
+        "artifactDigest": null
+      },
+      "kiorly-provider-services": {
+        "branch": "main",
+        "sha": "d35984530963dee131d2faff61968baae2f3c374",
+        "artifactDigest": null
+      },
+      "kiorly-provider-sites": {
+        "branch": "main",
+        "sha": "392b4b8aaed3467cb7d108d5396f4953699fe26d",
         "artifactDigest": null
       }
     },
     "fingerprints": {
-      "contracts": null,
-      "flags": null,
-      "config": null,
-      "migrations": null,
-      "infrastructure": null
+      "contracts": "sha256:748d1e4cc009e38ffdbe9c9b18808592964115d731419439426d165e528ff5a1",
+      "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+      "config": "sha256:423e34e63a881c32b65a33aa174f64536db7e36bc01bc3ecc872e36da60a7739",
+      "migrations": "sha256:74aca2748b6db5289315626c4d1dcbf30cc0109b59547cc35eb1d7df4a0c6eac",
+      "infrastructure": "sha256:a2292fbfe759eeea2f1331034ded26173f6f9229723f97efc31c2a9e2c301ed5"
     }
   },
   "evaluationPolicy": {
@@ -130,9 +140,9 @@
       ],
       "command": "node launch-gates/tools/check-traceability.mjs (planned; reads the private requirements ledger and mailbox receipts)",
       "expected": "every original source preserved with digest, S00-S32 evidence reconciled, 0 unresolved critical items, every active contributor ACKNOWLEDGED",
-      "actual": "0 ACKNOWLEDGED of the V20 directive broadcast (POSTED only, no ACK received); requirement ledger not complete (closure counts last recorded in the Clinic handoff show most items NOT_STARTED); MH-SUP02 full original preserved privately with digest but item-by-item scope comparison not done",
-      "status": "FAIL",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "actual": "probes 0/2 ok, 2 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G01.json): runtime behaviour not demonstrated",
+      "status": "NOT_RUN",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "config"
       ],
@@ -141,7 +151,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Zero acknowledgements; closure ledger incomplete; traceability check not yet built",
+      "blocker": null,
       "retest": "after ACKs arrive and the ledger is reconciled: node launch-gates/tools/check-traceability.mjs",
       "reviewer": null
     },
@@ -159,10 +169,10 @@
         "aws-test"
       ],
       "command": "gh repo view mshall/kiorly-provider-services && git clone --depth 1 <repo> && npm ci && npm test (planned CI job in the new repo)",
-      "expected": "private repo exists; clean checkout builds and passes CI; deploys and rolls back independently",
-      "actual": "repository mshall/kiorly-provider-services does not exist (gh repo view: not found, 19 Dec 2026 UTC); only a non-destructive extraction rehearsal is claimed in the mailbox",
-      "status": "FAIL",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "expected": "independent repository exists (public by founder decision 20 Dec 2026; no secrets); clean checkout builds and passes CI; deploys and rolls back independently",
+      "actual": "probes 4/5 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G02.json): runtime behaviour not demonstrated",
+      "status": "NOT_RUN",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "config",
         "infrastructure",
@@ -173,7 +183,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Provider repository not created; extraction not performed",
+      "blocker": null,
       "retest": "create or confirm the repo, then run the clean-checkout CI and the independent deploy and rollback drill",
       "reviewer": null
     },
@@ -193,9 +203,9 @@
       ],
       "command": "npm run check:boundaries (on marketplace PR #418 stack; not on main) plus cross-repository fixture tests",
       "expected": "R1..R6 = 0, 0 baseline entries, each rule proven by a failing fixture",
-      "actual": "scanner and baseline are not on marketplace main (open PR stack #418-#432); recorded baseline is non-zero and has not been reproduced",
-      "status": "FAIL",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "actual": "probes 4/5 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G03.json): runtime behaviour not demonstrated",
+      "status": "NOT_RUN",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "contracts",
         "migrations"
@@ -205,7 +215,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Boundary scanner unmerged; baseline non-zero",
+      "blocker": null,
       "retest": "merge the stack, run the scanner on the combined repository graph, reproduce R1-R6 counts",
       "reviewer": null
     },
@@ -228,9 +238,9 @@
       ],
       "command": "synthetic negative-access suite on TEST roles (planned) + reconciliation and restore drill",
       "expected": "single owner per table; prohibited reads/writes denied; counts, checksums and balances reconcile after restore",
-      "actual": "no per-owner database roles enforced in TEST yet; data-split PRs (#421, #423, #426, #429) unmerged; observation period not started",
+      "actual": "probes 6/7 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G04.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "migrations",
         "config",
@@ -261,9 +271,9 @@
       ],
       "command": "contract tests against both adapters + N/N-1 skew + outage drill on TEST (planned)",
       "expected": "no PORT_OP_NOT_WIRED, no in-process fallback, real callers and receivers authenticated and replay-protected",
-      "actual": "signed-port PR #424 is open and unmerged; contract-only handlers returning 501 PORT_OP_NOT_WIRED are still recorded for some ports",
-      "status": "FAIL",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "actual": "probes 3/4 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G05.json): runtime behaviour not demonstrated",
+      "status": "NOT_RUN",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "contracts",
         "config"
@@ -273,7 +283,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Ports not wired end to end; PR unmerged",
+      "blocker": null,
       "retest": "merge #424 successors, wire real callers/receivers, run skew and outage tests on TEST",
       "reviewer": null
     },
@@ -297,9 +307,9 @@
       ],
       "command": "isolated-TEST outage drill script (planned)",
       "expected": "all applicable provider operations succeed with Marketplace absent from the network; 0 requests to Marketplace",
-      "actual": "blocked by G02 and G05: provider services are not independently deployable",
+      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G06.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
       "status": "BLOCKED",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "flags",
         "config",
@@ -310,7 +320,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Depends on G02 and G05",
+      "blocker": "Depends on G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
       "retest": "run the drill after G02 and G05 PASS",
       "reviewer": null
     },
@@ -328,9 +338,9 @@
       ],
       "command": "isolated-TEST outage drill script (planned)",
       "expected": "browsing continues; no confirmation without the authoritative owner; reconciliation clean",
-      "actual": "blocked by G02 and G05",
+      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G07.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
       "status": "BLOCKED",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "config",
         "infrastructure"
@@ -340,7 +350,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Depends on G02 and G05",
+      "blocker": "Depends on G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
       "retest": "run the drill after G02 and G05 PASS",
       "reviewer": null
     },
@@ -359,9 +369,9 @@
       ],
       "command": "Hub e2e with Clinic stopped (planned); npm test in kiorly-migration-hub",
       "expected": "Pharmacy Switch completes with Clinic down; Hub is the only writer of jobs, stages and checkpoints",
-      "actual": "not run; Hub store, identity enforcement and Clinic migration-service ownership not yet qualified for distributed deployment",
+      "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level FIXTURE_TESTED; no valid REAL_TEST evidence record (launch-gates/evidence/G08.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "migrations",
         "config"
@@ -390,9 +400,9 @@
       ],
       "command": "concurrent last-slot test on TEST (planned)",
       "expected": "exactly 1 accepted reservation under N concurrent channels; replays idempotent",
-      "actual": "not run; single authoritative provider scheduling contract not complete",
+      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G09.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "migrations",
         "contracts"
@@ -420,9 +430,9 @@
       ],
       "command": "sandbox payment outage and late-callback suite (planned)",
       "expected": "0 duplicate charges; uncertain status preserved until verified; reconciled",
-      "actual": "not run",
+      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G10.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "contracts",
         "config"
@@ -451,9 +461,9 @@
       ],
       "command": "event chaos suite on TEST (planned)",
       "expected": "0 lost, 0 duplicate effects; DLQ recovery verified",
-      "actual": "not run; outbox and inbox transport PR #426 unmerged",
+      "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G11.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "contracts",
         "migrations"
@@ -482,9 +492,9 @@
       ],
       "command": "dependency outage drill on TEST (planned)",
       "expected": "routine provider operations continue; no privilege widened from missing configuration",
-      "actual": "not run",
+      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G12.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "flags",
         "config"
@@ -512,9 +522,9 @@
       ],
       "command": "independent deploy and rollback test on TEST (planned)",
       "expected": "each side deploys and rolls back alone in both orders; other side untouched",
-      "actual": "blocked by G02: no independent provider artifact exists",
+      "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G13.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED)",
       "status": "BLOCKED",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "infrastructure",
         "migrations"
@@ -524,7 +534,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Depends on G02",
+      "blocker": "Depends on G02 (needs DEPLOYED_TEST, now CI_VERIFIED)",
       "retest": "run after G02 PASS",
       "reviewer": null
     },
@@ -549,9 +559,9 @@
       ],
       "command": "flag default-enabled CI suite plus effective-state export (planned consolidated command)",
       "expected": "0 unintended default-off product features; persistence of explicit disables proven",
-      "actual": "read-only inventory shows default-off items that are incomplete or duplicate in several repos; unintended-disabled count is not zero; consolidated CI tests not built",
-      "status": "FAIL",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G14.json): runtime behaviour not demonstrated",
+      "status": "NOT_RUN",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "flags",
         "contracts",
@@ -562,7 +572,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Unintended default-off features remain; policy tests incomplete",
+      "blocker": null,
       "retest": "migrate unintended defaults in TEST, add CI tests, rerun the inventory",
       "reviewer": null
     },
@@ -585,9 +595,9 @@
       ],
       "command": "Playwright journeys on TEST for six products x four languages (planned consolidated command)",
       "expected": "all journeys pass with read-back; PROVIDER_SITES_ENABLED on in TEST only",
-      "actual": "blocked: provider-site lane PRs (#408-#414 range) are open and the flag is held OFF on TEST by decision until all lanes finish",
-      "status": "BLOCKED",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "actual": "probes 6/7 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G15.json): runtime behaviour not demonstrated",
+      "status": "NOT_RUN",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "flags",
         "contracts",
@@ -598,7 +608,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Lane PRs unmerged; flag held OFF until all lanes pass",
+      "blocker": null,
       "retest": "merge lanes, enable once on the combined candidate in TEST, run journeys",
       "reviewer": null
     },
@@ -623,9 +633,9 @@
       ],
       "command": "node launch-gates/tools/check-traceability.mjs --sections S00-S32 (planned)",
       "expected": "all mandatory items MERGED and verified; Switch M/U/SW sets complete",
-      "actual": "most items not complete (closure ledger majority NOT_STARTED when last recorded); MH-SUP02 scope not implemented",
-      "status": "FAIL",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G16.json): runtime behaviour not demonstrated",
+      "status": "NOT_RUN",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "contracts",
         "migrations",
@@ -636,7 +646,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Large unresolved mandatory set",
+      "blocker": null,
       "retest": "reconcile ledger against code and TEST runs",
       "reviewer": null
     },
@@ -661,9 +671,9 @@
       ],
       "command": "security-scan, isolation suite, axe, load test, restore drill (planned consolidated command)",
       "expected": "all documented criteria met on the integrated candidate",
-      "actual": "not run on an integrated candidate; weekly scans exist per repo but are not candidate evidence",
+      "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G17.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "config",
         "infrastructure",
@@ -699,9 +709,9 @@
       ],
       "command": "verify deployed digests equal candidate digests; run G06-G17 on TEST; review Huawei Egypt evidence (planned)",
       "expected": "deployed digest == candidate digest for every repo; Egypt qualification evidence reviewed",
-      "actual": "no integrated candidate exists; latest marketplace main kx-test deploy run was skipped, so active artifact is UNVERIFIED; Huawei work is design-only (no account or execution)",
+      "actual": "probes 0/1 ok, 1 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G18.json): runtime behaviour not demonstrated; blocked by G06 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G07 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G08 (needs RUNTIME_VERIFIED, now FIXTURE_TESTED), G09 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G10 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G11 (needs RUNTIME_VERIFIED, now MERGED), G12 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G13 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G14 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G15 (needs RUNTIME_VERIFIED, now MERGED), G16 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G17 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
       "status": "BLOCKED",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "infrastructure",
         "config",
@@ -712,7 +722,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "No integrated candidate; Egypt qualification not executable yet",
+      "blocker": "Depends on G06 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G07 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G08 (needs RUNTIME_VERIFIED, now FIXTURE_TESTED), G09 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G10 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G11 (needs RUNTIME_VERIFIED, now MERGED), G12 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G13 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G14 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G15 (needs RUNTIME_VERIFIED, now MERGED), G16 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G17 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
       "retest": "deploy the candidate to TEST and verify digests",
       "reviewer": null
     },
@@ -739,9 +749,9 @@
       ],
       "command": "node launch-gates/tools/audit-deploy-paths.mjs",
       "expected": "0 deploy-capable workflows without the launch guard; no protected-environment gaps; spend verified at 0",
-      "actual": "audit run 19 Dec 2026: 20 deploy-capable workflows, 20 without the launch guard on default branches (guard PRs open, unmerged); no GitHub environment protections configured in any audited repo; no branch protection on Clinic main; billing usage not readable with the current token scope (spend UNVERIFIED); guard PRs: clinic #374, account #111, lab #39, pharmacy #49, dental #47, radiology #42, workspace #392, contracts #22 (all open, unmerged)",
+      "actual": "probes 2/4 ok, 2 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G19.json): runtime behaviour not demonstrated; measured failure: deploy audit 8 of 25 deploy-capable workflows have a problem",
       "status": "FAIL",
-      "utcTime": "2026-12-19T17:10:00Z",
+      "utcTime": "2026-12-24T03:33:04Z",
       "dependsOn": [
         "infrastructure",
         "config"
@@ -750,29 +760,8 @@
         "REAL_TEST"
       ],
       "reviewerRequired": true,
-      "evidence": {
-        "kind": "REAL_TEST",
-        "shaSet": {
-          "kiorly-clinic": "9f1ddca61d046449abe8aeea1894643bbe6a21e9",
-          "kiorly-marketplace": "d8a3cf1043b6019ae7b687128794f8429f7a6225",
-          "kiorly-workspace": "c400e582635207503a561206e1c81fabfffc08ae",
-          "kiorly-pharmacy": "2eb1626966f52fdf2cfc71b315374372ef3f706c",
-          "kiorly-lab": "25f941b0dfabd359afdc4b9600f9252d55d0bb97",
-          "kiorly-dental": "05f826af82db546ff537fd4e449f7994420a2b4b",
-          "kiorly-radiology": "80e75c75780c0b52e30b4cd46b5884b190260480",
-          "kiorly-account": "487ae666650dd3d0fdf098a20068eac5a187bd09",
-          "kiorly-migration-hub": "e38c88b50bd0206cbb7e7dadab9b6e2862a44998",
-          "kiorly-contracts": "760a0482838bb5a371d1b55ed05af8e60d6d3be3"
-        },
-        "fingerprints": {},
-        "environment": "local-ci",
-        "executedAtUtc": "2026-12-19T17:20:00Z",
-        "validUntilUtc": "2026-12-20T17:20:00Z",
-        "artifactLink": "https://github.com/mshall/kiorly-clinic/pull/374",
-        "skipped": 0,
-        "mockOnly": false
-      },
-      "blocker": "Guard unmerged in all repos; marketplace change pending; no server-side protection on Free; spend unverified",
+      "evidence": null,
+      "blocker": null,
       "retest": "after guard PRs merge: node launch-gates/tools/audit-deploy-paths.mjs; read billing with a user-scope token",
       "reviewer": null
     },
