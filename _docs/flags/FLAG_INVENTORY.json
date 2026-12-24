@@ -2,10 +2,10 @@
   "rule": "22 Dec 2026 founder: every product flag enabled by default; security controls, kill switches, readiness prerequisites, AI, real money/messaging/providers and clinical/counsel evidence gates are not swept",
   "evidence": "FIXTURE_TESTED (code defaults). Live AWS TEST and live Clinic states: UNVERIFIED (control plane needed).",
   "counts": {
-    "total": 164,
-    "resolvesOnByDefault": 100,
+    "total": 167,
+    "resolvesOnByDefault": 103,
     "launchLocked": 64,
-    "effectiveOnUnmanagedTest": 127,
+    "effectiveOnUnmanagedTest": 130,
     "effectiveOffUnmanagedTest": 37,
     "proposedUnmanagedUnlock": 0,
     "byCategory": {
@@ -13,7 +13,7 @@
       "PROVIDER_MONEY_MESSAGING": 15,
       "LAUNCH_LOCKED_PRODUCT": 27,
       "CLINICAL_OR_COUNSEL_GATED": 20,
-      "PRODUCT_FEATURE": 92,
+      "PRODUCT_FEATURE": 95,
       "SECURITY_SENSITIVE_ACCESS": 1
     }
   },
@@ -1636,6 +1636,45 @@
       "owner": "kiorly-clinic",
       "class": "Integration",
       "category": "PROVIDER_MONEY_MESSAGING",
+      "launchLocked": false,
+      "gate": null,
+      "codeDefault": "ON",
+      "unmanagedEffective": "ON",
+      "managedNoEvidenceEffective": "ON",
+      "proposedUnmanagedUnlock": false
+    },
+    {
+      "key": "kuxf.barcode",
+      "product": "kiorly-clinic",
+      "owner": "kiorly-clinic",
+      "class": "Module",
+      "category": "PRODUCT_FEATURE",
+      "launchLocked": false,
+      "gate": null,
+      "codeDefault": "ON",
+      "unmanagedEffective": "ON",
+      "managedNoEvidenceEffective": "ON",
+      "proposedUnmanagedUnlock": false
+    },
+    {
+      "key": "kuxf.deep_links",
+      "product": "kiorly-clinic",
+      "owner": "kiorly-clinic",
+      "class": "Module",
+      "category": "PRODUCT_FEATURE",
+      "launchLocked": false,
+      "gate": null,
+      "codeDefault": "ON",
+      "unmanagedEffective": "ON",
+      "managedNoEvidenceEffective": "ON",
+      "proposedUnmanagedUnlock": false
+    },
+    {
+      "key": "kuxf.offline",
+      "product": "kiorly-clinic",
+      "owner": "kiorly-clinic",
+      "class": "Module",
+      "category": "PRODUCT_FEATURE",
       "launchLocked": false,
       "gate": null,
       "codeDefault": "ON",
