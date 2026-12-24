@@ -83,9 +83,11 @@
     "B6": {
       "title": "TEST provider runs on the shared platform database; the provider ledger split is not the applied one (AH-C2 B6)",
       "owner": "AH-C2 lane",
-      "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (W262: no new evidence of a split; taken from the AH-C2 plan and the #113 skip-on-shared-ledger behaviour, not re-measured on TEST)",
-      "state": "OPEN (CODE-READ of the plan, UNVERIFIED today)",
+      "fixPrs": [
+        "mshall/kiorly-provider-services#124 1b89f4f9"
+      ],
+      "statusAsOf": "26 Dec 2026 (W263; merged SHA of #124 verified with gh; no evidence of a database split)",
+      "state": "OPEN, PARTIAL: the B6 release ledger the coordinator specified (an append-only per-service record of the migrations and image pins each service applied, with snapshot and ledger-never-shrinks compare, so independent releases and rollbacks can be reasoned about) is merged: provider-services #124 1b89f4f9 (docs/B6_RELEASE_LEDGER.md). FIXTURE_TESTED on private Postgres 18 including the emulated database halves of G and H; never run on TEST. It does NOT split the database: the TEST Provider still shares the platform database and its single Marketplace ledger (the R3 step skips there); the split stays AH-C2 (DeepSeek). B6 stays OPEN until both exist and a window shows them.",
       "status": "OPEN"
     }
   },

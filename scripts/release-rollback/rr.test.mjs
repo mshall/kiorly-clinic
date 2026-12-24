@@ -56,7 +56,7 @@ test('W185 checks are kept as named extras and blockers are mapped to cases', ()
   for (const id of ['SMOKE-S0', 'S0-JOURNEY', 'R3-MIGRATION-OWNER']) assert.equal(m.blockers[id].status, 'FIX_MERGED_UNVERIFIED_ON_TEST', `${id}: merged, never verified without a TEST window`);
   assert.match(m.blockers['SMOKE-S0'].state, /684958ef/); assert.match(m.blockers['S0-JOURNEY'].state, /65d3b29a/); assert.match(m.blockers['R3-MIGRATION-OWNER'].state, /64653664/);
   for (const id of ['SMOKE-S0', 'S0-JOURNEY', 'R3-MIGRATION-OWNER']) assert.ok(m.blockers[id].fixPrs.length > 0, `${id}: fixPrs cite the merged PR`);
-  assert.equal(m.blockers.B6.status, 'OPEN');
+  assert.equal(m.blockers.B6.status, 'OPEN'); assert.match(m.blockers.B6.state, /1b89f4f9/); assert.match(m.blockers.B6.state, /does NOT split the database/); // W263: the release ledger is merged, the database is not split, so B6 stays OPEN
   assert.ok(byCase.F.includes('SMOKE-S0') && byCase.F.includes('S0-JOURNEY') && byCase.G.includes('R3-MIGRATION-OWNER'));
   const verified = structuredClone(m); verified.blockers.B7.status = 'VERIFIED';
   assert.match(checkMatrix(verified).join(), /blocker B7: status must be one of/);
@@ -157,4 +157,10 @@ test('shims refuse to run outside the harness and reject unknown aws calls', () 
     assert.equal(r.status, 90); assert.match(r.stderr, /unsupported aws call/);
     assert.equal(existsSync(join(root, '.calls')), true);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('the real TEST Provider build tag form <sha>-provider-svc is a pinned tag (W263); floating names still are not', async () => {
+  const { PINNED_TAG } = await import('./rr-lib.mjs');
+  for (const t of ['abcdef12-provider-svc', 'abcdef1', 'abcdef1-provider', 'abcdef12-marketplace']) assert.ok(PINNED_TAG.test(t), t);
+  for (const t of ['latest', 'main', 'abcdef12-provider-svc-x', '', 'ABCDEF12-provider-svc']) assert.ok(!PINNED_TAG.test(t), t);
 });
