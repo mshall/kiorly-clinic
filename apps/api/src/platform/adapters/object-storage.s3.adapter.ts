@@ -9,6 +9,7 @@ import {
 } from "@aws-sdk/client-s3";
 import type { UploadBlobStorage } from "../../storage/upload-blob.storage";
 import type { UploadKind } from "../../storage/upload-kind";
+import { s3ClientConfig, type S3CompatOptions } from "./s3-compat.config";
 
 export class S3UploadBlobStorage implements UploadBlobStorage {
   private readonly client: S3Client;
@@ -16,8 +17,9 @@ export class S3UploadBlobStorage implements UploadBlobStorage {
   constructor(
     private readonly bucket: string,
     region: string,
+    private readonly opts: S3CompatOptions = {},
   ) {
-    this.client = new S3Client({ region });
+    this.client = new S3Client(s3ClientConfig(region, opts));
   }
 
   private objectKey(kind: UploadKind, relativeKey: string): string {
@@ -31,7 +33,7 @@ export class S3UploadBlobStorage implements UploadBlobStorage {
         Key: this.objectKey(kind, relativeKey),
         Body: body,
         ContentType: contentType,
-        ServerSideEncryption: "AES256",
+        ...(this.opts.sse === "none" ? {} : { ServerSideEncryption: "AES256" as const }),
       }),
     );
   }

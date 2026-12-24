@@ -46,3 +46,15 @@ Every failed run that was re-run on the same SHA (lab 49898342130 five attempts,
 | 1 | Lab web owner: root-cause `ar light/dark` direction race, fix test or product code | Lab web owner | P1 |
 | 2 | Move OpenAPI drift step before `npm test` in both `ci.yml` (same gates, earlier signal), via the V1c latency task | CI-speed agent | P2 |
 | 3 | Re-measure 20 PRs after finding 1 was fixed; expect the PR rate to drop to about 15 to 25% | CI-speed daily review | P2 |
+
+## Addendum (W37, N20, 23 Dec 2026): failed PR runs by failing job (MEASURED, counts only)
+Last failed PR-event `CI`-and-other workflow runs available via `gh run list -e pull_request -s failure -L 40` (pharmacy returned 21, lab 33; jobs API, a run can count in more than one job).
+| Failing job | pharmacy (21 runs) | lab (33 runs) |
+|---|---|---|
+| typecheck + tests | 17 | 23 |
+| fmt / validate / tflint / trivy (Infra plan static) | 3 | 4 |
+| ci-required (aggregate) | 2 | 4 |
+| web Playwright sign-in (Kiorly/Kiorex tab) | 0 | 5 |
+| plan staging (Infra plan) | 1 | 2 |
+
+`Infra plan (OpenTofu)` `plan` job cause: repo variable `AWS_TOFU_PLAN_ROLE_ARN` is unset (all four repos), so OIDC role assumption gets no role. Details are in a private note (IAM/settings change by the owner).

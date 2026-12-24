@@ -77,3 +77,7 @@ Rebuild between CI and deploy: YES. CI (`ci.yml`) never builds a container image
 - Is `kx-test/platform` created by tofu (and in which repo)? Not found in files read.
 - Is `actions/attest-build-provenance` usable for these public repos on Free personal (UNVERIFIED)?
 - Is it acceptable that EC2 hosts keep pulling by tag during migration (dual-mode)?
+
+## N25 follow-up, 23 Dec 2026 (W38, sanitized; account details kept in a private note)
+- ECR read-only check (MEASURED, TEST, eu-central-1): 8 kx-test repos checked. Tag immutability: 0 of 8 immutable (all MUTABLE), so deployed tags are NOT immutable. Scan on push: 8 of 8 yes. Lifecycle policy: 8 of 8 yes (untagged expire after 7 days; keep newest 15 of any tag, which can expire an older still-deployed tag). Remedy (infra owner, not done): set immutability on the 8 repos after confirming no workflow re-pushes a tag.
+- Action 7 (sha256 of vendored tarballs): marketplace PR kiorly-marketplace#485 (BUILT, local tests pass; CI pending, marketplace merge held). 8 tarballs recorded in `libs.lock.json` `vendored`, verified fail-closed by `scripts/bootstrap.mjs` and a `lint:vendor` CI step; same sha256 hex convention as `tools/artifacts` (#499). Other repos not changed yet.

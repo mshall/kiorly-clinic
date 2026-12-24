@@ -20,13 +20,32 @@ export class AwsSecretsManagerAdapter implements SecretsAdapter {
   }
 }
 
-let current: SecretsAdapter = new AwsSecretsManagerAdapter();
+let current: SecretsAdapter | undefined;
 
 export function getSecretsAdapter(): SecretsAdapter {
-  return current;
+  return (current ??= secretsAdapterFromEnv());
 }
 
 /** Test seam. */
 export function setSecretsAdapter(adapter: SecretsAdapter): void {
   current = adapter;
+}
+
+/**
+ * W66: portable secrets source for runtimes that inject secrets as environment variables (Huawei CCE/ECS secret injection, Kubernetes, self-hosted).
+ * `getSecret("a/b-c")` reads env `a_b_c` upper-cased (non-alphanumerics become `_`). Select with `SECRETS_PROVIDER=env`; default stays AWS Secrets Manager.
+ */
+export class EnvSecretsAdapter implements SecretsAdapter {
+  constructor(private readonly env: Record<string, string | undefined> = process.env) {}
+  async getSecret(ref: string): Promise<string | null> {
+    const v = this.env[ref.toUpperCase().replace(/[^A-Z0-9]+/g, "_")];
+    return v?.trim() || null;
+  }
+}
+
+export function secretsAdapterFromEnv(env: Record<string, string | undefined> = process.env): SecretsAdapter {
+  const kind = (env.SECRETS_PROVIDER ?? "aws-sm").trim().toLowerCase();
+  if (kind === "env") return new EnvSecretsAdapter(env);
+  if (kind === "aws-sm") return new AwsSecretsManagerAdapter();
+  throw new Error(`SECRETS_PROVIDER=${kind} has no adapter yet (supported: aws-sm, env); add an adapter here, callers do not change`);
 }

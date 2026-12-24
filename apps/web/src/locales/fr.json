@@ -4090,6 +4090,7 @@
     "title": "Assistant de migration"
   },
   "nav": {
+    "myWebsite": "Mon site web",
     "admin": "Administration",
     "appointments": "Rendez-vous",
     "clinicRevenue": "Recettes de la clinique",

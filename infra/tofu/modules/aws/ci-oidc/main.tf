@@ -31,6 +31,15 @@ data "aws_iam_policy_document" "trust" {
       variable = "token.actions.githubusercontent.com:sub"
       values   = each.value.subjects
     }
+    # Optional second pin: only the named workflow files (and refs) may assume the role. Additive; empty list = no extra condition.
+    dynamic "condition" {
+      for_each = length(each.value.job_workflow_refs) > 0 ? [1] : []
+      content {
+        test     = "StringLike"
+        variable = "token.actions.githubusercontent.com:job_workflow_ref"
+        values   = each.value.job_workflow_refs
+      }
+    }
   }
 }
 

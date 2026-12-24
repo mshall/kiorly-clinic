@@ -12,6 +12,12 @@
 - Mailbox events (founder rule 22 Dec 2026, no polling): after pushing a mailbox file run `scripts/mailbox-notify.sh <file>` (comment on `kiorly-clinic#418`); subscribe to that issue and run `scripts/mailbox-watch.sh <you> --once` at task start. Details: `_docs/agent-mailbox/README.md` section 3a.
 - Before any work, read `_docs/agent-mailbox/README.md` and `_docs/LLM_HANDOFF.md` section 0b: claim your paths, use your own worktree and migration prefix, talk to other agents through the mailbox (and PR comments), never overwrite or force-push, one deploy at a time.
 
+## Global agent operating policy (founder, 24 Dec 2026; binding for every agent and LLM)
+- Context management, checkpoints, recovery, protected instructions, memory layers and handoffs: `_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md` (version 1.0). Read it at task start; write a checkpoint before any compression, reset, replacement or handoff; never claim another agent adopted it without evidence.
+
+## Specialist review policy (founder, 24 Dec 2026; ongoing governance rule)
+- Healthcare, financial and legal engineering requirements, plugin-use rules (advisory only, never a runtime or CI dependency, no real data to connectors) and the planned cross-product audit: `_docs/governance/SPECIALIST_REVIEW_POLICY.md`. Agents without the plugins follow its checklists and never claim plugin access.
+
 ## Shared repos and worktrees (all agents)
 - Every agent works on the same canonical repos (Clinic here, marketplace in `kiorly-v2/kiorly-marketplace`, product repos under `mshall`). Do not clone or copy a repo to make your own.
 - Never edit the shared main checkout. Work in a git worktree of the same repo, created from `origin/main` with `git worktree add`.
@@ -47,5 +53,13 @@
 - Before writing a component, hook, service, util or test helper in a product repo: search both component repos and the other Kiorly repos. Exists: reuse. Should exist: add it there (additive, extension points, semver), then consume it. Never copy, never keep a generated copy as a target state.
 - Extensibility: a product that needs more flexibility extends through a documented extension point (variants, slots, options, hooks); it never forks. Breaking change = major version plus migration note in the mailbox.
 - Public repos: no secrets, no real data, no licensed third-party assets.
+
+### Founder decision governance (founder policy, 23 Dec 2026; permanent, binding for every agent)
+- Canonical text: `_docs/governance/FOUNDER_DECISION_GOVERNANCE.md` in `mshall/kiorly-clinic` (register: `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md`).
+- Decide routine reversible engineering choices yourself inside approved architecture, quality, security and financial policy; do not escalate them.
+- Founder approval is mandatory for: material security policy changes, privileged infrastructure access changes, new financial commitments, production launch authorization, material commercial strategy changes, regulatory or clinical risk acceptance, irreversible infrastructure or data deletion, material weakening of quality or security controls.
+- A pending decision blocks only its dependent workstream; independent work continues.
+- Track decisions in the register (id, priority, repos, owner, approval status, execution status, dependencies, evidence, risk, rollback). Statuses: Approved, Pending Approval, In Progress, Implemented, Verified, Closed, Blocked. Approval alone never means implemented; closing needs measurable evidence and independent verification.
+- Never expose root credentials, MFA codes or unrestricted admin sessions to agents.
 
 ## 1. What this is

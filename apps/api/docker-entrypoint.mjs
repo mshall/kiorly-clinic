@@ -164,36 +164,20 @@ async function runMigrate() {
 }
 
 async function loadDbSecretFromArn(dbSecretArn) {
+  const { createSecretFetcher, databaseUrlFromSecretJson } = await import("./boot-db-secret.mjs");
   let attempt = 0;
-  let secretsSdk;
-  let client;
+  let fetchSecret;
   while (true) {
     attempt++;
     try {
-      if (!secretsSdk) {
-        secretsSdk = await import("@aws-sdk/client-secrets-manager");
-        const region = process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? "eu-central-1";
-        const smEndpoint = vpceHttpsFromHost(process.env.SECRETS_MANAGER_VPCE_HOST);
-        client = new secretsSdk.SecretsManagerClient({
-          region,
-          ...(smEndpoint ? { endpoint: smEndpoint } : {}),
-        });
-      }
-      const out = await client.send(new secretsSdk.GetSecretValueCommand({ SecretId: dbSecretArn }));
-      const j = JSON.parse(out.SecretString ?? "{}");
-      const u = encodeURIComponent(String(j.username ?? ""));
-      const p = encodeURIComponent(String(j.password ?? ""));
-      const host = j.host ?? j.hostname ?? j.endpoint;
-      const dbPort = j.port ?? 5432;
-      const dbname = j.dbname ?? j.database ?? "postgres";
-      if (!host) throw new Error("DB secret JSON missing host");
-      process.env.DATABASE_URL = `postgresql://${u}:${p}@${host}:${dbPort}/${dbname}?schema=public&sslmode=no-verify`;
-      console.error("[boot] DATABASE_URL built (host/port/db):", host, String(dbPort), dbname);
+      fetchSecret ??= createSecretFetcher(process.env);
+      const built = databaseUrlFromSecretJson(await fetchSecret(dbSecretArn));
+      process.env.DATABASE_URL = built.url;
+      console.error("[boot] DATABASE_URL built (host/port/db):", built.host, String(built.port), built.dbname);
       return;
     } catch (e) {
       console.error(`[boot] DB secret fetch attempt ${attempt} failed:`, e?.message ?? e);
-      secretsSdk = undefined;
-      client = undefined;
+      fetchSecret = undefined;
       await sleep(Math.min(30_000, 750 * 2 ** Math.min(attempt - 1, 6)));
     }
   }
@@ -207,7 +191,7 @@ async function bootWorker(internalPort) {
   if (kmsEp) process.env.AWS_ENDPOINT_URL_KMS = kmsEp;
   if (stsEp) process.env.AWS_ENDPOINT_URL_STS = stsEp;
 
-  const dbSecretArn = process.env.DB_SECRET_ARN;
+  const dbSecretArn = (process.env.DB_SECRET_ARN ?? process.env.DB_SECRET_REF ?? "").trim() || undefined; // none: DATABASE_URL was injected by the runtime
   if (dbSecretArn) await loadDbSecretFromArn(dbSecretArn);
   if (process.env.PRISMA_MIGRATE_ON_BOOT === "true") {
     const migrated = await runMigrate();

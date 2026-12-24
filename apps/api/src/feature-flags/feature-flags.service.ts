@@ -15,6 +15,9 @@ import {
 } from "./feature-flag-keys";
 import { resolveFlag, type FlagBlockedBy, type FlagResolution, type FlagValue } from "./feature-flag-resolution";
 import type { SnapshotFlag } from "./kiorly-flag-snapshot";
+import { holdExpiredOffEnabled, isLocallyOff } from "./flag-local-off";
+import { unmanagedUnlockEnvDeclared } from "./unmanaged-env-declaration";
+import { isMfaGatedFlag, launchStateOpen } from "./launch-state";
 import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
 export type FeatureFlagLayerView = {
@@ -110,7 +113,8 @@ export class FeatureFlagsService {
    * snapshot that does not carry the flag at all => visible (dev defaults show them).
    */
   async isSpecialtyTemplateVisible(tenantId: string, specialtyFlagKey: string): Promise<boolean> {
-    if (!this.snapshots?.getSnapshot()) return !(this.snapshots?.isManaged() ?? false);
+    // Unmanaged and no snapshot: visible only in a declared test environment (D-C); undeclared/pilot/production stays hidden.
+    if (!this.snapshots?.getSnapshot()) return !(this.snapshots?.isManaged() ?? false) && (unmanagedUnlockEnvDeclared() || launchStateOpen());
     if (this.snapshots.holdsLaunchLockedOff()) return false;
     const snap = this.snapshots.getFlag(specialtyFlagKey);
     if (!snap) return true;
@@ -250,7 +254,10 @@ export class FeatureFlagsService {
     const snapState = this.snapshots?.getSnapshot() ?? null;
     const snap = this.snapshots?.getFlag(key);
     const toVal = (b: boolean | null | undefined): FlagValue => (b === false ? "OFF" : b === true ? "ON" : null);
+    // AH-C4 G5 (opt-in KIORLY_FLAGS_HOLD_EXPIRED_OFF=1): a kill switch (OFF) stays OFF past its expiresAt until a newer verified
+    // snapshot lifts it; the origin sweep already reverts expired OFFs online. Default keeps the contracts-evaluator parity (E06).
     const live = (() => {
+      if (holdExpiredOffEnabled()) return true;
       const exp = snap?.expiresAt ? Date.parse(snap.expiresAt) : NaN;
       return !(Number.isFinite(exp) && exp <= Date.now());
     })();
@@ -270,6 +277,9 @@ export class FeatureFlagsService {
       if (ctx.legacyGlobal.get(key) === false) g = "OFF";
       m = toVal(ctx.legacyMarket.get(key));
     }
+
+    // AH-C4 G6: operator break-glass, narrows only (OFF), names only, no effect when unset.
+    if (isLocallyOff(key)) g = "OFF";
 
     // Organization scope: snapshot OFF for this org ∨ the org admin's own switch (org-scope flags only).
     let o: FlagValue = toVal(ctx.legacyTenant.get(key));
@@ -304,11 +314,13 @@ export class FeatureFlagsService {
     // Stage-1 last-known-good cache: the unmanaged unlock applies ONLY to a deployment with no control plane configured. A managed
     // deployment that cold-starts with no snapshot and no cache (or whose cache is older than the staleness bound) keeps launch-locked OFF.
     const managed = this.snapshots?.isManaged() ?? false;
-    if (!snapState && !managed && def?.launchLocked && this.unmanagedProductUnlock(key, def)) {
+    // D-C: only an explicitly declared non-production test environment (KIORLY_ENV / ENV_TAG) may open launch-locked flags; undeclared, pilot and production stay closed.
+    // Live/pilot: opened only by a signed launch state from the release evaluator (all G01-G20 PASS + recorded founder approval), never for MFA-gated flags.
+    if (!snapState && !managed && def?.launchLocked && (unmanagedUnlockEnvDeclared() || (!isMfaGatedFlag(def) && launchStateOpen())) && this.unmanagedProductUnlock(key, def)) {
       launchLocked = false;
       gateSatisfied = true;
     }
-    if (launchLocked && this.snapshots?.holdsLaunchLockedOff()) gateSatisfied = false;
+    if (launchLocked && this.snapshots?.holdsFlagOff(snap, def ? isMfaGatedFlag(def) : false)) gateSatisfied = false;
     this.snapshots?.noteServedFromCache();
     const deps = (def?.dependsOn ?? snap?.dependsOn ?? []);
     const parents = deps.map((p) => {
@@ -386,6 +398,7 @@ export class FeatureFlagsService {
     "clinic.continuity_events",
     "clinic.rx_clarification",
     "clinic.agency_requests",
+    "clinic.direct_site_api_v1", // W104: new authentication scope, security-sensitive access: never swept on, even unmanaged
   ]);
 
   private unmanagedProductUnlock(key: string, def: { class: string; gate: string | null }): boolean {

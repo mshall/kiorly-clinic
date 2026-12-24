@@ -50,6 +50,9 @@ jobs:
 
       - name: tflint
         working-directory: infra/tofu
+        env:
+          # Authenticated plugin download: the anonymous GitHub API limit on shared runner IPs made `tflint --init` flaky.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           tflint --init
           tflint --recursive --config "$(pwd)/.tflint.hcl"

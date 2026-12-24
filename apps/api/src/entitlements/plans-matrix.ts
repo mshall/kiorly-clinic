@@ -200,6 +200,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "kiorly/kiorly-billing-charges.controller.ts": { kind: "open" },
   "kiorly/commission-decisions.controller.ts": { kind: "open" },
   "marketplace/marketplace.controller.ts": { kind: "webhook" },
+  "direct-site/direct-site.controller.ts": { kind: "webhook" }, // W104: HMAC-signed machine API like /marketplace/v1; flag + clinic allowlist enforced in the service
   "marketplace/marketplace-lab-events.controller.ts": { kind: "webhook" }, // L-P1-1: signed Kiorly lab events (HMAC marketplace client)
   "promotions/promotions.controller.ts": { kind: "open" }, // GRW-P2-S: gated by the flag clinic.provider_credit_v2 and the owner and admin roles in the controller
   "promotions/promotions-marketplace.controller.ts": { kind: "webhook" }, // GRW-P2-S: signed Kiorly commands (HMAC marketplace client)

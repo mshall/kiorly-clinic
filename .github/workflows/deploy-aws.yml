@@ -52,6 +52,7 @@ jobs:
   changes:
     name: Detect deploy scope
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
       api: ${{ steps.scope.outputs.api }}
@@ -241,6 +242,7 @@ jobs:
           name: aws-deploy-full-log
           path: deploy-full.log
           if-no-files-found: warn
+          retention-days: 3 # deploy logs in a public repo: keep only long enough to pass between jobs (D-N)
 
       - name: Post-deploy seed (demo users)
         if: ${{ always() && steps.deploy.outcome != 'skipped' && needs.changes.outputs.scope != 'web' }}
@@ -372,6 +374,7 @@ jobs:
           name: aws-deploy-diagnostics
           path: diagnostics.log
           if-no-files-found: warn
+          retention-days: 3 # deploy logs in a public repo: keep only long enough to pass between jobs (D-N)
 
   cursor_investigate_deploy:
     name: Cursor cloud agent (fix PR, optional)

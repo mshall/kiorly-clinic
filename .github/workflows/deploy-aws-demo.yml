@@ -27,7 +27,7 @@ env:
 jobs:
   deploy-demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45   # observed max 26 min (last 15 runs); was 90
     steps:
       - uses: actions/checkout@v7
       - name: Setup Node.js dependencies (workspace + infra)

@@ -288,6 +288,8 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   ]);
 
   const go = () => onNavigate?.();
+  // the provider website workspace lives in Kiorly; only owners and administrators get the link, and the server checks every action
+  const myWebsiteHref = !showPlatformNav && (isOwner || isGroupAdmin || isClinicAdmin) ? (import.meta.env.VITE_MY_WEBSITE_URL as string | undefined) : undefined;
   const showNetwork = showTab("clinics") || showTab("admin");
   const setTourOpen = useHelpStore((s) => s.setTourOpen);
   const canTour = Boolean(tourGroupForRole(role));
@@ -605,6 +607,13 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
           </NavGroup>
         ) : null}
       </div>
+
+      {myWebsiteHref ? (
+        <a href={myWebsiteHref} className={navClass({ isActive: false })} onClick={go} data-testid="nav-my-website">
+          <Globe2 className="size-4 shrink-0" />
+          {t("nav.myWebsite")}
+        </a>
+      ) : null}
 
       {signedIn ? (
         <div className="mt-auto shrink-0 space-y-1.5 border-t border-border pt-3">

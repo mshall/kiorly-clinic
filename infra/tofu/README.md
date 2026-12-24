@@ -7,7 +7,7 @@ tree has been applied.** Do not deploy until the founder approves the first depl
 .opentofu-version   .tflint.hcl
 bootstrap/          one-time per account: state bucket + KMS + GitHub OIDC roles
 modules/contracts/README.md      inputs/outputs of the 10 contracts
-modules/aws/{network,database,container-service,object-storage,cdn-edge,secrets,email,dns-certs,waf,observability,ci-oidc,safety-alerts,location}
+modules/aws/{network,database,container-service,object-storage,cdn-edge,secrets,email,dns-certs,waf,observability,ci-oidc,safety-alerts,location,payment-alarms,alert-heartbeat,security-alerts,cost-alert,legacy-alarms}
 modules/product-stack/    one product in one cell (precondition: provider region == platform/data-cells.json)
 live/{staging,prod}/frankfurt/kiorly-clinic/    backend.tf main.tf variables.tf outputs.tf terraform.tfvars
 live/prod/global/dns/    Route 53 zones (kiorly.com, kiorly.link, kiorex.com) + CAA + DNSSEC; apply before prod stacks that set `domain`

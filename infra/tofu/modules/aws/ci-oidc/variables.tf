@@ -12,6 +12,7 @@ variable "roles" {
     managed_policy_arns  = optional(list(string), [])
     inline_policy_json   = optional(string)
     max_session_duration = optional(number, 3600)
+    job_workflow_refs    = optional(list(string), []) # when set, the token's job_workflow_ref must match one of these (StringLike), e.g. owner/repo/.github/workflows/ci.yml@refs/heads/main
   }))
 }
 
