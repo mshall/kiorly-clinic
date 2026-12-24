@@ -4,6 +4,91 @@
  */
 
 export interface paths {
+    "/platform/observability/slo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E50: per-route-class availability and latency objectives with multi-window burn-rate alerts (process-local, last hour) */
+        get: operations["SloController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/observability/slo/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E50: the same objectives as Prometheus text */
+        get: operations["SloController_metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-integrity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E48: hash-chain fingerprint of this organisation's audit log (day digests to store outside the database) */
+        get: operations["AuditIntegrityController_fingerprint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-integrity/stored": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E48: compare the audit log with the daily digests in the external store (S3 or file); also returns the last scheduled run. Read-only. */
+        get: operations["AuditIntegrityController_stored"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-integrity/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E48: compare the audit log with day digests stored earlier; read-only (POST only to carry the baseline in the body) */
+        post: operations["AuditIntegrityController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -874,6 +959,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduling/branch-hours/{clinicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BranchHoursController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/branch-hours/{clinicId}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** CM03: replace the branch's weekday hours (an omitted weekday is not constrained) */
+        put: operations["BranchHoursController_setHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/branch-hours/{clinicId}/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM03: booked appointments that now fall in closed time (listed for staff, never cancelled) */
+        get: operations["BranchHoursController_conflicts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/branch-hours/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BranchHoursController_addException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/branch-hours/exceptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["BranchHoursController_removeException"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/prearrival": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM11: pre-arrival checklist for one branch and local date (flag OFF answers FEATURE_DISABLED) */
+        get: operations["PrearrivalController_desk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/check-in/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicPrearrivalController_view"];
+        put?: never;
+        post: operations["PublicPrearrivalController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinicians/me/verification/licence-warnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM08: the signer's licences that are expired or expire within 7 days (warn only; empty when clinic.credential_expiry_v2 is OFF) */
+        get: operations["ClinicianVerificationController_licenceWarnings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinicians/me/verification": {
         parameters: {
             query?: never;
@@ -1130,7 +1347,7 @@ export interface paths {
         /** List patients with pagination and optional filters */
         get: operations["PatientsController_list"];
         put?: never;
-        /** Register a new patient */
+        /** Register a new patient. Optional Idempotency-Key header: a replay with the same key (same staff member) returns the first patient instead of creating another (offline drafts). */
         post: operations["PatientsController_create"];
         delete?: never;
         options?: never;
@@ -1478,6 +1695,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patients/{patientId}/profile-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM04: address, emergency contact, preferred language and channel, insurance memberships */
+        get: operations["PatientProfileController_get"];
+        /** CM04: update the optional details (a field left out stays; null clears) */
+        put: operations["PatientProfileController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/profile-details/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CM04: add an insurance membership (the first one is primary) */
+        post: operations["PatientProfileController_addMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/profile-details/memberships/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** CM04: change an active membership */
+        patch: operations["PatientProfileController_updateMembership"];
+        trace?: never;
+    };
+    "/patients/{patientId}/profile-details/memberships/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CM04: end a membership (kept as history) */
+        post: operations["PatientProfileController_endMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/marketplace-invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List durable marketplace invitation permission rows for a patient (flag OFF → FEATURE_DISABLED) */
+        get: operations["AcquisitionInviteController_list"];
+        put?: never;
+        /** Request invitation permission (creates PERMISSION_PENDING row; does not send) */
+        post: operations["AcquisitionInviteController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/marketplace-invites/{inviteId}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** AUTHORIZE | DECLINE | CANCEL | REQUEST on an invite (no send) */
+        post: operations["AcquisitionInviteController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/marketplace-invites/{inviteId}/mint-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mint PHI-free activation claim and mark QUEUED locally; never dispatches MessagingHub */
+        post: operations["AcquisitionInviteController_mintQueue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/marketplace-invites/{inviteId}/fixture-dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record PHI-free MessagingHub fixture dispatch evidence for a QUEUED invite; never sends WhatsApp/SMS and never sets sentAt */
+        post: operations["AcquisitionInviteController_fixtureDispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/marketplace-invites/{inviteId}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hard-blocked: always INVITE_SEND_DISABLED until counsel enablement */
+        post: operations["AcquisitionInviteController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compliance/patients/{patientId}/data-protection-consent": {
         parameters: {
             query?: never;
@@ -1488,6 +1860,73 @@ export interface paths {
         get: operations["ComplianceController_latestConsent"];
         put?: never;
         post: operations["ComplianceController_recordConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM09: what a disposal run would find today, per record type and reason (disposal is disabled) */
+        get: operations["RetentionController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/retention/erasure-plan/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM09: for an erasure request, what could be erased and what must be kept (read only) */
+        get: operations["RetentionController_erasurePlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/retention/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RetentionController_holds"];
+        put?: never;
+        /** CM09: place a legal hold (always wins over any retention period) */
+        post: operations["RetentionController_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/retention/holds/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RetentionController_release"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1703,6 +2142,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/support/ticket-unmask-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** D-48 — support staff requests justified, time-boxed ticket PHI unmasking */
+        post: operations["SupportController_requestTicketUnmask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/ticket-unmask-requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** D-48 — list my ticket PHI unmasking requests */
+        get: operations["SupportController_listMyTicketUnmaskRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/support/access-requests": {
         parameters: {
             query?: never;
@@ -1783,6 +2256,743 @@ export interface paths {
         get: operations["SupportController_openPatientChart"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/identity/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Possible existing patients for the entered details: top 5 with outcome, score, reasons and masked identifiers (staff, tenant and branch scoped). A strong identifier is the only way to VERIFIED_EXISTING; name, date of birth and phone never verify. Format check only, not government verification. */
+        post: operations["IdentityController_matchPatients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{id}/completeness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How complete a patient's identity is for a workflow (levels L1 to L4), using the default clinic onboarding policy */
+        get: operations["IdentityController_completeness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/onboarding/draft/voice-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DRAFT from a speech-to-text transcript (never writes a patient). Source VOICE_TRANSCRIPT_UNCONFIRMED; fields below 0.7 confidence are listed as uncertain; an age stays an age. */
+        post: operations["IdentityController_voiceDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/onboarding/draft/id-ocr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DRAFT from recognised Egyptian ID card text lines (never writes a patient or stores an image). Source OCR_UNCONFIRMED. */
+        post: operations["IdentityController_idOcrDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/onboarding/draft/insurance-ocr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DRAFT from recognised insurance card text lines. Source SCANNED_NOT_VERIFIED: nothing is checked with an insurer. */
+        post: operations["IdentityController_insuranceOcrDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/onboarding/draft/voice-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DRAFT from a short voice recording (multipart: file, locale). Audio is recognised in memory and never stored. Same unconfirmed draft as voice-text, plus recogniser status; when the recogniser is unavailable the draft is empty (continue manually). */
+        post: operations["IdentityController_voiceUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/onboarding/draft/id-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DRAFT from a photo of an Egyptian ID card side (multipart: file, side). JPEG, PNG or WEBP only. The image is recognised in memory and never stored. Source OCR_UNCONFIRMED; retake or unavailable gives an empty draft plus recogniser status. */
+        post: operations["IdentityController_idUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/onboarding/draft/insurance-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DRAFT from a photo of an insurance card (multipart: file). JPEG, PNG or WEBP only, recognised in memory and never stored. Source SCANNED_NOT_VERIFIED: nothing is checked with an insurer. */
+        post: operations["IdentityController_insuranceUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registration/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List registration links (status ACTIVE, REVOKED, USED, EXPIRED or KEY_RETIRED) */
+        get: operations["RegistrationController_listLinks"];
+        put?: never;
+        /** Create a registration link for a branch (BRANCH_PERMANENT, or SESSION: short lived and single use). The response carries the signed token and URL for the QR code. */
+        post: operations["RegistrationController_createLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registration/links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show an active link again (re-signs the same link so the QR code can be displayed) */
+        get: operations["RegistrationController_showLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registration/links/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a link: it stops working immediately */
+        post: operations["RegistrationController_revokeLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registration/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registration requests waiting for reception (default PENDING_REVIEW) and the pending count */
+        get: operations["RegistrationController_listSubmissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registration/submissions/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the identity matcher for one request (masked candidates). Matching runs only on staff request. */
+        post: operations["RegistrationController_matchSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registration/submissions/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a request: create a NEW patient (mode=create) or link to the existing patient staff picked (mode=link). Never merges. */
+        post: operations["RegistrationController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registration/submissions/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a request; its form data is deleted */
+        post: operations["RegistrationController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/registration/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: branch display name, locales and consent notice version for a valid registration link; the same 404 for any invalid one */
+        get: operations["PublicRegistrationController_info"];
+        put?: never;
+        /** Public: submit the self-registration form. Creates a request for reception to review (no patient is created). Idempotent on idempotencyKey. */
+        post: operations["PublicRegistrationController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/registration/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitations with their delivery and completion state (masked contact only) */
+        get: operations["RegistrationInvitesController_list"];
+        put?: never;
+        /** Send a patient a secure registration link by WhatsApp, SMS or email (falls back WhatsApp, SMS, email). The message carries only the clinic name and the link. */
+        post: operations["RegistrationInvitesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/registration/invite-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invite, reminder and completion message templates per channel (AR and EN). Wording is NEEDS_HUMAN until the clinic approves it. */
+        get: operations["RegistrationInvitesController_templates"];
+        /** Edit one template. Only {{clinic}} and {{link}} are allowed; medical, document and demographic wording is refused. */
+        put: operations["RegistrationInvitesController_putTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/onboarding/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Onboarding analytics for a date range (UTC days) and optional branch: aggregates only, never individual patient data. Admin roles. Metric definitions: Docs/PATIENT_ONBOARDING_METRICS.md */
+        get: operations["OnboardingAnalyticsController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/onboarding/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The registration wizard reports how a registration went (channel, stage, duration, match outcome, correction). No personal data is accepted; unknown fields are a 400. */
+        post: operations["OnboardingAnalyticsController_wizardEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/family-delegation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P2.38 synthetic family-delegation purpose check (no DB write) */
+        post: operations["PatientRelationshipsController_previewFamilyDelegation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{id}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delegated access around one patient: who may act for them and for whom they may act, with roles, scopes, expiry and status; minor flag and the guardian review date */
+        get: operations["PatientRelationshipsController_list"];
+        put?: never;
+        /** Grant delegated access: roles and explicit scopes (optional expiry). Guardian roles need a minor patient; the acting person must not be a minor. */
+        post: operations["PatientRelationshipsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{id}/relationships/can-act": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** May another patient perform a scope for this patient right now? (booking, prescription collection ...) */
+        post: operations["PatientRelationshipsController_canAct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{id}/relationships/{linkId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a delegation: it stops working immediately */
+        post: operations["PatientRelationshipsController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/passport/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Scan a Kiorly Health Passport QR: redeem the token. 200 RELEASED with match candidates and a draft, or 200 PENDING_PATIENT_APPROVAL (poll). Nothing is created or linked. */
+        post: operations["PassportController_redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/passport/approvals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll a pending scan (id = the approvalRef returned by redeem) */
+        get: operations["PassportController_poll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/passport/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Staff decision on a released scan: create a patient (normal create path, MRN generated) or link the Kiorly reference to an existing patient. Never automatic, never a merge. */
+        post: operations["PassportController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kiosk/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kiosk sessions of the branches in your scope (no secrets) */
+        get: operations["KioskController_list"];
+        put?: never;
+        /** Enable a kiosk session on a branch. The response carries the session secret ONCE and the kiosk URL (secret in the fragment). */
+        post: operations["KioskController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kiosk/sessions/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a kiosk session (the tablet stops working at once) */
+        post: operations["KioskController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kiosk/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pending kiosk requests (badge): counts, queue numbers and intent only. Review them in the registration requests inbox. */
+        get: operations["KioskController_pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/kiosk/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: branch display name, locales and the idle timeout for a valid kiosk session; the same 404 for any invalid one */
+        get: operations["KioskPublicController_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/kiosk/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public (V5.1, OFF by default): the kiosk receptionist answers branch opening hours and address from the branch's own records, refuses medical questions, gives emergency guidance, and sends everything else to reception. No patient data is read or returned. Throttled per address and per kiosk session. */
+        post: operations["KioskPublicController_assist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/kiosk/new-patient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: new patient (minimal fields and consent). Creates a request for reception (channel KIOSK) and a queue number. No patient is created or read. Idempotent on idempotencyKey. */
+        post: operations["KioskPublicController_newPatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/kiosk/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: returning patient check-in. Needs two agreeing identifiers (phone+date of birth, phone+national id, national id+date of birth, or booking reference+date of birth). Answer: FOUND with a queue number, or SEE_RECEPTION. */
+        post: operations["KioskPublicController_checkIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/kiosk/appointment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: appointment lookup, same two-identifier rule as check-in. Answer: FOUND (today's time) or SEE_RECEPTION. Nothing is written. */
+        post: operations["KioskPublicController_appointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/kiosk/passport/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public: scan a Kiorly Health Passport at the kiosk. The released details become a request for reception; no candidate is shown here. */
+        post: operations["KioskPublicController_passportRedeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/kiosk/passport/approvals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: poll a pending kiosk passport scan */
+        get: operations["KioskPublicController_passportPoll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/offline-drafts/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync one provisional registration made offline. Requires an Idempotency-Key header (one per draft). 200 CREATED | REPLAYED | NEEDS_REVIEW; a possible match or conflict is NEVER merged, the draft goes to needs review. */
+        post: operations["OfflineDraftsController_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/emergency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Emergency registration: sex and an age estimate, or nothing. Flagged isEmergency, profileComplete=false; never blocks check-in or an encounter. */
+        post: operations["EmergencyController_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/emergency/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Emergency registrations still waiting to be matched with a full record */
+        get: operations["EmergencyController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/emergency/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Staff action: merge an emergency chart into the full record they identified. Never automatic. */
+        post: operations["EmergencyController_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agency-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open requests from medical travel agencies that the patient agreed to */
+        get: operations["AgencyRequestsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agency-requests/{id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept, decline or complete an agency request. Accepting does not book an appointment. */
+        post: operations["AgencyRequestsController_respond"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1979,6 +3189,207 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboards/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visits and collected money per clinic day, last N days and the N before (read-only, real records) */
+        get: operations["DashboardController_trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboards/money-position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner finance summary from the revenue ledger: billed, collected, outstanding and refunded kept separate (role- and branch-scoped, one currency) */
+        get: operations["DashboardController_moneyPosition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/accounting/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Management accounting journal (ADR-113), computed read-only (404 when CLINIC_ACCOUNTING_MAP_ENABLED=false); owner or group admin */
+        get: operations["CommandCenterController_journal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/command-center": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organisation command center (404 when CLINIC_COMMAND_CENTER_ENABLED=false); owner or group admin */
+        get: operations["CommandCenterController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/services/{id}/direct-cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enter or clear the direct cost of one delivery of a service */
+        put: operations["CommandCenterController_serviceCost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/actions/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Re-check an action against source records */
+        get: operations["CommandCenterController_verification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One-period scenario estimate; changes nothing */
+        post: operations["CommandCenterController_simulate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview of the daily or weekly briefing; nothing is sent */
+        get: operations["CommandCenterController_briefing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the shared detectors and record new findings as actions */
+        post: operations["CommandCenterController_detect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommandCenterController_actions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/actions/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommandCenterController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fi/actions/{id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CommandCenterController_command"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -2074,6 +3485,40 @@ export interface paths {
         };
         /** Stream encounter document (inline display) */
         get: operations["EncountersController_getDocumentFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/encounters/{id}/note-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM05: signed versions of the visit note (hash, integrity, changes from the previous version) */
+        get: operations["EncountersController_noteVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/encounters/{id}/note-versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM05: one signed version of the visit note as frozen */
+        get: operations["EncountersController_noteVersion"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2605,6 +4050,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinical/physio/patients/{patientId}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioController_listPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinical/physio/plans/{id}": {
         parameters: {
             query?: never;
@@ -2717,6 +4178,475 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinical/physio/wc/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** T01: what the physiotherapy workspace may show for this organisation */
+        get: operations["PhysioWcController_workspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/patients/{patientId}/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_episodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/plans/{planId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_episode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/assessments/{id}/body-chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** T04: save the body chart (pain map) with the assessment */
+        put: operations["PhysioWcController_bodyChart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/outcomes/instruments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_instruments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcController_recordScore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/outcomes/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** T02: one-use self-completion link for the patient's phone (7 days) */
+        post: operations["PhysioWcController_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/patients/{patientId}/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_outcomes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_library"];
+        put?: never;
+        post: operations["PhysioWcController_createExercise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/exercises/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PhysioWcController_updateExercise"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/exercises/{id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcController_exerciseMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/plans/{planId}/home-programme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** T03: build the home programme from library exercises (adherence history kept per exercise) */
+        put: operations["PhysioWcController_programme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/plans/{planId}/adherence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_adherence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_groups"];
+        put?: never;
+        post: operations["PhysioWcController_createGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/groups/{id}/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcController_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/groups/{id}/seats/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/groups/{id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcController_attendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/plans/{planId}/authorisations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcController_addAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/authorisations/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcController_revokeAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/referrals/{referralId}/referrer-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S21: a read-only link for the referring doctor (progress and the discharge letter; 60 days, revocable) */
+        post: operations["PhysioWcController_referrerLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/referrer-links/{linkId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcController_revokeReferrerLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/plans/{planId}/discharge-letter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_letter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/physio/wc/plans/{planId}/discharge-letter.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcController_letterPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/physio/outcome/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcPublicController_outcome"];
+        put?: never;
+        post: operations["PhysioWcPublicController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/physio/referrer/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcPublicController_referrer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/physio/hep/{token}/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcPublicController_today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/physio/hep/{token}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhysioWcPublicController_done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/physio/hep/{token}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhysioWcPublicController_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients/{id}/record-share-consent": {
         parameters: {
             query?: never;
@@ -2742,10 +4672,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Kiorly commission rates (platform super admin) */
+        /** List Kiorly marketplace commission rates (platform super admin) */
         get: operations["PlatformKiorlyRatesController_list"];
         put?: never;
-        /** Create a Kiorly commission rate row */
+        /** Create a Kiorly marketplace commission rate row */
         post: operations["PlatformKiorlyRatesController_create"];
         delete?: never;
         options?: never;
@@ -2780,11 +4710,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a Kiorly commission rate */
+        /** Delete a Kiorly marketplace commission rate */
         delete: operations["PlatformKiorlyRatesController_remove"];
         options?: never;
         head?: never;
-        /** Update a Kiorly commission rate */
+        /** Update a Kiorly marketplace commission rate */
         patch: operations["PlatformKiorlyRatesController_patch"];
         trace?: never;
     };
@@ -2795,7 +4725,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kiorly commission dispute ops queue (platform super admin) */
+        /** Kiorly marketplace commission dispute ops queue (platform super admin) */
         get: operations["PlatformCommissionDisputesController_list"];
         put?: never;
         post?: never;
@@ -2829,7 +4759,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public Kiorly fee card per market (no auth) */
+        /** Public Kiorly marketplace fee card per market (no auth) */
         get: operations["PublicKiorlyFeesController_list"];
         put?: never;
         post?: never;
@@ -2846,7 +4776,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Kiorly commission charges for the organization */
+        /** List Kiorly marketplace commission charges for the organization */
         get: operations["KiorlyBillingChargesController_list"];
         put?: never;
         post?: never;
@@ -2865,7 +4795,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open a dispute on a Kiorly commission charge before the deadline */
+        /** Open a dispute on a Kiorly marketplace commission charge before the deadline */
         post: operations["KiorlyBillingChargesController_dispute"];
         delete?: never;
         options?: never;
@@ -2880,7 +4810,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** May the signed-in user see Kiorly commission figures */
+        /** May the signed-in user see Kiorly marketplace commission figures */
         get: operations["CommissionCollectionsController_access"];
         put?: never;
         post?: never;
@@ -3850,6 +5780,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appointments/recall-queue/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Order clinician-approved follow-ups into a contact queue (no side effects) */
+        post: operations["RecallQueueController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/platform/subscriptions": {
         parameters: {
             query?: never;
@@ -4698,8 +6645,77 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pay a visit balance, an operation (installments) or a service across several methods; one revenue row per method */
+        /** Pay a visit balance, an operation (installments) or a service across several methods; one revenue row per method. Optional Idempotency-Key header: a retry returns the first result and posts nothing; the same key with a different request is a 409. */
         post: operations["SplitPaymentsController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/overpayment-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clinic overpayment policy (REJECT | CREDIT_ON_ACCOUNT | REFUND_PENDING); effective policy is REJECT while clinic.overpayment_policy_v1 is OFF */
+        get: operations["SplitPaymentsController_overpaymentPolicy"];
+        /** Set a clinic's overpayment policy (finance approver; flag clinic.overpayment_policy_v1 required) */
+        put: operations["SplitPaymentsController_setOverpaymentPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/overpayments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open credit on account and refunds pending approval, per currency */
+        get: operations["SplitPaymentsController_overpayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/overpayments/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve an open overpayment (APPLY or REFUND). Needs an approver who did not take the payment; replay returns the original resolution */
+        post: operations["SplitPaymentsController_resolveOverpayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/split-payments/{paymentId}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipt for a recorded payment: received, applied, excess and how the excess is held */
+        get: operations["SplitPaymentsController_receipt"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4844,6 +6860,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/claims/batches/{id}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export claim batch as CSV for manual/file-based partner submission */
+        get: operations["ClaimsController_exportBatchCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claims/remittances/preview-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry-run remittance CSV match (no writes) */
+        post: operations["ClaimsController_previewRemittanceCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/claims/remittances": {
         parameters: {
             query?: never;
@@ -4855,6 +6905,125 @@ export interface paths {
         put?: never;
         /** Import a remittance and auto-match claim lines */
         post: operations["ClaimsController_importRemittance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claims/remittances/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Remittance receipts awaiting review (suggested / unmatched / conflicting) */
+        get: operations["ClaimsController_listReviewReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claims/remittances/receipts/{id}/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maker: propose the claim line a reviewable receipt settles (no money moves) */
+        post: operations["ClaimsController_proposeReceiptResolution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claims/remittances/receipts/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checker (not the maker): apply one exact proposal version once */
+        post: operations["ClaimsController_approveReceiptResolution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claims/remittances/receipts/{id}/propose-reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maker: propose reversing an applied receipt (compensating entry on approval) */
+        post: operations["ClaimsController_proposeReceiptReversal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claims/remittances/receipts/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a receipt that was never applied */
+        post: operations["ClaimsController_revokeReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claims/remittances/import-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manual payer statement import (CSV), durable and replay-safe */
+        post: operations["ClaimsController_importStatementCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/claims/control-center/queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Insurance Control Center work queues */
+        get: operations["ClaimsController_insuranceQueues"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5069,6 +7238,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/enterprise-org/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Enterprise org mode and flag state */
+        get: operations["EnterpriseOrgController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise-org/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Enterprise structure tree and legacy clinic branches */
+        get: operations["EnterpriseOrgController_structure"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise-org/structure/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add holding/group/legal-entity/branch/department node */
+        post: operations["EnterpriseOrgController_createNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise-org/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List enterprise policies */
+        get: operations["EnterpriseOrgController_policies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise-org/policies/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a versioned policy effective from a date */
+        post: operations["EnterpriseOrgController_publishPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise-org/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List approval requests (opaque subject refs) */
+        get: operations["EnterpriseOrgController_approvals"];
+        put?: never;
+        /** Idempotent discount/refund/PO approval request */
+        post: operations["EnterpriseOrgController_createApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise-org/approvals/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject pending request */
+        post: operations["EnterpriseOrgController_resolveApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations": {
         parameters: {
             query?: never;
@@ -5149,7 +7438,8 @@ export interface paths {
         get: operations["OperationsController_getOne"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete an operation (group admin or group supervisor, own clinic scope, Full Access level; audited) */
+        delete: operations["OperationsController_remove"];
         options?: never;
         head?: never;
         /** Edit a scheduled operation, or correct a completed operation (admin only) */
@@ -5356,6 +7646,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invoices/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM07: read-only patient account statement with derived status and balance (clinic.invoice_lifecycle, OFF) */
+        get: operations["InvoicesController_statement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invoices/{id}": {
         parameters: {
             query?: never;
@@ -5452,6 +7759,23 @@ export interface paths {
         };
         /** Admin dashboard: tenant, flags, audit tail */
         get: operations["AdminController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-logs/actors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Users who appear in the organization audit trail (filter options) */
+        get: operations["AdminController_auditLogActors"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6678,7 +9002,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** GT-05 — sales ROI calculator (no-shows, admin time, Kiorly patients) */
+        /** GT-05 — sales ROI calculator (no-shows, admin time, Kiorly marketplace patients) */
         post: operations["PlatformAdminController_salesRoi"];
         delete?: never;
         options?: never;
@@ -7332,6 +9656,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/platform/kiorly-payments/re-enrolment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** WS5: which organisations with a card saved in the Clinic before the migration already have a Kiorly Pay saved method with MIT consent (read only; platform admin or platform finance) */
+        get: operations["KiorlyPayRefundsController_reEnrolmentReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/platform/kiorly-payments/{paymentId}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** WS5: refunds of a Kiorly Pay SaaS payment and what is still refundable (platform admin or platform finance) */
+        get: operations["KiorlyPayRefundsController_list"];
+        put?: never;
+        /** Maker: request a full or partial refund through Kiorly Pay (reason mandatory; a second operator approves; capped at the captured amount) */
+        post: operations["KiorlyPayRefundsController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/platform/kiorly-payments/refunds/{refundId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checker: approve (submits to Kiorly Pay) or reject; must not be the requester. Settled only by the signed refund callback */
+        post: operations["KiorlyPayRefundsController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/platform/kiorly-payments/refunds/{refundId}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-send an approved refund whose outcome is unknown (same idempotency key: never a second refund) */
+        post: operations["KiorlyPayRefundsController_resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/payment-methods/card-session": {
         parameters: {
             query?: never;
@@ -7417,6 +9810,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/webhooks/payments/kiorly-pay/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiorly Pay product callback (signWebhook-verified, idempotent on the event id); the only confirmation of a Kiorly Pay payment */
+        post: operations["KiorlyPaymentsWebhookController_kiorlyPay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/payments/{provider}": {
         parameters: {
             query?: never;
@@ -7458,7 +9868,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SB-05 Lite plan: Kiorly fees this month, carry-forward and minimum invoice */
+        /** SB-05 Lite plan: Kiorly marketplace fees this month, carry-forward and minimum invoice */
         get: operations["KiorlyProgressController_liteKiorlyFees"];
         put?: never;
         post?: never;
@@ -7475,7 +9885,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** CR-07 Kiorly progress toward Kiorly free this month */
+        /** CR-07 Kiorly marketplace progress toward Kiorly free this month */
         get: operations["KiorlyProgressController_kiorlyProgress"];
         put?: never;
         post?: never;
@@ -7513,6 +9923,40 @@ export interface paths {
         get: operations["MonthlyStatementController_getOne"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing-platform/pay-booking-matrix/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sandbox Pay×booking scenarios (no live PSP) */
+        get: operations["PayBookingMatrixController_scenarios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing-platform/pay-booking-matrix/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate Pay×booking steps in memory; never opens a second gateway on ambiguity */
+        post: operations["PayBookingMatrixController_simulate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7845,6 +10289,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/accountant-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM10: ledger export (invoices, credit notes, payments, VAT lines, tax numbers) as CSV or XLSX */
+        get: operations["AccountantExportController_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -7873,6 +10334,24 @@ export interface paths {
         get: operations["UserPreferencesController_get"];
         /** Replace the list of dismissed card keys */
         put: operations["UserPreferencesController_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/preferences/dashboards/{dashboardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's saved arrangement of one dashboard (revision null when never saved) */
+        get: operations["DashboardLayoutController_read"];
+        /** Save the caller's arrangement; `revision` is the one that was edited (null for a first save) */
+        put: operations["DashboardLayoutController_save"];
         post?: never;
         delete?: never;
         options?: never;
@@ -8017,6 +10496,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patients/{patientId}/health-twin/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source-coded and clinician-confirmed body locations of one patient's records */
+        get: operations["HealthTwinController_marks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/health-twin/confirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A clinician confirms the body location of one source record */
+        post: operations["HealthTwinController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/health-twin/confirmations/{confirmationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw a confirmed body location (kept in history) */
+        delete: operations["HealthTwinController_withdraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/encounters/{id}/prescription/print": {
         parameters: {
             query?: never;
@@ -8094,7 +10624,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** KCV203: hand the signed e-prescription to Kiorly Pharmacy via Kiorly (PrescriptionIssued; patient consent token required) */
+        /** KCV203: hand the signed e-prescription to Kiorly Pharmacy via Kiorly marketplace (PrescriptionIssued; patient consent token required) */
         post: operations["RxShareController_handoff"];
         delete?: never;
         options?: never;
@@ -8130,6 +10660,245 @@ export interface paths {
         get: operations["PublicRxVerifyController_pdf"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/kiorly-erx/jwks.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** eRx signature public key set (JWKS; public keys only; cacheable; 404 while eRx signing is off) */
+        get: operations["RxJwksController_jwks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erx-notices/clarifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pharmacy clarification requests on the signed in doctor's prescriptions (clinic.rx_clarification; closed codes only) */
+        get: operations["ErxNoticesController_listClarifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erx-notices/clarifications/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a pharmacy clarification request with a closed outcome (CONFIRMED_AS_WRITTEN, AMENDED_NEW_VERSION, CANCELLED, DECLINED_TO_CLARIFY); idempotent */
+        post: operations["ErxNoticesController_answerClarification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erx-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** eRx notices for the signed in doctor (closed kinds, ids and a pharmacy business name; no patient data) */
+        get: operations["ErxNoticesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erx-notices/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one of the signed in doctor's eRx notices as read */
+        post: operations["ErxNoticesController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/care-pathways/definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E21: pathway definitions of this organisation */
+        get: operations["CarePathwayController_definitions"];
+        put?: never;
+        /** E21: define a pathway (new version of the code); organisation administrators */
+        post: operations["CarePathwayController_define"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/care-pathways/instances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E21: put a patient on the latest version of a pathway */
+        post: operations["CarePathwayController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/care-pathways/instances/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E21: instance with next and overdue steps */
+        get: operations["CarePathwayController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/care-pathways/instances/{id}/steps/{stepId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E21: complete one step (refused while a required step is open) */
+        post: operations["CarePathwayController_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/care-pathways/instances/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E21: cancel an active instance */
+        post: operations["CarePathwayController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/care-pathways/patients/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E21: all pathway instances of one patient */
+        get: operations["CarePathwayController_forPatient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fhir/r4/patients/{patientId}/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E12: one patient as a FHIR R4 collection Bundle (read-only; finalized encounters only; audited) */
+        get: operations["FhirController_bundle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insurance-provider/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E34: member eligibility through the insurance port (advisory, audited) */
+        post: operations["InsuranceProviderController_eligibility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insurance-provider/claims/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E34: submit a claim through the insurance port (idempotent on claimRef; does not touch MN-05 claim batches) */
+        post: operations["InsuranceProviderController_submit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8391,6 +11160,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinical/lab-orders/results/{importId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that the ordering doctor reviewed the current version of a received report (idempotent; sends ResultReviewed only when clinic.continuity_events is on) */
+        post: operations["LabOrdersController_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinical/lab-orders/results/{importId}/follow-up": {
         parameters: {
             query?: never;
@@ -8615,6 +11401,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inbound-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E46: failed and dead-lettered inbound events of this organisation (state FAILED | DEAD) */
+        get: operations["InboundEventsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbound-events/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E46: replay one FAILED or DEAD inbound event through the normal handler (administrators only, audited) */
+        post: operations["InboundEventsController_replay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/radiology-referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Radiology referrals (with the latest issued version and its expiry) */
+        get: operations["RadiologyReferralsController_list"];
+        put?: never;
+        /** Create a DRAFT electronic radiology referral (modality, requested examinations, clinical question) */
+        post: operations["RadiologyReferralsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/radiology-referrals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Referral with its snapshot versions (digest, state, integrity) */
+        get: operations["RadiologyReferralsController_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a draft (not yet issued) */
+        patch: operations["RadiologyReferralsController_update"];
+        trace?: never;
+    };
+    "/clinical/radiology-referrals/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue the referral: verified prescriber (fail-closed), patient consent, duplicate check, immutable snapshot, RadiologyReferralIssued on the outbox. Idempotent. The opaque reference is in the response only, never in an event */
+        post: operations["RadiologyReferralsController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/radiology-referrals/{id}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Amend an issued referral: version N+1, version N superseded, its reference revoked, RadiologyReferralSuperseded + RadiologyReferralIssued */
+        post: operations["RadiologyReferralsController_amend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/radiology-referrals/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a referral with a closed reason code: reference revoked for real, RadiologyReferralCancelled emitted. Idempotent */
+        post: operations["RadiologyReferralsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/radiology-referrals/verify/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public verification of an issued radiology referral version by its opaque reference (no auth; throttled; uniform 404; no more PHI than initials and examination names) */
+        get: operations["PublicRadiologyReferralVerifyController_verify"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dev/inbox/status": {
         parameters: {
             query?: never;
@@ -8734,6 +11658,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dev/inbox/billing/auto-charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the Kiorly invoice auto-charge now (what the hourly scheduler does): one invoice, or every due invoice. Dev only (404 in production). */
+        post: operations["DevInboxController_billingAutoCharge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dev/inbox/send-test": {
         parameters: {
             query?: never;
@@ -8825,6 +11766,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["FrontDeskController_callTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/front-desk/skip-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Slice C: skip a called ticket whose patient is not present; leaves the live queue */
+        post: operations["FrontDeskController_skipTicket"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8931,6 +11889,724 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/receptionist/check-in/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** V5.1 (OFF by default): what staff should do for this arrival (check in, or send to a staffed desk and why). Read-only; it does not check anyone in. */
+        post: operations["DeskAssistController_checkInPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receptionist/registration/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** V5.1 (OFF by default): zero-touch registration route (bind existing, create provisional, escalate identity case, collect missing). Never merges, never creates, never needs a marketplace account. */
+        post: operations["DeskAssistController_registrationPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receptionist/documents/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** V5.1 (OFF by default): document intake metadata through the safety pipeline. Without a configured scanner and extractor it routes to manual review; never posts or submits anything. */
+        post: operations["DeskAssistController_documentIntake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automation/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowAutomationController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automation/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowAutomationController_executions"];
+        put?: never;
+        post: operations["WorkflowAutomationController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automation/center": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowAutomationController_center"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automation/executions/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowAutomationController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automation/executions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowAutomationController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether clinic.ops_depth_v4 is enabled for this organisation */
+        get: operations["OpsDepthController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/daily-close/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ledger row counts and whether the day is already closed (finance roles) */
+        get: operations["OpsDepthController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/daily-close/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read-only: compare a closed day with the ledger now (late arrivals, duplicate candidates); corrections go through dated adjustments */
+        get: operations["OpsDepthController_reconcile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/daily-close/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the day after export reconciles to the revenue ledger */
+        post: operations["OpsDepthController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/daily-close/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen with a reason after figures changed; export must reconcile again */
+        post: operations["OpsDepthController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List period adjustments with per-currency totals (finance roles); filter by postedDay, originalDay or a posted range */
+        get: operations["OpsDepthController_listAdjustments"];
+        put?: never;
+        /** Post a dated adjustment to the OPEN period that corrects an entry of a CLOSED day (never edits the closed day). Idempotency-Key required; same key + same request returns the first entry */
+        post: operations["OpsDepthController_postAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/pos/terminal-dispatch/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorise a payment dispatch to a card terminal: open shift of this clinic held by this cashier, money-desk role, matching identity, clinic access, then device checks. Refusals carry explicit codes and zero provider calls; every decision is audited */
+        post: operations["OpsDepthController_authorizeTerminalDispatchCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/migration/opening-balances/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview opening-balance CSV (quoted fields, strict amounts; never mutates) */
+        post: operations["OpsDepthController_previewOpeningBalances"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/migration/patients/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview patient migration CSV (side-effect free) */
+        post: operations["OpsDepthController_previewPatients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/migration/patients/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry-run patient migration against DB-committed fingerprints (client hints ignored) */
+        post: operations["OpsDepthController_dryRunPatients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/migration/patients/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Commit patient migration CSV — materialises Patient rows idempotently (requires clinic.ops_depth_v4) */
+        post: operations["OpsDepthController_commitPatients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/migration/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recent migration jobs for this tenant */
+        get: operations["OpsDepthController_listMigrationJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/migration/jobs/{id}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rollback a migration job without deleting later business activity */
+        post: operations["OpsDepthController_rollbackMigration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/recovery/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Provider revenue recovery dashboard (net of refunds) */
+        get: operations["OpsDepthController_recoveryDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/recovery/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ingest versioned recovery snapshots (order-independent) */
+        post: operations["OpsDepthController_recoveryIngest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List closed-loop referrals */
+        get: operations["OpsDepthController_listReferrals"];
+        put?: never;
+        /** Create a clinical referral */
+        post: operations["OpsDepthController_createReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/referrals/{id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Advance referral state */
+        post: operations["OpsDepthController_transitionReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/referrals/{id}/revoke-consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke referral consent (always allowed; stops destination access) */
+        post: operations["OpsDepthController_revokeReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/fixtures/pharmacy-dispense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate FEFO/partial dispense on a synthetic body (no stock mutation) */
+        post: operations["OpsDepthController_fixturePharmacy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/fixtures/pos-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate POS device picker states (simulator ≠ hardware proof) */
+        post: operations["OpsDepthController_fixturePos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/fixtures/resilience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate dependency-outage op outcomes (synthetic) */
+        post: operations["OpsDepthController_fixtureResilience"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/fixtures/crm-opt-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate marketing opt-out on synthetic consent/queue/ledger */
+        post: operations["OpsDepthController_fixtureCrm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/fixtures/waiting-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate waiting estimate on synthetic samples */
+        post: operations["OpsDepthController_fixtureWait"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/fixtures/integrity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate recoveryNetAndDue on synthetic recovery events */
+        post: operations["OpsDepthController_fixtureIntegrity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops-depth/fixtures/maker-checker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate maker-checker thresholds / approve / invalidate (synthetic) */
+        post: operations["OpsDepthController_fixtureMakerChecker"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/mpi/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnterpriseMpiController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/mpi/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnterpriseMpiController_reviewQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/mpi/patients/{patientId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnterpriseMpiController_resolve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/mpi/patients/{patientId}/historical-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnterpriseMpiController_historicalIds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/mpi/lineage/{lineageId}/unmerge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EnterpriseMpiController_unmerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/interop/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnterpriseInteropController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/interop/integration-contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnterpriseInteropController_contracts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/interop/preview/hl7-adt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EnterpriseInteropController_hl7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/interop/preview/dicom-mwl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EnterpriseInteropController_dicom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enterprise/interop/customer-export-manifest/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnterpriseInteropController_manifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/exports/tenant": {
         parameters: {
             query?: never;
@@ -9008,6 +12684,23 @@ export interface paths {
         get: operations["ExportsController_download"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** SC-05 — owner revokes an export download link before expiry (EX-03) */
+        post: operations["ExportsController_revokeDownloadLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9772,6 +13465,2035 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organization/operating-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organisation's operating settings with their allowed ranges and defaults */
+        get: operations["OperatingSettingsController_read"];
+        /** Change one or more operating settings; unknown or out-of-range values are refused */
+        put: operations["OperatingSettingsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/facility-code/{clinicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Static branch check-in code: opens the facility context only */
+        get: operations["PassportPortalController_facility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/checkin-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a short-lived single-use personal check-in code for an appointment (returned once) */
+        post: operations["PassportPortalController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/checkin-codes/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify and burn a personal code at a branch; returns the appointment reference only */
+        post: operations["PassportPortalController_redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tenant's branded portal draft or published profile */
+        get: operations["PassportPortalController_portal"];
+        /** Create or update the branded portal (a first call creates an unpublished draft) */
+        put: operations["PassportPortalController_upsert"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/portal/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportPortalController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/portal/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportPortalController_unpublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prepared (not enforced, nothing charged) free vs configurable portal feature matrix */
+        get: operations["PassportPortalController_entitlements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide and record an optional activation invitation at a touchpoint (nothing is sent; never blocks the service) */
+        post: operations["PassportPortalController_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/inbox/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A patient's inbox as the clinic sees it (lock-screen wording only; no clinical content) */
+        get: operations["PassportPortalController_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-portal/portal/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff: the organisation's current page projected as the public page renders it (works while unpublished; 404 when the flag is OFF; read-only) */
+        get: operations["PassportPortalPreviewController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/portal/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: the published branded portal profile (404 for drafts, unpublished and unknown) */
+        get: operations["PublicPassportPortalController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/portal/{slug}/card.vcf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: digital card (vCard) for a published portal */
+        get: operations["PublicPassportPortalController_card"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/portal/{slug}/widget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public: widget data, only for an origin the organisation registered (otherwise 404, no CORS header) */
+        get: operations["PublicPassportPortalController_widget"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a claim on an existing local profile. Always answers the same neutral body, whatever the outcome */
+        post: operations["PassportIdentityController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims/{id}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Masked minimal confirmation, only for the claimant and only while confirmable */
+        get: operations["PassportIdentityController_confirmation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Affirmative confirmation links the record; anything else never does */
+        post: operations["PassportIdentityController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restricted review: the first reviewer records a vote, a different second reviewer decides */
+        post: operations["PassportIdentityController_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims/{id}/dispute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims/{id}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_freeze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims/{id}/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_unlink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reversible correction by two distinct reviewers */
+        post: operations["PassportIdentityController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/claims/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportIdentityController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/recovery/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_openCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/recovery/cases/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/recovery/cases/{id}/finish-cooling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/recovery/cases/{id}/cancel-cooling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/recovery/cases/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/recovery/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_freezeAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-identity/recovery/unfreeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportIdentityController_unfreezeAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/guest-claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a claim record for a guest asset (staff) */
+        post: operations["PassportV2G2Controller_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/guest-claims/attempt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attempt a claim. Always the same neutral body, whatever the outcome */
+        post: operations["PassportV2G2Controller_attempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/guest-claims/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G2Controller_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/guest-claims/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mistaken link correction by two distinct reviewers */
+        post: operations["PassportV2G2Controller_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/asset-releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clinician releases, revokes or withdraws a medical asset; claimed records are rechecked at once */
+        post: operations["PassportV2G2Controller_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/guest-claims/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Is the claimant's access still valid? Recomputed from the live source; one answer for every refusal reason */
+        post: operations["PassportV2G2Controller_access"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/registration/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Minimum fields for a market, service, channel and assurance level */
+        post: operations["PassportV2G2Controller_requirements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/registration/field-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G2Controller_listRules"];
+        put?: never;
+        /** Admin-editable minimum field override; floors (name, clinical identifiers) cannot be removed */
+        post: operations["PassportV2G2Controller_setRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/registration/modeled-timing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** MODELED (not measured) timing per product from the real requirement matrix */
+        post: operations["PassportV2G2Controller_modeled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/registration/timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G2Controller_timing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/registration/timings/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G2Controller_timingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a relationship between two patients. It grants nothing by itself */
+        post: operations["PassportV2G2Controller_createRel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/relationships/patient/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G2Controller_listRel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/relationships/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G2Controller_revokeRel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/relationships/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Would this actor be allowed this scope on this subject? Relationship and live grant are both required */
+        post: operations["PassportV2G2Controller_relAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/relationships/reconcile-mpi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply real MPI merges and unmerges to relationships and grants (idempotent per lineage) */
+        post: operations["PassportV2G2Controller_reconcile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose a patient data change for selected, patient-authorized recipients */
+        post: operations["PassportV2G2Controller_propose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/changes/patient/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G2Controller_changeList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/changes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G2Controller_changeGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/changes/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G2Controller_changeReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/changes/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deliver to each authorized recipient; consent is rechecked first; each outcome is reported separately */
+        post: operations["PassportV2G2Controller_changeDispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/changes/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G2Controller_changeRetry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/changes/{id}/resolve-conflict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G2Controller_changeResolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/patient360/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Role-aware Patient 360 for one facility context. Same projection for api, export and print */
+        get: operations["PassportV2G2Controller_p360api"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/patient360/{patientId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G2Controller_p360export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2-g2/patient360/{patientId}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G2Controller_p360print"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_mine"];
+        put?: never;
+        /** Ask for access to another person's record: starts unverified, grants nothing */
+        post: operations["PassportConsentController_requestDelegation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/delegations/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reviewer confirms the authority document (a different person than the one who recorded the request) */
+        post: operations["PassportConsentController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/delegations/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/delegations/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/delegations/{id}/change-guardian": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_changeGuardian"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/delegations/{id}/reverify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_reverify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/subjects/{id}/dispute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/subjects/{id}/dispute/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_resolveDispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/subjects/{id}/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_listForSubject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/age-transitions/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move guardian delegations of people who reached the age of majority to re-verification (idempotent) */
+        post: operations["PassportConsentController_ageRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/context/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explicitly start acting for another person */
+        post: operations["PassportConsentController_switchContext"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_context"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/context/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_endSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/family/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A clinician asks the patient for access (requester, facility, role, purpose, fields, actions, durations) */
+        post: operations["PassportConsentController_createRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the patient sees, in English or Arabic, nothing preselected */
+        get: operations["PassportConsentController_viewRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/subjects/{id}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_listRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve selected items and actions, or deny */
+        post: operations["PassportConsentController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Server-side decision for one access (any channel). Always recorded in the access history */
+        post: operations["PassportConsentController_evaluate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/grants/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_revokeGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/subjects/{id}/withdraw-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_withdrawAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/subjects/{id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_grants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/subjects/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/subjects/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_receipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/subjects/{id}/epoch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consent epoch: any cache of a decision must be keyed on it */
+        get: operations["PassportConsentController_epoch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue an opaque, short-lived QR secret (shown once) */
+        post: operations["PassportConsentController_issueChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/challenges/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recipient scans the QR: one atomic redemption creates the grant; every failure is the same neutral 400 */
+        post: operations["PassportConsentController_redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/maintenance/identity-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply unapplied identity revocation orders from ps-02 (idempotent) */
+        post: operations["PassportConsentController_identityOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/maintenance/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_cleanup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Provider-issued evidence (issuer and source recorded) */
+        post: operations["PassportConsentController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/subjects/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/items/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Protected preview or download for the patient or a delegate */
+        get: operations["PassportConsentController_content"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/items/{id}/staff-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Staff read of a Vault item, only through the consent decision */
+        post: operations["PassportConsentController_staffRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_requestChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/requests/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_openRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/requests/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_resolveRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/items/{id}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_replace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/emergency-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Optional, minimized; not displayable until a qualified reviewer approves */
+        post: operations["PassportConsentController_card"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/emergency-card/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportConsentController_reviewCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an encrypted export; the passcode is returned once. Unsupported formats are refused with the documented gaps */
+        post: operations["PassportConsentController_exportRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportConsentController_exportStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-consent/vault/exports/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resumable range download (offset, length). Identity, authority, expiry and staleness are checked on every call */
+        get: operations["PassportConsentController_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue (idempotent) a frozen receipt from a posted invoice or a completed refund; the claim QR is returned once */
+        post: operations["PassportV2G3Controller_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G3Controller_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/receipts/{id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render A4, thermal 58/80 mm, PDF (Latin locales) from the frozen snapshot. Never collects money, never re-grants access. */
+        post: operations["PassportV2G3Controller_render"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/receipt-prints/{printId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_printOutcome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/qr/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The policy registry: audience, purpose, TTL, verification, scope, reuse, redirects, cancellation */
+        get: operations["PassportV2G3Controller_policies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/qr/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a code for a type whose resource this module can verify; the secret is returned once */
+        post: operations["PassportV2G3Controller_issueQr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/qr/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explicit, confirmed, atomic redemption. Every failure is the same neutral answer. */
+        post: operations["PassportV2G3Controller_redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/qr/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_revokeQr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/cards/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cards in the Vault: passport, appointment, receipt, package, session. sharedDevice=1 redacts. */
+        get: operations["PassportV2G3Controller_cardsFor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_createDefinition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sell a package locally (no Marketplace). Money is referenced, not held. */
+        post: operations["PassportV2G3Controller_sell"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G3Controller_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PassportV2G3Controller_reconcile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_hold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_redeem2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/holds/{holdId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_freeze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/payment-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/{id}/refund-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay's refund notification: idempotent, never reopens redeemed units */
+        post: operations["PassportV2G3Controller_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/passport-v2/entitlements/expire-holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PassportV2G3Controller_expire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/passport-v2/qr/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview a QR without redeeming it. The secret travels in the x-qr-secret header, never in the URL. Link preview agents and unknown codes get the same neutral answer. */
+        get: operations["PublicQrController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patient-crm/segments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Privacy-safe patient lifecycle × acquisition segment counts (no clinical fields) */
+        get: operations["PatientCrmController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/nurse/edition": {
         parameters: {
             query?: never;
@@ -9877,6 +15599,38 @@ export interface paths {
         };
         get?: never;
         put: operations["NurseEditionController_changeEdition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/operations/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseClinicalController_operationsMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/operations/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseClinicalController_operationsDay"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -10396,6 +16150,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/nurse/workforce/visits/{visitId}/replacements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWorkforceController_replacements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/workforce/payroll-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWorkforceController_payrollDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nurse/lab-orders": {
         parameters: {
             query?: never;
@@ -10474,6 +16260,1559 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/visit-plans/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Free times of the clinician for a plan (one visit, 1-3 weeks, monthly subscription, sessions) with a suggested selection */
+        post: operations["VisitPlansController_availability"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visit-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book a visit plan on the picked times (all or nothing; 409 PLAN_TIMES_TAKEN lists times taken meanwhile) */
+        post: operations["VisitPlansController_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visit-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VisitPlansController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visit-plans/{id}/cancel-renewal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a monthly subscription renewing; the current period stays booked */
+        post: operations["VisitPlansController_cancelRenewal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visit-plans/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** N09: pause a plan (future visits released; a subscription does not renew while paused) */
+        post: operations["VisitPlansController_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visit-plans/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** N09: resume a paused plan from a date; the owed visits are booked on the usual pattern (unscheduled ones are reported) */
+        post: operations["VisitPlansController_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visit-plans/{id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pin the primary nurse or the nurse most recently assigned for after a pause; refused with a plain message when that nurse is not free */
+        post: operations["VisitPlansController_pin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/visit-plans/{id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** N09: extend an active plan by weeks or sessions, booked after the last visit on the same pattern */
+        post: operations["VisitPlansController_extend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_listIncidents"];
+        put?: never;
+        /** N05: report an incident (fall, medication error, near miss...) */
+        post: operations["NurseWcController_reportIncident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/incidents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_getIncident"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/incidents/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** N05: a manager who did not report it starts the review */
+        post: operations["NurseWcController_startReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/incidents/{id}/review/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_updateReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/incidents/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_closeIncident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/record/amendments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_amendmentHistory"];
+        put?: never;
+        /** N06: amend a signed visit record (versioned; the original stays visible; reason mandatory) */
+        post: operations["NurseWcController_amend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/assessments/instruments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_instruments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** N01: record a scored assessment; triggered prompts add care tasks; a critical prompt needs an escalation entry before signing */
+        post: operations["NurseWcController_recordAssessment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/patients/{patientId}/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_listAssessments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/assessments/{id}/escalation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_escalateAssessment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/patients/{patientId}/care-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_careTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/care-tasks/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_closeCareTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/assessments/instruments/{code}/licence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Platform super admin: record the licence clearance (evidence reference) of an instrument that needs one */
+        post: operations["NurseWcController_recordLicence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/wounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_createWound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/patients/{patientId}/wounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_listWounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/wounds/{id}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_measureWound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/wounds/{id}/measurements/{measurementId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_addWoundPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/wounds/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_woundPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/wounds/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_closeWound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/verification/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_verificationStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/verification/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** N03: end the visit; a one-time code goes to the patient's (or consented family member's) phone, or a signature is captured */
+        post: operations["NurseWcController_verificationEnd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/verification/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_verificationCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/verification/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_verificationSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_verification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/shift-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_shiftOffers"];
+        put?: never;
+        post: operations["NurseWcController_offerShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/shift-offers/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_myShiftOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/shift-offers/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** N07: take an open shift (first verified nurse in zone wins; 409 OFFER_TAKEN otherwise) */
+        post: operations["NurseWcController_acceptShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/shift-offers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_cancelShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/checklists/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_checklistDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/checklists/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_checklistTemplates"];
+        put?: never;
+        post: operations["NurseWcController_createChecklist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/checklists/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_updateChecklist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/checklists/templates/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_publishChecklist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/checklists/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_runChecklist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/patients/{patientId}/checklists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_checklistHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/mar/orders/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_orderPhotoRead"];
+        put?: never;
+        post: operations["NurseWcController_orderPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/agency/timesheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** N10: monthly timesheet CSV (shifts with worked hours, finished visits per nurse; no patient data) */
+        get: operations["NurseWcController_timesheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_visitPhotos"];
+        put?: never;
+        post: operations["NurseWcController_addVisitPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_visitPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/route-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** S25: suggested order of the day's home visits per nurse (engines route planner, estimated travel; nothing is changed) */
+        get: operations["NurseWcController_routePlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/instalments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_instalmentsCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/instalments/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_instalmentPay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/instalments/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_instalmentsDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/followups/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_followupsDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/visits/{appointmentId}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_feedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/feedback/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_feedbackSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/feedback/{id}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_ticketMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/credentials/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_credentialAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/data-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_dataRequests"];
+        put?: never;
+        post: operations["NurseWcController_dataRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/data-requests/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_dataRequestMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/inventory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_stockItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/inventory/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_stockReceive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/inventory/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_stockConsume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_stockStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_equipmentList"];
+        put?: never;
+        post: operations["NurseWcController_equipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/equipment/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NurseWcController_equipmentEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nurse/appointments/{appointmentId}/checkin-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NurseWcController_checkinLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/checkin/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicCheckinController_checkin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/feedback/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** S08: quality dashboard (NPS, satisfaction, open complaints) for the last 90 days */
+        get: operations["ClinicWcController_feedbackSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/feedback/{id}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClinicWcController_ticketMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/visits/{appointmentId}/survey-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S08: signed link to the shared Kiorly survey page for a finished visit (sent by the Kiorly hub; nothing is sent here) */
+        post: operations["ClinicWcController_surveyLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/feedback/invitable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** S08: finished visits of the last 7 days that can be invited to the Kiorly review form */
+        get: operations["ClinicWcController_invitable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/visits/{appointmentId}/feedback-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S08: invite the patient of a finished visit to the Kiorly review form (REVIEW_INVITATION with the sv1 link through the hub), once per visit */
+        post: operations["ClinicWcController_feedbackInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/credentials/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClinicWcController_credentialAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/data-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClinicWcController_dataRequests"];
+        put?: never;
+        post: operations["ClinicWcController_dataRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/data-requests/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClinicWcController_dataRequestMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/insurance/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S06: record a payer's eligibility answer (MANUAL) or ask the mock payer (MOCK, never in production) */
+        post: operations["ClinicWcController_eligibility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/insurance/patients/{patientId}/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClinicWcController_eligibilityList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/insurance/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S06: payer and patient share for a service from the contracted price and the latest usable eligibility answer (read only) */
+        post: operations["ClinicWcController_estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/insurance/preauths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClinicWcController_preauths"];
+        put?: never;
+        post: operations["ClinicWcController_preauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/insurance/preauths/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClinicWcController_preauthMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/insurance/denials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** S06: rejected claims by reason, partial approvals, short payments and what payers still owe, over the existing claim lines (read only) */
+        get: operations["ClinicWcController_denials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/forms/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClinicWcController_formTemplates"];
+        put?: never;
+        /** S03: a new form or a new draft version (managers); questions in English and Arabic */
+        post: operations["ClinicWcController_saveForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/forms/templates/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S03: approve a draft (managers); consent wording needs the legal review reference (409 LEGAL_REVIEW_REQUIRED) */
+        post: operations["ClinicWcController_approveForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/forms/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S03: the patient fills and signs an approved form on a clinic tablet (409 FORM_CHANGED when the wording moved) */
+        post: operations["ClinicWcController_submitForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/forms/patients/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ClinicWcController_patientForms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/wc/forms/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S03: a one-use link for the patient to fill an approved form at home (7 days) */
+        post: operations["ClinicWcController_formLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/forms/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicFormsController_form"];
+        put?: never;
+        post: operations["PublicFormsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/insurance-v2/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM06: payers and their plans (a default plan is created for a payer without one) */
+        get: operations["ClinicInsuranceV2Controller_registry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/insurance-v2/payers/{payerCompanyId}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClinicInsuranceV2Controller_createPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/insurance-v2/plans/{planId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ClinicInsuranceV2Controller_updatePlan"];
+        trace?: never;
+    };
+    "/clinic/insurance-v2/plans/{planId}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClinicInsuranceV2Controller_setPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/insurance-v2/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CM06: payer and patient share for one service under a plan (read only) */
+        post: operations["ClinicInsuranceV2Controller_estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/insurance-v2/patients/{patientId}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM06: primary card and eligibility answer for a date (booking and check-in) */
+        get: operations["ClinicInsuranceV2Controller_coverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/insurance-v2/patients/{patientId}/coverage/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** CM06: record an eligibility answer for the primary card (MANUAL or MOCK; REAL refused) */
+        post: operations["ClinicInsuranceV2Controller_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/insurance-v2/denials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CM06: denial work queue over rejected claim lines, with ageing */
+        get: operations["ClinicInsuranceV2Controller_denials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/insurance-v2/denials/{claimLineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** CM06: code, assign, note or move a denial (the claim line itself is not changed) */
+        patch: operations["ClinicInsuranceV2Controller_work"];
         trace?: never;
     };
     "/public/signup/markets": {
@@ -10718,6 +18057,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/onboarding/document-intelligence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E09 document-intelligence fixture (advisory only). Never verifies a clinician credential. */
+        post: operations["OnboardingController_documentIntelligence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/imports/templates/{entity}": {
         parameters: {
             query?: never;
@@ -10747,6 +18103,23 @@ export interface paths {
         put?: never;
         /** Upload xlsx/csv → validate → preview job (ON-05) */
         post: operations["ImportsController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/suggest-mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Patients: which field each column of the file looks like (Arabic and English headers), with sample rows. Nothing is stored. */
+        post: operations["ImportsController_suggestMapping"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10797,6 +18170,74 @@ export interface paths {
         put?: never;
         /** Commit valid rows in the background */
         post: operations["ImportsController_commit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Carry on a planned patient import that stopped part way (rows already written are not written again) */
+        post: operations["ImportsController_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rows that need a staff decision (possible match or conflict). Masked identifiers. */
+        get: operations["ImportsController_listReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{id}/review/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Drop every row still waiting for review and delete the stored rows */
+        post: operations["ImportsController_discardReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{id}/review/{rowId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide one review row: CREATE a new patient, LINK to the existing patient (nothing changes on it) or SKIP */
+        post: operations["ImportsController_resolveReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10983,6 +18424,1020 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/business-growth/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Commercial ecosystem status (no PHI) */
+        get: operations["BusinessGrowthController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/programs/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configurable commercial program templates (not live pricing overrides) */
+        get: operations["BusinessGrowthController_programDefaults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/egypt/undercut-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** §08A TEST_EG_UNDERCUT_20 matrix (read-only; does not publish PlanPrice) */
+        get: operations["BusinessGrowthController_egyptUndercut"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/programs/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_publishPrograms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BusinessGrowthController_listLeads"];
+        put?: never;
+        post: operations["BusinessGrowthController_createLead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/leads/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["BusinessGrowthController_updateStatus"];
+        trace?: never;
+    };
+    "/business-growth/leads/{id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_addActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/territories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BusinessGrowthController_territories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/territories/egypt-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_egyptTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/switch/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BusinessGrowthController_connectors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/switch/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BusinessGrowthController_switchProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/switch/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_switchAssess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/switch/projects/{id}/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_switchAuthorize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/switch/projects/{id}/validation-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_switchValidationEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/switch/projects/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_switchComplete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/roi/clinic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_clinicRoi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/roi/pharmacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_pharmacyRoi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List partner orgs (platform/sales commercial operators; no PHI) */
+        get: operations["BusinessGrowthController_listPartners"];
+        put?: never;
+        post: operations["BusinessGrowthController_createPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/ambassadors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List ambassadors (platform/sales commercial operators; no PHI) */
+        get: operations["BusinessGrowthController_listAmbassadors"];
+        put?: never;
+        post: operations["BusinessGrowthController_createAmbassador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/referrals/attribute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attribute B2B acquisition referral (empty referrerCode rejected; code normalized; anti-self-referral enforced) */
+        post: operations["BusinessGrowthController_attributeReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/referrals/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_activateReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/commissions/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_planCommission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/customer-success": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List CS health accounts by band (platform admin) */
+        get: operations["BusinessGrowthController_listCs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/customer-success/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BusinessGrowthController_upsertCs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-growth/analytics/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BusinessGrowthController_analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/business-growth/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kiorly Switch public landing copy (EN/AR) */
+        get: operations["PublicBusinessGrowthController_switchLanding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/business-growth/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicBusinessGrowthController_connectors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/business-growth/switch/qualify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Minimal Switch qualification form — no patient DB uploads */
+        post: operations["PublicBusinessGrowthController_qualify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/business-growth/roi/clinic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicBusinessGrowthController_clinicRoi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/free-forever/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Free Forever plan definition (limits and modules as data) */
+        get: operations["FreeForeverController_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/free-forever/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage against the Free Forever limits and upgrade recommendation (counts only) */
+        get: operations["FreeForeverController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/free-forever/downgrade-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What becomes read-only on a move to Free Forever (nothing is deleted) */
+        get: operations["FreeForeverController_downgradePreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/free-forever/enrol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move the organisation onto Free Forever (never deletes data) */
+        post: operations["FreeForeverController_enrol"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/free-forever/upgrade-intent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an upgrade intent. No payment, no charge, no card step. */
+        post: operations["FreeForeverController_upgradeIntent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Migration Hub status (no PHI) */
+        get: operations["MigrationHubController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MigrationHubController_listJobs"];
+        put?: never;
+        post: operations["MigrationHubController_createJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs/{id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_transitionStage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs/{id}/authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_attestAuthorization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_linkImportJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs/{id}/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MigrationHubController_dryRunSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs/{id}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MigrationHubController_getReconciliation"];
+        put?: never;
+        post: operations["MigrationHubController_postReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs/{id}/reconciliation/{reportId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_verifyReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs/{id}/validation-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_recordValidationEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/jobs/{id}/provider-acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_recordProviderAcceptance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connector catalog (no false EG support claims) */
+        get: operations["MigrationHubController_connectors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/mapping/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_mappingSuggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_readinessScore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/migration-hub/portability/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MigrationHubController_portabilityManifest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** S01: Nurse or physiotherapy providers with online booking on */
+        get: operations["VerticalV1Controller_providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VerticalV1Controller_services"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VerticalV1Controller_slots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/patients/{patientRef}/forms-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VerticalV1Controller_formsDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/patients/{patientRef}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VerticalV1Controller_plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/patients/{patientRef}/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VerticalV1Controller_programmes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/programmes/{programmeRef}/adherence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VerticalV1Controller_adherence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/patients/{patientRef}/family-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** N04: the family view under a Kiorly family grant (409 GRANT_NOT_ACTIVE otherwise); every read audited */
+        get: operations["VerticalV1Controller_familyView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S01: hold a free time of a Nurse or physiotherapy service (409 SLOT_UNAVAILABLE) */
+        post: operations["VerticalV1Controller_createHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/holds/{holdId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S01: confirm a hold into a booking for the linked patient (409 HOLD_EXPIRED or SLOT_UNAVAILABLE) */
+        post: operations["VerticalV1Controller_confirmHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/forms/templates/{templateRef}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VerticalV1Controller_formTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/forms/templates/{templateRef}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VerticalV1Controller_submitForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/surveys/{surveyRef}/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S08 (contracts 1.63.0): the patient's answer from the shared Kiorly survey page; idempotent on responseId, 409 ALREADY_ANSWERED; every clinic (FC-WC) */
+        post: operations["VerticalV1Controller_surveyResponse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vertical/v1/plans/{planRef}/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** S16: the patient accepted the plan they read (409 PLAN_CHANGED when the plan or estimate moved) */
+        post: operations["VerticalV1Controller_acceptPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/marketplace/v1/care-plan-requests": {
         parameters: {
             query?: never;
@@ -10994,6 +19449,23 @@ export interface paths {
         put?: never;
         /** DRAFT (P3, Nurse edition): request a multi-visit care plan; idempotent on requestRef; 403 FEATURE_DISABLED until nurse.care_plans (gate GKN1) is effective */
         post: operations["MarketplaceController_createCarePlanRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/v1/care-plan-availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Visit plans: the clinician's free times for a plan (one visit, 1-3 weeks, monthly subscription, sessions) with a suggested selection; 403 FEATURE_DISABLED while the plan flag is off */
+        post: operations["MarketplaceController_carePlanAvailability"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11162,7 +19634,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm Kiorly booking with idempotency (KX-04) */
+        /** Confirm Kiorly marketplace booking with idempotency (KX-04) */
         post: operations["MarketplaceController_createBooking"];
         delete?: never;
         options?: never;
@@ -11187,6 +19659,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/marketplace/v1/bookings/{externalRef}/queue-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Slice C (CM12): the patient's own queue position and wait range, anonymous (a count and minutes, never other patients), Cairo-time stamped, with honest uncertainty. { available:false } while clinic.queue_display_v2 is off */
+        get: operations["MarketplaceController_getQueueEstimate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/marketplace/v1/bookings/{externalRef}/cancel": {
         parameters: {
             query?: never;
@@ -11196,7 +19685,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Patient cancels a Kiorly booking, enforced against the clinic policy (KX-06) */
+        /** Patient cancels a Kiorly marketplace booking, enforced against the clinic policy (KX-06) */
         post: operations["MarketplaceController_cancelBooking"];
         delete?: never;
         options?: never;
@@ -11213,7 +19702,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Patient reschedules a Kiorly booking, enforced against the clinic policy (KX-06) */
+        /** Patient reschedules a Kiorly marketplace booking, enforced against the clinic policy (KX-06) */
         post: operations["MarketplaceController_rescheduleBooking"];
         delete?: never;
         options?: never;
@@ -11366,7 +19855,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kiorly patient joins a clinic/doctor waitlist; idempotent on externalRef */
+        /** Kiorly marketplace patient joins a clinic/doctor waitlist; idempotent on externalRef */
         post: operations["MarketplaceController_joinWaitlist"];
         delete?: never;
         options?: never;
@@ -11385,7 +19874,7 @@ export interface paths {
         get: operations["MarketplaceController_getWaitlist"];
         put?: never;
         post?: never;
-        /** Kiorly patient leaves the waitlist; idempotent, withdraws any pending offer */
+        /** Kiorly marketplace patient leaves the waitlist; idempotent, withdraws any pending offer */
         delete: operations["MarketplaceController_leaveWaitlist"];
         options?: never;
         head?: never;
@@ -11401,7 +19890,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Patient accepts a WAITLIST_OFFER: books the slot as a Kiorly booking (outcome BOOKED | UNAVAILABLE) */
+        /** Patient accepts a WAITLIST_OFFER: books the slot as a Kiorly marketplace booking (outcome BOOKED | UNAVAILABLE) */
         post: operations["MarketplaceController_acceptWaitlistOffer"];
         delete?: never;
         options?: never;
@@ -11486,7 +19975,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upsert record-share consents from the Kiorly patient app */
+        /** Upsert record-share consents from the Kiorly marketplace patient app */
         post: operations["MarketplaceController_upsertRecordShareConsents"];
         delete?: never;
         options?: never;
@@ -11539,6 +20028,23 @@ export interface paths {
         put?: never;
         /** Kiorly feed of laboratories a doctor may choose; `verifiedByKiorly` is set only here */
         post: operations["MarketplaceLabEventsController_directory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/v1/erx/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiorly relays PrescriptionPharmacyChosen about a prescription this Clinic issued (envelope: {type, eventId?, data}); acknowledged and ignored while ERX_DOCTOR_NOTICES is off */
+        post: operations["MarketplaceErxEventsController_event"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11853,6 +20359,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kiorly/connect/disconnect-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What stays open if the clinic stops being connected: upcoming marketplace appointments, open commission charges, held Kiorly Pay deposits, live listings (counts only), plus the existing exports. Records are never deleted. */
+        get: operations["KiorlyConnectController_disconnectSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kiorly/connect/disconnect-summary/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The open-obligations list as a CSV (counts and next actions only). Read only. */
+        get: operations["KiorlyConnectController_disconnectExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kiorly/connect/consent": {
         parameters: {
             query?: never;
@@ -11911,7 +20451,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorly bookings for the live dashboard */
+        /** Front-door state (NOT_CONNECTED, IN_PROGRESS, WAITING, LIVE, ATTENTION) with recent Kiorly marketplace bookings for the live dashboard */
         get: operations["KiorlyFrontDoorController_get"];
         put?: never;
         post?: never;
@@ -12227,6 +20767,41 @@ export interface paths {
         /** Every plan with its entitlements and every price version, plus the Kiorly markets (id, code, currency) */
         get: operations["KiorlyAdminPlansController_list"];
         put?: never;
+        /** Create a missing PlanKey as a DRAFT package. Existing keys return 409. No price is published. */
+        post: operations["KiorlyAdminPlansController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/v1/plans/{planId}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clone plan metadata and entitlements onto an unused PlanKey. Prices are not copied. */
+        post: operations["KiorlyAdminPlansController_clone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/v1/plans/{planId}/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update listed plan entitlement keys. Existing subscribers read the plan immediately. Prices stay unchanged. */
+        put: operations["KiorlyAdminPlansController_entitlements"];
         post?: never;
         delete?: never;
         options?: never;
@@ -12262,6 +20837,40 @@ export interface paths {
         put?: never;
         /** Publish an effective-dated price version (needs the approval record of the Kiorly admin: proposalId and proposedBy, a different person from the actor), or `preview: true` for the impact on subscribers without publishing */
         post: operations["KiorlyAdminPlansController_price"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/v1/billing-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authoritative Clinic/Nurse SaaS subscription projections for Control Center (FIN-01 / FINAL-017) */
+        get: operations["BillingProjectionController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marketplace/v1/adoption-signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Privacy-preserving standalone workflow adoption (CLOSE-020) */
+        get: operations["AdoptionSignalsController_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12486,6 +21095,125 @@ export interface paths {
         put?: never;
         /** Archive a finished or unused promotion (refused while a reservation is open) */
         post: operations["PromotionsController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/direct/v1/clinics/{clinicId}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookable slots for a provider's own site (allowlisted clinics only; commission-free CLINIC_LINK channel) */
+        get: operations["DirectSiteController_listSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/direct/v1/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reserve a slot (idempotent on Idempotency-Key: the same key and slot returns the same hold) */
+        post: operations["DirectSiteController_createHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/direct/v1/holds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Release a hold this site created */
+        delete: operations["DirectSiteController_releaseHold"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/direct/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a booking (idempotent on Idempotency-Key; the source is always CLINIC_LINK, any channel in the body is ignored) */
+        post: operations["DirectSiteController_confirmBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/direct/v1/bookings/{externalRef}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a booking this site created (the Idempotency-Key it was confirmed with). Another site's booking is 404 */
+        get: operations["DirectSiteController_getBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/direct/v1/bookings/{externalRef}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a booking this site created, enforced against the clinic cancellation policy (idempotent; still open while the clinic is paused) */
+        post: operations["DirectSiteController_cancelBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/direct/v1/bookings/{externalRef}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a booking this site created to another free slot, within the clinic reschedule policy (409 SLOT_TAKEN with alternatives; 503 CLINIC_PAUSED while the clinic is paused) */
+        post: operations["DirectSiteController_rescheduleBooking"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13484,6 +22212,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AuditIntegrityVerifyDto: Record<string, never>;
         LoginDto: {
             /** @example physician@kiorly.com */
             email: string;
@@ -13529,9 +22258,9 @@ export interface components {
             navTabKeys?: string[] | null;
             /** @description Organization override for this user's role sidebar tabs; omit or null = platform role defaults */
             roleNavTabKeys?: string[] | null;
-            /** @description Per-tab read or write access from user nav grant */
+            /** @description Per-tab access from the user nav grant: read (view), edit (view & edit, no delete), write (full) */
             navTabAccessModes?: {
-                [key: string]: "read" | "write";
+                [key: string]: "read" | "edit" | "write";
             };
             /** @description Organization display name (English) */
             tenantName?: string | null;
@@ -13551,6 +22280,8 @@ export interface components {
             mfaEnabled?: boolean;
             /** @description Privileged role must complete MFA setup before using the app (token allows /auth/mfa/* only) */
             mfaEnrollmentRequired?: boolean;
+            /** @description ISO time the per-account privileged-MFA enrollment grace ends (display only); null when not applicable */
+            mfaGraceEndsAt?: Record<string, never> | null;
             /** @description Clinics where the user is assigned as HR (full clinic-scoped HR permissions) */
             employeePrivilegeGrants?: components["schemas"]["EmployeePrivilegeGrantSummaryDto"][];
             /** @description Per-user override for showing money on operations, encounters, and appointments */
@@ -13631,10 +22362,10 @@ export interface components {
             /** @description New password (min 8 characters) */
             newPassword: string;
         };
-        KiorlyCallbackDto: Record<string, never>;
-        KiorlyCompleteDto: Record<string, never>;
-        KiorlyPasswordDto: Record<string, never>;
-        KiorlyBackchannelDto: Record<string, never>;
+        MarketplaceCallbackDto: Record<string, never>;
+        MarketplaceCompleteDto: Record<string, never>;
+        MarketplacePasswordDto: Record<string, never>;
+        MarketplaceBackchannelDto: Record<string, never>;
         MessagingSendBodyDto: {
             patientId?: string;
             appointmentId?: string;
@@ -13714,6 +22445,39 @@ export interface components {
             cadenceDays?: number;
             startsOn: string;
         };
+        BranchWeekdayHoursDto: {
+            /** @description 1 = Monday ... 7 = Sunday */
+            weekday: number;
+            /** @example 09:00 */
+            opensAt?: string;
+            /**
+             * @description 00:00 = until the end of the day
+             * @example 17:00
+             */
+            closesAt?: string;
+            closed?: boolean;
+        };
+        BranchHoursBodyDto: {
+            rows: components["schemas"]["BranchWeekdayHoursDto"][];
+        };
+        BranchExceptionBodyDto: {
+            /** @description omit for every branch of the organisation */
+            clinicId?: string | null;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate?: string;
+            /** @enum {string} */
+            kind: "CLOSED" | "SPECIAL_HOURS";
+            opensAt?: string;
+            closesAt?: string;
+            label: string;
+        };
+        PrearrivalActDto: {
+            /** @enum {string} */
+            step: "details" | "consent" | "on_my_way";
+            signerName?: string;
+        };
         SubmitClinicianVerificationDto: Record<string, never>;
         PlatformVerificationDecisionDto: Record<string, never>;
         SetProfessionDto: Record<string, never>;
@@ -13751,6 +22515,10 @@ export interface components {
             homeBranchId?: string;
             isVip?: boolean;
             needsChaperone?: boolean;
+            /** @description Egyptian market: set true to save although the date of birth or sex differs from what the National ID encodes (staff reviewed it). Format check only, not government verification. */
+            identityMismatchAcknowledged?: boolean;
+            /** @description Staff confirm this is a DIFFERENT person who shares the phone with an existing chart (household phone). Ignored when the existing chart has the same name. */
+            sharedPhoneConfirmed?: boolean;
             allergies?: components["schemas"]["PatientAllergyInputDto"][];
         };
         PatientDocumentDto: {
@@ -13782,6 +22550,8 @@ export interface components {
             email?: string | null;
             /** @description Government-issued national / social security identifier */
             nationalId?: string | null;
+            /** @description Create/update responses, Egyptian market only: what the National ID encodes (birth date, sex, governorate) for the UI to OFFER. Never applied automatically. Format check only, not government verification. */
+            nationalIdDecoded?: Record<string, never> | null;
             homeBranch?: string | null;
             homeBranchId?: string | null;
             isVip?: boolean;
@@ -13851,6 +22621,10 @@ export interface components {
             homeBranchId?: string;
             isVip?: boolean;
             needsChaperone?: boolean;
+            /** @description Egyptian market: set true to save although the date of birth or sex differs from what the National ID encodes (staff reviewed it). Format check only, not government verification. */
+            identityMismatchAcknowledged?: boolean;
+            /** @description Staff confirm this is a DIFFERENT person who shares the phone with an existing chart (household phone). Ignored when the existing chart has the same name. */
+            sharedPhoneConfirmed?: boolean;
             allergies?: components["schemas"]["PatientAllergyInputDto"][];
             /** @description Mark a provisional booking chart as a finished patient profile after required demographics are saved */
             completeProfile?: boolean;
@@ -13886,19 +22660,60 @@ export interface components {
         PutMessagingConsentDto: {
             consents: components["schemas"]["MessagingConsentItemDto"][];
         };
+        PatientProfileDetailsDto: {
+            /** @description {line1, district, city, governorate, postalCode, landmark}; null clears */
+            address?: Record<string, never> | null;
+            /** @description {name, phone, relation}; null clears */
+            emergencyContact?: Record<string, never> | null;
+            /** @enum {string|null} */
+            preferredLanguage?: "ar" | "en" | "fr" | "es" | null;
+            /** @enum {string|null} */
+            preferredChannel?: "WHATSAPP" | "SMS" | "EMAIL" | "PHONE_CALL" | null;
+        };
+        PatientInsuranceMembershipDto: {
+            payerCompanyId?: string;
+            /** @description plan reference (CM06 plan registry) */
+            planRef?: string | null;
+            memberNumber?: string;
+            /** Format: date */
+            validFrom?: string | null;
+            /** Format: date */
+            validUntil?: string | null;
+            isPrimary?: boolean;
+        };
+        InviteActionDto: Record<string, never>;
+        MintQueueDto: Record<string, never>;
         ComplianceRecordConsentBodyDto: {
             signerName?: string;
             signedOnTablet?: boolean;
             locale?: string;
             ipAddress?: string;
         };
+        PlaceLegalHoldDto: {
+            /** @description one patient's records; omit for the whole organisation */
+            patientId?: string | null;
+            /** @description or the patient's MRN */
+            patientMrn?: string | null;
+            /** @description PATIENT | ENCOUNTER | INVOICE | PATIENT_DOCUMENT | APPOINTMENT; omit for every type */
+            recordType?: string | null;
+            reason?: string;
+        };
         UserNavTabGrantResponseDto: {
             /** @description Saved tab keys, or null when the user follows role defaults */
             tabKeys?: string[] | null;
-            /** @description Per-tab read/write when saved on the user grant */
+            /** @description Stored per-tab token when saved on the user grant: read (view), edit (view & edit), write (full) */
             tabAccessModes?: {
-                [key: string]: "read" | "write";
+                [key: string]: "read" | "edit" | "write";
             } | null;
+            /** @description Access level per saved tab (view, edit, full); null when the user follows role defaults */
+            tabAccessLevels?: {
+                [key: string]: "view" | "edit" | "full";
+            } | null;
+            /**
+             * @description user = saved per-user grant, role = role defaults
+             * @enum {string}
+             */
+            accessSource?: "user" | "role";
             /** @description Effective role tab baseline for this user's primary role (for admin UI) */
             roleTabKeys?: string[];
         };
@@ -13916,10 +22731,11 @@ export interface components {
             /** @description When granting the HR tab, the clinic where this user will act as HR (required if they have no clinic HR assignment yet) */
             hrClinicId?: string;
             /**
-             * @description Per-tab access: read (view only) or write (full CRUD). Omitted tabs default to write.
+             * @description Per-tab access level: view (View only), edit (View & Edit, no delete) or full (View, Edit & Delete). The stored tokens read / edit / write are accepted too. Omitted tabs default to full.
              * @example {
-             *       "operations": "read",
-             *       "expenses": "write"
+             *       "operations": "view",
+             *       "expenses": "edit",
+             *       "patients": "full"
              *     }
              */
             tabAccessModes?: Record<string, never>;
@@ -13964,6 +22780,10 @@ export interface components {
         SupportEscalateEngineeringBodyDto: {
             note?: string;
         };
+        SupportTicketUnmaskRequestBodyDto: {
+            reason: string;
+            durationMinutes?: number;
+        };
         SupportRequestAccessBodyDto: {
             tenantId: string;
             reason: string;
@@ -13974,6 +22794,279 @@ export interface components {
             approved: boolean;
             allowUnmaskPhi?: boolean;
         };
+        IdentityMatchBodyDto: {
+            nationalId?: string;
+            /** @description Accepted for forward compatibility; Clinic patients have no passport column, so it is reported in ignoredFields. */
+            passportNo?: string;
+            phone?: string;
+            nameAr?: string;
+            nameEn?: string;
+            /**
+             * @description A real date of birth. An approximate age is sent as approxAgeYears and is never turned into a date.
+             * @example 1990-01-31
+             */
+            dob?: string;
+            approxAgeYears?: number;
+            /** @enum {string} */
+            sex?: "male" | "female" | "other" | "unknown";
+            mrn?: string;
+        };
+        VoiceDraftBodyDto: {
+            /** @description Text of what the patient said (speech to text output). Treated as data: instructions inside it are never followed. */
+            transcript: string;
+            /** @enum {string} */
+            locale?: "ar" | "en";
+            /** @description MODE=mock only: ignore the transcript and use deterministic SYNTHETIC text from the mock provider (demos and tests). */
+            mockSample?: boolean;
+        };
+        OcrLineDto: {
+            text: string;
+            confidence: number;
+        };
+        IdOcrDraftBodyDto: {
+            /** @description At most 60 lines of recognised text */
+            lines: components["schemas"]["OcrLineDto"][];
+            /** @enum {string} */
+            side: "front" | "back";
+            /** @description MODE=mock only: use deterministic SYNTHETIC lines from the mock provider. */
+            mockSample?: boolean;
+        };
+        InsuranceOcrDraftBodyDto: {
+            /** @description At most 60 lines of recognised text */
+            lines: components["schemas"]["OcrLineDto"][];
+            /** @description MODE=mock only: use deterministic SYNTHETIC lines from the mock provider. */
+            mockSample?: boolean;
+        };
+        VoiceUploadBodyDto: {
+            /** @enum {string} */
+            locale?: "ar" | "en";
+        };
+        IdUploadBodyDto: {
+            /** @enum {string} */
+            side: "front" | "back";
+        };
+        CreateRegistrationLinkDto: {
+            /** @description Branch (clinic) the link registers patients for */
+            clinicId: string;
+            /** @enum {string} */
+            kind: "BRANCH_PERMANENT" | "SESSION";
+            /** @description SESSION only: seconds the link stays valid (default 900, max 3600) */
+            ttlSeconds?: number;
+        };
+        AcceptSubmissionDto: {
+            /**
+             * @description create: register a NEW patient (existing create path, all its checks). link: attach to an existing patient the staff picked; nothing is merged or changed on that patient.
+             * @enum {string}
+             */
+            mode: "create" | "link";
+            /** @description mode=create: the reviewed patient form */
+            patient?: components["schemas"]["CreatePatientDto"];
+            /** @description mode=link: the existing patient id */
+            patientId?: string;
+        };
+        RejectSubmissionDto: {
+            /** @description Accepted but NOT stored (a free note could contain patient data); the rejection itself is recorded. */
+            reason?: string;
+        };
+        RegistrationFieldsDto: {
+            nameAr?: string;
+            nameEn?: string;
+            phone: string;
+            nationalId?: string;
+            /** @example 1990-01-31 */
+            dob?: string;
+            /** @enum {string} */
+            sex?: "male" | "female";
+            locality?: string;
+            email?: string;
+        };
+        SubmitRegistrationDto: {
+            fields: components["schemas"]["RegistrationFieldsDto"];
+            /** @description Must be true: the patient accepted the privacy notice shown on the page */
+            consentAccepted: boolean;
+            /** @description Client generated unique key; a replay with the same key returns the first answer */
+            idempotencyKey: string;
+            /** @description Milliseconds the patient spent on the form (client reported, used only for aggregate timing) */
+            fillMs?: number;
+        };
+        CreateRegistrationInviteDto: {
+            /** @description Send to the patient on this appointment (their phone and email are read server side) */
+            appointmentId?: string;
+            /** @description Send to this existing patient (their phone and email are read server side and their messaging consent is checked) */
+            patientId?: string;
+            /** @description Mobile number to send to when there is no appointment. Never stored in clear by the invite. */
+            phone?: string;
+            /** @description Optional email: used as the last step of the fallback chain, or when channel is EMAIL */
+            email?: string;
+            /** @description Branch the patient will register at (required without appointmentId) */
+            clinicId?: string;
+            /**
+             * @description First channel to try; the chain then continues WhatsApp, SMS, email
+             * @enum {string}
+             */
+            channel: "WHATSAPP" | "SMS" | "EMAIL";
+            /**
+             * @description Recipient language (independent of the staff member language). Wording exists in ar and en; fr and es are accepted and stored and the message uses the approved English source until a reviewed template exists.
+             * @enum {string}
+             */
+            locale: "ar" | "en" | "fr" | "es";
+            /** @description How long the link stays valid */
+            expiresInHours: number;
+        };
+        PutInviteTemplateDto: {
+            /** @enum {string} */
+            kind: "invite" | "reminder" | "completed";
+            /** @enum {string} */
+            channel: "WHATSAPP" | "SMS" | "EMAIL";
+            /** @description Only {{clinic}} and {{link}} are allowed; no medical, document or demographic wording */
+            bodyEn: string;
+            bodyAr: string;
+            subjectEn?: string;
+            subjectAr?: string;
+        };
+        WizardOnboardingEventDto: {
+            /** @enum {string} */
+            channel: "MANUAL" | "ID_SCAN" | "VOICE";
+            /** @enum {string} */
+            stage: "STARTED" | "COMPLETED" | "ABANDONED" | "FAILED";
+            clinicId?: string;
+            /** @description Milliseconds from opening the form to the end of this stage */
+            durationMs?: number;
+            /** @enum {string} */
+            matchOutcome?: "VERIFIED_EXISTING" | "POSSIBLE_MATCH" | "CONFLICT" | "NO_MATCH" | "INSUFFICIENT_INFO";
+            /** @description A field filled from a scan or voice draft was corrected by staff */
+            corrected?: boolean;
+            /** @description Staff linked the existing chart instead of creating a new one */
+            duplicateConfirmed?: boolean;
+            /** @description false when no new chart came out of this registration (an existing chart was used) */
+            created?: boolean;
+        };
+        FamilyDelegationBodyDto: {
+            id: string;
+            patientId: string;
+            delegateUserId: string;
+            purposes: ("BOOKING" | "RESULTS" | "INVOICES" | "PRIVATE_NOTES")[];
+            expiresAtMs: number;
+            revokedAtMs?: Record<string, never> | null;
+        };
+        FamilyDelegationPreviewBodyDto: {
+            delegation?: components["schemas"]["FamilyDelegationBodyDto"] | null;
+            /** @enum {string} */
+            dataType: "BOOKING" | "RESULTS" | "INVOICES" | "PRIVATE_NOTES";
+            nowMs?: number;
+        };
+        GrantDto: {
+            /** @enum {string} */
+            scope: "BOOK_APPOINTMENTS" | "VIEW_RECORDS" | "GIVE_CONSENT" | "PAY" | "COLLECT_PRESCRIPTION" | "RECEIVE_RESULTS" | "RECEIVE_DELIVERY" | "CONTACT_IN_EMERGENCY";
+            /** @description ISO timestamp; absent = no expiry */
+            expiresAt?: string;
+        };
+        CreateRelationshipDto: {
+            fromPatientId: string;
+            toPatientId: string;
+            /** @enum {string} */
+            type: "SELF" | "PARENT_OF" | "GUARDIAN_OF" | "SPOUSE_OF" | "CAREGIVER_OF" | "PROVIDER_PATIENT" | "REFERRER_OF";
+            /** @enum {string} */
+            origin: "PATIENT_DECLARED" | "STAFF_REGISTERED" | "IMPORTED" | "CLAIM" | "REFERRAL";
+            purpose: string;
+            scope: string[];
+            /** @description Ids of real consent grants about the subject. A relationship is not consent. */
+            grantRefs?: string[];
+            effectiveTo?: string;
+        };
+        CanActDto: {
+            actorPatientId: string;
+            /** @enum {string} */
+            scope: "BOOK_APPOINTMENTS" | "VIEW_RECORDS" | "GIVE_CONSENT" | "PAY" | "COLLECT_PRESCRIPTION" | "RECEIVE_RESULTS" | "RECEIVE_DELIVERY" | "CONTACT_IN_EMERGENCY";
+        };
+        PassportRedeemDto: {
+            /** @description The text of the scanned QR code. Used once, never stored, never logged. */
+            token: string;
+            /** @enum {string} */
+            workflow: "registration" | "check_in" | "lookup";
+            /** @description Branch the scan happens at (home branch of a patient created from it). */
+            clinicId?: string;
+        };
+        PassportCreateOverridesDto: {
+            firstNameEn?: string;
+            lastNameEn?: string;
+            firstNameAr?: string;
+            lastNameAr?: string;
+            phone?: string;
+            /** @enum {string} */
+            gender?: "M" | "F" | "OTHER" | "UNKNOWN";
+            homeBranchId?: string;
+            /** @enum {string} */
+            acquisitionChannel?: "SOCIAL_FACEBOOK" | "SOCIAL_INSTAGRAM" | "SOCIAL_TIKTOK" | "WEBSITE_GOOGLE" | "DOCTOR_REFERRAL" | "ANOTHER_PATIENT" | "KIORLY" | "OTHER" | "IMPORT";
+        };
+        PassportConfirmDto: {
+            /** @description The approvalRef of a released scan (this Clinic's id, not the Kiorly one). */
+            approvalRef: string;
+            /** @enum {string} */
+            action: "create" | "link";
+            /** @description Required for action=link: the existing patient staff picked. */
+            patientId?: string;
+            overrides?: components["schemas"]["PassportCreateOverridesDto"];
+        };
+        CreateKioskSessionDto: {
+            clinicId: string;
+            label?: string;
+            /** @description Hours the session stays valid (default 12, max 24) */
+            hours?: number;
+        };
+        KioskAssistDto: {
+            text: string;
+        };
+        KioskNewPatientDto: {
+            fields: components["schemas"]["RegistrationFieldsDto"];
+            /** @description Must be true: the patient accepted the privacy notice shown on the kiosk */
+            consentAccepted: boolean;
+            idempotencyKey: string;
+        };
+        KioskCheckInDto: {
+            phone?: string;
+            /** @example 1990-01-31 */
+            dob?: string;
+            nationalId?: string;
+            /** @description Booking reference (only together with the date of birth) */
+            bookingRef?: string;
+            idempotencyKey: string;
+        };
+        KioskIdentifyDto: {
+            phone?: string;
+            /** @example 1990-01-31 */
+            dob?: string;
+            nationalId?: string;
+            /** @description Booking reference (only together with the date of birth) */
+            bookingRef?: string;
+        };
+        KioskPassportRedeemDto: {
+            token: string;
+            /** @description Must be true: the patient accepted the privacy notice shown on the kiosk */
+            consentAccepted: boolean;
+            idempotencyKey: string;
+        };
+        OfflineDraftSyncDto: {
+            /** @description Temporary client id of the provisional registration (never a patient id) */
+            clientDraftId: string;
+            patient: components["schemas"]["CreatePatientDto"];
+            /** @description Staff reviewed the possible matches and say this is a different person: skip the possible-match stop (the phone, national id and identity checks of the normal create path still apply). */
+            registerAsNew?: boolean;
+            clientCreatedAt?: string;
+        };
+        EmergencyRegisterDto: {
+            /** @enum {string} */
+            gender?: "M" | "F" | "OTHER" | "UNKNOWN";
+            /** @description An estimate. It is stored as an age estimate and is never turned into a date of birth. */
+            approxAgeYears?: number;
+            /** @description Branch the person arrived at */
+            homeBranchId?: string;
+        };
+        EmergencyLinkDto: {
+            /** @description The full record staff identified this person as (this emergency chart is merged INTO it by the existing merge, on this explicit request). */
+            patientId: string;
+        };
+        AgencyAnswerDto: Record<string, never>;
         ClinicDto: {
             id: string;
             parentClinicId?: string | null;
@@ -14165,10 +23258,10 @@ export interface components {
              */
             defaultCurrency?: "AED" | "SAR" | "QAR" | "KWD" | "BHD" | "OMR" | "USD" | "EUR" | "GBP" | "EGP" | "JOD" | "LBP" | "TRY" | "INR";
             /**
-             * @description Default locale for this clinic
+             * @description Default locale for this clinic (fr and es are accepted additively; the app offers them only while their flags are ON)
              * @enum {string}
              */
-            defaultLanguage?: "en" | "ar";
+            defaultLanguage?: "ar" | "en" | "fr" | "es";
             /** @description Daily opening time (HH:mm) */
             openingTime?: string;
             /** @description Daily closing time (HH:mm). Use 00:00 for midnight (end of day). */
@@ -14229,6 +23322,18 @@ export interface components {
             headcount: number;
             /** @description HR employee records */
             employeeCount: number;
+        };
+        FiServiceCostDto: {
+            /** @description Minor units; null clears the cost (unknown) */
+            directCostMinor: number | null;
+        };
+        FiSimulateDto: {
+            change: Record<string, never>;
+            assumptions?: Record<string, never>;
+        };
+        FiCommandDto: {
+            command: Record<string, never>;
+            expectedVersion: number;
         };
         VisitCollectionDto: {
             /** @enum {string} */
@@ -14370,6 +23475,7 @@ export interface components {
             updatedAt: string;
         };
         UpdateEncounterDto: {
+            baseUpdatedAt?: string;
             visitType?: string;
             chiefComplaint?: string;
             subjective?: string;
@@ -14504,10 +23610,85 @@ export interface components {
         PhysioPublicProgrammeBodyDto: {
             exercises: Record<string, never>;
         };
+        PhysioBodyChartBodyDto: {
+            /** @description [{ region, side LEFT|RIGHT|CENTRE, view FRONT|BACK, kind PAIN|RADIATING|NUMBNESS|STIFFNESS, intensity 0-10 }] */
+            marks: Record<string, never>[];
+        };
+        PhysioOutcomeScoreBodyDto: {
+            patientId: string;
+            planId?: string;
+            /** @example PSFS */
+            instrument: string;
+            answers: Record<string, never>;
+        };
+        PhysioOutcomeInviteBodyDto: {
+            patientId: string;
+            planId?: string;
+            /** @example PSFS */
+            instrument: string;
+        };
+        ExerciseLibraryItemBodyDto: {
+            nameEn: string;
+            nameAr: string;
+            instructionsEn: string;
+            instructionsAr: string;
+            /** @example KNEE */
+            bodyRegion: string;
+            defaultSets: number;
+            defaultReps: number;
+            defaultHoldSeconds?: number;
+            active?: boolean;
+        };
+        ProgrammeItemDto: {
+            libraryItemId: string;
+            sets?: number;
+            reps?: number;
+            holdSeconds?: number;
+            timesPerDay?: number;
+            notesEn?: string;
+            notesAr?: string;
+        };
+        ProgrammeFromLibraryBodyDto: {
+            items: components["schemas"]["ProgrammeItemDto"][];
+        };
+        GroupSessionBodyDto: {
+            clinicId: string;
+            clinicianId: string;
+            title: string;
+            startsAt: string;
+            endsAt: string;
+            capacity: number;
+            /** @example 150.00 */
+            feeAmount?: string;
+        };
+        GroupSeatBodyDto: {
+            patientId: string;
+        };
+        GroupAttendanceBodyDto: {
+            /** @description [{ patientId, attended }] */
+            marks: Record<string, never>[];
+        };
+        PhysioAuthorisationBodyDto: {
+            payerName: string;
+            authRef: string;
+            authorisedSessions: number;
+            validFrom?: string;
+            validTo?: string;
+        };
+        PhysioPublicOutcomeSubmitBodyDto: {
+            answers: Record<string, never>;
+        };
+        HepDoneBodyDto: {
+            ref: string;
+            /** @description YYYY-MM-DD, today or yesterday */
+            date?: string;
+            setsDone?: number;
+            painDuring?: number;
+        };
         RecordShareClinicPutRecordShareConsentBodyDto: {
             consents: Record<string, never>[];
         };
-        PlatformKiorlyRatesCreateBodyDto: {
+        PlatformMarketplaceRatesCreateBodyDto: {
             marketId: string;
             /** @enum {string|null} */
             specialty?: "POLYCLINIC" | "GENERAL_MEDICINE" | "PAIN_MANAGEMENT" | "ORTHOPEDICS" | "PEDIATRICS" | "DERMATOLOGY" | "DENTISTRY" | "PHYSIO_THERAPY" | "AESTHETICS" | "CARDIOLOGY" | "OBSTETRICS_GYNECOLOGY" | "ENT" | "OPHTHALMOLOGY" | "PSYCHIATRY" | "RADIOLOGY" | "LABORATORY" | "INTERNAL_MEDICINE" | "FAMILY_MEDICINE" | "UROLOGY" | "CUSTOM" | null;
@@ -14524,7 +23705,7 @@ export interface components {
             validFrom?: string;
             validTo?: string | null;
         };
-        PlatformKiorlyRatesPatchMarketSettingsBodyDto: {
+        PlatformMarketplaceRatesPatchMarketSettingsBodyDto: {
             benchmarkTargetRatio?: number;
             liteMonthlyCap?: number | null;
         };
@@ -14560,10 +23741,10 @@ export interface components {
             netTotal: number;
         };
         RevenueTotalsDto: {
-            /** @description Legacy mixed-currency sum; prefer byCurrency when multiple currencies are present */
-            grossTotal: number;
-            /** @description Legacy mixed-currency sum; prefer byCurrency when multiple currencies are present */
-            netTotal: number;
+            /** @description null when the period has more than one currency: use byCurrency */
+            grossTotal: number | null;
+            /** @description null when the period has more than one currency: use byCurrency */
+            netTotal: number | null;
             byCurrency: components["schemas"]["CurrencyRevenueTotalsDto"][];
         };
         CreateRevenueDto: {
@@ -14599,6 +23780,11 @@ export interface components {
             clinicNameAr?: Record<string, never> | null;
             category: string;
             description?: Record<string, never> | null;
+            /**
+             * @description Stable language-neutral code (W2-CL-API); clients must use this, never the description text, to classify a row
+             * @enum {string|null}
+             */
+            paymentKind?: "OPERATION_DOWN_PAYMENT" | null;
             grossAmount: number;
             taxAmount: number;
             netAmount: number;
@@ -14917,7 +24103,7 @@ export interface components {
             patientName?: Record<string, never> | null;
             roomLabel?: Record<string, never> | null;
             /** @enum {string|null} */
-            queueStage?: "WAITING" | "CALLED" | "IN_EXAM" | null;
+            queueStage?: "WAITING" | "CALLED" | "IN_EXAM" | "SKIPPED" | null;
             /** @description Hint for auto room assignment when the encounter starts */
             preferredRoomLabel?: Record<string, never> | null;
             roomAssignedAt?: Record<string, never> | null;
@@ -14933,11 +24119,15 @@ export interface components {
             whatsappConfirmedAt?: Record<string, never> | null;
             /** @enum {string} */
             bookingSource: "FRONT_DESK" | "PHONE" | "WALK_IN" | "CLINIC_LINK" | "KIORLY_MARKETPLACE" | "KIORLY_WHATSAPP" | "INTEGRATION" | "IMPORT";
+            /** @description Another patient who booked on this patient's behalf (guardian, caregiver ...); the patient stays patientId */
+            bookedByPatientId?: Record<string, never> | null;
+            /** @description Relationship under which bookedByPatientId booked (PARENT, LEGAL_GUARDIAN, CAREGIVER ...) */
+            bookedByRelation?: Record<string, never> | null;
             attributionJson?: Record<string, never> | null;
             /** @description Frozen at booking time for commission attribution */
             isNewPatientAtBooking?: Record<string, never> | null;
             newPatientCheckedAt?: Record<string, never> | null;
-            /** @description Whether this booking may incur Kiorly commission (CR-02) */
+            /** @description Whether this booking may incur Kiorly marketplace commission (CR-02) */
             commissionChargeableAtBooking?: boolean;
             /**
              * @description GRW-P1-D2: Kiorly attribution origin frozen at booking
@@ -14959,6 +24149,8 @@ export interface components {
             phone: string;
             firstNameAr?: string;
             lastNameAr?: string;
+            /** @description Staff confirm this is a DIFFERENT person who shares the phone with an existing chart (household phone). */
+            sharedPhoneConfirmed?: boolean;
         };
         ScheduledFeeCollectionDto: {
             /** @enum {string} */
@@ -14999,13 +24191,15 @@ export interface components {
              * @enum {string}
              */
             bookingSource?: "FRONT_DESK" | "PHONE" | "WALK_IN" | "CLINIC_LINK" | "KIORLY_MARKETPLACE" | "KIORLY_WHATSAPP" | "INTEGRATION" | "IMPORT";
+            /** @description Another patient who is booking on this patient's behalf (guardian, caregiver ...). Needs an active BOOK_APPOINTMENTS grant; the patient stays patientId. */
+            bookedByPatientId?: string;
             /** @description Kiorly / campaign attribution (search id, campaign, landing page) */
             attributionJson?: Record<string, never>;
         };
         PatchAppointmentStatusDto: {
             /** @enum {string} */
             status: "SCHEDULED" | "CONFIRMED" | "CHECKED_IN" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
-            /** @description Required when cancelling a Kiorly booking (shown to the patient) */
+            /** @description Required when cancelling a Kiorly marketplace booking (shown to the patient) */
             cancellationReason?: string;
         };
         UpdateAppointmentDto: {
@@ -15024,7 +24218,7 @@ export interface components {
             /** @enum {string} */
             status?: "SCHEDULED" | "CONFIRMED" | "CHECKED_IN" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
             notes?: Record<string, never> | null;
-            /** @description Required when cancelling a Kiorly booking (shown to the patient) */
+            /** @description Required when cancelling a Kiorly marketplace booking (shown to the patient) */
             cancellationReason?: Record<string, never>;
             /** @description Scheduled fee payment plan (cash vs transfer channel) */
             scheduledFeeCollection?: Record<string, never>;
@@ -15032,6 +24226,7 @@ export interface components {
         DepositLinksUpdatePolicyBodyDto: {
             policy?: Record<string, never> | null;
         };
+        RecallQueuePreviewDto: Record<string, never>;
         PlatformForceAutoRenewBodyDto: {
             /** @enum {string|null} */
             force: "ON" | "OFF" | null;
@@ -15164,6 +24359,15 @@ export interface components {
         CashierShiftsReviewBodyDto: {
             note?: string;
         };
+        SetOverpaymentPolicyBodyDto: {
+            clinicId: string;
+            /** @enum {string} */
+            policy: "REJECT" | "CREDIT_ON_ACCOUNT" | "REFUND_PENDING";
+        };
+        ResolveOverpaymentBodyDto: {
+            /** @enum {string} */
+            action: "APPLY" | "REFUND";
+        };
         SplitPaymentsSetScheduleBodyDto: {
             rows: Record<string, never>[];
         };
@@ -15184,6 +24388,12 @@ export interface components {
         ClaimsRejectLineBodyDto: {
             reason: string;
         };
+        ClaimsRemittanceCsvPreviewBodyDto: {
+            payerCompanyId: string;
+            batchId?: string;
+            /** @description Full CSV text including header row */
+            csvText: string;
+        };
         ClaimsImportRemittanceBodyDto: {
             payerCompanyId: string;
             batchId?: string;
@@ -15191,11 +24401,60 @@ export interface components {
             currency?: string;
             lines: Record<string, never>[];
         };
+        ClaimsProposeReceiptResolutionBodyDto: {
+            claimLineId: string;
+            note?: string;
+            overrideRefMismatch?: boolean;
+        };
+        ClaimsApproveReceiptBodyDto: {
+            proposalId: string;
+        };
+        ClaimsReceiptReasonBodyDto: {
+            reason: string;
+        };
+        ClaimsImportStatementCsvBodyDto: {
+            payerCompanyId: string;
+            reference: string;
+            csvText: string;
+            batchId?: string;
+            currency?: string;
+        };
         PayIpnUploadBodyDto: Record<string, never>;
         PayMatchConfirmBodyDto: Record<string, never>;
         PayMatchRejectBodyDto: Record<string, never>;
         PayPrepareBodyDto: Record<string, never>;
         PayLinkCreateBodyDto: Record<string, never>;
+        CreateOrgNodeDto: {
+            /** @enum {string} */
+            nodeType: "HOLDING" | "GROUP" | "LEGAL_ENTITY" | "BRANCH" | "DEPARTMENT";
+            parentId?: string;
+            nameEn: string;
+            nameAr?: string;
+            clinicId?: string;
+            sortOrder?: number;
+        };
+        UpsertPolicyDto: {
+            /** @enum {string} */
+            kind: "APPROVAL_THRESHOLDS";
+            scopeNodeId?: string;
+            rules: Record<string, never>;
+            effectiveFrom: string;
+        };
+        CreateApprovalDto: {
+            /** @enum {string} */
+            kind: "DISCOUNT" | "REFUND" | "PURCHASE_ORDER";
+            idempotencyKey: string;
+            subjectRef: string;
+            amountMinor?: number;
+            currency?: string;
+            clinicId?: string;
+            amountPercent?: number;
+            workflowExecutionId?: string;
+        };
+        ResolveApprovalDto: {
+            /** @enum {string} */
+            decision: "APPROVED" | "REJECTED";
+        };
         OperationDto: {
             id: string;
             clinicId: string;
@@ -15692,7 +24951,7 @@ export interface components {
             /** @description Set true to allow double-booking the same clinician */
             confirmOverlap?: boolean;
             notes?: string;
-            /** @description When true (Kiorly booking flow), records MARKETPLACE_SHARING consent for the patient */
+            /** @description When true (Kiorly marketplace booking flow), records MARKETPLACE_SHARING consent for the patient */
             marketplaceConsentGranted?: boolean;
             /**
              * @description Kiorly connector channel when not inferred from consent
@@ -15735,7 +24994,7 @@ export interface components {
              *     ]
              */
             scopes: ("APPOINTMENTS_READ" | "APPOINTMENTS_WRITE" | "OPERATIONS_READ" | "OPERATIONS_WRITE")[];
-            /** @description Restrict bookings to these clinic ids; empty = all active clinics in the organization */
+            /** @description Clinic ids this integration client may access. Omitted or [] means NO clinic access (fail closed, D-50). Send ["*"] to explicitly grant every active clinic in the organization (tenant-wide administrators only). */
             allowedClinicIds?: string[];
         };
         CreateIntegrationWebhookDto: {
@@ -15755,6 +25014,18 @@ export interface components {
             defaultTimezone?: string;
             defaultPhoneRegion?: string;
         };
+        RequestKiorlyPayRefundBodyDto: {
+            /**
+             * @description Decimal amount; omit for the full refundable remainder
+             * @example 150.00
+             */
+            amount?: string;
+            reason: string;
+        };
+        DecideKiorlyPayRefundBodyDto: {
+            approve: boolean;
+            note?: string;
+        };
         KiorlyBillingPaymentsCardSessionBodyDto: {
             returnUrl: string;
         };
@@ -15763,6 +25034,14 @@ export interface components {
             method: "card" | "saved_card" | "paymob" | "fawry" | "instapay" | "bank";
             paymentMethodId?: string;
             proofUploadKey?: string;
+        };
+        PayBookingSimulateBodyDto: {
+            scenarioId: string;
+            intentId?: string;
+            billedMinor?: number;
+            steps?: ("APPLY_PAY" | "APPLY_BOOKING" | "QUERY_STATUS" | "COMPENSATE" | "RETRY_SECOND_GATEWAY")[];
+            /** @enum {string} */
+            ambiguousAs?: "SUCCEEDED" | "FAILED" | "PENDING" | "AMBIGUOUS_TIMEOUT" | "NONE";
         };
         B2bReferralBodyDto: Record<string, never>;
         ReportsPutScheduleBodyDto: {
@@ -15776,6 +25055,10 @@ export interface components {
         };
         UserPreferencesPutBodyDto: {
             keys?: Record<string, never>;
+        };
+        DashboardLayoutPutBodyDto: {
+            layout?: Record<string, never>;
+            revision?: string | null;
         };
         PublicInvitationsCreateBodyDto: {
             phoneOrEmail: string;
@@ -15844,6 +25127,12 @@ export interface components {
             suggestedPrompts: string[];
             actions?: components["schemas"]["AssistantChatActionDto"][];
         };
+        ConfirmAnatomyDto: {
+            /** @enum {string} */
+            sourceRecordType: "active-problem" | "operation";
+            sourceRecordId: string;
+            anatomyId: string;
+        };
         CancelRxDto: {
             /** @description Why the prescription is cancelled (audited) */
             reason: string;
@@ -15852,6 +25141,29 @@ export interface components {
              * @enum {string}
              */
             reasonCode?: "ISSUED_IN_ERROR" | "CLINICAL_CHANGE" | "PATIENT_REQUEST" | "SAFETY" | "OTHER";
+        };
+        StartCarePathwayDto: {
+            patientId: string;
+            code: string;
+        };
+        InsuranceEligibilityDto: {
+            payerCompanyId: string;
+            memberId: string;
+            /** @example 2026-12-01 */
+            serviceDate: string;
+        };
+        InsuranceClaimLineDto: {
+            code: string;
+            /** @description whole minor units (piastres) */
+            amountMinor: number;
+        };
+        InsuranceSubmitClaimDto: {
+            payerCompanyId: string;
+            memberId: string;
+            /** @example 2026-12-01 */
+            serviceDate: string;
+            claimRef: string;
+            items: components["schemas"]["InsuranceClaimLineDto"][];
         };
         ClaimCodeDto: {
             patientId: string;
@@ -15899,6 +25211,10 @@ export interface components {
         };
         AckCriticalDto: {
             note?: string;
+        };
+        ReviewResultDto: {
+            /** @enum {string} */
+            outcomeCode?: "NO_ACTION" | "FOLLOW_UP_NEEDED" | "PATIENT_CONTACTED" | "ESCALATED";
         };
         LinkFollowUpDto: {
             appointmentId: string;
@@ -15968,6 +25284,62 @@ export interface components {
             reasonCode?: "ISSUED_IN_ERROR" | "CLINICAL_CHANGE" | "PATIENT_REQUEST" | "DUPLICATE" | "OTHER";
             reason: string;
         };
+        RadiologyExamDto: {
+            code?: string;
+            nameEn: string;
+            nameAr?: string;
+            bodyRegion?: string;
+            /** @enum {string} */
+            laterality?: "LEFT" | "RIGHT" | "BILATERAL" | "NA";
+            /** @description true = with contrast, false = without; omit when not stated */
+            contrast?: boolean;
+        };
+        CreateRadiologyReferralDto: {
+            clinicId: string;
+            patientId: string;
+            encounterId?: string;
+            /** @enum {string} */
+            modality: "XR" | "US" | "CT" | "MR" | "MG" | "DX" | "NM" | "PT" | "FL" | "BMD" | "OPG" | "CBCT" | "CEPH" | "OTHER";
+            /** @enum {string} */
+            priority?: "ROUTINE" | "URGENT" | "STAT";
+            /** @description Clinical question / indication */
+            clinicalInfo?: string;
+            preferredCentreId?: Record<string, never> | null;
+            preferredCentreName?: Record<string, never> | null;
+            exams: components["schemas"]["RadiologyExamDto"][];
+        };
+        UpdateRadiologyReferralDto: {
+            /** @enum {string} */
+            modality?: "XR" | "US" | "CT" | "MR" | "MG" | "DX" | "NM" | "PT" | "FL" | "BMD" | "OPG" | "CBCT" | "CEPH" | "OTHER";
+            /** @enum {string} */
+            priority?: "ROUTINE" | "URGENT" | "STAT";
+            clinicalInfo?: string;
+            preferredCentreId?: Record<string, never> | null;
+            preferredCentreName?: Record<string, never> | null;
+            exams?: components["schemas"]["RadiologyExamDto"][];
+        };
+        IssueRadiologyReferralDto: {
+            /** @description Set true to issue although the patient has an open referral for some of the same examinations (audited) */
+            acknowledgeDuplicates?: boolean;
+        };
+        AmendRadiologyReferralDto: {
+            /** @enum {string} */
+            modality?: "XR" | "US" | "CT" | "MR" | "MG" | "DX" | "NM" | "PT" | "FL" | "BMD" | "OPG" | "CBCT" | "CEPH" | "OTHER";
+            /** @enum {string} */
+            priority?: "ROUTINE" | "URGENT" | "STAT";
+            clinicalInfo?: string;
+            preferredCentreId?: Record<string, never> | null;
+            preferredCentreName?: Record<string, never> | null;
+            exams?: components["schemas"]["RadiologyExamDto"][];
+            /** @enum {string} */
+            reasonCode?: "AMENDED" | "MODALITY_CHANGED" | "CORRECTED" | "OTHER";
+            acknowledgeDuplicates?: boolean;
+        };
+        CancelRadiologyReferralDto: {
+            /** @enum {string} */
+            reasonCode?: "ISSUED_IN_ERROR" | "CLINICAL_CHANGE" | "PATIENT_REQUEST" | "DUPLICATE" | "OTHER";
+            reason: string;
+        };
         DevInboxDeliveryBodyDto: {
             /** @enum {string} */
             state: "delivered" | "read" | "failed" | "bounced";
@@ -15993,6 +25365,10 @@ export interface components {
         DevInboxPspRefundBodyDto: {
             paymentId: string;
             amount?: string;
+        };
+        DevInboxAutoChargeBodyDto: {
+            /** @description Kiorly invoice id: try its auto-charge now; omit to run the hourly retry pass (invoices whose nextAutoChargeAt is due) */
+            invoiceId?: string;
         };
         DevInboxSendTestBodyDto: {
             channel: string;
@@ -16038,8 +25414,49 @@ export interface components {
             currency?: string;
             method?: string;
             /** @enum {string} */
-            locale?: "en" | "ar";
+            locale?: "ar" | "en" | "fr" | "es";
         };
+        CheckInPlanDto: {
+            clinicId: string;
+            /** @description The patient the person at the desk is identified as */
+            patientId: string;
+            intakeFieldsMissing?: string[];
+        };
+        ConsentDto: {
+            treatment: boolean;
+            dataSharing: boolean;
+            messaging: boolean;
+            revoked?: boolean;
+        };
+        RegistrationPlanDto: {
+            /** @enum {string} */
+            channel: "SELF" | "PASSPORT" | "QR" | "KIOSK" | "MOBILE" | "ASSISTED";
+            phone?: string;
+            nationalId?: string;
+            /** @description Staff looked at the identity document */
+            nationalIdSeenByStaff?: boolean;
+            contactOtpVerified?: boolean;
+            subjectIsMinorOrIncapable?: boolean;
+            consent: components["schemas"]["ConsentDto"];
+            /** @description Names of the fields already collected (not their values) */
+            provided: string[];
+        };
+        DocumentIntakeDto: {
+            filename: string;
+            mime: string;
+            sizeBytes: number;
+            /** @description SHA-256 of the file, 64 hex characters */
+            sha256: string;
+        };
+        StartDto: Record<string, never>;
+        CloseBody: Record<string, never>;
+        ReopenBody: Record<string, never>;
+        PostAdjustmentBody: Record<string, never>;
+        TerminalDispatchBodyDto: Record<string, never>;
+        CsvPreviewBody: Record<string, never>;
+        RecoveryIngestBody: Record<string, never>;
+        ReferralCreateBody: Record<string, never>;
+        ReferralTransitionBody: Record<string, never>;
         ExportsRequestPatientBodyDto: {
             patientId: string;
         };
@@ -16116,6 +25533,456 @@ export interface components {
         TelehealthPublicModeBodyDto: {
             mode?: string;
         };
+        OperatingSettingsDto: {
+            settings: Record<string, never>;
+        };
+        IssueCheckinCodeDto: {
+            appointmentId: string;
+        };
+        RedeemCheckinCodeDto: {
+            code: string;
+            clinicId: string;
+        };
+        PortalServiceDto: {
+            name: string;
+            priceMinor?: Record<string, never> | null;
+            currency: string;
+        };
+        UpsertPortalDto: {
+            /** @description 3-40 chars, lower-case letters, digits and single hyphens; reserved words are refused */
+            slug: string;
+            displayName: string;
+            primaryColor?: string;
+            logoAssetPath?: Record<string, never> | null;
+            hours?: Record<string, never> | null;
+            directions?: Record<string, never> | null;
+            publicContact?: Record<string, never> | null;
+            services?: components["schemas"]["PortalServiceDto"][];
+            allowedWidgetOrigins?: string[];
+            returnHosts?: string[];
+            /** @description Up to 20 public physicians: name, specialty, optional clinicianId (server side only, never published) */
+            physicians?: string[];
+            /** @description Branch ids of this organisation to list publicly */
+            locationClinicIds?: string[];
+            /** @description whatsapp number plus https links for instagram, facebook, x, youtube, tiktok, linkedin */
+            social?: Record<string, never>;
+            /** @description enabled, url (relative or on a registered return host), clinicId, clinicianId, typeId */
+            booking?: Record<string, never>;
+        };
+        RecordInviteDto: {
+            patientId: string;
+            /** @enum {string} */
+            touchpoint: "PHONE_BOOKING" | "WEB_CONFIRMATION" | "RECEPTION" | "QUEUE" | "CONSULTATION_COMPLETE" | "PRESCRIPTION" | "RESULTS" | "IMAGING" | "PHARMACY_RECEIPT" | "PAYMENT" | "FOLLOW_UP" | "NURSING_VISIT" | "DENTAL_PLAN" | "DOCUMENT_REQUEST" | "PRINTED_INVOICE" | "LEGACY_CLAIM";
+            channel: string;
+            /** @description campaign, channel, branchId and locale only; anything else is refused */
+            source?: Record<string, never>;
+            accountActive?: boolean;
+            suppressed?: boolean;
+        };
+        PresentedFactorsDto: {
+            localNumber?: string;
+            nationalId?: string;
+            mobile?: string;
+            /** @description YYYY-MM-DD */
+            dob?: string;
+        };
+        SubmitClaimDto: {
+            /** @description Opaque reference of the claimant's account or person. Never a national id or phone. */
+            claimantRef: string;
+            /** @enum {string} */
+            claimantAssurance: "IA0" | "IA1" | "IA2" | "IA3" | "IA4";
+            /** @enum {string} */
+            method: "INVITATION" | "VISIT_QR" | "INVOICE_LINK" | "RECEPTION_CODE" | "PORTAL_REQUEST" | "MANUAL_REVIEW";
+            /** @description The claimant proved possession of the invitation, QR, link or code. Never counted as a knowledge factor. */
+            possessionVerified: boolean;
+            /** @description Staff verified an identity document (needed for sensitive records) */
+            documentVerified?: boolean;
+            /** @description Retry key. A retried submit with the same key returns the first claim and stores nothing new. */
+            idempotencyKey?: string;
+            presented: components["schemas"]["PresentedFactorsDto"];
+        };
+        ConfirmClaimDto: {
+            claimantRef: string;
+            /** @description Only an explicit true links the record */
+            affirmative: boolean;
+        };
+        ReviewVoteDto: {
+            approve: boolean;
+        };
+        OpenRecoveryCaseDto: {
+            accountRef: string;
+            /** @enum {string} */
+            kind: "CHANGED_PHONE" | "REASSIGNED_SIM" | "INACCESSIBLE_EMAIL" | "SHARED_CONTACT" | "DUPLICATE_ACCOUNT" | "WRONG_LINKAGE" | "NAME_CHANGE" | "RELOCATION" | "AGE_TRANSITION" | "CONTESTED_REPRESENTATION" | "DECEASED_REQUEST";
+        };
+        VerifyRecoveryDto: {
+            /** @enum {string} */
+            evidenceAssurance: "IA0" | "IA1" | "IA2" | "IA3" | "IA4";
+            /** @description The evidence does not come from the contact being replaced */
+            independentOfContact: boolean;
+            /** @description New contact, kept only as a keyed hash. A change starts a cooling period. */
+            newContact?: string;
+        };
+        AccountRefDto: {
+            accountRef: string;
+            /** @description Completed recovery case required to unfreeze */
+            caseId?: string;
+        };
+        IssueGuestClaimDto: {
+            /** @enum {string} */
+            assetKind: "RECEIPT" | "APPOINTMENT" | "PAYMENT" | "ORDER" | "PUBLISHED_REPORT" | "LAB_RESULT" | "TREATMENT_PLAN";
+            /** @description Only INVOICE is resolvable today; medical kinds need a release-status adapter (BLOCKED). */
+            sourceType: string;
+            sourceId: string;
+            ttlHours?: number;
+        };
+        AttemptGuestClaimDto: {
+            /** @description Opaque person or account reference of the claimant. */
+            claimantRef: string;
+            claimId: string;
+            contactOtpVerified?: boolean;
+            /** @enum {string} */
+            claimantAssurance?: "IA0" | "IA1" | "IA2" | "IA3";
+            /** @description Presented once, compared on the server, never stored. */
+            dob?: string;
+            /** @description Presented once, compared on the server, never stored. */
+            nationalId?: string;
+            presentedReceiptPhoto?: boolean;
+            presentedInvoiceNumber?: boolean;
+        };
+        ReverseGuestClaimDto: {
+            reason: string;
+            /** @description A different reviewer in the same organisation (two-person rule). */
+            secondReviewer: string;
+        };
+        AssetReleaseDto: {
+            /** @enum {string} */
+            sourceType: "INVOICE" | "APPOINTMENT" | "CLINICAL_ORDER" | "CARE_PLAN";
+            sourceId: string;
+            /** @enum {string} */
+            status: "RELEASED" | "REVOKED" | "WITHDRAWN";
+            reason?: string;
+        };
+        ClaimAccessDto: {
+            claimantRef: string;
+        };
+        RegRequirementsDto: {
+            market: string;
+            /** @enum {string} */
+            service: "CLINIC_VISIT" | "PHARMACY_SALE" | "DENTAL_PLAN" | "LAB_ORDER" | "RADIOLOGY_STUDY" | "NURSING_VISIT" | "MARKETPLACE_BOOKING";
+            /** @enum {string} */
+            channel: "WALK_IN" | "PHONE" | "WEB" | "APP" | "KIOSK" | "MANUAL" | "ASSISTED";
+            /** @enum {string} */
+            assurance: "IA0" | "IA1" | "IA2" | "IA3";
+        };
+        FieldRuleDto: {
+            market: string;
+            /** @enum {string} */
+            service: "CLINIC_VISIT" | "PHARMACY_SALE" | "DENTAL_PLAN" | "LAB_ORDER" | "RADIOLOGY_STUDY" | "NURSING_VISIT" | "MARKETPLACE_BOOKING";
+            /** @enum {string} */
+            channel?: "WALK_IN" | "PHONE" | "WEB" | "APP" | "KIOSK" | "MANUAL" | "ASSISTED";
+            /** @enum {string} */
+            assurance?: "IA0" | "IA1" | "IA2" | "IA3";
+            add: string[];
+            remove: string[];
+        };
+        RegTimingDto: {
+            sessionId: string;
+            /** @enum {string} */
+            product: "CLINIC_VISIT" | "PHARMACY_SALE" | "DENTAL_PLAN" | "LAB_ORDER" | "RADIOLOGY_STUDY" | "NURSING_VISIT" | "MARKETPLACE_BOOKING";
+            /** @enum {string} */
+            cohort: "EXISTING_UNCOMPLICATED" | "FIRST_VISIT" | "RECEIPT_LINK" | "FAMILY_SELECTION" | "MANUAL";
+            /** @enum {string} */
+            outcome: "CONFIRMED" | "REFUSED" | "DUPLICATE_SUBMISSION" | "ABANDONED" | "BLOCKED";
+            /** @description First action to confirmed registration, milliseconds. */
+            totalMs?: number;
+            /** @description Time spent waiting on verification (OTP, document), milliseconds. Active time = total - verification. */
+            verificationMs?: number;
+            blocker?: string;
+        };
+        RevokeRelationshipDto: {
+            reason: string;
+        };
+        RelationshipAccessDto: {
+            actor: string;
+            subject: string;
+            scope: string;
+        };
+        ProposeChangeDto: {
+            subjectPatientId: string;
+            field: string;
+            /** @enum {string} */
+            fieldClass: "PHONE" | "EMAIL" | "IDENTITY_NAME" | "ADDRESS" | "INSURANCE" | "ALLERGY" | "OTHER_CLINICAL";
+            newValue: string;
+            baseRevision: number;
+            /** @description Clinic id that holds the source of truth. */
+            sourceOfTruth: string;
+            selectedRecipients: string[];
+            /** @description Recipients the patient explicitly authorized. Selected but not authorized recipients are dropped. */
+            patientAuthorizedRecipients: string[];
+        };
+        ReviewChangeDto: {
+            approve: boolean;
+            /** @description Front-desk assisted confirmation by the patient (address, insurance). */
+            patientConfirmed?: boolean;
+            /** @description The new phone or email was re-verified. */
+            contactReverified?: boolean;
+        };
+        ChangeRecipientDto: {
+            recipient: string;
+        };
+        ResolveConflictDto: {
+            recipient: string;
+            /** @enum {string} */
+            keep: "INCOMING" | "RECIPIENT";
+        };
+        DelegationRequestDto: {
+            holderAccountRef: string;
+            subjectPatientId: string;
+            relationship: string;
+            /** @description Explicit: BOOK, PAY, VIEW, UPLOAD, SHARE, MANAGE. The relationship alone grants nothing. */
+            permissions: string[];
+            viewScopes?: string[];
+            temporary?: boolean;
+            validDays?: number;
+            validFrom?: string;
+        };
+        VerifyAuthorityDto: {
+            authorityKind: string;
+        };
+        ReasonDto: {
+            reason?: string;
+        };
+        ChangeGuardianDto: {
+            holderAccountRef: string;
+            relationship: string;
+            permissions: string[];
+            viewScopes?: string[];
+        };
+        ReverifyDto: {
+            keep: boolean;
+        };
+        ResolveDisputeDto: {
+            keepDelegationIds: string[];
+        };
+        SwitchContextDto: {
+            subjectPatientId: string;
+        };
+        CreateConsentRequestDto: {
+            subjectPatientId: string;
+            /** @enum {string} */
+            purpose: "CARE" | "ADMINISTRATION" | "REMINDERS" | "FAMILY_ACCESS" | "SHARING" | "MARKETING" | "OFFERS" | "WAITLIST" | "MARKETPLACE_PARTICIPATION";
+            /** @description [{ resource, fields?, actions[] }] with resource like DEMOGRAPHICS, REPORT:<id>, VAULT_ITEM:<id> */
+            items: string[];
+            /** @description Durations offered to the patient; none is preselected */
+            durations: string[];
+            facilityId?: string;
+            visitRef?: string;
+            visitEndsAt?: string;
+            impact?: string;
+        };
+        DecideDto: {
+            /** @enum {string} */
+            decision: "APPROVE" | "DENY";
+            /** @enum {string} */
+            duration?: "ONE_TIME" | "VISIT_BOUND" | "H1" | "H24" | "D7" | "ONGOING";
+            /** @description [{ itemIndex, actions[], fields? }]. Only what is listed is granted. */
+            approvals?: string[];
+        };
+        EvaluateAccessDto: {
+            subjectPatientId: string;
+            resource: string;
+            field?: string;
+            /** @enum {string} */
+            action: "VIEW" | "DOWNLOAD" | "IMPORT" | "SYNC";
+            /** @enum {string} */
+            purpose: "CARE" | "ADMINISTRATION" | "REMINDERS" | "FAMILY_ACCESS" | "SHARING" | "MARKETING" | "OFFERS" | "WAITLIST" | "MARKETPLACE_PARTICIPATION";
+            /** @enum {string} */
+            channel: "API" | "IMAGE" | "JOB" | "EXPORT" | "CHALLENGE";
+            facilityId?: string;
+            visitRef?: string;
+            visitOpen?: boolean;
+        };
+        IssueChallengeDto: {
+            subjectPatientId: string;
+            recipientUserId: string;
+            /** @enum {string} */
+            purpose: "CARE" | "ADMINISTRATION" | "REMINDERS" | "FAMILY_ACCESS" | "SHARING" | "MARKETING" | "OFFERS" | "WAITLIST" | "MARKETPLACE_PARTICIPATION";
+            items: string[];
+            /** @enum {string} */
+            duration: "ONE_TIME" | "VISIT_BOUND" | "H1" | "H24" | "D7" | "ONGOING";
+            visitRef?: string;
+            visitEndsAt?: string;
+            ttlSeconds?: number;
+        };
+        RedeemChallengeDto: {
+            secret: string;
+        };
+        UploadVaultDto: {
+            subjectPatientId: string;
+            /** @enum {string} */
+            category: "PROFILE" | "INSURANCE" | "ALLERGY" | "MEDICATION" | "INVESTIGATION" | "PRESCRIPTION" | "DENTAL_HISTORY" | "VACCINE" | "SURGERY" | "DISCHARGE" | "UPLOAD" | "EMERGENCY_CONTACT" | "EMERGENCY_CARD";
+            title: string;
+            mimeType: string;
+            /** @description Base64 content, at most 5 MB decoded */
+            contentBase64: string;
+            claimedSha256?: string;
+            documentDate?: string;
+        };
+        IssueVaultDto: {
+            subjectPatientId: string;
+            /** @enum {string} */
+            category: "PROFILE" | "INSURANCE" | "ALLERGY" | "MEDICATION" | "INVESTIGATION" | "PRESCRIPTION" | "DENTAL_HISTORY" | "VACCINE" | "SURGERY" | "DISCHARGE" | "UPLOAD" | "EMERGENCY_CONTACT" | "EMERGENCY_CARD";
+            title: string;
+            issuerName: string;
+            documentDate?: string;
+            mimeType?: string;
+            contentBase64?: string;
+            structured?: Record<string, never>;
+            sourceSystem?: string;
+        };
+        StaffReadDto: {
+            /** @enum {string} */
+            purpose: "CARE" | "ADMINISTRATION" | "REMINDERS" | "FAMILY_ACCESS" | "SHARING" | "MARKETING" | "OFFERS" | "WAITLIST" | "MARKETPLACE_PARTICIPATION";
+            /** @enum {string} */
+            action: "VIEW" | "DOWNLOAD";
+            /** @enum {string} */
+            channel: "API" | "IMAGE" | "JOB" | "EXPORT";
+            facilityId?: string;
+            visitRef?: string;
+        };
+        VaultChangeRequestDto: {
+            subjectPatientId: string;
+            /** @enum {string} */
+            kind: "RELEASE" | "CORRECTION";
+            itemId?: string;
+            category?: string;
+            note: string;
+        };
+        ResolveVaultRequestDto: {
+            approve: boolean;
+            resolutionNote: string;
+            replacement?: Record<string, never>;
+        };
+        ReplaceUploadDto: {
+            title?: string;
+            mimeType: string;
+            contentBase64: string;
+            note: string;
+        };
+        EmergencyCardDto: {
+            subjectPatientId: string;
+            card: Record<string, never>;
+        };
+        ReviewDto: {
+            approve: boolean;
+        };
+        ExportRequestDto: {
+            subjectPatientId: string;
+            itemIds?: string[];
+            from?: string;
+            to?: string;
+            issuer?: string;
+            /** @description ORIGINAL_FILES, STRUCTURED_JSON. PDF_SUMMARY, FHIR_R4 and DICOM are refused (documented gaps). */
+            formats: string[];
+            recipientUserId?: string;
+            ttlHours?: number;
+            /** @enum {string} */
+            locale?: "en" | "ar";
+        };
+        IssueReceiptDto: {
+            invoiceId: string;
+            /** @enum {string} */
+            kind?: "PAYMENT" | "REFUND";
+            /** @description Required for REFUND: the BillingRefund id this receipt reports */
+            refundId?: string;
+            /** @description Payer view for a family payer or company: generic wording, no record number */
+            payerView?: boolean;
+        };
+        RenderReceiptDto: {
+            /** @enum {string} */
+            format: "html" | "text" | "pdf";
+            /** @enum {string} */
+            paper: "A4" | "T58" | "T80";
+            /** @enum {string} */
+            locale: "ar" | "en" | "fr" | "es";
+            /** @enum {string} */
+            view: "PATIENT" | "PAYER";
+            /** @description Client print job key: a retry of an interrupted print reuses it */
+            jobKey: string;
+            /** @description Mint a new claim QR (revokes the previous one). Never implied by a reprint. */
+            reissueClaim?: boolean;
+        };
+        PrintOutcomeDto: {
+            /** @enum {string} */
+            outcome: "COMPLETED" | "INTERRUPTED";
+        };
+        IssueQrDto: {
+            /** @enum {string} */
+            type: "PATIENT_SHARING" | "PROVIDER" | "BRANCH" | "DOCTOR" | "CHECK_IN" | "INVOICE" | "PAYMENT" | "REPORT" | "PRESCRIPTION" | "REFERRAL" | "QUEUE" | "FEEDBACK" | "REGISTRATION" | "DOCUMENT_UPLOAD";
+            resourceRef?: string;
+            clinicId?: string;
+            /** @description Recipient the code is bound to (phone, email or account ref). Stored only as a keyed digest. */
+            recipient?: string;
+            ttlSeconds?: number;
+        };
+        RedeemQrDto: {
+            secret: string;
+            /** @enum {string} */
+            expectedType: "PATIENT_SHARING" | "PROVIDER" | "BRANCH" | "DOCTOR" | "CHECK_IN" | "INVOICE" | "PAYMENT" | "REPORT" | "PRESCRIPTION" | "REFERRAL" | "QUEUE" | "FEEDBACK" | "REGISTRATION" | "DOCUMENT_UPLOAD";
+            recipient?: string;
+            clinicId?: string;
+            /** @description Explicit confirmation by the person. Required for every state changing type. */
+            confirm?: boolean;
+        };
+        DefinitionDto: {
+            key: string;
+            /** @description {ar,en,fr,es} */
+            names: Record<string, never>;
+            totalUnits: number;
+            /** @description Minor units */
+            priceMinor: number;
+            currency: string;
+            services?: string[];
+            branches?: string[];
+            validityDays?: number;
+            transferable?: boolean;
+            familyAllowed?: boolean;
+            publicationConsent?: boolean;
+        };
+        SellDto: {
+            definitionId: string;
+            ownerPatientId: string;
+            clinicId: string;
+            familyPatientIds?: string[];
+            /** @description Reference to the payment or invoice that carries the money. The ledger never holds cash. */
+            payRef?: string;
+            /** @description Minor units confirmed paid by Pay */
+            paidMinor: number;
+            idempotencyKey: string;
+        };
+        UseUnitsDto: {
+            idempotencyKey: string;
+            clinicId: string;
+            patientId: string;
+            serviceId: string;
+            appointmentRef?: string;
+            units?: number;
+            /** @description Redeem a unit that was held earlier */
+            holdId?: string;
+        };
+        UnitsMoveDto: {
+            idempotencyKey: string;
+            reason?: string;
+        };
+        PaymentNoticeDto: {
+            payRef: string;
+            paidMinor: number;
+        };
+        RefundNoticeDto: {
+            /** @description Pay's refund reference. A repeated notice is answered, never applied twice. */
+            payRefundRef: string;
+            amountMinor: number;
+        };
         NurseEditionCompleteBodyDto: {
             signupToken: string;
             /** @enum {string} */
@@ -16145,6 +26012,12 @@ export interface components {
         };
         NurseClinicalDeclinePlanRequestBodyDto: {
             reason?: string;
+        };
+        NurseClinicalSignBodyDto: {
+            /** @description The record revision the clinician reviewed; 409 RECORD_CHANGED when stale */
+            expectedRev?: number;
+            /** @description When it was signed in the field (within the last 72 hours) */
+            recordedAt?: string;
         };
         NurseClinicalEscalationBodyDto: {
             action: string;
@@ -16177,6 +26050,398 @@ export interface components {
             controlled?: boolean;
             lines: Record<string, never>[];
             documentKey?: string;
+        };
+        VisitPlanSpecDto: {
+            /** @enum {string} */
+            kind: "ONE_TIME" | "WEEKS" | "MONTHLY" | "SESSIONS";
+            /** @example 2027-01-02 */
+            startDate: string;
+            /** @enum {number} */
+            weeks?: 1 | 2 | 3;
+            visitsPerWeek?: number;
+            sessions?: number;
+            /** @description Preferred ISO weekdays, 1 = Monday .. 7 = Sunday */
+            weekdays?: number[];
+            /** @example 10:00 */
+            timeOfDay?: string;
+        };
+        VisitPlanAvailabilityBodyDto: {
+            clinicId: string;
+            clinicianId: string;
+            typeId: string;
+            plan: components["schemas"]["VisitPlanSpecDto"];
+        };
+        VisitPlanBookBodyDto: {
+            clinicId: string;
+            clinicianId: string;
+            typeId: string;
+            plan: components["schemas"]["VisitPlanSpecDto"];
+            patientId: string;
+            title?: string;
+            /** @description Start times picked from the availability (ISO) */
+            starts: string[];
+            /** @description Required for a home service */
+            visitAddress?: Record<string, never>;
+            addressConfirmed?: boolean;
+            /** @description Monthly subscription: renew period after period (default true) */
+            autoRenew?: boolean;
+            servicePackageId?: Record<string, never> | null;
+        };
+        VisitPlanPauseBodyDto: {
+            reason?: string;
+        };
+        VisitPlanResumeBodyDto: {
+            /** @example 2026-12-20 */
+            startDate: string;
+        };
+        VisitPlanPinBodyDto: {
+            /** @enum {string|null} */
+            pin: "PRIMARY" | "LAST" | null;
+            /**
+             * @description Clinic-local day the availability check starts from; default tomorrow
+             * @example 2026-12-20
+             */
+            startDate?: string;
+        };
+        VisitPlanExtendBodyDto: {
+            weeks?: number;
+            sessions?: number;
+        };
+        ReportIncidentBodyDto: {
+            /** @enum {string} */
+            category: "FALL" | "MEDICATION_ERROR" | "NEAR_MISS" | "PRESSURE_INJURY" | "EQUIPMENT" | "VIOLENCE" | "OTHER";
+            /** @enum {string} */
+            harm: "NONE" | "MINOR" | "MODERATE" | "SEVERE" | "DEATH";
+            /** @description When it happened (ISO date-time) */
+            occurredAt: string;
+            summary: string;
+            summaryAr?: string;
+            patientId?: string;
+            appointmentId?: string;
+            immediateAction?: string;
+            /** @description Idempotency reference from the field app (offline replays) */
+            clientRef?: string;
+        };
+        IncidentActionInputDto: {
+            text: string;
+            ownerUserId?: string;
+            dueOn?: string;
+        };
+        UpdateIncidentReviewBodyDto: {
+            reviewNote?: string;
+            addActions?: components["schemas"]["IncidentActionInputDto"][];
+            doneActionIds?: string[];
+        };
+        AmendVisitRecordBodyDto: {
+            reason: string;
+            /** @description [{ field: assessment | intervention | evaluation | freeText | medicationFreeText | checklist, after }] */
+            changes?: Record<string, never>[];
+            /** @description [{ vitalsId, field: systolic | diastolic | pulse | temperatureC | spo2 | respiratoryRate | glucoseMgDl | painScore, after }] */
+            vitals?: Record<string, never>[];
+        };
+        RecordAssessmentBodyDto: {
+            patientId: string;
+            appointmentId?: string;
+            /** @example NORTON */
+            instrument: string;
+            /** @description Item id -> answer (option value, number, or [{ name, rating }] for activity items) */
+            answers: Record<string, never>;
+            clientRef?: string;
+        };
+        AssessmentEscalationBodyDto: {
+            /** @enum {string} */
+            action: "CALLED_DOCTOR" | "CALLED_123" | "MONITORING" | "OTHER";
+            note?: string;
+        };
+        CloseCareTaskBodyDto: {
+            /** @enum {string} */
+            status: "DONE" | "CANCELLED";
+        };
+        RecordInstrumentLicenceBodyDto: {
+            /** @description Licence agreement or permission letter reference */
+            evidenceRef: string;
+            note?: string;
+        };
+        CreateWoundBodyDto: {
+            patientId: string;
+            /** @example left heel */
+            site: string;
+            side?: string;
+            /** @enum {string} */
+            kind: "PRESSURE_INJURY" | "DIABETIC_FOOT" | "VENOUS" | "ARTERIAL" | "SURGICAL" | "TRAUMATIC" | "BURN" | "OTHER";
+            /** @enum {string} */
+            stage?: "STAGE_1" | "STAGE_2" | "STAGE_3" | "STAGE_4" | "UNSTAGEABLE" | "DEEP_TISSUE";
+            /** @description YYYY-MM-DD */
+            onsetOn?: string;
+        };
+        MeasureWoundBodyDto: {
+            lengthMm: number;
+            widthMm: number;
+            depthMm?: number;
+            /** @enum {string} */
+            exudate: "NONE" | "LOW" | "MODERATE" | "HIGH";
+            /** @description { granulation, slough, necrotic, epithelial } percentages summing to 100 */
+            tissue?: Record<string, never>;
+            infectionSigns?: boolean;
+            painScore?: number;
+            note?: string;
+            appointmentId?: string;
+            stage?: string;
+            clientRef?: string;
+        };
+        CloseWoundBodyDto: {
+            /** @enum {string} */
+            outcome: "HEALED" | "CLOSED";
+        };
+        VerificationPointBodyDto: {
+            lat?: number;
+            lng?: number;
+        };
+        VerificationEndBodyDto: {
+            lat?: number;
+            lng?: number;
+            /** @enum {string} */
+            method: "CODE" | "SIGNATURE";
+            /** @enum {string} */
+            sendTo?: "PATIENT" | "FAMILY";
+        };
+        VerificationCodeBodyDto: {
+            code: string;
+        };
+        ShiftOfferBodyDto: {
+            patientId: string;
+            startsAt: string;
+            /** @enum {number} */
+            durationHours: 8 | 12 | 24;
+            zone?: string;
+            note?: string;
+            expiresInHours?: number;
+        };
+        ChecklistTemplateBodyDto: {
+            /** @enum {string} */
+            procedure: "IV_CANNULA" | "URINARY_CATHETER" | "NG_TUBE" | "TRACHEOSTOMY" | "INJECTION" | "OTHER";
+            titleEn: string;
+            titleAr: string;
+            /** @description [{ en, ar }] */
+            items: Record<string, never>[];
+            /** @description [{ key, en, ar, kind TEXT | NUMBER | DATE }] */
+            fields?: Record<string, never>[];
+            nextDueDays?: number | null;
+            copiedFrom?: string;
+        };
+        ChecklistRunBodyDto: {
+            templateId: string;
+            patientId: string;
+            appointmentId?: string;
+            /** @description [{ done, note? }] in template order */
+            items: Record<string, never>[];
+            details?: Record<string, never>;
+            clientRef?: string;
+        };
+        InstalmentPlanBodyDto: {
+            invoiceId: string;
+            count: number;
+            firstDueOn: string;
+            /** @enum {number} */
+            intervalDays: 7 | 14 | 30;
+        };
+        InstalmentPaymentBodyDto: {
+            index: number;
+            amountMinor: number;
+            /** @enum {string} */
+            method: "CASH" | "CARD" | "TRANSFER" | "WALLET";
+        };
+        VisitFeedbackBodyDto: {
+            nps: number;
+            rating?: number;
+            comment?: string;
+        };
+        TicketMoveBodyDto: {
+            /** @enum {string} */
+            to: "ACKNOWLEDGED" | "RESOLVED" | "CLOSED" | "OPEN";
+            note?: string;
+        };
+        DataRequestBodyDto: {
+            patientId: string;
+            /** @enum {string} */
+            kind: "ACCESS" | "PORTABILITY" | "CORRECTION" | "ERASURE" | "OBJECTION";
+        };
+        DataRequestMoveBodyDto: {
+            to?: string;
+            identityMethod?: string;
+            note?: string;
+            outcome?: Record<string, never>;
+            extendReason?: string;
+        };
+        StockItemBodyDto: {
+            sku: string;
+            name: string;
+            unit: string;
+            min: number;
+            max: number;
+            tracksExpiry?: boolean;
+        };
+        StockReceiveBodyDto: {
+            sku: string;
+            qty: number;
+            lotNo?: string;
+            expiresOn?: string;
+            locationRef?: string;
+            idempotencyKey: string;
+        };
+        StockConsumeBodyDto: {
+            sku: string;
+            qty: number;
+            appointmentId?: string;
+            locationRef?: string;
+            idempotencyKey: string;
+        };
+        EquipmentBodyDto: {
+            name: string;
+            kind: string;
+            serialNo?: string;
+            serviceIntervalDays?: number;
+            nextServiceOn?: string;
+        };
+        EquipmentEventBodyDto: {
+            /** @enum {string} */
+            kind: "SERVICE" | "DOWN" | "UP";
+            note?: string;
+        };
+        SurveyLinkBodyDto: {
+            /** @enum {string} */
+            locale?: "ar" | "en";
+        };
+        EligibilityAnswerDto: {
+            /** @enum {string} */
+            status: "ELIGIBLE" | "NOT_ELIGIBLE" | "PARTIAL" | "UNKNOWN" | "ERROR";
+            coveragePercent?: number;
+            copayMinor?: number;
+        };
+        EligibilityBodyDto: {
+            patientId: string;
+            payerCompanyId: string;
+            /** @enum {string} */
+            mode: "MANUAL" | "MOCK";
+            memberRef?: string;
+            /** Format: date */
+            validUntil?: string;
+            manual?: components["schemas"]["EligibilityAnswerDto"];
+        };
+        InsuranceEstimateBodyDto: {
+            patientId: string;
+            payerCompanyId: string;
+            catalogItemId: string;
+            /** Format: date */
+            on?: string;
+        };
+        PreauthItemDto: {
+            catalogItemId: string;
+            quantity: number;
+            amountMinor: number;
+        };
+        PreauthBodyDto: {
+            patientId: string;
+            payerCompanyId: string;
+            /** @enum {string} */
+            mode: "MANUAL" | "MOCK";
+            memberRef?: string;
+            items: components["schemas"]["PreauthItemDto"][];
+            idempotencyKey: string;
+        };
+        PreauthMoveBodyDto: {
+            /** @enum {string} */
+            to: "SUBMITTED" | "IN_REVIEW" | "APPROVED" | "PARTIALLY_APPROVED" | "REJECTED" | "EXPIRED" | "CANCELLED";
+            payerReference?: string;
+            approvedMinor?: number[];
+            /** Format: date */
+            validUntil?: string;
+        };
+        FormTemplateBodyDto: {
+            /** @description existing form: saves a new draft version */
+            familyRef?: string;
+            /** @enum {string} */
+            kind: "INTAKE" | "MEDICAL_HISTORY" | "QUESTIONNAIRE" | "CONSENT";
+            titleEn: string;
+            titleAr: string;
+            bodyEn?: string;
+            bodyAr?: string;
+            /** @description questions: {id, kind TEXT|YES_NO|CHOICE|DATE, labelEn, labelAr, required?, options?} */
+            fields: Record<string, never>[];
+        };
+        FormApproveBodyDto: {
+            /** @description reference of the legal review (required for consent wording) */
+            legalReviewRef?: string;
+        };
+        FormSignatureDto: {
+            /** @enum {string} */
+            signedBy: "PATIENT" | "GUARDIAN";
+            signerName: string;
+            /** @enum {string} */
+            method: "TYPED" | "DRAWN";
+            /** @description typed name or the drawn signature (stored as a digest) */
+            signature: string;
+            /** @enum {string} */
+            locale: "en" | "ar";
+        };
+        FormClinicSubmitBodyDto: {
+            digest: string;
+            answers: Record<string, never>;
+            signature: components["schemas"]["FormSignatureDto"];
+            patientId: string;
+            templateId: string;
+            idempotencyKey: string;
+        };
+        FormLinkBodyDto: {
+            patientId: string;
+            templateId: string;
+        };
+        FormPublicSubmitBodyDto: {
+            digest: string;
+            answers: Record<string, never>;
+            signature: components["schemas"]["FormSignatureDto"];
+        };
+        PayerPlanDto: {
+            /** @description short code, unique per payer */
+            planRef?: string;
+            nameEn?: string;
+            nameAr?: string;
+            /** @description 0-10000 basis points */
+            coverageBps?: number;
+            copayMinor?: number | null;
+            annualLimitMinor?: number | null;
+            preauthRequired?: string[];
+            excludedServices?: string[];
+            active?: boolean;
+        };
+        PlanPriceDto: {
+            catalogItemId?: string;
+            amountMinor?: number;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+        };
+        PlanEstimateDto: {
+            patientId?: string;
+            planId?: string;
+            catalogItemId?: string;
+            /** Format: date */
+            on?: string;
+        };
+        CoverageCheckDto: {
+            /** @enum {string} */
+            mode?: "MANUAL" | "MOCK";
+            manual?: Record<string, never>;
+            /** Format: date */
+            validUntil?: string;
+        };
+        DenialWorkDto: {
+            reasonCode?: string | null;
+            /** @enum {string} */
+            status?: "OPEN" | "IN_PROGRESS" | "APPEALED" | "WRITTEN_OFF" | "CLOSED";
+            note?: string | null;
+            assignedToUserId?: string | null;
         };
         PublicSignupRequestOtpBodyDto: {
             phone: string;
@@ -16231,6 +26496,13 @@ export interface components {
             action: "complete" | "skip";
             entityId?: string;
         };
+        DocumentIntelligenceBody: Record<string, never>;
+        ResolveImportReviewDto: {
+            /** @enum {string} */
+            decision: "CREATE" | "LINK" | "SKIP";
+            /** @description Needed to CREATE a row the planner called CONFLICT */
+            acknowledgeConflict?: boolean;
+        };
         PlatformSalesRepsRoiBodyDto: {
             noShowsPreventedPerMonth?: number;
             feePerVisit?: number;
@@ -16254,6 +26526,284 @@ export interface components {
             code?: string;
             phone?: string;
             password?: string;
+        };
+        PublishProgramsBodyDto: {
+            marketId?: Record<string, never> | null;
+            payload?: Record<string, never>;
+        };
+        LeadContactBodyDto: {
+            fullName: string;
+            title?: string;
+            email?: string;
+            phone?: string;
+            isDecisionMaker?: boolean;
+        };
+        CreateLeadBodyDto: {
+            organizationName: string;
+            organizationNameAr?: string;
+            /** @enum {string} */
+            vertical: "CLINIC" | "DOCTOR" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL" | "NURSING" | "MEDICAL_CENTER" | "MULTI_BRANCH";
+            specialty?: string;
+            city?: string;
+            district?: string;
+            branchCount?: number;
+            employeeCount?: number;
+            doctorCount?: number;
+            estimatedPatientVolume?: number;
+            businessMaturity?: string;
+            existingSystem?: string;
+            /** @enum {string} */
+            digitalReadiness?: "PAPER" | "EXCEL" | "DESKTOP_LEGACY" | "MODERN_SAAS" | "UNKNOWN";
+            /** @enum {string} */
+            migrationComplexity?: "STANDARD" | "ADVANCED" | "COMPLEX" | "ENTERPRISE" | "BLOCKED";
+            estimatedRevenuePotential?: number;
+            marketplaceReadiness?: string;
+            source?: string;
+            sourceCampaign?: string;
+            territoryId?: string;
+            ownerSalesRepId?: string;
+            contact?: components["schemas"]["LeadContactBodyDto"];
+            decisionMakerReached?: boolean;
+        };
+        UpdateLeadStatusBodyDto: {
+            /** @enum {string} */
+            status: "IDENTIFIED" | "CONTACTED" | "QUALIFIED" | "DISCOVERY" | "DEMO_SCHEDULED" | "DEMO_COMPLETED" | "TRIAL" | "PROPOSAL" | "NEGOTIATION" | "CONTRACT_SIGNED" | "VERIFICATION" | "MIGRATION" | "TRAINING" | "ACTIVATION" | "PAID_CUSTOMER" | "RETENTION" | "EXPANSION" | "UNQUALIFIED" | "DUPLICATE" | "CONTACT_RESTRICTED" | "LOST" | "DEFERRED" | "MIGRATION_BLOCKED" | "VERIFICATION_PENDING" | "AWAITING_DECISION" | "CHURN_RISK" | "REACTIVATION_CANDIDATE";
+            lostReason?: string;
+        };
+        AddLeadActivityBodyDto: {
+            kind: string;
+            subject?: string;
+            body?: string;
+            outcome?: string;
+            scheduledAt?: string;
+        };
+        SwitchAssessmentBodyDto: {
+            organizationName: string;
+            /** @enum {string} */
+            vertical: "CLINIC" | "DOCTOR" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL" | "NURSING" | "MEDICAL_CENTER" | "MULTI_BRANCH";
+            leadId?: string;
+            connectorId?: string;
+            existingSoftware: string;
+            /** @enum {string} */
+            deploymentType: "ON_PREM" | "DESKTOP" | "CLOUD" | "HYBRID" | "PAPER" | "UNKNOWN";
+            databaseTechnology: string;
+            exportAvailable: boolean;
+            estimatedRecordCount: number;
+            branchCount: number;
+            activeUsers: number;
+            criticalWorkflows: number;
+            hasOfficialApi: boolean;
+            proprietaryLocked: boolean;
+            authorizedAccessConfirmed: boolean;
+        };
+        SwitchValidationEvidenceBodyDto: {
+            criticalValidationFailures?: number;
+        };
+        SwitchCompleteBodyDto: {
+            providerAccepted: boolean;
+        };
+        ClinicRoiBodyDto: {
+            monthlyAppointmentVolume: number;
+            averageConsultationPrice: number;
+            noShowRate: number;
+            estimatedNoShowReduction: number;
+            currentSoftwareMonthlyCost: number;
+            adminHoursSavedPerWeek: number;
+            adminHourlyCost: number;
+            kiorlySubscriptionMonthly: number;
+            migrationCostOneTime: number;
+            marketplacePatientsPerMonth: number;
+            contributionPerMarketplacePatient: number;
+            /** @enum {string} */
+            scenario?: "CONSERVATIVE" | "BASE" | "OPTIMISTIC";
+        };
+        PharmacyRoiBodyDto: {
+            monthlySales: number;
+            averageInventoryValue: number;
+            expirationLossRate: number;
+            estimatedExpirationReduction: number;
+            shrinkageRate: number;
+            estimatedShrinkageReduction: number;
+            currentSoftwareMonthlyCost: number;
+            kiorlySubscriptionMonthly: number;
+            migrationCostOneTime: number;
+            /** @enum {string} */
+            scenario?: "CONSERVATIVE" | "BASE" | "OPTIMISTIC";
+        };
+        CreatePartnerBodyDto: {
+            legalName: string;
+            displayName: string;
+            category: string;
+            contactEmail?: string;
+            territoryId?: string;
+        };
+        CreateAmbassadorBodyDto: {
+            fullName: string;
+            profession: string;
+            territoryId?: string;
+            tenantId?: string;
+        };
+        AttributeReferralBodyDto: {
+            /** @description Partner/ambassador referral code (required; empty rejected; normalized server-side) */
+            referrerCode: string;
+            referredOrgName: string;
+            referrerTenantId?: string;
+            referredLeadId?: string;
+        };
+        ActivateReferralBodyDto: {
+            activatedCountForReferrer: number;
+        };
+        CommissionEventBodyDto: {
+            /** @enum {string} */
+            key: "FIRST_PAYMENT" | "ACTIVATION" | "DAY_90_RETAINED";
+            occurredAt: string;
+        };
+        PlanCommissionBodyDto: {
+            totalCommissionMinor: number;
+            opportunityId?: string;
+            tenantId?: string;
+            beneficiarySalesRepId?: string;
+            events?: components["schemas"]["CommissionEventBodyDto"][];
+        };
+        CustomerHealthBodyDto: {
+            productUsageFrequency: number;
+            activeEmployeeRatio: number;
+            featureAdoption: number;
+            operationalActivity: number;
+            /** @enum {string} */
+            subscriptionStatus: "TRIAL" | "ACTIVE" | "PAST_DUE" | "CANCELLED" | "PAUSED";
+            openPaymentIssues: number;
+            openSupportIncidents: number;
+            unresolvedMigrationIssues: number;
+            trainingCompletion: number;
+            satisfactionScore?: Record<string, never> | null;
+            accountEngagement: number;
+            daysToRenewal?: Record<string, never> | null;
+        };
+        UpsertCustomerSuccessBodyDto: {
+            health: components["schemas"]["CustomerHealthBodyDto"];
+            csmUserId?: string;
+        };
+        PublicSwitchQualifyBodyDto: {
+            organizationName: string;
+            /** @enum {string} */
+            vertical: "CLINIC" | "DOCTOR" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL" | "NURSING" | "MEDICAL_CENTER" | "MULTI_BRANCH";
+            city?: string;
+            contactName?: string;
+            contactPhone?: string;
+            existingSystem?: string;
+            branchCount?: number;
+            approxRecordCount?: number;
+            /** @enum {string} */
+            exportAvailable?: "YES" | "NO" | "UNKNOWN" | "PARTIAL";
+            proposedWindow?: string;
+            callbackPreference?: string;
+        };
+        UpgradeIntentBodyDto: Record<string, never>;
+        CreateMhJobBodyDto: {
+            organizationName: string;
+            vertical: string;
+            sourceKind: string;
+            tenantId?: Record<string, never> | null;
+            switchProjectId?: Record<string, never> | null;
+            scopeJson?: Record<string, never>;
+            assessmentJson?: Record<string, never>;
+        };
+        TransitionStageBodyDto: {
+            toStage: string;
+            note?: string;
+            blockersJson?: Record<string, never>;
+        };
+        AttestAuthorizationBodyDto: {
+            lawfulBasis: string;
+            attestationsJson?: Record<string, never>;
+            artifactRef?: string;
+        };
+        LinkImportJobBodyDto: {
+            kind: string;
+            externalId: string;
+            role?: string;
+        };
+        ReconciliationReportBodyDto: {
+            reportJson: Record<string, never>;
+        };
+        ValidationEvidenceBodyDto: {
+            criticalClinicalFailures?: number;
+            criticalFinancialFailures?: number;
+            criticalInventoryFailures?: number;
+        };
+        MappingSuggestBodyDto: {
+            sourceFields: string[];
+            targetFields: string[];
+            useAiStub?: boolean;
+        };
+        MigrationReadinessBodyDto: {
+            compatibilityScore?: Record<string, never> | null;
+            estimatedRecordCount?: Record<string, never> | null;
+            connectorMaturity?: Record<string, never> | null;
+            authorizedAccessConfirmed: boolean;
+            hasLawfulExportPath: boolean;
+        };
+        PortabilityEntityBodyDto: {
+            entity: string;
+            recordCount: number;
+            checksum?: string;
+        };
+        PortabilityManifestBodyDto: {
+            /** @enum {string} */
+            format: "JSON" | "CSV_ZIP" | "FHIR_BUNDLE";
+            entities: components["schemas"]["PortabilityEntityBodyDto"][];
+            includeAttachments?: boolean;
+        };
+        VerticalAdherenceBodyDto: {
+            patientRef: string;
+            /** Format: date */
+            date: string;
+            exerciseRef: string;
+            done: number;
+            tickRef: string;
+        };
+        VerticalHoldBodyDto: {
+            holdRef: string;
+            /** @enum {string} */
+            product: "NURSE" | "PHYSIO";
+            orgRef: string;
+            clinicianRef?: string;
+            serviceRef: string;
+            startsAt: string;
+            endsAt: string;
+            /** @enum {string} */
+            channel: "KIORLY_APP" | "WEB_WIDGET";
+            patientRef?: string;
+        };
+        VerticalConfirmHoldBodyDto: {
+            patientRef?: string;
+        };
+        VerticalFormSubmissionBodyDto: {
+            submissionId: string;
+            templateRef: string;
+            templateVersion: number;
+            orgRef: string;
+            patientRef: string;
+            /** @enum {string} */
+            channel: "PATIENT_APP" | "KIOSK" | "STAFF";
+            answers: Record<string, never>;
+            answersSha256: string;
+            submittedAt: string;
+            signature?: Record<string, never>;
+        };
+        VerticalSurveyResponseBodyDto: {
+            responseId: string;
+            nps: number;
+            comment?: string;
+            /** Format: date-time */
+            answeredAt: string;
+        };
+        VerticalPlanAcceptanceBodyDto: {
+            planVersion: number;
+            estimateSha256: string;
+            acceptedAt: string;
+            patientRef?: string;
         };
         CreateSlotHoldBodyDto: {
             clinicId: string;
@@ -16282,7 +26832,7 @@ export interface components {
         };
         LabInboundEventDto: {
             /** @enum {string} */
-            type: "LabOrderStatusChanged" | "LabResultReleased" | "LabStructuredResultsShared" | "LabCriticalEscalated" | "LabReportRevoked";
+            type: "LabOrderStatusChanged" | "LabResultReleased" | "LabStructuredResultsShared" | "LabCriticalEscalated" | "LabReportRevoked" | "LabReportCorrected";
             eventId?: string;
             /** @description The event data exactly as in kiorly-contracts 1.17.0 */
             data: Record<string, never>;
@@ -16311,34 +26861,53 @@ export interface components {
             decidedAt?: string;
         };
         PutProviderProfileDto: Record<string, never>;
-        KiorlySettingsReplyBodyDto: {
+        MarketplaceSettingsReplyBodyDto: {
             text: string;
         };
-        KiorlyImportRollbackBodyDto: {
+        MarketplaceImportRollbackBodyDto: {
             orgId?: string;
         };
-        KiorlyConnectConsentBodyDto: {
+        MarketplaceConnectConsentBodyDto: {
             clinicId: string;
             termsVersion: string;
             feeAcknowledged: boolean;
         };
-        KiorlyConnectRequestBodyDto: {
+        MarketplaceConnectRequestBodyDto: {
             clinicId: string;
             enrolmentCode?: string;
         };
-        KiorlyConnectRefreshBodyDto: {
+        MarketplaceConnectRefreshBodyDto: {
             clinicId: string;
         };
-        KiorlyFrontDoorInterestBodyDto: {
+        MarketplaceFrontDoorInterestBodyDto: {
             clinicId: string;
         };
-        KiorlyFrontDoorStartBodyDto: {
+        MarketplaceFrontDoorStartBodyDto: {
             clinicId: string;
         };
-        KiorlyConnectionDecideBodyDto: {
+        MarketplaceConnectionDecideBodyDto: {
             decision: string;
             connectionId?: string;
             reasonCode?: string;
+        };
+        KiorlyAdminCreatePlanBodyDto: {
+            actor?: Record<string, never>;
+            /** @enum {string} */
+            key: "LITE" | "PRO" | "CLINIC" | "ENTERPRISE" | "NURSE_LITE" | "NURSE_PRO" | "NURSE_AGENCY";
+            nameEn: string;
+            nameAr?: string;
+            sortOrder?: number;
+        };
+        KiorlyAdminClonePlanBodyDto: {
+            actor?: Record<string, never>;
+            /** @enum {string} */
+            targetKey: "LITE" | "PRO" | "CLINIC" | "ENTERPRISE" | "NURSE_LITE" | "NURSE_PRO" | "NURSE_AGENCY";
+            nameEn?: string;
+            nameAr?: string;
+        };
+        KiorlyAdminPlanEntitlementsBodyDto: {
+            actor?: Record<string, never>;
+            entitlements: string[];
         };
         KiorlyAdminPatchPlanBodyDto: {
             actor?: Record<string, never>;
@@ -16378,6 +26947,28 @@ export interface components {
             userAgent?: string;
         };
         PausePromotionDto: Record<string, never>;
+        DirectSiteHoldBodyDto: {
+            clinicId: string;
+            clinicianId: string;
+            typeId: string;
+            /** @description ISO 8601 start of the slot */
+            startsAt: string;
+            endsAt?: string;
+            /** @description Market code; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING) */
+            market?: string;
+            /** @description Required for HOME visit types, ignored (never stored) for in-clinic types */
+            visitAddress?: Record<string, never>;
+        };
+        DirectSiteCancelBodyDto: {
+            reason?: string;
+        };
+        DirectSiteRescheduleBodyDto: {
+            /** @description ISO 8601 start of the new slot */
+            startsAt: string;
+            endsAt?: string;
+            /** @description Optional hold id (from POST /direct/v1/holds) for the new slot */
+            holdId?: string;
+        };
         SocialRenderBodyDto: {
             templateId?: string;
             clinicId?: string;
@@ -16460,6 +27051,95 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    SloController_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SloController_metrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuditIntegrityController_fingerprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuditIntegrityController_stored: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuditIntegrityController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditIntegrityVerifyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AuthController_login: {
         parameters: {
             query?: never;
@@ -16977,7 +27657,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyCallbackDto"];
+                "application/json": components["schemas"]["MarketplaceCallbackDto"];
             };
         };
         responses: {
@@ -16998,7 +27678,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyCompleteDto"];
+                "application/json": components["schemas"]["MarketplaceCompleteDto"];
             };
         };
         responses: {
@@ -17036,7 +27716,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyPasswordDto"];
+                "application/json": components["schemas"]["MarketplacePasswordDto"];
             };
         };
         responses: {
@@ -17057,7 +27737,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyPasswordDto"];
+                "application/json": components["schemas"]["MarketplacePasswordDto"];
             };
         };
         responses: {
@@ -17078,7 +27758,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyBackchannelDto"];
+                "application/json": components["schemas"]["MarketplaceBackchannelDto"];
             };
         };
         responses: {
@@ -17705,6 +28385,188 @@ export interface operations {
             };
         };
     };
+    BranchHoursController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clinicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BranchHoursController_setHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clinicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchHoursBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BranchHoursController_conflicts: {
+        parameters: {
+            query: {
+                days: string;
+            };
+            header?: never;
+            path: {
+                clinicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BranchHoursController_addException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchExceptionBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BranchHoursController_removeException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrearrivalController_desk: {
+        parameters: {
+            query: {
+                clinicId: string;
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPrearrivalController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPrearrivalController_act: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrearrivalActDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicianVerificationController_licenceWarnings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ClinicianVerificationController_getMine: {
         parameters: {
             query?: never;
@@ -18044,7 +28906,9 @@ export interface operations {
     PatientsController_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "idempotency-key": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -18681,6 +29545,241 @@ export interface operations {
             };
         };
     };
+    PatientProfileController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientProfileController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientProfileDetailsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientProfileController_addMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientInsuranceMembershipDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientProfileController_updateMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientInsuranceMembershipDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientProfileController_endMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcquisitionInviteController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcquisitionInviteController_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcquisitionInviteController_act: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                inviteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteActionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcquisitionInviteController_mintQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                inviteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MintQueueDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcquisitionInviteController_fixtureDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                inviteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcquisitionInviteController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                inviteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ComplianceController_latestConsent: {
         parameters: {
             query?: never;
@@ -18714,6 +29813,99 @@ export interface operations {
                 "application/json": components["schemas"]["ComplianceRecordConsentBodyDto"];
             };
         };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RetentionController_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RetentionController_erasurePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RetentionController_holds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RetentionController_place: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceLegalHoldDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RetentionController_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             201: {
                 headers: {
@@ -19094,6 +30286,44 @@ export interface operations {
             };
         };
     };
+    SupportController_requestTicketUnmask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTicketUnmaskRequestBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SupportController_listMyTicketUnmaskRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SupportController_listTenantAccessRequests: {
         parameters: {
             query?: never;
@@ -19203,6 +30433,1006 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IdentityController_matchPatients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityMatchBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IdentityController_completeness: {
+        parameters: {
+            query?: {
+                /** @description Workflow of the clinic policy: standard, emergency or walk_in_quick */
+                workflow?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IdentityController_voiceDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceDraftBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IdentityController_idOcrDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdOcrDraftBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IdentityController_insuranceOcrDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsuranceOcrDraftBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IdentityController_voiceUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["VoiceUploadBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IdentityController_idUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["IdUploadBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IdentityController_insuranceUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationController_listLinks: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationController_createLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRegistrationLinkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationController_showLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationController_revokeLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationController_listSubmissions: {
+        parameters: {
+            query?: {
+                status?: "PENDING_REVIEW" | "ACCEPTED" | "REJECTED" | "EXPIRED";
+                clinicId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationController_matchSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationController_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptSubmissionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectSubmissionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicRegistrationController_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicRegistrationController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitRegistrationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationInvitesController_list: {
+        parameters: {
+            query?: {
+                clinicId?: string;
+                appointmentId?: string;
+                status?: "QUEUED" | "SENT" | "DELIVERED" | "FAILED" | "OPENED" | "COMPLETED" | "EXPIRED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationInvitesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRegistrationInviteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationInvitesController_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RegistrationInvitesController_putTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutInviteTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OnboardingAnalyticsController_summary: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                clinicId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OnboardingAnalyticsController_wizardEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WizardOnboardingEventDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientRelationshipsController_previewFamilyDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyDelegationPreviewBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientRelationshipsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientRelationshipsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRelationshipDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientRelationshipsController_canAct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CanActDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientRelationshipsController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportController_redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassportRedeemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportController_poll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassportConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskController_list: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateKioskSessionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskController_pending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskPublicController_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskPublicController_assist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskAssistDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskPublicController_newPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskNewPatientDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskPublicController_checkIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskCheckInDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskPublicController_appointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskIdentifyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskPublicController_passportRedeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskPassportRedeemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KioskPublicController_passportPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OfflineDraftsController_sync: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflineDraftSyncDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmergencyController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyRegisterDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmergencyController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmergencyController_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyLinkDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AgencyRequestsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AgencyRequestsController_respond: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyAnswerDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -19532,6 +31762,254 @@ export interface operations {
             };
         };
     };
+    DashboardController_trend: {
+        parameters: {
+            query: {
+                days: string;
+                clinicId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DashboardController_moneyPosition: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                clinicId: string;
+                currency: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MoneyPosition plus period (from/to/timeZone), source and definitions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_journal: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                currency: string;
+                locale: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_serviceCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FiServiceCostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_simulate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FiSimulateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_briefing: {
+        parameters: {
+            query: {
+                period: string;
+                locale: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_detect: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                currency: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_actions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandCenterController_command: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FiCommandDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     HealthController_live: {
         parameters: {
             query?: never;
@@ -19677,6 +32155,45 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Binary file stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EncountersController_noteVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EncountersController_noteVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -20493,6 +33010,25 @@ export interface operations {
             };
         };
     };
+    PhysioController_listPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PhysioController_getPlan: {
         parameters: {
             query?: never;
@@ -20637,6 +33173,667 @@ export interface operations {
             };
         };
     };
+    PhysioWcController_workspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_episodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_episode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_bodyChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhysioBodyChartBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_instruments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_recordScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhysioOutcomeScoreBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhysioOutcomeInviteBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_outcomes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_library: {
+        parameters: {
+            query: {
+                region: string;
+                all: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_createExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseLibraryItemBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_updateExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseLibraryItemBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_exerciseMedia: {
+        parameters: {
+            query: {
+                kind: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_media: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeFromLibraryBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_adherence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_groups: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_createGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupSessionBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupSeatBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupSeatBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_attendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupAttendanceBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_addAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhysioAuthorisationBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_revokeAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_referrerLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referralId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_revokeReferrerLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_letter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcController_letterPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcPublicController_outcome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcPublicController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhysioPublicOutcomeSubmitBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcPublicController_referrer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcPublicController_today: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcPublicController_done: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HepDoneBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PhysioWcPublicController_media: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     RecordShareClinicController_getRecordShareConsent: {
         parameters: {
             query?: never;
@@ -20707,7 +33904,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformKiorlyRatesCreateBodyDto"];
+                "application/json": components["schemas"]["PlatformMarketplaceRatesCreateBodyDto"];
             };
         };
         responses: {
@@ -20730,7 +33927,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlatformKiorlyRatesPatchMarketSettingsBodyDto"];
+                "application/json": components["schemas"]["PlatformMarketplaceRatesPatchMarketSettingsBodyDto"];
             };
         };
         responses: {
@@ -22427,6 +35624,27 @@ export interface operations {
             };
         };
     };
+    RecallQueueController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecallQueuePreviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PlatformSubscriptionsController_list: {
         parameters: {
             query: {
@@ -23506,13 +36724,117 @@ export interface operations {
     SplitPaymentsController_record: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "idempotency-key": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SplitPaymentsController_overpaymentPolicy: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SplitPaymentsController_setOverpaymentPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetOverpaymentPolicyBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SplitPaymentsController_overpayments: {
+        parameters: {
+            query: {
+                clinicId: string;
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SplitPaymentsController_resolveOverpayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveOverpaymentBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SplitPaymentsController_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23723,6 +37045,46 @@ export interface operations {
             };
         };
     };
+    ClaimsController_exportBatchCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimsController_previewRemittanceCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimsRemittanceCsvPreviewBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ClaimsController_importRemittance: {
         parameters: {
             query?: never;
@@ -23737,6 +37099,155 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimsController_listReviewReceipts: {
+        parameters: {
+            query: {
+                payerCompanyId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimsController_proposeReceiptResolution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimsProposeReceiptResolutionBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimsController_approveReceiptResolution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimsApproveReceiptBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimsController_proposeReceiptReversal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimsReceiptReasonBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimsController_revokeReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimsReceiptReasonBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimsController_importStatementCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimsImportStatementCsvBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimsController_insuranceQueues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24022,6 +37533,162 @@ export interface operations {
             };
         };
     };
+    EnterpriseOrgController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseOrgController_structure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseOrgController_createNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrgNodeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseOrgController_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseOrgController_publishPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertPolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseOrgController_approvals: {
+        parameters: {
+            query: {
+                status: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseOrgController_createApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApprovalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseOrgController_resolveApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveApprovalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     OperationsController_list: {
         parameters: {
             query: {
@@ -24158,6 +37825,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OperationDetailDto"];
                 };
+            };
+        };
+    };
+    OperationsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description { ok: true, id } */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -24485,6 +38172,25 @@ export interface operations {
             };
         };
     };
+    InvoicesController_statement: {
+        parameters: {
+            query: {
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     InvoicesController_getOne: {
         parameters: {
             query?: never;
@@ -24661,6 +38367,23 @@ export interface operations {
             };
         };
     };
+    AdminController_auditLogActors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminController_auditLogs: {
         parameters: {
             query: {
@@ -24672,6 +38395,7 @@ export interface operations {
                 action: string;
                 resource: string;
                 actorId: string;
+                actionType: string;
             };
             header?: never;
             path?: never;
@@ -27441,6 +41165,110 @@ export interface operations {
             };
         };
     };
+    KiorlyPayRefundsController_reEnrolmentReport: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KiorlyPayRefundsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KiorlyPayRefundsController_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestKiorlyPayRefundBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KiorlyPayRefundsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideKiorlyPayRefundBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KiorlyPayRefundsController_resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     KiorlyBillingPaymentsController_cardSession: {
         parameters: {
             query?: never;
@@ -27531,6 +41359,23 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KiorlyPaymentsWebhookController_kiorlyPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27646,6 +41491,44 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayBookingMatrixController_scenarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayBookingMatrixController_simulate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayBookingSimulateBodyDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -28106,6 +41989,27 @@ export interface operations {
             };
         };
     };
+    AccountantExportController_download: {
+        parameters: {
+            query: {
+                clinicId: string;
+                month: string;
+                format: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     UsersController_list: {
         parameters: {
             query: {
@@ -28154,6 +42058,52 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UserPreferencesPutBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DashboardLayoutController_read: {
+        parameters: {
+            query: {
+                context: string;
+            };
+            header?: never;
+            path: {
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DashboardLayoutController_save: {
+        parameters: {
+            query: {
+                context: string;
+            };
+            header?: never;
+            path: {
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardLayoutPutBodyDto"];
             };
         };
         responses: {
@@ -28373,6 +42323,68 @@ export interface operations {
             };
         };
     };
+    HealthTwinController_marks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HealthTwinController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmAnatomyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HealthTwinController_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                confirmationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     RxShareController_print: {
         parameters: {
             query?: never;
@@ -28503,6 +42515,292 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RxJwksController_jwks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ErxNoticesController_listClarifications: {
+        parameters: {
+            query: {
+                status: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ErxNoticesController_answerClarification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ErxNoticesController_list: {
+        parameters: {
+            query: {
+                unread: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ErxNoticesController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CarePathwayController_definitions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CarePathwayController_define: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CarePathwayController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartCarePathwayDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CarePathwayController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CarePathwayController_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CarePathwayController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CarePathwayController_forPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FhirController_bundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InsuranceProviderController_eligibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsuranceEligibilityDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InsuranceProviderController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsuranceSubmitClaimDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28805,6 +43103,29 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LabOrdersController_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewResultDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -29144,6 +43465,217 @@ export interface operations {
             };
         };
     };
+    InboundEventsController_list: {
+        parameters: {
+            query: {
+                state: string;
+                limit: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InboundEventsController_replay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RadiologyReferralsController_list: {
+        parameters: {
+            query: {
+                patientId: string;
+                encounterId: string;
+                status: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RadiologyReferralsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRadiologyReferralDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RadiologyReferralsController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RadiologyReferralsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRadiologyReferralDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RadiologyReferralsController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueRadiologyReferralDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RadiologyReferralsController_amend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmendRadiologyReferralDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RadiologyReferralsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRadiologyReferralDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicRadiologyReferralVerifyController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DevInboxController_status: {
         parameters: {
             query?: never;
@@ -29288,6 +43820,27 @@ export interface operations {
             };
         };
     };
+    DevInboxController_billingAutoCharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevInboxAutoChargeBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DevInboxController_sendTest: {
         parameters: {
             query?: never;
@@ -29390,6 +43943,27 @@ export interface operations {
         };
     };
     FrontDeskController_callTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrontDeskCallTicketBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FrontDeskController_skipTicket: {
         parameters: {
             query?: never;
             header?: never;
@@ -29563,6 +44137,884 @@ export interface operations {
             };
         };
     };
+    DeskAssistController_checkInPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInPlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeskAssistController_registrationPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationPlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeskAssistController_documentIntake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentIntakeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowAutomationController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowAutomationController_executions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowAutomationController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowAutomationController_center: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowAutomationController_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowAutomationController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_preview: {
+        parameters: {
+            query: {
+                clinicId: string;
+                day: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_reconcile: {
+        parameters: {
+            query: {
+                clinicId: string;
+                day: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_listAdjustments: {
+        parameters: {
+            query: {
+                clinicId: string;
+                postedDay: string;
+                originalDay: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_postAdjustment: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostAdjustmentBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_authorizeTerminalDispatchCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerminalDispatchBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_previewOpeningBalances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvPreviewBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_previewPatients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvPreviewBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_dryRunPatients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvPreviewBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_commitPatients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvPreviewBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_listMigrationJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_rollbackMigration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_recoveryDashboard: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_recoveryIngest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryIngestBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_listReferrals: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_createReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralCreateBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_transitionReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralTransitionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_revokeReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_fixturePharmacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_fixturePos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_fixtureResilience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_fixtureCrm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_fixtureWait: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_fixtureIntegrity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpsDepthController_fixtureMakerChecker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseMpiController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseMpiController_reviewQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseMpiController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseMpiController_historicalIds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseMpiController_unmerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lineageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseInteropController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseInteropController_contracts: {
+        parameters: {
+            query: {
+                kind: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseInteropController_hl7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseInteropController_dicom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnterpriseInteropController_manifest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ExportsController_requestTenant: {
         parameters: {
             query?: never;
@@ -29667,6 +45119,25 @@ export interface operations {
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExportsController_revokeDownloadLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -30744,6 +46215,2733 @@ export interface operations {
             };
         };
     };
+    OperatingSettingsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OperatingSettingsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatingSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_facility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clinicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCheckinCodeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemCheckinCodeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_portal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_upsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertPortalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_unpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_entitlements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordInviteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalController_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportPortalPreviewController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPassportPortalController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPassportPortalController_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPassportPortalController_widget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitClaimDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_confirmation: {
+        parameters: {
+            query: {
+                claimantRef: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmClaimDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewVoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_freeze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_openCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenRecoveryCaseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRecoveryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewVoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_freezeAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountRefDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportIdentityController_unfreezeAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountRefDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueGuestClaimDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptGuestClaimDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_reverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseGuestClaimDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetReleaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimAccessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_requirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegRequirementsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_listRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_setRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldRuleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_modeled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegRequirementsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_timing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegTimingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_timingReport: {
+        parameters: {
+            query: {
+                since: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_createRel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRelationshipDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_listRel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_revokeRel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeRelationshipDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_relAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationshipAccessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_reconcile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeChangeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_changeList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_changeGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_changeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewChangeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_changeDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_changeRetry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRecipientDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_changeResolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveConflictDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_p360api: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_p360export: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G2Controller_p360print: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_mine: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_requestDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelegationRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyAuthorityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_withdraw: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_changeGuardian: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeGuardianDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_reverify: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverifyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_resolveDispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveDisputeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_listForSubject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_ageRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_switchContext: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchContextDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_context: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_endSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_calendar: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_createRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConsentRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_viewRequest: {
+        parameters: {
+            query: {
+                locale: string;
+            };
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_listRequests: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_decide: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_evaluate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluateAccessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_revokeGrant: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_withdrawAll: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_grants: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_history: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_receipts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_epoch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_issueChallenge: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueChallengeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemChallengeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_identityOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_cleanup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_upload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadVaultDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueVaultDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_list: {
+        parameters: {
+            query: {
+                category: string;
+                history: string;
+            };
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_content: {
+        parameters: {
+            query: {
+                mode: string;
+            };
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_staffRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffReadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_requestChange: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultChangeRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_openRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_resolveRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveVaultRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_replace: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceUploadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_card: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyCardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_reviewCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_exportRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_exportStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportConsentController_download: {
+        parameters: {
+            query: {
+                offset: string;
+                length: string;
+                acceptStale: string;
+            };
+            header: {
+                /** @description Opaque account reference the staff-assisted or patient-app gateway acts for */
+                "x-passport-account": string;
+                /** @description Client session id of that account */
+                "x-passport-session": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueReceiptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_render: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenderReceiptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_printOutcome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                printId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrintOutcomeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_issueQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueQrDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_redeem: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-passport-account": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemQrDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_revokeQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_cardsFor: {
+        parameters: {
+            query?: {
+                sharedDevice?: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_createDefinition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_sell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SellDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_reconcile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_hold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseUnitsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_redeem2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseUnitsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                holdId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitsMoveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_reverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitsMoveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_freeze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitsMoveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitsMoveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentNoticeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundNoticeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PassportV2G3Controller_expire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicQrController_preview: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-qr-secret": string;
+                "user-agent": string;
+                purpose: string;
+                "sec-purpose": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientCrmController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     NursePublicController_editionByHost: {
         parameters: {
             query?: never;
@@ -30872,6 +49070,45 @@ export interface operations {
                 "application/json": components["schemas"]["NurseEditionChangeEditionBodyDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseClinicalController_operationsMetrics: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseClinicalController_operationsDay: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -31127,7 +49364,9 @@ export interface operations {
     NurseClinicalController_updateRecord: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "idempotency-key": string;
+            };
             path: {
                 appointmentId: string;
             };
@@ -31146,13 +49385,19 @@ export interface operations {
     NurseClinicalController_sign: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "idempotency-key": string;
+            };
             path: {
                 appointmentId: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NurseClinicalSignBodyDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -31165,7 +49410,9 @@ export interface operations {
     NurseClinicalController_vitals: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "idempotency-key": string;
+            };
             path: {
                 patientId: string;
             };
@@ -31581,6 +49828,47 @@ export interface operations {
             };
         };
     };
+    NurseWorkforceController_replacements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                visitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWorkforceController_payrollDraft: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                overtimeAfterMinutes: string;
+                overtimeBps: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     NurseLabController_list: {
         parameters: {
             query: {
@@ -31668,6 +49956,2228 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitPlansController_availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitPlanAvailabilityBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitPlansController_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitPlanBookBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitPlansController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitPlansController_cancelRenewal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitPlansController_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitPlanPauseBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitPlansController_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitPlanResumeBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitPlansController_pin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitPlanPinBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VisitPlansController_extend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitPlanExtendBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_listIncidents: {
+        parameters: {
+            query: {
+                status: string;
+                category: string;
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_reportIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIncidentBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_getIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_startReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_updateReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateIncidentReviewBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_closeIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_amendmentHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_amend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmendVisitRecordBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_instruments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_recordAssessment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordAssessmentBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_listAssessments: {
+        parameters: {
+            query: {
+                instrument: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_escalateAssessment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentEscalationBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_careTasks: {
+        parameters: {
+            query: {
+                status: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_closeCareTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseCareTaskBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_recordLicence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordInstrumentLicenceBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_createWound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWoundBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_listWounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_measureWound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeasureWoundBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_addWoundPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                measurementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_woundPhoto: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_closeWound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseWoundBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_verificationStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationPointBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_verificationEnd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationEndBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_verificationCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationCodeBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_verificationSignature: {
+        parameters: {
+            query: {
+                role: "PATIENT" | "FAMILY";
+                name?: string;
+            };
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_shiftOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_offerShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftOfferBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_myShiftOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_acceptShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_cancelShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_checklistDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_checklistTemplates: {
+        parameters: {
+            query: {
+                status: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_createChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_updateChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTemplateBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_publishChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_runChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistRunBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_checklistHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_orderPhotoRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_orderPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_timesheet: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_visitPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_addVisitPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                    /** @enum {string} */
+                    kind?: "WOUND" | "OTHER";
+                    consent?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_visitPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_routePlan: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_instalmentsCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstalmentPlanBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_instalmentPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstalmentPaymentBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_instalmentsDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_followupsDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitFeedbackBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_feedbackSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_ticketMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketMoveBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_credentialAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_dataRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_dataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataRequestBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_dataRequestMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataRequestMoveBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_analytics: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_stockItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockItemBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_stockReceive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockReceiveBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_stockConsume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockConsumeBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_stockStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_equipmentList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_equipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_equipmentEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentEventBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NurseWcController_checkinLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicCheckinController_checkin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_feedbackSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_ticketMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketMoveBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_surveyLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyLinkBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_invitable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_feedbackInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyLinkBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_credentialAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_dataRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_dataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataRequestBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_dataRequestMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataRequestMoveBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_eligibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EligibilityBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_eligibilityList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_estimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsuranceEstimateBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_preauths: {
+        parameters: {
+            query: {
+                patientId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_preauth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreauthBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_preauthMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreauthMoveBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_denials: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_formTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_saveForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormTemplateBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_approveForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormApproveBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_submitForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormClinicSubmitBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_patientForms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicWcController_formLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormLinkBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicFormsController_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicFormsController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormPublicSubmitBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_registry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_createPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payerCompanyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayerPlanDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_updatePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayerPlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_setPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanPriceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_estimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanEstimateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_coverage: {
+        parameters: {
+            query: {
+                on: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverageCheckDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_denials: {
+        parameters: {
+            query: {
+                status: string;
+                bucket: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClinicInsuranceV2Controller_work: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimLineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DenialWorkDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -32025,6 +52535,27 @@ export interface operations {
             };
         };
     };
+    OnboardingController_documentIntelligence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentIntelligenceBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ImportsController_template: {
         parameters: {
             query?: never;
@@ -32076,12 +52607,31 @@ export interface operations {
                     /** @enum {string} */
                     entity: "PATIENTS" | "APPOINTMENTS" | "PRICE_LIST" | "STAFF";
                     /** @enum {string} */
-                    dedupeMode?: "SKIP" | "MERGE";
+                    dedupeMode?: "SKIP" | "MERGE" | "REVIEW";
+                    /** @description Patients: JSON object { sourceHeader: field } confirmed in the mapping step (name, nameAr, nameEn, mobile, nationalId, dob, sex, email, passportNo, mrn, approxAge) */
+                    mapping?: string;
                 };
             };
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_suggestMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -32139,6 +52689,89 @@ export interface operations {
         requestBody?: never;
         responses: {
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_listReview: {
+        parameters: {
+            query: {
+                status: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_discardReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportsController_resolveReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                rowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveImportReviewDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -32398,6 +53031,1436 @@ export interface operations {
             };
         };
     };
+    BusinessGrowthController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_programDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_egyptUndercut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_publishPrograms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishProgramsBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_listLeads: {
+        parameters: {
+            query: {
+                status: string;
+                priority: string;
+                mine: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_createLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLeadBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_updateStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLeadStatusBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_addActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddLeadActivityBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_territories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_egyptTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_connectors: {
+        parameters: {
+            query: {
+                vertical: string;
+                sourceKind: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_switchProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_switchAssess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchAssessmentBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_switchAuthorize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_switchValidationEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchValidationEvidenceBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_switchComplete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchCompleteBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_clinicRoi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicRoiBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_pharmacyRoi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PharmacyRoiBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_listPartners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_createPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePartnerBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_listAmbassadors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_createAmbassador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAmbassadorBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_attributeReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttributeReferralBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_activateReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateReferralBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_planCommission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanCommissionBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_listCs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_upsertCs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertCustomerSuccessBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusinessGrowthController_analytics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicBusinessGrowthController_switchLanding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicBusinessGrowthController_connectors: {
+        parameters: {
+            query: {
+                vertical: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicBusinessGrowthController_qualify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicSwitchQualifyBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicBusinessGrowthController_clinicRoi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicRoiBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FreeForeverController_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FreeForeverController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FreeForeverController_downgradePreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FreeForeverController_enrol: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FreeForeverController_upgradeIntent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpgradeIntentBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_listJobs: {
+        parameters: {
+            query: {
+                stage: string;
+                tenantId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_createJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMhJobBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_transitionStage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionStageBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_attestAuthorization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttestAuthorizationBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_linkImportJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkImportJobBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_dryRunSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_getReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_postReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationReportBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_verifyReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_recordValidationEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidationEvidenceBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_recordProviderAcceptance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_connectors: {
+        parameters: {
+            query: {
+                vertical: string;
+                extractionMethod: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_mappingSuggest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingSuggestBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_readinessScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MigrationReadinessBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MigrationHubController_portabilityManifest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortabilityManifestBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_providers: {
+        parameters: {
+            query: {
+                product: string;
+            };
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_services: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_slots: {
+        parameters: {
+            query: {
+                serviceRef: string;
+                from: string;
+                to: string;
+                clinicianRef: string;
+            };
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_formsDue: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path: {
+                patientRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_plans: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path: {
+                patientRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_programmes: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path: {
+                patientRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_adherence: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+                "idempotency-key": string;
+            };
+            path: {
+                programmeRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerticalAdherenceBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_familyView: {
+        parameters: {
+            query: {
+                grantRef: string;
+            };
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path: {
+                patientRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_createHold: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerticalHoldBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_confirmHold: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path: {
+                holdId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerticalConfirmHoldBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_formTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path: {
+                templateRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_submitForm: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path: {
+                templateRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerticalFormSubmissionBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_surveyResponse: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path: {
+                surveyRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerticalSurveyResponseBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VerticalV1Controller_acceptPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Key": string;
+                "x-kiorly-org-ref": string;
+            };
+            path: {
+                planRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerticalPlanAcceptanceBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     MarketplaceController_createCarePlanRequest: {
         parameters: {
             query?: never;
@@ -32412,6 +54475,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketplaceController_carePlanAvailability: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitPlanAvailabilityBodyDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -32684,6 +54774,31 @@ export interface operations {
         };
     };
     MarketplaceController_getBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path: {
+                externalRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarketplaceController_getQueueEstimate: {
         parameters: {
             query?: never;
             header: {
@@ -33271,6 +55386,29 @@ export interface operations {
             };
         };
     };
+    MarketplaceErxEventsController_event: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     MarketplaceReferralLinksController_list: {
         parameters: {
             query: {
@@ -33586,7 +55724,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlySettingsReplyBodyDto"];
+                "application/json": components["schemas"]["MarketplaceSettingsReplyBodyDto"];
             };
         };
         responses: {
@@ -33695,7 +55833,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyImportRollbackBodyDto"];
+                "application/json": components["schemas"]["MarketplaceImportRollbackBodyDto"];
             };
         };
         responses: {
@@ -33726,6 +55864,44 @@ export interface operations {
             };
         };
     };
+    KiorlyConnectController_disconnectSummary: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KiorlyConnectController_disconnectExport: {
+        parameters: {
+            query: {
+                clinicId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     KiorlyConnectController_consent: {
         parameters: {
             query?: never;
@@ -33735,7 +55911,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyConnectConsentBodyDto"];
+                "application/json": components["schemas"]["MarketplaceConnectConsentBodyDto"];
             };
         };
         responses: {
@@ -33756,7 +55932,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyConnectRequestBodyDto"];
+                "application/json": components["schemas"]["MarketplaceConnectRequestBodyDto"];
             };
         };
         responses: {
@@ -33777,7 +55953,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyConnectRefreshBodyDto"];
+                "application/json": components["schemas"]["MarketplaceConnectRefreshBodyDto"];
             };
         };
         responses: {
@@ -33817,7 +55993,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyFrontDoorInterestBodyDto"];
+                "application/json": components["schemas"]["MarketplaceFrontDoorInterestBodyDto"];
             };
         };
         responses: {
@@ -33838,7 +56014,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyFrontDoorStartBodyDto"];
+                "application/json": components["schemas"]["MarketplaceFrontDoorStartBodyDto"];
             };
         };
         responses: {
@@ -33897,7 +56073,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KiorlyConnectionDecideBodyDto"];
+                "application/json": components["schemas"]["MarketplaceConnectionDecideBodyDto"];
             };
         };
         responses: {
@@ -34212,6 +56388,73 @@ export interface operations {
             };
         };
     };
+    KiorlyAdminPlansController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KiorlyAdminCreatePlanBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KiorlyAdminPlansController_clone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KiorlyAdminClonePlanBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    KiorlyAdminPlansController_entitlements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KiorlyAdminPlanEntitlementsBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     KiorlyAdminPlansController_patch: {
         parameters: {
             query?: never;
@@ -34249,6 +56492,45 @@ export interface operations {
                 "application/json": components["schemas"]["KiorlyAdminCreatePriceBodyDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BillingProjectionController_list: {
+        parameters: {
+            query: {
+                market: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdoptionSignalsController_list: {
+        parameters: {
+            query: {
+                market: string;
+                windowDays: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -34576,6 +56858,200 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DirectSiteController_listSlots: {
+        parameters: {
+            query: {
+                clinicianId: string;
+                typeId: string;
+                from: string;
+                to: string;
+                serviceLocation: string;
+                district: string;
+                lat: string;
+                lng: string;
+            };
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path: {
+                clinicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DirectSiteController_createHold: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectSiteHoldBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DirectSiteController_releaseHold: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DirectSiteController_confirmBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DirectSiteController_getBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path: {
+                externalRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DirectSiteController_cancelBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path: {
+                externalRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectSiteCancelBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DirectSiteController_rescheduleBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Signature": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Client-Secret": string;
+                "X-Kiorly-Client-Key": string;
+            };
+            path: {
+                externalRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectSiteRescheduleBodyDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

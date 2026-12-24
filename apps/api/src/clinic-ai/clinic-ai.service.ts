@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -13,6 +14,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { constrainDraftToScope } from "../scope-of-practice/profession-prompt";
 import { ScopeOfPracticeService } from "../scope-of-practice/scope-of-practice.service";
 import { UsageMeterService } from "../usage/usage-meter.service";
+import { assessScribeAudio } from "./scribe-audio-integrity";
 import {
   assertPilotDraftLatency,
   draftNoteFromTranscript,
@@ -204,6 +206,14 @@ export class ClinicAiService {
     body: { seq: number; mimeType?: string; payloadB64: string },
   ) {
     const session = await this.requireOpenSession(tenantId, sessionId);
+    // W239: a chunk that arrives after stop must not reopen a session that is already drafted or approved.
+    if (session.status !== "DRAFT" && session.status !== "RECORDING") {
+      throw new ConflictException({
+        code: "SCRIBE_SESSION_NOT_RECORDING",
+        message: "This recording session is closed; the audio chunk was not stored.",
+        status: session.status,
+      });
+    }
     if (!body.payloadB64?.trim()) throw new BadRequestException("payloadB64 is required");
     const seq = Number(body.seq);
     if (!Number.isInteger(seq) || seq < 0) throw new BadRequestException("seq must be a non-negative integer");
@@ -234,13 +244,34 @@ export class ClinicAiService {
   /**
    * Stop recording → STT + draft. Pilot: ≤10 min audio → usable draft in < 60 s.
    */
-  async stopScribeSession(tenantId: string, sessionId: string, body?: { audioSeconds?: number }) {
+  async stopScribeSession(
+    tenantId: string,
+    sessionId: string,
+    body?: { audioSeconds?: number; expectedChunks?: number; acknowledgeIncomplete?: boolean },
+  ) {
     const session = await this.requireOpenSession(tenantId, sessionId);
     const chunks = await this.prisma.aiScribeAudioChunk.findMany({
       where: { sessionId },
       orderBy: { seq: "asc" },
-      select: { byteLength: true },
+      select: { byteLength: true, seq: true },
     });
+    // W239: never draft silently from partial audio. Refuse, keep the session open so the client can
+    // upload what is missing and stop again, unless the clinician explicitly acknowledged the gap.
+    const audio = assessScribeAudio(chunks.map((c) => c.seq), body?.expectedChunks);
+    const incompleteAcknowledged = !audio.complete && body?.acknowledgeIncomplete === true && audio.reason !== "NO_AUDIO";
+    if (!audio.complete && !incompleteAcknowledged) {
+      throw new ConflictException({
+        code: "SCRIBE_AUDIO_INCOMPLETE",
+        message:
+          audio.reason === "NO_AUDIO"
+            ? "No audio reached the server; no draft was created."
+            : "Part of the recording did not reach the server; no draft was created.",
+        reason: audio.reason,
+        receivedChunks: audio.received,
+        expectedChunks: audio.expected,
+        missingChunks: audio.missing,
+      });
+    }
     const audioBytes = chunks.reduce((n, c) => n + c.byteLength, 0);
     const audioSeconds =
       body?.audioSeconds != null && body.audioSeconds >= 0
@@ -280,6 +311,9 @@ export class ClinicAiService {
           assessment: draft.assessment,
           plan: draft.plan,
           localeNote: draft.localeNote,
+          ...(incompleteAcknowledged
+            ? { audioIncomplete: true, missingChunks: audio.missing, receivedChunks: audio.received }
+            : {}),
         },
         draftRx: { medications: draft.medications },
       },
@@ -299,7 +333,22 @@ export class ClinicAiService {
   ) {
     const session = await this.prisma.aiScribeSession.findFirst({ where: { id: sessionId, tenantId } });
     if (!session) throw new NotFoundException("Scribe session not found");
-    const draft = { ...(session.draftNote as object), ...body };
+    // W239: only a drafted session can be applied to the chart (a still-recording session has an empty draft).
+    if (session.status !== "READY" && session.status !== "APPROVED") {
+      throw new ConflictException({
+        code: "SCRIBE_DRAFT_NOT_READY",
+        message: "The scribe draft is not ready to apply yet.",
+        status: session.status,
+      });
+    }
+    // Remember which SOAP fields were applied so the AI provenance label survives a page reload.
+    const appliedFields = (["subjective", "objective", "assessment", "plan"] as const).filter(
+      (k) => typeof body[k] === "string",
+    );
+    const prior = ((session.draftNote as { appliedFields?: string[] } | null)?.appliedFields ?? []).filter(
+      (k) => !appliedFields.includes(k as never),
+    );
+    const draft = { ...(session.draftNote as object), ...body, appliedFields: [...prior, ...appliedFields] };
     return this.prisma.$transaction(async (tx) => {
       await tx.aiScribeSession.update({
         where: { id: sessionId },
@@ -328,6 +377,27 @@ export class ClinicAiService {
         audioPurged: remaining === 0,
       };
     });
+  }
+
+  /** Which SOAP fields of this encounter contain approved AI scribe text (for the provenance label). */
+  async scribeProvenanceForEncounter(tenantId: string, encounterId: string) {
+    const sessions = await this.prisma.aiScribeSession.findMany({
+      where: { tenantId, encounterId, status: "APPROVED" },
+      orderBy: { approvedAt: "asc" },
+      select: { id: true, approvedAt: true, draftNote: true },
+    });
+    const fields = new Set<string>();
+    let audioIncomplete = false;
+    for (const s of sessions) {
+      const n = (s.draftNote ?? {}) as { appliedFields?: string[]; audioIncomplete?: boolean };
+      for (const f of n.appliedFields ?? []) fields.add(f);
+      if (n.audioIncomplete) audioIncomplete = true;
+    }
+    return {
+      fields: [...fields],
+      audioIncomplete,
+      lastApprovedAt: sessions.length ? sessions[sessions.length - 1]!.approvedAt : null,
+    };
   }
 
   private async requireOpenSession(tenantId: string, sessionId: string) {
