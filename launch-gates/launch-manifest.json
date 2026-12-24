@@ -4,24 +4,24 @@
     "id": "V20",
     "sha256": "c2076c27a902d60ccd63e8292deef9715016e3839421cc9d41627b3e31ebd04d"
   },
-  "generatedAtUtc": "2026-12-24T03:33:04Z",
+  "generatedAtUtc": "2026-12-24T06:32:17Z",
   "candidate": {
     "id": "observed-main-heads-2026-12-24",
     "environment": "aws-test",
     "repos": {
       "kiorly-clinic": {
         "branch": "main",
-        "sha": "77dc17545a4b95ff64d9fb41c6ef06ebd59fe881",
+        "sha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
         "artifactDigest": null
       },
       "kiorly-marketplace": {
         "branch": "main",
-        "sha": "91a38fb1243b634c3d85b25dec0dc411f2c7b8f6",
+        "sha": "358b1b65b8487b6096fed3154f856277db77dfc7",
         "artifactDigest": null
       },
       "kiorly-workspace": {
         "branch": "main",
-        "sha": "87278f8c5304a59af8e547e85e6266c59ee54029",
+        "sha": "2d9967b8e70d530110ddd83afedcb25cbc3949ad",
         "artifactDigest": null
       },
       "kiorly-pharmacy": {
@@ -61,26 +61,26 @@
       },
       "kiorly-business-mobile": {
         "branch": "main",
-        "sha": "b91bf53accf3cde2d9cffe413f8605f1fa8f129d",
+        "sha": "30a38f5115700fcee3ede6c9f23d4cb8b4c71fb0",
         "artifactDigest": null
       },
       "kiorly-provider-services": {
         "branch": "main",
-        "sha": "d35984530963dee131d2faff61968baae2f3c374",
+        "sha": "0b174b4f998aca982409e09ef05b4054c2aa0b15",
         "artifactDigest": null
       },
       "kiorly-provider-sites": {
         "branch": "main",
-        "sha": "392b4b8aaed3467cb7d108d5396f4953699fe26d",
+        "sha": "dfb5756d292856fb86749ef6d1c2d7c1a15f9dd7",
         "artifactDigest": null
       }
     },
     "fingerprints": {
-      "contracts": "sha256:748d1e4cc009e38ffdbe9c9b18808592964115d731419439426d165e528ff5a1",
+      "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
       "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
-      "config": "sha256:423e34e63a881c32b65a33aa174f64536db7e36bc01bc3ecc872e36da60a7739",
-      "migrations": "sha256:74aca2748b6db5289315626c4d1dcbf30cc0109b59547cc35eb1d7df4a0c6eac",
-      "infrastructure": "sha256:a2292fbfe759eeea2f1331034ded26173f6f9229723f97efc31c2a9e2c301ed5"
+      "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
     }
   },
   "evaluationPolicy": {
@@ -142,7 +142,7 @@
       "expected": "every original source preserved with digest, S00-S32 evidence reconciled, 0 unresolved critical items, every active contributor ACKNOWLEDGED",
       "actual": "probes 0/2 ok, 2 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G01.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "config"
       ],
@@ -172,7 +172,7 @@
       "expected": "independent repository exists (public by founder decision 20 Dec 2026; no secrets); clean checkout builds and passes CI; deploys and rolls back independently",
       "actual": "probes 4/5 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G02.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "config",
         "infrastructure",
@@ -203,9 +203,9 @@
       ],
       "command": "npm run check:boundaries (on marketplace PR #418 stack; not on main) plus cross-repository fixture tests",
       "expected": "R1..R6 = 0, 0 baseline entries, each rule proven by a failing fixture",
-      "actual": "probes 4/5 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G03.json): runtime behaviour not demonstrated",
+      "actual": "probes 3/5 ok, 2 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G03.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "contracts",
         "migrations"
@@ -238,9 +238,9 @@
       ],
       "command": "synthetic negative-access suite on TEST roles (planned) + reconciliation and restore drill",
       "expected": "single owner per table; prohibited reads/writes denied; counts, checksums and balances reconcile after restore",
-      "actual": "probes 6/7 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G04.json): runtime behaviour not demonstrated",
+      "actual": "probes 5/7 ok, 2 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G04.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "migrations",
         "config",
@@ -271,9 +271,9 @@
       ],
       "command": "contract tests against both adapters + N/N-1 skew + outage drill on TEST (planned)",
       "expected": "no PORT_OP_NOT_WIRED, no in-process fallback, real callers and receivers authenticated and replay-protected",
-      "actual": "probes 3/4 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G05.json): runtime behaviour not demonstrated",
+      "actual": "probes 2/4 ok, 2 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G05.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "contracts",
         "config"
@@ -307,9 +307,9 @@
       ],
       "command": "isolated-TEST outage drill script (planned)",
       "expected": "all applicable provider operations succeed with Marketplace absent from the network; 0 requests to Marketplace",
-      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G06.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G06.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now IMPLEMENTED)",
       "status": "BLOCKED",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "flags",
         "config",
@@ -320,7 +320,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Depends on G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+      "blocker": "Depends on G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now IMPLEMENTED)",
       "retest": "run the drill after G02 and G05 PASS",
       "reviewer": null
     },
@@ -338,9 +338,9 @@
       ],
       "command": "isolated-TEST outage drill script (planned)",
       "expected": "browsing continues; no confirmation without the authoritative owner; reconciliation clean",
-      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G07.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+      "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G07.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now IMPLEMENTED)",
       "status": "BLOCKED",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "config",
         "infrastructure"
@@ -350,7 +350,7 @@
       ],
       "reviewerRequired": true,
       "evidence": null,
-      "blocker": "Depends on G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+      "blocker": "Depends on G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now IMPLEMENTED)",
       "retest": "run the drill after G02 and G05 PASS",
       "reviewer": null
     },
@@ -371,7 +371,7 @@
       "expected": "Pharmacy Switch completes with Clinic down; Hub is the only writer of jobs, stages and checkpoints",
       "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level FIXTURE_TESTED; no valid REAL_TEST evidence record (launch-gates/evidence/G08.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "migrations",
         "config"
@@ -402,7 +402,7 @@
       "expected": "exactly 1 accepted reservation under N concurrent channels; replays idempotent",
       "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G09.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "migrations",
         "contracts"
@@ -432,7 +432,7 @@
       "expected": "0 duplicate charges; uncertain status preserved until verified; reconciled",
       "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G10.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "contracts",
         "config"
@@ -463,7 +463,7 @@
       "expected": "0 lost, 0 duplicate effects; DLQ recovery verified",
       "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G11.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "contracts",
         "migrations"
@@ -494,7 +494,7 @@
       "expected": "routine provider operations continue; no privilege widened from missing configuration",
       "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G12.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "flags",
         "config"
@@ -524,7 +524,7 @@
       "expected": "each side deploys and rolls back alone in both orders; other side untouched",
       "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G13.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED)",
       "status": "BLOCKED",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "infrastructure",
         "migrations"
@@ -561,7 +561,7 @@
       "expected": "0 unintended default-off product features; persistence of explicit disables proven",
       "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G14.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "flags",
         "contracts",
@@ -597,7 +597,7 @@
       "expected": "all journeys pass with read-back; PROVIDER_SITES_ENABLED on in TEST only",
       "actual": "probes 6/7 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G15.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "flags",
         "contracts",
@@ -635,7 +635,7 @@
       "expected": "all mandatory items MERGED and verified; Switch M/U/SW sets complete",
       "actual": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G16.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "contracts",
         "migrations",
@@ -673,7 +673,7 @@
       "expected": "all documented criteria met on the integrated candidate",
       "actual": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G17.json): runtime behaviour not demonstrated",
       "status": "NOT_RUN",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "config",
         "infrastructure",
@@ -711,7 +711,7 @@
       "expected": "deployed digest == candidate digest for every repo; Egypt qualification evidence reviewed",
       "actual": "probes 0/1 ok, 1 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G18.json): runtime behaviour not demonstrated; blocked by G06 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G07 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G08 (needs RUNTIME_VERIFIED, now FIXTURE_TESTED), G09 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G10 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G11 (needs RUNTIME_VERIFIED, now MERGED), G12 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G13 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G14 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G15 (needs RUNTIME_VERIFIED, now MERGED), G16 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G17 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
       "status": "BLOCKED",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "infrastructure",
         "config",
@@ -749,9 +749,9 @@
       ],
       "command": "node launch-gates/tools/audit-deploy-paths.mjs",
       "expected": "0 deploy-capable workflows without the launch guard; no protected-environment gaps; spend verified at 0",
-      "actual": "probes 2/4 ok, 2 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G19.json): runtime behaviour not demonstrated; measured failure: deploy audit 8 of 25 deploy-capable workflows have a problem",
-      "status": "FAIL",
-      "utcTime": "2026-12-24T03:33:04Z",
+      "actual": "probes 3/4 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G19.json): runtime behaviour not demonstrated",
+      "status": "NOT_RUN",
+      "utcTime": "2026-12-24T06:32:17Z",
       "dependsOn": [
         "infrastructure",
         "config"
