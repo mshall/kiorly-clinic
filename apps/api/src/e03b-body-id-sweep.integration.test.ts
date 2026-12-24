@@ -47,10 +47,7 @@ export const KNOWN_REFERENCE_FINDINGS: ReadonlySet<string> = new Set<string>([])
  * AH-C6 (W174): opaque ids (`refId` of the call label) of the calls that still answer 5xx for an injected foreign id. Every other call must NOT crash:
  * a missing or foreign id is a controlled 404/400. Shrink-only; a stale id fails too. Route-level detail stays in the private findings folder.
  */
-export const KNOWN_SERVER_ERROR_CALLS: ReadonlySet<string> = new Set<string>([
-  "163df11b90", // pay path, owned elsewhere
-  "5adad6ea01", // pay path, owned elsewhere
-]);
+export const KNOWN_SERVER_ERROR_CALLS: ReadonlySet<string> = new Set<string>([]);
 export const refId = (hit: string) => createHash("sha256").update(hit).digest("hex").slice(0, 10);
 const TOKEN_RE = /[A-Za-z0-9_-]{16,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
