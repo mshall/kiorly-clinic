@@ -10,8 +10,8 @@ Sources this consolidates (read them, they stay canonical): `_docs/release-rollb
 |---|---|---|---|
 | 1 | Case E ref (shared-package upgrade, Marketplace) | **DONE, drill ref pushed** | `drill/w287-e-shared-package-upgrade` at `70fd3a52d168a6b958707c4e073e7a746cb93402`; only change `libs.lock.json` platform pin `01370e46` (0.1.0) to `3be92863` (0.3.1); platform built from the pin, `apps/api` tsc exit 0, unit 260 of 265 suites (the 5 failures are pin-constant, boundary-baseline and missing-env tests; listed in the branch `DRILL_NEVER_MERGE.md`); FIXTURE_TESTED, boot on TEST UNVERIFIED |
 | 2 | Case H ref (readiness never 200) | **DONE, drill ref pushed** | `drill/w287-h-never-ready` at `ecaddeb0cc21edb077fe33902d4d8d38d8eea52c`; readiness path answers 503, liveness untouched; unit test 2 pass, `apps/api` tsc exit 0; FIXTURE_TESTED, the release-job failure itself UNVERIFIED until the window |
-| 3 | Drills can never be merged | **DONE** (marketplace PR 536, see section 7 for the merge SHA) | `scripts/drill/drill-guard.mjs` inside `npm run lint:vendor` (already a CI step): fails on `DRILL_NEVER_MERGE.md` and on a head branch named `drill/...`; CODEOWNERS lines; 5 node tests |
-| 4 | Business-only seed without a Marketplace listing | **DONE in code** (Clinic PR 567); **Lambda must carry it before the window** (see section 6, item B2) | opt-in `kxE2eBusinessOnly:true`; default payload unchanged; 4 node tests; FIXTURE_TESTED |
+| 3 | Drills can never be merged | **DONE** (marketplace PR 536 merged `64c93492`) | `scripts/drill/drill-guard.mjs` inside `npm run lint:vendor` (already a CI step): fails on `DRILL_NEVER_MERGE.md` and on a head branch named `drill/...`; CODEOWNERS lines; 5 node tests |
+| 4 | Business-only seed without a Marketplace listing | **DONE in code** (Clinic PR 567 merged `95e1f3c4`); **Lambda must carry it before the window** (see section 6, item B2) | opt-in `kxE2eBusinessOnly:true`; default payload unchanged; 4 node tests; FIXTURE_TESTED |
 | 5 | TEST Clinic manifest carries Marketplace env keys | **No code change needed**: Clinic code tolerates absent Marketplace keys (outbox events WAIT as PENDING, bootstrap and evidence clients read optional keys); the Business-only manifest `infra/config/kx-test.business-only.json` exists and is checked by `profile-check.mjs`. Applying it to TEST is a deploy action, so it belongs to the window or a coordinator-authorised deploy, not to a PR | CODE-READ |
 | 6 | Provider pin of backend-components (PR 120, F-04) | **REQUEST to the provider lane** (not mine to edit) | mailbox `20261226T1900Z-claude-w287-to-deepseek-REQUEST-provider-libs-pin.md` |
 | 7 | S19/S20 product, synthetic tenant OK, S10 host, BO_* inputs for F and H-x1 | **Coordinator decisions, open** | section 5 |
@@ -21,8 +21,8 @@ Sources this consolidates (read them, they stay canonical): `_docs/release-rollb
 
 | Repo | Ref | SHA | Why |
 |---|---|---|---|
-| `mshall/kiorly-clinic` | main (`@CLINIC_MAIN`) | `@CLINIC_SHA` | executor `rr-window.mjs`, plan, `test-window.sh`, this checklist |
-| `mshall/kiorly-marketplace` | main (`@MKT_MAIN`) | `@MKT_SHA` | OLD release of cases A to H (set `MKT_REF_OLD`, `MKT_SHA_OLD`); includes the drill guard |
+| `mshall/kiorly-clinic` | main  | `95e1f3c4` (PR 567 squash, seen 26 Dec; re-read, later main commits supersede) | executor `rr-window.mjs`, plan, `test-window.sh`, this checklist |
+| `mshall/kiorly-marketplace` | main  | `64c93492867c4d2a65e0d47482cd083fd12ccff8` (PR 536 squash incl. the drill guard; a later main merge supersedes, re-read) | OLD release of cases A to H (set `MKT_REF_OLD`, `MKT_SHA_OLD`); includes the drill guard |
 | `mshall/kiorly-marketplace` | `drill/w287-e-shared-package-upgrade` | `70fd3a52d168a6b958707c4e073e7a746cb93402` | `MKT_REF_E_NEW`; `MKT_TAG_E_NEW` is the first 8 hex of this SHA (the build `short_sha`), confirm in `release.env` after the build |
 | `mshall/kiorly-marketplace` | `drill/w287-h-never-ready` | `ecaddeb0cc21edb077fe33902d4d8d38d8eea52c` | `FAIL_REF` |
 | `mshall/kiorly-provider-services` | main | `8390d93264a3cb4c7b40fef7d02dca6a3d0d677b` (seen 26 Dec) | NEW Provider release (`PROV_SHA_NEW`), contains the B6 ledger (#124) |
