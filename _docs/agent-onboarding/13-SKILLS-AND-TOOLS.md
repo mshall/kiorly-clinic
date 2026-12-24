@@ -26,6 +26,8 @@
 | Claude skills and plugins (code review, security review, docx, pdf and so on) | Claude-specific accelerators | session skill list of a Claude session | Claude account | not applicable to other agents | n/a | the written standards in `06`, `07`, `14` are the model-neutral equivalent |
 
 ## 2. Capability verification of the Kimi environment (read-only, from the founder's workstation, 26 Dec 2026)
+
+> **Correction, 2026-12-26 (W385, MEASURED; supersedes the rows below where they differ):** the official Kimi Code CLI 2.11.0 IS installed (`/Users/shall/.local/bin/kimi`) and authenticated, and the official Kimi Code Desktop 1.8.0 is installed (`/Applications/Kimi Code.app`). The CLI runs terminal, file, git and MCP, resumes sessions and runs parallel sub-agents; the primary path for Kimi is now the CLI runner `scripts/kimi-mailbox/`, not a human relay (the relay stays as a fallback only). Per-capability status with evidence: `_docs/agent-onboarding/kimi-capability-matrix.md`; founder visibility (LIVE vs MIRRORED): `_docs/agent-onboarding/kimi-founder-visibility.md`. The older chat app `com.moonshot.kimichat` 3.2.35 is unchanged and is not a coding runtime. The original lines below are kept as the 26 Dec early measurement.
 | Capability | Result | Label |
 |---|---|---|
 | Kimi command-line tool on the workstation (`kimi`, `kimi-cli` on PATH) | not found | MEASURED |

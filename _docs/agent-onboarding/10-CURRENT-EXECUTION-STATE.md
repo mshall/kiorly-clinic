@@ -25,3 +25,5 @@
 
 ## How to refresh this file's facts (cheap, deterministic)
 `git fetch`; `scripts/claims-check.sh <your paths>`; `git log origin/main --since="24 hours ago" --oneline`; open the tracker rows you depend on; read the newest `_docs/agent-mailbox/` files addressed to you or `all`.
+
+> **Dated addition, 2026-12-26 (W385):** Kimi now has a verified execution path (official CLI 2.11.0 plus mailbox runner `scripts/kimi-mailbox/`, desktop 1.8.0 installed). Earlier statements in this folder that no Kimi binary exists or that only a human relay works are superseded; see `kimi-capability-matrix.md`. Receipt of the onboarding message is shown by the ACK file the runner writes, not assumed.

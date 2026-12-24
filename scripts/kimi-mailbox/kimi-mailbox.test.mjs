@@ -69,7 +69,7 @@ test('scope check and foreign-ack detection', () => {
 });
 test('prompt carries rules, owned paths, steer; never contains auto-approval flags; deny rules include force-push and merge', () => {
   const p = L.buildPrompt({ task: 'T1', branch: 'kimi/t1', paths: 'a.md', body: 'do it', steer: ['be brief'], redirect: 'new goal', worktree: '/w' });
-  for (const s of ['KIORLY RULES', 'a.md', 'be brief', 'new goal', 'do it']) assert.ok(p.includes(s), s);
+  for (const s of ['Do not add Co-authored-by', 'KIORLY RULES', 'a.md', 'be brief', 'new goal', 'do it']) assert.ok(p.includes(s), s);
   const toml = L.renderLocalToml(); assert.ok(toml.includes('git push --force*')); assert.ok(toml.includes('gh pr merge*')); assert.ok(toml.includes('gh workflow run*'));
 });
 test('summarizeStream extracts session id, tool counts, final message', () => {
