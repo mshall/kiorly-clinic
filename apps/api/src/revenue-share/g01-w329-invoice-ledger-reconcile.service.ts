@@ -11,9 +11,9 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { RevenueStatus, TransferVerificationStatus } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
-import { canApproveRefunds } from "../billing/patient-money";
-import { syncInvoiceLedgerLinks, scopeOfInvoice } from "../invoices/g01-w329-invoice-ledger-link";
-import { resolveMarketForTenant } from "../markets/market-resolver";
+import { canApproveRefunds } from "../billing/patient-money.contract";
+import { syncInvoiceLedgerLinks, scopeOfInvoice } from "../invoices/g01-w329-invoice-ledger-link.contract";
+import { resolveMarketForTenant } from "../markets/market-resolver.contract";
 import { PrismaService } from "../prisma/prisma.service";
 import { AGING_BUCKETS, ageDaysOf, agingBucket, classifyUnlinked, collectionState, type AgingBucket } from "./g01-w329-invoice-ledger-reconcile.core";
 import { currentPeriodKey, periodRange } from "./revenue-share-engine";
