@@ -156,31 +156,51 @@ export class CarePlanService {
     return this.prisma.appointment.findMany({ where: { tenantId, id: { in: links.map((l) => l.appointmentId) }, status: { in: LIVE }, startsAt: { gt: now } }, select: { id: true } });
   }
 
-  private async cancelFuture(tenantId: string, actor: JwtUser, planId: string): Promise<string[]> {
+  /** `released` (optional) is filled as each visit is cancelled, so a caller that fails half way still knows exactly what was released. */
+  private async cancelFuture(tenantId: string, actor: JwtUser, planId: string, released: string[] = []): Promise<string[]> {
     const future = await this.futureLive(tenantId, planId);
-    const ids: string[] = [];
     for (const a of future) {
       await this.appointments.updateStatus(tenantId, a.id, AppointmentStatus.CANCELLED, actor, "Care plan changed");
-      ids.push(a.id);
+      released.push(a.id);
     }
-    return ids;
+    return released;
   }
 
-  /** KNCP03 — pause: future visits are released (slots free up); resume regenerates them. */
+  /**
+   * KNCP03 — pause: future visits are released (slots free up); resume regenerates them.
+   * W356: a released visit leaves the package count (`visitsTotal`) when it is released and a resume adds back only what it books, so every interval counts once
+   * (before, the released visits stayed counted and the re-booked ones were added on top: a 3-visit package showed 6). The state change is claimed atomically
+   * (ACTIVE to PAUSED) so a repeated or racing pause releases and subtracts nothing twice. History (the released appointments and their links) is never touched.
+   */
   async pause(tenantId: string, actor: JwtUser, id: string) {
     const p = await this.mustHave(tenantId, id, "ACTIVE");
-    const ids = await this.cancelFuture(tenantId, actor, p.id);
-    await this.prisma.carePlan.update({ where: { id }, data: { status: "PAUSED" } });
-    return { ...(await this.get(tenantId, id)), cancelledAppointmentIds: ids };
+    await this.claim(tenantId, id, "ACTIVE", "PAUSED");
+    const released: string[] = [];
+    try {
+      await this.cancelFuture(tenantId, actor, p.id, released);
+    } catch (e) {
+      await this.prisma.carePlan.updateMany({ where: { id, tenantId, status: "PAUSED" }, data: { status: "ACTIVE" } });
+      throw e;
+    } finally {
+      // whatever was released (all of it, or the part done before a failure) leaves the count exactly once
+      if (released.length) await this.prisma.carePlan.update({ where: { id }, data: { visitsTotal: { decrement: released.length } } });
+    }
+    return { ...(await this.get(tenantId, id)), cancelledAppointmentIds: released };
   }
 
   async resume(tenantId: string, actor: JwtUser, id: string, body: { startDate: string; visitAddress: unknown }) {
     const p = await this.mustHave(tenantId, id, "PAUSED");
+    await this.claim(tenantId, id, "PAUSED", "ACTIVE"); // only one of two racing resumes continues; the other gets CARE_PLAN_STATE
     const items = p.itemsJson as unknown as CarePlanItem[];
-    const done = await this.prisma.carePlanVisit.count({ where: { carePlanId: id } });
-    const { booked, unscheduled } = await this.generate(tenantId, actor, id, { clinicId: p.clinicId, patientId: p.patientId, nurseId: p.nurseId!, startDate: body.startDate, items, visitAddress: body.visitAddress, addressConfirmed: true }, done + 1);
-    await this.prisma.carePlan.update({ where: { id }, data: { status: "ACTIVE", visitsTotal: p.visitsTotal + booked.length } });
-    return { ...(await this.get(tenantId, id)), unscheduled };
+    try {
+      const done = await this.prisma.carePlanVisit.count({ where: { carePlanId: id } });
+      const { booked, unscheduled } = await this.generate(tenantId, actor, id, { clinicId: p.clinicId, patientId: p.patientId, nurseId: p.nurseId!, startDate: body.startDate, items, visitAddress: body.visitAddress, addressConfirmed: true }, done + 1);
+      await this.prisma.carePlan.update({ where: { id }, data: { visitsTotal: { increment: booked.length } } });
+      return { ...(await this.get(tenantId, id)), unscheduled };
+    } catch (e) {
+      await this.prisma.carePlan.updateMany({ where: { id, tenantId, status: "ACTIVE" }, data: { status: "PAUSED" } }); // nothing was booked: stay paused, as before
+      throw e;
+    }
   }
 
   /** KNCP03 — extend: more days of the same items (a new, later date window). */
@@ -228,5 +248,11 @@ export class CarePlanService {
     if (!p) throw new NotFoundException("Care plan not found");
     if (p.status !== status) throw new ConflictException({ code: "CARE_PLAN_STATE", message: `Care plan is ${p.status}` });
     return p;
+  }
+
+  /** Atomic status change: only the caller that finds the plan in `from` moves it, a concurrent caller gets the same CARE_PLAN_STATE conflict. */
+  private async claim(tenantId: string, id: string, from: string, to: string) {
+    const r = await this.prisma.carePlan.updateMany({ where: { id, tenantId, status: from }, data: { status: to } });
+    if (r.count !== 1) throw new ConflictException({ code: "CARE_PLAN_STATE", message: `Care plan is no longer ${from}` });
   }
 }

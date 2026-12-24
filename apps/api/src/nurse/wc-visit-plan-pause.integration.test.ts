@@ -60,6 +60,7 @@ describe("N09 visit plans: pause, resume and extend", () => {
     const paused = await visit.pause(w.tenantId, w.admin.jwt, booked.id, "Patient travelling");
     assert.equal(paused.status, "PAUSED");
     assert.equal(paused.releasedAppointmentIds.length, 3, "the three future sessions are released");
+    assert.equal(paused.visitsTotal, 1, "W356: only the done session still counts while the plan is paused");
     assert.equal(code(await visit.pause(w.tenantId, w.admin.jwt, booked.id).catch((e) => e)), "PLAN_NOT_ACTIVE");
     assert.equal(code(await visit.extend(w.tenantId, w.admin.jwt, booked.id, { sessions: 2 }).catch((e) => e)), "PLAN_NOT_ACTIVE");
 
@@ -67,6 +68,7 @@ describe("N09 visit plans: pause, resume and extend", () => {
     const resumed = await visit.resume(w.tenantId, w.admin.jwt, booked.id, { startDate: resumeFrom });
     assert.equal(resumed.status, "ACTIVE");
     assert.equal(resumed.booked, 3, "exactly the three owed sessions");
+    assert.equal(resumed.visitsTotal, 4, "W356: 1 done + 3 re-booked = the 4 sessions of the package, each counted once");
     assert.equal(resumed.unscheduled, 0);
     const live = await visit.futureVisits(w.tenantId, booked.id, new Date(resumeFrom));
     assert.equal(live.length, 3);

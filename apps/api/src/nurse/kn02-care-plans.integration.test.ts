@@ -71,11 +71,13 @@ describe("KNCP care plans (integration)", () => {
     const paused = await svc.pause(w.tenantId, w.admin.jwt, plan.id);
     assert.equal(paused.status, "PAUSED");
     assert.equal((paused as { cancelledAppointmentIds: string[] }).cancelledAppointmentIds.length, 3);
+    assert.equal(paused.visitsTotal, 0, "W356: the three released visits leave the package count while the plan is paused");
     const resumed = await svc.resume(w.tenantId, w.admin.jwt, plan.id, { startDate: new Date(Date.now() + 41 * 86_400_000).toISOString().slice(0, 10), visitAddress: address });
     assert.equal(resumed.status, "ACTIVE");
-    assert.equal(resumed.visitsTotal, 6);
+    assert.equal(resumed.visitsTotal, 3, "W356: resume re-books the three released visits; each interval counts once (was pinned at 6)");
+    assert.equal(resumed.visitsRemaining, 3);
     const extended = await svc.extend(w.tenantId, w.admin.jwt, plan.id, { startDate: new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10), extraDays: 2, visitAddress: address });
-    assert.equal(extended.visitsTotal, 8);
+    assert.equal(extended.visitsTotal, 5);
     await assert.rejects(svc.end(w.tenantId, w.admin.jwt, plan.id, { reason: "COMPLETED", dischargeNote: " " }), /discharge note/);
     const ended = await svc.end(w.tenantId, w.admin.jwt, plan.id, { reason: "CANCELLED_BY_PATIENT", dischargeNote: "Patient travelled; wound healed" });
     assert.equal(ended.status, "ENDED");
