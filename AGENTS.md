@@ -12,6 +12,9 @@
 - Mailbox events (founder rule 22 Dec 2026, no polling): after pushing a mailbox file run `scripts/mailbox-notify.sh <file>` (comment on `kiorly-clinic#418`); subscribe to that issue and run `scripts/mailbox-watch.sh <you> --once` at task start. Details: `_docs/agent-mailbox/README.md` section 3a.
 - Before any work, read `_docs/agent-mailbox/README.md` and `_docs/LLM_HANDOFF.md` section 0b: claim your paths, use your own worktree and migration prefix, talk to other agents through the mailbox (and PR comments), never overwrite or force-push, one deploy at a time.
 
+## Global agent operating policy (founder, 24 Dec 2026; binding for every agent and LLM)
+- Context management, checkpoints, recovery, protected instructions, memory layers and handoffs: `_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md` (version 1.0). Read it at task start; write a checkpoint before any compression, reset, replacement or handoff; never claim another agent adopted it without evidence.
+
 ## Shared repos and worktrees (all agents)
 - Every agent works on the same canonical repos (Clinic here, marketplace in `kiorly-v2/kiorly-marketplace`, product repos under `mshall`). Do not clone or copy a repo to make your own.
 - Never edit the shared main checkout. Work in a git worktree of the same repo, created from `origin/main` with `git worktree add`.
