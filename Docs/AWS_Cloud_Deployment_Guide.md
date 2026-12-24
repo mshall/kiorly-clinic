@@ -141,7 +141,7 @@ If CloudFormation stack is **`ROLLBACK_COMPLETE`**, delete the stack in the AWS 
 ```bash
 export DATABASE_URL="postgresql://..."   # from Secrets Manager
 cd apps/api
-npx prisma migrate deploy
+npx prisma@7 migrate deploy   # pinned: an unpinned npx prisma now installs Prisma 8 (no migrate deploy)
 ```
 
 ---

@@ -28,7 +28,7 @@
    The script creates a temporary instance from the snapshot/PITR, waits until available, then prints connection endpoints.
 4. **Migrate + smoke** — against the restore endpoint:
    ```bash
-   DATABASE_URL=... npx prisma migrate deploy -w api
+   DATABASE_URL=... npx prisma@7 migrate deploy   # from apps/api; an unpinned npx installs Prisma 8
    curl -fsS "$RESTORE_API/api/v1/health/ready"   # expect {"database":"ok",...}
    ```
 5. **Record finish** — `drillFinishedAt`. Compute:
