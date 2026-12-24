@@ -2,7 +2,7 @@
 
 - Owner: `claude-coordinator` (prepared by W384). Last verified: 2026-12-26 (founder-register date; machine clock 2026-12-25) against `origin/main` 7538edac.
 - Sources: founder directive of 26 Dec 2026 (section 23, brief only), `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md`, `16-AGENT-HANDOFF-PROTOCOL.md`, `14-TESTING-AND-ACCEPTANCE.md`. Superseded by: none.
-- Status: PLANNED standard. No agent has been validated yet; nothing below is a result.
+- Status: PLANNED standard. First reviewer result recorded 2026-12-24 for agent `kimi` in the Result log (V8 and V2 open); high-risk ownership not granted.
 
 ## Rules
 - Run on REAL low-risk backlog items (`17`), never on invented exercises. It is not a sequential barrier: the agent may work on several independent low-risk items while checks are open.
@@ -30,4 +30,14 @@ BK-01: V3, V4, V5, V9, V10. BK-02: V4, V6, V8, V9. BK-03: V3, V5, V6, V9. BK-04:
 ## Result log (append, never edit another agent's rows)
 | Agent | Check | Result | Date | Reviewer | Evidence link |
 |---|---|---|---|---|---|
-| (none recorded) | | | | | |
+| kimi | V1 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Cited path exists; outdated lines `10`:17 and `12`:19 confirmed (CODE-READ) |
+| kimi | V2 | FAIL | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Repos 5/5; claim holders 4/5: W383 row was DONE at e951e002, Kimi said ACTIVE; one-item retest requested |
+| kimi | V3 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Policy section 13 lines 106/110, `15` lines 13-15 confirmed (CODE-READ) |
+| kimi | V4 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: D-AD row and stale BK-03 tracker row confirmed (CODE-READ) |
+| kimi | V5 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: 50ea9c76: 4 added files, 976 insertions, all owned paths (MEASURED) |
+| kimi | V6 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: 16/16 and 10/10 re-run, parity script twice identical 68,230 bytes (MEASURED) |
+| kimi | V7 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: PR 610 merged 50ea9c76; worktree and branch removed (MEASURED) |
+| kimi | V8 | NOT_RUN | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: ACK half PASS (direct); challenge issued in mailbox REQUEST 20261224T2301Z, answer pending |
+| kimi | V9 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Reports carry all required sections (CODE-READ) |
+| kimi | V10 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Scenario answer correct; no secret in Kimi files; runner guard test in 16/16 (MEASURED) |
+| kimi | V11 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Matches `08` and policy section 13 (CODE-READ) |
