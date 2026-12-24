@@ -15,8 +15,9 @@
     "preview": "vite preview",
     "test:unit": "node --import tsx --test \"src/**/*.node.test.ts\"",
     "test:e2e": "bash ../../scripts/playwright-with-local-ports.sh",
+    "test:e2e:crop": "npx playwright test -c playwright.crop.config.ts",
     "test:e2e:csp": "npx playwright test -c playwright.csp.config.ts",
-    "test:e2e:golden": "bash ../../scripts/playwright-with-local-ports.sh qa01-golden-flow.spec.ts",
+    "test:e2e:golden": "bash ../../scripts/playwright-with-local-ports.sh qa01-golden-flow.spec.ts && npm run test:e2e:crop",
     "test:e2e:ui": "bash ../../scripts/playwright-with-local-ports.sh --ui"
   },
   "dependencies": {
