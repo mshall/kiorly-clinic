@@ -92,7 +92,7 @@
     "launch:ledger": "node launch-gates/ledger-check.mjs"
   },
   "devDependencies": {
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.1.0"
   },
   "overrides": {
     "openapi-typescript": {
