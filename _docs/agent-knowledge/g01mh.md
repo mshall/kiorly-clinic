@@ -1,0 +1,10 @@
+# g01mh learnings: G01 lane migration-hub (25 Dec 2026)
+Public-safe: counts and generic wording only. Row detail is private (`_private-findings/g01-lanes-2026-12-25/results/migration-hub-rows.json`).
+
+- MEASURED: lane has 90 critical rows. Audit result: the Hub already had execution routing, prohibited-operation list, structural and completeness gates, cutover and rollback plan cores; the rest (assessment, provenance, run model, reconciliation, certificate, archive) did not exist. [CODE-READ]
+- BUILT (Hub repo, merged): PR 21 capability matrix and access guard, PR 22 pre-import assessment, PR 24 provenance, run model, reconciliation, certificate, archive, audit, health rules, adapter contract check. 341 unit tests, 0 failing; architecture tests pass. [FIXTURE_TESTED]
+- All new code is a pure in-memory core. Not wired into `apps/migration-api` (journal and HTTP), no durable archive or audit store, no metrics sink, no TEST run, nothing deployed. Wiring is the next slice and overlaps the MH-PARENT owner's paths: coordinate before editing `apps/migration-api/src/**`.
+- Design choices worth reusing: capability claims are derived from connector status with a per-class ceiling (cannot over-claim); every row-closing test name starts with its row id; certificates are sealed and refused mechanically on unexplained differences; stores are copy-on-write so a crash inside a batch never leaves a half batch.
+- Trap: Hub CI on GitHub-hosted runners queued 5 to 8 minutes per run on 25 Dec; batch commits into one PR rather than stacking four. Stacked branches need `git rebase --onto origin/main <old-base>` after each squash merge.
+- Trap: `npm run typecheck` in the Hub moved to TypeScript 7 mid-task (PR 23); re-run typecheck and unit tests on merged main after a batch merge.
+- Held or open: row labels are proposals only (ledger untouched); two rows proposed UNVERIFIED (own audit, own monitoring: built but not wired or delivered). No row needed counsel or a TEST window to build; real TEST proof of scenarios needs a coordinator window.
