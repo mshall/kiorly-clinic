@@ -27,7 +27,7 @@ Evidence labels used: **BUILT** (code exists), **FIXTURE_TESTED** (run locally a
 | **C** | Rollback Marketplace without rolling back Provider Services | Marketplace NEW then OLD | Marketplace | Provider untouched | none |
 | **D** | Rollback Provider Services without rolling back Marketplace | Provider NEW then OLD | Provider | Marketplace untouched | R-G1, B7 (fixes merged) |
 | **E** | Upgrade shared packages in one consumer while another remains on a supported previous version | Marketplace image with upgraded shared packages | none | Provider stays on previous shared-package versions and image | none (reverse direction in E-x1: B7, fix merged) |
-| **F** | Upgrade a Business product while Marketplace is unavailable | one Business product (pharmacy-api representative) | none | Marketplace stopped for the whole case | S0-STOP (hold merged), **SMOKE-S0**, **S0-JOURNEY** (open) |
+| **F** | Upgrade a Business product while Marketplace is unavailable | one Business product (pharmacy-api representative) | none | Marketplace stopped for the whole case | S0-STOP (hold merged), **SMOKE-S0** (merged), **S0-JOURNEY** (merged); none run on TEST |
 | **G** | Release a backward-compatible database change and verify older supported application versions | each service NEW with its additive migration, then previous image on the migrated DB | image only, DB never migrated down | per step as A to D (point 2 not applicable) | R-G1, B7 (fixes merged), **B6** (open), **R3-MIGRATION-OWNER** (decided, not implemented) |
 | **H** | Recover from a failed deployment without customer data loss | a failing release, one service at a time | the failed service, by re-release of the previous pinned tag | the other service untouched | R-G1, B7 (fixes merged) |
 
@@ -38,7 +38,7 @@ W185's checks are **kept as named EXTRA checks** under the founder case they bel
 | **A-x1** | A | both release orders, order 1: Marketplace then Provider, rolled back in reverse | R-G1 |
 | **B-x1** | B | both release orders, order 2: Provider then Marketplace, rolled back in reverse | B7, R-G1 |
 | **E-x1** | E | N-1 compatibility, mixed versions both ways (current Marketplace with previous Provider, previous Marketplace with current Provider) | B7 |
-| **H-x1** | H | rollback after an additive schema change with Marketplace stopped (IND-16, IND-17), Business without Marketplace, `aws-test-journey.sh` S19/S20 | B7, R-G1, S0-STOP (fixes merged); B6, SMOKE-S0, S0-JOURNEY, R3 (open) |
+| **H-x1** | H | rollback after an additive schema change with Marketplace stopped (IND-16, IND-17), Business without Marketplace, `aws-test-journey.sh` S19/S20 | B7, R-G1, S0-STOP, SMOKE-S0, S0-JOURNEY, R3 (fixes merged, never run on TEST); **B6 (open)** |
 
 "Marketplace" = service role `marketplace` of the platform image (compose `platform-api`, `platform-jobs`). "Provider" = `platform-provider` (role `provider`, same image repository, **own tag key**). "Business product" = a Kiorly Business product image with its own tag key (`PHARMACY_API_TAG` as representative; Clinic, Lab, Radiology, Dental, Passport use the same `deploy.sh --tag` path). All CODE-READ in `kiorly-workspace` `infra/tofu/deploy/compose/docker-compose.yml`.
 
@@ -51,12 +51,12 @@ W185's checks are **kept as named EXTRA checks** under the founder case they bel
 | **B7** | `platform-provider` `depends_on: platform-api: service_healthy` in the TEST compose | **FIX MERGED, unverified on TEST**: workspace #561 merged `d6748160` (platform-provider no longer depends_on platform-api). The dry-run compose check now **PASSES** against workspace main `2080f55d` (FIXTURE_TESTED) | B, D, G, H, extras B-x1, E-x1, H-x1 (the "no unexpected deployment coupling" point) |
 | **R-G1** | no entry point re-releases an older provider tag without a rebuild | **FIX MERGED, unverified on TEST**: provider-services #110 merged `97a36205` (`image_tag` input on Deploy to kx-test; guard unchanged) | D, G, H, extras A-x1, B-x1, H-x1 (every provider rollback) |
 | **S0-STOP** | no agreed way to stop Marketplace on TEST for a whole case | **FIX MERGED, FIXTURE_TESTED only, never run on TEST**: workspace #562 merged `2080f55d` (`deploy.sh test --hold marketplace` / `--unhold`, workflow `kx-test-marketplace-hold.yml`, doc `infra/tofu/docs/MARKETPLACE_HOLD_S0.md`) | F, extra H-x1 |
-| **SMOKE-S0** | the shared smoke suite (`scripts/kx-test-smoke.mjs`) probes Marketplace hosts, so a Business release with Marketplace held cannot rely on it | **OPEN**: W189 is adding an `EXPECTED_DOWN` mode (not merged at this check) | F, extra H-x1 |
-| **S0-JOURNEY** | Business-only journey step S0 needs every Marketplace host to refuse the connection; on TEST the edge still answers a 5xx | **OPEN**: needs status-aware handling, W189 in progress | F, extra H-x1 |
-| **R3-MIGRATION-OWNER** | the Provider image never runs `prisma migrate deploy`; Provider tables arrive only through the Marketplace's migration copies | **DECIDED, not implemented**: the coordinator decided the Provider owns its own migrations and ledger; W189 is implementing the guarded step | G, extra H-x1 |
+| **SMOKE-S0** | the shared smoke suite (`scripts/kx-test-smoke.mjs`) probes Marketplace hosts, so a Business release with Marketplace held cannot rely on it | **FIX MERGED, UNVERIFIED ON TEST**: workspace #563 `684958ef` (`EXPECTED_DOWN` mode driven by the applied release.env hold key; FIXTURE_TESTED; callers pick it up on their next pin bump of `kx-test-release.yml`) | F, extra H-x1 |
+| **S0-JOURNEY** | Business-only journey step S0 needs every Marketplace host to refuse the connection; on TEST the edge still answers a 5xx | **FIX MERGED, UNVERIFIED ON TEST**: Clinic #544 `65d3b29a` (S0 accepts refusal, or an edge 5xx only while the hold is recorded; FIXTURE_TESTED) | F, extra H-x1 |
+| **R3-MIGRATION-OWNER** | the Provider image never runs `prisma migrate deploy`; Provider tables arrive only through the Marketplace's migration copies | **STEP MERGED, UNVERIFIED ON TEST**: the coordinator decided the Provider owns its own migrations and ledger; provider-services #113 `64653664` is the guarded step (dry-run default, additive-only; it SKIPS on today's shared database, so an independent apply still needs B6) | G, extra H-x1 |
 | **B6** | TEST provider runs on the shared platform database; the ledger split is not the applied one | **OPEN** per the AH-C2 plan (not re-measured here, UNVERIFIED today) | G, extra H-x1 (IND-17 on the real ledger) |
 
-For case F the compose file shows `pharmacy-api` depends only on `postgres` (the dry-run reports PASS for that), so B7 does not block F; F depends on the Marketplace hold (S0-STOP, merged, never run on TEST), the smoke suite and journey handling (SMOKE-S0, S0-JOURNEY, open). The clamd smoke is skipped during a hold (SKIPPED, UNVERIFIED). When W189's open items merge, update `blockers.*` in `case-matrix.json` in a PR that cites the merged SHAs.
+For case F the compose file shows `pharmacy-api` depends only on `postgres` (the dry-run reports PASS for that), so B7 does not block F; F depends on the Marketplace hold (S0-STOP, merged, never run on TEST), the smoke suite and journey handling (SMOKE-S0 `684958ef`, S0-JOURNEY `65d3b29a`, both merged, never run on TEST). The clamd smoke is skipped during a hold (SKIPPED, UNVERIFIED). `blockers.*` in `case-matrix.json` cite the merged SHAs (W262, 24 Dec 2026); only B6 is still open.
 
 ## 2. Rules that apply to every case (found while reading the release path, CODE-READ)
 
@@ -106,7 +106,7 @@ Re-run by W195 on 24 Dec 2026 (first run workspace `fb0cb013`; follow-up run aga
 
 1. **R1 confirmed**: `--rollback` undoes the last release of any product (section 2); relevant to C, D, H.
 2. **B7 was confirmed in the compose file at `fb0cb013`** and is fixed on workspace main by #561 (`d6748160`); the dry-run check flips by itself. Still UNVERIFIED on TEST: "no unexpected deployment coupling" for B, D, G, H and the extras needs a window result.
-3. Migrate-on-boot asymmetry (R3 above): Marketplace `true`, Provider `false`. Coordinator decision: the Provider owns its own migrations and ledger; W189 is implementing the guarded step (not merged), so which process migrates the Provider schema on TEST stays UNVERIFIED (cases G, H-x1).
+3. Migrate-on-boot asymmetry (R3 above): Marketplace `true`, Provider `false`. Coordinator decision: the Provider owns its own migrations and ledger; the guarded step is merged (provider-services #113 `64653664`) but never run on TEST and skips on the shared database, so which process migrates the Provider schema on TEST stays UNVERIFIED (cases G, H-x1).
 4. Per-case "depends on blockers / merged fixes" lines come from the `blockers` registry in `case-matrix.json` (section 1), with the state recorded by W195 on 24 Dec 2026.
 
 What the harness cannot show: container id and `StartedAt` of the untouched side, readiness during the release, cross-service calls, runtime tolerance of an older image for newer migrations, ECR digests. Those are the window assertions.
@@ -140,7 +140,7 @@ DeepSeek's answer (`20261224T1205Z-deepseek-to-claude-ANSWERS-pr120-w158-nonce-F
 | # | Step | Needs | Who |
 |---|---|---|---|
 | 1 | A-H lettering: **done**, confirmed by the founder (D-P, 24 Dec 2026) and applied by W195 | none | done |
-| 2 | R-G1, B7 and S0-STOP fixes are merged (provider-services #110 `97a36205`, workspace #561 `d6748160`, workspace #562 `2080f55d`); still open: SMOKE-S0, S0-JOURNEY, R3 guarded migration step (W189), B6 (AH-C2). F and H-x1 wait for SMOKE-S0 and S0-JOURNEY; G and H-x1 for R3 and B6 | owner PRs in `kiorly-provider-services` and `kiorly-workspace`; B7 is AH-C2 deploy independence | provider and workspace owners (DeepSeek owns AH-C2) |
+| 2 | R-G1, B7 and S0-STOP fixes are merged (provider-services #110 `97a36205`, workspace #561 `d6748160`, workspace #562 `2080f55d`); also merged (W189, 25 Dec): SMOKE-S0 (workspace #563 `684958ef`), S0-JOURNEY (Clinic #544 `65d3b29a`), R3 guarded migration step (provider-services #113 `64653664`); still open: B6 (AH-C2). F and H-x1 still need a TEST window for those merged fixes; G and H-x1 need B6 for an independent Provider apply | owner PRs in `kiorly-provider-services` and `kiorly-workspace`; B7 is AH-C2 deploy independence | provider and workspace owners (DeepSeek owns AH-C2) |
 | 3 | Mailbox REQUEST at least 4 h ahead, claims row "TEST host fault window", hold Marketplace main merges for the window | founder/coordinator go-ahead, `scripts/mailbox-notify.sh` | window owner |
 | 4 | Dry-run everything: `rr-dryrun.mjs`, `k-migration-check` for both repos' OLD..NEW ranges, `k-mixed-versions.sh` and `aws-test-journey.sh` without `--execute` | none | window owner |
 | 5 | Pick OLD and NEW: two **already pushed** pinned tags per product that exist in the registry (no rebuild during the window) | registry read | window owner |
@@ -161,9 +161,9 @@ Results file consumed by `rr-evidence.mjs` (operator-written, one entry per case
 | C | BUILT | FIXTURE_TESTED (PASS) | none | **UNVERIFIED** (runnable in a window) |
 | D | BUILT | FIXTURE_TESTED (PASS); B7 compose check PASS | none | **UNVERIFIED**; R-G1 and B7 fixes merged, not verified on TEST |
 | E | BUILT | FIXTURE_TESTED (PASS); shared-package pins read in the window | none | **UNVERIFIED** (runnable); extra E-x1 depends on the B7 fix (merged, unverified on TEST) |
-| F | BUILT | FIXTURE_TESTED (PASS); `pharmacy-api` has no Marketplace `depends_on` (CODE-READ) | none | **UNVERIFIED**; S0-STOP hold merged (`2080f55d`, never run on TEST); SMOKE-S0 and S0-JOURNEY open (W189) |
+| F | BUILT | FIXTURE_TESTED (PASS); `pharmacy-api` has no Marketplace `depends_on` (CODE-READ) | none | **UNVERIFIED**; S0-STOP hold merged (`2080f55d`), SMOKE-S0 (`684958ef`) and S0-JOURNEY (`65d3b29a`) merged; none run on TEST |
 | G | BUILT | FIXTURE_TESTED (state representable); runtime compat not testable locally; migration ranges not supplied | none | **UNVERIFIED**; R-G1 and B7 fixes merged, not verified on TEST; B6 open; R3 migration owner decided, not implemented |
-| H | BUILT | FIXTURE_TESTED (recovery path by re-release); failure injection not simulable locally | none | **UNVERIFIED**; R-G1 and B7 fixes merged, not verified on TEST; extra H-x1 also depends on B6, S0-STOP (merged), SMOKE-S0, S0-JOURNEY, R3 |
+| H | BUILT | FIXTURE_TESTED (recovery path by re-release); failure injection not simulable locally | none | **UNVERIFIED**; R-G1 and B7 fixes merged, not verified on TEST; extra H-x1 also depends on B6 (open), S0-STOP, SMOKE-S0, S0-JOURNEY, R3 (merged, never run on TEST) |
 
 Extras A-x1, B-x1, E-x1, H-x1 are FIXTURE_TESTED for tag isolation and UNVERIFIED for everything runtime. A merged fix does not verify a case: only a real TEST window result does.
 
