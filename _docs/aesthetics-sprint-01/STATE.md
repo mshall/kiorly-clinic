@@ -1,6 +1,6 @@
 # Aesthetics Sprint 01: current state (lead session, one concise file)
 
-Updated: 24 Dec 2026 09:50Z. Phase: PREPARATION (the 20 h window has NOT started; it starts on receipt of the complete master prompt). Evidence labels only.
+Updated: 24 Dec 2026 09:50Z. Phase: EXECUTION. WINDOW START 2026-12-24T09:35Z (system clock, `date -u`), planned end 2026-12-25T05:35Z. The complete master prompt reached this session directly as a pasted user message at that time (not via the Master Session); Master Session asked to confirm. Evidence labels only.
 
 ## Objective
 Kiorly Aesthetics: World-Class Engineering Sprint 01 (founder directive 24 Dec 2026, D-Q). Max 20 h from receipt of the master prompt, parallel to the primary launch, which keeps top shared-resource priority. Product scope: PENDING the master prompt (nothing is built, no repo created).
@@ -25,7 +25,7 @@ None run (no code). Nothing deployed. Nothing merged.
 2. Items found stale or unverifiable in the package: see section "Package verification" below.
 
 ## Next action
-Wait for the forwarded master prompt. On receipt: stamp window start (UTC), turn the prompt into the acceptance table, run the first-hour plan below.
+Fold in discovery (reuse map: health-twin private, media purge unwired, no AI platform/media gateway), pick the first vertical slice, review lane, keep local repo `/Users/shall/Documents/Peraonal/Work/kiorly-aesthetics` (commit d76d0d1, 9 synthetic fixture tests, NOT pushed; D-R pending founder).
 
 ## Package verification (24 Dec, against Clinic origin/main 3277041d and workspace worktrees)
 | Package statement | Result |
