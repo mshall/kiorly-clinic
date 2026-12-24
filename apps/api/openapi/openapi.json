@@ -45913,336 +45913,6 @@
         ]
       }
     },
-    "/direct/v1/clinics/{clinicId}/slots": {
-      "get": {
-        "operationId": "DirectSiteController_listSlots",
-        "parameters": [
-          {
-            "name": "X-Kiorly-Signature",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Nonce",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Timestamp",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Secret",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "clinicId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "clinicianId",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "typeId",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "serviceLocation",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "district",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "lat",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "lng",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Bookable slots for a provider's own site (allowlisted clinics only; commission-free CLINIC_LINK channel)",
-        "tags": [
-          "direct-site"
-        ]
-      }
-    },
-    "/direct/v1/holds": {
-      "post": {
-        "operationId": "DirectSiteController_createHold",
-        "parameters": [
-          {
-            "name": "X-Kiorly-Signature",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Nonce",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Timestamp",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Secret",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DirectSiteHoldBodyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Reserve a slot (idempotent on Idempotency-Key: the same key and slot returns the same hold)",
-        "tags": [
-          "direct-site"
-        ]
-      }
-    },
-    "/direct/v1/holds/{id}": {
-      "delete": {
-        "operationId": "DirectSiteController_releaseHold",
-        "parameters": [
-          {
-            "name": "X-Kiorly-Signature",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Nonce",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Timestamp",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Secret",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Release a hold this site created",
-        "tags": [
-          "direct-site"
-        ]
-      }
-    },
-    "/direct/v1/bookings": {
-      "post": {
-        "operationId": "DirectSiteController_confirmBooking",
-        "parameters": [
-          {
-            "name": "X-Kiorly-Signature",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Nonce",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Timestamp",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Secret",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Confirm a booking (idempotent on Idempotency-Key; the source is always CLINIC_LINK, any channel in the body is ignored)",
-        "tags": [
-          "direct-site"
-        ]
-      }
-    },
     "/marketplace/v1/lab-order-documents/events": {
       "post": {
         "operationId": "MarketplaceLabEventsController_event",
@@ -48779,6 +48449,548 @@
         "summary": "Archive a finished or unused promotion (refused while a reservation is open)",
         "tags": [
           "promotions"
+        ]
+      }
+    },
+    "/direct/v1/clinics/{clinicId}/slots": {
+      "get": {
+        "operationId": "DirectSiteController_listSlots",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Secret",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicianId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "typeId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceLocation",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Bookable slots for a provider's own site (allowlisted clinics only; commission-free CLINIC_LINK channel)",
+        "tags": [
+          "direct-site"
+        ]
+      }
+    },
+    "/direct/v1/holds": {
+      "post": {
+        "operationId": "DirectSiteController_createHold",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Secret",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectSiteHoldBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Reserve a slot (idempotent on Idempotency-Key: the same key and slot returns the same hold)",
+        "tags": [
+          "direct-site"
+        ]
+      }
+    },
+    "/direct/v1/holds/{id}": {
+      "delete": {
+        "operationId": "DirectSiteController_releaseHold",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Secret",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Release a hold this site created",
+        "tags": [
+          "direct-site"
+        ]
+      }
+    },
+    "/direct/v1/bookings": {
+      "post": {
+        "operationId": "DirectSiteController_confirmBooking",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Secret",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Confirm a booking (idempotent on Idempotency-Key; the source is always CLINIC_LINK, any channel in the body is ignored)",
+        "tags": [
+          "direct-site"
+        ]
+      }
+    },
+    "/direct/v1/bookings/{externalRef}": {
+      "get": {
+        "operationId": "DirectSiteController_getBooking",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Secret",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "externalRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read a booking this site created (the Idempotency-Key it was confirmed with). Another site's booking is 404",
+        "tags": [
+          "direct-site"
+        ]
+      }
+    },
+    "/direct/v1/bookings/{externalRef}/cancel": {
+      "post": {
+        "operationId": "DirectSiteController_cancelBooking",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Secret",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "externalRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectSiteCancelBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Cancel a booking this site created, enforced against the clinic cancellation policy (idempotent; still open while the clinic is paused)",
+        "tags": [
+          "direct-site"
+        ]
+      }
+    },
+    "/direct/v1/bookings/{externalRef}/reschedule": {
+      "post": {
+        "operationId": "DirectSiteController_rescheduleBooking",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Secret",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "externalRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectSiteRescheduleBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Move a booking this site created to another free slot, within the clinic reschedule policy (409 SLOT_TAKEN with alternatives; 503 CLINIC_PAUSED while the clinic is paused)",
+        "tags": [
+          "direct-site"
         ]
       }
     },
@@ -66814,41 +67026,6 @@
           "consents"
         ]
       },
-      "DirectSiteHoldBodyDto": {
-        "type": "object",
-        "properties": {
-          "clinicId": {
-            "type": "string"
-          },
-          "clinicianId": {
-            "type": "string"
-          },
-          "typeId": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "description": "ISO 8601 start of the slot"
-          },
-          "endsAt": {
-            "type": "string"
-          },
-          "market": {
-            "type": "string",
-            "description": "Market code; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING)"
-          },
-          "visitAddress": {
-            "type": "object",
-            "description": "Required for HOME visit types, ignored (never stored) for in-clinic types"
-          }
-        },
-        "required": [
-          "clinicId",
-          "clinicianId",
-          "typeId",
-          "startsAt"
-        ]
-      },
       "LabInboundEventDto": {
         "type": "object",
         "properties": {
@@ -67245,6 +67422,68 @@
       "PausePromotionDto": {
         "type": "object",
         "properties": {}
+      },
+      "DirectSiteHoldBodyDto": {
+        "type": "object",
+        "properties": {
+          "clinicId": {
+            "type": "string"
+          },
+          "clinicianId": {
+            "type": "string"
+          },
+          "typeId": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "description": "ISO 8601 start of the slot"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "market": {
+            "type": "string",
+            "description": "Market code; a different one than the organisation's own is refused (409 CROSS_MARKET_BOOKING)"
+          },
+          "visitAddress": {
+            "type": "object",
+            "description": "Required for HOME visit types, ignored (never stored) for in-clinic types"
+          }
+        },
+        "required": [
+          "clinicId",
+          "clinicianId",
+          "typeId",
+          "startsAt"
+        ]
+      },
+      "DirectSiteCancelBodyDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "DirectSiteRescheduleBodyDto": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "description": "ISO 8601 start of the new slot"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "holdId": {
+            "type": "string",
+            "description": "Optional hold id (from POST /direct/v1/holds) for the new slot"
+          }
+        },
+        "required": [
+          "startsAt"
+        ]
       },
       "SocialRenderBodyDto": {
         "type": "object",
