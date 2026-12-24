@@ -4,7 +4,7 @@ import { PaymentMethod, Prisma, RevenueStatus } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { resolveClinicCurrency } from "../common/clinic-currency";
 import { postRevenue } from "../compliance/post-revenue";
-import { syncInvoiceLedgerLinksAfterCommit } from "../invoices/g01-w329-invoice-ledger-link";
+import { syncInvoiceLedgerLinksAfterCommit } from "../invoices/g01-w329-invoice-ledger-link.contract";
 import { resolveMarketForTenant } from "../markets/market-resolver";
 import { effectiveRefundThreshold } from "../enterprise-org/refund-policy.core";
 import { EnterpriseOrgService } from "../enterprise-org/enterprise-org.service";

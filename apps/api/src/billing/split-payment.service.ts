@@ -6,7 +6,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { normalizeIdempotencyKey } from "../patients/patient-create-idempotency.service";
 import { applyVisitBalancePayment } from "../common/visit-fee-ledger";
 import { postRevenue } from "../compliance/post-revenue";
-import { syncInvoiceLedgerLinksAfterCommit } from "../invoices/g01-w329-invoice-ledger-link";
+import { syncInvoiceLedgerLinksAfterCommit } from "../invoices/g01-w329-invoice-ledger-link.contract";
 import { resolveMarketForTenant } from "../markets/market-resolver";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";

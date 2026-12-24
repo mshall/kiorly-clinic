@@ -4,8 +4,8 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
-import { EntitlementGuard } from "../entitlements/entitlement.guard";
-import { RequiresEntitlement } from "../entitlements/requires-entitlement.decorator";
+import { EntitlementGuard } from "../entitlements/entitlement.guard.contract";
+import { RequiresEntitlement } from "../entitlements/requires-entitlement.decorator.contract";
 import { InvoiceLedgerReconcileService } from "./g01-w329-invoice-ledger-reconcile.service";
 
 /** G01 S05/S15: invoice, ledger and statement reconciled through the invoice-line to ledger-entry reference. Owners, admins and finance. */
