@@ -22,3 +22,9 @@ Scope: the three alarms named by the coordinator. Evidence: CloudWatch describe-
 ## Follow-ups
 1. Find the pay-metrics scraper logs around 03:15–03:20 GST and confirm the root cause (read-only).
 2. Confirm the synthetic alarm test is recorded by its owner (so the alarms are not treated as incidents).
+
+## Root cause — pay-metrics scrape gap (found, read-only)
+- `journalctl -u kx-pay-metrics.service` (host UTC): every minute logs `pay metrics: http=200 published=9` except **23:23:32Z → http=000 published=1** (one failed scrape).
+- Host journal around 23:23Z: **kx-test-platform-api-1 was restarted in place** — docker scope b13383767088c... stopped at 23:23:08Z, started again at 23:23:22Z (same container id, ~14 s). The scrape at 23:23:32Z hit the restart window → http=000 → `kiorly_pay_metrics_scrape_ok` published 0 → 2×300 s breaching → ALARM 23:24:38Z, OK 23:28:38Z.
+- No `Deploy to kx-test` run at that time (nearest: 23:06:07Z 86b8c72b and 00:02:50Z 77adb16c). The trigger of the in-place restart is not recorded in die journal seen; candidate: an ad-hoc `docker restart` (another agent's drill or a manual check).
+- Verdict: single-scrape false positive caused by a short api restart; the alarm worked as designed (scrape_ok 0). Remediation options: treat one failed scrape with tolerance (e.g. evaluate 3 periods / require 2 consecutive zeros) or avoid restarting api during a 300 s window; no IaC change made.
