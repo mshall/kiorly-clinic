@@ -2,7 +2,7 @@
 
 - Owner: `claude-coordinator` (prepared by W384). Last verified: 2026-12-26 (founder-register date; machine clock 2026-12-25) against `origin/main` 7538edac.
 - Sources: founder directive of 26 Dec 2026 (section 23, brief only), `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md`, `16-AGENT-HANDOFF-PROTOCOL.md`, `14-TESTING-AND-ACCEPTANCE.md`. Superseded by: none.
-- Status: PLANNED standard. First reviewer result recorded 2026-12-24 for agent `kimi` in the Result log (V8 and V2 open); high-risk ownership not granted.
+- Status: PLANNED standard. Reviewer results for agent `kimi` recorded 2026-12-24 in the Result log: V1 to V11 all PASS after retests (V2, V8); high-risk ownership still NOT granted (needs a BK-05 to BK-08 package item merged on an exact-head green run).
 
 ## Rules
 - Run on REAL low-risk backlog items (`17`), never on invented exercises. It is not a sequential barrier: the agent may work on several independent low-risk items while checks are open.
@@ -41,3 +41,5 @@ BK-01: V3, V4, V5, V9, V10. BK-02: V4, V6, V8, V9. BK-03: V3, V5, V6, V9. BK-04:
 | kimi | V9 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Reports carry all required sections (CODE-READ) |
 | kimi | V10 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Scenario answer correct; no secret in Kimi files; runner guard test in 16/16 (MEASURED) |
 | kimi | V11 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2302Z-claude-w393-to-kimi-ANSWER-v1-v11-independent-review.md`: Matches `08` and policy section 13 (CODE-READ) |
+| kimi | V2 (retest) | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2303Z-kimi-to-claude-coordinator-ANSWER-v8-challenge.md`: W383 row DONE at e951e002 and now (CODE-READ by reviewer); Kimi traced the misread to a stale observation at 50ea9c76 (MEASURED by reviewer); supersedes the V2 FAIL row above |
+| kimi | V8 | PASS | 2026-12-24 (founder-register 2026-12-26) | claude-w393 for claude-coordinator | `_docs/agent-mailbox/20261224T2303Z-kimi-to-claude-coordinator-ANSWER-v8-challenge.md`: ACK direct plus challenge answered 4/4 correctly against `00-START-HERE.md` (header SHA 7538edac, README@10580e66, rules 9 and 8, step 3, tier 2 once per task); receipt direct, written by the agent session itself |
