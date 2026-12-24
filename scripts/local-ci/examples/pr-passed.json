@@ -1,0 +1,58 @@
+{
+  "schema": "kiorly.local-ci.evidence/1",
+  "kciVersion": "0.1.0",
+  "repo": "example-owner/example-private-repo",
+  "kind": "pr",
+  "head": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+  "base": "1111111111111111111111111111111111111111",
+  "tree": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "profile": {
+    "id": "example-profile",
+    "hash": "0123456789abcdef"
+  },
+  "result": "PASSED",
+  "classes": [
+    {
+      "class": "FAST_PR_VALIDATION",
+      "result": "PASSED"
+    }
+  ],
+  "checks": [
+    {
+      "class": "FAST_PR_VALIDATION",
+      "name": "typecheck",
+      "result": "PASS",
+      "durationMs": 40100
+    },
+    {
+      "class": "FAST_PR_VALIDATION",
+      "name": "unit tests",
+      "result": "PASS",
+      "durationMs": 176000
+    }
+  ],
+  "runner": {
+    "deviceId": "dev-5756d369c61e",
+    "deviceClass": "DEVELOPMENT_WORKSTATION",
+    "os": "darwin-27",
+    "arch": "arm64"
+  },
+  "tools": {
+    "node": "v24.15.0",
+    "git": "git version 2.50.1 (Apple Git-155)",
+    "platform": "darwin-arm64"
+  },
+  "sources": [
+    {
+      "class": "FAST_PR_VALIDATION",
+      "sha256": "758047fcbe23e296991c02174893ee09e5c14b710c0b51d10c807614342411cd"
+    }
+  ],
+  "createdAt": "2026-12-26T09:12:00.000Z",
+  "expiresAt": "2026-12-27T09:12:00.000Z",
+  "signature": {
+    "alg": "ed25519",
+    "keyId": "dev-5756d369c61e",
+    "sig": "y7avkYNwf9jcD0qawexonjjsyeuGDp7115UpBLJsRNc2SBgdKh8FRLRwoXKpeokQrOySWfc3ciDEo6VvkdmiBg=="
+  }
+}

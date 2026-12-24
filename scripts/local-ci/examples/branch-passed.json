@@ -1,0 +1,77 @@
+{
+  "schema": "kiorly.local-ci.evidence/1",
+  "kciVersion": "0.1.0",
+  "repo": "example-owner/example-private-repo",
+  "kind": "branch",
+  "head": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+  "tree": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "profile": {
+    "id": "example-profile",
+    "hash": "0123456789abcdef"
+  },
+  "result": "PASSED",
+  "classes": [
+    {
+      "class": "FAST_PR_VALIDATION",
+      "result": "PASSED"
+    },
+    {
+      "class": "SECURITY_SCAN",
+      "result": "PASSED"
+    }
+  ],
+  "checks": [
+    {
+      "class": "FAST_PR_VALIDATION",
+      "name": "typecheck",
+      "result": "PASS",
+      "durationMs": 41210
+    },
+    {
+      "class": "FAST_PR_VALIDATION",
+      "name": "unit tests",
+      "result": "PASS",
+      "durationMs": 187340
+    },
+    {
+      "class": "SECURITY_SCAN",
+      "name": "secret scan",
+      "result": "PASS",
+      "durationMs": 9120
+    },
+    {
+      "class": "SECURITY_SCAN",
+      "name": "dependency audit",
+      "result": "PASS",
+      "durationMs": 15300
+    }
+  ],
+  "runner": {
+    "deviceId": "dev-5756d369c61e",
+    "deviceClass": "DEVELOPMENT_WORKSTATION",
+    "os": "darwin-27",
+    "arch": "arm64"
+  },
+  "tools": {
+    "node": "v24.15.0",
+    "git": "git version 2.50.1 (Apple Git-155)",
+    "platform": "darwin-arm64"
+  },
+  "sources": [
+    {
+      "class": "FAST_PR_VALIDATION",
+      "sha256": "68ff186f4e67b4eafa4bbd00a3996bc3fd2d2798f33e9c4d4e62b74bfe3d7bfa"
+    },
+    {
+      "class": "SECURITY_SCAN",
+      "sha256": "238925aedeb9a82a226f539f03a68fd57fccaaca9a9bc51e2762ed508a26bca3"
+    }
+  ],
+  "createdAt": "2026-12-26T09:58:40.000Z",
+  "expiresAt": "2026-12-27T09:58:40.000Z",
+  "signature": {
+    "alg": "ed25519",
+    "keyId": "dev-5756d369c61e",
+    "sig": "tgjsB5178BAVNSZHOU5L4e9vxsgkdkQb8S9/KUaB/JYRjpcHb8q8rp0metnhWmLRdvW5pmkrOLq/sLI5FuvTCw=="
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "_comment": "EXAMPLE registry: a throwaway public key whose private half was discarded. Real registries live on the device (~/.kiorly-local-ci/devices.json).",
+  "devices": [
+    {
+      "id": "dev-5756d369c61e",
+      "label": "example-device",
+      "deviceClass": "DEVELOPMENT_WORKSTATION",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAv9Cg5zm7qBDFxrADgpLymoE+11Sjy8v5YNmAKqTTmKI=\n-----END PUBLIC KEY-----\n",
+      "enrolledAt": "2026-12-26T00:00:00.000Z",
+      "revoked": false
+    }
+  ]
+}
