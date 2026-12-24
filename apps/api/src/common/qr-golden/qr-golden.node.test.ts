@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { qrSvg } from "../../growth/provider-links/qr-svg";
 import { qrOps } from "../../billing-platform/bilingual-pdf";
-import { goldenPayloads, sha256 } from "./payloads";
+import { goldenPayloads, sha256 } from "./payloads.test";
 
 /**
  * W392 golden symbol test. `golden.json` holds SHA-256 hashes generated from the OLD encoder path (`qrcode` 1.5.x `toString(..., svg, M, margin 4)`
  * for `qrSvg`, `QRCode.create(..., M)` for the bilingual PDF `qrOps`) BEFORE the swap to `@kiorly/barcode`. The test proves the product code still
- * produces those exact bytes. Synthetic payload shapes only (see payloads.ts).
+ * produces those exact bytes. Synthetic payload shapes only (see payloads.test.ts).
  */
 const golden = JSON.parse(readFileSync(join(__dirname, "golden.json"), "utf8")) as { svg: string[]; svgColors: string; ops: string[] };
 const payloads = goldenPayloads();
