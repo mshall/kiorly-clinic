@@ -30,7 +30,7 @@ Multi-clinic tenants, front desk and queues, encounters and prescriptions, HR, b
 | Radiology referrals (contracts 1.19.0) | **BUILT**, flag `clinic.radiology_referral_handoff`, prescriber gate fail closed |
 | Patient identity (match, QR self-registration, passport scan, kiosk) | **BUILT**; real invite, OCR and speech providers **UNVERIFIED** |
 | Tests (last reported 30 Nov) | API unit 1795, integration 825, web unit 277; re-run before relying on them |
-| Phase 0 engine integration | Tests: tenant isolation (E03), ledger invariants (E31), consent and role parity (E19, E02). Built, all OFF by default: inbound dead-letter and replay (E46, `INBOUND_DLQ_ENABLED`), audit tamper-evidence check (E48, `AUDIT_INTEGRITY_ENABLED`), SLO burn-rate endpoint (E50, `SLO_STATS_ENABLED`). Not deployed, not verified on kx-test; see [Docs/PHASE0_ENGINES.md](Docs/PHASE0_ENGINES.md). |
+| Phase 0 engine integration | Tests: tenant isolation (E03), ledger invariants (E31), consent and role parity (E19, E02). Built: inbound dead-letter and replay (E46, `INBOUND_DLQ_ENABLED`) and audit tamper-evidence check (E48, `AUDIT_INTEGRITY_ENABLED`) stay OFF by default; SLO burn-rate endpoint (E50, `SLO_STATS_ENABLED`) is ON by default since 26 Dec 2026 (`false` turns it off). Not deployed, not verified on kx-test; see [Docs/PHASE0_ENGINES.md](Docs/PHASE0_ENGINES.md). |
 | Phase 0 verdict | **NO-GO** for an unconditional baseline (gates F and G not passed); see the workspace handbook |
 
 Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks only), **SIMULATED** (built-in simulator), **OFF** (flag keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel).

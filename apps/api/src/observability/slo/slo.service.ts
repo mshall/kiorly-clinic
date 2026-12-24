@@ -3,8 +3,8 @@ import { slo as engine } from "@kiorly/engines";
 import { type ApiStats, apiStats } from "./api-stats";
 import { LATENCY_TARGET, LATENCY_THRESHOLD_MS, ROUTE_CLASSES } from "./slo-definitions";
 
-/** E50 is OFF unless SLO_STATS_ENABLED=true: no middleware, no timer, endpoints answer 404. */
-export const sloStatsEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.SLO_STATS_ENABLED === "true";
+/** E50 is ON by default (founder order 26 Dec 2026, flags default ON); SLO_STATS_ENABLED=false is the kill switch: no middleware, no timer, endpoints answer 404. */
+export const sloStatsEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.SLO_STATS_ENABLED?.trim().toLowerCase() !== "false";
 
 const WINDOWS = { m5: 5, m30: 30, h1: 60 } as const;
 type Severity = "PAGE" | "TICKET" | "NONE";
