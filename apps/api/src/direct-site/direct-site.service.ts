@@ -39,7 +39,7 @@ export class DirectSiteService {
 
   async listSlots(client: PlatformIntegrationPrincipal, clinicId: string, q: { clinicianId: string; typeId: string; from: string; to: string; serviceLocation?: string; district?: string; lat?: string; lng?: string }) {
     await this.authorise(client, clinicId);
-    return this.api.listSlots(client, clinicId, q.clinicianId, q.typeId, q.from, q.to, { serviceLocation: q.serviceLocation, district: q.district, lat: q.lat, lng: q.lng });
+    return this.api.listSlots(client, clinicId, q.clinicianId, q.typeId, q.from, q.to, { serviceLocation: q.serviceLocation, district: q.district, lat: q.lat, lng: q.lng }, "DIRECT");
   }
 
   /** Idempotent: the same key for the same slot returns the same hold; the same key for a different slot is refused (409 IDEMPOTENCY_KEY_REUSED). */
@@ -54,12 +54,12 @@ export class DirectSiteService {
     }
     const input = { ...pick(body, ["clinicId", "clinicianId", "typeId", "startsAt", "endsAt", "market", "visitAddress"]), externalRef: ref } as never;
     try {
-      return { ...(await this.holds.createHold(client, input)), externalRef: key };
+      return { ...(await this.holds.createHold(client, input, "DIRECT")), externalRef: key };
     } catch (e) {
       // A parallel double submit: the other request created this key's hold between our check and our insert. Same key + same slot = same result, never "slot taken".
       if (e instanceof ConflictException) {
         const won = await this.prisma.slotHold.findUnique({ where: { externalRef: ref } });
-        if (won && won.expiresAt > new Date() && won.clinicianId === body.clinicianId && won.startsAt.getTime() === new Date(body.startsAt).getTime()) return { ...(await this.holds.createHold(client, input)), externalRef: key };
+        if (won && won.expiresAt > new Date() && won.clinicianId === body.clinicianId && won.startsAt.getTime() === new Date(body.startsAt).getTime()) return { ...(await this.holds.createHold(client, input, "DIRECT")), externalRef: key };
       }
       throw e;
     }
@@ -77,7 +77,7 @@ export class DirectSiteService {
     if (existing && (existing.clinicId !== body.clinicId || existing.clinicianId !== body.clinicianId || existing.startsAt.getTime() !== new Date(body.startsAt).getTime())) throw reused();
     const safe = pick(body ?? ({} as MarketplaceBookingBody), BOOKING_FIELDS) as MarketplaceBookingBody;
     if (typeof safe.holdExternalRef === "string" && safe.holdExternalRef.trim()) safe.holdExternalRef = directHoldRef(client.id, safe.holdExternalRef.trim());
-    return this.bookings.createBooking(client, key, { ...safe, channel: DIRECT_SITE_CHANNEL });
+    return this.bookings.createBooking(client, key, { ...safe, channel: DIRECT_SITE_CHANNEL }, "DIRECT");
   }
 }
 
