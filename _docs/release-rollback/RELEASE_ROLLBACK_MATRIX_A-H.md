@@ -51,12 +51,12 @@ W185's checks are **kept as named EXTRA checks** under the founder case they bel
 | **B7** | `platform-provider` `depends_on: platform-api: service_healthy` in the TEST compose | **FIX MERGED, unverified on TEST**: workspace #561 merged `d6748160` (platform-provider no longer depends_on platform-api). The dry-run compose check now **PASSES** against workspace main `2080f55d` (FIXTURE_TESTED) | B, D, G, H, extras B-x1, E-x1, H-x1 (the "no unexpected deployment coupling" point) |
 | **R-G1** | no entry point re-releases an older provider tag without a rebuild | **FIX MERGED, unverified on TEST**: provider-services #110 merged `97a36205` (`image_tag` input on Deploy to kx-test; guard unchanged) | D, G, H, extras A-x1, B-x1, H-x1 (every provider rollback) |
 | **S0-STOP** | no agreed way to stop Marketplace on TEST for a whole case | **FIX MERGED, FIXTURE_TESTED only, never run on TEST**: workspace #562 merged `2080f55d` (`deploy.sh test --hold marketplace` / `--unhold`, workflow `kx-test-marketplace-hold.yml`, doc `infra/tofu/docs/MARKETPLACE_HOLD_S0.md`) | F, extra H-x1 |
-| **SMOKE-S0** | the shared smoke suite (`scripts/kx-test-smoke.mjs`) probes Marketplace hosts, so a Business release with Marketplace held cannot rely on it | **OPEN**: W189 is adding an `EXPECTED_DOWN` mode (not merged at this check) | F, extra H-x1 |
-| **S0-JOURNEY** | Business-only journey step S0 needs every Marketplace host to refuse the connection; on TEST the edge still answers a 5xx | **OPEN**: needs status-aware handling, W189 in progress | F, extra H-x1 |
-| **R3-MIGRATION-OWNER** | the Provider image never runs `prisma migrate deploy`; Provider tables arrive only through the Marketplace's migration copies | **DECIDED, not implemented**: the coordinator decided the Provider owns its own migrations and ledger; W189 is implementing the guarded step | G, extra H-x1 |
-| **B6** | TEST provider runs on the shared platform database; the ledger split is not the applied one | **OPEN** per the AH-C2 plan (not re-measured here, UNVERIFIED today) | G, extra H-x1 (IND-17 on the real ledger) |
+| **SMOKE-S0** | the shared smoke suite (`scripts/kx-test-smoke.mjs`) probes Marketplace hosts, so a Business release with Marketplace held cannot rely on it | **FIX MERGED, unverified on TEST**: workspace #563 `684958ef` (`EXPECTED_DOWN` mode, Marketplace hosts only, only when the applied release.env records the hold) | F, extra H-x1 |
+| **S0-JOURNEY** | Business-only journey step S0 needs every Marketplace host to refuse the connection; on TEST the edge still answers a 5xx | **FIX MERGED, unverified on TEST**: Clinic #544 `65d3b29a` (S0 accepts a refusal, or an edge 5xx while the hold is recorded) | F, extra H-x1 |
+| **R3-MIGRATION-OWNER** | the Provider image never runs `prisma migrate deploy`; Provider tables arrive only through the Marketplace's migration copies | **FIX MERGED, unverified on TEST**: provider-services #113 `64653664` (guarded additive Provider migrate step, dry-run default, shared-ledger aware); the window plan step W.4 runs its dry-run first | G, extra H-x1 |
+| **B6** | TEST provider runs on the shared platform database; the ledger split is not the applied one | **OPEN**: the B6 release ledger (append-only per-service ledger of migrations and image pins, snapshot and ledger-never-shrinks compare) is in review as provider-services PR 124 (W263, design `docs/B6_RELEASE_LEDGER.md` in that repository), FIXTURE_TESTED on private Postgres 18 including the emulated database halves of G and H; the physical database split stays AH-C2 | G, extra H-x1 (IND-17 on the real ledger) |
 
-For case F the compose file shows `pharmacy-api` depends only on `postgres` (the dry-run reports PASS for that), so B7 does not block F; F depends on the Marketplace hold (S0-STOP, merged, never run on TEST), the smoke suite and journey handling (SMOKE-S0, S0-JOURNEY, open). The clamd smoke is skipped during a hold (SKIPPED, UNVERIFIED). When W189's open items merge, update `blockers.*` in `case-matrix.json` in a PR that cites the merged SHAs.
+For case F the compose file shows `pharmacy-api` depends only on `postgres` (the dry-run reports PASS for that), so B7 does not block F; F depends on the Marketplace hold (S0-STOP, merged, never run on TEST), the smoke suite and journey handling (SMOKE-S0, S0-JOURNEY, merged, never run on TEST). The clamd smoke is skipped during a hold (SKIPPED, UNVERIFIED). Blocker states were refreshed by W263 on 26 Dec 2026 citing `684958ef`, `65d3b29a` and `64653664`.
 
 ## 2. Rules that apply to every case (found while reading the release path, CODE-READ)
 
@@ -140,7 +140,7 @@ DeepSeek's answer (`20261224T1205Z-deepseek-to-claude-ANSWERS-pr120-w158-nonce-F
 | # | Step | Needs | Who |
 |---|---|---|---|
 | 1 | A-H lettering: **done**, confirmed by the founder (D-P, 24 Dec 2026) and applied by W195 | none | done |
-| 2 | R-G1, B7 and S0-STOP fixes are merged (provider-services #110 `97a36205`, workspace #561 `d6748160`, workspace #562 `2080f55d`); still open: SMOKE-S0, S0-JOURNEY, R3 guarded migration step (W189), B6 (AH-C2). F and H-x1 wait for SMOKE-S0 and S0-JOURNEY; G and H-x1 for R3 and B6 | owner PRs in `kiorly-provider-services` and `kiorly-workspace`; B7 is AH-C2 deploy independence | provider and workspace owners (DeepSeek owns AH-C2) |
+| 2 | R-G1, B7 and S0-STOP fixes are merged (provider-services #110 `97a36205`, workspace #561 `d6748160`, workspace #562 `2080f55d`); SMOKE-S0 (`684958ef`), S0-JOURNEY (Clinic #544 `65d3b29a`) and the R3 migrate step (`64653664`) are merged too, none run on TEST; still open: B6 (PR 124 in review) and the AH-C2 database split. The executable plan is `TEST_REHEARSAL_PLAN_A-H.md` (generated by `rr-plan.mjs`) | owner PRs in `kiorly-provider-services` and `kiorly-workspace`; B7 is AH-C2 deploy independence | provider and workspace owners (DeepSeek owns AH-C2) |
 | 3 | Mailbox REQUEST at least 4 h ahead, claims row "TEST host fault window", hold Marketplace main merges for the window | founder/coordinator go-ahead, `scripts/mailbox-notify.sh` | window owner |
 | 4 | Dry-run everything: `rr-dryrun.mjs`, `k-migration-check` for both repos' OLD..NEW ranges, `k-mixed-versions.sh` and `aws-test-journey.sh` without `--execute` | none | window owner |
 | 5 | Pick OLD and NEW: two **already pushed** pinned tags per product that exist in the registry (no rebuild during the window) | registry read | window owner |
@@ -161,10 +161,22 @@ Results file consumed by `rr-evidence.mjs` (operator-written, one entry per case
 | C | BUILT | FIXTURE_TESTED (PASS) | none | **UNVERIFIED** (runnable in a window) |
 | D | BUILT | FIXTURE_TESTED (PASS); B7 compose check PASS | none | **UNVERIFIED**; R-G1 and B7 fixes merged, not verified on TEST |
 | E | BUILT | FIXTURE_TESTED (PASS); shared-package pins read in the window | none | **UNVERIFIED** (runnable); extra E-x1 depends on the B7 fix (merged, unverified on TEST) |
-| F | BUILT | FIXTURE_TESTED (PASS); `pharmacy-api` has no Marketplace `depends_on` (CODE-READ) | none | **UNVERIFIED**; S0-STOP hold merged (`2080f55d`, never run on TEST); SMOKE-S0 and S0-JOURNEY open (W189) |
-| G | BUILT | FIXTURE_TESTED (state representable); runtime compat not testable locally; migration ranges not supplied | none | **UNVERIFIED**; R-G1 and B7 fixes merged, not verified on TEST; B6 open; R3 migration owner decided, not implemented |
+| F | BUILT | FIXTURE_TESTED (PASS); `pharmacy-api` has no Marketplace `depends_on` (CODE-READ) | none | **UNVERIFIED**; S0-STOP hold merged (`2080f55d`, never run on TEST); SMOKE-S0 and S0-JOURNEY merged, never run on TEST |
+| G | BUILT | FIXTURE_TESTED (state representable); runtime compat not testable locally; migration ranges not supplied | none | **UNVERIFIED**; R-G1 and B7 fixes merged, not verified on TEST; B6 open (fix in review); R3 migrate step merged, not run on the host |
 | H | BUILT | FIXTURE_TESTED (recovery path by re-release); failure injection not simulable locally | none | **UNVERIFIED**; R-G1 and B7 fixes merged, not verified on TEST; extra H-x1 also depends on B6, S0-STOP (merged), SMOKE-S0, S0-JOURNEY, R3 |
 
 Extras A-x1, B-x1, E-x1, H-x1 are FIXTURE_TESTED for tag isolation and UNVERIFIED for everything runtime. A merged fix does not verify a case: only a real TEST window result does.
 
 G13 stays BLOCKED. Nothing in this PR changes a gate status, a manifest or an evidence record.
+
+## 9. Rehearsal preparation by W263 (26 Dec 2026): executable plan, B6 ledger, local results
+
+Nothing was run on TEST. The window plan is `TEST_REHEARSAL_PLAN_A-H.md` (generated; `npm run rr:plan:check` fails on drift), data in `scripts/release-rollback/window-plan.mjs`, executor `scripts/release-rollback/rr-window.mjs` (dry-run by default, resumable, idempotent, coordinator-grant gate), window helpers in `scripts/release-rollback/window/` (`host-state.sh`, `ledger.sh`, `probe.mjs`, `verify.mjs`). Tests: `npm run rr:test` (27 tests).
+
+Local results (FIXTURE_TESTED, 26 Dec 2026):
+- `rr-dryrun.mjs` against workspace main `703ee67e` (git archive, fake object store): **16 PASS, 11 FINDING, 1 SKIPPED**, same totals as W195's run; the migration range check runs only with `--migrations` (a Provider range check on provider-services `9d023ea..137478c` returned additive).
+- `rr-window.mjs --local` ran W.1 and W.2 and a second run skipped both (idempotent).
+- B6: provider-services PR 124 (`release-ledger.mjs`, design `docs/B6_RELEASE_LEDGER.md`): 17 tests on a private Postgres 18 container, including the emulated database halves of cases G and H.
+- Harness defect found and fixed: `PINNED_TAG` rejected the real TEST Provider tag form `<sha>-provider-svc`, so a real Provider release would have been flagged as unpinned.
+
+Which cases can be emulated locally: the database and tag-isolation halves of A, B, C, D, G, H and the ledger logic (`PARTIAL`); everything about E, F and H-x1 and the runtime halves of all cases (container ids and StartedAt, readiness during a release, older-image boot on the real ledger, failure injection, journeys, recovery seconds) can only be proven in a TEST window.

@@ -52,8 +52,8 @@ test('W185 checks are kept as named extras and blockers are mapped to cases', ()
   assert.deepEqual(byCase.A, []); assert.ok(byCase.B.includes('B7')); assert.ok(byCase.D.includes('R-G1')); assert.ok(byCase.F.includes('S0-STOP'));
   for (const id of ['B7', 'R-G1', 'S0-STOP']) assert.equal(m.blockers[id].status, 'FIX_MERGED_UNVERIFIED_ON_TEST', `${id}: merged fix, never verified without a TEST window`);
   assert.match(m.blockers.B7.state, /d6748160/); assert.match(m.blockers['R-G1'].state, /97a36205/); assert.match(m.blockers['S0-STOP'].state, /2080f55d/);
-  for (const id of ['SMOKE-S0', 'S0-JOURNEY']) assert.equal(m.blockers[id].status, 'OPEN');
-  assert.equal(m.blockers['R3-MIGRATION-OWNER'].status, 'DECIDED_NOT_IMPLEMENTED');
+  for (const [id, sha] of [['SMOKE-S0', '684958ef'], ['S0-JOURNEY', '65d3b29a'], ['R3-MIGRATION-OWNER', '64653664']]) { assert.equal(m.blockers[id].status, 'FIX_MERGED_UNVERIFIED_ON_TEST', id); assert.match(m.blockers[id].state, new RegExp(sha)); } // W263: merged, never verified without a TEST window
+  assert.equal(m.blockers.B6.status, 'OPEN', 'B6 stays OPEN until its fix is merged and shown in a window');
   assert.ok(byCase.F.includes('SMOKE-S0') && byCase.F.includes('S0-JOURNEY') && byCase.G.includes('R3-MIGRATION-OWNER'));
   const verified = structuredClone(m); verified.blockers.B7.status = 'VERIFIED';
   assert.match(checkMatrix(verified).join(), /blocker B7: status must be one of/);
@@ -154,4 +154,10 @@ test('shims refuse to run outside the harness and reject unknown aws calls', () 
     assert.equal(r.status, 90); assert.match(r.stderr, /unsupported aws call/);
     assert.equal(existsSync(join(root, '.calls')), true);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('the real TEST Provider build tag form <sha>-provider-svc is a pinned tag (W263); floating names still are not', async () => {
+  const { PINNED_TAG } = await import('./rr-lib.mjs');
+  for (const t of ['abcdef12-provider-svc', 'abcdef1', 'abcdef1-provider', 'abcdef12-marketplace']) assert.ok(PINNED_TAG.test(t), t);
+  for (const t of ['latest', 'main', 'abcdef12-provider-svc-x', '', 'ABCDEF12-provider-svc']) assert.ok(!PINNED_TAG.test(t), t);
 });

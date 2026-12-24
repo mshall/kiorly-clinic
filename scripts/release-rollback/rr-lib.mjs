@@ -56,7 +56,8 @@ export function diffEnv(a, b) {
   return [...keys].filter((k) => a[k] !== b[k]).sort();
 }
 // every *_TAG must be an exact short or full commit sha with an optional role suffix; never latest, never empty, never a floating name
-export const PINNED_TAG = /^[0-9a-f]{7,40}(-(provider|marketplace))?$/;
+// `-provider-svc` is the real TEST Provider build tag (deploy-kx-test.yml `<sha>-provider-svc`); W185 accepted only `-provider`, which would have flagged every real Provider release as unpinned (W263)
+export const PINNED_TAG = /^[0-9a-f]{7,40}(-(provider|provider-svc|marketplace))?$/;
 export const unpinnedTags = (env) => Object.entries(env).filter(([k, v]) => /_TAG$/.test(k) && !PINNED_TAG.test(v)).map(([k, v]) => `${k}=${v}`);
 
 // Static reading of the workspace compose file: which tag key each Marketplace/Provider service uses and what the provider waits for.

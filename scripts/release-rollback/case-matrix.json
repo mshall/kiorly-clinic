@@ -53,33 +53,39 @@
     "SMOKE-S0": {
       "title": "Shared smoke suite (scripts/kx-test-smoke.mjs) probes Marketplace hosts, so a Business release with Marketplace held cannot rely on it",
       "owner": "W189",
-      "status": "OPEN",
-      "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (W195 follow-up, gh read-only; merge SHAs verified)",
-      "state": "OPEN: W189 is adding an EXPECTED_DOWN mode (in progress, not merged at this check). Until then case F and H-x1 smoke steps are UNVERIFIED."
+      "status": "FIX_MERGED_UNVERIFIED_ON_TEST",
+      "fixPrs": [
+        "mshall/kiorly-workspace#563 684958ef"
+      ],
+      "statusAsOf": "26 Dec 2026 (W263, SHAs from the closure status doc and the W189 claims row)",
+      "state": "FIX MERGED: workspace #563 merged 684958ef (kx-test smoke suite EXPECTED_DOWN mode, applies only to Marketplace hosts and only when the applied release.env records the hold; #564 64ecfbd6 status-aware S0). FIXTURE_TESTED only; never run on TEST (UNVERIFIED)."
     },
     "S0-JOURNEY": {
       "title": "Business-only journey step S0 requires every Marketplace host to refuse the connection; on TEST the CDN/edge still answers an edge 5xx",
       "owner": "W189",
-      "status": "OPEN",
-      "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (W195 follow-up, gh read-only; merge SHAs verified)",
-      "state": "OPEN: S0 needs status-aware handling; W189 in progress, not merged at this check. aws-test-journey.sh as coded refuses to start on TEST with Marketplace held."
+      "status": "FIX_MERGED_UNVERIFIED_ON_TEST",
+      "fixPrs": [
+        "mshall/kiorly-clinic#544 65d3b29a"
+      ],
+      "statusAsOf": "26 Dec 2026 (W263, SHAs from the closure status doc and the W189 claims row)",
+      "state": "FIX MERGED: Clinic #544 merged 65d3b29a (aws-test-journey.sh S0 accepts a refusal, or an edge 5xx while the hold is recorded in the applied release.env). FIXTURE_TESTED only; never run on TEST (UNVERIFIED)."
     },
     "R3-MIGRATION-OWNER": {
       "title": "Who migrates the Provider schema on TEST (R3): Provider image never runs prisma migrate deploy; Provider tables arrive only through the Marketplace's migration copies",
       "owner": "W189 (decision: coordinator)",
-      "status": "DECIDED_NOT_IMPLEMENTED",
-      "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (W195 follow-up, gh read-only; merge SHAs verified)",
-      "state": "DECIDED by the coordinator: the Provider owns its own migrations and ledger. W189 is implementing the guarded migration step (in progress, not merged at this check). Until it exists on TEST, G and H-x1 cannot show an independent Provider migration."
+      "status": "FIX_MERGED_UNVERIFIED_ON_TEST",
+      "fixPrs": [
+        "mshall/kiorly-provider-services#113 64653664"
+      ],
+      "statusAsOf": "26 Dec 2026 (W263, SHAs from the closure status doc and the W189 claims row)",
+      "state": "FIX MERGED: provider-services #113 merged 64653664 (guarded additive one-shot Provider migrate step, dry-run default, shared-ledger aware; Deploy to kx-test input provider_migrate). FIXTURE_TESTED against a throwaway Postgres; never run on the TEST host (compose network name and registry login UNVERIFIED). The window plan step W.4 runs its dry-run first."
     },
     "B6": {
       "title": "TEST provider runs on the shared platform database; the provider ledger split is not the applied one (AH-C2 B6)",
       "owner": "AH-C2 lane",
       "fixPrs": [],
-      "statusAsOf": "24 Dec 2026 (taken from the AH-C2 plan, not re-measured)",
-      "state": "OPEN (CODE-READ of the plan, UNVERIFIED today)",
+      "statusAsOf": "26 Dec 2026 (W263, SHAs from the closure status doc and the W189 claims row)",
+      "state": "OPEN until merged and run on TEST: the B6 release ledger is in review as provider-services PR 124 (W263, design docs/B6_RELEASE_LEDGER.md): append-only per-service ledger of migrations and image pins in its own schema, snapshot and ledger-never-shrinks compare. FIXTURE_TESTED on private Postgres 18 (incl. emulated database halves of G and H). The physical database split stays AH-C2 (DeepSeek).",
       "status": "OPEN"
     }
   },
