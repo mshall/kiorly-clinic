@@ -3615,10 +3615,17 @@ model SlotHold {
   visitDistrict               String?
   expiresAt                   DateTime
   createdAt                   DateTime                  @default(now())
+  /// W172 (AH-C2.c G-05): which channel placed the hold. Inventory is ONE pool per clinician and time (a hold of any source blocks the slot); only the per-channel caps count by source. Existing rows are MARKETPLACE (the only channel before direct holds).
+  source                      SlotHoldSource            @default(MARKETPLACE)
 
   @@index([clinicianId, startsAt])
   @@index([expiresAt])
   @@index([tenantId, clinicId])
+}
+
+enum SlotHoldSource {
+  MARKETPLACE
+  DIRECT
 }
 
 model IntegrationClient {
@@ -4971,6 +4978,8 @@ model OutboxEvent {
   nextAttemptAt DateTime  @default(now())
   createdAt     DateTime  @default(now())
   sentAt        DateTime?
+  /// F-03: set when an operator replays a DEAD row; the retry horizon before DEAD runs from here instead of createdAt. Null for every other row.
+  horizonStartedAt DateTime?
 
   @@index([tenantId, status, createdAt])
   @@index([status, nextAttemptAt])

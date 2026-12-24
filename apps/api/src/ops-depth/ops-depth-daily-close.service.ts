@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Optional } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { DateTime } from "luxon";
 import { BookingSource, RevenueStatus, UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
@@ -52,9 +52,17 @@ export class OpsDepthDailyCloseService {
     }
   }
 
-  private async clinicTz(clinicId: string) {
-    const c = await this.prisma.clinic.findUniqueOrThrow({ where: { id: clinicId }, select: { timezone: true, defaultCurrency: true } });
+  /** Tenant-scoped: a missing clinic and another organisation's clinic answer the same 404 (AH-C6). */
+  private async clinicTz(tenantId: string, clinicId: string) {
+    const c = typeof clinicId === "string" && clinicId ? await this.prisma.clinic.findFirst({ where: { id: clinicId, tenantId }, select: { timezone: true, defaultCurrency: true } }) : null;
+    if (!c) throw new NotFoundException("Clinic not found");
     return { timezone: c.timezone || "Africa/Cairo", currency: c.defaultCurrency || "EGP" };
+  }
+
+  /** A missing or non-string day is a 400, not an unhandled error. */
+  private requireDay(day: unknown): string {
+    if (typeof day !== "string" || !day) throw new BadRequestException("day is required (YYYY-MM-DD)");
+    return day;
   }
 
   private dayBounds(day: string, timezone: string) {
@@ -167,7 +175,8 @@ export class OpsDepthDailyCloseService {
   async preview(user: JwtUser, clinicId: string, day: string) {
     this.assertFinance(user);
     const tenantId = this.tenantId(user);
-    const { timezone, currency } = await this.clinicTz(clinicId);
+    const { timezone, currency } = await this.clinicTz(tenantId, clinicId);
+    day = this.requireDay(day);
     const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, day, timezone);
     const cur = rowCurrency ?? currency;
     const exportRows = ledgerToExportRows(entries);
@@ -192,8 +201,8 @@ export class OpsDepthDailyCloseService {
   async reconcile(user: JwtUser, clinicId: string, day: string) {
     this.assertFinance(user);
     const tenantId = this.tenantId(user);
-    const dayKey = day.slice(0, 10);
-    const { timezone, currency } = await this.clinicTz(clinicId);
+    const { timezone, currency } = await this.clinicTz(tenantId, clinicId);
+    const dayKey = this.requireDay(day).slice(0, 10);
     const { from, to } = this.dayBounds(dayKey, timezone);
     const { entries, splitTotals, visits, currency: rowCurrency } = await this.loadLedger(tenantId, clinicId, dayKey, timezone);
     const existing = await this.prisma.opsDailyClose.findUnique({ where: { tenantId_clinicId_day: { tenantId, clinicId, day: dayKey } } });
@@ -221,7 +230,7 @@ export class OpsDepthDailyCloseService {
     const tenantId = this.tenantId(user);
     await this.requireEnabled(tenantId);
     const dayKey = day.slice(0, 10);
-    const { timezone, currency } = await this.clinicTz(clinicId);
+    const { timezone, currency } = await this.clinicTz(tenantId, clinicId);
     const periodsOn = await this.periodsOn(tenantId);
     const out = await this.prisma.$transaction(
       async (tx) => {
@@ -276,7 +285,7 @@ export class OpsDepthDailyCloseService {
       throw new ConflictException({ code: "PERIOD_CLOSED_USE_ADJUSTMENT", message: "A closed day cannot be reopened; post a dated adjustment to the open period (POST /ops-depth/adjustments)" });
     }
     const dayKey = day.slice(0, 10);
-    const { timezone, currency } = await this.clinicTz(clinicId);
+    const { timezone, currency } = await this.clinicTz(tenantId, clinicId);
     const { result, saved } = await this.prisma.$transaction(
       async (tx) => {
         await lockKey(tx, periodLockKey(clinicId));

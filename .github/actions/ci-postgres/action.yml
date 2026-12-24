@@ -1,0 +1,34 @@
+name: CI Postgres
+description: >-
+  Start the job's private Postgres (replaces the `services: postgres` block, which cannot use a cache and failed on registry pull limits:
+  `toomanyrequests: Data limit exceeded`). Image comes from the Actions cache, else mirror.gcr.io, public.ecr.aws, docker.io with retries.
+  Same image tag, user, password, database, port and health check as before. The pull logic lives once in the Kiorly CI library.
+inputs:
+  refresh:
+    description: Warm-up mode (exact cache key only, saves a fresh tarball). Used by ci-image-warm.yml on main
+    required: false
+    default: "false"
+  save-cache:
+    description: Save the tarball on a miss
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Start Postgres (cache, then mirror fallback with backoff)
+      # SHA is a merged squash commit on mshall/kiorly-workspace main (docker-image-cache v1).
+      uses: mshall/kiorly-workspace/.github/actions/docker-image-cache@87278f8c5304a59af8e547e85e6266c59ee54029
+      with:
+        image: postgres:16-alpine
+        refresh: ${{ inputs.refresh }}
+        save-cache: ${{ inputs.save-cache }}
+        run: "true"
+        name: pg
+        ports: "5432:5432"
+        env: |
+          POSTGRES_USER=cms
+          POSTGRES_PASSWORD=cms
+          POSTGRES_DB=cms
+        # TCP check inside the container: passes only once the real server (not the init-time socket-only server) listens
+        health-cmd: pg_isready -h 127.0.0.1 -U cms -d cms
+        wait-seconds: "60"

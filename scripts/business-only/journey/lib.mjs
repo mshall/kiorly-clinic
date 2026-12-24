@@ -1,0 +1,161 @@
+/**
+ * Business-only journey harness library (W163, founder directive V20.2 s09). Local and CI only: private database, private port, synthetic data.
+ * Starts the REAL Clinic API (apps/api/dist) with the Marketplace genuinely absent: every Marketplace variable scrubbed from the environment,
+ * nothing listening on any Marketplace address, and the process's sockets inspected afterwards.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const REPO = path.resolve(HERE, "../../..");
+export const API_DIR = path.join(REPO, "apps/api");
+const requireApi = createRequire(path.join(API_DIR, "package.json"));
+
+/** Marketplace variables from the profile; the harness removes them (absent mode) or points them at refusing addresses (refusing mode). */
+export function forbiddenEnvKeys() {
+  return JSON.parse(fs.readFileSync(path.join(REPO, "infra/business-only/profile.json"), "utf8")).forbidden.envKeys;
+}
+export function scrubbedEnv(base, extra = {}, { refusing = false } = {}) {
+  const env = { ...base };
+  for (const k of forbiddenEnvKeys()) delete env[k];
+  for (const k of Object.keys(env)) if (/^(KIORLY_MARKETPLACE|MARKETPLACE_|PLATFORM_API|KIORLY_OUTBOX)/.test(k)) delete env[k];
+  Object.assign(env, extra);
+  if (refusing) {
+    // Marketplace-shaped addresses that nothing listens on: every call must be refused at connect time (port 1, 2 and 3 are closed on loopback).
+    env.KIORLY_OUTBOX_WEBHOOK_URL = "http://127.0.0.1:1/api/v1/webhooks/kiorly";
+    env.KIORLY_OUTBOX_WEBHOOK_SECRET = "journey-refusing-secret-0123456789abcdef";
+    env.KIORLY_API_BASE_URL = "http://127.0.0.1:2/api/v1";
+    env.KIORLY_MARKETPLACE_CLIENT_KEY = "journey-refusing-key";
+    env.KIORLY_MARKETPLACE_CLIENT_SECRET = "journey-refusing-secret-0123456789abcdef";
+  }
+  return env;
+}
+
+export function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => resolve(port)); });
+    s.on("error", reject);
+  });
+}
+/** True when nothing accepts a connection on host:port (the Marketplace-absent condition, checked for real). */
+export function refuses(host, port, timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    const s = net.connect({ host, port, timeout: timeoutMs });
+    s.on("connect", () => { s.destroy(); resolve(false); });
+    s.on("timeout", () => { s.destroy(); resolve(false); });
+    s.on("error", () => resolve(true));
+  });
+}
+
+export function pgClient(url) {
+  const { Client } = requireApi("pg");
+  return new Client({ connectionString: url });
+}
+export function withDb(url, name) { const u = new URL(url); u.pathname = `/${name}`; return u.toString(); }
+
+export async function createDatabase(adminUrl, name) {
+  const c = pgClient(adminUrl); await c.connect();
+  try { await c.query(`CREATE DATABASE "${name}"`); } finally { await c.end(); }
+}
+export async function dropDatabase(adminUrl, name) {
+  const c = pgClient(adminUrl); await c.connect();
+  try { await c.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); } finally { await c.end(); }
+}
+export async function sql(url, text, params = []) {
+  const c = pgClient(url); await c.connect();
+  try { return (await c.query(text, params)).rows; } finally { await c.end(); }
+}
+
+function run(cmd, args, opts) {
+  const r = spawnSync(cmd, args, { encoding: "utf8", ...opts });
+  if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed (${r.status}): ${(r.stderr || r.stdout || "").slice(-1500)}`);
+  return r.stdout;
+}
+export function migrateAndSeedReference(dbUrl, reviewerPassword) {
+  const env = { ...process.env, DATABASE_URL: `${dbUrl}?schema=public`, BO_REVIEWER_PASSWORD: reviewerPassword };
+  run("npx", ["prisma", "migrate", "deploy"], { cwd: API_DIR, env });
+  run("npx", ["tsx", "scripts/business-only-reference.ts"], { cwd: API_DIR, env });
+}
+export function buildApiIfMissing() {
+  if (fs.existsSync(path.join(API_DIR, "dist/src/main.js"))) return false;
+  run("npm", ["run", "build", "-w", "api"], { cwd: REPO, env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://x@127.0.0.1:5432/x?schema=public" } });
+  return true;
+}
+
+/** Start the real API; resolves when /health/live answers. The returned object stops it and keeps its log. */
+export async function startApi({ dbUrl, port, env, logFile }) {
+  const out = fs.openSync(logFile, "a");
+  const child = spawn("node", ["dist/src/main.js"], { cwd: API_DIR, env: { ...env, PORT: String(port), API_PORT: String(port), DATABASE_URL: `${dbUrl}?schema=public` }, stdio: ["ignore", out, out] });
+  let exited = null;
+  child.on("exit", (c) => { exited = c; });
+  const base = `http://127.0.0.1:${port}/api/v1`;
+  const deadline = Date.now() + 120_000;
+  for (;;) {
+    if (exited !== null) throw new Error(`API exited early (${exited}); see ${logFile}`);
+    try { const r = await fetch(`${base}/health/live`); if (r.status < 500) break; } catch { /* not up yet */ }
+    if (Date.now() > deadline) { child.kill("SIGKILL"); throw new Error(`API did not become live; see ${logFile}`); }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return {
+    base, pid: child.pid, port,
+    stop: () => new Promise((resolve) => { if (exited !== null) return resolve(); child.once("exit", () => resolve()); child.kill("SIGTERM"); setTimeout(() => child.kill("SIGKILL"), 8000).unref(); }),
+  };
+}
+
+/** Sockets held by a process: [{peer:"127.0.0.1:5671", state}] for non-listening TCP sockets. lsof is on macOS and ubuntu runners; ss is the fallback. */
+export function tcpPeers(pid) {
+  const l = spawnSync("lsof", ["-nP", "-a", "-p", String(pid), "-iTCP"], { encoding: "utf8" });
+  if (l.error || (l.status !== 0 && l.status !== 1)) return null;
+  return parseLsof(l.stdout);
+}
+export function parseLsof(text) {
+  const peers = [];
+  for (const line of text.split("\n")) {
+    const m = line.match(/TCP\s+(\S+)->(\S+)\s+\((\w+)\)/);
+    if (m) peers.push({ local: m[1], peer: m[2], state: m[3] });
+  }
+  return peers;
+}
+/** Egress verdict: every established/connecting peer must be on the private database port; anything else is a call to something that is not the database. */
+export function egressVerdict(peers, allowedPorts, listenPort = -1) {
+  if (peers === null) return { ok: null, reason: "lsof not available" };
+  // Sockets accepted on the API's own listening port are its callers (the harness), not outbound calls.
+  const outbound = peers.filter((p) => Number(p.local.split(":").pop()) !== listenPort);
+  const bad = outbound.filter((p) => !allowedPorts.includes(Number(p.peer.split(":").pop())));
+  return { ok: bad.length === 0, bad, seen: outbound.length };
+}
+
+/** Minimal HTTP client with a bearer token and a per-step record. */
+export class Http {
+  constructor(base) { this.base = base; this.token = null; }
+  async call(method, p, body, { token = this.token, headers = {} } = {}) {
+    const form = typeof FormData !== "undefined" && body instanceof FormData;
+    const res = await fetch(this.base + p, {
+      method,
+      headers: { ...(form || body === undefined ? {} : { "content-type": "application/json" }), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let json; try { json = JSON.parse(text); } catch { json = text; }
+    return { status: res.status, json, headers: res.headers };
+  }
+}
+export function check(cond, msg) { if (!cond) throw new Error(msg); }
+export function expectStatus(r, want, what) {
+  const ok = Array.isArray(want) ? want.includes(r.status) : r.status === want;
+  check(ok, `${what}: expected ${want}, got ${r.status} ${JSON.stringify(r.json).slice(0, 220)}`);
+  return r.json;
+}
+
+/** Step results to the pass/fail gate. NOT_LOCAL steps are declared, never silently green. */
+export function gate(results, required) {
+  const byId = new Map(results.map((r) => [r.id, r]));
+  const failed = results.filter((r) => r.status === "FAIL").map((r) => r.id);
+  const missing = required.filter((id) => byId.get(id)?.status !== "PASS");
+  return { ok: failed.length === 0 && missing.length === 0, failed, missing };
+}

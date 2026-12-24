@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PatientAllergyCode } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { allergyMatchesIngredients } from "./allergy-ingredient-map";
@@ -23,6 +23,16 @@ function sharedIngredient(a: ResolvedDrugIngredients, b: ResolvedDrugIngredients
 @Injectable()
 export class RxSafetyCheckService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Caller-facing guard for POST rx/check (AH-C6): a missing id and another organisation's id answer the SAME 404 through the tenant-scoped lookup,
+   * and a malformed line is a 400, never an unhandled error. Internal callers of checkRx keep their own verified ids.
+   */
+  async assertCheckable(tenantId: string, patientId: unknown, items: unknown): Promise<void> {
+    if (!Array.isArray(items) || items.some((i) => !i || typeof (i as { drugName?: unknown }).drugName !== "string")) throw new BadRequestException("Each item needs a drugName");
+    const patient = typeof patientId === "string" && patientId ? await this.prisma.patient.findFirst({ where: { id: patientId, tenantId, deletedAt: null }, select: { id: true } }) : null;
+    if (!patient) throw new NotFoundException("Patient not found");
+  }
 
   async checkRx(tenantId: string, patientId: string, items: RxCheckItemInput[]): Promise<RxSafetyCheckResult> {
     const alerts: RxSafetyAlert[] = [];

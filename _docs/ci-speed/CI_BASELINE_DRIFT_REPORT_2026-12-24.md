@@ -497,3 +497,75 @@ MEASURED from workflow files at each repo's `main` (checker at workspace `aa1889
 | shall-control-center | 9: 06 08 09 10 11 12 13 14 24 |
 
 Open remediation PRs (green heads, coordinator merges): lab [#54](https://github.com/mshall/kiorly-lab/pull/54) `03f98826`, pharmacy [#64](https://github.com/mshall/kiorly-pharmacy/pull/64) `0ce6eb2f`, radiology [#64](https://github.com/mshall/kiorly-radiology/pull/64) `d3470019` (pin `kx-test-release.yml@188aee2a`, deploy timeouts, radiology also `permissions`), legacy-backend [#3](https://github.com/mshall/kiorly-legacy-backend/pull/3) `836b267f` (new AGENTS.md; the repo has no PR CI, so there is no check to be green). Policy-line REQUESTs (comment with the exact line) on the existing AGENTS.md PRs of health-twin #9, identity-ml-eval #1, premium-components #32, migration-hub #14, ui-components #18: another agent (W50) already has those PRs open, so I did not open duplicates. Remaining deploy-timeout and pin work (marketplace, provider-services, clinic, workspace) has open code PRs by other agents: REQUEST only.
+
+## Re-audit 3 (after the merges of lab #54, pharmacy #64, radiology #64, provider-sites #8; checker from workspace main + PR #550)
+
+Source: ACTUAL workflow files at origin/main of each repo (sparse clones) and one `gh run list` call per repo (last 40 runs, split into push-on-main and pull_request). Rows CB-21..CB-23 are sampled, not exhaustive; repos with fewer than 5 matching runs stay UNVERIFIED. Evidence label: FIXTURE_TESTED for the checker, BUILT for the workflow state; nothing here is DEPLOYED or VERIFIED.
+
+**Result: 1 of 23 repos has 0 FAIL rows (kiorly-provider-sites). Fix PRs for the others are open or listed as owner requests.**
+
+| Req | PASS | FAIL | N-A | UNVERIFIED |
+|---|--:|--:|--:|--:|
+| CB-01 | 19 | 0 | 4 | 0 |
+| CB-02 | 19 | 4 | 0 | 0 |
+| CB-03 | 18 | 5 | 0 | 0 |
+| CB-04 | 18 | 5 | 0 | 0 |
+| CB-05 | 11 | 4 | 7 | 1 |
+| CB-06 | 16 | 7 | 0 | 0 |
+| CB-07 | 5 | 18 | 0 | 0 |
+| CB-08 | 4 | 19 | 0 | 0 |
+| CB-09 | 14 | 9 | 0 | 0 |
+| CB-10 | 1 | 22 | 0 | 0 |
+| CB-11 | 2 | 21 | 0 | 0 |
+| CB-12 | 3 | 20 | 0 | 0 |
+| CB-13 | 2 | 21 | 0 | 0 |
+| CB-14 | 16 | 7 | 0 | 0 |
+| CB-15 | 16 | 7 | 0 | 0 |
+| CB-16 | 17 | 6 | 0 | 0 |
+| CB-17 | 20 | 3 | 0 | 0 |
+| CB-18 | 20 | 3 | 0 | 0 |
+| CB-19 | 8 | 7 | 8 | 0 |
+| CB-20 | 17 | 6 | 0 | 0 |
+| CB-21 | 17 | 1 | 0 | 5 |
+| CB-22 | 12 | 7 | 0 | 4 |
+| CB-23 | 19 | 0 | 0 | 4 |
+| CB-24 | 2 | 21 | 0 | 0 |
+
+| Repo | FAIL rows | CB-21 | CB-22 | CB-23 |
+|---|---|---|---|---|
+| account | 8: 07 08 10 11 12 13 22 24 | PASS | FAIL | PASS |
+| backend-components | 5: 10 11 13 22 24 | PASS | FAIL | PASS |
+| business-mobile | 6: 08 10 11 12 13 24 | PASS | PASS | PASS |
+| clinic | 9: 07 08 10 11 12 13 15 16 19 | UNVERIFIED | PASS | PASS |
+| contracts | 7: 07 08 10 11 12 13 24 | PASS | PASS | PASS |
+| dental | 7: 07 08 10 11 12 13 24 | PASS | PASS | PASS |
+| erx-core | 20: 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 24 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| health-twin | 8: 07 08 09 10 11 12 13 24 | PASS | PASS | PASS |
+| identity-ml-eval | 20: 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 24 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| lab | 8: 07 08 10 11 12 13 22 24 | PASS | FAIL | PASS |
+| legacy-backend | 16: 02 03 04 06 07 08 09 10 11 12 13 14 15 16 20 24 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| marketplace | 15: 03 06 07 08 09 10 11 12 13 14 15 16 20 21 24 | FAIL | PASS | PASS |
+| migration-hub | 7: 07 08 10 11 12 13 24 | PASS | PASS | PASS |
+| patient-identity | 6: 08 10 11 12 13 24 | PASS | PASS | PASS |
+| pay-contract | 10: 04 07 08 09 10 11 12 13 22 24 | PASS | FAIL | PASS |
+| pharmacy | 8: 07 08 10 11 12 13 22 24 | PASS | FAIL | PASS |
+| premium-components | 20: 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 24 | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| provider-services | 10: 06 07 09 10 11 12 13 19 22 24 | PASS | FAIL | PASS |
+| provider-sites | 0:  | PASS | PASS | PASS |
+| radiology | 7: 07 08 10 11 12 13 24 | PASS | PASS | PASS |
+| ui-components | 7: 07 08 10 12 13 19 24 | PASS | PASS | PASS |
+| workspace | 9: 07 10 11 14 15 19 20 22 24 | PASS | FAIL | PASS |
+| shall-control-center | 10: 05 06 08 09 10 11 12 13 14 24 | PASS | PASS | PASS |
+
+CB-22 FAIL repos (PR median wall time over budget x1.10 and +1 min): account, backend-components, lab, pay-contract, pharmacy, provider-services, workspace. CB-21 FAIL: marketplace (newest main run failed).
+
+### Open fix PRs (W106, additive, none merged by W106)
+
+| Repo | PR | Head | Rows addressed |
+|---|---|---|---|
+| marketplace | #507 | 302f5d58 | CB-06 (3 pins), CB-07, CB-15 (4 jobs), CB-24; not touched: ci.yml permissions (CB-16), ci-required needs two-service-* (CB-14), cross-browser (CB-03/16/20, its job fails on main for a missing module) |
+| provider-services | #91 | eb916164 | CB-06, CB-07, CB-09, CB-24; left to owner: CB-10..13, CB-19 |
+| clinic | #505 | cb67a8a0 | CB-07, CB-15 (3 jobs), CB-16; deploy-aws deploy job stays 90 (observed 53 min); CB-19 rollback is an owner decision |
+| workspace | #550 | 703b8770 | CB-07, CB-15, CB-20, CB-24 plus checker precision (negative tests); left: CB-10, CB-11, CB-14, CB-19 |
+
+Timeouts are derived from run history (observed max, last 15 runs) or capped at 60 where there is none. Pins reference merged squash SHA 188aee2a on workspace main.

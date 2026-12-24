@@ -1,15 +1,15 @@
-import { Body, Controller, Delete, Get, Headers, Param, Post, Query, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Post, Query, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ApiHeader, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { DirectSiteAuthGuard } from "./direct-site-auth.guard";
 import { DirectSiteBusyInterceptor } from "./direct-site-busy.interceptor";
 import { DirectSiteClient } from "./direct-site-client.decorator";
 import { DirectSiteService } from "./direct-site.service";
 import type { PlatformIntegrationPrincipal } from "../marketplace/platform-integration-client.service";
-import { DirectSiteHoldBodyDto } from "./direct-site.dto";
+import { DirectSiteCancelBodyDto, DirectSiteHoldBodyDto, DirectSiteRescheduleBodyDto } from "./direct-site.dto";
 import type { MarketplaceBookingBody } from "../marketplace/marketplace-booking.service";
 
 /**
- * W104 / founder decision 5: slots, hold and confirm for a provider's OWN website, signed with a DIRECT_SITE credential (not a Marketplace one).
+ * W104 / founder decision 5: slots, hold, confirm, read, cancel and reschedule for a provider's OWN website, signed with a DIRECT_SITE credential (not a Marketplace one).
  * OFF by default: every route answers 403 FEATURE_DISABLED until `clinic.direct_site_api_v1` is enabled for the organisation, and a client can only act
  * on its allowlisted clinics. Same HMAC headers as `/marketplace/v1`; same error codes (SLOT_TAKEN 409, OUT_OF_COVERAGE 422, transient 503 CLINIC_SYSTEM_BUSY).
  */
@@ -60,5 +60,25 @@ export class DirectSiteController {
   @ApiHeader({ name: "Idempotency-Key", required: true })
   confirmBooking(@DirectSiteClient() client: PlatformIntegrationPrincipal, @Headers("idempotency-key") key: string, @Body() body: MarketplaceBookingBody) {
     return this.direct.confirmBooking(client, key, body);
+  }
+
+  @Get("bookings/:externalRef")
+  @ApiOperation({ summary: "Read a booking this site created (the Idempotency-Key it was confirmed with). Another site's booking is 404" })
+  getBooking(@DirectSiteClient() client: PlatformIntegrationPrincipal, @Param("externalRef") externalRef: string) {
+    return this.direct.getBooking(client, externalRef);
+  }
+
+  @Post("bookings/:externalRef/cancel")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Cancel a booking this site created, enforced against the clinic cancellation policy (idempotent; still open while the clinic is paused)" })
+  cancelBooking(@DirectSiteClient() client: PlatformIntegrationPrincipal, @Param("externalRef") externalRef: string, @Body() body: DirectSiteCancelBodyDto) {
+    return this.direct.cancelBooking(client, externalRef, body ?? {});
+  }
+
+  @Post("bookings/:externalRef/reschedule")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Move a booking this site created to another free slot, within the clinic reschedule policy (409 SLOT_TAKEN with alternatives; 503 CLINIC_PAUSED while the clinic is paused)" })
+  rescheduleBooking(@DirectSiteClient() client: PlatformIntegrationPrincipal, @Param("externalRef") externalRef: string, @Body() body: DirectSiteRescheduleBodyDto) {
+    return this.direct.rescheduleBooking(client, externalRef, body);
   }
 }

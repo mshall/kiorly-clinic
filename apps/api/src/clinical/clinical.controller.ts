@@ -133,12 +133,14 @@ export class ClinicalController {
 
   @RequiresScope("rx.prescribe")
   @Post("rx/check")
-  rxCheck(
+  async rxCheck(
     @CurrentUser() user: JwtUser,
     @Body()
     body: ClinicalRxCheckBodyDto,
   ) {
-    return this.rxSafety.checkRx(requireTenantId(user), body.patientId, body.items ?? []);
+    const tenantId = requireTenantId(user);
+    await this.rxSafety.assertCheckable(tenantId, body.patientId, body.items ?? []);
+    return this.rxSafety.checkRx(tenantId, body.patientId, body.items ?? []);
   }
 
   @RequiresScope("rx.prescribe")

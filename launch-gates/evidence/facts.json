@@ -1,0 +1,1017 @@
+{
+  "schemaVersion": 1,
+  "collectedAtUtc": "2026-12-24T06:32:17Z",
+  "collector": "launch-gates/tools/collect-facts.mjs",
+  "repos": {
+    "kiorly-clinic": {
+      "branch": "main",
+      "sha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+    },
+    "kiorly-marketplace": {
+      "branch": "main",
+      "sha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+    },
+    "kiorly-workspace": {
+      "branch": "main",
+      "sha": "2d9967b8e70d530110ddd83afedcb25cbc3949ad"
+    },
+    "kiorly-pharmacy": {
+      "branch": "main",
+      "sha": "a5d809549c3988e5cf5fdeeacb7ca2ffa65bfb1f"
+    },
+    "kiorly-lab": {
+      "branch": "main",
+      "sha": "5c6a7815806087c506a647d6d01f6966b3b424e0"
+    },
+    "kiorly-dental": {
+      "branch": "main",
+      "sha": "7cf636433b6fde3721b102d7143b0601d32acd09"
+    },
+    "kiorly-radiology": {
+      "branch": "main",
+      "sha": "4f0d7953783d47b9654121dd5a273d372355e24a"
+    },
+    "kiorly-account": {
+      "branch": "main",
+      "sha": "309a2d8e8df99752844f8a6bb5ec3032b2488311"
+    },
+    "kiorly-migration-hub": {
+      "branch": "main",
+      "sha": "0145cda876b789e7e65e8b39e6909bb4cdd372f3"
+    },
+    "kiorly-contracts": {
+      "branch": "main",
+      "sha": "9066400d173d024f5ad16ec6ff2a5293887f4ed5"
+    },
+    "kiorly-business-mobile": {
+      "branch": "main",
+      "sha": "30a38f5115700fcee3ede6c9f23d4cb8b4c71fb0"
+    },
+    "kiorly-provider-services": {
+      "branch": "main",
+      "sha": "0b174b4f998aca982409e09ef05b4054c2aa0b15"
+    },
+    "kiorly-provider-sites": {
+      "branch": "main",
+      "sha": "dfb5756d292856fb86749ef6d1c2d7c1a15f9dd7"
+    }
+  },
+  "fingerprints": {
+    "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+    "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+    "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+    "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+    "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
+  },
+  "contractVersions": {
+    "@kiorly/contracts": "2.0.1",
+    "openapi:kiorly-communications.v1": "1.1.0",
+    "openapi:kiorly-control-plane.v1": "1.0.0",
+    "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+    "openapi:kiorly-growth.v1": "1.1.0",
+    "openapi:kiorly-lab.v1": "0.6.0",
+    "openapi:kiorly-marketplace.v1": "1.7.0",
+    "openapi:kiorly-partner-intake.v1": "1.0.0",
+    "openapi:kiorly-pay.v1": "1.0.0",
+    "openapi:kiorly-pharmacy.v1": "0.3.1",
+    "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+    "openapi:kiorly-radiology-partner.v1": "1.0.0",
+    "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+    "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+    "openapi:kiorly-vertical-grants.v1": "0.1.0",
+    "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+    "openapi:kiorly-verticals.v1": "0.4.0",
+    "openapi:kiorly-webhooks.v1": "1.3.0"
+  },
+  "runtimeVersions": {
+    "kiorly-clinic": {
+      "packageVersion": null,
+      "nodeEngine": ">=24.0.0",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-marketplace": {
+      "packageVersion": "0.1.0",
+      "nodeEngine": ">=26",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-workspace": {
+      "packageVersion": null,
+      "nodeEngine": null,
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-pharmacy": {
+      "packageVersion": "0.0.1",
+      "nodeEngine": ">=26",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-lab": {
+      "packageVersion": "0.0.1",
+      "nodeEngine": ">=26",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-dental": {
+      "packageVersion": "0.1.0",
+      "nodeEngine": ">=24",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-radiology": {
+      "packageVersion": "0.0.1",
+      "nodeEngine": ">=24",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-account": {
+      "packageVersion": "0.1.0",
+      "nodeEngine": ">=26.13.0",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-migration-hub": {
+      "packageVersion": "0.1.0",
+      "nodeEngine": ">=20",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-contracts": {
+      "packageVersion": "2.0.1",
+      "nodeEngine": ">=26.13.0",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-business-mobile": {
+      "packageVersion": "0.1.0",
+      "nodeEngine": null,
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-provider-services": {
+      "packageVersion": "0.1.0",
+      "nodeEngine": ">=26",
+      "source": "package.json at main head (declared, not deployed)"
+    },
+    "kiorly-provider-sites": {
+      "packageVersion": "0.0.0",
+      "nodeEngine": ">=24",
+      "source": "package.json at main head (declared, not deployed)"
+    }
+  },
+  "probes": {
+    "path:kiorly-clinic:launch-gates/tools/check-traceability.mjs": {
+      "id": "path:kiorly-clinic:launch-gates/tools/check-traceability.mjs",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": false,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "path": "launch-gates/tools/check-traceability.mjs",
+        "atSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      }
+    },
+    "evidence:G01": {
+      "id": "evidence:G01",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G01",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-provider-services:.github/workflows/ci.yml": {
+      "id": "path:kiorly-provider-services:.github/workflows/ci.yml",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-provider-services",
+        "path": ".github/workflows/ci.yml",
+        "atSha": "0b174b4f998aca982409e09ef05b4054c2aa0b15"
+      }
+    },
+    "path:kiorly-provider-services:.github/workflows/deploy-kx-test.yml": {
+      "id": "path:kiorly-provider-services:.github/workflows/deploy-kx-test.yml",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-provider-services",
+        "path": ".github/workflows/deploy-kx-test.yml",
+        "atSha": "0b174b4f998aca982409e09ef05b4054c2aa0b15"
+      }
+    },
+    "pr:kiorly-provider-services#61:MERGED": {
+      "id": "pr:kiorly-provider-services#61:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-provider-services",
+        "number": 61,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-23T11:02:28Z",
+        "mergeCommit": "6b85178e710e5b404ad53ea23f7f46b8516f9d73",
+        "headSha": "43c990e1689cb445763c108f686a0980b343b632",
+        "checks": 10,
+        "checksGreen": false
+      }
+    },
+    "mainCi:kiorly-provider-services": {
+      "id": "mainCi:kiorly-provider-services",
+      "level": "CI_VERIFIED",
+      "type": "mainCi",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-provider-services",
+        "workflow": "ci.yml",
+        "conclusion": "success",
+        "runSha": "0b174b4f998aca982409e09ef05b4054c2aa0b15",
+        "runUrl": "https://github.com/mshall/kiorly-provider-services/actions/runs/51520356075",
+        "runAtUtc": "2026-12-24T05:44:58Z",
+        "headBehindRunBy": 0
+      }
+    },
+    "evidence:G02": {
+      "id": "evidence:G02",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G02",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-marketplace:apps/api/scripts/lint-boundaries.mjs": {
+      "id": "path:kiorly-marketplace:apps/api/scripts/lint-boundaries.mjs",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "apps/api/scripts/lint-boundaries.mjs",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "pr:kiorly-marketplace#418:MERGED": {
+      "id": "pr:kiorly-marketplace#418:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 418,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T18:58:04Z",
+        "mergeCommit": "fab49ffefa29db0ae3cc1e225e9cb829c6e57b3a",
+        "headSha": "8df30f07b6aac10f1439381a968012241f1beb95",
+        "checks": 18,
+        "checksGreen": true
+      }
+    },
+    "jsonLen:kiorly-marketplace:baseline": {
+      "id": "jsonLen:kiorly-marketplace:baseline",
+      "level": "IMPLEMENTED",
+      "type": "jsonLen",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "apps/api/boundaries/baseline.json",
+        "pointer": "/violations",
+        "count": 0
+      }
+    },
+    "mainCi:kiorly-marketplace": {
+      "id": "mainCi:kiorly-marketplace",
+      "level": "CI_VERIFIED",
+      "type": "mainCi",
+      "ok": false,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "workflow": "ci.yml",
+        "conclusion": "cancelled",
+        "runSha": "09132404e5494d8fcfae7cfcb00e54ca1a83d8b5",
+        "runUrl": "https://github.com/mshall/kiorly-marketplace/actions/runs/51517733997",
+        "runAtUtc": "2026-12-24T05:26:52Z",
+        "headBehindRunBy": 1
+      }
+    },
+    "evidence:G03": {
+      "id": "evidence:G03",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G03",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-marketplace:apps/api/boundaries/data-split.json": {
+      "id": "path:kiorly-marketplace:apps/api/boundaries/data-split.json",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "apps/api/boundaries/data-split.json",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "pr:kiorly-marketplace#421:MERGED": {
+      "id": "pr:kiorly-marketplace#421:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 421,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T22:35:14Z",
+        "mergeCommit": "8cc80bbc3089d99bcc642221540a56909b33118c",
+        "headSha": "da367462effd27ab34676d75218c89f7fdcc988f",
+        "checks": 12,
+        "checksGreen": false
+      }
+    },
+    "pr:kiorly-marketplace#423:MERGED": {
+      "id": "pr:kiorly-marketplace#423:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 423,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-20T03:31:33Z",
+        "mergeCommit": "324b3d02ad37008579905704bfc2f60944dae866",
+        "headSha": "324b3d02ad37008579905704bfc2f60944dae866",
+        "checks": 18,
+        "checksGreen": false
+      }
+    },
+    "pr:kiorly-marketplace#426:MERGED": {
+      "id": "pr:kiorly-marketplace#426:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 426,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-20T03:31:34Z",
+        "mergeCommit": "e3ef626153aa97fe92c6dc3825c5d8cb4ec44cd7",
+        "headSha": "e3ef626153aa97fe92c6dc3825c5d8cb4ec44cd7",
+        "checks": 18,
+        "checksGreen": false
+      }
+    },
+    "pr:kiorly-marketplace#429:MERGED": {
+      "id": "pr:kiorly-marketplace#429:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 429,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-20T03:31:31Z",
+        "mergeCommit": "c3cfe97e22f2fa2b88caf9940dd795b24d8b5115",
+        "headSha": "99019b63b24077f42d8da29663ed1f6fe67da64c",
+        "checks": 19,
+        "checksGreen": true
+      }
+    },
+    "evidence:G04": {
+      "id": "evidence:G04",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G04",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-marketplace:apps/api/src/service-ports/owner-ports.unit.spec.ts": {
+      "id": "path:kiorly-marketplace:apps/api/src/service-ports/owner-ports.unit.spec.ts",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "apps/api/src/service-ports/owner-ports.unit.spec.ts",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "path:kiorly-marketplace:apps/api/src/service-ports/fake-provider.unit.spec.ts": {
+      "id": "path:kiorly-marketplace:apps/api/src/service-ports/fake-provider.unit.spec.ts",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "apps/api/src/service-ports/fake-provider.unit.spec.ts",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "evidence:G05": {
+      "id": "evidence:G05",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G05",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-marketplace:scripts/service-failure-drill.mjs": {
+      "id": "path:kiorly-marketplace:scripts/service-failure-drill.mjs",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "scripts/service-failure-drill.mjs",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "evidence:G06": {
+      "id": "evidence:G06",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G06",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "evidence:G07": {
+      "id": "evidence:G07",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G07",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-migration-hub:apps/migration-api/src/independence.node.test.ts": {
+      "id": "path:kiorly-migration-hub:apps/migration-api/src/independence.node.test.ts",
+      "level": "FIXTURE_TESTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-migration-hub",
+        "path": "apps/migration-api/src/independence.node.test.ts",
+        "atSha": "0145cda876b789e7e65e8b39e6909bb4cdd372f3"
+      }
+    },
+    "mainCi:kiorly-migration-hub": {
+      "id": "mainCi:kiorly-migration-hub",
+      "level": "CI_VERIFIED",
+      "type": "mainCi",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-migration-hub",
+        "workflow": "ci.yml",
+        "conclusion": "success",
+        "runSha": "0145cda876b789e7e65e8b39e6909bb4cdd372f3",
+        "runUrl": "https://github.com/mshall/kiorly-migration-hub/actions/runs/51369164936",
+        "runAtUtc": "2026-12-23T15:29:11Z",
+        "headBehindRunBy": 0
+      }
+    },
+    "evidence:G08": {
+      "id": "evidence:G08",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G08",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-clinic:apps/api/src/appointments/e13-booking-concurrency.integration.test.ts": {
+      "id": "path:kiorly-clinic:apps/api/src/appointments/e13-booking-concurrency.integration.test.ts",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "path": "apps/api/src/appointments/e13-booking-concurrency.integration.test.ts",
+        "atSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      }
+    },
+    "evidence:G09": {
+      "id": "evidence:G09",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G09",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-marketplace:Docs/PAY_E2E_MATRIX.md": {
+      "id": "path:kiorly-marketplace:Docs/PAY_E2E_MATRIX.md",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "Docs/PAY_E2E_MATRIX.md",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "evidence:G10": {
+      "id": "evidence:G10",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G10",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-marketplace:apps/api/prisma/split/marketplace/migrations/20261219142208_data_split_inbox_replica/migration.sql": {
+      "id": "path:kiorly-marketplace:apps/api/prisma/split/marketplace/migrations/20261219142208_data_split_inbox_replica/migration.sql",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "apps/api/prisma/split/marketplace/migrations/20261219142208_data_split_inbox_replica/migration.sql",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "evidence:G11": {
+      "id": "evidence:G11",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G11",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-clinic:scripts/failure-isolation/g-passport-offline.sh": {
+      "id": "path:kiorly-clinic:scripts/failure-isolation/g-passport-offline.sh",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "path": "scripts/failure-isolation/g-passport-offline.sh",
+        "atSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      }
+    },
+    "evidence:G12": {
+      "id": "evidence:G12",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G12",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-marketplace:.github/workflows/deploy-kx-test.yml": {
+      "id": "path:kiorly-marketplace:.github/workflows/deploy-kx-test.yml",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": ".github/workflows/deploy-kx-test.yml",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "evidence:G13": {
+      "id": "evidence:G13",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G13",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-clinic:apps/api/src/feature-flags/ff-new-flag-default-enabled.node.test.ts": {
+      "id": "path:kiorly-clinic:apps/api/src/feature-flags/ff-new-flag-default-enabled.node.test.ts",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "path": "apps/api/src/feature-flags/ff-new-flag-default-enabled.node.test.ts",
+        "atSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      }
+    },
+    "path:kiorly-clinic:apps/api/src/feature-flags/ff-admin-toggle.node.test.ts": {
+      "id": "path:kiorly-clinic:apps/api/src/feature-flags/ff-admin-toggle.node.test.ts",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "path": "apps/api/src/feature-flags/ff-admin-toggle.node.test.ts",
+        "atSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      }
+    },
+    "evidence:G14": {
+      "id": "evidence:G14",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G14",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "pr:kiorly-marketplace#408:MERGED": {
+      "id": "pr:kiorly-marketplace#408:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 408,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T13:16:45Z",
+        "mergeCommit": "521ad81135fcda9f275b291b12db2acad8a6dda7",
+        "headSha": "1fa9840ef54778c040645210c236401f444f7935",
+        "checks": 18,
+        "checksGreen": true
+      }
+    },
+    "pr:kiorly-marketplace#410:MERGED": {
+      "id": "pr:kiorly-marketplace#410:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 410,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T14:21:41Z",
+        "mergeCommit": "02dc3ce3d50bf100d9d927126a3eafde6dd93a88",
+        "headSha": "ac5c230d38a2ab20b7a63024fd9bc8bd53662431",
+        "checks": 18,
+        "checksGreen": true
+      }
+    },
+    "pr:kiorly-marketplace#411:MERGED": {
+      "id": "pr:kiorly-marketplace#411:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 411,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T18:14:07Z",
+        "mergeCommit": "08251676fb3aaa353f6c4cf36efe30547a00460b",
+        "headSha": "14508d8f91cece201079bec3ccc9e22c965b55d6",
+        "checks": 18,
+        "checksGreen": false
+      }
+    },
+    "pr:kiorly-marketplace#412:MERGED": {
+      "id": "pr:kiorly-marketplace#412:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 412,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T21:55:32Z",
+        "mergeCommit": "9d0686a3ebccb3acedb51b855f55213dd605dad6",
+        "headSha": "baffc0c1902dc53643df356751e80a256c8761d7",
+        "checks": 19,
+        "checksGreen": true
+      }
+    },
+    "pr:kiorly-marketplace#413:MERGED": {
+      "id": "pr:kiorly-marketplace#413:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 413,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T19:27:53Z",
+        "mergeCommit": "e87f931d3c423e964d16e966b644283946deab8c",
+        "headSha": "e1c1503d1b369ac7927c9e9a1099b25bd7f2a2e1",
+        "checks": 18,
+        "checksGreen": false
+      }
+    },
+    "pr:kiorly-marketplace#414:MERGED": {
+      "id": "pr:kiorly-marketplace#414:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "number": 414,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T23:14:42Z",
+        "mergeCommit": "b9b248e2fc38de7b1ae22633c4d4c69e8fe85a19",
+        "headSha": "b59031f0ea0ebd4d5f5c001d013131bb0e5f0d96",
+        "checks": 19,
+        "checksGreen": true
+      }
+    },
+    "evidence:G15": {
+      "id": "evidence:G15",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G15",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-clinic:_docs/enterprise-launch-v4/CLOSURE_REGISTER.json": {
+      "id": "path:kiorly-clinic:_docs/enterprise-launch-v4/CLOSURE_REGISTER.json",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "path": "_docs/enterprise-launch-v4/CLOSURE_REGISTER.json",
+        "atSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      }
+    },
+    "evidence:G16": {
+      "id": "evidence:G16",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G16",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-clinic:scripts/backup-restore-drill.sh": {
+      "id": "path:kiorly-clinic:scripts/backup-restore-drill.sh",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "path": "scripts/backup-restore-drill.sh",
+        "atSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      }
+    },
+    "path:kiorly-marketplace:scripts/dr-drill.mjs": {
+      "id": "path:kiorly-marketplace:scripts/dr-drill.mjs",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-marketplace",
+        "path": "scripts/dr-drill.mjs",
+        "atSha": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      }
+    },
+    "evidence:G17": {
+      "id": "evidence:G17",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G17",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "evidence:G18": {
+      "id": "evidence:G18",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G18",
+        "record": null
+      },
+      "error": "no evidence record"
+    },
+    "path:kiorly-clinic:launch-gates/launch-guard.mjs": {
+      "id": "path:kiorly-clinic:launch-gates/launch-guard.mjs",
+      "level": "IMPLEMENTED",
+      "type": "path",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "path": "launch-gates/launch-guard.mjs",
+        "atSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      }
+    },
+    "pr:kiorly-clinic#374:MERGED": {
+      "id": "pr:kiorly-clinic#374:MERGED",
+      "level": "MERGED",
+      "type": "pr",
+      "ok": true,
+      "observed": {
+        "repo": "kiorly-clinic",
+        "number": 374,
+        "state": "MERGED",
+        "base": "main",
+        "mergedAt": "2026-12-19T18:09:57Z",
+        "mergeCommit": "f74f36e5818d5ffea872ea242311e03886372455",
+        "headSha": "62bc5264b7493330256a085b1a33ff7e5cb43a98",
+        "checks": 0,
+        "checksGreen": false
+      }
+    },
+    "deployAudit": {
+      "id": "deployAudit",
+      "level": "IMPLEMENTED",
+      "type": "deployAudit",
+      "ok": true,
+      "observed": {
+        "workflows": 95,
+        "deployCapable": 24,
+        "withProblems": 0,
+        "perRepo": {
+          "kiorly-clinic": {
+            "deployCapable": 4,
+            "problems": 0
+          },
+          "kiorly-marketplace": {
+            "deployCapable": 5,
+            "problems": 0
+          },
+          "kiorly-workspace": {
+            "deployCapable": 1,
+            "problems": 0
+          },
+          "kiorly-pharmacy": {
+            "deployCapable": 3,
+            "problems": 0
+          },
+          "kiorly-lab": {
+            "deployCapable": 3,
+            "problems": 0
+          },
+          "kiorly-dental": {
+            "deployCapable": 1,
+            "problems": 0
+          },
+          "kiorly-radiology": {
+            "deployCapable": 1,
+            "problems": 0
+          },
+          "kiorly-account": {
+            "deployCapable": 3,
+            "problems": 0
+          },
+          "kiorly-contracts": {
+            "deployCapable": 1,
+            "problems": 0
+          },
+          "kiorly-provider-services": {
+            "deployCapable": 2,
+            "problems": 0
+          }
+        }
+      }
+    },
+    "evidence:G19": {
+      "id": "evidence:G19",
+      "level": "E2E_VERIFIED",
+      "type": "evidence",
+      "ok": false,
+      "observed": {
+        "gate": "G19",
+        "record": null
+      },
+      "error": "no evidence record"
+    }
+  },
+  "gateProbeIds": {
+    "G01": [
+      "path:kiorly-clinic:launch-gates/tools/check-traceability.mjs",
+      "evidence:G01"
+    ],
+    "G02": [
+      "path:kiorly-provider-services:.github/workflows/ci.yml",
+      "path:kiorly-provider-services:.github/workflows/deploy-kx-test.yml",
+      "pr:kiorly-provider-services#61:MERGED",
+      "mainCi:kiorly-provider-services",
+      "evidence:G02"
+    ],
+    "G03": [
+      "path:kiorly-marketplace:apps/api/scripts/lint-boundaries.mjs",
+      "pr:kiorly-marketplace#418:MERGED",
+      "jsonLen:kiorly-marketplace:baseline",
+      "mainCi:kiorly-marketplace",
+      "evidence:G03"
+    ],
+    "G04": [
+      "path:kiorly-marketplace:apps/api/boundaries/data-split.json",
+      "pr:kiorly-marketplace#421:MERGED",
+      "pr:kiorly-marketplace#423:MERGED",
+      "pr:kiorly-marketplace#426:MERGED",
+      "pr:kiorly-marketplace#429:MERGED",
+      "mainCi:kiorly-marketplace",
+      "evidence:G04"
+    ],
+    "G05": [
+      "path:kiorly-marketplace:apps/api/src/service-ports/owner-ports.unit.spec.ts",
+      "path:kiorly-marketplace:apps/api/src/service-ports/fake-provider.unit.spec.ts",
+      "mainCi:kiorly-marketplace",
+      "evidence:G05"
+    ],
+    "G06": [
+      "path:kiorly-marketplace:scripts/service-failure-drill.mjs",
+      "evidence:G06"
+    ],
+    "G07": [
+      "path:kiorly-marketplace:scripts/service-failure-drill.mjs",
+      "evidence:G07"
+    ],
+    "G08": [
+      "path:kiorly-migration-hub:apps/migration-api/src/independence.node.test.ts",
+      "mainCi:kiorly-migration-hub",
+      "evidence:G08"
+    ],
+    "G09": [
+      "path:kiorly-clinic:apps/api/src/appointments/e13-booking-concurrency.integration.test.ts",
+      "evidence:G09"
+    ],
+    "G10": [
+      "path:kiorly-marketplace:Docs/PAY_E2E_MATRIX.md",
+      "evidence:G10"
+    ],
+    "G11": [
+      "path:kiorly-marketplace:apps/api/prisma/split/marketplace/migrations/20261219142208_data_split_inbox_replica/migration.sql",
+      "pr:kiorly-marketplace#426:MERGED",
+      "evidence:G11"
+    ],
+    "G12": [
+      "path:kiorly-clinic:scripts/failure-isolation/g-passport-offline.sh",
+      "evidence:G12"
+    ],
+    "G13": [
+      "path:kiorly-provider-services:.github/workflows/deploy-kx-test.yml",
+      "path:kiorly-marketplace:.github/workflows/deploy-kx-test.yml",
+      "evidence:G13"
+    ],
+    "G14": [
+      "path:kiorly-clinic:apps/api/src/feature-flags/ff-new-flag-default-enabled.node.test.ts",
+      "path:kiorly-clinic:apps/api/src/feature-flags/ff-admin-toggle.node.test.ts",
+      "evidence:G14"
+    ],
+    "G15": [
+      "pr:kiorly-marketplace#408:MERGED",
+      "pr:kiorly-marketplace#410:MERGED",
+      "pr:kiorly-marketplace#411:MERGED",
+      "pr:kiorly-marketplace#412:MERGED",
+      "pr:kiorly-marketplace#413:MERGED",
+      "pr:kiorly-marketplace#414:MERGED",
+      "evidence:G15"
+    ],
+    "G16": [
+      "path:kiorly-clinic:_docs/enterprise-launch-v4/CLOSURE_REGISTER.json",
+      "evidence:G16"
+    ],
+    "G17": [
+      "path:kiorly-clinic:scripts/backup-restore-drill.sh",
+      "path:kiorly-marketplace:scripts/dr-drill.mjs",
+      "evidence:G17"
+    ],
+    "G18": [
+      "evidence:G18"
+    ],
+    "G19": [
+      "path:kiorly-clinic:launch-gates/launch-guard.mjs",
+      "pr:kiorly-clinic#374:MERGED",
+      "deployAudit",
+      "evidence:G19"
+    ]
+  }
+}

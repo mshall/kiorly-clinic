@@ -26,6 +26,7 @@ if [[ "$STACK_STATUS" == UPDATE_COMPLETE || "$STACK_STATUS" == CREATE_COMPLETE ]
   echo ""
   echo "NOTE: Stack is ${STACK_STATUS}. If deploy-full.log is missing, the job likely failed before"
   echo "  the CDK deploy step finished. FAILED/ROLLBACK events below may be from earlier attempts."
+  echo "  Check the appended LAUNCH GUARD LOG first: a V20 launch-block refusal never reaches AWS."
   echo "  When CDK + App Runner succeeded, check the deploy job's **Post-deploy smoke** step"
   echo "  (SC-04 MFA_SETUP_REQUIRED on privileged SMOKE_LOGIN is a common false App Runner alarm)."
 fi

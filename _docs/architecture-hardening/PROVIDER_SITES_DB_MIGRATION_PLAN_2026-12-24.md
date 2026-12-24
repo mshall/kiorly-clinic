@@ -218,6 +218,8 @@ Stored in: _docs/architecture-hardening/evidence/ (ids and counts only; no value
 
 ## 7. P7 gate checklist (destructive operations NOT approved now)
 
+> 25 Dec 2026 (reg-ps-8): this gate is recorded as DEFERRED / FUTURE APPROVAL GATE in `FOUNDER_PENDING_DECISIONS.md` (not in the active founder queue, not re-asked until prerequisites are met). Recovery plan: `PROVIDER_SITES_P7_RECOVERY_PLAN_2026-12-25.md` (PLANNED, UNVERIFIED). No script or workflow may delete these tables without the recorded approval.
+
 Nothing below may start without the separate explicit founder approval. This plan only prepares the evidence.
 
 | # | Requirement | Evidence | Proposal |

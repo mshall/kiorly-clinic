@@ -1,0 +1,31 @@
+# Warms the Actions cache with the CI Postgres image tarball in the default-branch scope, so every PR run restores it instead
+# of pulling from a registry (registry pull limits: `toomanyrequests: Data limit exceeded`). Not a required check, never blocks a PR.
+# Daily + manual. One tiny job on a standard runner (zero spend). The tarball is refreshed weekly (key = ISO week).
+name: CI image warm
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-image-warm
+  cancel-in-progress: false
+
+jobs:
+  warm:
+    name: warm Postgres image cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions/ci-postgres
+          sparse-checkout-cone-mode: false
+      - name: Pull (exact weekly key, cache miss pulls fresh) and save
+        uses: ./.github/actions/ci-postgres
+        with:
+          refresh: "true"

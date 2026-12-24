@@ -1,269 +1,1171 @@
 {
-  "schemaVersion": 1,
-  "generatedAtUtc": "2026-12-21T05:26:00Z",
-  "about": "V20.1 s19 evidence ledger beside the launch manifest. The manifest (launch-gates/launch-manifest.json) stays the launch authority; a ledger status never upgrades a manifest PASS.",
+  "schemaVersion": 2,
+  "generatedAtUtc": "2026-12-24T06:32:17Z",
+  "derivedFrom": "launch-gates/evidence/facts.json via launch-gates/tools/derive.mjs (never hand-edited)",
+  "about": "V20.1/V20.2 evidence registry beside the launch manifest. The manifest stays the launch authority; a registry status never upgrades a manifest PASS. G20 and founder approval are reserved for the founder and are not rows here.",
   "statuses": [
     "NOT_STARTED",
     "IN_PROGRESS",
     "IMPLEMENTED",
     "MERGED",
     "CI_VERIFIED",
+    "FIXTURE_TESTED",
     "DEPLOYED_TEST",
     "RUNTIME_VERIFIED",
     "E2E_VERIFIED",
+    "COMPLETE",
     "BLOCKED",
-    "FAILED",
-    "COMPLETE"
+    "FAILED"
   ],
+  "reserved": [
+    "G20"
+  ],
+  "releaseCandidate": "observed-main-heads-2026-12-24",
+  "denominators": {
+    "evaluatedGates": 19,
+    "reservedGates": 1,
+    "mandatoryGates": 20,
+    "probesObserved": 57,
+    "repos": 13
+  },
+  "totals": {
+    "registryStatus": {
+      "NOT_STARTED": 1,
+      "CI_VERIFIED": 1,
+      "MERGED": 5,
+      "IMPLEMENTED": 7,
+      "BLOCKED": 4,
+      "FIXTURE_TESTED": 1
+    },
+    "manifestStatusG01toG19": {
+      "NOT_RUN": 15,
+      "BLOCKED": 4
+    }
+  },
   "rows": [
     {
       "id": "G01",
       "gate": "G01",
       "title": "Original requirements traced, critical work and ownership conflicts cleared, contributors aligned",
-      "status": "IN_PROGRESS",
-      "repository": "kiorly-clinic",
+      "status": "NOT_STARTED",
+      "owner": "coordinator",
       "responsibleAgent": "coordinator",
-      "limitations": "Zero acknowledgements; closure ledger incomplete; traceability check not yet built",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {},
+      "runtimeVersions": {},
+      "contractVersions": {},
+      "configFingerprint": null,
+      "migrationFingerprint": null,
+      "fingerprints": {},
+      "testResults": {
+        "total": 2,
+        "passed": 0,
+        "failed": 2,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": null,
+      "evidenceValidUntilUtc": null,
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
+      "repo": "kiorly-clinic",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": null,
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 0/2 ok, 2 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G01.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "NONE"
     },
     {
       "id": "G02",
       "gate": "G02",
       "title": "Real independent provider repository, clean-checkout build and CI, distinct deployment, runtime, config, health and rollback",
-      "status": "IN_PROGRESS",
-      "repository": "kiorly-clinic",
+      "status": "CI_VERIFIED",
+      "owner": "provider-separation lane",
       "responsibleAgent": "provider-separation lane",
-      "limitations": "Provider repository not created; extraction not performed",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-provider-services": "0b174b4f998aca982409e09ef05b4054c2aa0b15"
+      },
+      "runtimeVersions": {
+        "kiorly-provider-services": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+        "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
+      },
+      "testResults": {
+        "total": 5,
+        "passed": 4,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [
+        "https://github.com/mshall/kiorly-provider-services/actions/runs/51520356075"
+      ],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "0b174b4f998aca982409e09ef05b4054c2aa0b15",
+      "repo": "kiorly-provider-services",
+      "pr": "kiorly-provider-services#61",
+      "ciRun": "https://github.com/mshall/kiorly-provider-services/actions/runs/51520356075",
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "CI_VERIFIED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 4/5 ok, 1 failed, 0 unobserved; highest verified level CI_VERIFIED; no valid REAL_TEST evidence record (launch-gates/evidence/G02.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G03",
       "gate": "G03",
       "title": "R1-R6 all zero across the combined estate; no grandfathered debt, hidden copies or disabled scanners",
-      "status": "IN_PROGRESS",
-      "repository": "kiorly-clinic",
+      "status": "MERGED",
+      "owner": "boundary lane",
       "responsibleAgent": "boundary lane",
-      "limitations": "Boundary scanner unmerged; baseline non-zero",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {
+        "@kiorly/contracts": "2.0.1",
+        "openapi:kiorly-communications.v1": "1.1.0",
+        "openapi:kiorly-control-plane.v1": "1.0.0",
+        "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth.v1": "1.1.0",
+        "openapi:kiorly-lab.v1": "0.6.0",
+        "openapi:kiorly-marketplace.v1": "1.7.0",
+        "openapi:kiorly-partner-intake.v1": "1.0.0",
+        "openapi:kiorly-pay.v1": "1.0.0",
+        "openapi:kiorly-pharmacy.v1": "0.3.1",
+        "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+        "openapi:kiorly-radiology-partner.v1": "1.0.0",
+        "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+        "openapi:kiorly-vertical-grants.v1": "0.1.0",
+        "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+        "openapi:kiorly-verticals.v1": "0.4.0",
+        "openapi:kiorly-webhooks.v1": "1.3.0"
+      },
+      "configFingerprint": null,
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2"
+      },
+      "testResults": {
+        "total": 5,
+        "passed": 3,
+        "failed": 2,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "358b1b65b8487b6096fed3154f856277db77dfc7",
+      "repo": "kiorly-marketplace",
+      "pr": "kiorly-marketplace#418",
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "MERGED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 3/5 ok, 2 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G03.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G04",
       "gate": "G04",
       "title": "All data writes have one owner; forbidden cross-role access denied; reconciliation and restoration pass",
-      "status": "NOT_STARTED",
-      "repository": "kiorly-clinic",
+      "status": "MERGED",
+      "owner": "data-split lane",
       "responsibleAgent": "data-split lane",
-      "limitations": "",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+        "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
+      },
+      "testResults": {
+        "total": 7,
+        "passed": 5,
+        "failed": 2,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "358b1b65b8487b6096fed3154f856277db77dfc7",
+      "repo": "kiorly-marketplace",
+      "pr": "kiorly-marketplace#421, kiorly-marketplace#423, kiorly-marketplace#426, kiorly-marketplace#429",
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "MERGED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 5/7 ok, 2 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G04.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G05",
       "gate": "G05",
       "title": "Real provider, identity, booking, payment-sandbox and messaging-sandbox contracts incl. version skew and outage handling",
-      "status": "IN_PROGRESS",
-      "repository": "kiorly-clinic",
+      "status": "IMPLEMENTED",
+      "owner": "service-ports lane",
       "responsibleAgent": "service-ports lane",
-      "limitations": "Ports not wired end to end; PR unmerged",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {
+        "@kiorly/contracts": "2.0.1",
+        "openapi:kiorly-communications.v1": "1.1.0",
+        "openapi:kiorly-control-plane.v1": "1.0.0",
+        "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth.v1": "1.1.0",
+        "openapi:kiorly-lab.v1": "0.6.0",
+        "openapi:kiorly-marketplace.v1": "1.7.0",
+        "openapi:kiorly-partner-intake.v1": "1.0.0",
+        "openapi:kiorly-pay.v1": "1.0.0",
+        "openapi:kiorly-pharmacy.v1": "0.3.1",
+        "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+        "openapi:kiorly-radiology-partner.v1": "1.0.0",
+        "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+        "openapi:kiorly-vertical-grants.v1": "0.1.0",
+        "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+        "openapi:kiorly-verticals.v1": "0.4.0",
+        "openapi:kiorly-webhooks.v1": "1.3.0"
+      },
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": null,
+      "fingerprints": {
+        "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
+      },
+      "testResults": {
+        "total": 4,
+        "passed": 2,
+        "failed": 2,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "358b1b65b8487b6096fed3154f856277db77dfc7",
+      "repo": "kiorly-marketplace",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 2/4 ok, 2 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G05.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G06",
       "gate": "G06",
       "title": "Stop Marketplace runtime and block its endpoints in isolated TEST; direct provider operations continue; no hidden Marketplace traffic",
-      "status": "IN_PROGRESS",
-      "repository": "kiorly-workspace",
+      "status": "BLOCKED",
+      "owner": "separation QA",
       "responsibleAgent": "separation QA",
-      "limitations": "Depends on G02 and G05",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
-      "invalidatedBy": null,
-      "commitSha": "906da1fc",
-      "pr": "mshall/kiorly-workspace#432",
-      "ciRun": "actions/runs merged #432",
-      "testResult": "G06 health-level REAL_TEST PARTIAL",
-      "note": "G06 health-level evidence merged (#432); business-level not run (provider routing pending)",
-      "evidencePaths": [
-        "_docs/separation-drills/evidence/G06-20261221T0144Z.json"
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": null,
+      "fingerprints": {
+        "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+        "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
+      },
+      "testResults": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "358b1b65b8487b6096fed3154f856277db77dfc7",
+      "repo": "kiorly-marketplace",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "BLOCKED",
+      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G06.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now IMPLEMENTED)",
+      "blockedBy": [
+        "G02 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+        "G05 (needs DEPLOYED_TEST, now IMPLEMENTED)"
       ],
-      "verifiedAt": "2026-12-21T01:44Z",
-      "repo": "kiorly-workspace"
+      "invalidatedBy": null,
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G07",
       "gate": "G07",
       "title": "Stop Provider Services; Marketplace browsing continues on stale-safe projections; no false confirmations or duplicate writes; recover and reconcile",
       "status": "BLOCKED",
-      "repository": "kiorly-clinic",
+      "owner": "separation QA",
       "responsibleAgent": "separation QA",
-      "limitations": "Depends on G02 and G05",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": null,
+      "fingerprints": {
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+        "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
+      },
+      "testResults": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "358b1b65b8487b6096fed3154f856277db77dfc7",
+      "repo": "kiorly-marketplace",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "BLOCKED",
+      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G07.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED), G05 (needs DEPLOYED_TEST, now IMPLEMENTED)",
+      "blockedBy": [
+        "G02 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+        "G05 (needs DEPLOYED_TEST, now IMPLEMENTED)"
+      ],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G08",
       "gate": "G08",
       "title": "Stop Clinic; run a complete independent Pharmacy Switch and another product; no Clinic dependency or second job writer",
-      "status": "NOT_STARTED",
-      "repository": "kiorly-clinic",
+      "status": "FIXTURE_TESTED",
+      "owner": "switch lane",
       "responsibleAgent": "switch lane",
-      "limitations": "",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-migration-hub": "0145cda876b789e7e65e8b39e6909bb4cdd372f3"
+      },
+      "runtimeVersions": {
+        "kiorly-migration-hub": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=20",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2"
+      },
+      "testResults": {
+        "total": 3,
+        "passed": 2,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [
+        "https://github.com/mshall/kiorly-migration-hub/actions/runs/51369164936"
+      ],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "0145cda876b789e7e65e8b39e6909bb4cdd372f3",
+      "repo": "kiorly-migration-hub",
+      "pr": null,
+      "ciRun": "https://github.com/mshall/kiorly-migration-hub/actions/runs/51369164936",
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "FIXTURE_TESTED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level FIXTURE_TESTED; no valid REAL_TEST evidence record (launch-gates/evidence/G08.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G09",
       "gate": "G09",
       "title": "Last-slot concurrency across website, reception, app and Marketplace yields exactly one reservation; replay and cancellation consistent",
-      "status": "NOT_STARTED",
-      "repository": "kiorly-clinic",
+      "status": "IMPLEMENTED",
+      "owner": "booking lane",
       "responsibleAgent": "booking lane",
-      "limitations": "",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-clinic": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      },
+      "runtimeVersions": {
+        "kiorly-clinic": {
+          "packageVersion": null,
+          "nodeEngine": ">=24.0.0",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {
+        "@kiorly/contracts": "2.0.1",
+        "openapi:kiorly-communications.v1": "1.1.0",
+        "openapi:kiorly-control-plane.v1": "1.0.0",
+        "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth.v1": "1.1.0",
+        "openapi:kiorly-lab.v1": "0.6.0",
+        "openapi:kiorly-marketplace.v1": "1.7.0",
+        "openapi:kiorly-partner-intake.v1": "1.0.0",
+        "openapi:kiorly-pay.v1": "1.0.0",
+        "openapi:kiorly-pharmacy.v1": "0.3.1",
+        "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+        "openapi:kiorly-radiology-partner.v1": "1.0.0",
+        "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+        "openapi:kiorly-vertical-grants.v1": "0.1.0",
+        "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+        "openapi:kiorly-verticals.v1": "0.4.0",
+        "openapi:kiorly-webhooks.v1": "1.3.0"
+      },
+      "configFingerprint": null,
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2"
+      },
+      "testResults": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
+      "repo": "kiorly-clinic",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G09.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G10",
       "gate": "G10",
       "title": "Payment outage and late callbacks preserve booking state, no duplicate charges, reconciled outcomes, no real side effects",
-      "status": "NOT_STARTED",
-      "repository": "kiorly-clinic",
+      "status": "IMPLEMENTED",
+      "owner": "payments lane",
       "responsibleAgent": "payments lane",
-      "limitations": "",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {
+        "@kiorly/contracts": "2.0.1",
+        "openapi:kiorly-communications.v1": "1.1.0",
+        "openapi:kiorly-control-plane.v1": "1.0.0",
+        "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth.v1": "1.1.0",
+        "openapi:kiorly-lab.v1": "0.6.0",
+        "openapi:kiorly-marketplace.v1": "1.7.0",
+        "openapi:kiorly-partner-intake.v1": "1.0.0",
+        "openapi:kiorly-pay.v1": "1.0.0",
+        "openapi:kiorly-pharmacy.v1": "0.3.1",
+        "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+        "openapi:kiorly-radiology-partner.v1": "1.0.0",
+        "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+        "openapi:kiorly-vertical-grants.v1": "0.1.0",
+        "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+        "openapi:kiorly-verticals.v1": "0.4.0",
+        "openapi:kiorly-webhooks.v1": "1.3.0"
+      },
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": null,
+      "fingerprints": {
+        "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
+      },
+      "testResults": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "358b1b65b8487b6096fed3154f856277db77dfc7",
+      "repo": "kiorly-marketplace",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G10.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G11",
       "gate": "G11",
       "title": "Delayed, duplicated, reordered events and queue interruption: no lost work or duplicate business effects",
-      "status": "NOT_STARTED",
-      "repository": "kiorly-clinic",
+      "status": "MERGED",
+      "owner": "events lane",
       "responsibleAgent": "events lane",
-      "limitations": "",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {
+        "@kiorly/contracts": "2.0.1",
+        "openapi:kiorly-communications.v1": "1.1.0",
+        "openapi:kiorly-control-plane.v1": "1.0.0",
+        "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth.v1": "1.1.0",
+        "openapi:kiorly-lab.v1": "0.6.0",
+        "openapi:kiorly-marketplace.v1": "1.7.0",
+        "openapi:kiorly-partner-intake.v1": "1.0.0",
+        "openapi:kiorly-pay.v1": "1.0.0",
+        "openapi:kiorly-pharmacy.v1": "0.3.1",
+        "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+        "openapi:kiorly-radiology-partner.v1": "1.0.0",
+        "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+        "openapi:kiorly-vertical-grants.v1": "0.1.0",
+        "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+        "openapi:kiorly-verticals.v1": "0.4.0",
+        "openapi:kiorly-webhooks.v1": "1.3.0"
+      },
+      "configFingerprint": null,
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2"
+      },
+      "testResults": {
+        "total": 3,
+        "passed": 2,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "358b1b65b8487b6096fed3154f856277db77dfc7",
+      "repo": "kiorly-marketplace",
+      "pr": "kiorly-marketplace#426",
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "MERGED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G11.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G12",
       "gate": "G12",
       "title": "Stop Control Center and shared dependencies: safe degradation, isolation, authorization expiry, recovery; security failures fail closed",
-      "status": "NOT_STARTED",
-      "repository": "kiorly-clinic",
+      "status": "IMPLEMENTED",
+      "owner": "platform lane",
       "responsibleAgent": "platform lane",
-      "limitations": "",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-clinic": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      },
+      "runtimeVersions": {
+        "kiorly-clinic": {
+          "packageVersion": null,
+          "nodeEngine": ">=24.0.0",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": null,
+      "fingerprints": {
+        "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
+      },
+      "testResults": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
+      "repo": "kiorly-clinic",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G12.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G13",
       "gate": "G13",
       "title": "Deploy and roll back Marketplace and Provider Services individually in both orders; unchanged opposite release; N-1 compatibility",
       "status": "BLOCKED",
-      "repository": "kiorly-clinic",
+      "owner": "release lane",
       "responsibleAgent": "release lane",
-      "limitations": "Depends on G02",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-provider-services": "0b174b4f998aca982409e09ef05b4054c2aa0b15",
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-provider-services": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        },
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": null,
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+        "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
+      },
+      "testResults": {
+        "total": 3,
+        "passed": 2,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "0b174b4f998aca982409e09ef05b4054c2aa0b15",
+      "repo": "kiorly-provider-services",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "BLOCKED",
+      "limitations": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G13.json): runtime behaviour not demonstrated; blocked by G02 (needs DEPLOYED_TEST, now CI_VERIFIED)",
+      "blockedBy": [
+        "G02 (needs DEPLOYED_TEST, now CI_VERIFIED)"
+      ],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G14",
       "gate": "G14",
       "title": "Enabled-by-default tests, admin disable persistence, permission checks, effective-state parity, emergency controls",
-      "status": "IN_PROGRESS",
-      "repository": "kiorly-clinic",
+      "status": "IMPLEMENTED",
+      "owner": "flags lane",
       "responsibleAgent": "flags lane",
-      "limitations": "Unintended default-off features remain; policy tests incomplete",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-clinic": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      },
+      "runtimeVersions": {
+        "kiorly-clinic": {
+          "packageVersion": null,
+          "nodeEngine": ">=24.0.0",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {
+        "@kiorly/contracts": "2.0.1",
+        "openapi:kiorly-communications.v1": "1.1.0",
+        "openapi:kiorly-control-plane.v1": "1.0.0",
+        "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth.v1": "1.1.0",
+        "openapi:kiorly-lab.v1": "0.6.0",
+        "openapi:kiorly-marketplace.v1": "1.7.0",
+        "openapi:kiorly-partner-intake.v1": "1.0.0",
+        "openapi:kiorly-pay.v1": "1.0.0",
+        "openapi:kiorly-pharmacy.v1": "0.3.1",
+        "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+        "openapi:kiorly-radiology-partner.v1": "1.0.0",
+        "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+        "openapi:kiorly-vertical-grants.v1": "0.1.0",
+        "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+        "openapi:kiorly-verticals.v1": "0.4.0",
+        "openapi:kiorly-webhooks.v1": "1.3.0"
+      },
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": null,
+      "fingerprints": {
+        "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+        "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
+      },
+      "testResults": {
+        "total": 3,
+        "passed": 2,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
+      "repo": "kiorly-clinic",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G14.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G15",
       "gate": "G15",
       "title": "Provider websites and six product-specific end-to-end journeys through real TEST screens and read-back, incl. mobile and four languages",
-      "status": "BLOCKED",
-      "repository": "kiorly-clinic",
+      "status": "MERGED",
+      "owner": "provider-sites lane",
       "responsibleAgent": "provider-sites lane",
-      "limitations": "Lane PRs unmerged; flag held OFF until all lanes pass",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {
+        "@kiorly/contracts": "2.0.1",
+        "openapi:kiorly-communications.v1": "1.1.0",
+        "openapi:kiorly-control-plane.v1": "1.0.0",
+        "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth.v1": "1.1.0",
+        "openapi:kiorly-lab.v1": "0.6.0",
+        "openapi:kiorly-marketplace.v1": "1.7.0",
+        "openapi:kiorly-partner-intake.v1": "1.0.0",
+        "openapi:kiorly-pay.v1": "1.0.0",
+        "openapi:kiorly-pharmacy.v1": "0.3.1",
+        "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+        "openapi:kiorly-radiology-partner.v1": "1.0.0",
+        "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+        "openapi:kiorly-vertical-grants.v1": "0.1.0",
+        "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+        "openapi:kiorly-verticals.v1": "0.4.0",
+        "openapi:kiorly-webhooks.v1": "1.3.0"
+      },
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": null,
+      "fingerprints": {
+        "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+        "flags": "sha256:7bcaab6f2bee6949e1269575a09c06624075a5a2a751d6eebff4c6a1bda98c4c",
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc"
+      },
+      "testResults": {
+        "total": 7,
+        "passed": 6,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "358b1b65b8487b6096fed3154f856277db77dfc7",
+      "repo": "kiorly-marketplace",
+      "pr": "kiorly-marketplace#408, kiorly-marketplace#410, kiorly-marketplace#411, kiorly-marketplace#412, kiorly-marketplace#413, kiorly-marketplace#414",
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "MERGED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 6/7 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G15.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G16",
       "gate": "G16",
       "title": "Inherited Switch, platform and 32-section requirements with actual evidence and zero unresolved mandatory items",
-      "status": "IN_PROGRESS",
-      "repository": "kiorly-clinic",
+      "status": "IMPLEMENTED",
+      "owner": "coordinator",
       "responsibleAgent": "coordinator",
-      "limitations": "Large unresolved mandatory set",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-clinic": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      },
+      "runtimeVersions": {
+        "kiorly-clinic": {
+          "packageVersion": null,
+          "nodeEngine": ">=24.0.0",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {
+        "@kiorly/contracts": "2.0.1",
+        "openapi:kiorly-communications.v1": "1.1.0",
+        "openapi:kiorly-control-plane.v1": "1.0.0",
+        "openapi:kiorly-entitlement-ledger.v1": "0.1.0",
+        "openapi:kiorly-growth.v1": "1.1.0",
+        "openapi:kiorly-lab.v1": "0.6.0",
+        "openapi:kiorly-marketplace.v1": "1.7.0",
+        "openapi:kiorly-partner-intake.v1": "1.0.0",
+        "openapi:kiorly-pay.v1": "1.0.0",
+        "openapi:kiorly-pharmacy.v1": "0.3.1",
+        "openapi:kiorly-provider-onboarding.v1": "1.0.0",
+        "openapi:kiorly-radiology-partner.v1": "1.0.0",
+        "openapi:kiorly-reference-catalogue.v1": "1.0.0",
+        "openapi:kiorly-supplier-order-link.v1": "1.0.0",
+        "openapi:kiorly-vertical-grants.v1": "0.1.0",
+        "openapi:kiorly-vertical-reliability.v1": "0.1.0",
+        "openapi:kiorly-verticals.v1": "0.4.0",
+        "openapi:kiorly-webhooks.v1": "1.3.0"
+      },
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "contracts": "sha256:99170c788f96eac56e2d6570ba09cf76ee2fb562e23efe2a665112d9ec56c301",
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2"
+      },
+      "testResults": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
+      "repo": "kiorly-clinic",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 1/2 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G16.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G17",
       "gate": "G17",
       "title": "Security, tenant and branch isolation, privacy, accessibility, synthetic load, backup restore and fault drills meet criteria",
-      "status": "NOT_STARTED",
-      "repository": "kiorly-clinic",
+      "status": "IMPLEMENTED",
+      "owner": "security and QA",
       "responsibleAgent": "security and QA",
-      "limitations": "",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-clinic": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
+        "kiorly-marketplace": "358b1b65b8487b6096fed3154f856277db77dfc7"
+      },
+      "runtimeVersions": {
+        "kiorly-clinic": {
+          "packageVersion": null,
+          "nodeEngine": ">=24.0.0",
+          "source": "package.json at main head (declared, not deployed)"
+        },
+        "kiorly-marketplace": {
+          "packageVersion": "0.1.0",
+          "nodeEngine": ">=26",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+      "fingerprints": {
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+        "migrations": "sha256:3097a73ee3b7a70cb6b11a95dc08aeb6cb1d19cfadb519f7a93c9080fdc836b2",
+        "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
+      },
+      "testResults": {
+        "total": 3,
+        "passed": 2,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
+      "repo": "kiorly-clinic",
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "IMPLEMENTED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 2/3 ok, 1 failed, 0 unobserved; highest verified level IMPLEMENTED; no valid REAL_TEST evidence record (launch-gates/evidence/G17.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     },
     {
       "id": "G18",
       "gate": "G18",
       "title": "AWS TEST deployment verified against exact integrated artifacts; Egypt hosting qualification, market isolation and rollback readiness reviewed",
       "status": "BLOCKED",
-      "repository": "kiorly-clinic",
+      "owner": "release lane",
       "responsibleAgent": "release lane",
-      "limitations": "No integrated candidate; Egypt qualification not executable yet",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {},
+      "runtimeVersions": {},
+      "contractVersions": {},
+      "configFingerprint": null,
+      "migrationFingerprint": null,
+      "fingerprints": {},
+      "testResults": {
+        "total": 1,
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": null,
+      "evidenceValidUntilUtc": null,
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": null,
+      "repo": null,
+      "pr": null,
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": null,
+      "manifestStatus": "BLOCKED",
+      "limitations": "probes 0/1 ok, 1 failed, 0 unobserved; highest verified level none; no valid REAL_TEST evidence record (launch-gates/evidence/G18.json): runtime behaviour not demonstrated; blocked by G06 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G07 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G08 (needs RUNTIME_VERIFIED, now FIXTURE_TESTED), G09 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G10 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G11 (needs RUNTIME_VERIFIED, now MERGED), G12 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G13 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G14 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G15 (needs RUNTIME_VERIFIED, now MERGED), G16 (needs RUNTIME_VERIFIED, now IMPLEMENTED), G17 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+      "blockedBy": [
+        "G06 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+        "G07 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+        "G08 (needs RUNTIME_VERIFIED, now FIXTURE_TESTED)",
+        "G09 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+        "G10 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+        "G11 (needs RUNTIME_VERIFIED, now MERGED)",
+        "G12 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+        "G13 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+        "G14 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+        "G15 (needs RUNTIME_VERIFIED, now MERGED)",
+        "G16 (needs RUNTIME_VERIFIED, now IMPLEMENTED)",
+        "G17 (needs RUNTIME_VERIFIED, now IMPLEMENTED)"
+      ],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "NONE"
     },
     {
       "id": "G19",
       "gate": "G19",
       "title": "Zero incremental GitHub spend, budget-aware CI, trustworthy merge checks, no accidental release path",
-      "status": "IN_PROGRESS",
-      "repository": "kiorly-clinic",
+      "status": "MERGED",
+      "owner": "release lane",
       "responsibleAgent": "release lane",
-      "limitations": "Guard unmerged in all repos; marketplace change pending; no server-side protection on Free; spend unverified",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
+      "reviewer": null,
+      "releaseCandidate": "observed-main-heads-2026-12-24",
+      "repoShas": {
+        "kiorly-clinic": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b"
+      },
+      "runtimeVersions": {
+        "kiorly-clinic": {
+          "packageVersion": null,
+          "nodeEngine": ">=24.0.0",
+          "source": "package.json at main head (declared, not deployed)"
+        }
+      },
+      "contractVersions": {},
+      "configFingerprint": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+      "migrationFingerprint": null,
+      "fingerprints": {
+        "config": "sha256:fe4294640112107c4d8af4b57d49c184aad41937771e66719f2387adcf9a39bc",
+        "infrastructure": "sha256:e305eb5c3684dd022f6e184f79f48e62cc1feadc2fb4986bfead3f922278cc29"
+      },
+      "testResults": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "skipped": 0,
+        "source": "gate probes: static observations of main, NOT runtime tests (skipped = not observed)"
+      },
+      "evidenceTimestampUtc": "2026-12-24T06:32:17Z",
+      "evidenceValidUntilUtc": "2026-12-27T06:32:17Z",
+      "evidenceLinks": [],
+      "evidenceKind": "OBSERVATION (read-only facts, not a runtime test)",
+      "commitSha": "f06f0e9e71624b8b810b7e1f476ab0778065ba0b",
+      "repo": "kiorly-clinic",
+      "pr": "kiorly-clinic#374",
+      "ciRun": null,
+      "deployEvidence": null,
+      "verifiedAt": null,
+      "highestVerifiedLevel": "MERGED",
+      "manifestStatus": "NOT_RUN",
+      "limitations": "probes 3/4 ok, 1 failed, 0 unobserved; highest verified level MERGED; no valid REAL_TEST evidence record (launch-gates/evidence/G19.json): runtime behaviour not demonstrated",
+      "blockedBy": [],
       "invalidatedBy": null,
-      "repo": "kiorly-clinic"
-    },
-    {
-      "id": "G20",
-      "gate": "G20",
-      "title": "Independent release evaluation rejects invalid candidates; a pass produces only ELIGIBLE_FOR_FOUNDER_REVIEW; founder approval always separate",
-      "status": "BLOCKED",
-      "repository": "kiorly-clinic",
-      "responsibleAgent": "release lane",
-      "limitations": "Not merged; fixture-level proof only; a true PASS needs the all-gates run",
-      "evidenceKind": "ledger-derived from launch-manifest declared status (no new evidence)",
-      "invalidatedBy": null,
-      "repo": "kiorly-clinic"
+      "evidenceValidity": "CURRENT"
     }
   ]
 }

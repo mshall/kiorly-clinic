@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { MessageChannel, Prisma, RecallCampaignKind } from "@prisma/client";
 import { MessagingConsentService } from "../patients/messaging-consent.service";
 import { resolveMarketTemplate, whatsAppConfigFromMarket } from "./whatsapp-market-config";
@@ -127,6 +127,15 @@ export class MessagingService {
   ) {
     if (body.channel === MessageChannel.WHATSAPP && !body.templateKey?.trim()) {
       throw new BadRequestException("WhatsApp messages require an approved templateKey");
+    }
+    // Tenant-scoped reference validation: a foreign id gets the same 404 as a missing one (no existence oracle).
+    if (body.patientId) {
+      const p = await this.prisma.patient.findFirst({ where: { id: body.patientId, tenantId }, select: { id: true } });
+      if (!p) throw new NotFoundException("Patient not found");
+    }
+    if (body.appointmentId) {
+      const a = await this.prisma.appointment.findFirst({ where: { id: body.appointmentId, tenantId }, select: { id: true } });
+      if (!a) throw new NotFoundException("Appointment not found");
     }
     if (body.channel === MessageChannel.WHATSAPP) {
       await this.usage.assertWhatsAppQuota(tenantId);
