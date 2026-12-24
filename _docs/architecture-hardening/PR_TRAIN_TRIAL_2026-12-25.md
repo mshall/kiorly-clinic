@@ -19,7 +19,7 @@ Base `origin/main` 1ac3630c (+ W145 claim d11747b9). Skipped: #490 (draft), #478
 | 503 | W117 | f88d67a1 | api feature-flags | 4 | open |
 | 499 | W116 | 9fdfc564 | api test + docs | 2 | MERGED during trial (fa05606e) |
 | 500 | W119 | a8a7ef58 | api feature-flags | 4 | MERGED during trial (78d7910b) |
-| 501 | W118 | 8151204 | api feature-flags | 5 | MERGED during trial (e7d66d05) |
+| 501 | W118 | 81512040 | api feature-flags | 5 | MERGED during trial (e7d66d05) |
 
 Check state of each head at the start was a mix of green and still-running (GitHub API rate limit hit later, so no re-read at the end): owners must read their own exact-head result before merging.
 
