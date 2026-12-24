@@ -111,6 +111,12 @@ export class SpecialtyPacksService {
   ) {
     await this.assertPack(tenantId, "pack_physio");
     await this.assertPatient(tenantId, body.patientId);
+    const [clinic, clinician] = await Promise.all([
+      this.prisma.clinic.findFirst({ where: { id: body.clinicId, tenantId }, select: { id: true } }),
+      this.prisma.user.findFirst({ where: { id: body.clinicianId, tenantId }, select: { id: true } }),
+    ]);
+    if (!clinic) throw new NotFoundException("Clinic not found");
+    if (!clinician) throw new NotFoundException("Clinician not found");
     if (body.sessionCount < 1 || body.sessionCount > 60) {
       throw new BadRequestException("sessionCount must be 1–60");
     }

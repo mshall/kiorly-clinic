@@ -47,6 +47,11 @@ export class SchedulingService {
     const nameEn = String(body.nameEn ?? "").trim();
     if (!nameEn) throw new BadRequestException("nameEn required");
     const marketplaceBookable = Boolean(body.marketplaceBookable);
+    if (body.clinicId) {
+      // Tenant-scoped reference validation: a clinic of another tenant is a plain not-found.
+      const clinic = await this.prisma.clinic.findFirst({ where: { id: String(body.clinicId), tenantId }, select: { id: true } });
+      if (!clinic) throw new NotFoundException("Clinic not found");
+    }
     if (marketplaceBookable) {
       await this.clinicianVerification.assertTenantCanEnableKiorlyMarketplace(tenantId);
     }
@@ -215,6 +220,12 @@ export class SchedulingService {
     tenantId: string,
     body: { clinicId: string; clinicianId: string; weekJson: unknown; blockedJson?: unknown },
   ) {
+    const [clinic, clinician] = await Promise.all([
+      this.prisma.clinic.findFirst({ where: { id: body.clinicId, tenantId }, select: { id: true } }),
+      this.prisma.user.findFirst({ where: { id: body.clinicianId, tenantId }, select: { id: true } }),
+    ]);
+    if (!clinic) throw new NotFoundException("Clinic not found");
+    if (!clinician) throw new NotFoundException("Clinician not found");
     const tz = await resolveClinicTimezone(this.prisma, tenantId, body.clinicId);
     const weekJson = parseAndValidateWeekJson(body.weekJson, tz);
     weekJson.timezone = tz;
@@ -306,6 +317,10 @@ export class SchedulingService {
         : Promise.resolve({ id: null }),
     ]);
     if (!clinic || !patient || !clinician) throw new BadRequestException("Unknown clinic, patient or clinician");
+    if (body.appointmentTypeId) {
+      const type = await this.prisma.appointmentType.findFirst({ where: { id: body.appointmentTypeId, tenantId }, select: { id: true } });
+      if (!type) throw new NotFoundException("Appointment type not found");
+    }
     // S02 (wave 2): a physiotherapist's waitlist in a physio-pack organisation follows clinic.physio_waitlist; general clinics unchanged
     await assertVerticalFeature(this.prisma, this.verticalFlags, tenantId, body.clinicianId, { physio: "clinic.physio_waitlist" });
     return this.prisma.appointmentWaitlistEntry.create({

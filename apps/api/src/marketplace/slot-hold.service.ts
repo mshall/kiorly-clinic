@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, SlotHoldSource } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { SlotService } from "../scheduling/slot.service";
 import type { PlatformIntegrationPrincipal } from "./platform-integration-client.service";
@@ -132,6 +132,7 @@ export class SlotHoldService {
             endsAt: end,
             externalRef: ref,
             platformIntegrationClientId: client.id,
+            source: access === "DIRECT" ? SlotHoldSource.DIRECT : SlotHoldSource.MARKETPLACE, // G-05: caps count per source; the inventory (clash checks) stays ONE pool
             visitAddressCiphertext,
             visitDistrict,
             expiresAt: addMinutes(new Date(), defaultSlotHoldMinutes()),

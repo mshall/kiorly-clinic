@@ -161,7 +161,8 @@ export class PassportConsentService {
         if (c.count !== 1) decision = { allow: false, reason: "GRANT_CONSUMED" };
       }
     }
-    await this.event(tenantId, "ACCESS", { subjectPatientId: dto.subjectPatientId, actorRef: user.userId, grantId: decision.allow ? decision.grantId : null, outcome: decision.allow ? "ALLOW" : "DENY", channel: dto.channel, resource: dto.resource, action: dto.action, reason: decision.allow ? "GRANT" : decision.reason });
+    // Tenant-scoped reference: an id that is not this tenant's patient is never stored as a subject reference (the deny decision is unchanged).
+    await this.event(tenantId, "ACCESS", { subjectPatientId: patient ? dto.subjectPatientId : null, detail: patient ? undefined : { subjectUnresolved: true }, actorRef: user.userId, grantId: decision.allow ? decision.grantId : null, outcome: decision.allow ? "ALLOW" : "DENY", channel: dto.channel, resource: dto.resource, action: dto.action, reason: decision.allow ? "GRANT" : decision.reason });
     return decision;
   }
   /** For channels that must fail closed: images, exports, queued jobs. Throws 403 with the reason code. */
