@@ -73,17 +73,20 @@ export class AdminOutboxService {
 
   async summary(tenantId: string, user: JwtUser) {
     this.assertAccess(user, tenantId);
-    const [pending, failed, dead, oldest] = await Promise.all([
+    const [pending, failed, dead, oldest, parked] = await Promise.all([
       this.prisma.outboxEvent.count({ where: { tenantId, status: "PENDING" } }),
       this.prisma.outboxEvent.count({ where: { tenantId, status: "FAILED" } }),
       this.prisma.outboxEvent.count({ where: { tenantId, status: "DEAD" } }),
       this.dispatcher.oldestPendingCreatedAt(),
+      // F-03: FAILED rows past the fast retry phase (still retrying until the horizon)
+      this.prisma.outboxEvent.count({ where: { tenantId, status: "FAILED", attempts: { gte: this.dispatcher.cfg.maxFastAttempts } } }),
     ]);
     const lagMs = outboxPendingLagMs(oldest);
     return {
       pending,
       failed,
       dead,
+      parked,
       oldestPendingCreatedAt: oldest?.toISOString() ?? null,
       lagAlert: outboxPendingLagExceedsAlert(oldest),
       lagMs,
