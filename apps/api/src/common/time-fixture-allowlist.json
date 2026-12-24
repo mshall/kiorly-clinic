@@ -1,0 +1,4 @@
+{
+  "_doc": "Integration files that still build a slot window from the wall clock (path relative to apps/api/src -> number of lines). The count may only go DOWN: the guard fails when a file has more offenders than listed and also when it has fewer (lower the number or delete the entry). New code never adds an entry: anchor with clinicMidnight/clinicDayWindow.",
+  "files": {}
+}

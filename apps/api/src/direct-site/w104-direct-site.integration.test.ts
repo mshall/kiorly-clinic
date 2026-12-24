@@ -26,6 +26,7 @@ import { DIRECT_SITE_FLAG_KEY } from "./direct-site.constants";
 import { DirectSiteAuthGuard } from "./direct-site-auth.guard";
 import { DirectSiteClientService } from "./direct-site-client.service";
 import { DirectSiteService } from "./direct-site.service";
+import { clinicDayWindow } from "../../test/helpers/clock-anchor";
 import { MarketplaceAccessService } from "../marketplace/marketplace-access.service";
 import { MarketplaceApiService } from "../marketplace/marketplace-api.service";
 import { MarketplaceAuthGuard } from "../marketplace/marketplace-auth.guard";
@@ -105,7 +106,7 @@ describe("W104 direct provider-site API", () => {
     const a = await buildClinic("a");
     const b = await buildClinic("b");
     Object.assign(w, { ...a, otherTenantId: b.tenantId, otherClinicId: b.clinicId, otherClinicianId: b.clinicianId, otherTypeId: b.typeId });
-    const s = (await stack(true).slots.getSlots({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, from: new Date(Date.now() + 3_600_000), to: new Date(Date.now() + 10 * 86_400_000), channel: "MARKETPLACE" })).slots;
+    const s = (await stack(true).slots.getSlots({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, ...clinicDayWindow(1, 10), channel: "MARKETPLACE" })).slots;
     slotStart = s[0]!.startsAt; slotEnd = s[0]!.endsAt; slotStart2 = s[3]!.startsAt; slotEnd2 = s[3]!.endsAt;
   });
 
@@ -200,7 +201,7 @@ describe("W104 direct provider-site API", () => {
     it("slots: allowed clinic works; another organisation's clinic, an unknown clinic and an empty allowlist are the same 403", async () => {
       const { direct } = stack(true);
       const c = await newClient({ clinicIds: [w.clinicId] });
-      const q = { clinicianId: w.clinicianId, typeId: w.typeId, from: new Date().toISOString(), to: new Date(Date.now() + 5 * 86_400_000).toISOString() };
+      const q = { clinicianId: w.clinicianId, typeId: w.typeId, from: clinicDayWindow(1, 5).from.toISOString(), to: clinicDayWindow(1, 5).to.toISOString() };
       const ok = await direct.listSlots(c.principal, w.clinicId, q);
       assert.ok(ok.slots.length > 0);
       assert.equal(await codeOf(() => direct.listSlots(c.principal, w.otherClinicId, { ...q, clinicianId: w.otherClinicianId, typeId: w.otherTypeId })), "DIRECT_SITE_CLINIC_NOT_ALLOWED");
@@ -211,7 +212,7 @@ describe("W104 direct provider-site API", () => {
     it("an organisation allowlist covers that organisation's clinics only", async () => {
       const { direct } = stack(true);
       const c = await newClient({ tenantIds: [w.tenantId] });
-      const q = { clinicianId: w.clinicianId, typeId: w.typeId, from: new Date().toISOString(), to: new Date(Date.now() + 3 * 86_400_000).toISOString() };
+      const q = { clinicianId: w.clinicianId, typeId: w.typeId, from: clinicDayWindow(1, 3).from.toISOString(), to: clinicDayWindow(1, 3).to.toISOString() };
       assert.ok((await direct.listSlots(c.principal, w.clinicId, q)).slots.length > 0);
       assert.equal(await codeOf(() => direct.listSlots(c.principal, w.otherClinicId, q)), "DIRECT_SITE_CLINIC_NOT_ALLOWED");
     });
@@ -229,7 +230,7 @@ describe("W104 direct provider-site API", () => {
     it("the feature flag is OFF unless enabled: allowed client + allowed clinic still answers FEATURE_DISABLED", async () => {
       const off = stack(false);
       const c = await newClient({ clinicIds: [w.clinicId] });
-      const q = { clinicianId: w.clinicianId, typeId: w.typeId, from: new Date().toISOString(), to: new Date(Date.now() + 3 * 86_400_000).toISOString() };
+      const q = { clinicianId: w.clinicianId, typeId: w.typeId, from: clinicDayWindow(1, 3).from.toISOString(), to: clinicDayWindow(1, 3).to.toISOString() };
       assert.equal(await status(() => off.direct.listSlots(c.principal, w.clinicId, q)), 403);
       assert.equal(await status(() => off.direct.createHold(c.principal, "k-off", { clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, startsAt: slotStart })), 403);
       assert.equal(await prisma.slotHold.count({ where: { tenantId: w.tenantId, externalRef: { contains: c.id } } }), 0);
@@ -300,7 +301,7 @@ describe("W104 direct provider-site API", () => {
     it("hold then confirm with the hold's own key (holdExternalRef) books the held slot once and consumes the hold", async () => {
       const { direct, slots } = stack(true);
       const c = await newClient({ clinicIds: [w.clinicId] });
-      const free = (await slots.getSlots({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, from: new Date(Date.now() + 3_600_000), to: new Date(Date.now() + 10 * 86_400_000), channel: "MARKETPLACE" })).slots;
+      const free = (await slots.getSlots({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, ...clinicDayWindow(1, 10), channel: "MARKETPLACE" })).slots;
       const s = free.find((x) => x.startsAt !== slotStart && x.startsAt !== slotStart2)!;
       const hold = await direct.createHold(c.principal, `hk-${suffix}`, { clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, startsAt: s.startsAt, endsAt: s.endsAt });
       assert.equal(hold.externalRef, `hk-${suffix}`);

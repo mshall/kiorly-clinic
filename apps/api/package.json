@@ -25,6 +25,7 @@
     "pretest:unit": "npm run build -w @kiorly/field-visit --silent",
     "pretest:integration": "npm run build -w @kiorly/field-visit --silent",
     "test:integration": "node --import ./test-env-setup.mjs --import tsx --test --test-concurrency=1 \"src/**/*.integration.test.ts\"",
+    "test:integration:at": "node --import ./test-env-setup.mjs --import ./test-fake-clock.mjs --import tsx --test --test-concurrency=1 \"src/**/*.integration.test.ts\"",
     "test:unit": "node --import ./test-env-setup.mjs --import tsx --test \"src/**/*.node.test.ts\"",
     "test:money-coverage": "node scripts/money-path-coverage.mjs",
     "build:seed": "tsc -p tsconfig.seed.json && node scripts/copy-seed-assets.mjs",

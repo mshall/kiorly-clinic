@@ -31,6 +31,7 @@ import { SlotService } from "../scheduling/slot.service";
 import { DIRECT_SITE_FLAG_KEY } from "./direct-site.constants";
 import { DirectSiteClientService } from "./direct-site-client.service";
 import { DirectSiteService } from "./direct-site.service";
+import { clinicDayWindow } from "../../test/helpers/clock-anchor";
 
 const prisma = createPrismaClient();
 const raw = prisma as unknown as PrismaService;
@@ -98,7 +99,7 @@ describe("W154 direct channel (G-02 slots, G-06 lifecycle, CLINIC_PAUSED)", () =
     // NOT marketplace bookable: a direct-only clinic never opted a type into the Marketplace.
     const type = await prisma.appointmentType.create({ data: { tenantId: tenant.id, clinicId: clinic.id, nameEn: "Visit", nameAr: "كشف", durationMinutes: 30, feeAmount: 300, colorHex: "#3b82f6", marketplaceBookable: false, minNoticeMinutes: 0, maxDaysAhead: 60, isActive: true } });
     // The fixture slots come from the internal channel (not under test), at least 3 days out so the default reschedule window is open.
-    const s = (await new SlotService(raw, new OutboxEventService(raw)).getSlots({ tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, typeId: type.id, from: new Date(Date.now() + 3 * DAY), to: new Date(Date.now() + 5 * DAY), channel: "INTERNAL" })).slots;
+    const s = (await new SlotService(raw, new OutboxEventService(raw)).getSlots({ tenantId: tenant.id, clinicId: clinic.id, clinicianId: doc.id, typeId: type.id, ...clinicDayWindow(4, 2), channel: "INTERNAL" })).slots;
     // Slots start every 15 minutes and last 30: keep a non-overlapping run so each index is an independent slot.
     const free: { s: string; e: string }[] = [];
     for (const x of s) if (!free.length || new Date(x.startsAt).getTime() >= new Date(free[free.length - 1]!.e).getTime()) free.push({ s: x.startsAt, e: x.endsAt });
@@ -137,7 +138,7 @@ describe("W154 direct channel (G-02 slots, G-06 lifecycle, CLINIC_PAUSED)", () =
   };
   const patient = { phone: "+201011110154", firstNameEn: "Mona", lastNameEn: "Direct", gender: "F" as never };
   const bookBody = (f: Fixture, i: number) => ({ clinicId: f.clinicId, clinicianId: f.clinicianId, typeId: f.typeId, startsAt: f.slots[i]!.s, endsAt: f.slots[i]!.e, patient, marketplaceConsentGranted: true, remindersConsentGranted: true }) as never;
-  const q = (f: Fixture) => ({ clinicianId: f.clinicianId, typeId: f.typeId, from: new Date(Date.now() + 3 * DAY).toISOString(), to: new Date(Date.now() + 5 * DAY).toISOString() });
+  const q = (f: Fixture) => ({ clinicianId: f.clinicianId, typeId: f.typeId, from: clinicDayWindow(4, 2).from.toISOString(), to: clinicDayWindow(4, 2).to.toISOString() });
   const book = async (client: PlatformIntegrationPrincipal, f: Fixture, i: number, key: string) =>
     (await stack().direct.confirmBooking(client, key, bookBody(f, i))) as { appointmentId: string; externalReference: string };
 
@@ -167,11 +168,11 @@ describe("W154 direct channel (G-02 slots, G-06 lifecycle, CLINIC_PAUSED)", () =
 
     it("regression: the Marketplace channel keeps the bookable flag and the daily cap", async () => {
       const s = stack();
-      const code = await codeOf(() => s.slots.getSlots({ tenantId: main.tenantId, clinicId: main.clinicId, clinicianId: main.clinicianId, typeId: main.typeId, from: new Date(Date.now() + 3 * DAY), to: new Date(Date.now() + 5 * DAY), channel: "MARKETPLACE" }));
+      const code = await codeOf(() => s.slots.getSlots({ tenantId: main.tenantId, clinicId: main.clinicId, clinicianId: main.clinicianId, typeId: main.typeId, ...clinicDayWindow(4, 2), channel: "MARKETPLACE" }));
       assert.match(String(code), /not marketplace bookable/i);
       await prisma.appointmentType.update({ where: { id: main.typeId }, data: { marketplaceBookable: true } });
       try {
-        const { slots } = await s.slots.getSlots({ tenantId: main.tenantId, clinicId: main.clinicId, clinicianId: main.clinicianId, typeId: main.typeId, from: new Date(Date.now() + 3 * DAY), to: new Date(Date.now() + 5 * DAY), channel: "MARKETPLACE" });
+        const { slots } = await s.slots.getSlots({ tenantId: main.tenantId, clinicId: main.clinicId, clinicianId: main.clinicianId, typeId: main.typeId, ...clinicDayWindow(4, 2), channel: "MARKETPLACE" });
         const perDay = new Map<string, number>();
         for (const x of slots) perDay.set(new Date(x.startsAt).toISOString().slice(0, 10), (perDay.get(new Date(x.startsAt).toISOString().slice(0, 10)) ?? 0) + 1);
         assert.ok(Math.max(...perDay.values()) <= 1, "the Marketplace channel still offers at most the cap per day");

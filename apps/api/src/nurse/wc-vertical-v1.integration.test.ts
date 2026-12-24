@@ -15,6 +15,7 @@ import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { SlotService } from "../scheduling/slot.service";
 import { canonicalJson, VerticalV1Service } from "./vertical-v1.service";
+import { clinicDayWindow } from "../../test/helpers/clock-anchor";
 
 const prisma = createPrismaClient();
 const p = prisma as unknown as PrismaService;
@@ -71,8 +72,8 @@ describe("contracts 1.57.0 /vertical/v1 on Kiorly Clinic (Nurse and Physio only)
     assert.equal(home.priceMinor, 30000);
     const ps = await v.services(physio.tenantId);
     assert.ok(ps.items.every((x) => x.selfBookable === false), "no direct access in the default market");
-    assert.equal(await code(v.freeSlots(nurse.tenantId, { serviceRef: nurse.homeType.id, from: new Date().toISOString(), to: new Date(Date.now() + 40 * 86_400_000).toISOString() })), 400);
-    const slots = await v.freeSlots(nurse.tenantId, { serviceRef: nurse.homeType.id, from: new Date().toISOString(), to: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+    assert.equal(await code(v.freeSlots(nurse.tenantId, { serviceRef: nurse.homeType.id, from: clinicDayWindow(1, 40).from.toISOString(), to: clinicDayWindow(1, 40).to.toISOString() })), 400);
+    const slots = await v.freeSlots(nurse.tenantId, { serviceRef: nurse.homeType.id, from: clinicDayWindow(1, 7).from.toISOString(), to: clinicDayWindow(1, 7).to.toISOString() });
     assert.ok(Array.isArray(slots.items));
   });
 
