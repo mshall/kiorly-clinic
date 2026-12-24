@@ -1,6 +1,6 @@
 # Aesthetics Sprint 01: current state (lead session, one concise file)
 
-Updated: 24 Dec 2026 10:25Z. Phase: EXECUTION (hour 0.9 of 20), then review/fix. WINDOW START 2026-12-24T09:35Z, planned end 2026-12-25T05:35Z. V1.1, V1.2, V1.3, V1.4 addenda applied without resetting the window; cloud GPU spend is USD 0.00.
+Updated: 24 Dec 2026 12:20Z. Phase: EXECUTION + REVIEW (hour 2.7 of 20). WINDOW 2026-12-24T09:35Z to 2026-12-25T05:35Z. Addenda V1.1 to V1.5 and founder decisions 1 to 14 applied, window not reset.
 
 ## Objective
 Kiorly Aesthetics: World-Class Engineering Sprint 01 (founder directive 24 Dec 2026, D-Q). Max 20 h from receipt of the master prompt, parallel to the primary launch, which keeps top shared-resource priority. Product scope: PENDING the master prompt (nothing is built, no repo created).
@@ -9,7 +9,7 @@ Kiorly Aesthetics: World-Class Engineering Sprint 01 (founder directive 24 Dec 2
 PLACEHOLDER until the master prompt arrives. Each criterion will be tracked requirement -> implementation -> verification, with labels IMPLEMENTED, MERGED, CI_VERIFIED, FIXTURE_TESTED, DEPLOYED_TEST, RUNTIME_VERIFIED, E2E_VERIFIED.
 
 ## Last verified revision
-Product repo `mshall/kiorly-aesthetics` main `19db1c7` (PUBLIC since 2026-12-24T10:22Z per D-R). Local: 981 of 981 unit tests pass, preflight 11 of 11 (FIXTURE_TESTED, synthetic data only). Clinic prep branch `claude/aesthetics-lead-prep` (docs only).
+Product repo `mshall/kiorly-aesthetics`: remote main `19db1c7` (PUBLIC since 10:22Z, D-R). Local unpushed commits through `b271011` plus uncommitted SfM, MVS, UI round-5 work. Push FROZEN pending founder IP/visibility decision (D-S). Local: 1924 of 1924 tests, preflight 11 of 11, ux lint 0 errors, gitleaks and brand scans clean (FIXTURE_TESTED, synthetic data only). Real-browser review round 4: 0 HIGH, 2 MEDIUM, 10 LOW (r4 screens in private folder). Level 1 science on phantoms: MVS measured RMS 0.57 mm (36 views, STANDARD), SfM works only with dense views and low noise; end-to-end integration lane running. Nothing deployed, outcome prediction off.
 
 ## Decisions in force
 D-Q approved 24 Dec (hold lifted for this sprint only, `AESTHETICS_HOLD.md`). Any new GitHub repo needs the founder's OK via the Master Session (propose with justification). Everything else on hold stays on hold. Reg-ps-b06-1 (CDN purge) is a P0 release gate before any public patient or before-and-after image is enabled: Aesthetics must not enable such images until that row is Verified.
