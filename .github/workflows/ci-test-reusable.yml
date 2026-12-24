@@ -42,20 +42,6 @@ jobs:
     # Pinned: on the ubuntu-26.04 image `playwright install-deps` cannot find its apt packages, so E2E never ran.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: cms
-          POSTGRES_PASSWORD: cms
-          POSTGRES_DB: cms
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U cms -d cms"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
       JWT_SECRET: "ci-only-not-production-min-32-characters"
@@ -67,6 +53,8 @@ jobs:
       SEED_PILOT_TENANTS: "true"
     steps:
       - uses: actions/checkout@v7
+      - name: Start Postgres
+        uses: ./.github/actions/ci-postgres
       - name: Setup Node.js dependencies
         uses: ./.github/actions/setup-node-deps
 
@@ -115,20 +103,6 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: cms
-          POSTGRES_PASSWORD: cms
-          POSTGRES_DB: cms
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U cms -d cms"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
       JWT_SECRET: "ci-only-not-production-min-32-characters"
@@ -140,6 +114,8 @@ jobs:
       SEED_PILOT_TENANTS: "true"
     steps:
       - uses: actions/checkout@v7
+      - name: Start Postgres
+        uses: ./.github/actions/ci-postgres
       - name: Setup Node.js dependencies
         uses: ./.github/actions/setup-node-deps
 
@@ -163,20 +139,6 @@ jobs:
     if: ${{ inputs.run_integration }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: cms
-          POSTGRES_PASSWORD: cms
-          POSTGRES_DB: cms
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U cms -d cms"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
       JWT_SECRET: "ci-only-not-production-min-32-characters"
@@ -188,6 +150,8 @@ jobs:
       SEED_PILOT_TENANTS: "true"
     steps:
       - uses: actions/checkout@v7
+      - name: Start Postgres
+        uses: ./.github/actions/ci-postgres
       - name: Setup Node.js dependencies
         uses: ./.github/actions/setup-node-deps
 
@@ -203,20 +167,6 @@ jobs:
     if: ${{ inputs.run_e2e }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: cms
-          POSTGRES_PASSWORD: cms
-          POSTGRES_DB: cms
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U cms -d cms"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
       JWT_SECRET: "ci-only-not-production-min-32-characters"
@@ -228,6 +178,8 @@ jobs:
       SEED_PILOT_TENANTS: "true"
     steps:
       - uses: actions/checkout@v7
+      - name: Start Postgres
+        uses: ./.github/actions/ci-postgres
       - name: Setup Node.js dependencies
         uses: ./.github/actions/setup-node-deps
 
