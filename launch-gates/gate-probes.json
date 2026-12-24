@@ -282,11 +282,25 @@
           "path": "apps/migration-api/src/independence.node.test.ts"
         },
         {
-          "id": "mainCi:kiorly-migration-hub",
+          "id": "localCi:kiorly-migration-hub",
           "level": "CI_VERIFIED",
-          "type": "mainCi",
+          "type": "localCi",
           "repo": "kiorly-migration-hub",
-          "workflow": "ci.yml"
+          "requiredClasses": [
+            "FAST_PR_VALIDATION",
+            "SECURITY_SCAN"
+          ],
+          "requiredChecks": {
+            "FAST_PR_VALIDATION": [
+              "typecheck",
+              "architecture",
+              "unit tests"
+            ],
+            "SECURITY_SCAN": [
+              "secret scan"
+            ]
+          },
+          "maxAgeHours": 24
         },
         {
           "id": "evidence:G08",

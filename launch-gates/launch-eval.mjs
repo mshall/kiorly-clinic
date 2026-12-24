@@ -12,7 +12,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { remoteHead } from './lib/remote-head.mjs';
 
 export const VERDICT_ELIGIBLE = 'ELIGIBLE_FOR_FOUNDER_REVIEW';
 export const VERDICT_NO_GO = 'NO_GO';
@@ -165,9 +165,8 @@ function arg(name, argv) { const i = argv.indexOf(name); return i >= 0 ? argv[i 
 export function remoteHeadsFor(manifest) {
   const heads = {};
   for (const [repo, v] of Object.entries(manifest.candidate.repos)) {
-    const r = spawnSync('git', ['ls-remote', `https://github.com/mshall/${repo}.git`, `refs/heads/${v.branch}`], { encoding: 'utf8', timeout: 30_000 });
-    const m = r.status === 0 ? /^([0-9a-f]{40})\s/.exec(r.stdout) : null;
-    if (m) heads[repo] = m[1];
+    const head = remoteHead(repo, v.branch); // anonymous first, authenticated gh fallback (private repos answer nothing anonymously)
+    if (head) heads[repo] = head;
   }
   return heads;
 }
