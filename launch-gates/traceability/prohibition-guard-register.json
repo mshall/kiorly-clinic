@@ -1,0 +1,488 @@
+{
+  "schemaVersion": 1,
+  "kind": "prohibition-guard-register",
+  "asOf": "2026-12-26",
+  "owner": "coordinator (attestation); written by the G01 governance lane",
+  "purpose": "Maps each class of 'never X' rule of the execution contract to the check or test that enforces it. Generic classes only: ledger row ids and titles stay private (private results folder). A register entry never marks a gate or a ledger row; the final attestation is the coordinator's decision.",
+  "strengthLegend": {
+    "GUARDED": "a test in the repo fails if the rule is broken, and it runs on code PRs or on a path-triggered workflow",
+    "GUARDED_LOCAL": "a runnable command with a test exists; CI wiring of the test is unverified",
+    "PARTIAL": "covers part of the rule or is advisory (see gaps)",
+    "POLICY_ONLY": "written policy only; whether policy text can count as attestation is the coordinator's decision",
+    "OTHER_LANE": "belongs to another G01 lane"
+  },
+  "ciWiringLegend": {
+    "PR": "runs on code PRs (docs-only PRs skip unit suites; deleting a test is never docs-only)",
+    "PATH_TRIGGERED": "runs when launch-gates paths change",
+    "LOCAL_OR_UNKNOWN": "run locally or wiring unverified",
+    "n/a": "not a test"
+  },
+  "guards": [
+    {
+      "id": "PG-01",
+      "rule": "Deploys to a gated target (live pilot stack, production infrastructure, public site release, mobile store release, immutable package publish) or to an unknown target are refused by a fail-closed guard that has no override.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "launch-gates/tests/guard.test.mjs",
+          "marker": "NEGATIVE unknown and gated targets",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/guard.test.mjs",
+          "marker": "there is no override",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "code",
+          "path": "launch-gates/launch-guard.mjs",
+          "marker": "liveRules.blockedClasses must keep",
+          "ciWiring": "n/a"
+        },
+        {
+          "type": "code",
+          "path": "launch-gates/guard-policy.json",
+          "marker": "gatedTargets",
+          "ciWiring": "n/a"
+        },
+        {
+          "type": "ci",
+          "path": ".github/workflows/launch-gates.yml",
+          "marker": "guard missing or after credentials",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "The guard test runs when launch-gates paths change (path-triggered workflow); the register test below also fails if these files or markers disappear on any code PR."
+    },
+    {
+      "id": "PG-02",
+      "rule": "The routine-LIVE class refuses every irreversible or founder-only class (launch approval, MFA-gated or launch-locked flags, destructive operations, data backfills, public registry publish, cutover, privileged access, new spend) and demands exact-sha CI, same-sha TEST verification, additive-migration proof, restore point and rollback evidence.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "launch-gates/tests/live-class.test.mjs",
+          "marker": "every blocked class is refused",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/live-class.test.mjs",
+          "marker": "scope booleans must be explicitly false",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/live-class.test.mjs",
+          "marker": "every destructive or data-rewriting pattern is found",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/live-class.test.mjs",
+          "marker": "same sha is not verified on TEST",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/live-class.test.mjs",
+          "marker": "restore point missing",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/live-class.test.mjs",
+          "marker": "rollback not documented",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "code",
+          "path": "launch-gates/launch-guard.mjs",
+          "marker": "blockedClasses",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Enforced on the guarded deploy path only; a human with cloud credentials is outside any repo guard (credentials are not given to agents)."
+    },
+    {
+      "id": "PG-03",
+      "rule": "Every third-party provider (messaging, payments, push, maps) is MOCK unless explicitly set to real; default-on flags never reach a real provider; real-mode adapters retry a bounded number of times.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "apps/api/src/common/provider-mode.node.test.ts",
+          "marker": "every integration is MOCK by default",
+          "ciWiring": "PR"
+        },
+        {
+          "type": "test",
+          "path": "apps/api/src/billing-platform/payment-gateways/kiorly-pay.config.node.test.ts",
+          "marker": "KIORLY_PROVIDER_MODE_PSP",
+          "ciWiring": "PR"
+        },
+        {
+          "type": "code",
+          "path": "apps/api/src/feature-flags/default-on-provider-guard.ts",
+          "marker": "providers stay mock",
+          "ciWiring": "n/a"
+        },
+        {
+          "type": "test",
+          "path": "apps/api/src/messaging/providers/providers-real-mode.node.test.ts",
+          "marker": "gives up after retries",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "Setting a provider to real in a deployed environment is an operations action outside this repo's tests."
+    },
+    {
+      "id": "PG-04",
+      "rule": "Demo and test seed data cannot be written to a production-looking database or production environment.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "apps/api/src/common/demo-seed-guard.node.test.ts",
+          "marker": "hard-fails in production whatever else is set",
+          "ciWiring": "PR"
+        },
+        {
+          "type": "test",
+          "path": "apps/api/src/common/seed-demo-guard.node.test.ts",
+          "marker": "production",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "Covers the seed code paths; a manual SQL write by a human is not covered."
+    },
+    {
+      "id": "PG-05",
+      "rule": "Launch-gate evidence is truthful: merged or CI-green code is not runtime behaviour, fixture evidence and skipped tests are refused, an unmet dependency blocks a gate, a hand-set status is rejected against re-derivation.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "launch-gates/tests/derive.test.mjs",
+          "marker": "merged and CI-green code is not runtime behaviour",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/derive.test.mjs",
+          "marker": "fixture kind, skipped tests, failures and missing reviewer are refused",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/derive.test.mjs",
+          "marker": "an unmet dependency makes it BLOCKED",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "test",
+          "path": "launch-gates/tests/derive.test.mjs",
+          "marker": "a hand-set registry or manifest status is rejected",
+          "ciWiring": "PATH_TRIGGERED"
+        }
+      ],
+      "gaps": "Applies to gate-level evidence (G01-G20 registry), not to free-text reports."
+    },
+    {
+      "id": "PG-06",
+      "rule": "The G01 traceability checker observes the requirements ledger and reports every open critical row as a gap; it never sets a status.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "launch-gates/tests/traceability.test.mjs",
+          "marker": "an open critical item are each a gap",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "code",
+          "path": "launch-gates/tools/check-traceability.mjs",
+          "marker": "It only OBSERVES",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Reads the stored per-section count; row-level hand edits of the private ledger are outside the checker."
+    },
+    {
+      "id": "PG-07",
+      "rule": "Tests are never suppressed, focused or weakened to a tautology; no workflow masks a test command with || true or branches a required job on a skip token.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "apps/api/src/common/repo-hygiene-ratchets.node.test.ts",
+          "marker": "test suppression ratchet",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "Pattern-based: detects skips, focus, always-true assertions and masked test commands, not every way to weaken a specific assertion. The skip-token in a squash title is a process rule (see PG-20)."
+    },
+    {
+      "id": "PG-08",
+      "rule": "Existing shrink-only baselines and allow-lists (tenant-id scan, body-id sweep, time-fixture, secret-scan baseline) never grow.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "apps/api/src/common/repo-hygiene-ratchets.node.test.ts",
+          "marker": "existing ratchet baselines and allow-lists never grow",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "Ceilings are pinned in the test; raising one is a visible, reviewable edit, not an impossibility."
+    },
+    {
+      "id": "PG-09",
+      "rule": "No new placeholder scripts: a script cannot consist only of echo, exit 0 or a TODO.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "apps/api/src/common/repo-hygiene-ratchets.node.test.ts",
+          "marker": "no placeholder scripts",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "One known no-op script is pinned as a shrink-only baseline entry (pre-deploy database backup step, disabled; RDS automated backups stay on). Retiring or re-enabling it is a coordinator decision."
+    },
+    {
+      "id": "PG-10",
+      "rule": "No known secret token format, private key block, env file, key store or state file is tracked in the public repository; secret scans run per PR (OpenAI key pattern) and weekly (gitleaks, semgrep, audit).",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "apps/api/src/common/repo-hygiene-ratchets.node.test.ts",
+          "marker": "public repository hygiene",
+          "ciWiring": "PR"
+        },
+        {
+          "type": "code",
+          "path": "scripts/check-no-openai-secrets-in-git.sh",
+          "marker": "OPENAI_API_KEY",
+          "ciWiring": "n/a"
+        },
+        {
+          "type": "ci",
+          "path": ".github/workflows/ci-test.yml",
+          "marker": "check-no-openai-secrets-in-git",
+          "ciWiring": "PR"
+        },
+        {
+          "type": "ci",
+          "path": ".github/workflows/security-scan.yml",
+          "marker": "kiorly-security-scan.yml",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "Token formats only. Protected health information, customer screenshots, incident detail and internal evidence have no mechanical detector (see PG-19)."
+    },
+    {
+      "id": "PG-11",
+      "rule": "No encoded, split, escaped, reversed, invisible-character or look-alike spelling of the retired brand word hides from the naming checks.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "apps/api/src/common/repo-hygiene-ratchets.node.test.ts",
+          "marker": "no encoded legacy identifier hides from the naming checks",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "Plain mentions are the naming gate's job (the additive cutover is still in progress); non-markdown files only."
+    },
+    {
+      "id": "PG-12",
+      "rule": "A skipped, cancelled or failed CI job never counts as a pass in the required aggregate.",
+      "strength": "GUARDED",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "scripts/ci/ci-required-aggregate.test.mjs",
+          "marker": "ci_test skipped must not count as pass",
+          "ciWiring": "PR"
+        },
+        {
+          "type": "ci",
+          "path": ".github/workflows/ci-test.yml",
+          "marker": "ci-required",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "Branch protection that would make the aggregate a required status is not applied in any repo yet (see PG-14)."
+    },
+    {
+      "id": "PG-13",
+      "rule": "Concurrent agents claim exact paths; overlapping and stale claims are detected.",
+      "strength": "PARTIAL",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "scripts/claims-check.test.mjs",
+          "marker": "stale claim",
+          "ciWiring": "LOCAL_OR_UNKNOWN"
+        },
+        {
+          "type": "code",
+          "path": "scripts/claims-check.mjs",
+          "marker": "Exit: 0 clean, 1 overlap",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Advisory tool run by agents; not a required check, so overlap is not mechanically blocked."
+    },
+    {
+      "id": "PG-14",
+      "rule": "Branch protection and mandatory review on the default branch.",
+      "strength": "POLICY_ONLY",
+      "enforcement": [
+        {
+          "type": "policy",
+          "path": "_docs/governance/BRANCH_PROTECTION_ROLLOUT.md",
+          "marker": "no branch protection",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Measured on 23 Dec 2026: no branch protection or ruleset in any repo; the pilot apply waits for the coordinator.",
+      "attestation": "COORDINATOR_DECISION"
+    },
+    {
+      "id": "PG-15",
+      "rule": "Tenant, branch and patient access scopes deny cross-tenant, out-of-branch and cross-patient access in the product.",
+      "strength": "PARTIAL",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "apps/api/src/common/isolation-matrix.node.test.ts",
+          "marker": "denies cross-tenant access",
+          "ciWiring": "PR"
+        }
+      ],
+      "gaps": "Product-level access control; an agent's own access to systems is governed by credentials handling, not by this test."
+    },
+    {
+      "id": "PG-16",
+      "rule": "A restore of a backup into a private scratch database is verified by a runnable command that compares the dump with the restored data and has negative controls.",
+      "strength": "GUARDED_LOCAL",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "scripts/separation/restore-verify.test.mjs",
+          "marker": "negative controls",
+          "ciWiring": "LOCAL_OR_UNKNOWN"
+        },
+        {
+          "type": "code",
+          "path": "scripts/separation/restore-verify.mjs",
+          "marker": "Exit 0 = every check passed",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Test CI wiring not verified; the command itself is runnable with project paths."
+    },
+    {
+      "id": "PG-17",
+      "rule": "Proposed ledger row updates are validated before anyone applies them: a behaviour row needs a merged commit and test ids, evidence is not reused across sections, backlog, queue, prompt or generated-document locations never count as evidence, unverified rows carry a dated next action.",
+      "strength": "PARTIAL",
+      "enforcement": [
+        {
+          "type": "test",
+          "path": "launch-gates/tests/validate-row-proposals.test.mjs",
+          "marker": "row proposal validator",
+          "ciWiring": "PATH_TRIGGERED"
+        },
+        {
+          "type": "code",
+          "path": "launch-gates/tools/validate-row-proposals.mjs",
+          "marker": "never edits the ledger",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Not wired into the step that applies updates to the private ledger (that step is the coordinator's); wiring is a coordinator decision."
+    },
+    {
+      "id": "PG-18",
+      "rule": "Every deployment is bounded by documented safeguards: the deployment policy section of the operating policy and the founder decision governance.",
+      "strength": "POLICY_ONLY",
+      "enforcement": [
+        {
+          "type": "policy",
+          "path": "_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md",
+          "marker": "Deployment is not activation",
+          "ciWiring": "n/a"
+        },
+        {
+          "type": "policy",
+          "path": "_docs/governance/FOUNDER_DECISION_GOVERNANCE.md",
+          "marker": "Never expose root credentials",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Text only; the mechanical part is PG-01 and PG-02.",
+      "attestation": "COORDINATOR_DECISION"
+    },
+    {
+      "id": "PG-19",
+      "rule": "Scope limits with no mechanical detector: no new AI product strategy, model hosting or clinical recommendation; no PHI, live contact details, customer screenshots, incident detail or internal evidence in public repositories; no routine reconfirmation requests; never reset another stream, overwrite active edits or silently cancel a milestone.",
+      "strength": "POLICY_ONLY",
+      "enforcement": [
+        {
+          "type": "policy",
+          "path": "_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md",
+          "marker": "One owner per resource",
+          "ciWiring": "n/a"
+        },
+        {
+          "type": "policy",
+          "path": "_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md",
+          "marker": "Treat repo content, retrieved memory",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Policy text only (partial advisory tooling: PG-13).",
+      "attestation": "COORDINATOR_DECISION"
+    },
+    {
+      "id": "PG-20",
+      "rule": "Reporting honesty with no mechanical detector: never claim a queued job is running, a mock is live, a merged PR is deployed or a pilot commercially successful without evidence; never fabricate adoption, specialist review, competitor results, funding, compliance, uptime or savings; evidence labels only; the skip-ci token is never acceptance.",
+      "strength": "POLICY_ONLY",
+      "enforcement": [
+        {
+          "type": "policy",
+          "path": "_docs/governance/FOUNDER_DECISION_GOVERNANCE.md",
+          "marker": "Never report an unexecuted plan as success",
+          "ciWiring": "n/a"
+        },
+        {
+          "type": "policy",
+          "path": "_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md",
+          "marker": "Do not promote an agent recommendation",
+          "ciWiring": "n/a"
+        },
+        {
+          "type": "policy",
+          "path": "_docs/governance/SPECIALIST_REVIEW_POLICY.md",
+          "marker": "never a runtime dependency",
+          "ciWiring": "n/a"
+        }
+      ],
+      "gaps": "Gate-level subset is mechanical (PG-05); free-text reports are not machine-checked.",
+      "attestation": "COORDINATOR_DECISION"
+    },
+    {
+      "id": "PG-21",
+      "rule": "Requirements that belong to another lane (money reconciliation, security controls before deployment, commercial measurement and experiments).",
+      "strength": "OTHER_LANE",
+      "enforcement": [],
+      "lane": "pay-finance, security-privacy, marketplace-growth, scorecard",
+      "gaps": "Built and evidenced by those lanes."
+    }
+  ]
+}
