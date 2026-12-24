@@ -13,13 +13,13 @@ Letters: (a) aesthetic-medicine specific, (b) reusable across clinical products,
 | UI capability (product-local path) | Class | Notes |
 |---|---|---|
 | Procedure-aware case workspace, case tabs, studio shell (`web/studio`) | a | Role and entitlement gating goes through the capability map, which touches (f) |
-| Guided capture studio: protocol selector, live quality feedback, accept or retake, consent gate (`web/capture`) | a, with e for the generic quality gate | Pose and lens hooks are stubs |
+| Guided capture studio (`web/capture`; see the access-controlled private documentation, reference KRIP-IP-04, KRIP-IP-10) | a, with e for the generic quality gate | Pose and lens hooks are stubs |
 | Interactive 3D studio, scenes, undo, panels (`web/studio3d`, `web/viewer`) | a | Reconstruction is a stub; start button disabled with the real blockers |
-| Before and after comparison guard (refuses mismatched camera, lighting, frame, processing) | b, e | Generic semantics; only one real consumer today |
+| Before and after comparison capability (see the access-controlled private documentation, reference KRIP-IP-05) | b, e | Generic semantics; only one real consumer today |
 | Consultation presentation mode, patient-safe wording scanner, report, share-preview (`web/consult`) | a for content; b for the forbidden-wording scan and the presentation state machine | Server-side share expiry and revocation not built |
-| Six-state result labels (original, illustrative, engineering-validated, qualified, clinically validated, observed) (`web/design/evidence.mjs`) | b, e | Strong candidate for clinical products that show derived results |
-| Clinical disclosure exposure gate (procedure x locale x market) (`web/disclosure`, `src/disclosure`) | b, e | Fails closed. Today every production decision is BLOCKED because nothing is clinically reviewed |
-| Device capability and processing-mode UX, local-first preferences, job progress, device list (`web/devices`) | b | Generic compute-node UX, no Aesthetics assumption |
+| Result-label set (`web/design/evidence.mjs`; see the access-controlled private documentation, reference KRIP-IP-10) | b, e | Strong candidate for clinical products that show derived results |
+| Clinical disclosure gate (`web/disclosure`, `src/disclosure`; see the access-controlled private documentation, reference KRIP-IP-10) | b, e | Fails closed. Today every production decision is BLOCKED because nothing is clinically reviewed |
+| Device and processing-mode UX (`web/devices`; see the access-controlled private documentation, reference KRIP-IP-09) | b | Generic compute-node UX, no Aesthetics assumption |
 | Navigation model with role, entitlement and readiness reasons (`web/design/nav.mjs`) | b, f | Needs the product registry and entitlements |
 | Theme, direction and reduced-motion controller (`web/design/themes.mjs`) | c, d partly | Check overlap with ui-components before any promotion |
 | Token set and components CSS (`web/design/tokens.css`, `components.css`) | adapter to d | See section 2 |
@@ -47,7 +47,7 @@ Letters: (a) aesthetic-medicine specific, (b) reusable across clinical products,
 - Node strip-only TypeScript rejects parameter properties and enums; run the suite before committing.
 
 ## 5. Shared-package candidates (evidence the founder asked for)
-Candidates, none promoted: six-state evidence labels; disclosure exposure gate; comparison guard; patient-safe wording scanner; UX test tooling. Evidence today: a real second consumer is NOT yet shown for any; semantics are generic; APIs are not frozen; coupling to Aesthetics is low for all five. Recommendation: promote only after a second consumer exists. No patent-sensitive item is a candidate.
+Candidates, none promoted: the five items marked in section 1 as future consolidation candidates (e) or reusable (b). Evidence today: a real second consumer is NOT yet shown for any; semantics are generic; APIs are not frozen; coupling to Aesthetics is low for all five. Recommendation: promote only after a second consumer exists. No patent-sensitive item is a candidate.
 
 ## 6. Sprint status you should know
 Pushes of Aesthetics work are frozen pending a founder IP decision (see my separate escalation). The CI fixes above exist locally and wait for that decision.

@@ -92,7 +92,8 @@
     "passport:v4b:test": "node --test \"tools/passport-qualify/v4/store/test/*.test.mjs\"",
     "launch:collect": "node launch-gates/tools/collect-facts.mjs",
     "launch:derive": "node launch-gates/tools/derive.mjs --write",
-    "launch:ledger": "node launch-gates/ledger-check.mjs"
+    "launch:ledger": "node launch-gates/ledger-check.mjs",
+    "launch:v21-entry": "node launch-gates/tools/v21-entry-record.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
