@@ -123,7 +123,7 @@ test('DENY (never throw) when the caller supplies no clock, no expectation or no
 });
 test('sanitization: secrets, paths, urls, emails and key material are rejected wherever they appear', () => {
   const w = world();
-  const poison = ['/Users/someone/project', 'C:\\work', 'https://example.com/x', 'a.b@example.com', 'ghp_' + 'a'.repeat(30), 'github_pat_' + 'b'.repeat(30), 'AKIA' + 'A'.repeat(16), '-----BEGIN PRIVATE KEY-----', 'xoxb-' + '1'.repeat(12), 'sk-' + 'c'.repeat(24)];
+  const poison = ['/Users/someone/project', 'C:\\work', 'https://example.com/x', 'a.b@example.com', 'ghp_' + 'a'.repeat(30), 'github_pat_' + 'b'.repeat(30), 'AKIA' + 'A'.repeat(16), ['-----BEGIN', 'PRIVATE KEY-----'].join(' '), 'xoxb-' + '1'.repeat(12), 'sk-' + 'c'.repeat(24)];
   for (const s of poison) {
     const inTool = { ...w.doc, tools: { ...w.doc.tools, node: s } }; assert.ok(validateShape(inTool).length > 0, `tool ${s.slice(0, 8)}`);
     const inName = { ...w.doc, checks: [{ ...w.doc.checks[0], name: s }] }; assert.ok(validateShape(inName).length > 0, `name ${s.slice(0, 8)}`);
