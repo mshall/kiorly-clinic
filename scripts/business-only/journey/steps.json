@@ -1,0 +1,25 @@
+{
+  "$comment": "The 20 steps of founder directive V20.2 s09 (Business-only journey). kind LOCAL runs in this harness (real Clinic API, private DB, Marketplace absent); NOT_LOCAL needs another repo's service or AWS TEST and is covered by aws-test-journey.sh with exact preconditions. `required` LOCAL steps must PASS or CI fails.",
+  "steps": [
+    { "id": "S01", "n": 1, "title": "Start from an empty environment with the Marketplace absent", "kind": "LOCAL" },
+    { "id": "S02", "n": 2, "title": "Authenticate a Business provider", "kind": "LOCAL" },
+    { "id": "S03", "n": 3, "title": "Register a provider", "kind": "LOCAL" },
+    { "id": "S04", "n": 4, "title": "Verify documents with synthetic fixtures", "kind": "LOCAL" },
+    { "id": "S05", "n": 5, "title": "Create branches", "kind": "LOCAL" },
+    { "id": "S06", "n": 6, "title": "Add staff with permissions", "kind": "LOCAL" },
+    { "id": "S07", "n": 7, "title": "Configure hours", "kind": "LOCAL" },
+    { "id": "S08", "n": 8, "title": "Configure products and services", "kind": "LOCAL" },
+    { "id": "S09", "n": 9, "title": "Register a patient and link to Passport", "kind": "LOCAL" },
+    { "id": "S10", "n": 10, "title": "Publish a provider site in the authorised TEST configuration", "kind": "NOT_LOCAL", "needs": ["provider-services", "provider-sites", "edge", "TEST lock"] },
+    { "id": "S11", "n": 11, "title": "Accept a direct booking", "kind": "NOT_LOCAL", "needs": ["W154 direct channel merged", "direct-site credential and flag on TEST", "provider-sites"] },
+    { "id": "S12", "n": 12, "title": "Manage appointments", "kind": "LOCAL" },
+    { "id": "S13", "n": 13, "title": "Run a clinical and operational workflow", "kind": "LOCAL" },
+    { "id": "S14", "n": 14, "title": "Create an invoice", "kind": "LOCAL" },
+    { "id": "S15", "n": 15, "title": "Record an authorised synthetic payment", "kind": "LOCAL" },
+    { "id": "S16", "n": 16, "title": "Manage subscriptions and top-ups", "kind": "LOCAL" },
+    { "id": "S17", "n": 17, "title": "Process notification fixtures", "kind": "LOCAL" },
+    { "id": "S18", "n": 18, "title": "Generate reports", "kind": "LOCAL" },
+    { "id": "S19", "n": 19, "title": "Independent product upgrade", "kind": "LOCAL" },
+    { "id": "S20", "n": 20, "title": "Rollback", "kind": "LOCAL" }
+  ]
+}

@@ -12,7 +12,11 @@ Status labels in this file: BUILT, FIXTURE_TESTED, UNVERIFIED. Nothing here is D
 | Deploy guard | `launch-gates/launch-guard.mjs` + `guard-policy.json` | Fail-closed block placed before credentials in every deploy-capable workflow job. |
 | Path audit | `launch-gates/tools/audit-deploy-paths.mjs` | Reads every workflow of the Kiorly repos (read-only `gh api`) and fails if a deploy-capable workflow has no guard or an automatic trigger on a non-TEST target. |
 | Bundle sync | `launch-gates/tools/sync-block.mjs` | Copies or drift-checks the guard bundle into `scripts/launch-block/` of the other repos. |
-| Tests | `launch-gates/tests/*.test.mjs` | 42 tests, zero skips, mutation-checked (removing a check makes a negative test fail). CI: `.github/workflows/launch-gates.yml`. |
+| Tests | `launch-gates/tests/*.test.mjs` | 67 tests, zero skips (V20.2 s13 run, 25 Dec 2026), mutation-checked (removing a check makes a negative test fail; `staleness.test.mjs` deletes each stale check from the source and proves the drift goes undetected). CI: `.github/workflows/launch-gates.yml`. |
+| Probes | `launch-gates/gate-probes.json` | Declarative, per gate: which read-only observations count and at which ladder level (IMPLEMENTED < MERGED < CI_VERIFIED < FIXTURE_TESTED < DEPLOYED_TEST < RUNTIME_VERIFIED < E2E_VERIFIED < COMPLETE). |
+| Fact collector | `launch-gates/tools/collect-facts.mjs` | Read-only (`git ls-remote`, `gh api`): repo heads, content fingerprints, contract and runtime versions, PR and CI observations, deploy-path audit, evidence-record validity. Writes `launch-gates/evidence/facts.json`. |
+| Deriver | `launch-gates/tools/derive.mjs` | Derives manifest statuses, the evidence registry and the tracker from the facts. A PASS needs a valid REAL_TEST record `launch-gates/evidence/<GATE>.json` AND an evaluator current PASS. G20 and founder approval are reserved: copied, never set. |
+| Stale detection | `launch-gates/lib/staleness.mjs`, `ledger-check.mjs` | A registry row becomes STALE when a referenced repo SHA, contract version, or config/migration/contracts/flags/infrastructure fingerprint differs from the current observation, or the evidence expired. `ledger-check.mjs` also fails on any hand-set status (registry or manifest differs from the re-derivation). |
 
 Commands: `npm run launch:test`, `npm run launch:eval`, `npm run launch:audit`.
 
@@ -35,3 +39,7 @@ These controls are PROCEDURAL, not server-enforced:
 4. Laptop scripts (`scripts/deploy-aws.sh`, `infra:deploy*`, workspace `deploy.sh`, Huawei `release.sh`, EAS production builds) bypass every workflow guard.
 5. The single AWS account hosts both the TEST host and the live pilot stack, so the account id cannot distinguish them; the guard classifies by workflow and resource names.
 Server-side hardening that does fit the Free plan on public repos (not applied, needs the founder; see DEPLOY_PATH_AUDIT.md): environments with required reviewers on `production`, `staging` and a new `clinic-live-pilot` environment; rulesets requiring PRs on `main`; AWS-side IAM trust limited to `ref:refs/heads/main` plus a permissions boundary or deny policy for the live stack. Any of these is only as strong as the separation between the identity that develops and the identity that approves.
+
+## V20.2 s13 refresh workflow (statuses are never typed)
+1. `npm run launch:collect` (fresh facts), 2. `npm run launch:derive` (manifest, registry, tracker), 3. `npm run launch:eval` and `npm run launch:ledger`. Currency check against a newer observation: collect to a scratch file, then `node launch-gates/ledger-check.mjs --current <scratch.json>`.
+Known limits: the Clinic SHA recorded in the candidate is the head before the manifest commit, so `--check-remote` always shows Clinic moved after this file merges (the SHA rule is applied as written). Observation rows prove code on main, not runtime behaviour; no gate has a REAL_TEST drill record yet.

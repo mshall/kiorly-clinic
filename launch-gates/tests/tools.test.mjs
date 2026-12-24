@@ -45,3 +45,11 @@ test('fingerprint: changes when a migration, flag registry, config or workflow f
   const fa = fingerprints([{ name: 'r', dir: repo, sha: a }]), fb = fingerprints([{ name: 'r', dir: repo, sha: b }]), fc = fingerprints([{ name: 'r', dir: repo, sha: c }]);
   assert.deepEqual(fa, fb, 'README change must not stale anything'); assert.notEqual(fa.migrations, fc.migrations); assert.equal(fa.infrastructure, fc.infrastructure);
 });
+
+test('audit: a docker build that never pushes and has no credentials is CI, a build with an input-driven push is deploy-capable', () => {
+  const ci = 'on:\n  push:\n    branches: [main]\njobs:\n  image:\n    steps:\n      - uses: docker/build-push-action@v6\n        with:\n          push: false\n';
+  assert.equal(analyse('r', 'ci.yml', ci).deployCapable, false);
+  const dep = ci.replace('push: false', 'push: ${{ inputs.push }}');
+  assert.equal(analyse('r', 'd.yml', dep).deployCapable, true);
+  assert.equal(analyse('r', 'e.yml', ci + '      - uses: aws-actions/configure-aws-credentials@v6\n').deployCapable, true);
+});
