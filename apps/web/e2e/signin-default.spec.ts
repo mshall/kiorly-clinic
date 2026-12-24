@@ -129,6 +129,49 @@ test.describe("layout and accessibility", () => {
   });
 });
 
+/** WCAG 2.2 AA on the sign-in form, measured from the real cascade: SC 1.4.11 control border contrast (3:1) and SC 2.5.8 target size (24 x 24 CSS px). */
+test.describe("form controls and targets (WCAG 2.2 AA)", () => {
+  const lum = (rgb: number[]) => { const [r, g, b] = rgb.slice(0, 3).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a: number[], b: number[]) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+  const cases: Array<{ lang: "en" | "ar"; w: number }> = [{ lang: "en", w: 1024 }, { lang: "en", w: 360 }, { lang: "ar", w: 1024 }, { lang: "ar", w: 360 }];
+  for (const { lang, w } of cases) {
+    test(`${lang} light at ${w}px: Input borders are at least 3:1 and every sign-in target is at least 24 px`, async ({ page }) => {
+      await mockConfig(page, { deployment: "PASSWORD" });
+      await page.setViewportSize({ width: w, height: w < 768 ? 740 : 900 });
+      await page.addInitScript((l) => localStorage.setItem("cms_locale", l), lang); // the stored language, so the test does not depend on the menu
+      await page.goto(`${LOGIN}?org=pw-org`);
+      await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+      await expect(page.locator("#email")).toBeVisible();
+      await expect(page.locator("#password")).toBeVisible();
+      await expect(page.locator('[data-kx-control="theme"]').first()).toHaveAttribute("data-theme-mode", "light");
+
+      const fields = await page.evaluate(() => [...document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select")]
+        .filter((el) => (el as HTMLElement).offsetParent !== null)
+        .map((el) => { const cs = getComputedStyle(el); return { id: el.id || el.tagName, border: cs.borderTopColor, width: cs.borderTopWidth, bg: cs.backgroundColor }; }));
+      expect(fields.length).toBeGreaterThanOrEqual(2);
+      for (const f of fields) {
+        const bg = parse(f.bg), b = parse(f.border);
+        const alpha = b.length > 3 ? b[3] : 1;
+        const eff = [0, 1, 2].map((i) => b[i] * alpha + bg[i] * (1 - alpha)); // border blended over the field background
+        expect(ratio(eff, bg), `${f.id} border ${f.border} on ${f.bg}`).toBeGreaterThanOrEqual(3);
+        expect(parseFloat(f.width)).toBeGreaterThan(0);
+      }
+
+      const small = await page.evaluate(() => [...document.querySelectorAll("a[href], button, [role=tab], [role=button]")]
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight)
+        .filter(({ r }) => r.width < 24 || r.height < 24)
+        .map(({ el, r }) => `${el.tagName} "${(el.textContent ?? "").trim().slice(0, 40)}" ${r.width.toFixed(1)}x${r.height.toFixed(1)}`));
+      expect(small, "targets under 24 x 24 CSS px").toEqual([]);
+      const axe = await new AxeBuilder({ page }).withRules(["target-size"]).analyze();
+      expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+      if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/clinic-controls-${w}-${lang}-light.png` }); }
+    });
+  }
+});
+
 test.describe("live stack: the org setting drives the real login", () => {
 const EMAIL = "owner.na@demo.kiorly.test", PW = "Demo@12345";
   const session = async (request: APIRequestContext) => {

@@ -287,7 +287,7 @@ export function LoginPage() {
                   <p id="mfa-hint" className="text-xs text-muted-foreground">{t("auth.mfaHint")}</p>
                 </div>
               ) : (
-                <button type="button" className="text-sm font-medium text-primary underline-offset-4 hover:underline" onClick={() => setShowMfa(true)}>
+                <button type="button" className="inline-block min-h-6 py-0.5 -my-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline" onClick={() => setShowMfa(true)}>
                   {t("auth.mfaToggle")}
                 </button>
               )}
@@ -295,11 +295,11 @@ export function LoginPage() {
                 {submitting ? t("common.loading") : t("auth.signIn")}
               </Button>
               <p className="text-center text-sm text-muted-foreground">
-                <Link to="/forgot-password" className="underline">
+                <Link to="/forgot-password" className="inline-block min-h-6 py-0.5 -my-0.5 underline">
                   {t("auth.forgotPassword")}
                 </Link>
                 {" · "}
-                <Link to="/signup" className="underline">
+                <Link to="/signup" className="inline-block min-h-6 py-0.5 -my-0.5 underline">
                   {t("auth.startSignup")}
                 </Link>
               </p>

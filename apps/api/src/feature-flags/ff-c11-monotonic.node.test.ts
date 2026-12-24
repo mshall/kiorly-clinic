@@ -100,8 +100,7 @@ describe("V20.2 s11 monotonic snapshot versions (Clinic)", () => {
       const { svc, snaps } = build();
       const s = snap(3, true);
       (s.flags[0] as { expiresAt?: string }).expiresAt = new Date(Date.now() - 60_000).toISOString();
-      snaps.setSnapshotForTests(s);
-      (snaps as unknown as { fetchedAt: Date }).fetchedAt = new Date(Date.now() - fetchedAgoMs);
+      snaps.setSnapshotForTests(s, new Date(Date.now() - fetchedAgoMs)); // W242: the age anchor is set through the seam, not a private field
       return { svc, snaps };
     };
     const a = mk(30_000);

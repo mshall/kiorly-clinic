@@ -9,5 +9,5 @@ export function SwitchProductLink({ className }: { className?: string }) {
   const { t } = useTranslation();
   const href = switchWorkspaceHref(homeUrlFromEnv({ VITE_KIORLY_HOME_URL: import.meta.env.VITE_KIORLY_HOME_URL as string | undefined, DEV: import.meta.env.DEV, localDefault: import.meta.env.DEV ? LOCAL_HOME_URL : undefined }));
   if (!href) return null;
-  return <a href={href} data-testid="switch-product" className={className ?? "text-sm font-medium text-primary underline-offset-4 hover:underline"}>{t("auth.switchProduct")}</a>;
+  return <a href={href} data-testid="switch-product" className={className ?? "inline-block min-h-6 py-0.5 -my-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline"}>{t("auth.switchProduct")}</a>;
 }

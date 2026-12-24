@@ -45,6 +45,20 @@ export function validateEvidenceRecord(rec, gate) {
   return errs;
 }
 
+// ---- main CI run selection. runs: workflow runs of ONE workflow on ONE branch ({status, conclusion, head_sha, html_url, created_at}).
+export const MAIN_CI_WINDOW = 10;
+export function pickMainCiRun(runs) {
+  const sorted = [...(runs ?? [])].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  let supersededCancelled = 0, newerPending = 0, run = null;
+  for (let i = 0; i < sorted.length; i++) {
+    const r = sorted[i];
+    if (r.status !== 'completed') { newerPending++; continue; } // queued or running: a successor, not a result
+    if (r.conclusion === 'cancelled' && i > 0) { supersededCancelled++; continue; } // a newer run exists, so this one was superseded
+    run = r; break;
+  }
+  return { run, supersededCancelled, newerPending };
+}
+
 // ---- probes. ctx = { heads, files(repo)->Set, gh(args)->string|null, readJson(repo,path)->any|null, root, audit() }
 export const HANDLERS = {
   path: (p, ctx) => ({ ok: ctx.files(p.repo).has(p.path), observed: { repo: p.repo, path: p.path, atSha: ctx.heads[p.repo] ?? null } }),
@@ -57,13 +71,17 @@ export const HANDLERS = {
     const merged = j.state === 'MERGED' && j.baseRefName === 'main';
     return { ok: p.level === 'CI_VERIFIED' ? merged && green : merged, observed: { repo: p.repo, number: p.number, state: j.state, base: j.baseRefName, mergedAt: j.mergedAt, mergeCommit: j.mergeCommit?.oid ?? null, headSha: j.headRefOid, checks: checks.length, checksGreen: green } };
   },
+  // Newest meaningful run of the workflow on main. A run that concurrency cancelled because a newer run of the same
+  // workflow and branch exists is superseded, not a failure: it is skipped and the next older run decides (the staleness
+  // check still sees how far head is ahead of it). A cancelled run with NO newer run is a real cancellation and stays not green.
   mainCi: (p, ctx) => {
-    const raw = ctx.gh(['api', `repos/${OWNER}/${p.repo}/actions/workflows/${p.workflow}/runs?branch=main&status=completed&per_page=1`, '--jq', '.workflow_runs[0]|{conclusion,head_sha,html_url,created_at}']);
+    const raw = ctx.gh(['api', `repos/${OWNER}/${p.repo}/actions/workflows/${p.workflow}/runs?branch=main&per_page=${MAIN_CI_WINDOW}`, '--jq', '.workflow_runs|map({status,conclusion,head_sha,html_url,created_at})']);
     if (!raw || raw === 'null') return { ok: null, observed: { repo: p.repo }, error: 'no completed run found' };
-    const r = JSON.parse(raw);
+    const { run: r, supersededCancelled, newerPending } = pickMainCiRun(JSON.parse(raw));
+    if (!r) return { ok: null, observed: { repo: p.repo, workflow: p.workflow, supersededCancelled, newerPending }, error: supersededCancelled ? 'only superseded cancelled runs in the window: unobserved, not a failure' : 'no completed run found' };
     const head = ctx.heads[p.repo];
     const behind = r.head_sha === head ? 0 : (() => { const c = ctx.gh(['api', `repos/${OWNER}/${p.repo}/compare/${r.head_sha}...${head}`, '--jq', '.ahead_by']); return c === null ? null : Number(c); })();
-    return { ok: r.conclusion === 'success', observed: { repo: p.repo, workflow: p.workflow, conclusion: r.conclusion, runSha: r.head_sha, runUrl: r.html_url, runAtUtc: r.created_at, headBehindRunBy: behind } };
+    return { ok: r.conclusion === 'success', observed: { repo: p.repo, workflow: p.workflow, conclusion: r.conclusion, runSha: r.head_sha, runUrl: r.html_url, runAtUtc: r.created_at, headBehindRunBy: behind, ...(supersededCancelled ? { supersededCancelled } : {}), ...(newerPending ? { newerPending } : {}) } };
   },
   jsonLen: (p, ctx) => {
     const j = ctx.readJson(p.repo, p.path);
