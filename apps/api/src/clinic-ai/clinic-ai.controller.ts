@@ -45,6 +45,13 @@ export class ClinicAiController {
   }
 
   @RequiresEntitlement("ai_scribe")
+  @RequiresFeature("clinic.ai_scribe")
+  @Get("encounters/:encounterId/scribe/provenance")
+  scribeProvenance(@CurrentUser() user: JwtUser, @Param("encounterId") encounterId: string) {
+    return this.clinicAi.scribeProvenanceForEncounter(requireTenantId(user), encounterId);
+  }
+
+  @RequiresEntitlement("ai_scribe")
   @Get("scribe/:sessionId")
   getScribe(@CurrentUser() user: JwtUser, @Param("sessionId") sessionId: string) {
     return this.clinicAi.getScribeSession(requireTenantId(user), sessionId);

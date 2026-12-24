@@ -1,5 +1,5 @@
 import { StatusChip } from "@/brand/ui-kit";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   Ban,
@@ -47,7 +47,7 @@ import { ENCOUNTER_VISIT_TYPES, formatVisitType } from "@/lib/visit-types";
 import { useAuthStore } from "@/stores/auth-store";
 import { useEncounterQuery } from "@/lib/api-hooks";
 import type { EncounterDetailDto, EncounterDocumentDto } from "@/lib/api-types";
-import { ApiError, apiDelete, apiFetchBlob, apiPatch, apiPost, apiPostFormData } from "@/lib/http";
+import { ApiError, apiDelete, apiFetchBlob, apiGet, apiPatch, apiPost, apiPostFormData } from "@/lib/http";
 import { uploadFilesWithConcurrency } from "@/lib/upload-files-sequentially";
 import { canDeleteEncounter } from "@/lib/encounter-delete-policy";
 import { canGenerateInvoice } from "@/lib/invoice-generate-policy";
@@ -65,6 +65,8 @@ import { generatePrescriptionPng } from "@/lib/prescription-image";
 import { EncounterClinicalTools } from "@/features/clinical/encounter-clinical-tools";
 import { Feature } from "@/features/flags/feature";
 import { EncounterScribePanel } from "@/features/clinical/encounter-scribe-panel";
+import { AiProvenanceBadge } from "@/features/clinical/ai-provenance-badge";
+import type { SoapKey } from "@/features/clinical/scribe-apply";
 import { EncounterOrdersPanel } from "@/features/clinical/encounter-orders-panel";
 import { EncounterSignoffTrail } from "@/features/encounters/encounter-signoff-trail";
 import { NoteHistoryPanel } from "@/features/encounters/note-history-panel";
@@ -140,6 +142,17 @@ export function EncounterDetailPage() {
   const [objective, setObjective] = useState("");
   const [assessment, setAssessment] = useState("");
   const [plan, setPlan] = useState("");
+  // W239: SOAP fields that hold applied AI scribe text; the label persists after edits and across reloads.
+  const [aiScribeFields, setAiScribeFields] = useState<SoapKey[]>([]);
+  const scribeProvenance = useQuery({
+    queryKey: ["scribe-provenance", enc?.id],
+    enabled: Boolean(enc?.id),
+    retry: false,
+    queryFn: () =>
+      apiGet<{ fields: SoapKey[]; audioIncomplete: boolean }>(`/api/v1/clinic-ai/encounters/${enc!.id}/scribe/provenance`),
+  });
+  const aiFieldSet = new Set<SoapKey>([...(scribeProvenance.data?.fields ?? []), ...aiScribeFields]);
+  const aiIncomplete = scribeProvenance.data?.audioIncomplete === true;
   const [heartRate, setHeartRate] = useState("");
   const [spo2, setSpo2] = useState("");
   const [bpSys, setBpSys] = useState("");
@@ -958,11 +971,13 @@ export function EncounterDetailPage() {
                 <Feature flag="clinic.ai_scribe">
                 <EncounterScribePanel
                   encounterId={enc.id}
-                  onApplySoap={(partial) => {
+                  current={{ subjective, objective, assessment, plan }}
+                  onApplySoap={(partial, meta) => {
                     if (partial.subjective !== undefined) setSubjective(partial.subjective ?? "");
                     if (partial.objective !== undefined) setObjective(partial.objective ?? "");
                     if (partial.assessment !== undefined) setAssessment(partial.assessment ?? "");
                     if (partial.plan !== undefined) setPlan(partial.plan ?? "");
+                    if (meta?.aiFields) setAiScribeFields((prev) => [...new Set([...prev, ...meta.aiFields])]);
                   }}
                 />
                 </Feature>
@@ -974,19 +989,29 @@ export function EncounterDetailPage() {
             <div className="space-y-2">
               <Label htmlFor="s" className="flex items-center gap-2">
                 <Stethoscope className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />S — {t("encounters.subjective")}
+                {aiFieldSet.has("subjective") ? <AiProvenanceBadge audioIncomplete={aiIncomplete} /> : null}
               </Label>
               <Textarea id="s" rows={3} value={subjective} onChange={(e) => setSubjective(e.target.value)} disabled={!draft} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="o">O — {t("encounters.objective")}</Label>
+              <Label htmlFor="o" className="flex items-center gap-2">
+                O — {t("encounters.objective")}
+                {aiFieldSet.has("objective") ? <AiProvenanceBadge audioIncomplete={aiIncomplete} /> : null}
+              </Label>
               <Textarea id="o" rows={3} value={objective} onChange={(e) => setObjective(e.target.value)} disabled={!draft} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="a">A — {t("encounters.assessment")}</Label>
+              <Label htmlFor="a" className="flex items-center gap-2">
+                A — {t("encounters.assessment")}
+                {aiFieldSet.has("assessment") ? <AiProvenanceBadge audioIncomplete={aiIncomplete} /> : null}
+              </Label>
               <Textarea id="a" rows={3} value={assessment} onChange={(e) => setAssessment(e.target.value)} disabled={!draft} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="p">P — {t("encounters.planField")}</Label>
+              <Label htmlFor="p" className="flex items-center gap-2">
+                P — {t("encounters.planField")}
+                {aiFieldSet.has("plan") ? <AiProvenanceBadge audioIncomplete={aiIncomplete} /> : null}
+              </Label>
               <Textarea id="p" rows={3} value={plan} onChange={(e) => setPlan(e.target.value)} disabled={!draft} />
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
