@@ -53,3 +53,8 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | PS-7 | Standalone commercial model: independent subscription SKU capability, entitlement contracts, feature controls, standalone onboarding compatibility; pricing and commercial activation DEFERRED | Approved (capability only); contract in W100 PR2 | Claude (W100) |
 | PS-8 | P7 destructive operations (deleting old shared/production tables) NOT approved; separate explicit founder approval after migration, retention period, zero consumers, backup+restore drill, reconciliation and stable operation. Non-destructive extraction continues | NOT APPROVED (by design); gate checklist in W102 plan | Founder |
 | PS-9 | Coordination: Claude, DeepSeek, W78, W84, W86, AH-C2 owners without duplication; support all verticals incl. Physiotherapy; cloud portability (AWS, Huawei Cairo, future); no Growth/Aesthetics; no live customer data change; no unapproved cutover | Approved | Claude coordinator |
+
+## 2026-12-24: provider-site media purge (V6-B06)
+| Id | Priority | Repos | Owner | Approval | Execution | Founder decision needed | Evidence | Risk | Rollback |
+|---|---|---|---|---|---|---|---|---|---|
+| PS-B06-1 | P1 | provider-services, Clinic infra | unassigned | Pending Approval | Code path only (no client bound) | Allow the provider service `cloudfront:CreateInvalidationForDistributionTenant` (privileged cloud write) for withdrawn dental images, or keep relying on cache expiry | provider-services #87, FIXTURE_TESTED | A withdrawn image could stay cached until expiry; no image serving URL exists yet | Remove the permission; purge jobs stay PENDING |
