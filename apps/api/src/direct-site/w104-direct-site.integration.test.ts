@@ -105,7 +105,7 @@ describe("W104 direct provider-site API", () => {
     const a = await buildClinic("a");
     const b = await buildClinic("b");
     Object.assign(w, { ...a, otherTenantId: b.tenantId, otherClinicId: b.clinicId, otherClinicianId: b.clinicianId, otherTypeId: b.typeId });
-    const s = (await stack(true).slots.getSlots({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, from: new Date(), to: new Date(Date.now() + 10 * 86_400_000), channel: "MARKETPLACE" })).slots;
+    const s = (await stack(true).slots.getSlots({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, from: new Date(Date.now() + 3_600_000), to: new Date(Date.now() + 10 * 86_400_000), channel: "MARKETPLACE" })).slots;
     slotStart = s[0]!.startsAt; slotEnd = s[0]!.endsAt; slotStart2 = s[3]!.startsAt; slotEnd2 = s[3]!.endsAt;
   });
 
@@ -300,7 +300,7 @@ describe("W104 direct provider-site API", () => {
     it("hold then confirm with the hold's own key (holdExternalRef) books the held slot once and consumes the hold", async () => {
       const { direct, slots } = stack(true);
       const c = await newClient({ clinicIds: [w.clinicId] });
-      const free = (await slots.getSlots({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, from: new Date(), to: new Date(Date.now() + 10 * 86_400_000), channel: "MARKETPLACE" })).slots;
+      const free = (await slots.getSlots({ tenantId: w.tenantId, clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, from: new Date(Date.now() + 3_600_000), to: new Date(Date.now() + 10 * 86_400_000), channel: "MARKETPLACE" })).slots;
       const s = free.find((x) => x.startsAt !== slotStart && x.startsAt !== slotStart2)!;
       const hold = await direct.createHold(c.principal, `hk-${suffix}`, { clinicId: w.clinicId, clinicianId: w.clinicianId, typeId: w.typeId, startsAt: s.startsAt, endsAt: s.endsAt });
       assert.equal(hold.externalRef, `hk-${suffix}`);
