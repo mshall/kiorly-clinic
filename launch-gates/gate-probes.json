@@ -48,6 +48,13 @@
           "path": "launch-gates/tools/check-traceability.mjs"
         },
         {
+          "id": "traceability:G01",
+          "level": "IMPLEMENTED",
+          "type": "traceability",
+          "gate": "G01",
+          "measure": true
+        },
+        {
           "id": "evidence:G01",
           "level": "E2E_VERIFIED",
           "type": "evidence",

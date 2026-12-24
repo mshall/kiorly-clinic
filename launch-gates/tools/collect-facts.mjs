@@ -10,6 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fingerprintsFromEntries, lsTree } from './fingerprint.mjs';
 import { run as auditRun } from './audit-deploy-paths.mjs';
+import { run as traceRun, loadSpec as traceSpec, resolvePrivateDir as tracePrivateDir } from './check-traceability.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
@@ -80,6 +81,13 @@ export const HANDLERS = {
     for (const r of capable) { perRepo[r.repo] ??= { deployCapable: 0, problems: 0 }; perRepo[r.repo].deployCapable++; if (r.problems.length) perRepo[r.repo].problems++; }
     return { ok: results.length > 0 && bad.length === 0, observed: { workflows: results.length, deployCapable: capable.length, withProblems: bad.length, perRepo } };
   },
+  // G01: deterministic traceability check over the private requirements ledger. No private directory on this machine
+  // (for example CI) means the probe is unobserved (ok null), never a pass and never a measured failure. Only counts are recorded.
+  traceability: (p, ctx) => {
+    const t = ctx.traceability();
+    if (!t) return { ok: null, observed: { gate: p.gate }, error: 'private ledger directory not available on this machine' };
+    return { ok: t.ok, observed: { gate: p.gate, gapCount: t.gapCount, gapsByCode: t.gapsByCode, counts: t.counts } };
+  },
   evidence: (p, ctx) => {
     const f = join(ctx.root, 'launch-gates', 'evidence', `${p.gate}.json`);
     if (!existsSync(f)) return { ok: false, observed: { gate: p.gate, record: null }, error: 'no evidence record' };
@@ -126,6 +134,7 @@ export function liveContext({ probes, clinicDir }) {
       return raw === null ? null : JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
     },
     audit: () => auditRun({ repos: probes.auditRepos }),
+    traceability: () => { const spec = traceSpec(); const dir = tracePrivateDir(spec); return dir ? traceRun({ spec, privateDir: dir }) : null; },
   };
 }
 
