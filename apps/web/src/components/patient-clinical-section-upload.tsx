@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DocumentCameraCaptureDialog } from "@/components/document-camera-capture-dialog";
+import { captureModeForDocumentCategory } from "@/lib/document-capture/capture-mode-map";
 import { type PatientDocumentCategory } from "@/components/pending-document-utils";
 import { patientDocumentCategoryLabel } from "@/components/pending-document-utils";
 import { Button } from "@/components/ui/button";
@@ -235,6 +236,7 @@ export function PatientClinicalSectionUpload({ patientId, category }: PatientCli
       <DocumentCameraCaptureDialog
         open={cameraOpen}
         onOpenChange={setCameraOpen}
+        mode={captureModeForDocumentCategory(category)}
         onCapture={(captured) => setFiles((prev) => [...prev, captured])}
       />
     </div>

@@ -2,6 +2,7 @@ import { Camera, Plus, Trash2, X } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { DocumentCameraCaptureDialog } from "@/components/document-camera-capture-dialog";
+import { captureModeForDocumentCategory } from "@/lib/document-capture/capture-mode-map";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -255,6 +256,7 @@ export function PendingDocumentAttachments({
         open={cameraOpen}
         onOpenChange={handleCameraOpenChange}
         onCapture={handleCapture}
+        mode={captureModeForDocumentCategory(rows.find((r) => r.id === cameraRowId)?.category)}
       />
     </div>
   );
