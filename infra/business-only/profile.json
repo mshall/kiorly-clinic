@@ -1,0 +1,185 @@
+{
+  "$comment": "Kiorly for Business, Business-only deployment profile (founder directive V20.2 s09). Names the MINIMUM services and the Marketplace markers that must never appear. Checked by scripts/business-only/profile-check.mjs (CI: apps/api business-only-profile.node.test.ts). No secrets, no real hosts beyond public Kiorly names.",
+  "profile": "business-only",
+  "version": 1,
+  "deploymentProfileEnv": {
+    "KIORLY_DEPLOYMENT_PROFILE": "business-only"
+  },
+  "services": [
+    {
+      "id": "clinic-api",
+      "role": "Clinic API (this repo)",
+      "repo": "kiorly-clinic",
+      "databases": [
+        "kiorly_clinic"
+      ],
+      "peers": [
+        "passport",
+        "identity",
+        "provider-services",
+        "pay"
+      ]
+    },
+    {
+      "id": "clinic-web",
+      "role": "Clinic web",
+      "repo": "kiorly-clinic",
+      "databases": [],
+      "peers": [
+        "clinic-api",
+        "passport"
+      ]
+    },
+    {
+      "id": "passport",
+      "role": "Sign-in (Passport)",
+      "repo": "kiorly-account",
+      "databases": [
+        "kiorly_passport"
+      ],
+      "peers": []
+    },
+    {
+      "id": "identity",
+      "role": "Patient identity (EMPI) owner port",
+      "repo": "kiorly-patient-identity",
+      "databases": [
+        "kiorly_platform"
+      ],
+      "peers": []
+    },
+    {
+      "id": "pay",
+      "role": "Pay (single owner is the provider service, ADR-215 proposed; stays a separate service id so the profile can move it)",
+      "repo": "kiorly-provider-services",
+      "databases": [
+        "kiorly_platform"
+      ],
+      "peers": [],
+      "embeddedIn": "provider-services"
+    },
+    {
+      "id": "provider-services",
+      "role": "Provider Services (onboarding, branches, staff, bookings, sites API)",
+      "repo": "kiorly-provider-services",
+      "databases": [
+        "kiorly_provider"
+      ],
+      "peers": [
+        "passport",
+        "identity",
+        "pay"
+      ]
+    },
+    {
+      "id": "provider-sites",
+      "role": "Provider Sites renderer / snapshot server",
+      "repo": "kiorly-provider-sites",
+      "databases": [],
+      "peers": [
+        "provider-services"
+      ]
+    },
+    {
+      "id": "edge",
+      "role": "Edge proxy (host-matched, signs edge headers)",
+      "repo": "kiorly-workspace",
+      "databases": [],
+      "peers": [
+        "clinic-web",
+        "clinic-api",
+        "provider-sites",
+        "provider-services",
+        "passport"
+      ]
+    },
+    {
+      "id": "postgres",
+      "role": "Shared infra: one Postgres, one login role per database",
+      "repo": "kiorly-workspace",
+      "databases": [
+        "kiorly_clinic",
+        "kiorly_passport",
+        "kiorly_provider",
+        "kiorly_platform"
+      ],
+      "peers": []
+    }
+  ],
+  "forbidden": {
+    "serviceIds": [
+      "platform-api",
+      "platform-jobs",
+      "platform-marketplace",
+      "marketplace",
+      "marketplace-api",
+      "marketplace-web",
+      "marketplace-jobs",
+      "marketplace-ops"
+    ],
+    "hostPatterns": [
+      "(^|[.-])marketplace([.-]|$)",
+      "^(www\\.)?kiorly\\.com$",
+      "^(test|pilot|staging|dev)\\.kiorly\\.com$",
+      "^(api|admin|app|webhooks|cdn)\\.([a-z]+\\.)?kiorly\\.com$"
+    ],
+    "databases": [
+      "kiorly_marketplace",
+      "marketplace",
+      "kiorly_mkt"
+    ],
+    "databaseRoles": [
+      "marketplace_app",
+      "marketplace_jobs",
+      "kiorly_marketplace_app"
+    ],
+    "queuePatterns": [
+      "marketplace[-_]",
+      "mkt[-_]outbox"
+    ],
+    "envKeys": [
+      "KIORLY_MARKETPLACE_CLIENT_KEY",
+      "KIORLY_MARKETPLACE_CLIENT_SECRET",
+      "KIORLY_OUTBOX_WEBHOOK_URL",
+      "KIORLY_OUTBOX_WEBHOOK_SECRET",
+      "KIORLY_API_BASE_URL",
+      "KIORLY_PATIENT_WEB_URL",
+      "KIORLY_HOME_ORIGINS",
+      "MARKETPLACE_DATABASE_URL",
+      "MARKETPLACE_API_URL",
+      "PLATFORM_API_URL",
+      "PLATFORM_DATABASE_URL"
+    ],
+    "packagePatterns": [
+      "^@kiorly/marketplace",
+      "^kiorly-marketplace",
+      "^@kiorly/platform$"
+    ],
+    "imageNamePatterns": [
+      "(^|/)(platform|marketplace)(-[a-z]+)?(:|$)"
+    ]
+  },
+  "scan": {
+    "profile": "infra/business-only/profile.json",
+    "envFiles": [
+      "infra/business-only/env.business-only.example"
+    ],
+    "composeFiles": [
+      "infra/business-only/docker-compose.business-only.yml"
+    ],
+    "deployManifests": [
+      "infra/config/kx-test.business-only.json"
+    ],
+    "packageJson": [
+      "apps/api/package.json"
+    ]
+  },
+  "absent": {
+    "description": "What the executable journey proves at runtime: nothing listens on any Marketplace address, the API process holds no connection except to its own database, and the Clinic outbox keeps events PENDING instead of failing a request.",
+    "refusingAddresses": [
+      "127.0.0.1:1",
+      "127.0.0.1:2",
+      "127.0.0.1:3"
+    ]
+  }
+}

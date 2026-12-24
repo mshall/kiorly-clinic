@@ -1,0 +1,13 @@
+{
+  "mustFail": true,
+  "rules": [
+    "marketplace-env-key",
+    "marketplace-host",
+    "marketplace-queue",
+    "marketplace-service-id",
+    "marketplace-database",
+    "marketplace-db-role",
+    "marketplace-image",
+    "marketplace-package"
+  ]
+}
