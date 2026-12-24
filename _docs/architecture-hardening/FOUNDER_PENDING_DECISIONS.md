@@ -21,7 +21,7 @@ Statuses: Approved / Pending Approval / In Progress / Implemented / Verified / C
 | D-I Locked-flag defaults by declared environment (clinic #471) | P1 | clinic | W45 | Policy approved (D-C) | In Progress | none | PR #471 head 52ed6457, CI queued | revert PR |
 | D-J Flags end state | P1 | all | W45 | Founder intent 23 Dec: ALL flags ON everywhere incl. live after readiness; MFA-gated stay human-only | In Progress (signed launch-state path in #471) | generate Ed25519 key pair, store private key as release secret, commit public key (human step) | #471 body has launch-day sequence | kill switch |
 | D-K Retire account the legacy AWS account (id in private findings) | P2 | marketplace, account, workspace (stale refs) | W44 | Pending | Pending | Decide retire vs keep; its cursor-admin user has a long-lived key and no MFA | D-B report in _private-findings | n/a |
-| D-L Control Center tests fail on Linux (226/253 main runs) | P1 | shall-control-center | Control Center owners (no agent assigned) | Pending | Not started | Assign an owner; approve push-run cancel on main there | W46 report | n/a |
+| D-L Control Center tests fail on Linux (226/253 main runs) | P1 | shall-control-center | DeepSeek dedicated Control Center session | Approved (superseded push-run cancellation on main, Control Center CI only) | Implemented / Verified 25 Dec 2026 (moved to section "Closed and verified" below; no founder action) | none | see section below | see section below |
 
 ## 2026-12-23 late: founder decided D-M, D-N, D-K, visibility, legacy-backend, SNS, Ed25519, governance, draft-PR CI. See FOUNDER_DECISIONS_2026-12-23_CI_SECURITY_IP_LAUNCH.md (binding register). Founder actions left: confirm SNS emails, final approval of per-repo history plans, account closure and any visibility change.
 
@@ -88,3 +88,12 @@ When all are met: present the complete evidence and request SEPARATE explicit fo
 **No automatic deletion under any circumstances.** No script, workflow, migration, job or agent may drop, truncate, rename or delete these tables (or their fence objects: change log, triggers, drill leftovers) without the recorded founder approval of this gate. Any such tooling must refuse to run without that recorded approval reference.
 
 Recovery plan: `PROVIDER_SITES_P7_RECOVERY_PLAN_2026-12-25.md` (registered 25 Dec 2026; PLANNED / UNVERIFIED).
+
+## Closed and verified (not founder actions; not in the needs-you queue)
+| Id | Approval | Execution | Founder action needed | Owner | Evidence | Rollback |
+|---|---|---|---|---|---|---|
+| D-L Control Center tests fail on Linux, push-run cancellation on main | Approved (superseded push-run cancellation on main for Control Center CI only) | Implemented / Verified, independently confirmed by the coordinator 25 Dec 2026 | none | DeepSeek dedicated Control Center session | `shall-control-center` PR #6 MERGED (squash `462b253c`, 23 Dec 16:46Z, "complete GitHub Actions remediation"); full Linux CI runs 51407493844 (push main, sha `1f11c96e`: classify-changes, secret-scan, test all success) and 51405102872 (push main, sha `ec9bbc61`) both success; current main `1f11c96e` | Disable main push cancellation in Control Center `ci.yml` concurrency while preserving PR cancellation and release isolation |
+
+Scope rules for D-L: NO Kiorly agent duplicates or touches this remediation; NO change to any Kiorly repo CI cancellation policy.
+
+History note (W46, kept, not deleted): the W46 finding "226/253 main runs failing on Linux" (original D-L evidence "W46 report") was **superseded by PR #6, verified 25 Dec 2026**. The earlier row text ("Pending / Not started / Assign an owner; approve push-run cancel on main there") is obsolete.
