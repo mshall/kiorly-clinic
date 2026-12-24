@@ -1,10 +1,12 @@
 # UberDesigner MCP: UI/UX engineering standard (founder directive, 24 Dec 2026)
 
+Scope note (W233, 24 Dec 2026): the five-provider selection sequence, evaluation checklist, credit budget rule and MCP integration matrix live in `CREATIVE_TOOLING_SELECTION.md`; the asset registry is `_docs/experience/CREATIVE_ASSET_REGISTRY.md`. This document stays the UberDesigner tool-by-tool standard.
+
 Version 1.2. Status: POLICY ADOPTED; connector verified; tool schemas inspected; no tool beyond `browse_library` has been executed. Commercial usage is founder-approved: no licensing, legal or subscription-entitlement work is done under this standard.
 
 ## 1. Verified state (24 Dec 2026, coordinator; evidence in section 6)
 - **What it is:** UberDesigner is a library of finished design templates (sites, sections, app UI screens and effects), each a Vite + React project with a prompt that rebuilds it, plus helper skills. It is NOT a generative "design from a brief" service. The account plan is "monthly": every template's prompt and project open (free and Pro).
-- **Two registrations exist.** (1) The claude.ai connector "Uberdesigner" (id `c0140fc5-865b-49b5-9b6f-ce045362c8e0`): connected, 12 tools. This is the working one. (2) A user-level Claude Code entry `uberdesigner` in `~/.claude.json` (HTTP `https://uberdesigner.ai/api/mcp`): it still says "Needs authentication". It duplicates (1); it is redundant and can be removed by the founder (`claude mcp remove uberdesigner -s user`) or authenticated with `/mcp`. Agents must not authenticate it themselves.
+- **Registration (re-verified 24 Dec 2026, W233):** the claude.ai connector "Uberdesigner" is connected with 12 tools and is the only registration. The redundant user-level Claude Code entry `uberdesigner` that earlier said "Needs authentication" no longer exists (absent from `claude mcp list` and the user config). Agents never authenticate or re-add it.
 - **Tool assessment (24 Dec 2026; schemas and descriptions read, NOT executed unless stated; cost per call is not published by the server: UNKNOWN):**
 
 | Tool | What it does (from its schema) | Kiorly policy |
