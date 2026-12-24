@@ -4971,6 +4971,8 @@ model OutboxEvent {
   nextAttemptAt DateTime  @default(now())
   createdAt     DateTime  @default(now())
   sentAt        DateTime?
+  /// F-03: set when an operator replays a DEAD row; the retry horizon before DEAD runs from here instead of createdAt. Null for every other row.
+  horizonStartedAt DateTime?
 
   @@index([tenantId, status, createdAt])
   @@index([status, nextAttemptAt])
