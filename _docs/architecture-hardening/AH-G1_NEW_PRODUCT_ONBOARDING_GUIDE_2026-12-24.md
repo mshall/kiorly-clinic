@@ -109,3 +109,20 @@ PR order: PR1 (G-01, G-02, G-09, G-10) then PR2 (G-03, G-14) then PR6 (G-06, G-0
 3. Independent review by DeepSeek of this guide and the three PRs.
 
 Status after this document: AH-G1 stays IN PROGRESS (guide BUILT, dry run MEASURED, 17 gaps ranked, no fix PR opened).
+
+## 7. Gap status for G-09 to G-17 (W127, 24 Dec 2026; G-01 to G-08 are tracked by W126)
+Labels: FIXTURE_TESTED = merged and covered by tests in CI; OPEN = not closed. Nothing here is DEPLOYED.
+
+| ID | Status | Evidence | Remaining |
+|---|---|---|---|
+| G-09 | CLOSED, FIXTURE_TESTED | Workspace PR #545 squash `40fb788a`: new-product gate (`--base` fails when the product folder already exists at the base), `observability.alerts` and `observability.slos` must exist under `ops/` in the product folder, empty or missing registry exits 2 unless `--allow-empty`, unreadable git diff gives a one-line message and exit 2; `node --test tools/prm/test` 47 pass (8 new, E9, E11, E12, E13 each have a test); `brand`, `fitness`, `selftest` green on the exact head | none for the validator; wiring the gate into a registry PR workflow is G-03 (W126) |
+| G-10 | CLOSED, FIXTURE_TESTED | Same PR: message now reads "claimed by both A and B; the product added in this change must pick another value"; test `G-10` | none |
+| G-14 | CLOSED for the tooling part, FIXTURE_TESTED | Same PR: root scripts `npm run prm:validate` and `npm run prm:test`; `tools/prm/README.md` has exit codes and a "where things live" table. The workspace root README was not edited (not in the claimed paths) | optional: link from the workspace README |
+| G-11 | OPEN | Needs a PRM schema minor (`ports`) plus backend-components catalogue generator; touches owned paths | PR7 as planned |
+| G-12 | OPEN | Shared `launch-block` and `data-ownership-check` packages belong to backend-components; not additive docs | PR8 as planned |
+| G-13 | OPEN | Needs a CODE-READ of the account loader and its test before documenting; guide text stays UNVERIFIED | PR9 as planned |
+| G-15 | OPEN, out of scope | Tracked by AH-C6 and AH-PS | none here |
+| G-16 | OPEN, partly helped | The validator now checks that referenced alert and SLO files exist (G-09); the heartbeat and one-topic gate is not built | PR10 as planned |
+| G-17 | OPEN | Blocked on PR4 and PR5 generators | re-run after them |
+
+Steps 8 and the E9 to E13 findings in section 3 are superseded by the rows above (the dry-run record itself is left as measured on the day).
