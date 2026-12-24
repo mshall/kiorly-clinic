@@ -1,0 +1,125 @@
+# agent-roles: TEMPORARY, scoped, short-lived roles for agents in the TEST account (founder authorisation 26 Dec 2026, W395).
+#   T-01 kiorly-test-tofu-apply          OpenTofu apply for the reviewed TEST plan (boundary + core + read + guard)
+#   T-02 kiorly-test-backup-restore-read read-only TEST dump prefix for restore drills (boundary + perms)
+#   T-03 kiorly-test-aesthetics-push     push to ONE image repository, TEST only (boundary + perms)
+# T-04 (status credentials) is a GitHub credential, not an AWS role: not part of this stack.
+# Rules: one named principal, assume-role only (STS, max session 3600 s), a session-name pattern for audit, a permission boundary set at
+# creation, no IAM users, no access keys, no LIVE, no Huawei. Policy documents are private (var.policy_dir); the trust is built here.
+# Removal: `tofu destroy` of this stack deletes exactly these roles and policies (see the private runbook). Nothing else is managed here.
+
+provider "aws" {
+  region              = "eu-central-1"
+  allowed_account_ids = [var.aws_account_id]
+
+  default_tags {
+    tags = local.tags
+  }
+}
+
+locals {
+  region = "eu-central-1"
+  tags = {
+    Project       = "kiorly"
+    Owner         = "founder"
+    Env           = "test"
+    ManagedBy     = "opentofu"
+    ExpiresReview = var.review_date
+  }
+
+  roles = {
+    apply = {
+      name        = "kiorly-test-tofu-apply"
+      purpose     = "T-01"
+      description = "TEST OpenTofu apply for the reviewed plan, temporary, 1h sessions, boundary"
+      session     = "kx-test-apply-*"
+      boundary    = "d-al-permission-boundary.json"
+      policies    = { core = "d-al-permissions-core.json", read = "d-al-permissions-read.json", guard = "d-al-permissions-guard.json" }
+    }
+    restore = {
+      name        = "kiorly-test-backup-restore-read"
+      purpose     = "T-02"
+      description = "Read-only TEST dump prefix for restore drills, temporary, 1h sessions, boundary"
+      session     = "kx-restore-*"
+      boundary    = "d-af-permission-boundary.json"
+      policies    = { perms = "d-af-permissions.json" }
+    }
+    push = {
+      name        = "kiorly-test-aesthetics-push"
+      purpose     = "T-03"
+      description = "Push ONE TEST image repository, temporary, 1h sessions, boundary"
+      session     = "kx-aes-test-*"
+      boundary    = "d-ah-test-boundary.json"
+      policies    = { perms = "d-ah-test-permissions.json" }
+    }
+  }
+
+  # Templates keep `<ACCOUNT_ID_TEST>` / `<REGION>` placeholders (T-03 files); T-01 and T-02 files carry the TEST account literally.
+  # Every document is rendered through the same substitution, then checked for leftovers.
+  render = { for k, r in local.roles : k => {
+    boundary = replace(replace(file("${var.policy_dir}/${r.boundary}"), "<ACCOUNT_ID_TEST>", var.aws_account_id), "<REGION>", local.region)
+    policies = { for pk, pf in r.policies : pk => replace(replace(file("${var.policy_dir}/${pf}"), "<ACCOUNT_ID_TEST>", var.aws_account_id), "<REGION>", local.region) }
+  } }
+
+  # Managed policy documents must be free of placeholders and must never carry another account's id.
+  all_docs = flatten([for k, r in local.render : concat([r.boundary], values(r.policies))])
+}
+
+check "policy_documents_are_rendered" {
+  assert {
+    condition     = alltrue([for d in local.all_docs : !can(regex("__|<ACCOUNT|<REGION|<[A-Z_]+>", d))])
+    error_message = "A policy document still holds a placeholder."
+  }
+}
+
+resource "aws_iam_policy" "boundary" {
+  for_each    = local.roles
+  name        = "${each.value.name}-boundary"
+  description = "Permission boundary of ${each.value.name} (${each.value.purpose}), temporary"
+  policy      = local.render[each.key].boundary
+  tags        = { Purpose = each.value.purpose }
+}
+
+resource "aws_iam_policy" "attached" {
+  for_each    = merge([for k, r in local.roles : { for pk, pf in r.policies : "${k}.${pk}" => { role = k, name = "${r.name}-${pk}", purpose = r.purpose, doc = local.render[k].policies[pk] } }]...)
+  name        = each.value.name
+  description = "Permissions of ${local.roles[each.value.role].name} (${each.value.purpose}), temporary"
+  policy      = each.value.doc
+  tags        = { Purpose = each.value.purpose }
+}
+
+data "aws_iam_policy_document" "trust" {
+  for_each = local.roles
+
+  statement {
+    sid     = "OneNamedPrincipalSessionNamePattern"
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "AWS"
+      identifiers = [var.principal_arn]
+    }
+    # Audit attribution: every session shows up in CloudTrail with this prefix. Deviation from the reviewed draft (founder's later
+    # authorisation for agent use of short-lived scoped roles): recorded in the private evidence file.
+    condition {
+      test     = "StringLike"
+      variable = "sts:RoleSessionName"
+      values   = [each.value.session]
+    }
+  }
+}
+
+resource "aws_iam_role" "this" {
+  for_each             = local.roles
+  name                 = each.value.name
+  description          = each.value.description
+  assume_role_policy   = data.aws_iam_policy_document.trust[each.key].json
+  max_session_duration = 3600
+  permissions_boundary = aws_iam_policy.boundary[each.key].arn
+  tags                 = { Purpose = each.value.purpose }
+}
+
+resource "aws_iam_role_policy_attachment" "this" {
+  for_each   = aws_iam_policy.attached
+  role       = aws_iam_role.this[split(".", each.key)[0]].name
+  policy_arn = each.value.arn
+}
