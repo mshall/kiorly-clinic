@@ -60,6 +60,7 @@ export type DenyReason =
 export type Decision = { allow: true; grantId: string; consumeKey: string | null; reason: "GRANT" } | { allow: false; reason: DenyReason };
 
 export function parseResource(key: string): { kind: ResourceKind; id: string | null } | null {
+  if (typeof key !== "string") return null; // a malformed line is a validation problem, never an unhandled error
   const [k, ...rest] = key.split(":");
   if (!(RESOURCE_KINDS as readonly string[]).includes(k)) return null;
   return { kind: k as ResourceKind, id: rest.length ? rest.join(":") : null };
@@ -72,7 +73,8 @@ export function validateItems(items: GrantItem[], purpose: Purpose): string[] {
   const problems: string[] = [];
   if (!(PURPOSES as readonly string[]).includes(purpose)) problems.push("unknown purpose");
   if (!Array.isArray(items) || items.length === 0) problems.push("at least one item is required");
-  for (const it of items ?? []) {
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || typeof it !== "object") { problems.push("each item must be an object"); continue; }
     const r = parseResource(it.resource);
     if (!r) { problems.push(`unknown resource ${it.resource}`); continue; }
     if (!it.actions?.length || it.actions.some((a) => !(ACTIONS as readonly string[]).includes(a))) problems.push(`${it.resource}: actions must be a non-empty subset of ${ACTIONS.join(",")}`);
