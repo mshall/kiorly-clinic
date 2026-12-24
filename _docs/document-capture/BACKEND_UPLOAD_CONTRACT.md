@@ -52,7 +52,7 @@ The SDK `ProcessingMetadata` is rebuilt from an allowlist (`sdkVersion, adapterI
 - Writers by mode (`GET /document-capture/modes` lists them). Readers: the creator, managers (clinic admin, group admin, branch manager, owner), and care or front-desk roles for patient-bound captures. Not found and not allowed both answer 404.
 - Patient binding: `patientId` must belong to the caller's organisation (`404 PATIENT_NOT_FOUND`). A patient-bound capture starts `ACCESS_ALLOWED`; `revoke` is one way (`ACCESS_REVOKED`) and blocks every read with `403 CONSENT_REVOKED`, even for the owner; delete stays possible. A patient-level `PatientConsent` with purpose `document_capture` and `granted=false` blocks reads with `403 CONSENT_WITHDRAWN`.
 - Audit actions `document_capture.completed|rejected|read|read_denied|access_revoked|deleted` carry ids, counts and codes only; no file name, content or hash. Note: the global audit interceptor also records request bodies, which for these routes are the SHA-256 and the sanitised sidecar fields only.
-- Kill switch: `DOCUMENT_CAPTURE_UPLOADS=false` answers `503 FEATURE_DISABLED` on every route. Default is ON.
+- Kill switch: `DOCUMENT_CAPTURE_UPLOADS=false` answers `403 FEATURE_DISABLED` on every route. Default is ON.
 
 ## Passport vault compatibility
 
