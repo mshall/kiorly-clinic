@@ -11580,6 +11580,36 @@
         ]
       }
     },
+    "/platform/kiorly/attribution-corrections": {
+      "post": {
+        "operationId": "CommissionDecisionsController_correctAttribution",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttributionCorrectionBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Platform super admin only: audited attribution correction (evidence required). Never charges by itself; a retroactive charge needs an explicit flag and an authorization reference",
+        "tags": [
+          "kiorly"
+        ]
+      }
+    },
     "/credits/wallet": {
       "get": {
         "operationId": "CreditsController_getWallet",
@@ -56459,6 +56489,32 @@
           },
           "note": {
             "type": "string"
+          }
+        }
+      },
+      "AttributionCorrectionBodyDto": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string"
+          },
+          "toOrigin": {
+            "type": "string",
+            "description": "PROVIDER_LED | MARKETPLACE | UNATTRIBUTED"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "description": "Opaque reference to the evidence that supports the correction (required)"
+          },
+          "authorizationRef": {
+            "type": "string",
+            "description": "Reference to the recorded approval of a retroactive charge"
+          },
+          "retroactiveCharge": {
+            "type": "boolean"
           }
         }
       },

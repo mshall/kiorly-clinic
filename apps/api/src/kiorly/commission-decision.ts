@@ -28,9 +28,22 @@ export const DECISION_REASON = {
   NO_MARKET: "NO_MARKET",
   KIORLY_NEW_PATIENT: "KIORLY_NEW_PATIENT",
   MARKETPLACE_ORIGIN: "MARKETPLACE_ORIGIN",
+  /** LEGACY: written only by decisions made before D-AP Option B (25 Dec 2026); kept so history stays explainable. Never produced by the gate any more. */
   UNATTRIBUTED_TREATED_AS_MARKETPLACE: "UNATTRIBUTED_TREATED_AS_MARKETPLACE",
   PROVIDER_LED_EVIDENCE: "PROVIDER_LED_EVIDENCE",
   MANUAL_OVERRIDE: "MANUAL_OVERRIDE",
+  /** D-AP Option B (25 Dec 2026): no verified commission-eligible attribution and no applicable contractual rule. Recorded, never silently charged. */
+  ATTRIBUTION_UNKNOWN: "ATTRIBUTION_UNKNOWN",
+  /** An integration booking is not attribution evidence by itself and no explicit accepted contractual rule applies. */
+  INTEGRATION_NO_CONTRACT_RULE: "INTEGRATION_NO_CONTRACT_RULE",
+  /** An explicit, effective contractual rule makes this integration booking commission-eligible. */
+  INTEGRATION_CONTRACT_RULE: "INTEGRATION_CONTRACT_RULE",
+  /** The stored attribution disagrees with the attribution evidence: held for review, never charged. */
+  ATTRIBUTION_CONFLICT: "ATTRIBUTION_CONFLICT",
+  /** D-AQ: no applicable accepted agreement for this transaction. */
+  AGREEMENT_MISSING: "AGREEMENT_MISSING",
+  AGREEMENT_EXPIRED: "AGREEMENT_EXPIRED",
+  AGREEMENT_INVALID: "AGREEMENT_INVALID",
 } as const;
 
 export interface GateInput {
@@ -39,9 +52,23 @@ export interface GateInput {
   isNewPatient: boolean | null | undefined;
   /** BR55: care-plan visit number > 1. */
   followUpVisit: boolean;
+  /**
+   * D-AP/D-AQ inputs. `agreementStatus` undefined = the caller does not check the agreement (pure legacy callers and guard tests); the commission write site
+   * ALWAYS passes it (asserted by a source test). `integrationRuleApplies` = an explicit, effective, accepted contractual rule makes an INTEGRATION booking eligible.
+   */
+  agreementStatus?: "VALID" | "MISSING" | "EXPIRED" | "INVALID";
+  integrationRuleApplies?: boolean;
+  /** Attribution evidence disagrees with the stored origin (see `detectAttributionConflict`). */
+  conflictingEvidence?: boolean;
 }
 
-/** Ordered, de-duplicated reasons; CHARGE only when none of the exclusion reasons apply. Same input => same output. */
+/**
+ * Ordered, de-duplicated reasons; CHARGE only when none of the exclusion reasons apply.
+ * D-AP Option B (founder, 25 Dec 2026): even a new patient from a Kiorly source is NOT charged unless the acquisition is a verified marketplace
+ * acquisition (origin MARKETPLACE, decided by the Kiorly attribution function) or an explicit contractual rule applies (integration channel only),
+ * and (D-AQ) an applicable accepted agreement is in force. Unknown or missing attribution is recorded and never auto-reclassified as marketplace.
+ * Source, channel and eligibility are separate: the channel alone (including INTEGRATION) is never attribution evidence. Same input => same output.
+ */
 export function decideCommissionGate(i: GateInput): { decision: "CHARGE" | "NO_CHARGE"; reasonCodes: string[] } {
   const r: string[] = [];
   if (i.origin === AcquisitionOrigin.PROVIDER_LED) r.push(DECISION_REASON.PROVIDER_LED);
@@ -50,7 +77,15 @@ export function decideCommissionGate(i: GateInput): { decision: "CHARGE" | "NO_C
   if (!i.isNewPatient) r.push(DECISION_REASON.RETURNING_PATIENT);
   if (i.bookingSource !== BookingSource.CLINIC_LINK && !isCommissionChargeableBooking(i.bookingSource, true, null)) r.push(DECISION_REASON.SOURCE_NOT_COMMISSIONABLE);
   if (r.length) return { decision: "NO_CHARGE", reasonCodes: r };
-  return { decision: "CHARGE", reasonCodes: [DECISION_REASON.KIORLY_NEW_PATIENT, i.origin === AcquisitionOrigin.MARKETPLACE ? DECISION_REASON.MARKETPLACE_ORIGIN : DECISION_REASON.UNATTRIBUTED_TREATED_AS_MARKETPLACE] };
+
+  if (i.conflictingEvidence) return { decision: "NO_CHARGE", reasonCodes: [DECISION_REASON.ATTRIBUTION_CONFLICT] };
+  const verifiedMarketplace = i.origin === AcquisitionOrigin.MARKETPLACE;
+  const contractRule = !verifiedMarketplace && i.bookingSource === BookingSource.INTEGRATION && i.integrationRuleApplies === true;
+  if (!verifiedMarketplace && !contractRule) {
+    return { decision: "NO_CHARGE", reasonCodes: [DECISION_REASON.ATTRIBUTION_UNKNOWN, ...(i.bookingSource === BookingSource.INTEGRATION ? [DECISION_REASON.INTEGRATION_NO_CONTRACT_RULE] : [])] };
+  }
+  if (i.agreementStatus && i.agreementStatus !== "VALID") return { decision: "NO_CHARGE", reasonCodes: [DECISION_REASON[`AGREEMENT_${i.agreementStatus}` as "AGREEMENT_MISSING" | "AGREEMENT_EXPIRED" | "AGREEMENT_INVALID"]] };
+  return { decision: "CHARGE", reasonCodes: [DECISION_REASON.KIORLY_NEW_PATIENT, verifiedMarketplace ? DECISION_REASON.MARKETPLACE_ORIGIN : DECISION_REASON.INTEGRATION_CONTRACT_RULE] };
 }
 
 export interface DecisionRowInput {

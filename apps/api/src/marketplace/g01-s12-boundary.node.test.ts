@@ -64,9 +64,8 @@ describe("S12-R019 no marketplace fee on direct bookings", () => {
   it("red-first: the write-site scanner pattern fires on a synthetic second write site", () => {
     assert.ok(/kiorlyCommissionCharge\.(create|createMany|upsert)\(/.test("await prisma.kiorlyCommissionCharge.create({ data })"));
   });
-  // KNOWN GAP, not a pass: an unattributed new-patient INTEGRATION booking is charged by default (reason UNATTRIBUTED_TREATED_AS_MARKETPLACE).
-  // The row says "without explicit contract"; the contract flag does not exist yet. Needs an owner ruling (matrix gap G8). Marked todo so it is visible, never green.
-  it("an integration booking with no attribution and no explicit contract is not charged", { todo: "S12-R019 owner ruling G8: needs an explicit-contract input on the gate" }, () => {
+  // D-AP Option B (founder, 25 Dec 2026) resolved the former known gap (matrix G8): an unattributed integration booking is not charged unless an explicit contractual rule applies.
+  it("an integration booking with no attribution and no explicit contract is not charged", () => {
     assert.equal(decideCommissionGate({ origin: AcquisitionOrigin.UNATTRIBUTED, bookingSource: BookingSource.INTEGRATION, isNewPatient: true, followUpVisit: false }).decision, "NO_CHARGE");
   });
 });

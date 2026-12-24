@@ -20,12 +20,12 @@ describe("COM-2 Kiorly organisation rate prices the Clinic commission charge", (
   const row = (version: number, scope: "DEFAULT" | "ORG", from: string, s: object | null, extra: object = {}) => ({ version, scope, kind: s ? "RATE" : "INHERIT", effectiveFrom: from, reason: scope === "ORG" ? "negotiated" : null, spec: s, ...extra });
 
   async function org(tag: string, history: object[] | null) {
-    const tenant = await prisma.tenant.create({ data: { name: `COM2C ${tag} ${sfx}`, deploymentCell: "frankfurt", marketId, baseCurrency: "EGP" } });
+    const tenant = await prisma.tenant.create({ data: { name: `COM2C ${tag} ${sfx}`, deploymentCell: "frankfurt", marketId, baseCurrency: "EGP", providerSettings: { kiorlyConnect: { status: "LIVE", consent: { at: "2020-06-01T00:00:00.000Z", userId: "synthetic", termsVersion: "2026-11", feeAcknowledged: true, feeSnapshot: { fees: [] } } } } } });
     tenants.push(tenant.id);
     const clinic = await prisma.clinic.create({ data: { tenantId: tenant.id, nameEn: "C", nameAr: "ع", country: "EG", city: "Cairo", addressEn: "S", addressAr: "ش", locationUrl: "https://m.example/c", phone: "+201000000098", email: `c-${tag}-${sfx}@t.com`, licenseNumber: "SELF-SERVE-PENDING", defaultCurrency: "EGP" } });
     const doc = await prisma.user.create({ data: { tenantId: tenant.id, email: `doc-${tag}-${sfx}@t.com`, passwordHash: "x", displayName: "Doc", role: "PHYSICIAN" } });
     const patient = await prisma.patient.create({ data: { tenantId: tenant.id, mrn: `M-${tag}-${sfx}`, firstNameEn: "Sam", lastNameEn: "New", gender: Gender.UNKNOWN, phone: `+2011${String(Math.random()).slice(2, 10)}`, nationalId: `n-${tag}-${sfx}` } });
-    const apt = await prisma.appointment.create({ data: { tenantId: tenant.id, clinicId: clinic.id, patientId: patient.id, clinicianId: doc.id, startsAt: new Date(), feeAmount: 300, bookingSource: BookingSource.KIORLY_MARKETPLACE, isNewPatientAtBooking: true, status: AppointmentStatus.CONFIRMED } });
+    const apt = await prisma.appointment.create({ data: { tenantId: tenant.id, clinicId: clinic.id, patientId: patient.id, clinicianId: doc.id, startsAt: new Date(), feeAmount: 300, bookingSource: BookingSource.KIORLY_MARKETPLACE, acquisitionOrigin: "MARKETPLACE", isNewPatientAtBooking: true, status: AppointmentStatus.CONFIRMED } });
     if (history) await prisma.kiorlyCommissionRateView.create({ data: { tenantId: tenant.id, product: "CLINIC", version: BigInt(Date.now()), view: { history, mode: null } as never } });
     return { tenantId: tenant.id, appointmentId: apt.id };
   }

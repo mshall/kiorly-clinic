@@ -32,22 +32,19 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
   const A = () => ({ clinicId: w.A.clinicId, doc: w.A.doc, typeId: w.A.typeId });
   const decisionsOf = (appointmentId: string) => prisma.kiorlyCommissionDecision.findMany({ where: { appointmentId }, orderBy: { createdAt: "asc" } });
 
-  it("absent acquisition block: UNATTRIBUTED, today's rules, one CHARGE decision that explains itself", async () => {
-    const b = await w.book(A(), slot());
+  it("absent acquisition block: UNATTRIBUTED; D-AP Option B: not charged, one NO_CHARGE decision that explains itself", async () => {
+    const b = await w.book(A(), slot(), { acquisition: undefined });
     const row = await prisma.appointment.findUniqueOrThrow({ where: { id: b.appointmentId } });
     assert.equal(row.acquisitionOrigin, "UNATTRIBUTED");
     assert.equal(row.acquisitionDecisionRef, null);
     await w.checkIn(w.A.tenantId, row.id, new Date());
-    const charge = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: row.id } });
-    assert.equal(charge.amount.toFixed(2), "40.00");
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: row.id } }), 0, "no silent charge for an unattributed booking");
     const [d, ...rest] = await decisionsOf(row.id);
     assert.equal(rest.length, 0);
-    assert.deepEqual([d!.decision, d!.origin, d!.reasonCodes, d!.amount?.toFixed(2), d!.rateId], ["CHARGE", "UNATTRIBUTED", ["KIORLY_NEW_PATIENT", "UNATTRIBUTED_TREATED_AS_MARKETPLACE"], "40.00", w.rateId]);
+    assert.deepEqual([d!.decision, d!.origin, d!.reasonCodes, d!.amount, d!.rateId], ["NO_CHARGE", "UNATTRIBUTED", ["ATTRIBUTION_UNKNOWN"], null, null]);
     assert.match(d!.inputsHash, /^[0-9a-f]{64}$/);
     assert.match(d!.policyVersion, /^CP1@2020-01-01$/);
-    // the charge event carries the additive contract fields
-    const ev = await prisma.outboxEvent.findFirst({ where: { tenantId: w.A.tenantId, type: COMMISSION_CHARGE_CREATED, aggregateId: row.id } });
-    assert.deepEqual([(ev!.payload as Record<string, unknown>).decisionRef, (ev!.payload as Record<string, unknown>).origin, (ev!.payload as Record<string, unknown>).policyVersion], [d!.id, "UNATTRIBUTED", d!.policyVersion]);
+    assert.equal(await prisma.outboxEvent.count({ where: { tenantId: w.A.tenantId, type: COMMISSION_CHARGE_CREATED, aggregateId: row.id } }), 0, "nothing is claimed from Kiorly for an unattributed booking");
   });
 
   it("MARKETPLACE block is stored and frozen at booking; the fee applies exactly as before", async () => {
@@ -115,12 +112,12 @@ describe("GRW-P1-D2 commission attribution intake, decisions, disputes, reconcil
     assert.deepEqual([v.bookingSource, v.acquisitionOrigin, (v.attributionJson as { referralLinkCode: string }).referralLinkCode], ["KIORLY_MARKETPLACE", "PROVIDER_LED", link.code]);
     assert.equal(v.acquisitionDecisionRef, "kx_ad_MARKETPLACE", "Kiorly's own decision id is kept when it sent one");
 
-    const noBlock = await w.book(A(), slot(), { lt });
+    const noBlock = await w.book(A(), slot(), { lt, acquisition: undefined });
     const nb = await prisma.appointment.findUniqueOrThrow({ where: { id: noBlock.appointmentId } });
     assert.deepEqual([nb.acquisitionDecisionRef, nb.acquisitionPolicyVersion], [`link:${link.code}`, "LINK_TOUCH_V1"]);
 
     for (const bad of ["garbage", `${lt}x`, signLinkTouch({ tenantId: w.B.tenantId, code: link.code })!, signLinkTouch({ tenantId: w.A.tenantId, code: "ZZZZZZZZ" })!]) {
-      const b = await w.book(A(), slot(), { lt: bad });
+      const b = await w.book(A(), slot(), { lt: bad, acquisition: undefined });
       assert.equal((await prisma.appointment.findUniqueOrThrow({ where: { id: b.appointmentId } })).acquisitionOrigin, "UNATTRIBUTED", `ignored: ${bad.slice(0, 12)}`);
     }
     // the daily booking counter moved once per attributed booking

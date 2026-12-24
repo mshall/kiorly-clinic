@@ -62,6 +62,7 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
         deploymentCell: "frankfurt",
         marketId: market.id,
         baseCurrency: "EGP",
+        providerSettings: { kiorlyConnect: { status: "LIVE", consent: { at: "2020-06-01T00:00:00.000Z", userId: "synthetic", termsVersion: "2026-11", feeAcknowledged: true, feeSnapshot: { fees: [] } } } },
       },
     });
     tenantId = tenant.id;
@@ -137,6 +138,7 @@ describe("CR-03 Kiorly marketplace commission charges", () => {
         startsAt: new Date(),
         feeAmount: 300,
         bookingSource: BookingSource.KIORLY_MARKETPLACE,
+        acquisitionOrigin: "MARKETPLACE",
         isNewPatientAtBooking: true,
         status: AppointmentStatus.CONFIRMED,
       },

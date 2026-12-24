@@ -96,7 +96,7 @@ describe("KX-09 clinic-branded booking link (commission-free)", () => {
       data: { name: `Kx09 ${suffix}`, clientKey: `plt_kx09_${suffix}`, secretHash: "x", scopes: ["MARKETPLACE"] },
     });
     const tenant = await prisma.tenant.create({
-      data: { name: `Kx09 ${suffix}`, deploymentCell: "frankfurt", marketId, baseCurrency: "EGP" },
+      data: { name: `Kx09 ${suffix}`, deploymentCell: "frankfurt", marketId, baseCurrency: "EGP", providerSettings: { kiorlyConnect: { status: "LIVE", consent: { at: "2020-06-01T00:00:00.000Z", userId: "synthetic", termsVersion: "2026-11", feeAcknowledged: true, feeSnapshot: { fees: [] } } } } },
     });
     tenantId = tenant.id;
     const clinicData = (n: string) => ({
@@ -175,6 +175,8 @@ describe("KX-09 clinic-branded booking link (commission-free)", () => {
       startsAt,
       patient: { phone, firstNameEn: "New", lastNameEn: "Patient", gender: Gender.M },
       marketplaceConsentGranted: true,
+      // D-AP Option B: a commissioned marketplace booking carries Kiorly's verified MARKETPLACE attribution
+      acquisition: { origin: "MARKETPLACE", decisionId: "kx_ad_MARKETPLACE", policyVersion: "kx_policy_v7", reason: "MARKETPLACE_TOUCH", evidenceHash: "a".repeat(64), touch: { kind: "ORGANIC_SEARCH", ref: "t1", at: "2026-11-24T10:00:00Z" } },
       ...extra,
     });
 

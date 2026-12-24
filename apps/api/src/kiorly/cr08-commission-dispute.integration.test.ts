@@ -79,7 +79,7 @@ describe("CR-08 Commission disputes", () => {
     marketId = market.id;
 
     const tenant = await prisma.tenant.create({
-      data: { name: `CR08 ${suffix}`, deploymentCell: "frankfurt", marketId, baseCurrency: "EGP" },
+      data: { name: `CR08 ${suffix}`, deploymentCell: "frankfurt", marketId, baseCurrency: "EGP", providerSettings: { kiorlyConnect: { status: "LIVE", consent: { at: "2020-06-01T00:00:00.000Z", userId: "synthetic", termsVersion: "2026-11", feeAcknowledged: true, feeSnapshot: { fees: [] } } } } },
     });
     tenantId = tenant.id;
 
@@ -176,6 +176,7 @@ describe("CR-08 Commission disputes", () => {
         startsAt: new Date("2026-06-15"),
         feeAmount: 300,
         bookingSource: BookingSource.KIORLY_MARKETPLACE,
+        acquisitionOrigin: "MARKETPLACE",
         isNewPatientAtBooking: true,
         status: AppointmentStatus.CONFIRMED,
       },
@@ -250,6 +251,7 @@ describe("CR-08 Commission disputes", () => {
         startsAt: new Date("2026-07-01"),
         feeAmount: 300,
         bookingSource: BookingSource.KIORLY_MARKETPLACE,
+        acquisitionOrigin: "MARKETPLACE",
         isNewPatientAtBooking: true,
         status: AppointmentStatus.CONFIRMED,
       },

@@ -25,11 +25,17 @@ describe("GRW-GC-2 KIORLY_WHATSAPP booking channel (real Postgres)", () => {
     await w.cleanup();
   });
 
-  it("stores bookingSource KIORLY_WHATSAPP, and a new patient who attends is charged like a marketplace booking", async () => {
+  it("stores bookingSource KIORLY_WHATSAPP; D-AP Option B: without verified attribution it is not charged, with verified MARKETPLACE attribution a new patient who attends is charged like a marketplace booking", async () => {
+    const un = await w.book(A(), slot(), { channel: "KIORLY_WHATSAPP", attribution: { source: "kiorly_whatsapp" }, acquisition: undefined });
+    const unRow = await prisma.appointment.findUniqueOrThrow({ where: { id: un.appointmentId } });
+    assert.deepEqual([unRow.bookingSource, unRow.acquisitionOrigin], ["KIORLY_WHATSAPP", "UNATTRIBUTED"]);
+    await w.checkIn(w.A.tenantId, unRow.id, new Date());
+    assert.equal(await prisma.kiorlyCommissionCharge.count({ where: { appointmentId: unRow.id } }), 0);
+    assert.deepEqual((await prisma.kiorlyCommissionDecision.findFirstOrThrow({ where: { appointmentId: unRow.id } })).reasonCodes, ["ATTRIBUTION_UNKNOWN"]);
     const b = await w.book(A(), slot(), { channel: "KIORLY_WHATSAPP", attribution: { source: "kiorly_whatsapp" } });
     const row = await prisma.appointment.findUniqueOrThrow({ where: { id: b.appointmentId } });
     assert.equal(row.bookingSource, "KIORLY_WHATSAPP");
-    assert.equal(row.acquisitionOrigin, "UNATTRIBUTED");
+    assert.equal(row.acquisitionOrigin, "MARKETPLACE");
     await w.checkIn(w.A.tenantId, row.id, new Date());
     const charge = await prisma.kiorlyCommissionCharge.findUniqueOrThrow({ where: { appointmentId: row.id } });
     assert.equal(charge.amount.toFixed(2), "40.00");

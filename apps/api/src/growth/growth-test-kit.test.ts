@@ -5,6 +5,7 @@ import { CreditWalletService } from "../credits/credit-wallet.service";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { AttributionEvidenceService } from "../kiorly/attribution-evidence.service";
 import { CommissionChargeService } from "../kiorly/commission-charge.service";
+import { AttributionCorrectionService } from "../kiorly/attribution-correction.service";
 import { CommissionDecisionsService } from "../kiorly/commission-decisions.service";
 import { CommissionDisputeService } from "../kiorly/commission-dispute.service";
 import { MarketplaceCommissionService } from "../kiorly/kiorly-commission.service";
@@ -30,6 +31,11 @@ import { ProviderLinksService } from "./provider-links/provider-links.service";
 /** Shared fixture for the GRW-P1-D1/D2 integration tests: one organisation (two clinics, two doctors), real Postgres, services wired by hand like the existing KX tests. */
 export const prisma = createPrismaClient();
 export const prismaSvc = prisma as unknown as PrismaService;
+
+/** D-AQ: the connect consent a provider gives (synthetic): accepted before every test visit. */
+export const ACCEPTED_AGREEMENT = { at: "2020-06-01T00:00:00.000Z", userId: "synthetic", termsVersion: "2026-11", feeAcknowledged: true, feeSnapshot: { fees: [] } };
+/** D-AP Option B: a verified marketplace acquisition block (what Kiorly sends). The kit books through it by default; pass `{ acquisition: undefined }` for a booking with no attribution. */
+export const MARKETPLACE_BLOCK = { origin: "MARKETPLACE", decisionId: "kx_ad_MARKETPLACE", policyVersion: "kx_policy_v7", reason: "MARKETPLACE_TOUCH", evidenceHash: "a".repeat(64), touch: { kind: "ORGANIC_SEARCH", ref: "t1", at: "2026-11-24T10:00:00Z" } };
 
 export async function createWorld(tag: string, opts: { plan?: PlanKey | null } = {}) {
   const suffix = `${tag}${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -64,6 +70,7 @@ export async function createWorld(tag: string, opts: { plan?: PlanKey | null } =
   const charges = new CommissionChargeService(prismaSvc, new MarketplaceCommissionService(prismaSvc), outbox, new CreditWalletService(prismaSvc));
   const disputes = new CommissionDisputeService(prismaSvc, charges, new NewPatientService(prismaSvc), evidence);
   const decisions = new CommissionDecisionsService(prismaSvc, charges);
+  const corrections = new AttributionCorrectionService(prismaSvc, charges);
 
   const market = await prisma.market.create({
     data: { code: `G${suffix}`.slice(0, 12), nameEn: `Growth ${suffix}`, hostCell: "frankfurt", defaultCurrency: "EGP", defaultLocale: "en", defaultTimezone: "Africa/Cairo", weekendDays: [5, 6], enabledLanguages: ["en", "ar"], defaultPhoneRegion: "EG" },
@@ -72,7 +79,8 @@ export async function createWorld(tag: string, opts: { plan?: PlanKey | null } =
   const client = await prisma.platformIntegrationClient.create({ data: { name: `G ${suffix}`, clientKey: `plt_g_${suffix}`, secretHash: "x", scopes: ["MARKETPLACE"] } });
 
   const mkTenant = async (label: string) => {
-    const tenant = await prisma.tenant.create({ data: { name: `${label} ${suffix}`, deploymentCell: "frankfurt", marketId: market.id, baseCurrency: "EGP" } });
+    // D-AQ: a connected organisation has an accepted marketplace agreement on record (the commission gate needs one); tests that exercise a missing agreement clear it.
+    const tenant = await prisma.tenant.create({ data: { name: `${label} ${suffix}`, deploymentCell: "frankfurt", marketId: market.id, baseCurrency: "EGP", providerSettings: { kiorlyConnect: { status: "LIVE", consent: ACCEPTED_AGREEMENT } } } });
     if (opts.plan !== null) {
       const plan = await prisma.plan.findFirstOrThrow({ where: { key: opts.plan ?? PlanKey.PRO } });
       await prisma.subscription.create({ data: { tenantId: tenant.id, planId: plan.id, status: SubscriptionStatus.ACTIVE, interval: BillingInterval.MONTHLY, clinicianSeats: 5, currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000) } });
@@ -104,6 +112,7 @@ export async function createWorld(tag: string, opts: { plan?: PlanKey | null } =
       startsAt,
       patient: { phone: `+2010${String(Date.now() + seq * 7919).slice(-8)}`, firstNameEn: "New", lastNameEn: `Patient${seq}`, gender: Gender.M },
       marketplaceConsentGranted: true,
+      acquisition: MARKETPLACE_BLOCK,
       ...extra,
     } as never);
 
@@ -135,6 +144,6 @@ export async function createWorld(tag: string, opts: { plan?: PlanKey | null } =
     await prisma.$disconnect();
   }
 
-  return { suffix, A, B, platform, marketId: market.id, rateId: rate.id, client, book, checkIn, appointmentRow, cleanup, svc: { audit, outbox, core, links, insights, pages, bookings, charges, disputes, decisions, profiles, entitlements } };
+  return { suffix, A, B, platform, marketId: market.id, rateId: rate.id, client, book, checkIn, appointmentRow, cleanup, svc: { audit, outbox, core, links, insights, pages, bookings, charges, disputes, decisions, corrections, profiles, entitlements } };
 }
 export type World = Awaited<ReturnType<typeof createWorld>>;
