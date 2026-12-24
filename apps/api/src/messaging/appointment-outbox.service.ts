@@ -4,6 +4,7 @@ import { OutboxEventService } from "./outbox-event.service";
 import { OUTBOX_EVENT } from "./outbox-event-types";
 import { isReviewInvitationEligible } from "./review-invitation";
 import { telehealthBlock } from "../telehealth/telehealth-events";
+import { isMarketplacePatientBooking } from "../appointments/kiorly-clinic-cancel";
 
 type Tx = Pick<Prisma.TransactionClient, "outboxEvent">;
 
@@ -62,6 +63,10 @@ export class AppointmentOutboxService {
   ): Promise<void> {
     const type = this.mapStatusToEvent(params);
     if (!type) return;
+    // G01 S12-R004: the cancellation reason is free text meant for the patient of a Kiorly booking. A provider-originated booking (front desk, phone,
+    // walk-in, import, integration) never sends it: the event still says it was cancelled, not why.
+    const { cancellationReason: reasonForPatient, ...metadata } = params.metadata ?? {};
+    const sharedMetadata = isMarketplacePatientBooking(params.bookingSource) && reasonForPatient !== undefined ? { ...metadata, cancellationReason: reasonForPatient } : metadata;
     await this.outbox.enqueueEvent(
       {
         tenantId: params.tenantId,
@@ -74,7 +79,7 @@ export class AppointmentOutboxService {
           previousStatus: params.previousStatus,
           nextStatus: params.nextStatus,
           bookingSource: params.bookingSource,
-          ...params.metadata,
+          ...sharedMetadata,
           ...(await acquisitionPayload(tx, params.appointmentId)),
           ...(await visitTimesPayload(tx, params.appointmentId, params.nextStatus)),
           ...(await telehealthPayload(tx, params.appointmentId)),
