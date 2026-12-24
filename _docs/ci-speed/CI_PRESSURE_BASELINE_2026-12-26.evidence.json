@@ -1,0 +1,2206 @@
+{
+  "meta": {
+    "title": "CI pressure baseline (BEFORE) evidence - mshall/kiorly-clinic",
+    "date_label": "2026-12-26",
+    "date_label_note": "File name follows founder-register date label 2026-12-26 used by onboarding docs; machine UTC clock at measurement was 2026-12-24.",
+    "baseline_kind": "BEFORE",
+    "throughput_gain_claimed": false,
+    "task": "BK-04",
+    "repo": "mshall/kiorly-clinic",
+    "scope": "mshall/kiorly-clinic only (other Kiorly repos excluded by narrowest reading of backlog item 17 / BK-04)",
+    "window_start_utc": "2026-12-23T00:00:00Z",
+    "window_end_utc": "2026-12-24T00:00:00Z",
+    "window_end_exclusive": true,
+    "window_filter_field": "createdAt",
+    "window_runs_completeness": "All 236 window runs had status=completed in both snapshots; window ended ~23h before snapshot and is fully inside the fetched 1000-run span (oldest run 2026-12-16T05:28:55Z).",
+    "snapshots_utc": {
+      "run1_file_mtime": "2026-12-24T23:06:55.916Z",
+      "run2_file_mtime": "2026-12-24T23:08:31.414Z"
+    },
+    "tool": "gh 2.63.2",
+    "git_pinned_sha_for_merged_changes": "e2c1026e374db40fde1da0c458297b0e4b55c686",
+    "git_origin_main_sha_at_write": "3814404c8a69e14da562645d1d0397df36e45011",
+    "method": "Run wall duration = updatedAt - startedAt (latest attempt) in seconds, matching CI_BASELINE_2026-12-22. Run-level queue wait = startedAt - createdAt. Percentiles use linear interpolation between order statistics (R-7). Failure rate = conclusion=failure / all completed sampled runs (non-cancelled denominator also reported). Cancelled is not failure. Rerun = attempt>1 on the run record (latest-attempt field; undercounts total attempts because attempt-1 outcomes of retried runs are replaced). Job duration = completedAt - startedAt of job. Job queue after run start = job.startedAt - run.startedAt, computed ONLY on attempt==1 detail runs to avoid mixing attempts (per CI_BASELINE section 1).",
+    "security": "Run IDs, PR numbers and counts only; no tokens, account logins, emails, IPs or patient data; URLs and branch names omitted from per-run evidence.",
+    "api_call_budget": "1 initial gh run list (--limit 1000) + 10 gh run view detail calls (no loops); 1 additional identical gh run list re-run executed solely for the handoff item-13 reproducibility comparison; 0 other gh api/pr calls. Local git log used for merged-change counts (0 GitHub API calls).",
+    "commands": {
+      "run_list": "gh run list --repo mshall/kiorly-clinic --limit 1000 --json databaseId,name,workflowName,event,headBranch,headSha,status,conclusion,attempt,createdAt,startedAt,updatedAt,number,displayTitle",
+      "run_view": "gh run view <RUN_ID> --repo mshall/kiorly-clinic --json databaseId,workflowName,event,status,conclusion,attempt,createdAt,startedAt,updatedAt,jobs",
+      "merged_changes_git": "git log --first-parent e2c1026e374db40fde1da0c458297b0e4b55c686 --format=%H%x1f%P%x1f%cI%x1f%s (filtered by Date.parse(%cI) in [START, END), first-parent)"
+    }
+  },
+  "reproducibility": {
+    "method": "Re-ran the identical gh run list command with fixed --limit 1000 on the same machine ~95 seconds later and filtered both outputs to the same fixed UTC createdAt window; compared per-run fields workflowName,event,headSha,status,conclusion,attempt,createdAt,startedAt,updatedAt.",
+    "run1_fetched_n": 1000,
+    "run2_fetched_n": 1000,
+    "full_top1000_id_overlap_n": 1000,
+    "window_n_run1": 236,
+    "window_n_run2": 236,
+    "window_only_in_run2_ids": [],
+    "window_field_differences_n": 0,
+    "agreement": "236/236 window runs identical on all compared fields (0 differences); metric values identical."
+  },
+  "merged_changes": {
+    "label": "MEASURED (local git on origin/main pinned SHA, first-parent)",
+    "definition": "GitHub PRs merged onto main in the window: first-parent commits on origin/main with committer timestamp in [START, END) that are either (a) 2+-parent commits whose subject starts with \"Merge pull request #N\" (GitHub merge-button merges) or (b) 1-parent commits whose subject ends with \"(#N)\" (GitHub squash merges). For both patterns created by GitHub on main, committer date is the merge creation time on main.",
+    "squash_pr_merges": 19,
+    "merge_commit_pr_merges": 11,
+    "merged_pr_changes": 30,
+    "unique_pr_numbers_count": 30,
+    "pr_numbers_sorted": [
+      434,
+      436,
+      437,
+      438,
+      439,
+      442,
+      443,
+      453,
+      454,
+      456,
+      460,
+      468,
+      469,
+      470,
+      471,
+      472,
+      473,
+      474,
+      475,
+      476,
+      479,
+      480,
+      481,
+      482,
+      483,
+      484,
+      485,
+      488,
+      492,
+      496
+    ],
+    "other_first_parent_commits_not_counted_as_prs": 315,
+    "other_first_parent_single_parent_count": 305,
+    "other_first_parent_two_parent_branch_merge_count": 10,
+    "other_first_parent_with_skip_ci": 308,
+    "other_first_parent_without_skip_ci": 7,
+    "other_first_parent_non_skip_ci_breakdown": {
+      "two_parent_branch_merge_commits": 5,
+      "single_parent_commits": 2
+    },
+    "total_first_parent_commits_in_window": 345,
+    "caveats": "Rebase-merged PRs without (#N) in subject would fall into other_first_parent_commits (315 commits: 305 single-parent, 10 two-parent branch merges pushed onto main; 308 contain [skip ci] and 7 do not — breakdown in other_first_parent_non_skip_ci_breakdown). Window ratio caveat: runs created in [START, END) and PRs merged in [START, END) are independent window counts, not linked PR-by-PR."
+  },
+  "ratios_per_merged_pr": {
+    "denominator_merged_prs": 30,
+    "ci_test_runs_per_merged_pr": {
+      "numerator": 58,
+      "denominator": 30,
+      "ratio": 1.93,
+      "label": "MEASURED ratio (independent window counts)"
+    },
+    "ci_test_non_cancelled_runs_per_merged_pr": {
+      "numerator": 49,
+      "denominator": 30,
+      "ratio": 1.63,
+      "label": "MEASURED ratio"
+    },
+    "pull_request_event_runs_all_workflows_per_merged_pr": {
+      "numerator": 135,
+      "denominator": 30,
+      "ratio": 4.5,
+      "label": "MEASURED ratio"
+    },
+    "runs_excluding_mailbox_event_per_merged_pr": {
+      "numerator": 140,
+      "denominator": 30,
+      "ratio": 4.67,
+      "label": "MEASURED ratio"
+    },
+    "all_workflow_runs_per_merged_pr": {
+      "numerator": 236,
+      "denominator": 30,
+      "ratio": 7.87,
+      "label": "MEASURED ratio (includes 96 Mailbox event workflow_dispatch runs)"
+    },
+    "alternative_denominator_all_first_parent_commits": {
+      "ci_test_runs_per_commit": 0.17,
+      "numerator": 58,
+      "denominator": 345
+    }
+  },
+  "primary_ci": {
+    "workflow_file": "ci-test.yml",
+    "workflow_name": "CI test",
+    "event": "pull_request",
+    "summary": {
+      "sampled_n": 58,
+      "completed_n": 58,
+      "conclusions": {
+        "success": 41,
+        "cancelled": 9,
+        "failure": 8
+      },
+      "failure_rate": {
+        "numerator": 8,
+        "denominator": 58,
+        "ratio": 0.1379
+      },
+      "failure_rate_noncancelled_denom": {
+        "numerator": 8,
+        "denominator": 49,
+        "ratio": 0.1633
+      },
+      "cancel_rate": {
+        "numerator": 9,
+        "denominator": 58,
+        "ratio": 0.1552
+      },
+      "rerun_rate_attempt_gt1": {
+        "numerator": 4,
+        "denominator": 58,
+        "ratio": 0.069
+      },
+      "attempt_histogram": {
+        "attempt_1": 54,
+        "attempt_2": 4
+      },
+      "wall_all_completed_sec": {
+        "n": 58,
+        "min_sec": 0,
+        "p50_sec": 1009,
+        "p95_sec": 5592.1,
+        "max_sec": 6747,
+        "mean_sec": 1415.7
+      },
+      "wall_non_cancelled_sec": {
+        "n": 49,
+        "min_sec": 0,
+        "p50_sec": 1123,
+        "p95_sec": 5412.4,
+        "max_sec": 6747,
+        "mean_sec": 1453.2
+      },
+      "wall_success_only_sec": {
+        "n": 41,
+        "min_sec": 367,
+        "p50_sec": 1216,
+        "p95_sec": 3943,
+        "max_sec": 6510,
+        "mean_sec": 1405.6
+      },
+      "run_level_queue_all_sec": {
+        "n": 58,
+        "min_sec": 0,
+        "p50_sec": 0,
+        "p95_sec": 823.7,
+        "max_sec": 1285,
+        "mean_sec": 75.9
+      },
+      "run_level_queue_attempt1_sec": {
+        "n": 54,
+        "min_sec": 0,
+        "p50_sec": 0,
+        "p95_sec": 0,
+        "max_sec": 0,
+        "mean_sec": 0
+      },
+      "attempt1_n": 54
+    },
+    "distinct_head_branch_count": 38,
+    "distinct_head_sha_count": 58,
+    "failed_run_ids": [
+      51395176224,
+      51352034367,
+      51344976833,
+      51313935706,
+      51239754266,
+      51239277912,
+      51238223916,
+      51236596926
+    ],
+    "failed_run_wall_sec": [
+      {
+        "id": 51395176224,
+        "duration_sec": 819,
+        "attempt": 1
+      },
+      {
+        "id": 51352034367,
+        "duration_sec": 4666,
+        "attempt": 1
+      },
+      {
+        "id": 51344976833,
+        "duration_sec": 6747,
+        "attempt": 1
+      },
+      {
+        "id": 51313935706,
+        "duration_sec": 762,
+        "attempt": 1
+      },
+      {
+        "id": 51239754266,
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51239277912,
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51238223916,
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51236596926,
+        "duration_sec": 580,
+        "attempt": 1
+      }
+    ],
+    "rerun_run_ids": [
+      {
+        "id": 51414014756,
+        "attempt": 2,
+        "conclusion": "cancelled",
+        "duration_sec": 264,
+        "created_to_started_sec": 770
+      },
+      {
+        "id": 51397575030,
+        "attempt": 2,
+        "conclusion": "success",
+        "duration_sec": 370,
+        "created_to_started_sec": 1128
+      },
+      {
+        "id": 51249356805,
+        "attempt": 2,
+        "conclusion": "success",
+        "duration_sec": 1123,
+        "created_to_started_sec": 1217
+      },
+      {
+        "id": 51239993164,
+        "attempt": 2,
+        "conclusion": "success",
+        "duration_sec": 916,
+        "created_to_started_sec": 1285
+      }
+    ],
+    "runs": [
+      {
+        "id": 51462553616,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T23:21:41Z",
+        "started_at": "2026-12-23T23:21:41Z",
+        "updated_at": "2026-12-23T23:33:50Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 729
+      },
+      {
+        "id": 51454181617,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T22:32:55Z",
+        "started_at": "2026-12-23T22:32:55Z",
+        "updated_at": "2026-12-23T22:46:00Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 785
+      },
+      {
+        "id": 51451049948,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T22:15:39Z",
+        "started_at": "2026-12-23T22:15:39Z",
+        "updated_at": "2026-12-23T22:27:09Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 690
+      },
+      {
+        "id": 51443938509,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T21:37:14Z",
+        "started_at": "2026-12-23T21:37:14Z",
+        "updated_at": "2026-12-23T21:52:26Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 912
+      },
+      {
+        "id": 51424003098,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T19:53:15Z",
+        "started_at": "2026-12-23T19:53:15Z",
+        "updated_at": "2026-12-23T20:15:02Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1307
+      },
+      {
+        "id": 51417313370,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T19:19:46Z",
+        "started_at": "2026-12-23T19:19:46Z",
+        "updated_at": "2026-12-23T19:27:16Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 450
+      },
+      {
+        "id": 51417309649,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T19:19:45Z",
+        "started_at": "2026-12-23T19:19:45Z",
+        "updated_at": "2026-12-23T19:26:25Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 400
+      },
+      {
+        "id": 51414014756,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 2,
+        "created_at": "2026-12-23T19:03:36Z",
+        "started_at": "2026-12-23T19:16:26Z",
+        "updated_at": "2026-12-23T19:20:50Z",
+        "queue_wait_sec": 770,
+        "duration_sec": 264
+      },
+      {
+        "id": 51413969781,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T19:03:21Z",
+        "started_at": "2026-12-23T19:03:21Z",
+        "updated_at": "2026-12-23T19:14:25Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 664
+      },
+      {
+        "id": 51413952203,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T19:03:16Z",
+        "started_at": "2026-12-23T19:03:16Z",
+        "updated_at": "2026-12-23T19:19:28Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 972
+      },
+      {
+        "id": 51413919591,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T19:03:07Z",
+        "started_at": "2026-12-23T19:03:07Z",
+        "updated_at": "2026-12-23T19:06:02Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 175
+      },
+      {
+        "id": 51401734531,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T18:03:12Z",
+        "started_at": "2026-12-23T18:03:12Z",
+        "updated_at": "2026-12-23T18:19:20Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 968
+      },
+      {
+        "id": 51398582477,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:47:43Z",
+        "started_at": "2026-12-23T17:47:43Z",
+        "updated_at": "2026-12-23T18:05:09Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1046
+      },
+      {
+        "id": 51397575030,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 2,
+        "created_at": "2026-12-23T17:42:50Z",
+        "started_at": "2026-12-23T18:01:38Z",
+        "updated_at": "2026-12-23T18:07:48Z",
+        "queue_wait_sec": 1128,
+        "duration_sec": 370
+      },
+      {
+        "id": 51396075815,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:35:31Z",
+        "started_at": "2026-12-23T17:35:31Z",
+        "updated_at": "2026-12-23T17:55:59Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1228
+      },
+      {
+        "id": 51395790627,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:34:10Z",
+        "started_at": "2026-12-23T17:34:10Z",
+        "updated_at": "2026-12-23T17:57:18Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1388
+      },
+      {
+        "id": 51395765541,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:34:04Z",
+        "started_at": "2026-12-23T17:34:04Z",
+        "updated_at": "2026-12-23T17:36:10Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 126
+      },
+      {
+        "id": 51395635171,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:33:25Z",
+        "started_at": "2026-12-23T17:33:25Z",
+        "updated_at": "2026-12-23T17:58:59Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1534
+      },
+      {
+        "id": 51395495713,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:32:46Z",
+        "started_at": "2026-12-23T17:32:46Z",
+        "updated_at": "2026-12-23T17:43:38Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 652
+      },
+      {
+        "id": 51395176224,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:31:14Z",
+        "started_at": "2026-12-23T17:31:14Z",
+        "updated_at": "2026-12-23T17:44:53Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 819
+      },
+      {
+        "id": 51395151061,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:31:07Z",
+        "started_at": "2026-12-23T17:31:07Z",
+        "updated_at": "2026-12-23T17:31:26Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 19
+      },
+      {
+        "id": 51389124460,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T17:02:33Z",
+        "started_at": "2026-12-23T17:02:33Z",
+        "updated_at": "2026-12-23T17:14:28Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 715
+      },
+      {
+        "id": 51369994311,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T15:32:56Z",
+        "started_at": "2026-12-23T15:32:56Z",
+        "updated_at": "2026-12-23T15:55:14Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1338
+      },
+      {
+        "id": 51359133609,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T14:42:26Z",
+        "started_at": "2026-12-23T14:42:26Z",
+        "updated_at": "2026-12-23T15:48:09Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 3943
+      },
+      {
+        "id": 51352034367,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T14:08:39Z",
+        "started_at": "2026-12-23T14:08:39Z",
+        "updated_at": "2026-12-23T15:26:25Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 4666
+      },
+      {
+        "id": 51348038028,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T13:48:56Z",
+        "started_at": "2026-12-23T13:48:56Z",
+        "updated_at": "2026-12-23T14:08:40Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1184
+      },
+      {
+        "id": 51347829115,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T13:47:52Z",
+        "started_at": "2026-12-23T13:47:52Z",
+        "updated_at": "2026-12-23T15:26:22Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 5910
+      },
+      {
+        "id": 51346348159,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T13:40:29Z",
+        "started_at": "2026-12-23T13:40:29Z",
+        "updated_at": "2026-12-23T15:28:59Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 6510
+      },
+      {
+        "id": 51345316691,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T13:35:18Z",
+        "started_at": "2026-12-23T13:35:18Z",
+        "updated_at": "2026-12-23T14:19:54Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 2676
+      },
+      {
+        "id": 51344976833,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T13:33:39Z",
+        "started_at": "2026-12-23T13:33:39Z",
+        "updated_at": "2026-12-23T15:26:06Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 6747
+      },
+      {
+        "id": 51344589863,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T13:31:45Z",
+        "started_at": "2026-12-23T13:31:45Z",
+        "updated_at": "2026-12-23T15:04:01Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 5536
+      },
+      {
+        "id": 51321760322,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T11:32:30Z",
+        "started_at": "2026-12-23T11:32:30Z",
+        "updated_at": "2026-12-23T11:56:04Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1414
+      },
+      {
+        "id": 51319579154,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T11:20:57Z",
+        "started_at": "2026-12-23T11:20:57Z",
+        "updated_at": "2026-12-23T11:36:01Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 904
+      },
+      {
+        "id": 51316762127,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T11:06:16Z",
+        "started_at": "2026-12-23T11:06:16Z",
+        "updated_at": "2026-12-23T11:17:17Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 661
+      },
+      {
+        "id": 51313935706,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T10:51:25Z",
+        "started_at": "2026-12-23T10:51:25Z",
+        "updated_at": "2026-12-23T11:04:07Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 762
+      },
+      {
+        "id": 51302269771,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T09:50:41Z",
+        "started_at": "2026-12-23T09:50:41Z",
+        "updated_at": "2026-12-23T09:56:57Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 376
+      },
+      {
+        "id": 51286837987,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T08:28:47Z",
+        "started_at": "2026-12-23T08:28:47Z",
+        "updated_at": "2026-12-23T08:35:36Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 409
+      },
+      {
+        "id": 51265139346,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T06:22:35Z",
+        "started_at": "2026-12-23T06:22:35Z",
+        "updated_at": "2026-12-23T06:28:42Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 367
+      },
+      {
+        "id": 51265107213,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "cancelled",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T06:22:24Z",
+        "started_at": "2026-12-23T06:22:24Z",
+        "updated_at": "2026-12-23T06:22:47Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 23
+      },
+      {
+        "id": 51249356805,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 2,
+        "created_at": "2026-12-23T04:42:24Z",
+        "started_at": "2026-12-23T05:02:41Z",
+        "updated_at": "2026-12-23T05:21:24Z",
+        "queue_wait_sec": 1217,
+        "duration_sec": 1123
+      },
+      {
+        "id": 51246047432,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T04:20:47Z",
+        "started_at": "2026-12-23T04:20:47Z",
+        "updated_at": "2026-12-23T04:50:17Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1770
+      },
+      {
+        "id": 51245905106,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T04:19:55Z",
+        "started_at": "2026-12-23T04:19:55Z",
+        "updated_at": "2026-12-23T04:47:44Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1669
+      },
+      {
+        "id": 51245798593,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T04:19:12Z",
+        "started_at": "2026-12-23T04:19:12Z",
+        "updated_at": "2026-12-23T04:46:44Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1652
+      },
+      {
+        "id": 51242312728,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T03:56:55Z",
+        "started_at": "2026-12-23T03:56:55Z",
+        "updated_at": "2026-12-23T04:17:13Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1218
+      },
+      {
+        "id": 51239993164,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 2,
+        "created_at": "2026-12-23T03:41:33Z",
+        "started_at": "2026-12-23T04:02:58Z",
+        "updated_at": "2026-12-23T04:18:14Z",
+        "queue_wait_sec": 1285,
+        "duration_sec": 916
+      },
+      {
+        "id": 51239754266,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T03:40:03Z",
+        "started_at": "2026-12-23T03:40:03Z",
+        "updated_at": "2026-12-23T03:40:03Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 0
+      },
+      {
+        "id": 51239395960,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T03:37:42Z",
+        "started_at": "2026-12-23T03:37:42Z",
+        "updated_at": "2026-12-23T04:09:35Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1913
+      },
+      {
+        "id": 51239277912,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T03:36:56Z",
+        "started_at": "2026-12-23T03:36:56Z",
+        "updated_at": "2026-12-23T03:36:56Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 0
+      },
+      {
+        "id": 51239019707,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T03:35:19Z",
+        "started_at": "2026-12-23T03:35:19Z",
+        "updated_at": "2026-12-23T03:59:38Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1459
+      },
+      {
+        "id": 51238223916,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T03:30:24Z",
+        "started_at": "2026-12-23T03:30:24Z",
+        "updated_at": "2026-12-23T03:30:24Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 0
+      },
+      {
+        "id": 51237154267,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T03:23:34Z",
+        "started_at": "2026-12-23T03:23:34Z",
+        "updated_at": "2026-12-23T03:52:29Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1735
+      },
+      {
+        "id": 51236596926,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "failure",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T03:20:04Z",
+        "started_at": "2026-12-23T03:20:04Z",
+        "updated_at": "2026-12-23T03:29:44Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 580
+      },
+      {
+        "id": 51224936629,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T02:07:25Z",
+        "started_at": "2026-12-23T02:07:25Z",
+        "updated_at": "2026-12-23T02:31:42Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1457
+      },
+      {
+        "id": 51219872101,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T01:35:48Z",
+        "started_at": "2026-12-23T01:35:48Z",
+        "updated_at": "2026-12-23T02:00:19Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1471
+      },
+      {
+        "id": 51219823018,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T01:35:30Z",
+        "started_at": "2026-12-23T01:35:30Z",
+        "updated_at": "2026-12-23T02:01:55Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1585
+      },
+      {
+        "id": 51217227386,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T01:19:35Z",
+        "started_at": "2026-12-23T01:19:35Z",
+        "updated_at": "2026-12-23T01:39:51Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1216
+      },
+      {
+        "id": 51209208285,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T00:32:34Z",
+        "started_at": "2026-12-23T00:32:34Z",
+        "updated_at": "2026-12-23T00:57:39Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1505
+      },
+      {
+        "id": 51205649246,
+        "workflow": "CI test",
+        "event": "pull_request",
+        "conclusion": "success",
+        "status": "completed",
+        "attempt": 1,
+        "created_at": "2026-12-23T00:12:24Z",
+        "started_at": "2026-12-23T00:12:24Z",
+        "updated_at": "2026-12-23T00:32:28Z",
+        "queue_wait_sec": 0,
+        "duration_sec": 1204
+      }
+    ]
+  },
+  "all_workflows": {
+    "summary": {
+      "sampled_n": 236,
+      "completed_n": 236,
+      "conclusions": {
+        "success": 186,
+        "cancelled": 34,
+        "failure": 16
+      },
+      "failure_rate": {
+        "numerator": 16,
+        "denominator": 236,
+        "ratio": 0.0678
+      },
+      "failure_rate_noncancelled_denom": {
+        "numerator": 16,
+        "denominator": 202,
+        "ratio": 0.0792
+      },
+      "cancel_rate": {
+        "numerator": 34,
+        "denominator": 236,
+        "ratio": 0.1441
+      },
+      "rerun_rate_attempt_gt1": {
+        "numerator": 6,
+        "denominator": 236,
+        "ratio": 0.0254
+      },
+      "attempt_histogram": {
+        "attempt_1": 230,
+        "attempt_2": 6
+      },
+      "wall_all_completed_sec": {
+        "n": 236,
+        "min_sec": 0,
+        "p50_sec": 127,
+        "p95_sec": 2043.3,
+        "max_sec": 6747,
+        "mean_sec": 548
+      },
+      "wall_non_cancelled_sec": {
+        "n": 202,
+        "min_sec": 0,
+        "p50_sec": 136,
+        "p95_sec": 1910.9,
+        "max_sec": 6747,
+        "mean_sec": 556.2
+      },
+      "wall_success_only_sec": {
+        "n": 186,
+        "min_sec": 11,
+        "p50_sec": 127,
+        "p95_sec": 1761.3,
+        "max_sec": 6510,
+        "mean_sec": 497.7
+      },
+      "run_level_queue_all_sec": {
+        "n": 236,
+        "min_sec": 0,
+        "p50_sec": 0,
+        "p95_sec": 0,
+        "max_sec": 1285,
+        "mean_sec": 22
+      },
+      "run_level_queue_attempt1_sec": {
+        "n": 230,
+        "min_sec": 0,
+        "p50_sec": 0,
+        "p95_sec": 0,
+        "max_sec": 0,
+        "mean_sec": 0
+      },
+      "attempt1_n": 230
+    },
+    "excluding_mailbox_event_summary": {
+      "sampled_n": 140,
+      "completed_n": 140,
+      "conclusions": {
+        "success": 103,
+        "cancelled": 21,
+        "failure": 16
+      },
+      "failure_rate": {
+        "numerator": 16,
+        "denominator": 140,
+        "ratio": 0.1143
+      },
+      "failure_rate_noncancelled_denom": {
+        "numerator": 16,
+        "denominator": 119,
+        "ratio": 0.1345
+      },
+      "cancel_rate": {
+        "numerator": 21,
+        "denominator": 140,
+        "ratio": 0.15
+      },
+      "rerun_rate_attempt_gt1": {
+        "numerator": 6,
+        "denominator": 140,
+        "ratio": 0.0429
+      },
+      "attempt_histogram": {
+        "attempt_1": 134,
+        "attempt_2": 6
+      },
+      "wall_all_completed_sec": {
+        "n": 140,
+        "min_sec": 0,
+        "p50_sec": 346,
+        "p95_sec": 2969,
+        "max_sec": 6747,
+        "mean_sec": 824.2
+      },
+      "wall_non_cancelled_sec": {
+        "n": 119,
+        "min_sec": 0,
+        "p50_sec": 370,
+        "p95_sec": 3002,
+        "max_sec": 6747,
+        "mean_sec": 848
+      },
+      "wall_success_only_sec": {
+        "n": 103,
+        "min_sec": 18,
+        "p50_sec": 370,
+        "p95_sec": 2381.9,
+        "max_sec": 6510,
+        "mean_sec": 787.7
+      },
+      "run_level_queue_all_sec": {
+        "n": 140,
+        "min_sec": 0,
+        "p50_sec": 0,
+        "p95_sec": 0,
+        "max_sec": 1285,
+        "mean_sec": 37.1
+      },
+      "run_level_queue_attempt1_sec": {
+        "n": 134,
+        "min_sec": 0,
+        "p50_sec": 0,
+        "p95_sec": 0,
+        "max_sec": 0,
+        "mean_sec": 0
+      },
+      "attempt1_n": 134
+    },
+    "pull_request_event_runs_n": 135,
+    "pull_request_event_conclusions": {
+      "success": 102,
+      "cancelled": 21,
+      "failure": 12
+    },
+    "by_workflow": {
+      "CI test": {
+        "sampled_n": 58,
+        "conclusions": {
+          "success": 41,
+          "cancelled": 9,
+          "failure": 8
+        },
+        "attempt_gt1": 4,
+        "wall_all_completed_sec": {
+          "n": 58,
+          "min_sec": 0,
+          "p50_sec": 1009,
+          "p95_sec": 5592.1,
+          "max_sec": 6747,
+          "mean_sec": 1415.7
+        },
+        "wall_non_cancelled_sec": {
+          "n": 49,
+          "min_sec": 0,
+          "p50_sec": 1123,
+          "p95_sec": 5412.4,
+          "max_sec": 6747,
+          "mean_sec": 1453.2
+        },
+        "run_level_queue_all_sec": {
+          "n": 58,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 823.7,
+          "max_sec": 1285,
+          "mean_sec": 75.9
+        },
+        "events": {
+          "pull_request": 58
+        }
+      },
+      "CI test (reusable)": {
+        "sampled_n": 3,
+        "conclusions": {
+          "failure": 3
+        },
+        "attempt_gt1": 0,
+        "wall_all_completed_sec": {
+          "n": 3,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 0,
+          "max_sec": 0,
+          "mean_sec": 0
+        },
+        "wall_non_cancelled_sec": {
+          "n": 3,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 0,
+          "max_sec": 0,
+          "mean_sec": 0
+        },
+        "run_level_queue_all_sec": {
+          "n": 3,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 0,
+          "max_sec": 0,
+          "mean_sec": 0
+        },
+        "events": {
+          "push": 3
+        }
+      },
+      "Deploy to AWS": {
+        "sampled_n": 2,
+        "conclusions": {
+          "failure": 1,
+          "success": 1
+        },
+        "attempt_gt1": 0,
+        "wall_all_completed_sec": {
+          "n": 2,
+          "min_sec": 75,
+          "p50_sec": 669.5,
+          "p95_sec": 1204.5,
+          "max_sec": 1264,
+          "mean_sec": 669.5
+        },
+        "wall_non_cancelled_sec": {
+          "n": 2,
+          "min_sec": 75,
+          "p50_sec": 669.5,
+          "p95_sec": 1204.5,
+          "max_sec": 1264,
+          "mean_sec": 669.5
+        },
+        "run_level_queue_all_sec": {
+          "n": 2,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 0,
+          "max_sec": 0,
+          "mean_sec": 0
+        },
+        "events": {
+          "workflow_dispatch": 2
+        }
+      },
+      "Infra plan (OpenTofu)": {
+        "sampled_n": 15,
+        "conclusions": {
+          "success": 9,
+          "cancelled": 2,
+          "failure": 4
+        },
+        "attempt_gt1": 2,
+        "wall_all_completed_sec": {
+          "n": 15,
+          "min_sec": 12,
+          "p50_sec": 299,
+          "p95_sec": 1710.9,
+          "max_sec": 3596,
+          "mean_sec": 536.5
+        },
+        "wall_non_cancelled_sec": {
+          "n": 13,
+          "min_sec": 156,
+          "p50_sec": 311,
+          "p95_sec": 1980.2,
+          "max_sec": 3596,
+          "mean_sec": 616.6
+        },
+        "run_level_queue_all_sec": {
+          "n": 15,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 281.6,
+          "max_sec": 675,
+          "mean_sec": 52.5
+        },
+        "events": {
+          "pull_request": 15
+        }
+      },
+      "Launch gates": {
+        "sampled_n": 12,
+        "conclusions": {
+          "success": 10,
+          "cancelled": 2
+        },
+        "attempt_gt1": 0,
+        "wall_all_completed_sec": {
+          "n": 12,
+          "min_sec": 8,
+          "p50_sec": 103,
+          "p95_sec": 861.1,
+          "max_sec": 1184,
+          "mean_sec": 260.8
+        },
+        "wall_non_cancelled_sec": {
+          "n": 10,
+          "min_sec": 18,
+          "p50_sec": 103,
+          "p95_sec": 523.2,
+          "max_sec": 597,
+          "mean_sec": 193.7
+        },
+        "run_level_queue_all_sec": {
+          "n": 12,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 0,
+          "max_sec": 0,
+          "mean_sec": 0
+        },
+        "events": {
+          "pull_request": 12
+        }
+      },
+      "Mailbox event": {
+        "sampled_n": 96,
+        "conclusions": {
+          "success": 83,
+          "cancelled": 13
+        },
+        "attempt_gt1": 0,
+        "wall_all_completed_sec": {
+          "n": 96,
+          "min_sec": 2,
+          "p50_sec": 48,
+          "p95_sec": 612.8,
+          "max_sec": 2724,
+          "mean_sec": 145.3
+        },
+        "wall_non_cancelled_sec": {
+          "n": 83,
+          "min_sec": 11,
+          "p50_sec": 46,
+          "p95_sec": 603,
+          "max_sec": 2724,
+          "mean_sec": 137.9
+        },
+        "run_level_queue_all_sec": {
+          "n": 96,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 0,
+          "max_sec": 0,
+          "mean_sec": 0
+        },
+        "events": {
+          "workflow_dispatch": 96
+        }
+      },
+      "PR synth and build": {
+        "sampled_n": 50,
+        "conclusions": {
+          "success": 42,
+          "cancelled": 8
+        },
+        "attempt_gt1": 0,
+        "wall_all_completed_sec": {
+          "n": 50,
+          "min_sec": 7,
+          "p50_sec": 140,
+          "p95_sec": 2181.1,
+          "max_sec": 2936,
+          "mean_sec": 415.1
+        },
+        "wall_non_cancelled_sec": {
+          "n": 42,
+          "min_sec": 84,
+          "p50_sec": 145,
+          "p95_sec": 2405.9,
+          "max_sec": 2936,
+          "mean_sec": 438.5
+        },
+        "run_level_queue_all_sec": {
+          "n": 50,
+          "min_sec": 0,
+          "p50_sec": 0,
+          "p95_sec": 0,
+          "max_sec": 0,
+          "mean_sec": 0
+        },
+        "events": {
+          "pull_request": 50
+        }
+      }
+    },
+    "all_failed_run_ids": [
+      {
+        "id": 51395176224,
+        "workflow": "CI test",
+        "duration_sec": 819,
+        "attempt": 1
+      },
+      {
+        "id": 51359133645,
+        "workflow": "Infra plan (OpenTofu)",
+        "duration_sec": 903,
+        "attempt": 1
+      },
+      {
+        "id": 51352034367,
+        "workflow": "CI test",
+        "duration_sec": 4666,
+        "attempt": 1
+      },
+      {
+        "id": 51344976833,
+        "workflow": "CI test",
+        "duration_sec": 6747,
+        "attempt": 1
+      },
+      {
+        "id": 51344589724,
+        "workflow": "Infra plan (OpenTofu)",
+        "duration_sec": 3596,
+        "attempt": 1
+      },
+      {
+        "id": 51321760311,
+        "workflow": "Infra plan (OpenTofu)",
+        "duration_sec": 268,
+        "attempt": 2
+      },
+      {
+        "id": 51313935706,
+        "workflow": "CI test",
+        "duration_sec": 762,
+        "attempt": 1
+      },
+      {
+        "id": 51310035075,
+        "workflow": "Deploy to AWS",
+        "duration_sec": 1264,
+        "attempt": 1
+      },
+      {
+        "id": 51286837883,
+        "workflow": "Infra plan (OpenTofu)",
+        "duration_sec": 180,
+        "attempt": 1
+      },
+      {
+        "id": 51239754266,
+        "workflow": "CI test",
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51239746547,
+        "workflow": "CI test (reusable)",
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51239277912,
+        "workflow": "CI test",
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51239268535,
+        "workflow": "CI test (reusable)",
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51238223916,
+        "workflow": "CI test",
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51238216700,
+        "workflow": "CI test (reusable)",
+        "duration_sec": 0,
+        "attempt": 1
+      },
+      {
+        "id": 51236596926,
+        "workflow": "CI test",
+        "duration_sec": 580,
+        "attempt": 1
+      }
+    ],
+    "all_rerun_runs": [
+      {
+        "id": 51414014756,
+        "workflow": "CI test",
+        "attempt": 2,
+        "conclusion": "cancelled",
+        "duration_sec": 264,
+        "created_to_started_sec": 770
+      },
+      {
+        "id": 51397575030,
+        "workflow": "CI test",
+        "attempt": 2,
+        "conclusion": "success",
+        "duration_sec": 370,
+        "created_to_started_sec": 1128
+      },
+      {
+        "id": 51321760311,
+        "workflow": "Infra plan (OpenTofu)",
+        "attempt": 2,
+        "conclusion": "failure",
+        "duration_sec": 268,
+        "created_to_started_sec": 113
+      },
+      {
+        "id": 51319579118,
+        "workflow": "Infra plan (OpenTofu)",
+        "attempt": 2,
+        "conclusion": "cancelled",
+        "duration_sec": 19,
+        "created_to_started_sec": 675
+      },
+      {
+        "id": 51249356805,
+        "workflow": "CI test",
+        "attempt": 2,
+        "conclusion": "success",
+        "duration_sec": 1123,
+        "created_to_started_sec": 1217
+      },
+      {
+        "id": 51239993164,
+        "workflow": "CI test",
+        "attempt": 2,
+        "conclusion": "success",
+        "duration_sec": 916,
+        "created_to_started_sec": 1285
+      }
+    ]
+  },
+  "detail_sample": {
+    "label": "MEASURED (gh run view on 10 selected runs; selection-biased toward reruns and failures, NOT a random sample of CI test)",
+    "selection": "4 of 4 CI test rerun runs (attempt>1) + 6 of 8 CI test failed runs (6 of the 8 attempt-1 failures chosen; 4 of 10 slots used for reruns).",
+    "run_ids": [
+      51414014756,
+      51397575030,
+      51249356805,
+      51239993164,
+      51395176224,
+      51352034367,
+      51344976833,
+      51313935706,
+      51239754266,
+      51239277912
+    ],
+    "job_aggregates_population": "attempt==1 detail runs only (6 runs: 4 with 10 non-skipped jobs each = 40 jobs; 2 failed at 0s with 0 jobs returned). Skipped jobs excluded (0 skipped among these 40).",
+    "attempt1_job_queue_after_run_start_sec": {
+      "n": 40,
+      "min_sec": 18,
+      "p50_sec": 969,
+      "p95_sec": 5432.1,
+      "max_sec": 6742,
+      "mean_sec": 2045.7
+    },
+    "attempt1_job_duration_sec": {
+      "n": 40,
+      "min_sec": 3,
+      "p50_sec": 247,
+      "p95_sec": 328.1,
+      "max_sec": 342,
+      "mean_sec": 184.4
+    },
+    "attempt1_job_conclusions": {
+      "success": 28,
+      "failure": 12
+    },
+    "by_job_name": {
+      "CI test / CI test (e2e)": {
+        "n": 4,
+        "conclusions": {
+          "success": 3,
+          "failure": 1
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 38,
+          "p50_sec": 1964.5,
+          "p95_sec": 3604,
+          "max_sec": 3628,
+          "mean_sec": 1898.8
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 17,
+          "p50_sec": 244,
+          "p95_sec": 253.7,
+          "max_sec": 254,
+          "mean_sec": 189.8
+        }
+      },
+      "CI test / CI test (integration 1/4)": {
+        "n": 4,
+        "conclusions": {
+          "success": 3,
+          "failure": 1
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 38,
+          "p50_sec": 1930,
+          "p95_sec": 3439.2,
+          "max_sec": 3444,
+          "mean_sec": 1835.5
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 246,
+          "p50_sec": 308,
+          "p95_sec": 329.6,
+          "max_sec": 330,
+          "mean_sec": 298
+        }
+      },
+      "CI test / CI test (integration 2/4)": {
+        "n": 4,
+        "conclusions": {
+          "success": 4
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 39,
+          "p50_sec": 1085,
+          "p95_sec": 4849.7,
+          "max_sec": 5371,
+          "mean_sec": 1895
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 260,
+          "p50_sec": 321.5,
+          "p95_sec": 339.9,
+          "max_sec": 342,
+          "mean_sec": 311.3
+        }
+      },
+      "CI test / CI test (integration 3/4)": {
+        "n": 4,
+        "conclusions": {
+          "success": 4
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 38,
+          "p50_sec": 1229,
+          "p95_sec": 4531.4,
+          "max_sec": 4970,
+          "mean_sec": 1866.5
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 248,
+          "p50_sec": 305,
+          "p95_sec": 312,
+          "max_sec": 312,
+          "mean_sec": 292.5
+        }
+      },
+      "CI test / CI test (integration 4/4)": {
+        "n": 4,
+        "conclusions": {
+          "success": 4
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 38,
+          "p50_sec": 1910,
+          "p95_sec": 4341.3,
+          "max_sec": 4510,
+          "mean_sec": 2092
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 245,
+          "p50_sec": 293.5,
+          "p95_sec": 300.8,
+          "max_sec": 302,
+          "mean_sec": 283.5
+        }
+      },
+      "CI test / CI test (money coverage)": {
+        "n": 4,
+        "conclusions": {
+          "success": 4
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 38,
+          "p50_sec": 1269,
+          "p95_sec": 2889.8,
+          "max_sec": 3041,
+          "mean_sec": 1404.3
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 134,
+          "p50_sec": 186,
+          "p95_sec": 215.8,
+          "max_sec": 217,
+          "mean_sec": 180.8
+        }
+      },
+      "CI test / CI test (static)": {
+        "n": 4,
+        "conclusions": {
+          "failure": 2,
+          "success": 2
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 39,
+          "p50_sec": 1563,
+          "p95_sec": 4801.4,
+          "max_sec": 5162,
+          "mean_sec": 2081.8
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 259,
+          "p50_sec": 262,
+          "p95_sec": 265.7,
+          "max_sec": 266,
+          "mean_sec": 262.3
+        }
+      },
+      "CI test / CI test": {
+        "n": 4,
+        "conclusions": {
+          "failure": 4
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 590,
+          "p50_sec": 2682.5,
+          "p95_sec": 6298,
+          "max_sec": 6594,
+          "mean_sec": 3137.3
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 3,
+          "p50_sec": 4.5,
+          "p95_sec": 5,
+          "max_sec": 5,
+          "mean_sec": 4.3
+        }
+      },
+      "changes": {
+        "n": 4,
+        "conclusions": {
+          "success": 4
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 18,
+          "p50_sec": 677,
+          "p95_sec": 2415.3,
+          "max_sec": 2643,
+          "mean_sec": 1003.8
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 11,
+          "p50_sec": 17.5,
+          "p95_sec": 18,
+          "max_sec": 18,
+          "mean_sec": 16
+        }
+      },
+      "ci-required": {
+        "n": 4,
+        "conclusions": {
+          "failure": 4
+        },
+        "queue_after_run_start_sec": {
+          "n": 4,
+          "min_sec": 755,
+          "p50_sec": 2736,
+          "p95_sec": 6429.5,
+          "max_sec": 6742,
+          "mean_sec": 3242.3
+        },
+        "job_duration_sec": {
+          "n": 4,
+          "min_sec": 5,
+          "p50_sec": 5.5,
+          "p95_sec": 6.8,
+          "max_sec": 7,
+          "mean_sec": 5.8
+        }
+      }
+    },
+    "detail_runs": [
+      {
+        "id": 51414014756,
+        "workflow": "CI test",
+        "attempt": 2,
+        "conclusion": "cancelled",
+        "run_wall_sec": 264,
+        "jobs_returned": 10,
+        "non_skipped_jobs": 10,
+        "failed_or_cancelled_jobs": [
+          {
+            "name": "CI test / CI test (integration 1/4)",
+            "conclusion": "failure"
+          },
+          {
+            "name": "CI test / CI test (e2e)",
+            "conclusion": "cancelled"
+          },
+          {
+            "name": "CI test / CI test",
+            "conclusion": "failure"
+          },
+          {
+            "name": "ci-required",
+            "conclusion": "failure"
+          }
+        ]
+      },
+      {
+        "id": 51397575030,
+        "workflow": "CI test",
+        "attempt": 2,
+        "conclusion": "success",
+        "run_wall_sec": 370,
+        "jobs_returned": 10,
+        "non_skipped_jobs": 10,
+        "failed_or_cancelled_jobs": []
+      },
+      {
+        "id": 51249356805,
+        "workflow": "CI test",
+        "attempt": 2,
+        "conclusion": "success",
+        "run_wall_sec": 1123,
+        "jobs_returned": 10,
+        "non_skipped_jobs": 10,
+        "failed_or_cancelled_jobs": []
+      },
+      {
+        "id": 51239993164,
+        "workflow": "CI test",
+        "attempt": 2,
+        "conclusion": "success",
+        "run_wall_sec": 916,
+        "jobs_returned": 10,
+        "non_skipped_jobs": 10,
+        "failed_or_cancelled_jobs": []
+      },
+      {
+        "id": 51395176224,
+        "workflow": "CI test",
+        "attempt": 1,
+        "conclusion": "failure",
+        "run_wall_sec": 819,
+        "jobs_returned": 10,
+        "non_skipped_jobs": 10,
+        "failed_or_cancelled_jobs": [
+          {
+            "name": "CI test / CI test (static)",
+            "conclusion": "failure"
+          },
+          {
+            "name": "CI test / CI test",
+            "conclusion": "failure"
+          },
+          {
+            "name": "ci-required",
+            "conclusion": "failure"
+          }
+        ]
+      },
+      {
+        "id": 51352034367,
+        "workflow": "CI test",
+        "attempt": 1,
+        "conclusion": "failure",
+        "run_wall_sec": 4666,
+        "jobs_returned": 10,
+        "non_skipped_jobs": 10,
+        "failed_or_cancelled_jobs": [
+          {
+            "name": "CI test / CI test (static)",
+            "conclusion": "failure"
+          },
+          {
+            "name": "CI test / CI test",
+            "conclusion": "failure"
+          },
+          {
+            "name": "ci-required",
+            "conclusion": "failure"
+          }
+        ]
+      },
+      {
+        "id": 51344976833,
+        "workflow": "CI test",
+        "attempt": 1,
+        "conclusion": "failure",
+        "run_wall_sec": 6747,
+        "jobs_returned": 10,
+        "non_skipped_jobs": 10,
+        "failed_or_cancelled_jobs": [
+          {
+            "name": "CI test / CI test (integration 1/4)",
+            "conclusion": "failure"
+          },
+          {
+            "name": "CI test / CI test",
+            "conclusion": "failure"
+          },
+          {
+            "name": "ci-required",
+            "conclusion": "failure"
+          }
+        ]
+      },
+      {
+        "id": 51313935706,
+        "workflow": "CI test",
+        "attempt": 1,
+        "conclusion": "failure",
+        "run_wall_sec": 762,
+        "jobs_returned": 10,
+        "non_skipped_jobs": 10,
+        "failed_or_cancelled_jobs": [
+          {
+            "name": "CI test / CI test (e2e)",
+            "conclusion": "failure"
+          },
+          {
+            "name": "CI test / CI test",
+            "conclusion": "failure"
+          },
+          {
+            "name": "ci-required",
+            "conclusion": "failure"
+          }
+        ]
+      },
+      {
+        "id": 51239754266,
+        "workflow": "CI test",
+        "attempt": 1,
+        "conclusion": "failure",
+        "run_wall_sec": 0,
+        "jobs_returned": 0,
+        "non_skipped_jobs": 0,
+        "failed_or_cancelled_jobs": []
+      },
+      {
+        "id": 51239277912,
+        "workflow": "CI test",
+        "attempt": 1,
+        "conclusion": "failure",
+        "run_wall_sec": 0,
+        "jobs_returned": 0,
+        "non_skipped_jobs": 0,
+        "failed_or_cancelled_jobs": []
+      }
+    ],
+    "failed_leaf_steps_by_run": {
+      "51414014756": [
+        "CI test / CI test (integration 1/4) :: Initialize containers"
+      ],
+      "51397575030": [],
+      "51249356805": [],
+      "51239993164": [],
+      "51395176224": [
+        "CI test / CI test (static) :: Unit tests (api)"
+      ],
+      "51352034367": [
+        "CI test / CI test (static) :: Unit tests (api)"
+      ],
+      "51344976833": [
+        "CI test / CI test (integration 1/4) :: Integration tests (api, shard 1/4)"
+      ],
+      "51313935706": [
+        "CI test / CI test (e2e) :: Initialize containers"
+      ],
+      "51239754266": [],
+      "51239277912": []
+    },
+    "notes": "2 detail runs (51239754266, 51239277912) failed in 0s with jobs=[] in gh run view (workflow/startup failure before jobs were created; exact cause UNVERIFIED without log calls, which were outside budget). 1 of the 4 rerun runs (51414014756, attempt 2, cancelled) shows failed jobs in gh run view; per CI_BASELINE section 5 gh run view mixes attempts on retried runs, so those job conclusions are not attributed to a specific attempt."
+  },
+  "uninspected_failures": {
+    "note": "Failure detail not inspected for runs outside the 10 detail slots because the detail-call budget was exhausted; wall times are MEASURED from gh run list, failure steps are UNVERIFIED.",
+    "ci_test_failures_without_detail": [
+      {
+        "id": 51238223916,
+        "duration_sec": 0,
+        "wall_note": "0s wall (same 0s failure cluster on the same sharding branch; branch name omitted; job count UNVERIFIED)"
+      },
+      {
+        "id": 51236596926,
+        "duration_sec": 580,
+        "wall_note": "580s wall (jobs executed; failing job/step UNVERIFIED)"
+      }
+    ],
+    "non_primary_failures_note": "8 other failures in window outside CI test (4 Infra plan (OpenTofu), 1 Deploy to AWS, 3 CI test (reusable) which were 0s on push); listed with counts in all_workflows, job steps UNVERIFIED (no detail calls spent on them)."
+  },
+  "prior_inputs_reused": {
+    "CI_BASELINE_2026-12-22.evidence.json (+ .md)": {
+      "label": "MEASURED by source on its own sample (read from file)",
+      "path": "_docs/ci-speed/CI_BASELINE_2026-12-22.evidence.json -> repos[\"mshall/kiorly-clinic\"]",
+      "workflow": {
+        "file": "ci-test.yml",
+        "name": "CI test"
+      },
+      "ci_pr": {
+        "sampled_n": 10,
+        "measured_n": 9,
+        "conclusions": {
+          "success": 8,
+          "cancelled": 1,
+          "failure": 0,
+          "in_progress_empty_conclusion": 1
+        },
+        "median_sec": 1376,
+        "p90_sec": 1634.6,
+        "median_noncancelled_sec": 1426,
+        "p90_noncancelled_sec": 1639.4,
+        "n_noncancelled": 8,
+        "attempts_gt1_n": 0,
+        "pr_created_min": "2026-12-21T23:12:08Z",
+        "pr_created_max": "2026-12-22T22:57:08Z"
+      },
+      "job_stats_pr": {
+        "runs_used": 8,
+        "dominant_job_name": "CI test / CI test",
+        "dominant_duration_median_sec": 1388.5,
+        "dominant_share_median": 0.976,
+        "structure_note": "On 2026-12-22 the dominant job was one unsharded reusable job; in the 2026-12-23 window detail runs show sharded jobs (static, integration 1/4..4/4, money coverage, e2e) plus aggregate and ci-required."
+      }
+    },
+    "CI_COST_CAPACITY_MODEL_2026-12-25.evidence.json (+ .md)": {
+      "label": "MEASURED run count (469 exact total_count); wall percentiles/fail/cancel shares computed by source on runs_read=256 of 469; billable minutes ESTIMATE (n=2 job samples per workflow, per-job minute rounding)",
+      "path": "_docs/ci-speed/CI_COST_CAPACITY_MODEL_2026-12-25.evidence.json -> repos entry repo=\"kiorly-clinic\"",
+      "window": {
+        "since": "2026-12-17T12:00:00Z",
+        "window_days": 7,
+        "generated": "2026-12-24T12:00:00Z"
+      },
+      "clinic": {
+        "private": false,
+        "runs_total": 469,
+        "runs_read": 256,
+        "wall_p50_min": 5.7,
+        "wall_p95_min": 34.5,
+        "failure_pct": 9.8,
+        "cancelled_pct": 9.8,
+        "pr_share_pct": 72.7,
+        "billable_min_window": 6235,
+        "raw_min_window": 5902
+      },
+      "top_workflows": [
+        {
+          "workflow": "CI test",
+          "runs": 161,
+          "wall_mean_min": 19.9,
+          "billable_min_window": 3934
+        },
+        {
+          "workflow": "PR synth and build",
+          "runs": 136,
+          "wall_mean_min": 15.5,
+          "billable_min_window": 1564
+        },
+        {
+          "workflow": "Deploy to AWS",
+          "runs": 13,
+          "wall_mean_min": 33.2,
+          "billable_min_window": 481
+        },
+        {
+          "workflow": "Mailbox event",
+          "runs": 106,
+          "wall_mean_min": 0.8,
+          "billable_min_window": 106
+        }
+      ]
+    },
+    "CI_SPEED_LOG.md": {
+      "label": "MEASURED by source (read from file); different window and job-level queue definition",
+      "path": "_docs/ci-speed/CI_SPEED_LOG.md -> entry 2026-12-23 00:27Z (Phase A)",
+      "clinic_pr": {
+        "n": 9,
+        "wall_p50_min": 21.8,
+        "wall_p95_min": 27.6,
+        "wall_max_min": 27.9,
+        "runner_min_p50": 21.5,
+        "queue_p50_min": 0.07,
+        "queue_p95_min": 0.19,
+        "failed": 0,
+        "reruns": 0,
+        "population_note": "completed success+failure runs (cancelled excluded); queue defined as job created-to-started"
+      },
+      "merge_readiness_clinic": {
+        "head_push_to_all_green_p50_min": 13.1,
+        "head_push_to_all_green_p95_min": 25.6,
+        "n": 16,
+        "pr_created_to_merged_p50_min": 22,
+        "pr_created_to_merged_p95_min": 320.8,
+        "pr_created_to_merged_n": 55
+      }
+    },
+    "AH-V7_MERGE_THROUGHPUT_2026-12-23.md": {
+      "label": "MEASURED by source (read from file)",
+      "path": "_docs/ci-speed/AH-V7_MERGE_THROUGHPUT_2026-12-23.md sections 2 and 3",
+      "merged_7d_window": "2026-12-16T16:00Z..2026-12-23T16:00Z",
+      "clinic_merged_prs_7d": 189,
+      "clinic_merged_per_day": 27,
+      "clinic_pr_open_to_merge_p50_h": 0.38,
+      "clinic_pr_open_to_merge_p95_h": 2.1,
+      "last_100_pr_runs_mix": "Clinic last 100 PR runs: 74 success, 11 failure, 14 cancelled (snapshot around 2026-12-23T16:00Z)"
+    }
+  },
+  "validation": {
+    "json_parse_command": "node -e \"JSON.parse(require('fs').readFileSync(p))\"",
+    "claims_check_command": "scripts/claims-check.sh _docs/ci-speed/CI_PRESSURE_BASELINE_2026-12-26.md _docs/ci-speed/CI_PRESSURE_BASELINE_2026-12-26.evidence.json",
+    "claims_check_exit_status": 1,
+    "claims_check_reason": "OVERLAP only against broad undated claim row 'Claude MH-PARENT (mh-sup02): _docs' (exit 1); pre-reviewed by W393 at 2026-12-24T23:00Z in assignment front matter ('the only overlap is the broad stale MH-PARENT row on _docs'); exact BK-04 claim row exists in _docs/LLM_HANDOFF.md section 0b ('Kimi BK-04 (runner kimi)') and runner ACK commit ef111dcf. Both deliverables are NEW files in an otherwise unclaimed folder.",
+    "docs_doctor_exit_status": 1,
+    "docs_doctor_output": "Kiorly documentation portal — doctor | ✗ node_modules missing. Run: npm install (exit 1)",
+    "docs_doctor_note": "Worktree is a sparse docs/scripts checkout (node_modules absent); npm install not run because task is docs-only and changes only the 2 owned paths.",
+    "claims_check_summary_line": "[claims] 384 claim rows (100 active), 2 path(s) checked (exit 1; 2 OVERLAP lines, both vs Claude MH-PARENT (mh-sup02) on _docs)",
+    "independent_recompute_from_run2_assertions": {
+      "passed": 142,
+      "failed": 0,
+      "note": "Independent Node script re-derived counts, failure/cancel/rerun numerators and denominators, R-7 wall and queue percentiles and all 58 per-run durations/queue waits from /tmp/bk04-run2.json and compared them to this JSON; also checked all 10 detail files' databaseId match."
+    }
+  }
+}
