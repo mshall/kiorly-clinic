@@ -55,7 +55,7 @@ describe("instalment schedule", () => {
   });
   it("rejects non-integers, non-positive totals, too many instalments and bad dates", () => {
     for (const bad of [{ totalMinor: 10.5, count: 2 }, { totalMinor: 0, count: 1 }, { totalMinor: -5, count: 1 }, { totalMinor: 1000, count: 25 }, { totalMinor: 1000, count: 0 }, { totalMinor: 2, count: 3 }, { totalMinor: 1000, count: 2, firstDueDate: "31/01/2027" }])
-      assert.throws(() => buildSchedule({ ...base, totalMinor: 1000, count: 2, ...bad }), RangeError, JSON.stringify(bad));
+      assert.throws(() => buildSchedule({ ...base, ...({ totalMinor: 1000, count: 2 } as Record<string, unknown>), ...bad } as Parameters<typeof buildSchedule>[0]), RangeError, JSON.stringify(bad));
   });
   it("monthly dates clamp to month end and keep the year roll", () => {
     const p = buildSchedule({ ...base, totalMinor: 400, count: 4, firstDueDate: "2027-11-30" });
