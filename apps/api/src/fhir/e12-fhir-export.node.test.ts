@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { HttpException } from "@nestjs/common";
 import { fhirExportEnabled } from "./fhir-export.service";
+import { FHIR_EXPORT_LIMITS, FhirExportThrottle } from "./fhir-export-throttle";
 import { SYS, toBundle, type FhirRecords } from "./fhir-r4.mapper";
 
 const d = (s: string) => new Date(s);
@@ -60,9 +62,22 @@ describe("E12 FHIR R4 mapping", () => {
     assert.deepEqual(JSON.parse(JSON.stringify(b)), JSON.parse(JSON.stringify(b)));
     assert.ok(!JSON.stringify(b).includes("undefined"));
   });
-  it("flag is OFF unless exactly true", () => {
-    assert.equal(fhirExportEnabled({}), false);
-    assert.equal(fhirExportEnabled({ FHIR_EXPORT_ENABLED: "yes" }), false);
+  it("flag is ON by default and off only with the kill switch 'false' (founder order 26 Dec 2026)", () => {
+    assert.equal(fhirExportEnabled({}), true);
+    assert.equal(fhirExportEnabled({ FHIR_EXPORT_ENABLED: "yes" }), true);
     assert.equal(fhirExportEnabled({ FHIR_EXPORT_ENABLED: "true" }), true);
+    assert.equal(fhirExportEnabled({ FHIR_EXPORT_ENABLED: "false" }), false);
+    assert.equal(fhirExportEnabled({ FHIR_EXPORT_ENABLED: " FALSE " }), false);
+  });
+  it("export budget: per user and per organisation, 429 with retryAfterSec, other users unaffected", async () => {
+    const t = new FhirExportThrottle();
+    const org = `org-${Date.now()}`;
+    for (let i = 0; i < FHIR_EXPORT_LIMITS.user.limit; i++) await t.admit(org, "u1");
+    await assert.rejects(() => t.admit(org, "u1"), (e: unknown) => e instanceof HttpException && e.getStatus() === 429 && (e.getResponse() as { retryAfterSec: number }).retryAfterSec >= 1);
+    await t.admit(org, "u2");
+    const org2 = `org2-${Date.now()}`;
+    for (let i = 0; i < FHIR_EXPORT_LIMITS.tenant.limit; i++) await t.admit(org2, `user-${i}`);
+    await assert.rejects(() => t.admit(org2, "another"), HttpException);
+    await t.admit(org, "u3");
   });
 });

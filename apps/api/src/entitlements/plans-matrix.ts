@@ -127,7 +127,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "clinical/rx-jwks.controller.ts": { kind: "open" }, // ADR-066: public key set, public keys only, 404 while ERX_JWKS_ENABLED is off
   "clinical/erx-notices.controller.ts": { kind: "open" }, // own eRx notices (JWT) and the signed Kiorly pharmacy-chosen event; both off unless ERX_DOCTOR_NOTICES
   "clinical/care-pathway/care-pathway.controller.ts": { kind: "gated", entitlement: "mod_clinical" }, // E21: also off by default (CARE_PATHWAY_ENABLED, 404); tenant from the token, role-checked in the service
-  "fhir/fhir.controller.ts": { kind: "gated", entitlement: "mod_clinical" }, // E12: also off by default (FHIR_EXPORT_ENABLED, 404); role- and scope-checked in the service, audited
+  "fhir/fhir.controller.ts": { kind: "gated", entitlement: "mod_clinical" }, // E12: ON by default (FHIR_EXPORT_ENABLED=false is the kill switch, 404); role- and scope-checked in the service, audited, rate limited
   "clinical/lab-orders.controller.ts": { kind: "mixed", entitlement: "mod_clinical", minDecorators: 1 }, // L-P1-1: staff routes gated by mod_clinical; the public verify route in the same file is open (token + throttle)
   "clinical/radiology-referrals.controller.ts": { kind: "mixed", entitlement: "mod_clinical", minDecorators: 1 }, // Radiology referrals: staff routes gated by mod_clinical; the public verify route in the same file is open (opaque reference + throttle)
   "cohorts/public-cohorts.controller.ts": { kind: "open" },
@@ -168,7 +168,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "onboarding/imports/imports.controller.ts": { kind: "open" },
   "users/invitations/invitations.controller.ts": { kind: "open" },
   "sales-reps/sales-reps.controller.ts": { kind: "open" },
-  "audit/audit-integrity.controller.ts": { kind: "open" }, // E48: read-only audit tamper evidence; AUDIT_INTEGRITY_ENABLED (default off) and organisation-administrator check in the service; no plan entitlement
+  "audit/audit-integrity.controller.ts": { kind: "open" }, // E48: read-only audit tamper evidence; AUDIT_INTEGRITY_ENABLED (default ON, =false is the kill switch) and organisation-administrator check in the service; no plan entitlement
   "financial-intelligence/command-center.controller.ts": { kind: "gated", entitlement: "mod_reports" },
   "clinical/inbound-events.controller.ts": { kind: "open" }, // E46: inbound dead-letter view and replay; INBOUND_DLQ_ENABLED (default off) and organisation-administrator check in the service; no plan entitlement
   "observability/slo/slo.controller.ts": { kind: "open" }, // E50: platform operators only (isPlatformSuperAdmin) and SLO_STATS_ENABLED (default ON, =false turns it off); not an organisation feature

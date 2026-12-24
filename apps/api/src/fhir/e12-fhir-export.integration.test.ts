@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, HttpException, NotFoundException } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import type { JwtUser } from "../auth/jwt-user";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { FhirController } from "./fhir.controller";
+import { FHIR_EXPORT_LIMITS } from "./fhir-export-throttle";
 import { FhirExportService } from "./fhir-export.service";
 
 /** E12 on real Postgres: content, draft exclusion, tenant isolation, role gate, branch scope, audit, flag OFF = 404, and no writes by an export. */
@@ -45,14 +46,14 @@ describe("E12 FHIR export", () => {
   });
   after(async () => { delete process.env.FHIR_EXPORT_ENABLED; await prisma.$disconnect(); });
 
-  it("flag OFF: 404 and no audit row", async () => {
-    delete process.env.FHIR_EXPORT_ENABLED;
+  it("kill switch FHIR_EXPORT_ENABLED=false: 404 and no audit row", async () => {
+    process.env.FHIR_EXPORT_ENABLED = "false";
     assert.throws(() => ctl.bundle(a.admin, a.patientId), NotFoundException);
     assert.equal(await prisma.auditLog.count({ where: { tenantId: a.id, action: "FHIR_EXPORT" } }), 0);
   });
 
-  it("flag ON: bundle holds the finalized record only, omits national id, and the export is audited and writes nothing else", async () => {
-    process.env.FHIR_EXPORT_ENABLED = "true";
+  it("default ON (flag unset): bundle holds the finalized record only, omits national id, and the export is audited and writes nothing else", async () => {
+    delete process.env.FHIR_EXPORT_ENABLED; // founder order 26 Dec 2026: unset means ON
     const before = await prisma.encounter.count({ where: { tenantId: a.id } });
     const bundle = (await ctl.bundle(a.admin, a.patientId)) as Awaited<ReturnType<FhirExportService["patientBundle"]>>;
     const types = bundle.entry.map((e) => e.resource.resourceType).sort();
@@ -78,5 +79,19 @@ describe("E12 FHIR export", () => {
     await assert.rejects(() => svc.patientBundle(a.admin, "nope"), NotFoundException);
     const gone = await prisma.patient.create({ data: { tenantId: a.id, mrn: `E12G-${stamp}`, firstNameEn: "G", lastNameEn: "One", gender: "M", phone: "+201077712002", deletedAt: new Date() } });
     await assert.rejects(() => svc.patientBundle(a.admin, gone.id), NotFoundException);
+  });
+
+  it("rate limited per user on the shared Postgres limiter: 429 after the budget, another user of the organisation is still served, nothing extra is audited for refused calls", async () => {
+    delete process.env.FHIR_EXPORT_ENABLED;
+    const before = await prisma.auditLog.count({ where: { tenantId: a.id, action: "FHIR_EXPORT" } });
+    let served = 0;
+    let refused: unknown;
+    for (let i = 0; i < FHIR_EXPORT_LIMITS.user.limit + 5; i++) {
+      try { await svc.patientBundle(a.doc, a.patientId); served++; } catch (e) { refused = e; break; }
+    }
+    assert.ok(refused instanceof HttpException && refused.getStatus() === 429, "the user is refused with 429");
+    assert.ok(served >= 1 && served <= FHIR_EXPORT_LIMITS.user.limit, `served ${served} within the budget`);
+    assert.equal((await svc.patientBundle(a.admin, a.patientId)).resourceType, "Bundle", "a different user is not affected");
+    assert.equal(await prisma.auditLog.count({ where: { tenantId: a.id, action: "FHIR_EXPORT" } }), before + served + 1);
   });
 });

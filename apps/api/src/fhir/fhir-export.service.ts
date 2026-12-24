@@ -5,13 +5,15 @@ import type { JwtUser } from "../auth/jwt-user";
 import { fetchPatientListClinicScopeIds } from "../common/clinic-scope";
 import { hasAnyRoleInSet } from "../common/effective-roles";
 import { PrismaService } from "../prisma/prisma.service";
+import { FhirExportThrottle } from "./fhir-export-throttle";
 import { toBundle, type EncounterRow } from "./fhir-r4.mapper";
 
 /**
- * E12: read-only FHIR R4 export of one patient. OFF unless FHIR_EXPORT_ENABLED=true (endpoint answers 404). Reads only; every export is audited.
+ * E12: read-only FHIR R4 export of one patient. ON by default since 26 Dec 2026 (founder order; FHIR_EXPORT_ENABLED=false is the kill switch, the endpoint then answers 404).
+ * It enables the capability only: nothing is pushed anywhere. Reads only; every export is audited; role-gated, tenant-scoped and rate limited per user and organisation.
  * Same patient visibility as the patient registry (`fetchPatientListClinicScopeIds`, as in PatientsService.getById), clinical and administrative roles only.
  */
-export const fhirExportEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.FHIR_EXPORT_ENABLED === "true";
+export const fhirExportEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.FHIR_EXPORT_ENABLED?.trim().toLowerCase() !== "false";
 const ROLES: ReadonlySet<UserRole> = new Set([UserRole.GROUP_ADMIN, UserRole.CLINIC_ADMIN, UserRole.BRANCH_MANAGER, UserRole.PHYSICIAN]);
 /** Encounters are read in bounded pages (createdAt asc, id asc; cursor on the unique id) and the export must cover ALL of them, not the first N. */
 export const FHIR_ENCOUNTER_PAGE_SIZE = 500;
@@ -25,12 +27,16 @@ const chunk = <T>(items: T[], size: number): T[][] => {
 
 @Injectable()
 export class FhirExportService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  private readonly throttle: FhirExportThrottle;
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {
+    this.throttle = new FhirExportThrottle(prisma);
+  }
 
   async patientBundle(user: JwtUser, patientId: string) {
     const tenantId = user.tenantId;
     if (!tenantId) throw new ForbiddenException("Organisation context required");
     if (!hasAnyRoleInSet(user, ROLES)) throw new ForbiddenException("Not allowed to export clinical records");
+    await this.throttle.admit(tenantId, user.userId);
     const patient = await this.prisma.patient.findFirst({ where: { id: patientId, tenantId, deletedAt: null } });
     if (!patient) throw new NotFoundException("Patient not found");
     const scopeIds = await fetchPatientListClinicScopeIds(this.prisma, tenantId, user);

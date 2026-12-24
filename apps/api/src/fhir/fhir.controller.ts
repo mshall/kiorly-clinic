@@ -7,7 +7,7 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";
 import { FhirExportService, fhirExportEnabled } from "./fhir-export.service";
 
-/** E12: read-only FHIR R4 export (GET only). 404 unless FHIR_EXPORT_ENABLED=true. */
+/** E12: read-only FHIR R4 export (GET only). ON by default, 404 only when FHIR_EXPORT_ENABLED=false (kill switch). */
 @ApiTags("fhir")
 @ApiBearerAuth("bearer")
 @Controller("fhir/r4")
