@@ -132,10 +132,15 @@ export class BillingService {
     const total = body.allocations.reduce((s, a) => s + a.amount, 0);
     if (total <= 0) throw new BadRequestException("Payment total must be positive");
 
-    const clinic = await this.prisma.clinic.findFirst({
-      where: { id: body.clinicId, tenantId },
-      select: { taxRegistrationNumber: true, invoiceVatPercent: true },
-    });
+    // AH-C6: a missing id and another organisation's id answer the SAME 404, through a tenant-scoped lookup, before anything is written.
+    const clinic = typeof body.clinicId === "string" && body.clinicId
+      ? await this.prisma.clinic.findFirst({ where: { id: body.clinicId, tenantId }, select: { id: true } })
+      : null;
+    if (!clinic) throw new NotFoundException("Clinic not found");
+    const patient = typeof body.patientId === "string" && body.patientId
+      ? await this.prisma.patient.findFirst({ where: { id: body.patientId, tenantId }, select: { id: true } })
+      : null;
+    if (!patient) throw new NotFoundException("Patient not found");
     const asked = body.currency?.trim().toUpperCase();
     if (asked && !isBaseCurrency(asked)) throw new BadRequestException("Invalid currency");
     const invoice = body.invoiceId ? await this.prisma.invoice.findFirst({ where: { id: body.invoiceId, tenantId }, select: { currency: true } }) : null;

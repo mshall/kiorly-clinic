@@ -48,8 +48,6 @@ export const KNOWN_REFERENCE_FINDINGS: ReadonlySet<string> = new Set<string>([])
  * a missing or foreign id is a controlled 404/400. Shrink-only; a stale id fails too. Route-level detail stays in the private findings folder.
  */
 export const KNOWN_SERVER_ERROR_CALLS: ReadonlySet<string> = new Set<string>([
-  "163df11b90", // pay path, owned elsewhere
-  "5adad6ea01", // pay path, owned elsewhere
   "0f5225df5f", // passport-consent (fixed in the passport-consent PR)
 ]);
 export const refId = (hit: string) => createHash("sha256").update(hit).digest("hex").slice(0, 10);
