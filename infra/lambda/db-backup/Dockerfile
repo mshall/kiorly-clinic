@@ -1,4 +1,4 @@
-FROM public.ecr.aws/lambda/nodejs:24
+FROM public.ecr.aws/lambda/nodejs:26
 
 RUN dnf install -y postgresql16 gzip && dnf clean all
 
