@@ -10,7 +10,7 @@ Plan and scores: `kiorly-v2/_docs/phase0/ENGINE_INTEGRATION_PLAN.md`.
 |---|---|---|---|
 | `INBOUND_DLQ_ENABLED` | E46 | Unexpectedly failed inbound lab events are recorded FAILED, then DEAD after 5 attempts, with their envelope; `GET /admin/inbound-events`, `POST /admin/inbound-events/:id/replay` (organisation administrators, audited) | Identical to before; both endpoints answer 404 |
 | `AUDIT_INTEGRITY_ENABLED` | E48 | `GET /admin/audit-integrity`, `GET /admin/audit-integrity/stored`, `POST /admin/audit-integrity/verify` (read-only, organisation administrators) and the daily 02:00 UTC digest job (below) | 404. The job script `npm run audit:verify -w api` needs no flag (it only reads) |
-| `SLO_STATS_ENABLED` | E50 | Request statistics middleware and a one-minute burn-rate check; `GET /platform/observability/slo` and `/metrics` (platform operators) | No middleware, no timer, 404 |
+| `SLO_STATS_ENABLED` (default ON since 26 Dec 2026; `false` turns it off) | E50 | Request statistics middleware and a one-minute burn-rate check; `GET /platform/observability/slo` and `/metrics` (platform operators) | `false`: no middleware, no timer, 404 |
 
 E03, E31, E19 and E02 add tests only.
 

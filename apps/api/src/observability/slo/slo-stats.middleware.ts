@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { apiStats } from "./api-stats";
 import { sloStatsEnabled } from "./slo.service";
 
-/** Records status and latency per route class when the response finishes. Installed by main.ts only when SLO_STATS_ENABLED=true. Never reads bodies, headers or user data. */
+/** Records status and latency per route class when the response finishes. Installed by main.ts unless SLO_STATS_ENABLED=false (default ON). Never reads bodies, headers or user data. */
 export function sloStatsMiddleware(req: Request, res: Response, next: NextFunction): void {
   const start = process.hrtime.bigint();
   res.on("finish", () => {

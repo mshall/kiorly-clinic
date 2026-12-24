@@ -75,16 +75,18 @@ describe("E50 burn-rate evaluation per class", () => {
 });
 
 describe("E50 endpoint gating and middleware", () => {
-  it("is off unless SLO_STATS_ENABLED is exactly 'true'", () => {
-    assert.equal(sloStatsEnabled({}), false);
-    assert.equal(sloStatsEnabled({ SLO_STATS_ENABLED: "1" }), false);
+  it("is ON by default and off only when SLO_STATS_ENABLED is 'false' (founder order 26 Dec 2026)", () => {
+    assert.equal(sloStatsEnabled({}), true);
+    assert.equal(sloStatsEnabled({ SLO_STATS_ENABLED: "1" }), true);
     assert.equal(sloStatsEnabled({ SLO_STATS_ENABLED: "true" }), true);
+    assert.equal(sloStatsEnabled({ SLO_STATS_ENABLED: "false" }), false);
+    assert.equal(sloStatsEnabled({ SLO_STATS_ENABLED: " False " }), false);
   });
   it("platform operators only; 404 while off, report and metrics while on", () => {
     const c = new SloController(new SloService(new ApiStats()));
     const prev = process.env.SLO_STATS_ENABLED;
     try {
-      delete process.env.SLO_STATS_ENABLED;
+      process.env.SLO_STATS_ENABLED = "false";
       assert.throws(() => c.report(user(UserRole.GROUP_ADMIN)), ForbiddenException, "an organisation admin is refused even before the flag");
       assert.throws(() => c.report(user(UserRole.PLATFORM_SUPER_ADMIN)), NotFoundException);
       process.env.SLO_STATS_ENABLED = "true";

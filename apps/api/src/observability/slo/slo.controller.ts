@@ -6,7 +6,7 @@ import type { JwtUser } from "../../auth/jwt-user";
 import { isPlatformSuperAdmin } from "../../common/platform-super-admin";
 import { SloService, sloStatsEnabled } from "./slo.service";
 
-/** E50: SLO and burn-rate view of THIS process. Platform operators only (it aggregates all organisations' traffic); 404 unless SLO_STATS_ENABLED=true. */
+/** E50: SLO and burn-rate view of THIS process. Platform operators only (it aggregates all organisations' traffic); 404 only when SLO_STATS_ENABLED=false (default ON). */
 @ApiTags("platform")
 @ApiBearerAuth("bearer")
 @Controller("platform/observability/slo")
