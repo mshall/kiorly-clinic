@@ -71,6 +71,19 @@ Fields: ID, capability, agent, wave, package (own semver), Status, Implementatio
 | GOV-4 | REQUEST to ui-components owner for web entries and pin policy | NOT_STARTED | mailbox |
 | GOV-5 | Flag catalogue keys `kuxf.*` registered per increment | NOT_STARTED | per increment |
 
+## 4a. Adoption rows (W381, 26 Dec 2026; additive section, own rows only)
+Implementation status of an app adopting a released package. Nothing here is deployed: apps ship through their own CI/EAS flow, no store submission and no OTA by this lane. All rows FIXTURE_TESTED (existing app tests unchanged and green), UNVERIFIED on devices.
+| ID | App and package | Status | Evidence | Kill switch | Next |
+|---|---|---|---|---|---|
+| ADO-1 | staff app (business-mobile): `@kiorly/deep-links` | CI_VERIFIED | PR 58 MERGED `7deef697` (exact head `98d92a32`, ci-required green); jest 162 suites / 2365 passed before and after | TODO: `kuxf.deep_links` not in a contracts version pinned by the app (2.0.1) | wire when a contracts release carrying it is pinned |
+| ADO-2 | patient app (marketplace `apps/mobile`): `@kiorly/deep-links` | CI_VERIFIED | PR 546 MERGED `688702ab` (exact head `900fe39b`, ci-required green); jest 70 suites / 550 passed before and after; digest in `libs.lock.json` | TODO as ADO-1 (app pins 2.0.0) | as ADO-1 |
+| ADO-3 | staff app: `@kiorly/barcode` (`routeForScan`, `shouldAccept`) | CI_VERIFIED | PR 60 MERGED `791adfa1` (exact head `b59e3827`, ci-required green); jest 166 suites / 2486 passed before and after | TODO: `kuxf.barcode` not pinned | wire with ADO-1 |
+| ADO-4 | staff app: `@kiorly/barcode` QR encoder (`PayQr`) | BLOCKED | CODE-READ + oracle comparison: package `encodeQr` is byte mode, `qrcode.create(string)` auto-segments; different symbol for some payloads | n/a | barcode owner decides: segmentation in the package, or accept byte mode on payment QR |
+| ADO-5 | patient app: `@kiorly/barcode` | NOT_STARTED (no drop-in) | patient app has no scanner or router; its `QrCode` is the same encoder question as ADO-4 | n/a | after ADO-4 |
+| ADO-6 | staff app: `@kiorly/offline` queue and read cache shims | CI_VERIFIED | PR 62 MERGED `c4ccd914` (exact head `1a365e24`, ci-required green); jest 166 suites / 2486 passed before and after; the 3 original Biz offline tests unchanged; POS and stock count untouched | TODO: `kuxf.offline` not pinned (comment in both shims) | call sites to `kind`/`opClass`; stock count only after KUXF-05b |
+| ADO-7 | staff app: `@kiorly/network-adaptation` | NOT_STARTED (no obvious drop-in) | `src/offline/network.ts` is an online boolean; the package adds quality classes and budgets (new behaviour) | n/a | Biz offline owner (W371 REQUEST stands) |
+| ADO-8 | `qr-svg.ts` copies in Clinic, pharmacy, lab, dental, lab-specimens, account, marketplace | NOT_STARTED | blocked on ADO-4 (their output is `qrcode` SVG bytes) | n/a | one PR per repo through its own CI |
+
 ## 5. Backlog READY for new agents (added by W384, 26 Dec 2026; additive section, own rows only)
 Unowned, low-risk, independent items for any new agent system. Full spec, acceptance, rollback and 16-field handoff blocks: `_docs/agent-onboarding/17-BACKLOG-FOR-NEW-AGENTS.md`. Status vocabulary for these rows: READY, ASSIGNED, IN_PROGRESS, BLOCKED, IMPLEMENTED, UNDER_REVIEW, CI_VERIFIED, MERGED, DONE (then the KUXF capability statuses for package rows). Claim atomically: `scripts/claims-check.sh`, claims row, then change READY to ASSIGNED in the same push. BK-01 to BK-04 are docs or read-only reports; BK-05 to BK-08 map to CAP-06, CAP-07, CAP-16/29, CAP-18.
 
