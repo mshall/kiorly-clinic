@@ -33,4 +33,4 @@ Neutral status table (repo names and states only; no terms, no findings). Owner:
 | kiorly-patient-identity | public | package | no | UNVERIFIED | pin to merged shared gate |
 | kiorly-pay-contract | public | package | no | UNVERIFIED | pin to merged shared gate |
 
-Baseline measurement (MEASURED, 25 Dec 2026): full-tree scan of each repo takes 0 to 4 seconds; 8 repos scan clean, 7 repos already contain historical matches of the list (counts are in the private register).
+Baseline measurement (MEASURED, 25 Dec 2026): full-tree scan of each repo takes 0 to 4 seconds; 7 repos scan clean, 8 repos already contain historical matches of the list (counts are in the private register).
