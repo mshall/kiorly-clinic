@@ -365,6 +365,7 @@ Rulings: POLICY-01 and POLICY-02 violate the founder rule and are register risk 
 Clinic, Nurse, Physio: `clinic.field_offline`, `patients.offline_drafts`, `patients.voice_draft`, `patients.id_ocr_draft`, `patients.kiosk`, `clinic.queue_display_v2`, `clinic.ai_scribe`, `clinic.physio_dictation`, `nurse.dictation`, `clinic.record_share_patient_app`, `clinic.passport_consent_v1`, `*.followup_reminders` (dental, pharmacy, radiology, physio), `dental.dictation`, `radiology.dictation`.
 Platform: `account.passkeys`, `kiorly.comms_web_push`, `growth.deep_links`, `growth.widgets` (website embed), `pharmacy.serial_scan`, `pharmacy.med_sync`, `lab.device_gateway`.
 Proposed new keys (none created in phase 1): one per capability increment as `kuxf.<capability>` with kill switch, registered in the contracts catalogue by the increment owner, default ON after validation per the founder directive.
+Update 26 Dec 2026 (W470): 16 `kuxf.*` kill switches are now registered in the contracts catalogue (list and release state in `EXECUTION_TRACKER.md` GOV-5 and section 1a). This registry body remains the phase 1 snapshot; for current status and the package to reuse, read `EXECUTION_TRACKER.md` and `REUSE_FIRST_INDEX.md`.
 
 ## 8. Not in this registry
 - Document Capture (scan, crop, enhance, OCR input): W352 `_docs/document-capture/` (inventory, SDK contract, tracker). Related existing code is referenced only in CAP-06.
