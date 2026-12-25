@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, it } from "node:test";
-import { egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
+import { isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { REPO } from "./lib.mjs";
@@ -52,5 +52,11 @@ describe("business-only journey harness", () => {
     const { steps } = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/business-only/journey/steps.json"), "utf8"));
     assert.deepEqual(steps.map((s) => s.n), Array.from({ length: 20 }, (_, i) => i + 1));
     assert.deepEqual(steps.filter((s) => s.kind !== "LOCAL").map((s) => s.id), ["S10", "S11"]);
+  });
+  it("base URL guard accepts the TEST host and loopback, refuses everything else (W512)", () => {
+    for (const ok of ["https://clinics.test.kiorly.com/api/v1", "http://127.0.0.1:3000/api/v1"]) assert.equal(isTestBaseUrl(ok), true, ok);
+    for (const bad of ["https://clinics.kiorly.com/api/v1", "https://api.kiorly.com", "https://clinic.kiorly.com/api/v1", "https://pilot.test.kiorly.com/api", "https://live.test.kiorly.com/api",
+      "https://prod.test.kiorly.com/api", "https://x.huawei.test.kiorly.com/api", "http://clinics.test.kiorly.com/api", "https://u:p@clinics.test.kiorly.com/api", "https://test.kiorly.com.evil.example/api", "http://127.0.0.2:3000", "nonsense"])
+      assert.equal(isTestBaseUrl(bad), false, bad);
   });
 });

@@ -44,7 +44,7 @@ jobs:
       - name: Static gate and harness tests
         run: |
           node scripts/business-only/profile-check.mjs
-          node --test scripts/business-only/journey/journey-lib.test.mjs scripts/business-only/journey/evidence.test.mjs
+          node --test scripts/business-only/journey/journey-lib.test.mjs scripts/business-only/journey/evidence.test.mjs scripts/business-only/journey/remote-journey.test.mjs
           bash scripts/business-only/journey/aws-test-journey.test.sh
           bash scripts/business-only/journey/test-window.test.sh
       - name: Build the API
