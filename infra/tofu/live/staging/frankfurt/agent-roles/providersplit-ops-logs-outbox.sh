@@ -14,7 +14,8 @@ if [ "$V" = all ] || [ "$V" = logs ]; then
   L="$(mkdir -p "$RUNDIR" && mktemp "$RUNDIR/kx-w559.XXXXXX")"; TMPS="$TMPS $L"; chmod 600 "$L"
   "$DK" logs --tail "$N" "$PROVIDER" > "$L" 2>&1
   scanned="$(wc -l < "$L" | tr -d ' ')"
-  M="$(grep -E -i "$PAT" "$L" | red | cut -c1-240)"
+  # NestJS boot lines (route mapping, module wiring) are not errors even when a route name contains the word `error`
+  M="$(grep -E -i "$PAT" "$L" | grep -v -E 'RouterExplorer|RoutesResolver|InstanceLoader' | red | cut -c1-240)"
   matched="$(printf '%s' "$M" | grep -c . || true)"
   echo "log_lines_scanned=$scanned error_pattern_matches=$matched"
   printf '%s\n' "$M" | tail -25
