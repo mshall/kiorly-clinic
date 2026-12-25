@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { RevenueStatus, TransferVerificationStatus } from "@prisma/client";
-import { resolveMarketForTenant } from "../markets/market-resolver";
+import { resolveMarketForTenant } from "../markets/market-resolver.contract";
 import { PrismaService } from "../prisma/prisma.service";
 import { accruedForMonth } from "./g01-w521-practitioner-dues-accrued.core";
 import { periodRange } from "./revenue-share-engine";
