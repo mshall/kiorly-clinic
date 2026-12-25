@@ -65,7 +65,7 @@ Every option must prove: RPO of zero for payment ledger and identity and consent
 ## 6. Review gates
 1. **Design review (before any rehearsal)**: ownership matrix and derivation fix (WS1), ledger reconciliation (WS2), role design (WS3), rollback design (section 5), cutover runbook draft. Claude issues APPROVE, CHANGES or REJECT in the mailbox with reasons.
 2. **Rehearsal review (before cutover)**: rehearsal evidence (section 3), negative permission matrix (section 2), reconciliation (section 4) on the rehearsal copy, rollback test. Claude issues GO or NO-GO for the TEST window.
-3. **Post-cutover verification**: criteria 1 to 14 executed on live TEST in the announced window, plus 24 hour watch (error rate, outbox lag, DLQ, job runs); the original shared database remains recoverable until this gate passes AND rollback acceptance is recorded. The drop of the old database is a separate destructive decision and goes to the founder first.
+3. **Post-cutover verification**: criteria 1 to 14 executed on live TEST in the announced window, plus a post-cutover validation run (thresholds from row A4/A5: error rate, outbox lag, DLQ, job runs — numeric thresholds, no calendar wait); the original shared database remains recoverable until this gate passes AND rollback acceptance is recorded. The drop of the old database is a separate destructive decision and goes to the founder first.
 
 ## 7. Evidence and reporting
 Reports go to the mailbox as FYI with: gate, criteria numbers covered, PASS or FAIL per check, evidence labels, artifact paths (private for anything containing identifiers), open risks. G02 and the TRACKER row change only after the gate 3 report is merged. Until then every claim stays labelled DESIGNED, BUILT or FIXTURE_TESTED, never VERIFIED.

@@ -6,7 +6,7 @@ import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
 import { EntitlementGuard } from "../entitlements/entitlement.guard.contract";
 import { RequiresEntitlement } from "../entitlements/requires-entitlement.decorator.contract";
-import { CreateSupplierBillDto, PaySupplierBillDto, VoidSupplierBillDto } from "./g01-w521-supplier-payables.dto";
+import { CreateSupplierBillDto, PaySupplierBillDto, ReverseSupplierPaymentDto, VoidSupplierBillDto } from "./g01-w521-supplier-payables.dto";
 import { SupplierPayablesService } from "./g01-w521-supplier-payables.service";
 
 /** G01 S15 FG-04: supplier bills and payments. Internal management records (no ledger entry, no cash movement). Same entitlement as expenses. */
@@ -55,6 +55,12 @@ export class SupplierPayablesController {
   @ApiOperation({ summary: "Record a payment against a bill (records only; no money moves). Refuses more than the open balance; a repeated idempotencyKey records once" })
   pay(@CurrentUser() user: JwtUser, @Param("id") id: string, @Body() body: PaySupplierBillDto) {
     return this.bills.pay(requireTenantId(user), user, id, body);
+  }
+
+  @Post(":id/payments/:paymentId/reversal")
+  @ApiOperation({ summary: "Reverse a wrong supplier payment by appending a negative reversal row (original payment untouched, at most one reversal per payment)" })
+  reversePayment(@CurrentUser() user: JwtUser, @Param("id") id: string, @Param("paymentId") paymentId: string, @Body() body: ReverseSupplierPaymentDto) {
+    return this.bills.reversePayment(requireTenantId(user), user, id, paymentId, body);
   }
 
   @Post(":id/void")

@@ -91,3 +91,23 @@ Rules:
 - No retroactive Verified: a status moves up only with evidence recorded at the time of the change.
 - Legal approval is never inferred from founder approval, a merge or a deploy.
 - Evidence ladder (CODE_READ ... LEGALLY_VALIDATED): `GLOBAL_AGENT_OPERATING_POLICY.md` section 14.
+
+## 10. Classification A to G and what reaches the founder (founder directive, 26 Dec 2026; additive, nothing above is weakened)
+Every register row carries a classification (the `Class (A-G, W562)` column of `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md`). Only D, E, F and G reach the founder. A, B and C are executed by the agents when their prerequisites pass, with no repeated approval.
+
+| Class | Name | Meaning | Reaches the founder |
+|---|---|---|---|
+| A | ENGINEERING_AUTONOMOUS | Routine, reversible engineering inside approved architecture, quality, security and financial policy | no |
+| B | PREVIOUSLY_APPROVED | The founder already decided; the row only tracks execution | no |
+| C | CONDITIONALLY_APPROVED | Approved with named conditions; execute when each condition is evidenced; no repeated approval | no |
+| D | FOUNDER_AUTHENTICATION_REQUIRED | Only the founder can act (account holder, MFA, privileged console, personal identity). Never ask for passwords or codes; consolidate into one session with exact actions | yes |
+| E | NEW_FINANCIAL_COMMITMENT | A new paid account, certificate, plan, purchase, fee or hardware | yes |
+| F | PROFESSIONAL_VALIDATION_REQUIRED | Qualified legal, accounting, clinical, consent or compliance review that no agent may invent or simulate | yes |
+| G | MATERIAL_STRATEGIC_OR_IRREVERSIBLE_EXCEPTION | Launch authorisation, irreversible deletion, material weakening of a control, public disclosure or visibility change, material commercial strategy | yes |
+
+Rules:
+- One canonical register, no stale labels: before a row is shown to the founder, verify the current repository, runtime and CI state (section 8); a recovered or completed row is closed with evidence, history kept with a dated note.
+- A cell with two classes names the main class first; a sub-step of a higher class that has not been asked is listed in the row and stays out of the founder list until its prerequisites are met.
+- KUXF "category D" (offline cash only) is a capability category of the KUXF framework and is NOT this governance class D.
+- The consolidated register and the separate minimal list of unresolved D, E, F and G actions: `FOUNDER_DECISION_RESOLUTION_2026-12-26.md` (same folder; keep the two parts separate).
+- Unchanged: safeguards, launch guard, G01 to G20, MFA-gated and LAUNCH_LOCKED flags stay founder-only; no real credentials or PHI; evidence labels only; a second approver for a money-moving test must be a genuinely authorised human, never simulated.

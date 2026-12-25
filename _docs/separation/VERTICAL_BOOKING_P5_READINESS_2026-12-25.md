@@ -156,7 +156,7 @@ What TEST and LIVE still need (G4):
 | Timed restore | rehearsal 2 (W267) restored six TEST databases in 0.5 to 16 s into a PostgreSQL 18.7 container (data is small: not a production RTO). Needed: the same for the Marketplace database right before P5a, timed, then the replay and the parity script | restore-verify.mjs (Clinic PR 561) plus this parity script; operator or T-02 |
 | Roles before data | restores fail on GRANTs to roles absent from the dump (`rm_app`, `kd_app` in W267): create the roles first | AH-C2 WS3/WS4 |
 | Retention of the gate backup | PROPOSED: copy the gate backup outside the 30-day lifecycle and keep it at least until section 7 ends (LIVE: 90 days) | coordinator (a lifecycle or copy is an infra change, not made here) |
-| Replay tool | MISSING (section 0, finding 2). Ask: a dry-run default `vertical-booking-replay.mjs` in the provider repo with the newer-wins upsert of section 2.2, `--apply` only with `KX_ENV=test` plus an explicit LIVE flag, same conflict report as the backfill | provider lane (W528 successor) |
+| Replay tool | **BUILT by W532 (provider-services PR 168, FIXTURE_TESTED local PostgreSQL 18.7; not run on TEST or LIVE; G4 stays FAIL until the TEST timed restore and replay are recorded).** Procedure and guarantees: `docs/VERTICAL_BOOKING_P5_REPLAY.md` in that repo. Original ask (kept for the record): MISSING (section 0, finding 2). Ask: a dry-run default `vertical-booking-replay.mjs` in the provider repo with the newer-wins upsert of section 2.2, `--apply` only with `KX_ENV=test` plus an explicit LIVE flag, same conflict report as the backfill | provider lane (W528 successor) |
 
 ## 5. Post-deletion verification (automation spec)
 
@@ -186,6 +186,8 @@ All of: (1) a read-only `to_regclass` and row count of the LIVE Marketplace data
 
 ## 7. Observation and retention (PROPOSED, a number with reasoning)
 
+**SUPERSEDED for the quarantine rows by section 7a (founder steer 26 Dec 2026, W548): the 14 day TEST and 35 day LIVE windows are REMOVED; the gate backup retention rows below are retention settings, kept, and block nothing. Sections 1, 6 and 8 keep their gates; read "observation period" in them as "the P5-IVG of section 7a".**
+
 | Window | Where | Number | Reasoning |
 |---|---|---|---|
 | Quarantine (P5a to P5b) | TEST | **14 days** | covers two weekly cycles of every job and report, plus both services' redeploys and one restore drill; a hidden reader of a table that is read through a 7-day or daily cadence shows within two cycles |
@@ -196,17 +198,42 @@ All of: (1) a read-only `to_regclass` and row count of the LIVE Marketplace data
 
 If any `VerticalBooking`-does-not-exist error appears: rename back (seconds), fix the reader, restart the window.
 
+## 7a. P5 intensive validation gate, P5-IVG (founder steer 26 Dec 2026; replaces the observation period; W548)
+
+Why a calendar window existed (its engineering purpose): to catch a hidden reader or writer that runs rarely (weekly job, month-end report), a slow failure on redeploy or restart, and an unknown consumer. P5-IVG measures each of those directly. A window of days adds no information that a controlled-clock run of the same jobs, a restart and fault matrix, and runtime counters do not give, and it delays an approved step.
+
+Rules: run per environment (TEST first; LIVE only after its own section 6 prerequisites and its own run, TEST evidence never substitutes), on the exact heads being deployed, after P5a (the reversible rename) and before P5b (the drop). When every check PASSES the P5b file is applied immediately; if any check fails, rename back (seconds), fix, restart the run: no waiting period. Time-dependent checks use a controlled clock and are labelled **SIMULATED**; SIMULATED time is never reported as elapsed time. Synthetic data only; on LIVE the run uses synthetic tenants and never touches the live pilot clinic's rows (section 6 item 7 unchanged). Today's label = state on 26 Dec 2026.
+
+| # | Check | PASS threshold | Method | Today |
+|---|---|---|---|---|
+| V1 | Concurrent booking | at least 64 concurrent clients, at least 20,000 hold, confirm, release and re-hold operations, 0 lost, 0 duplicated, end-of-run invariants (one active booking per slot, row count equals operation ledger) | provider driver extended from `scripts/kx-test-smoke.mjs`, owner API | one-database integration FIXTURE_TESTED (G6 suite, 45 tests per W538); concurrency at this scale UNVERIFIED |
+| V2 | Collisions and idempotency | at least 2,000 deliberate collisions (same `holdRef`, same slot): exactly one winner each; replaying any request returns the same row; partner events replayed twice change nothing | same driver, `eventId` replay | unique-index and event replay FIXTURE_TESTED; at scale UNVERIFIED |
+| V3 | Historical replay and parity | 100 percent of owner-table rows and all parity ids read back through the owner API with history equal; `vertical-booking-p5-parity.mjs` PASS (counts, per-row equality, digest) at start and at end; at least 1,000 recorded synthetic P4 journey traces replayed | parity script, recorded traces | parity FIXTURE_TESTED (15 and 6 tests); TEST BLOCKED by topology until the Provider is on its own database |
+| V4 | Fault injection | all 9 cases, each with a typed result and no data loss: provider killed during confirm; provider database restarted mid-hold; provider database connection dropped; Marketplace stopped; Marketplace database unavailable; duplicate `VerticalBookingHeld`; out-of-order `VerticalBookingHoldResolved`; outbox relay stalled then recovered; owner port timeout (typed `UNAVAILABLE`, never an empty success) | fault scripts on the target, `marketplaceDenied` suite | `marketplaceDenied` standalone suite FIXTURE_TESTED; the rest UNVERIFIED |
+| V5 | Restarts under load | at least 5 SIGKILL and 5 graceful restarts of the Provider and of the Marketplace during V1 load, 0 committed transactions lost, health 200 within the start-up budget | restart loop | UNVERIFIED |
+| V6 | Backup and restore drill (G4) | fresh gate backup of the Marketplace database taken immediately before P5a on this head, checksum recorded; timed restore into a scratch database; newer-wins replay (`vertical-booking-replay.mjs`, provider PR 168) of exactly the post-backup transactions; parity PASS after replay; RTO and RPO recorded | restore-verify plus replay tool | local drill MEASURED (RTO 1.12 s, 50,000 synthetic rows, not a production number); TEST timed restore UNVERIFIED |
+| V7 | Rollback drill | P5a rename back and forward again, then provider-first image revert and re-release; parity PASS after each; each step timed | runbook of section 2.2 | UNVERIFIED |
+| V8 | Scheduled jobs, reports and workers | every job, report and reader named in the section 2 inventory plus the Control Center adoption and customer-success windows (`verticalBookingsInWindow`), month-end finance and reporting jobs, run with a controlled clock over 2 weekly cycles and 1 month-end cycle (SIMULATED, 28 to 35 simulated days): 0 errors naming `VerticalBooking` or `relation ... does not exist`; outputs equal the pre-P5a snapshot | job runner with injected clock | UNVERIFIED |
+| V9 | Independent deploy and recovery (G9) | Provider alone redeployed keeps serving; Marketplace alone redeployed and restored from the gate backup keeps serving and leaves the owner untouched; Marketplace boots with the delegate removed (`readViews` question of 2.1) and `health/ready` is 200 on both | two redeploy runs | UNVERIFIED |
+| V10 | Hidden readers and writers | section 3.4 SQL returns 0 rows for dependents, triggers and foreign keys; `pg_stat_user_tables` counters for `VerticalBooking` and `VerticalBooking_p5_retired` unchanged across the whole run; 0 matching errors in both services' logs across V1 to V9; `vertical-booking-p5-inventory.mjs --zero marketplace --lists` PASS | read-only SQL and scripts | inventory script FIXTURE_TESTED; runtime counters UNVERIFIED |
+| V11 | Tenant isolation | at least 3 tenants x every route of section 5: 0 cross-tenant reads or writes; org A events never touch org B | cross-tenant matrix | `g01-s12-class-separation.int.spec.ts` and W532 tests FIXTURE_TESTED; matrix on the owned table at scale UNVERIFIED |
+| V12 | Business without the Marketplace (G8) | full vertical journey and the Business web smoke with the Marketplace stopped after P5a | W529/W510 journey | partly evidenced (W484, W510, W512); on the split target UNVERIFIED |
+
+Order inside a run: V3 and V6 first (data safety), V1, V2, V4, V5, V11 together, V8 and V10 over the whole run, V7, V9, V12, then V3 again as the end parity. Evidence is one JSON per check (counts, thresholds, head SHAs, SIMULATED flag), recorded by the check's owner; G1 to G9 become PASS only with this recorded evidence for the environment. Quarantine ends the moment the run passes. Gate backup retention (section 7 table, rows 3 and 4) is kept and blocks nothing.
+
+Dependencies that remain real (no date, only a predecessor): Provider on its own database (AH-C2, W549), the Pay owner service (W544 port, DeepSeek), the P5 code lane (section 2.3 order), the authenticated TEST driver, and for LIVE the founder-governed MFA path and the LIVE topology fact. Audit: `_docs/governance/PRELAUNCH_EVIDENCE_GATES_AUDIT_2026-12-26.md`.
+
 ## 8. Missing pieces and owners
 
 | Piece | Owner | Needed for |
 |---|---|---|
 | Marketplace on its own TEST database (split cutover, rollback rehearsed) | AH-C2 (DeepSeek WS3/WS4, coordinator windows) | G2, G7, G8, G9 |
 | LIVE topology fact (does a LIVE Marketplace database hold the table, is it separate) | coordinator, read-only proof | G7 |
-| Replay tool (newer-wins, dry-run default) | provider lane (W528 successor) | G4 rollback |
+| Replay tool (newer-wins, dry-run default) | DONE as code by W532 (provider-services PR 168); still needed: one timed TEST restore plus replay run (coordinator window) | G4 rollback |
 | Provider contract release (mirror and OFF path out, contract row owner PROVIDER) | provider lane | G3 |
 | backend-components contract release (lists) and the 0.17 backport hand-release | backend-components owner, coordinator | G3 |
 | Marketplace removal PR (model, seeds, e2e SQL, register assertions, pin, reviewed P5a/P5b files) | marketplace lane (the P5 executor) | G3, G5 |
-| Concurrency test and cross-tenant test on the owned table; authenticated TEST smoke driver | provider lane, coordinator (synthetic session) | G6 |
+| Concurrency test and cross-tenant test on the owned table; authenticated TEST smoke driver | Tests DONE by W532 (provider-services PR 168, FIXTURE_TESTED, flag ON and OFF); still needed: the authenticated TEST smoke driver (coordinator synthetic session) | G6 |
 | Restore role applied (T-02 usable, or PR 573 applied) and a timed Marketplace restore | W395/W339 owners, coordinator | G4 |
 | Backup retention copy | coordinator (infra change) | G4 |
 | `readViews` behaviour for a missing delegate (UNVERIFIED), drift check existence | marketplace lane | G5, G9 |

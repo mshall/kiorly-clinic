@@ -35,7 +35,7 @@ import {
   type ReverifyReason,
 } from "./profession-verification";
 import { applyReverification } from "./reverify";
-import { decryptClinicianNationalId, encryptClinicianNationalId } from "./field-crypto";
+import { decryptClinicianNationalId, sealClinicianNationalIdForRequest } from "./field-crypto";
 import { tenantHasVerifiedPhysician, MARKETPLACE_VERIFICATION_REQUIRED } from "./kiorly-marketplace-gate";
 import { CredentialLifecycleService } from "./credential-lifecycle.service";
 import {
@@ -289,7 +289,7 @@ export class ClinicianVerificationService {
     if (body.titleAr !== undefined) data.titleAr = body.titleAr.trim() || null;
     if (body.solo !== undefined) data.isSolo = Boolean(body.solo);
     if (body.nationalId !== undefined) {
-      const enc = body.nationalId.trim() ? encryptClinicianNationalId(body.nationalId) : null;
+      const enc = body.nationalId.trim() ? sealClinicianNationalIdForRequest(body.nationalId) : null;
       data.nationalIdEnc = enc;
     }
     if (body.specialty !== undefined) {

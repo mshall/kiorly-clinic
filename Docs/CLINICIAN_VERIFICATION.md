@@ -48,6 +48,12 @@ Documents use upload kind `clinicians` (local/S3 private). **No public URLs** â€
 
 Production requires `CLINICIAN_PII_ENCRYPTION_KEY` (32-byte base64 or hex) for national ID encryption.
 
+Without it a national id submit answers 503 `CLINICIAN_PII_KEY_NOT_CONFIGURED` (W535). Provisioning (W541, never a human-typed value):
+
+- CDK stack (`infra/src/live-runtime-secrets.ts`): a Secrets Manager secret with a generated 64-character alphanumeric value (JSON field `key`), injected into App Runner as `CLINICIAN_PII_ENCRYPTION_KEY`, `RETAIN` on removal. The next governed deploy of the non-demo stack creates it (AWS TEST first, then LIVE through the launch guard). The Demo stack keeps its own destroyable copy (`demo-runtime-secrets.ts`).
+- OpenTofu (`product-stack` var `enable_clinician_pii_key`, on in both clinic live stacks): `modules/aws/secrets` `generated_hex_secrets` (32 random bytes, hex) injected as a runtime secret on the next apply.
+- Never rotate or replace the secret once national ids are stored: ciphertext written under the old key would become unreadable (AES-256-GCM, no key id in the envelope).
+
 ## PA-03 review queue
 
 - Pending queue sorted by `pendingAt` (FIFO). SLA default **48h** (`VERIFICATION_REVIEW_SLA_HOURS`).

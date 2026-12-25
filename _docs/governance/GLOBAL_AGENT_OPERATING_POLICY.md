@@ -1,10 +1,10 @@
 # Global Agent Operating Policy (canonical, versioned)
 
 - Policy id: GAOP, version 1.3, issued by the founder (Mohamed) 24 Dec 2026, priority P0, persistent until he supersedes it.
-- Changelog: 1.3 (25 Dec 2026) adds section 13, deployment policy (founder final directive of 25 Dec 2026: mandatory TEST and LIVE deployment; four separate statuses, definition of done, deployment versus activation, safeguards not waived, founder-only list; supersedes earlier TEST-only and per-deploy approval wording). 1.2 (26 Dec 2026) adds section 12, research and IP governance (permanent agent rule, IP class names, claim classifications, internal gates, claim policy; generic, no invention detail). 1.1 (25 Dec 2026) adds section 11, standing authorization for read-only external research (founder, 24 Dec 2026, confirmed 25 Dec). 1.0 (24 Dec 2026) initial text.
+- Changelog: section 15 (26 Dec 2026, additive, version number unchanged) adds pre-launch evidence-based gates (founder steer of 26 Dec 2026: calendar waits replaced by measurable evidence gates). 1.3 (25 Dec 2026) adds section 13, deployment policy (founder final directive of 25 Dec 2026: mandatory TEST and LIVE deployment; four separate statuses, definition of done, deployment versus activation, safeguards not waived, founder-only list; supersedes earlier TEST-only and per-deploy approval wording). 1.2 (26 Dec 2026) adds section 12, research and IP governance (permanent agent rule, IP class names, claim classifications, internal gates, claim policy; generic, no invention detail). 1.1 (25 Dec 2026) adds section 11, standing authorization for read-only external research (founder, 24 Dec 2026, confirmed 25 Dec). 1.0 (24 Dec 2026) initial text.
 - Scope: every project, repo, session, agent and sub-agent (Claude, DeepSeek, Codex, Cursor, Kimi, local or remote LLMs, orchestrators, workers, future providers). Kiorly ecosystem and Shall Control Center included.
 - This file is the condensed canonical text for Kiorly repos. Repos reference it by link and version; they never copy it. If this file is unreachable, fall back to the 12 rules in section 2.
-- Never changes: security, privacy and authorization boundaries; deferred products stay deferred (this policy does not start Growth or Aesthetics); no billing, visibility, production or subscription change comes from it.
+- Never changes: security, privacy and authorization boundaries; deferred products stay deferred (this policy does not start Growth or the private product under the local-only restriction (see the private register)); no billing, visibility, production or subscription change comes from it.
 
 ## 1. Hierarchy (highest wins; a lower level may refine, never weaken a higher one)
 1. Platform and security requirements. 2. Explicit current user instructions and authorizations. 3. This global policy. 4. Project policy. 5. Repo instructions (AGENTS.md, CLAUDE.md). 6. Task context.
@@ -150,3 +150,42 @@ Operating rules from the 26 Dec 2026 directive (links only; text lives in the fi
 - Audit existing capabilities (registries, component repos, other repos) before creating a module, package, service or repository.
 - Do not touch the Aesthetics track or Shall Control Center unless your own brief says so.
 
+
+## 15. Pre-launch evidence-based gates (founder steer, 26 Dec 2026; additive, canonical; nothing above is weakened)
+
+Kiorly is PRE-LAUNCH. A gate is passed by measurable evidence, never by elapsed calendar time. Evidence and the full hit list: `PRELAUNCH_EVIDENCE_GATES_AUDIT_2026-12-26.md` (links only elsewhere; other files do not copy this text).
+
+1. **Removed:** fixed observation, soak, cooldown, stabilization, migration-delay and TEST-to-LIVE waits of 7, 14, 30 days or similar, including the 14-day VerticalBooking P5 TEST observation. Do not add new ones to a plan, task, doc, workflow or script.
+2. **Replaced by an intensive validation gate.** Every gate that used a wait now states, per environment and on the exact head: criterion, numeric threshold, method, label. Defaults an owner may raise but never lower without a register note (PROPOSED defaults from W548):
+
+| Check | Default threshold |
+|---|---|
+| Concurrency | at least 32 concurrent clients (64 for booking or money paths), at least 10,000 synthetic transactions, 0 lost, 0 duplicated, invariants checked at the end |
+| Collisions and idempotency | at least 1,000 deliberate collisions on the same key: exactly one winner each; replaying any request returns the same result |
+| Historical replay | 100 percent of in-scope rows and recorded synthetic traces replayed; digest equal |
+| Fault injection | at least one case per class: kill mid-transaction, connection drop, database restart, dependency stopped, slow dependency, duplicate and out-of-order delivery, worker stall; typed failure, never an empty success |
+| Restarts | at least 3 graceful and 3 SIGKILL restarts of every service in scope under load, 0 committed transactions lost |
+| Restore drill | backup taken on this head, timed restore into a scratch database, replay of post-backup transactions, parity PASS, RTO and RPO recorded |
+| Rollback drill | previous image or pin or reversible step executed and re-applied; parity PASS after each |
+| Dependency outage | the named dependency (for example the Marketplace) stopped: journeys pass, errors typed |
+| Scheduled jobs and workers | every job, report and worker that can touch the scope run with a controlled clock over at least 2 weekly and 1 month-end cycle; outputs equal baseline |
+| Independent deploy | each service redeployed alone; boot health green |
+| Hidden consumers | runtime counters flat (for example `pg_stat_user_tables`), 0 "does not exist" or access-denied errors in every service log across the whole run, consumer inventory 0 |
+| Tenant isolation | at least 3 tenants x every route in scope: 0 cross reads or writes |
+
+3. **Simulated time is labelled SIMULATED** (controlled clocks, deterministic simulation, replay). It is never claimed equal to real elapsed time and never closes a gate that needs real elapsed time (a real external dependency, real users).
+4. **Genuine durations stay** (legal, regulatory, retention, clinical, external provider or platform) but each must be documented in the plan: dependency, why acceleration is insufficient, minimum duration, scope, and which independent work continues. A retention period that blocks nothing is a setting, not a wait. Product runtime rules (cooldowns, TTLs, grace, erasure cooling) are product behaviour and change only by a product decision.
+5. **Order and dependencies stay.** A step waits only for its real predecessor (an owner service, a release, a window grant, a founder MFA step), recorded as a named dependency, never for a date.
+6. **Not authorised by this section:** skipping tests, weakening security, MFA, clinical, financial or legal gates, G01-G20 and G20, fabricating or backdating evidence, ignoring real users or real data (the live pilot clinic's data stays untouchable), any change to the local-only restriction on the private product (see the private register), deleting before ownership transfer and recoverability are proven.
+7. **TEST and LIVE each prove their own.** TEST evidence never substitutes for a LIVE-specific prerequisite; execute immediately when every criterion passes. A failed check stops only the dependent step; fix, re-run, continue independent work. There is no cooling-off period after a failure.
+8. **Reassess when Kiorly enters commercial operation.** Real users and real elapsed-time measurements (availability windows, cohort retention) start then; rows classified KEEP for that reason in the audit are reviewed at that point.
+9. **Owners:** list any plan, task or doc you own that still contains a calendar wait, with the criterion you will use. Report any wait the audit missed to the coordinator. The coordinator records register wording; agents never edit a founder-approved row's text (propose additive wording).
+
+## 16. Decision classification and founder escalation (founder directive, 26 Dec 2026; additive, canonical text in `FOUNDER_DECISION_GOVERNANCE.md` section 10; nothing above is weakened)
+1. Classify every decision A ENGINEERING_AUTONOMOUS, B PREVIOUSLY_APPROVED, C CONDITIONALLY_APPROVED, D FOUNDER_AUTHENTICATION_REQUIRED, E NEW_FINANCIAL_COMMITMENT, F PROFESSIONAL_VALIDATION_REQUIRED, G MATERIAL_STRATEGIC_OR_IRREVERSIBLE_EXCEPTION. The register column is `Class (A-G, W562)` in `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md`.
+2. Only D, E, F and G reach the founder. Execute A, B and C yourself when the prerequisites pass; do not re-ask, do not stall, and do not present a completed or recovered row as pending (verify state first, `FOUNDER_DECISION_GOVERNANCE.md` section 8).
+3. Founder authentication steps (D) are consolidated into one session with exact actions; never ask for a password, MFA code or key in chat.
+4. No new paid commitment without class E approval; no invented legal, accounting or clinical value (class F); a second approver of a money-moving test is a genuinely authorised human, never simulated; machine translation is never labelled human review.
+5. Private-repository pushes are not environment deployments. The Aesthetics track: private push allowed after the IP containment check and the G1 gate (Actions stay disabled); no TEST or LIVE deployment until the complete product is ready and the founder lifts the hold; the privileged identity steps for that deploy are not run before then.
+6. Cleanup (temporary TEST roles, expired TEST SNS subscriptions, TEST root disk, Ollama models, merged worktrees): only items proven obsolete, per-item safety check, never force, never another agent's active work; disk expansion that costs money is class E and needs the exact size and cost first.
+7. The coordinator's output for founder questions is two separate parts: the consolidated register and a minimal list of unresolved D, E, F and G actions only (no completed decisions, no stale records, no engineering tasks): `_docs/governance/FOUNDER_DECISION_RESOLUTION_2026-12-26.md`.

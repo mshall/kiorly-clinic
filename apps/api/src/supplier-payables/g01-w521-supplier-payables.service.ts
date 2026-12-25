@@ -6,7 +6,7 @@ import { isBaseCurrency } from "../common/base-currencies";
 import { fetchClinicScopeIds } from "../common/clinic-scope";
 import { reportingZone } from "../common/reporting-range";
 import { PrismaService } from "../prisma/prisma.service";
-import type { CreateSupplierBillDto, PaySupplierBillDto, VoidSupplierBillDto } from "./g01-w521-supplier-payables.dto";
+import type { CreateSupplierBillDto, PaySupplierBillDto, ReverseSupplierPaymentDto, VoidSupplierBillDto } from "./g01-w521-supplier-payables.dto";
 import {
   AGING_BUCKETS,
   SupplierPayableError,
@@ -20,7 +20,9 @@ import {
   parseDay,
   parseMoneyMinor,
   planPayment,
+  planPaymentReversal,
   planVoid,
+  REVERSAL_REASON_CODES,
   supplierKeyOf,
   type AgingBucket,
   type SupplierBillStatus,
@@ -33,6 +35,7 @@ const STATUSES: readonly SupplierBillStatus[] = ["OPEN", "PARTLY_PAID", "PAID", 
 
 type BillRow = Prisma.SupplierBillGetPayload<Record<string, never>>;
 type PaymentRow = Prisma.SupplierBillPaymentGetPayload<Record<string, never>>;
+type ReversalRow = Prisma.SupplierPaymentReversalGetPayload<Record<string, never>>;
 
 export interface SupplierBillView {
   id: string;
@@ -85,10 +88,30 @@ export function toPaymentView(p: PaymentRow): SupplierPaymentView {
   return { id: p.id, billId: p.billId, amountMinor, amount: minorToText(amountMinor), currency: p.currency, paidAt: p.paidAt.toISOString(), method: p.method, reference: p.reference };
 }
 
+export interface SupplierPaymentReversalView {
+  id: string;
+  billId: string;
+  paymentId: string;
+  amountMinor: number;
+  amount: string;
+  currency: string;
+  reasonCode: string;
+  reversedByUserId: string;
+  createdAt: string;
+}
+
+export function toReversalView(r: ReversalRow): SupplierPaymentReversalView {
+  const amountMinor = decimalMinor(r.amount);
+  return {
+    id: r.id, billId: r.billId, paymentId: r.paymentId, amountMinor, amount: minorToText(amountMinor), currency: r.currency,
+    reasonCode: r.reasonCode, reversedByUserId: r.reversedByUserId, createdAt: r.createdAt.toISOString(),
+  };
+}
+
 /** Maps a pure-rule refusal to the right HTTP error; anything else is a real bug and propagates. */
 function refuse(e: unknown): never {
   if (e instanceof SupplierPayableError) {
-    const conflict = e.code === "OVERPAYMENT" || e.code === "BILL_ALREADY_PAID" || e.code === "BILL_VOID" || e.code === "BILL_HAS_PAYMENTS";
+    const conflict = e.code === "OVERPAYMENT" || e.code === "BILL_ALREADY_PAID" || e.code === "BILL_VOID" || e.code === "BILL_HAS_PAYMENTS" || e.code === "PAYMENT_ALREADY_REVERSED";
     const body = { code: e.code, message: e.message };
     throw conflict ? new ConflictException(body) : new BadRequestException(body);
   }
@@ -207,11 +230,14 @@ export class SupplierPayablesService {
     return { items: page.map(toBillView), nextCursor: rows.length > limit ? page[page.length - 1].id : null };
   }
 
-  async getOne(tenantId: string, user: JwtUser, id: string): Promise<SupplierBillView & { payments: SupplierPaymentView[] }> {
+  async getOne(tenantId: string, user: JwtUser, id: string): Promise<SupplierBillView & { payments: SupplierPaymentView[]; reversals: SupplierPaymentReversalView[] }> {
     this.assertView(user);
     const bill = await this.loadVisible(tenantId, user, id);
-    const payments = await this.prisma.supplierBillPayment.findMany({ where: { tenantId, billId: id }, orderBy: [{ paidAt: "asc" }, { id: "asc" }] });
-    return { ...toBillView(bill), payments: payments.map(toPaymentView) };
+    const [payments, reversals] = await Promise.all([
+      this.prisma.supplierBillPayment.findMany({ where: { tenantId, billId: id }, orderBy: [{ paidAt: "asc" }, { id: "asc" }] }),
+      this.prisma.supplierPaymentReversal.findMany({ where: { tenantId, billId: id }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+    ]);
+    return { ...toBillView(bill), payments: payments.map(toPaymentView), reversals: reversals.map(toReversalView) };
   }
 
   async pay(tenantId: string, user: JwtUser, id: string, dto: PaySupplierBillDto, now: Date = new Date()): Promise<SupplierBillView & { payment: SupplierPaymentView; replayed: boolean }> {
@@ -265,6 +291,82 @@ export class SupplierPayablesService {
         const bill = await this.prisma.supplierBill.findFirst({ where: { id, tenantId } });
         if (prior && bill && prior.billId === id && decimalMinor(prior.amount) === amountMinor) return { ...toBillView(bill), payment: toPaymentView(prior), replayed: true };
         throw new ConflictException({ code: "IDEMPOTENCY_KEY_REUSED", message: "This idempotencyKey was already used for a different payment" });
+      }
+      return refuse(e);
+    }
+  }
+
+  /**
+   * Reverse one wrong payment (FG-12). Appends a negative reversal row and reduces the bill paid total in ONE transaction under the bill row lock.
+   * The original payment row is never updated or deleted. At most one reversal per payment; idempotencyKey retries replay safely.
+   */
+  async reversePayment(
+    tenantId: string,
+    user: JwtUser,
+    id: string,
+    paymentId: string,
+    dto: ReverseSupplierPaymentDto,
+    now: Date = new Date(),
+  ): Promise<SupplierBillView & { reversal: SupplierPaymentReversalView; replayed: boolean }> {
+    this.assertMutate(user);
+    if (!REVERSAL_REASON_CODES.includes(dto?.reasonCode as (typeof REVERSAL_REASON_CODES)[number])) {
+      throw new BadRequestException({ code: "REVERSAL_REASON_INVALID", message: "reasonCode is not an allowed reversal reason" });
+    }
+    const idempotencyKey = dto.idempotencyKey?.trim() || null;
+    await this.loadVisible(tenantId, user, id);
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "SupplierBill" WHERE "id" = ${id} AND "tenantId" = ${tenantId} FOR UPDATE`;
+        if (locked.length !== 1) throw new NotFoundException("Supplier bill not found");
+        const bill = await tx.supplierBill.findFirstOrThrow({ where: { id, tenantId } });
+        if (idempotencyKey) {
+          const prior = await tx.supplierPaymentReversal.findFirst({ where: { tenantId, idempotencyKey } });
+          if (prior) {
+            if (prior.billId !== id || prior.paymentId !== paymentId) {
+              throw new ConflictException({ code: "IDEMPOTENCY_KEY_REUSED", message: "This idempotencyKey was already used for a different reversal" });
+            }
+            return { ...toBillView(bill), reversal: toReversalView(prior), replayed: true };
+          }
+        }
+        const payment = await tx.supplierBillPayment.findFirst({ where: { id: paymentId, tenantId, billId: id } });
+        if (!payment) throw new NotFoundException({ code: "PAYMENT_NOT_FOUND", message: "Payment not found on this bill" });
+        const existing = await tx.supplierPaymentReversal.findFirst({ where: { tenantId, paymentId } });
+        let plan: ReturnType<typeof planPaymentReversal>;
+        try {
+          plan = planPaymentReversal(
+            { status: bill.status as SupplierBillStatus, totalMinor: decimalMinor(bill.totalAmount), paidMinor: decimalMinor(bill.paidAmount) },
+            decimalMinor(payment.amount),
+            Boolean(existing),
+          );
+        } catch (e) {
+          return refuse(e);
+        }
+        const reversal = await tx.supplierPaymentReversal.create({
+          data: {
+            tenantId, clinicId: bill.clinicId, billId: id, paymentId, amount: minorToText(plan.reversalAmountMinor), currency: payment.currency,
+            reasonCode: dto.reasonCode, reversedByUserId: user.userId, idempotencyKey, createdAt: now,
+          },
+        });
+        const updated = await tx.supplierBill.update({ where: { id }, data: { paidAmount: minorToText(plan.paidMinor), status: plan.status } });
+        await tx.auditLog.create({
+          data: {
+            tenantId, actorId: user.userId, clinicId: bill.clinicId, action: "SUPPLIER_PAYMENT_REVERSAL", resource: "SupplierPaymentReversal", resourceId: reversal.id,
+            metadata: { paymentId, billId: id, reasonCode: dto.reasonCode, paymentMinor: decimalMinor(payment.amount), reversalAmountMinor: plan.reversalAmountMinor, paidMinorAfter: plan.paidMinor, currency: payment.currency },
+          },
+        });
+        return { ...toBillView(updated), reversal: toReversalView(reversal), replayed: false };
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        const target = Array.isArray(e.meta?.target) ? (e.meta?.target as string[]).join(",") : String(e.meta?.target ?? "");
+        if (target.includes("idempotencyKey") && idempotencyKey) {
+          const prior = await this.prisma.supplierPaymentReversal.findFirst({ where: { tenantId, idempotencyKey } });
+          const bill = await this.prisma.supplierBill.findFirst({ where: { id, tenantId } });
+          if (prior && bill && prior.billId === id && prior.paymentId === paymentId) return { ...toBillView(bill), reversal: toReversalView(prior), replayed: true };
+          throw new ConflictException({ code: "IDEMPOTENCY_KEY_REUSED", message: "This idempotencyKey was already used for a different reversal" });
+        }
+        if (target.includes("paymentId")) throw new ConflictException({ code: "PAYMENT_ALREADY_REVERSED", message: "This payment has already been reversed" });
       }
       return refuse(e);
     }
@@ -338,14 +440,20 @@ export class SupplierPayablesService {
     });
     const truncated = bills.length > AGING_ROW_LIMIT;
     const use = truncated ? bills.slice(0, AGING_ROW_LIMIT) : bills;
+    const ids = use.map((b) => b.id);
     const paid = use.length
-      ? await this.prisma.supplierBillPayment.groupBy({ by: ["billId"], where: { tenantId, billId: { in: use.map((b) => b.id) }, paidAt: { lt: end } }, _sum: { amount: true } })
+      ? await this.prisma.supplierBillPayment.groupBy({ by: ["billId"], where: { tenantId, billId: { in: ids }, paidAt: { lt: end } }, _sum: { amount: true } })
       : [];
-    const paidBy = new Map(paid.map((p) => [p.billId, decimalMinor(p._sum.amount)]));
+    const reversed = use.length
+      ? await this.prisma.supplierPaymentReversal.groupBy({ by: ["billId"], where: { tenantId, billId: { in: ids }, createdAt: { lt: end } }, _sum: { amount: true } })
+      : [];
+    const netBy = new Map<string, number>();
+    for (const p of paid) netBy.set(p.billId, (netBy.get(p.billId) ?? 0) + decimalMinor(p._sum.amount));
+    for (const r of reversed) netBy.set(r.billId, (netBy.get(r.billId) ?? 0) + decimalMinor(r._sum.amount));
     const rows: { bill: BillRow; openMinor: number; paidMinor: number }[] = [];
     let totalMinor = 0;
     for (const bill of use) {
-      const paidMinor = paidBy.get(bill.id) ?? 0;
+      const paidMinor = netBy.get(bill.id) ?? 0;
       const openMinor = Math.max(decimalMinor(bill.totalAmount) - paidMinor, 0);
       if (openMinor <= 0) continue;
       rows.push({ bill, openMinor, paidMinor });

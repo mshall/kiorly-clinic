@@ -30,7 +30,11 @@ locals {
   }, var.tags)
 
   # HVPRV01: 32 random bytes as hex (decoded by apps/api/src/home-visits/address-crypto.ts: >= 64 hex chars => hex).
-  generated_hex_secrets = var.enable_home_visit_address_key ? { home-visit-address-key = { key = "key", bytes = 32 } } : {}
+  # W541: CLINICIAN_PII_ENCRYPTION_KEY (clinician national id at rest, apps/api/src/clinician-verification/field-crypto.ts: >= 64 hex chars => hex) is the same shape.
+  generated_hex_secrets = merge(
+    var.enable_home_visit_address_key ? { home-visit-address-key = { key = "key", bytes = 32 } } : {},
+    var.enable_clinician_pii_key ? { clinician-pii-key = { key = "key", bytes = 32 } } : {},
+  )
 
   generated_secrets = merge(
     { jwt = { key = "jwt", length = 48 } },
@@ -246,6 +250,7 @@ locals {
     { JWT_SECRET = module.secrets.secret_field_arns["jwt"] },
     local.has_jobs ? { INTERNAL_JOB_KEY = module.secrets.secret_field_arns["internal-jobs"] } : {},
     var.enable_home_visit_address_key ? { HOME_VISIT_ADDRESS_ENCRYPTION_KEY = module.secrets.secret_field_arns["home-visit-address-key"] } : {},
+    var.enable_clinician_pii_key ? { CLINICIAN_PII_ENCRYPTION_KEY = module.secrets.secret_field_arns["clinician-pii-key"] } : {},
     module.secrets.openai_secret_arn == null ? {} : { OPENAI_API_KEY = "${module.secrets.openai_secret_arn}:apiKey::" },
     local.lead_secret_inject ? { (local.lead_secret_env) = module.secrets.named_placeholder_secret_arns[local.lead_secret_name] } : {},
     var.runtime_secrets,
