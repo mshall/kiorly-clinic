@@ -7527,6 +7527,59 @@
         ]
       }
     },
+    "/dashboards/owner-finance-summary": {
+      "get": {
+        "operationId": "OwnerFinanceSummaryController_ownerFinanceSummary",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Figures grouped by kind (revenue, cash, profit, estimates and others), one currency, role- and branch-scoped"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner finance summary: sales, collections, expenses, net cash movement, receivables, supplier liabilities, practitioner dues, overdue items, mismatches, discounts, voids and expected receipts, each with definition, source, coverage, last update and drill-down; unavailable figures carry a reason and no value",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
     "/fi/accounting/journal": {
       "get": {
         "operationId": "CommandCenterController_journal",
@@ -18388,6 +18441,88 @@
           }
         ],
         "summary": "Download clinic prescription header logo",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/invoices/{id}/document": {
+      "get": {
+        "operationId": "InvoiceDocumentController_document",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document model; status, credited and outstanding are UNAVAILABLE (with a reason) while the invoice lifecycle is off"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invoice or receipt document model: seller identity, Kiorly line, itemised lines, tax, discount, paid, outstanding, status, reference",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/invoices/{id}/document.pdf": {
+      "get": {
+        "operationId": "InvoiceDocumentController_pdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invoice or receipt as a PDF in en, ar (right to left), fr or es",
         "tags": [
           "invoices"
         ]
