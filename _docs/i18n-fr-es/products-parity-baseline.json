@@ -1,0 +1,371 @@
+{
+ "revisions": {
+  "pharmacy": "34a4919ade0740c4bd34bba7a59365f9e4824827",
+  "lab": "73a61a74d374948c6ae592fe711c252e506455a4",
+  "dental": "277b5d478a1063bcb21a1fb6a839ff25c1890872",
+  "radiology": "2dbb89fa1d97dafa28c62402d36228cd481d0da3",
+  "marketplace": "53ce8678468dcd387655abcf68e388485bc371eb",
+  "business-mobile": "c87f1cf7973687f6db33006c5d90ff74acdfcd83"
+ },
+ "surfaces": [
+  {
+   "name": "pharmacy-web",
+   "note": null,
+   "locales": {
+    "ar": {
+     "denominator": 3503,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 0,
+     "sameAsSourcePct": 0,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "fr": {
+     "denominator": 3503,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 105,
+     "sameAsSourcePct": 3,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "es": {
+     "denominator": 3503,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 32,
+     "sameAsSourcePct": 0.9,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    }
+   }
+  },
+  {
+   "name": "lab-web",
+   "note": null,
+   "locales": {
+    "ar": {
+     "denominator": 3657,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 0,
+     "sameAsSourcePct": 0,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "fr": {
+     "denominator": 3657,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 145,
+     "sameAsSourcePct": 4,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "es": {
+     "denominator": 3657,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 50,
+     "sameAsSourcePct": 1.4,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    }
+   }
+  },
+  {
+   "name": "marketplace-web",
+   "note": "26 namespaces",
+   "locales": {
+    "ar": {
+     "denominator": 3058,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 1,
+     "sameAsSourcePct": 0,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "fr": {
+     "denominator": 3058,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 119,
+     "sameAsSourcePct": 3.9,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "es": {
+     "denominator": 3058,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 88,
+     "sameAsSourcePct": 2.9,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    }
+   }
+  },
+  {
+   "name": "marketplace-web-public",
+   "note": null,
+   "locales": {
+    "ar": {
+     "denominator": 190,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 0,
+     "sameAsSourcePct": 0,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "fr": {
+     "denominator": 190,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 5,
+     "sameAsSourcePct": 2.6,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "es": {
+     "denominator": 190,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 3,
+     "sameAsSourcePct": 1.6,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    }
+   }
+  },
+  {
+   "name": "marketplace-mobile",
+   "note": null,
+   "locales": {
+    "ar": {
+     "denominator": 2057,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 3,
+     "sameAsSourcePct": 0.1,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "fr": {
+     "denominator": 2057,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 36,
+     "sameAsSourcePct": 1.8,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "es": {
+     "denominator": 2057,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 21,
+     "sameAsSourcePct": 1,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    }
+   }
+  },
+  {
+   "name": "marketplace-ops",
+   "note": "31 en/ar namespace files + shell locales merged to one root tree like the runtime; fr/es merged from apps/ops/src/i18n/{fr,es}/*.json",
+   "locales": {
+    "ar": {
+     "denominator": 6060,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 19,
+     "sameAsSourcePct": 0.3,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "fr": {
+     "denominator": 6060,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 302,
+     "sameAsSourcePct": 5,
+     "placeholderDriftCount": 0,
+     "extraCount": 2674
+    },
+    "es": {
+     "denominator": 6060,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 115,
+     "sameAsSourcePct": 1.9,
+     "placeholderDriftCount": 0,
+     "extraCount": 2674
+    }
+   }
+  },
+  {
+   "name": "business-mobile",
+   "note": "en.json base vs merged fr/es module files; English copy that lives in inline TS modules is not in the denominator, so fr/es keys beyond en.json show as extra, not as gaps (extra is informational)",
+   "locales": {
+    "ar": {
+     "denominator": 619,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 2,
+     "sameAsSourcePct": 0.3,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "fr": {
+     "denominator": 619,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 25,
+     "sameAsSourcePct": 4,
+     "placeholderDriftCount": 0,
+     "extraCount": 2755
+    },
+    "es": {
+     "denominator": 619,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 15,
+     "sameAsSourcePct": 2.4,
+     "placeholderDriftCount": 0,
+     "extraCount": 2755
+    }
+   }
+  },
+  {
+   "name": "dental-web",
+   "note": "held fr 120, es 120 (not served until native review)",
+   "locales": {
+    "ar": {
+     "denominator": 1429,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 3,
+     "sameAsSourcePct": 0.2,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "fr": {
+     "denominator": 1429,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 67,
+     "sameAsSourcePct": 4.7,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    },
+    "es": {
+     "denominator": 1429,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 28,
+     "sameAsSourcePct": 2,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    }
+   }
+  },
+  {
+   "name": "radiology-web",
+   "note": "en/ar catalogue is inline in app.js (not extractable without a build); fr is the baseline and es is compared to it",
+   "locales": {
+    "es": {
+     "denominator": 1273,
+     "missingCount": 0,
+     "missingPct": 0,
+     "emptyCount": 0,
+     "sameAsSourceCount": 12,
+     "sameAsSourcePct": 0.9,
+     "placeholderDriftCount": 0,
+     "extraCount": 0
+    }
+   }
+  }
+ ],
+ "hardcoded": [
+  {
+   "name": "pharmacy-web",
+   "tsxFiles": 89,
+   "hardcodedCount": 2,
+   "filesWithHardcoded": 2,
+   "localeFormat": {
+    "intl-fixed-locale": 1,
+    "toLocale-no-arg": 5
+   }
+  },
+  {
+   "name": "lab-web",
+   "tsxFiles": 101,
+   "hardcodedCount": 12,
+   "filesWithHardcoded": 10,
+   "localeFormat": {
+    "intl-fixed-locale": 1,
+    "toLocale-no-arg": 1
+   }
+  },
+  {
+   "name": "marketplace-web",
+   "tsxFiles": 240,
+   "hardcodedCount": 8,
+   "filesWithHardcoded": 7,
+   "localeFormat": {
+    "intl-fixed-locale": 4
+   }
+  },
+  {
+   "name": "marketplace-ops",
+   "tsxFiles": 283,
+   "hardcodedCount": 34,
+   "filesWithHardcoded": 16,
+   "localeFormat": {
+    "intl-fixed-locale": 7,
+    "toLocale-no-arg": 8
+   }
+  },
+  {
+   "name": "marketplace-mobile",
+   "tsxFiles": 45,
+   "hardcodedCount": 1,
+   "filesWithHardcoded": 1,
+   "localeFormat": {}
+  },
+  {
+   "name": "business-mobile",
+   "tsxFiles": 54,
+   "hardcodedCount": 0,
+   "filesWithHardcoded": 0,
+   "localeFormat": {}
+  }
+ ]
+}
