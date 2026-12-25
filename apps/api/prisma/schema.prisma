@@ -3343,6 +3343,10 @@ model Invoice {
   billingPayments             BillingPayment[]
   fiscalDocument              FiscalDocument?
   claimLines                  ClaimLine[]
+  /// W432 (G01 S15 gap 1): payment due date. Null on every existing invoice; aging falls back to issueDate when null.
+  dueDate                     DateTime?
+  /// W432: payment terms in days the due date was derived from (informational; dueDate is the source of truth).
+  paymentTermsDays            Int?
   createdAt                   DateTime         @default(now())
   updatedAt                   DateTime         @updatedAt
 
@@ -4523,6 +4527,28 @@ model CashMovement {
 
   @@index([tenantId, clinicId, createdAt])
   @@index([sourceType, sourceId])
+}
+
+/// W432 (G01 S15 gap 2): what a void of a revenue entry removed. Written in the same transaction as the void (which zeroes the entry), so the
+/// voided amount, the actor and the reason stay recoverable. Additive; entries voided before this model existed have no record.
+model RevenueVoidRecord {
+  id               String   @id @default(cuid())
+  tenantId         String
+  clinicId         String
+  revenueEntryId   String
+  /// Net amount the entry held before the void (always above zero or the receivable balance it carried).
+  voidedAmount     Decimal  @db.Decimal(14, 2)
+  currency         String
+  /// The entry's own posting date, so period reports can place the void the same way the entry was placed.
+  revenuePostedAt  DateTime
+  /// Null when the void came from a system path with no signed-in actor.
+  voidedByUserId   String?
+  /// ENCOUNTER_DELETED | OPERATION_CANCELLED | OPERATION_DELETED | OPERATION_DISCHARGE_RECONCILED | VISIT_FEE_ADJUSTED | UNSPECIFIED
+  reasonCode       String
+  voidedAt         DateTime @default(now())
+
+  @@index([tenantId, clinicId, revenuePostedAt])
+  @@index([tenantId, revenueEntryId])
 }
 
 /// W432 (G01 S15 gap 8, ledger row S15-R056): append-only history of in-place amendments to a revenue entry (reduce, rebalance, collect, contract sync).

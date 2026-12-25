@@ -1,3 +1,4 @@
+import { handOverDraftEncounters } from "./appointment-clinician-handover";
 import { randomUUID } from "node:crypto";
 import { Optional, BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { CalendarSyncService } from "../professional-calendar/calendar-sync.service";
@@ -1217,6 +1218,9 @@ export class AppointmentsService {
         },
         include: appointmentDtoInclude,
       });
+      if (!cancelPatch && updated.clinicianId !== existing.clinicianId) {
+        await handOverDraftEncounters(tx, { tenantId, appointmentId: id, fromClinicianId: existing.clinicianId, toClinicianId: updated.clinicianId, actorId: viewer?.userId ?? null });
+      }
       if (cancelPatch) {
         await auditClinicCancellation(tx, {
           tenantId,

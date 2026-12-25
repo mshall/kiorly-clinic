@@ -81,7 +81,8 @@ describe("S12-R020 same person at two organisations with different record-share 
     assert.equal(await statusOf(aRx.id), OUTBOX_STATUS.CANCELLED, "A: a scope A never granted is refused");
     assert.equal(await statusOf(bVisit.id), OUTBOX_STATUS.CANCELLED, "B: a scope B never granted is refused");
     assert.equal(await statusOf(crossTenant.id), OUTBOX_STATUS.CANCELLED, "B cannot use A's grant");
-    assert.deepEqual([...delivered].sort(), [aVisit.id, bRx.id].sort(), "only the two consented events were delivered");
+    // The dispatcher drains the shared outbox, so events queued by other test files that ran earlier in the same process may be delivered too: judge only the five events this test queued.
+    assert.deepEqual(delivered.filter((id) => ids.includes(id)).sort(), [aVisit.id, bRx.id].sort(), "only the two consented events were delivered");
   });
 
   it("revoking at one organisation cancels only that organisation's queued shares; the other keeps its grant and its queued share", async () => {

@@ -34,6 +34,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { UPLOAD_BLOB_STORAGE, type UploadBlobStorage } from "../storage/upload-blob.storage";
 import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
 import { syncInvoiceLedgerLinksAfterCommit } from "./g01-w329-invoice-ledger-link";
+import { InvoiceTermsError, resolveInvoiceTerms } from "./g01-w432-invoice-terms.core";
 import type { CreateInvoiceDto } from "./dto/create-invoice.dto";
 import type { InvoiceDto, InvoiceListItemDto } from "./dto/invoice.dto";
 import { hasAnyRole, hasAnyRoleInSet, hasRole } from "../common/effective-roles";
@@ -80,6 +81,8 @@ export class InvoicesService {
       operationId: row.operationId,
       invoiceNumber: row.invoiceNumber,
       issueDate: row.issueDate.toISOString(),
+      dueDate: row.dueDate ? row.dueDate.toISOString() : null,
+      paymentTermsDays: row.paymentTermsDays ?? null,
       currency: row.currency,
       backgroundColor: row.backgroundColor,
       sections: normalizeInvoiceSections(row.sectionsSnapshot),
@@ -162,6 +165,8 @@ export class InvoicesService {
       id: row.id,
       invoiceNumber: row.invoiceNumber,
       issueDate: row.issueDate.toISOString(),
+      dueDate: row.dueDate ? row.dueDate.toISOString() : null,
+      paymentTermsDays: row.paymentTermsDays ?? null,
       currency: row.currency,
       totalAmount,
       encounterId: row.encounterId,
@@ -316,6 +321,13 @@ export class InvoicesService {
     }
 
     const issueDate = new Date();
+    let terms: ReturnType<typeof resolveInvoiceTerms>;
+    try {
+      terms = resolveInvoiceTerms({ issueDate, dueDate: dto.dueDate, paymentTermsDays: dto.paymentTermsDays });
+    } catch (e) {
+      if (e instanceof InvoiceTermsError) throw new BadRequestException({ code: e.code, message: e.message });
+      throw e;
+    }
     const backgroundColor = clinic.invoiceBackgroundColor || "white";
     const sections = normalizeInvoiceSections(clinic.invoiceSections);
     const vatPercentSnapshot =
@@ -339,6 +351,8 @@ export class InvoicesService {
           operationId,
           invoiceNumber,
           issueDate,
+          dueDate: terms.dueDate,
+          paymentTermsDays: terms.paymentTermsDays,
           currency,
           backgroundColor,
           sectionsSnapshot: sections as unknown as Prisma.InputJsonValue,

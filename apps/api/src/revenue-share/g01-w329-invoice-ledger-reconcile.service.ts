@@ -15,7 +15,7 @@ import { canApproveRefunds } from "../billing/patient-money.contract";
 import { syncInvoiceLedgerLinks, scopeOfInvoice } from "../invoices/g01-w329-invoice-ledger-link.contract";
 import { resolveMarketForTenant } from "../markets/market-resolver.contract";
 import { PrismaService } from "../prisma/prisma.service";
-import { AGING_BUCKETS, ageDaysOf, agingBucket, classifyUnlinked, collectionState, type AgingBucket } from "./g01-w329-invoice-ledger-reconcile.core";
+import { AGING_BUCKETS, ageDaysOf, agingBasisOf, agingBucket, classifyUnlinked, collectionState, type AgingBucket } from "./g01-w329-invoice-ledger-reconcile.core";
 import { currentPeriodKey, periodRange } from "./revenue-share-engine";
 import { RevenueShareService } from "./revenue-share.service";
 import { reconcileThreeWay, toMinor, type ReconLine } from "./three-way-reconcile.core";
@@ -129,8 +129,8 @@ export class InvoiceLedgerReconcileService {
   }
 
   /**
-   * Patient receivables from invoices: expected (invoice lines) minus collected (ledger references), aged by ISSUE date (the invoice has no due date, so
-   * this is NOT an overdue-by-terms report). Invoices that show no collection although their visit holds collected ledger rows are listed apart
+   * Patient receivables from invoices: expected (invoice lines) minus collected (ledger references), aged by the invoice DUE date when it has one, otherwise by its
+   * ISSUE date (W432: due dates are optional, so each row names its basis; an invoice not yet due sits in the first bucket and is flagged `notYetDue`). Invoices that show no collection although their visit holds collected ledger rows are listed apart
    * (`needsSync`): their references are missing, which is a derived-data gap, not an unpaid invoice.
    */
   async receivables(tenantId: string, user: JwtUser, opts: { asOf?: Date; clinicId?: string } = {}) {
@@ -138,7 +138,7 @@ export class InvoiceLedgerReconcileService {
     const asOf = opts.asOf ?? new Date();
     const invs = await this.prisma.invoice.findMany({
       where: { tenantId, issueDate: { lte: asOf }, ...(opts.clinicId ? { clinicId: opts.clinicId } : {}) },
-      select: { id: true, invoiceNumber: true, issueDate: true, currency: true, encounterId: true, operationId: true, lines: { select: { amountPaid: true } } },
+      select: { id: true, invoiceNumber: true, issueDate: true, dueDate: true, currency: true, encounterId: true, operationId: true, lines: { select: { amountPaid: true } } },
       orderBy: [{ issueDate: "asc" }, { id: "asc" }],
       take: RECEIVABLES_LIMIT + 1,
     });
@@ -154,7 +154,7 @@ export class InvoiceLedgerReconcileService {
       ? await this.prisma.revenueEntry.findMany({ where: { tenantId, status: RevenueStatus.POSTED, netAmount: { gt: 0 }, OR: [{ encounterId: { in: encIds } }, { operationId: { in: opIds } }] }, select: { encounterId: true, operationId: true } })
       : [];
     const hasMoney = (i: { encounterId: string | null; operationId: string | null }) => posted.some((p) => (i.encounterId && p.encounterId === i.encounterId) || (i.operationId && p.operationId === i.operationId));
-    const rows: { invoiceId: string; invoiceNumber: string; issueDate: string; ageDays: number; bucket: AgingBucket; totalMinor: number; collectedMinor: number; outstandingMinor: number; state: string }[] = [];
+    const rows: { invoiceId: string; invoiceNumber: string; issueDate: string; dueDate: string | null; agingBasis: "DUE_DATE" | "ISSUE_DATE"; notYetDue: boolean; ageDays: number; bucket: AgingBucket; totalMinor: number; collectedMinor: number; outstandingMinor: number; state: string }[] = [];
     const needsSync: { invoiceId: string; invoiceNumber: string }[] = [];
     const buckets: Record<AgingBucket, number> = { "0-30": 0, "31-60": 0, "61-90": 0, "90+": 0 };
     for (const i of page) {
@@ -164,14 +164,15 @@ export class InvoiceLedgerReconcileService {
         needsSync.push({ invoiceId: i.id, invoiceNumber: i.invoiceNumber });
         continue;
       }
-      const ageDays = ageDaysOf(i.issueDate, asOf);
+      const basis = agingBasisOf(i);
+      const ageDays = ageDaysOf(basis.date, asOf);
       const bucket = agingBucket(ageDays);
       buckets[bucket] += c.outstandingMinor;
-      rows.push({ invoiceId: i.id, invoiceNumber: i.invoiceNumber, issueDate: i.issueDate.toISOString(), ageDays, bucket, totalMinor: c.totalMinor, collectedMinor: c.collectedMinor, outstandingMinor: c.outstandingMinor, state: c.state });
+      rows.push({ invoiceId: i.id, invoiceNumber: i.invoiceNumber, issueDate: i.issueDate.toISOString(), dueDate: i.dueDate ? i.dueDate.toISOString() : null, agingBasis: basis.basis, notYetDue: basis.basis === "DUE_DATE" && basis.date.getTime() > asOf.getTime(), ageDays, bucket, totalMinor: c.totalMinor, collectedMinor: c.collectedMinor, outstandingMinor: c.outstandingMinor, state: c.state });
     }
     return {
       asOf: asOf.toISOString(),
-      agingBasis: "ISSUE_DATE" as const,
+      agingBasis: (rows.length === 0 || rows.every((r) => r.agingBasis === "ISSUE_DATE") ? "ISSUE_DATE" : rows.every((r) => r.agingBasis === "DUE_DATE") ? "DUE_DATE" : "MIXED") as "ISSUE_DATE" | "DUE_DATE" | "MIXED",
       outstandingMinor: rows.reduce((s, r) => s + r.outstandingMinor, 0),
       buckets: AGING_BUCKETS.map((b) => ({ bucket: b, outstandingMinor: buckets[b], count: rows.filter((r) => r.bucket === b).length })),
       invoices: rows,

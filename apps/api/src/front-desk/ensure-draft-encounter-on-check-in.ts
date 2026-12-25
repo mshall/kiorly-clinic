@@ -24,7 +24,8 @@ export async function ensureDraftEncounterOnCheckIn(
   if (!apt) return null;
   const telehealth = apt.serviceLocation === ServiceLocation.VIDEO;
 
-  if (telehealth) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`telehealth-encounter:${apt.id}`}))`;
+  // S05-R006: the per-appointment lock is taken for every visit type (it was telehealth only), so two simultaneous start-visit or check-in calls open ONE draft encounter.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`telehealth-encounter:${apt.id}`}))`;
   const existing = await tx.encounter.findFirst({
     where: {
       tenantId,

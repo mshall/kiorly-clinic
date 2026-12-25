@@ -109,7 +109,7 @@ export class OwnerFinanceSummaryService {
       this.instalments(tenantId, clinicWhere, currency, zone, now),
       this.mismatches(tenantId, clinicWhere, currency, start, endExclusive),
       this.discounts(tenantId, clinicWhere, currency, start, endExclusive),
-      this.voids(tenantId, clinicWhere, start, endExclusive),
+      this.voids(tenantId, clinicWhere, currency, start, endExclusive),
       this.invoiceReceivables(tenantId, viewer, clinicWhere, { currency, scope, clinicId, end, to }),
       this.invoiceLedgerDifferences(tenantId, viewer, { scope, from, to, currency }),
     ]);
@@ -159,7 +159,7 @@ export class OwnerFinanceSummaryService {
         {
           key: "netCashMovement", label: "Net cash movement", kind: "CASH", unit: "MONEY", currency,
           definition: "Money in minus money out recorded at the cashier in the period (all payment methods). Expenses are not included.",
-          source: cashSrc, coverage: cashCov, lastUpdated: cash.lastUpdated, drillDown: null,
+          source: cashSrc, coverage: cashCov, lastUpdated: cash.lastUpdated, drillDown: { route: "/dashboards/owner-finance-summary/cash-movements", query: q() },
           breakdown: { in: cash.inMinor / 100, out: cash.outMinor / 100 },
         },
         bal.netMinor,
@@ -168,8 +168,7 @@ export class OwnerFinanceSummaryService {
         {
           key: "cashOpeningBalance", label: "Opening balance of recorded cash movements", kind: "CASH", unit: "MONEY", currency,
           definition: "Everything recorded before the period started (in minus out). A running total of movements since the first one, not a bank or till balance.",
-          source: cashSrc, coverage: { ...cashCov, note: `First recorded movement: ${cash.firstAt ?? "none"}.` }, lastUpdated: cash.lastUpdated,
-          drillDown: null,
+          source: cashSrc, coverage: { ...cashCov, note: `First recorded movement: ${cash.firstAt ?? "none"}.` }, lastUpdated: cash.lastUpdated, drillDown: { route: "/dashboards/owner-finance-summary/cash-movements", query: q() },
         },
         bal.openingMinor,
       ),
@@ -177,8 +176,7 @@ export class OwnerFinanceSummaryService {
         {
           key: "cashClosingBalance", label: "Closing balance of recorded cash movements", kind: "CASH", unit: "MONEY", currency,
           definition: "Opening balance plus the net cash movement of the period. A running total of movements, not a bank or till balance.",
-          source: cashSrc, coverage: { ...cashCov, note: `First recorded movement: ${cash.firstAt ?? "none"}.` }, lastUpdated: cash.lastUpdated,
-          drillDown: null,
+          source: cashSrc, coverage: { ...cashCov, note: `First recorded movement: ${cash.firstAt ?? "none"}.` }, lastUpdated: cash.lastUpdated, drillDown: { route: "/dashboards/owner-finance-summary/cash-movements", query: q() },
         },
         bal.closingMinor,
       ),
@@ -198,7 +196,7 @@ export class OwnerFinanceSummaryService {
           key: "patientReceivables", label: "Patient receivables (open at period end)", kind: "RECEIVABLE", unit: "MONEY", currency,
           definition: "Still owed by patients at the end of the period: RECEIVABLE ledger rows with a positive amount posted up to the period end (not limited to the period).",
           source: { name: "RevenueEntry", filter: "status RECEIVABLE, net amount > 0, posted before the period end, rejected transfers excluded" },
-          coverage: cov({ rows: receivables.rows, note: "Aging by invoice issue date is in the drill-down (invoices carry no due date)." }), lastUpdated: receivables.lastUpdated,
+          coverage: cov({ rows: receivables.rows, note: "Aging is by due date where an invoice has one, otherwise by issue date; each row in the drill-down names its basis." }), lastUpdated: receivables.lastUpdated,
           drillDown: { route: "/revenue-share/invoice-ledger/receivables", query: { ...(clinicId ? { clinicId } : {}), asOf: to } },
         },
         receivables.minor,
@@ -209,7 +207,7 @@ export class OwnerFinanceSummaryService {
       key: "invoiceReceivables", label: "Invoice receivables (expected minus collected)", kind: "RECEIVABLE", unit: "MONEY", currency,
       definition: "Open amount on invoices issued up to the period end: what the invoice lines expect minus what the revenue ledger shows collected through the invoice-line references. Aged by issue date.",
       source: { name: "Invoice + InvoiceLineLedgerLink", filter: "invoices issued up to the period end in this currency, one visit per invoice" },
-      coverage: cov({ rows: invoiceRec.rows, excluded: invoiceRec.excluded, complete: invoiceRec.complete, note: "Invoices have no due date: aging is by issue date. Invoices whose references are missing are counted apart, not as unpaid." }),
+      coverage: cov({ rows: invoiceRec.rows, excluded: invoiceRec.excluded, complete: invoiceRec.complete, note: "Aging is by due date where set, else issue date. Invoices whose references are missing are counted apart, not as unpaid." }),
       lastUpdated: invoiceRec.lastUpdated, drillDown: { route: "/revenue-share/invoice-ledger/receivables", query: { ...(clinicId ? { clinicId } : {}), asOf: to } },
       breakdown: invoiceRec.buckets,
     };
@@ -250,7 +248,7 @@ export class OwnerFinanceSummaryService {
           key: "overdueItems", label: "Overdue instalments", kind: "RECEIVABLE", unit: "MONEY", currency,
           definition: "Unpaid operation instalments whose due date is before today (business zone).",
           source: { name: "OperationInstallment", filter: "paidAt and paymentId empty, dueOn before today, operation fee currency = currency" },
-          coverage: cov({ rows: instalments.overdueRows, complete: false, note: "Invoices have no due date, so invoice overdue-by-terms is not covered; open invoices are aged by issue date in the receivables drill-down." }),
+          coverage: cov({ rows: instalments.overdueRows, complete: false, note: "Instalments only: invoice overdue-by-terms is read from the receivables drill-down, where open invoices are aged by due date when set, else by issue date." }),
           lastUpdated: instalments.lastUpdated, drillDown: { route: "/revenue-share/invoice-ledger/receivables", query: { ...(clinicId ? { clinicId } : {}), asOf: to } },
           breakdown: { count: instalments.overdueRows },
         },
@@ -290,9 +288,16 @@ export class OwnerFinanceSummaryService {
       available(
         {
           key: "voids", label: "Voided ledger entries", kind: "CONTROL", unit: "COUNT", currency: null,
-          definition: "Ledger entries voided that were posted in the period. The amount is not shown: a void zeroes the entry, so the original amount is not kept.",
-          source: { name: "RevenueEntry", filter: "status VOID, posted in the period" },
-          coverage: cov({ rows: voids.rows, complete: false, note: "Who voided an entry and why is not recorded on the entry; the voided amount is not recoverable from it." }), lastUpdated: voids.lastUpdated, drillDown: null,
+          definition: "(Amount in the summary currency.) Ledger entries voided that were posted in the period. A void zeroes the entry, so the amount removed comes from the void record written with the void (breakdown), never from the entry.",
+          source: { name: "RevenueEntry + RevenueVoidRecord", filter: "entries with status VOID posted in the period; amount, actor and reason from the void records of those entries" },
+          coverage: cov({
+            rows: voids.rows,
+            complete: voids.withoutRecord === 0,
+            excluded: [{ reason: "voided before the void record existed (amount, actor and reason not recoverable)", rows: voids.withoutRecord }, { reason: "void records in another currency (never added in)", rows: voids.otherCurrencyRecords }],
+            note: voids.withoutRecord === 0 ? null : "Entries voided before void records were written have no recoverable amount, so the voided amount covers only the entries that have a record.",
+          }),
+          lastUpdated: voids.lastUpdated, drillDown: null,
+          breakdown: { voidedAmount: voids.amountMinor / 100, recordedVoids: voids.recordedRows, voidedByDistinctActors: voids.actors },
         },
         voids.rows,
       ),
@@ -523,8 +528,17 @@ export class OwnerFinanceSummaryService {
     }
   }
 
-  private async voids(tenantId: string, clinicWhere: ClinicWhere, start: Date, endExclusive: Date) {
-    const agg = await this.prisma.revenueEntry.aggregate({ where: { tenantId, ...clinicWhere, status: RevenueStatus.VOID, postedAt: { gte: start, lt: endExclusive } }, _count: { _all: true }, _max: { updatedAt: true } });
-    return { rows: agg._count._all, lastUpdated: agg._max.updatedAt };
+  private async voids(tenantId: string, clinicWhere: ClinicWhere, currency: string, start: Date, endExclusive: Date) {
+    const range = { gte: start, lt: endExclusive };
+    const [agg, recorded, others, actors, recordedEntries] = await Promise.all([
+      this.prisma.revenueEntry.aggregate({ where: { tenantId, ...clinicWhere, status: RevenueStatus.VOID, postedAt: range }, _count: { _all: true }, _max: { updatedAt: true } }),
+      this.prisma.revenueVoidRecord.aggregate({ where: { tenantId, ...clinicWhere, currency, revenuePostedAt: range }, _sum: { voidedAmount: true }, _count: { _all: true }, _max: { voidedAt: true } }),
+      this.prisma.revenueVoidRecord.count({ where: { tenantId, ...clinicWhere, currency: { not: currency }, revenuePostedAt: range } }),
+      this.prisma.revenueVoidRecord.groupBy({ by: ["voidedByUserId"], where: { tenantId, ...clinicWhere, voidedByUserId: { not: null }, revenuePostedAt: range } }),
+      this.prisma.revenueVoidRecord.findMany({ where: { tenantId, ...clinicWhere, revenuePostedAt: range }, select: { revenueEntryId: true }, distinct: ["revenueEntryId"], take: ROW_LIMIT }),
+    ]);
+    const withoutRecord = Math.max(agg._count._all - recordedEntries.length, 0);
+    const lastUpdated = [agg._max.updatedAt, recorded._max.voidedAt].filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+    return { rows: agg._count._all, lastUpdated, amountMinor: toMinor(recorded._sum.voidedAmount), recordedRows: recorded._count._all, otherCurrencyRecords: others, actors: actors.length, withoutRecord };
   }
 }
