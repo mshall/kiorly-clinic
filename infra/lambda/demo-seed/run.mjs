@@ -91,6 +91,16 @@ export async function handler(event = {}) {
   if (event.reset) env.DEMO_REISSUE_LINKS = "true"; // the Lab seed re-issues the nurse-sample report link on a reset
   env.DATABASE_URL = await databaseUrl(client);
   env.PATH = `${path.join(root, "node_modules", ".bin")}:/usr/local/bin:${process.env.PATH ?? ""}`;
+  // W529: explicit synthetic-fixture actions of the Clinic (prisma/kx-test-only-plan.cli.ts, prisma/kx-e2e-org.cli.ts); payload only, never part of the default steps, absent files in other products make them fail closed.
+  // The payload carries a generated synthetic password: it is passed through the child's environment only and is never logged or returned.
+  if (event.kxTestOnlyPlan === "ensure" || event.kxTestOnlyPlan === "retire") {
+    const s = run("kx-test-only-plan", ["npx", "tsx", "prisma/kx-test-only-plan.cli.ts"], { ...env, KX_TEST_ONLY_PLAN_ACTION: event.kxTestOnlyPlan, KX_TEST_ONLY_PLAN_OWNER_PASSWORD: String(event.ownerPassword ?? "") });
+    return { ok: s.exit === 0, steps: [{ name: s.name, exit: s.exit }] };
+  }
+  if (event.kxE2eOrg === "ensure" || event.kxE2eOrg === "retire") {
+    const s = run("kx-e2e-org", ["npx", "tsx", "prisma/kx-e2e-org.cli.ts"], { ...env, KX_E2E_ORG_ACTION: event.kxE2eOrg, KX_E2E_ORG_OWNER_PASSWORD: String(event.ownerPassword ?? ""), KX_E2E_BUSINESS_ONLY: event.kxE2eBusinessOnly === true ? "1" : "" });
+    return { ok: s.exit === 0, steps: [{ name: s.name, exit: s.exit }] };
+  }
   const wanted = event.steps ?? ["migrate", "base", "demo"];
   const steps = [];
   let handoff = null;
