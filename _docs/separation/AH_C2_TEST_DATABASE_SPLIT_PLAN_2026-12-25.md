@@ -285,3 +285,19 @@ Design: `providersplit-roles-apply.sql` (template v3 fixed to this database) wit
 4. Window, one deploy at a time, then the evidence gate of the runbook section 4.
 5. Merge workspace PR 627 (state already holds the adopted bag: an untargeted plan from a tree without it fails safely on `prevent_destroy`); fix the `user_data` size so a full `envs/test` plan works again.
 
+
+## 16. Execution record: the switch made executable (W554, 26 Dec 2026)
+
+Not executed; the Provider still runs on `platform`. Runbook sections 5, 8 and 9 carry the commands.
+
+| Item | Label |
+|---|---|
+| Cutover helper writes the runtime role and requires `--pay-owner remote|deferred`; workspace PR 628 merged (`32262be3`), `fitness` and `brand` green on the exact head; offline test with 10 negative controls | MEASURED (CI) and FIXTURE_TESTED |
+| `provider-migrate` uses the migrator role; copy and verify keep the old login (rollback path) | MEASURED (`migrate-dry` `UP_TO_DATE`) |
+| Five T-11 documents `switch-preflight|freeze|write-env|remove-env|verify`; five existing documents updated (markers `snapshot.ok`, `delta-final.pass`, `replay-verify.pass`, `env` check for both modes); saved plan read, 5 add, 5 change, 0 destroy, targeted apply | MEASURED |
+| Offline allow/deny evaluation: new documents allowed, widened `document/*` fails 19 denies (so the pattern is what limits T-11) | CODE-READ, FIXTURE_TESTED |
+| Fixture run of the rendered documents with GNU bash against stubs: 92 checks, 0 fail; 21 mutations of refusal gates all detected | FIXTURE_TESTED |
+| Dry runs on the real host (runbook section 9) | MEASURED |
+| Real preflight verdict today: FAIL on `disk_free_root_gib` and the Pay owner port | MEASURED |
+| Apply mode of freeze, write-env and remove-env on the real host; docker-level behavior of the real Provider on stop and release; the marker timing in a real window | UNVERIFIED |
+| Window duration (estimate, not measured: preflight 1 min, snapshot and reads 5 min, freeze and final delta 2 min, write-env 1 min, release 6 to 10 min, verify and smoke 5 min; Provider down roughly 10 to 15 min) | UNVERIFIED |

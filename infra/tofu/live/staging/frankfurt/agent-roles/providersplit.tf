@@ -65,6 +65,12 @@ locals {
     docker exec "$c" psql -U postgres -X -q -c "DROP DATABASE IF EXISTS kx_w547_restore_scratch WITH (FORCE)"
     echo "scratch_dropped=yes"
     echo "disk_free_gib_after=$(df -Pk "$dir" | awk 'NR==2{printf "%.1f", $4/1048576}')"
+    # W554: the restore point of THIS window, recorded for the switch documents (the freeze refuses without a marker younger than 4 hours). Written only when the restored copy has the same number of tables as the source.
+    if [ "$(wc -l < /tmp/w547-src-after.txt | tr -d ' ')" = "$(wc -l < /tmp/w547-scr.txt | tr -d ' ')" ]; then
+      SWD=/var/lib/kx-provider-switch; mkdir -p "$SWD"; chmod 700 "$SWD"
+      ( umask 077; printf 'key=%s\nsize_bytes=%s\nsha256=%s\nverified_utc=%s\n' "$key" "$size" "$sha" "$(date -u '+%Y-%m-%d %H:%M:%S')" > "$SWD/snapshot.ok.new"; mv "$SWD/snapshot.ok.new" "$SWD/snapshot.ok" )
+      echo "restore_point_marker=written"
+    else echo "restore_point_marker=NOT written (table counts differ)"; fi
   SH
 
   ps_run_script = <<-SH
@@ -97,8 +103,11 @@ locals {
     pg="$(kx_secret_get postgres)"
     pwp="$(jq -r '.kiorly_provider_password // empty' <<<"$pg")"; pwo="$(jq -r '.platform_password // empty' <<<"$pg")"
     [ -n "$pwp" ] && [ -n "$pwo" ] || { echo "refused: password keys missing"; exit 5; }
+    # W554: provider-migrate runs as the MIGRATOR role (owns the tables, DDL), never as the old login; the old login stays only for the copy and verify tooling and the documented rollback
+    pwm="$(jq -r '.kiorly_provider_migrator_password // empty' <<<"$pg")"
+    case "$A" in migrate-dry|migrate-apply) [ -n "$pwm" ] || { echo "refused: migrator password key missing (run the role split first)"; exit 5; };; esac
     E="$(mktemp /run/kx-w547.XXXXXX)"; chmod 600 "$E"; trap 'rm -f "$E"' EXIT
-    UP="postgresql://kiorly_provider:$pwp@postgres:5432/kiorly_provider"; UO="postgresql://platform:$pwo@postgres:5432/platform"
+    UP="postgresql://kiorly_provider:$pwp@postgres:5432/kiorly_provider"; UO="postgresql://platform:$pwo@postgres:5432/platform"; UM="postgresql://kiorly_provider_migrator:$pwm@postgres:5432/kiorly_provider"
     D() { docker run --rm --network "$net" --env-file "$E" "$image" "$@"; }
     # compact the tool's JSON lines: inside arrays, drop zero or empty members and the per-row id lists (top-level counts stay as printed); non-JSON lines pass through
     JQ='def clean: if type=="object" then with_entries(select(.value != 0 and .value != null and .value != [] and .value != false) | .value |= clean) elif type=="array" then map(clean) else . end; if type=="object" then with_entries(.value |= (if type=="array" then map(del(.rows) | clean) else . end)) else . end'
@@ -106,7 +115,7 @@ locals {
     set +e
     case "$A" in
       migrate-dry|migrate-apply)
-        printf 'KX_ENV=test\nDATABASE_URL=%s?schema=public\n' "$UP" > "$E"
+        printf 'KX_ENV=test\nDATABASE_URL=%s?schema=public\n' "$UM" > "$E"
         flag=""; [ "$A" = "migrate-apply" ] && flag="--apply"
         D node scripts/provider-migrate.mjs $flag 2>&1 | grep -E '^( |PROVIDER_MIGRATE)' | F; rc="$${PIPESTATUS[0]}";;
       *)
