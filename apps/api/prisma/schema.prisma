@@ -4525,6 +4525,29 @@ model CashMovement {
   @@index([sourceType, sourceId])
 }
 
+/// W432 (G01 S15 gap 8, ledger row S15-R056): append-only history of in-place amendments to a revenue entry (reduce, rebalance, collect, contract sync).
+/// Written in the same transaction as the amendment, with the money fields before and after. Additive; the amend result itself is unchanged.
+/// A void is kept by RevenueVoidRecord, not here. Rows are never updated or deleted by the application.
+model RevenueAmendmentHistory {
+  id              String   @id @default(cuid())
+  tenantId        String
+  clinicId        String
+  revenueEntryId  String
+  /// REDUCE_NET | BALANCE_REVISED | BALANCE_COLLECTED | CONTRACT_SYNC
+  kind            String
+  /// Money fields before the amendment: status, grossAmount, taxAmount, netAmount, currency, category, collectionMode (decimals as 2-digit text).
+  beforeJson      Json
+  afterJson       Json
+  /// Null when the amending path has no signed-in actor.
+  actorUserId     String?
+  reasonCode      String
+  revenuePostedAt DateTime
+  amendedAt       DateTime @default(now())
+
+  @@index([tenantId, revenueEntryId, amendedAt])
+  @@index([tenantId, clinicId, amendedAt])
+}
+
 /// MN-01 — refund of recognised revenue. Completed refunds own exactly one revenue reversal and one cash movement.
 model BillingRefund {
   id                     String        @id @default(cuid())
