@@ -19,7 +19,7 @@ export function sectionOf(text, marker = '## 0b') {
 
 export function parseClaims(text) {
   const rows = [];
-  const seen = new Set();
+  const seen = new Map();
   for (const line of sectionOf(text)) {
     if (!line.startsWith('|')) continue;
     const cells = line.replace(/^\||\|\s*$/g, '').split('|').map((c) => c.trim());
@@ -27,9 +27,16 @@ export function parseClaims(text) {
     const [agent, area, pathsCell, branches, , ...rest] = cells;
     const status = rest.join('|');
     const key = `${agent}\u0000${pathsCell}`;
-    if (seen.has(key)) continue; // some agents repeated a row; first (oldest) wins, later identical-path rows are the same claim
-    seen.add(key);
-    rows.push({ agent, area, pathsCell, branches, status, paths: extractPaths(pathsCell), active: !INACTIVE.test(status), lastUpdate: lastDate(status) });
+    const row = { agent, area, pathsCell, branches, status, paths: extractPaths(pathsCell), active: !INACTIVE.test(status), lastUpdate: lastDate(status) };
+    if (seen.has(key)) {
+      // Some agents repeated a row: identical-path rows are the same claim. The first row keeps its place, but a later ACTIVE row
+      // (an agent re-claiming after an ABANDONED or DONE row) must not be hidden behind an inactive one (W450).
+      const i = seen.get(key);
+      if (row.active && !rows[i].active) rows[i] = row;
+      continue;
+    }
+    seen.set(key, rows.length);
+    rows.push(row);
   }
   return rows;
 }
