@@ -161,3 +161,41 @@ Re-run of the W538 method: the Provider ledger now has **8 entries and 293 relat
 | F6 | Deploy input | `SEPARATION_PORT_OWNER_READ_MARKETPLACE_REMOTE=true` on TEST (compose default false). Not changed here |
 | Plan corrections | Coordinator (plan text) | Ledger is 7 entries before and **8 after W540** (293 relations), not 5 / 290; `ProviderAvailability*` owner closed by F7 |
 | `VerticalBooking` in the Marketplace map | Marketplace owner | `model-databases.json` in kiorly-marketplace still says MARKETPLACE; align after the P5 gates (mailbox REQUEST sent, registry untouched here) |
+
+## 11. Follow-up (W543, 25 Dec 2026): F3 wiring for the cutover env file, and what TEST really has (MEASURED)
+
+Labels: MEASURED = observed on TEST through the read-only fixed document `kiorly-test-db-split-read` (new views `flagenv`, `registration`, `provsnap`: key NAMES, counts, booleans and the PHI-free flagSnapshot meta; no value, no key id, no secret printed); FIXTURE_TESTED = offline shell test on synthetic values; UNVERIFIED = not observed. LIVE untouched, nothing deployed, no `provider-database.env` created, no cutover, no copy, no drop, `split_*` untouched.
+
+### 11.1 Wiring (FIXTURE_TESTED, merged, dormant)
+
+| Item | Result |
+|---|---|
+| Change | workspace PR 625 (`2af4ec0a`): new host helper `infra/tofu/deploy/host/kx-provider-split-env.sh`. It writes `/opt/kx/env/provider-database.env` (0600) with `DATABASE_URL` for `kiorly_provider` plus `KIORLY_CONTROL_PLANE_URL` (default: the in-network Marketplace peer, the control plane host), `KIORLY_FLAGS_SECRET`, `KIORLY_FLAGS_PRODUCT=kiorly`, `KIORLY_FLAGS_PRODUCT_KEY`, `KIORLY_FLAGS_SNAPSHOT_MODE=and`, `KIORLY_FLAGS_CACHE_FILE` on the persistent vault mount. Secrets come from the bags named in `KX_PROVIDER_FLAGS_BAGS` (default `kiorly_provider` then `platform`), first bag that holds a key wins. `--check` prints names only |
+| Fail closed | no credentials, no database password, a non-http control plane URL or a line break in a value: exit 65 and NO file (mode `and` without credentials would close flags on a database that no longer holds the operator's rows), so the Provider stays on the shared database |
+| Dormant | nothing calls the helper (not `kx-deploy.sh`, `kx-render-env.sh`, `deploy.sh`, the release workflow); `docker-compose.yml` is unchanged and carries no snapshot variable, so the render is byte-identical with the file absent. It is run only by the explicit cutover step, and it reaches the host only through a reviewed, hash-checked fixed document (host `user_data` is in `ignore_changes`, W539 precedent) |
+| Tests | `test-provider-split-env.sh`: full suite (7 lines, fixed values, 0600, no value printed, 6 refusal cases, bag order) plus 5 negative controls (mode removed, secret check removed, non-persistent cache path, secret printed, world-readable file), each fails as expected; dormancy checks; `test-provider-database-env-dormant.sh` updated (only this helper may name the override file; a mutated render script still fails it); `test-pg-reconcile-order.sh` and `test-deploy-guards.sh` still pass. Exact-head `fitness` and `brand` green on `02b73efb` |
+
+### 11.2 TEST measurements (MEASURED, 25 Dec 2026 evening)
+
+| Question | Answer | Label |
+|---|---|---|
+| Does any env file or secret bag on the TEST host hold a flag-snapshot variable name (`KIORLY_FLAGS_*`, `KIORLY_CONTROL_PLANE*`, `KIORLY_PRODUCT_*`, `FLAGS_*`)? | **No, for every product.** Rendered env files: `platform` 92 variables, `pharmacy` 35, `lab` 36, `passport` 15, `radiology` 11, `dental` 5, `kiorly_provider` 1: zero flag-prefixed names in each. Secret bags: `platform` 59 keys, `passport` 12, `pharmacy` 25, `lab` 27, `radiology` 7, `dental` 1: zero flag-prefixed names in each. The bag `kiorly_provider` (plan N2) does not exist | MEASURED (names) |
+| Do the control-plane URL, the flags secret and the product key exist anywhere? | No (same measurement). So the host secret-bag values the W540 report listed as UNVERIFIED are now known to be ABSENT | MEASURED |
+| Does the `kiorly` `ProductRegistration` row exist? | **No.** The table holds exactly one row: `kiorly-lab` (active, last fetched version 0, never fetched, last pushed version 0, no push error). No row for `kiorly`, `kiorly-clinic`, `kiorly-pharmacy`, `kiorly-radiology`, `kiorly-dental`, `kiorly-account` | MEASURED |
+| Is any other service's snapshot FRESH? | **None.** No service has credentials or a row that was ever fetched (the one existing row has `lastFetchedAt` null). Server-side freshness is the right measure here and it is empty | MEASURED |
+| Provider today | database name `platform` (shared); effective env names `DATABASE_URL` only; `flagSnapshot` meta from its own health route: `managed=false`, `cacheState=UNMANAGED`, `version null`, `refreshOk 0`, `refreshFailed 0`, `launchLockedHeldOff=false` (product default `kiorly`, poll 30 s, max stale 86400 s) | MEASURED |
+| Edge or other services' own health state (pharmacy, lab, Clinic) | not read; the registration table already shows none of them can be fresh | UNVERIFIED |
+
+### 11.3 Consequence and what the cutover still needs
+
+The Provider switch (plan step 6) is not only a database move: it is also the first time any TEST service becomes a managed flag-snapshot consumer. Two preconditions are open and NOT closed by this change:
+
+| # | Need | Owner | Notes |
+|---|---|---|---|
+| 1 | The `kiorly` `ProductRegistration` row on TEST | Marketplace / control-plane owner with a scoped TEST write path | normal path: the Marketplace seed script `db:register-product:dist` (`KX_PRODUCT=kiorly`, key id and secret generated OUTSIDE the code straight into the secret store, validated: key id 12 to 64 characters not ending `_dev`, secret at least 32). No scoped role can write a secret or run it on TEST today; creating one is an access change for the coordinator (not done here, not guessed). Registration creation is additive and never overwrites a row |
+| 2 | The credentials in the secret store | same step | put them in the plan N2 bag `/kx/test/kiorly_provider` (helper reads it first), NOT in the `platform` bag: `platform.env` is also read by `platform-api` (the control plane itself) and `platform-jobs`, and a platform-wide `KIORLY_FLAGS_SECRET` would turn them into snapshot consumers of themselves |
+| 3 | N2 bag creation (workspace tfvars `databases +=`) | workspace infra owner | the helper tolerates its absence only by failing closed |
+| 4 | Delivery of the helper to the host and its first run | cutover step | reviewed fixed SSM document (hash-checked file, `--check` first, then write), founder-gated TEST step as in plan section 8 |
+| 5 | After the switch: `/health/service` of the Provider must show `flagSnapshot` `cacheState` FRESH (version above 0, `refreshOk` above 0) and the `kiorly` registration `lastFetchedAt` recent | verification | add to plan section 7; with credentials missing the Provider must stay UNMANAGED and the helper must not have written the file |
+
+Also noted: the read document now has three more value-free views (Clinic PR 681; already applied to TEST from that branch, plan 0 add / 1 change / 0 destroy, only the read document, no IAM change). Delete T-08 together with the other roles on the founder's word.
