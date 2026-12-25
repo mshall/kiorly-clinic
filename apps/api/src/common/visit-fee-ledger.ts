@@ -152,7 +152,7 @@ async function upsertBalanceDueRow(
 
   if (params.balanceAmount <= 0.001) {
     if (balanceRow) {
-      await voidPostedRevenuesWithFiscalReturns(tx, params.tenantId, { id: balanceRow.id }, "Return");
+      await voidPostedRevenuesWithFiscalReturns(tx, params.tenantId, { id: balanceRow.id }, "Return", { reasonCode: "VISIT_FEE_ADJUSTED" });
     }
     return;
   }
@@ -468,6 +468,7 @@ export async function upsertEncounterVisitFeeRevenue(
       tenantId,
       { encounterId, category: "VISIT_FEE" },
       "Return",
+      { reasonCode: "VISIT_FEE_ADJUSTED" },
     );
     return;
   }
@@ -511,9 +512,9 @@ export async function upsertEncounterVisitFeeRevenue(
   }
 
   if (uncollapsedPrimary && Math.abs(Number(uncollapsedPrimary.grossAmount) - amount) > 0.001) {
-    await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { id: uncollapsedPrimary.id }, "Return");
+    await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { id: uncollapsedPrimary.id }, "Return", { reasonCode: "VISIT_FEE_ADJUSTED" });
     for (const bal of encounterRows.filter(isReceivableVisitBalance)) {
-      await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { id: bal.id }, "Return");
+      await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { id: bal.id }, "Return", { reasonCode: "VISIT_FEE_ADJUSTED" });
     }
   }
 

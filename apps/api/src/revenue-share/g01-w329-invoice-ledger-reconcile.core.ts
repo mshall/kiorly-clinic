@@ -34,9 +34,14 @@ export function classifyUnlinked(e: { hasVisitReference: boolean; invoiceCountFo
 export type AgingBucket = "0-30" | "31-60" | "61-90" | "90+";
 export const AGING_BUCKETS: readonly AgingBucket[] = ["0-30", "31-60", "61-90", "90+"];
 
-/** Whole elapsed days since the invoice was issued (never negative). The invoice carries no due date, so aging is by ISSUE date and is labelled so. */
+/** Whole elapsed days since the invoice was issued (never negative). Aging is by the due date when the invoice has one (W432), else by ISSUE date, and the row says which. */
 export function ageDaysOf(issueDate: Date, asOf: Date): number {
   return Math.max(Math.floor((asOf.getTime() - issueDate.getTime()) / 86_400_000), 0);
+}
+
+/** W432: the date an invoice ages from. Its due date when it has one, otherwise its issue date (the documented fallback). */
+export function agingBasisOf(inv: { issueDate: Date; dueDate?: Date | null }): { date: Date; basis: "DUE_DATE" | "ISSUE_DATE" } {
+  return inv.dueDate ? { date: inv.dueDate, basis: "DUE_DATE" } : { date: inv.issueDate, basis: "ISSUE_DATE" };
 }
 
 export function agingBucket(ageDays: number): AgingBucket {
