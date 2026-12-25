@@ -246,3 +246,48 @@ The host role may only `PutSecretValue` on `/kx/test/postgres-*` (it generates d
 | 6 | After the switch: Provider `/health/service` `flagSnapshot` FRESH (version above 0, `refreshOk` above 0) and `lastFetchedAt` advancing | UNVERIFIED (Provider not switched) |
 
 Delete T-10 together with the other roles on the founder's word (stage destroy). The bag `/kx/test/kiorly_provider` is NOT removed by that destroy (not managed by OpenTofu).
+
+## 13. Follow-up (W550, 26 Dec 2026): the Marketplace TEST service serves the `pay-owner` port, but no operation answers yet (MEASURED vs UNVERIFIED)
+
+Labels: MEASURED = observed on TEST through the fixed document `kiorly-test-pay-owner-port-e2e` (T-12; statuses, error codes, booleans and row counts only, no secret, URL or id); FIXTURE_TESTED = offline; UNVERIFIED = not observed. TEST only, LIVE untouched, all money MOCK, `PAY_OWNER_PORT_REMOTE` NOT set anywhere, the Provider config is unchanged.
+
+### 13.1 What was set (names only)
+
+| Item | Result | Label |
+|---|---|---|
+| Marketplace TEST `platform-api` environment | `SEPARATION_PORT_PAY_OWNER_SERVE=true`, `SEPARATION_PORT_ALLOWED_CALLERS=provider` (workspace PR 626, squash `3bb2f1b9`, TEST override only; the allow-list applies to every port that process serves, and the Provider is its only caller) | MEASURED (probe on the host after the deploy) |
+| Pair secret | NOT generated: the existing `SEPARATION_PORT_SECRET` of `platform.env` is 32+ characters and equal in the Provider and Marketplace containers (boolean). A new one would break the ports already using it | MEASURED |
+| Deploy | `Deploy to kx-test` run 51827244470, SHA `71a8a845`, success; `health/ready` 200 on the api, apex and book hosts. The Marketplace image carries library 0.32.0 with the pay-owner files | MEASURED |
+| Access | NEW role T-12 `kiorly-test-pay-owner-port` (Clinic PR 685): runs only `kiorly-test-pay-owner-port-*` SSM documents, no secret access. Targeted saved plan 5 add 0 change 0 destroy, then 0 add 1 change 0 destroy (a full plan showed 4 destroys on T-11 documents applied from W549's then-unmerged branch, so it was NOT applied). Offline IAM evaluation 19 cases, 0 failures | MEASURED + FIXTURE_TESTED |
+
+### 13.2 End-to-end results (MEASURED, client run in the Marketplace container, signed as caller `provider`)
+
+| Step | Result |
+|---|---|
+| Wrong caller name (not on the allow-list) | 403 `CALLER_NOT_ALLOWED` (PASS: serve switch and allow-list work) |
+| Wrong pair secret | 401 `BAD_SIGNATURE` (PASS) |
+| Card key refused by the caller before any network call | 400 `PAY_OWNER_CARD_DATA_REFUSED` (PASS) |
+| Pay link create, replay with the same key, same key with another body, other tenant same token, unknown payment read, card key and card number refused by the OWNER | **FAIL: 501 `PORT_OP_NOT_WIRED` for every operation.** The route, signature, nonce and allow-list answer, but no `pay-owner` handler is registered |
+| Payment intents, cross-tenant refund 404, refund replay | NOT RUN: `PSP_MODE` is unset on TEST (the script creates intents only under `sandbox-fake`) |
+| `requestPayout` | NOT RUN on purpose (the owner-side run is an owner-wide sweep) |
+| Money tables before and after (`PaymentIntent` 10, `PayLink` 0, `LedgerTx` 30, `LedgerEntry` 60, `Refund` 1, `Payout` 6) | unchanged, no `w550` row (MEASURED). That the Provider connection wrote nothing is UNVERIFIED (both services still share one database; the guard separates them only after the switch) |
+
+### 13.3 Root cause (CODE-READ) and what the owner lane must fix
+
+`PayOwnerPortHandlers` registers its operations in `PortRegistry` with `@Optional()` injection. `PortRegistry` is provided and exported by `ServicePortsModule`, but `PayOwnerPortModule` (a separate global module) does not import it, so the registry is `undefined`, `onModuleInit` returns silently and nothing is registered. Fix (owner lane, backend-components patch, then the Marketplace pin): import `ServicePortsModule` in `PayOwnerPortModule` (or register the handlers from `ServicePortsModule`), plus a unit test that boots both modules and asserts `PortRegistry` holds the eight `pay-owner` operations. The fixture-owner tests passed because they build the registry by hand.
+
+### 13.4 Other findings
+
+1. The Provider TEST image still carries library 0.17.4 (no `pay-owner` client): provider-services must be redeployed at or after `2dca6854` before its own code path can be proven. The proof document therefore has a `from` parameter and ran the 0.32.0 client from the Marketplace container with the Provider's caller name.
+2. `PSP_MODE` and `PAYMENT_PROVIDER` are unset on TEST: decide the TEST PSP mode (fake) before intent-level proofs.
+3. The Provider needs `SEPARATION_PEER_SHARED_URL` (the Marketplace service address) as well as `PAY_OWNER_PORT_REMOTE=true`; the shared URL also re-routes every other SHARED port of the Provider (the open split decision of the Pay lane).
+
+### 13.5 What remains before `PAY_OWNER_PORT_REMOTE` can be turned on at the switch
+
+| # | Need | Owner |
+|---|---|---|
+| 1 | Register the handlers (13.3), release, pin, redeploy the Marketplace, re-run `view=e2e` until steps 1 to 4, 13b, 13c, 16 pass | DeepSeek / backend-components |
+| 2 | Redeploy the Provider with library 0.32.0 and re-run with `from=provider` | provider-services deploy |
+| 3 | TEST PSP fake mode, then the intent steps (5 to 12) incl. cross-tenant 404 | Pay lane |
+| 4 | Provider env at the switch (names only): `PAY_OWNER_PORT_REMOTE=true`, `SEPARATION_PEER_SHARED_URL`, decision on the other SHARED ports; secret and caller name already exist | W549 switch runbook |
+| 5 | Tenant-scoped `runPayouts({ clinicId })`, owner-only flows, per-caller tenant allow-list | DeepSeek |
