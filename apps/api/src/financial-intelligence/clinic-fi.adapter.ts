@@ -3,7 +3,7 @@ import { ClaimLineStatus, ExpenseStatus } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
 import { getOperatingSettings } from "../org-settings/operating-settings.contract";
-import { receiptDiscountMinor } from "../common/line-discount";
+import { receiptDiscountMinor } from "../common/line-discount.contract";
 
 const minor = (n: unknown): number => Math.round(Number(String(n)) * 100);
 /** The period's calendar dates as UTC instants, on the organisation's calendar. */

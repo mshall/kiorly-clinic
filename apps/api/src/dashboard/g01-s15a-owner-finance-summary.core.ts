@@ -1,4 +1,4 @@
-import { receiptDiscountMinor } from "../common/line-discount";
+import { receiptDiscountMinor } from "../common/line-discount.contract";
 /**
  * G01 S15 (owner finance summary), pure core. No database, no clock: the service feeds it numbers and it builds the figure envelope.
  *

@@ -14,7 +14,7 @@
  */
 import type { PdfRow, PdfSection } from "../billing-platform/g01-s15a-bilingual-pdf.contract";
 import { computeInvoiceState, lineChargeMinor, type InvoiceStatus, type LineInput } from "./invoice-lifecycle";
-import { receiptDiscountMinor } from "../common/line-discount";
+import { receiptDiscountMinor } from "../common/line-discount.contract";
 
 export const INVOICE_DOCUMENT_LOCALES = ["en", "ar", "fr", "es"] as const;
 export type InvoiceDocumentLocale = (typeof INVOICE_DOCUMENT_LOCALES)[number];
