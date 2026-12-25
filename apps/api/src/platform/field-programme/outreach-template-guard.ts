@@ -5,10 +5,25 @@
  */
 export type OutreachTemplate = Record<string, unknown>;
 
-const FORBIDDEN_KEYS = /^(recipients?|to|cc|bcc|email|emails|phone|phones|msisdn|whatsapp|sms|channel|channels|sendAt|sentAt|scheduledAt|sendTo|customerId|customers|tenantId|clinicId|patientId|contactList|webhook|webhookUrl)$/i;
+/** Field names that name a recipient, channel, send time, contact detail or customer reference. Matched on the normalised name (lower case, letters and digits only)
+ *  by containment, so emailAddress, phone_number, send_time and customerRef are all caught; a false positive only forces a rename, a false negative would let a template contact someone. */
+const FORBIDDEN_KEY_PARTS = ["recipient", "email", "phone", "mobile", "msisdn", "whatsapp", "sms", "channel", "sendat", "sentat", "sendtime", "senttime", "scheduledat", "scheduletime", "sendto", "contactlist", "webhook", "customer", "tenant", "clinicid", "patientid"];
+const FORBIDDEN_KEY_EXACT = new Set(["to", "cc", "bcc"]);
+const isForbiddenKey = (k: string, top: boolean): boolean => { if (top && k === "contactsCustomers") return false; const n = k.toLowerCase().replace(/[^a-z0-9]/g, ""); return FORBIDDEN_KEY_EXACT.has(n) || FORBIDDEN_KEY_PARTS.some((p) => n.includes(p)); };
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const PHONE = /(?:\+|00)\d[\d\s().-]{7,}\d/;
-const URL = /https?:\/\/(?!example\.(com|org)\b)\S+/i;
+/** Any link: a scheme (http, https, ftp, ws, ...) other than the exact reserved documentation hosts, a www. host, or a bare domain with a path or a known-TLD-shaped host.
+ *  Ordinary prose such as "i.e.", "e.g." or "2.5 hours" is not a domain (the last label must be letters and the first label letters or digits with a letter). */
+const SCHEME_URL = /\b[a-z][a-z0-9+.-]*:\/\/([^\s/?#]*)/gi;
+const WWW = /\bwww\.[a-z0-9-]+\./i;
+const BARE_DOMAIN = /\b(?:[a-z0-9-]*[a-z][a-z0-9-]*\.)+(?:com|net|org|io|co|me|ly|app|dev|ai|eg|info|biz|link|site|online|xyz|gle|gl|to)\b(?:\/\S*)?/gi;
+const DOC_HOST = /^(?:www\.)?example\.(?:com|org)$/i;
+export function hasLink(text: string): boolean {
+  for (const m of text.matchAll(SCHEME_URL)) { const host = m[1] ?? ""; if (host.includes("@") || !DOC_HOST.test(host)) return true; }
+  if (WWW.test(text)) return true;
+  for (const m of text.matchAll(BARE_DOMAIN)) if (!DOC_HOST.test(m[0].replace(/\/.*$/, ""))) return true;
+  return false;
+}
 
 export function validateOutreachTemplate(tpl: OutreachTemplate, path = "template"): string[] {
   const out: string[] = [];
@@ -19,12 +34,12 @@ export function validateOutreachTemplate(tpl: OutreachTemplate, path = "template
   }
   for (const [k, v] of Object.entries(tpl)) {
     const here = `${path}.${k}`;
-    if (FORBIDDEN_KEYS.test(k)) out.push(`${here}: field names a recipient, channel, send time or customer`);
+    if (isForbiddenKey(k, path === "template")) out.push(`${here}: field names a recipient, channel, send time or customer`);
     if (typeof v === "string") {
       if (EMAIL.test(v)) out.push(`${here}: contains an email address`);
       if (PHONE.test(v)) out.push(`${here}: contains a phone number`);
-      if (URL.test(v)) out.push(`${here}: contains a link`);
-    } else if (Array.isArray(v)) v.forEach((x, i) => { if (x && typeof x === "object") out.push(...validateOutreachTemplate(x as OutreachTemplate, `${here}[${i}]`)); else if (typeof x === "string" && (EMAIL.test(x) || PHONE.test(x) || URL.test(x))) out.push(`${here}[${i}]: contains a contact detail or link`); });
+      if (hasLink(v)) out.push(`${here}: contains a link`);
+    } else if (Array.isArray(v)) v.forEach((x, i) => { if (x && typeof x === "object") out.push(...validateOutreachTemplate(x as OutreachTemplate, `${here}[${i}]`)); else if (typeof x === "string" && (EMAIL.test(x) || PHONE.test(x) || hasLink(x))) out.push(`${here}[${i}]: contains a contact detail or link`); });
     else if (v && typeof v === "object") out.push(...validateOutreachTemplate(v as OutreachTemplate, here));
   }
   return out;

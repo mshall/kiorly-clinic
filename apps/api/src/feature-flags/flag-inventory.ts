@@ -7,6 +7,7 @@
 import { CLINIC_FLAG_DEFINITIONS, type FlagDefinition } from "./feature-flag-keys";
 import { categorizeFlag, proposedUnmanagedUnlock, type FlagCategory } from "./flag-categories";
 import { FeatureFlagsService } from "./feature-flags.service";
+import { deliveryStatus } from "./flag-delivery-claim";
 
 export type InventoryRow = {
   key: string;
@@ -78,6 +79,7 @@ export function renderInventoryMarkdown(inv: ReturnType<typeof buildInventory>):
     `- Launch-locked (OFF until gate evidence in the control plane): **${c.launchLocked} of ${c.total}**`,
     `- Effective ON on an unmanaged deployment (AWS TEST today, code defaults): **${c.effectiveOnUnmanagedTest} of ${c.total}**`,
     `- Effective OFF on unmanaged: **${c.effectiveOffUnmanagedTest} of ${c.total}**`,
+    `- Delivered to users on unmanaged TEST (effective ON): **${inv.rows.filter((r) => deliveryStatus(r, "UNMANAGED_TEST") === "DELIVERED").length} of ${c.total}**. Built, merged or deployed while OFF is BUILT_NOT_DELIVERED (G01 never-report-OFF-as-delivered rule; wording from \`deliveryStatus\`).`,
     `- Launch-locked product flags proposed for the TEST unlock (decision record, not applied): **${c.proposedUnmanagedUnlock} of ${c.launchLocked}**`,
     "",
     "| Category | Count |",
@@ -87,9 +89,9 @@ export function renderInventoryMarkdown(inv: ReturnType<typeof buildInventory>):
     "| KILL_SWITCH | 0 of " + c.total + " |",
     "| READINESS_PREREQUISITE | 0 of " + c.total + " |",
     "",
-    "| Key | Product | Category | Code default | Unmanaged TEST | Proposed unlock |",
-    "|---|---|---|---|---|---|",
-    ...inv.rows.map((r) => `| \`${r.key}\` | ${r.product} | ${r.category} | ${r.codeDefault} | ${r.unmanagedEffective} | ${r.proposedUnmanagedUnlock ? "yes" : ""} |`),
+    "| Key | Product | Category | Code default | Unmanaged TEST | Delivery (unmanaged TEST) | Proposed unlock |",
+    "|---|---|---|---|---|---|---|",
+    ...inv.rows.map((r) => `| \`${r.key}\` | ${r.product} | ${r.category} | ${r.codeDefault} | ${r.unmanagedEffective} | ${deliveryStatus(r, "UNMANAGED_TEST")} | ${r.proposedUnmanagedUnlock ? "yes" : ""} |`),
     "",
   ];
   return lines.join("\n");
