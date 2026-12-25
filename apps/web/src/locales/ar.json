@@ -710,6 +710,7 @@
     "nationalId": "الرقم القومي",
     "documents": "المستندات",
     "upload": "رفع",
+    "uploadFor": "رفع: {{doc}}",
     "saveDraft": "حفظ مسودة",
     "submit": "إرسال للمراجعة",
     "submitted": "تم الإرسال للمراجعة",

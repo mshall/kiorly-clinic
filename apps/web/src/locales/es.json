@@ -7721,7 +7721,8 @@
     "title": "Verificación de médicos",
     "titleAr": "Título (AR)",
     "titleEn": "Título (EN)",
-    "upload": "Subir"
+    "upload": "Subir",
+    "uploadFor": "Subir: {{doc}}"
   },
   "visitCollection": {
     "cash": "Efectivo",

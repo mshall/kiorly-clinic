@@ -9,7 +9,6 @@
     {"id":"CW-16","file":"apps/web/src/features/admin/admin-kiorly-pay-dialog.tsx","signals":{"FILE_INPUT":1},"class":"MIGRATE_TO_SDK","owner":"DC-10","expiry":"2027-06-30","expiryRef":"tracker DC-10: FINANCIAL_DOCUMENT"},
     {"id":"CW-08","file":"apps/web/src/features/clinical/encounter-orders-panel.tsx","signals":{"FILE_INPUT":1},"class":"MIGRATE_TO_SDK","owner":"DC-10","expiry":"2027-06-30","expiryRef":"tracker DC-10: SDK import (pdf)"},
     {"id":"CW-24a","file":"apps/web/src/features/clinical/encounter-scribe-panel.tsx","signals":{"GET_USER_MEDIA":1},"class":"AV_SESSION","owner":"DC-10","expiry":null,"expiryRef":"exempt: audio scribe"},
-    {"id":"CW-12","file":"apps/web/src/features/clinicians/clinician-verification-page.tsx","signals":{"FILE_INPUT":1},"class":"MIGRATE_TO_SDK","owner":"DC-10","expiry":"2027-06-30","expiryRef":"tracker DC-10: ID_DOCUMENT, keep the server pipeline"},
     {"id":"CW-22a","file":"apps/web/src/features/clinics/clinic-logo-card.tsx","signals":{"FILE_INPUT":1},"class":"BRAND_IMAGE","owner":"DC-10","expiry":null,"expiryRef":"exempt: clinic logo, not a document"},
     {"id":"CW-07","file":"apps/web/src/features/encounters/encounter-detail-page.tsx","signals":{"FILE_INPUT":4},"class":"MIGRATE_TO_SDK","owner":"DC-10","expiry":"2027-06-30","expiryRef":"tracker DC-10: slot to mode map (confirm clinical slots)"},
     {"id":"CW-14","file":"apps/web/src/features/expenses/expenses-page.tsx","signals":{"FILE_INPUT":2},"class":"MIGRATE_TO_SDK","owner":"DC-10","expiry":"2027-06-30","expiryRef":"tracker DC-10: FINANCIAL_DOCUMENT"},

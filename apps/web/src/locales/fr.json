@@ -7721,7 +7721,8 @@
     "title": "Vérification des médecins",
     "titleAr": "Titre (AR)",
     "titleEn": "Titre (EN)",
-    "upload": "Téléverser"
+    "upload": "Téléverser",
+    "uploadFor": "Téléverser : {{doc}}"
   },
   "visitCollection": {
     "cash": "Espèces",
