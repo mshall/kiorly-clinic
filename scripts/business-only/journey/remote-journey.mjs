@@ -7,7 +7,7 @@
  *
  * CLI (TEST or local; dry-run does nothing because nothing is called without --execute):
  *   BO_OWNER_EMAIL=... BO_OWNER_PASSWORD=... node remote-journey.mjs <phase> --base-url <https://...test.../api/v1> --evidence-dir <dir> --run-id <id> [--state <file>] --execute
- *   phase: A (S01-S09) | B (S12-S18) | snapshot | verify:<label>
+ *   phase: A (S01-S09) | B (S12-S18) | S04 (provider half, W529) | P (S16T, the synthetic TEST_ONLY pricing lifecycle, W529) | snapshot | verify:<label>
  * Secrets: the owner password is read from the environment only and is never printed or written; staff passwords are derived from it (HMAC) and not stored.
  */
 import crypto from "node:crypto";
@@ -16,12 +16,19 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Http, check, expectStatus, isTestBaseUrl } from "./lib.mjs";
 import { Evidence, recordingHttp } from "./evidence.mjs";
+import { runPricingLifecycle } from "./pricing-fixture.mjs";
+import { runDocumentSubmission } from "./document-fixture.mjs";
 
 const nextDow = (dow, minDays = 2, hourUtc = 10) => { const d = new Date(Date.now() + minDays * 86_400_000); d.setUTCHours(hourUtc, 0, 0, 0); while (d.getUTCDay() !== dow) d.setUTCDate(d.getUTCDate() + 1); return d; };
 const mins = (d, m) => new Date(d.getTime() + m * 60_000);
 const items = (j) => (Array.isArray(j) ? j : j?.items ?? []);
 const total = (j) => (typeof j?.total === "number" ? j.total : items(j).length);
 export const derivePassword = (ownerPassword, role, stamp) => `Syn-${crypto.createHmac("sha256", ownerPassword).update(`${role}:${stamp}`).digest("hex").slice(0, 20)}!`;
+/** W529: the fixture owner password is derived, never stored: the same value goes into the seed payload {"kxTestOnlyPlan":"ensure","ownerPassword":...}. */
+export const pricingFixturePassword = (ownerPassword) => derivePassword(ownerPassword, "pricing-fixture", "w529");
+export const PRICING_FIXTURE_EMAIL = "owner@kx-test-only.kiorly.test";
+/** W529: provider modes are internal-only (KX-PT-L2). When the operator supplies BO_HEALTH_TOKEN (the value of HEALTH_DETAIL_TOKEN of that deployment, environment only, never printed) the header proves the mode from outside; without it S15/S17 stay BLOCKED. */
+const healthHeaders = () => (process.env.BO_HEALTH_TOKEN ? { "x-health-token": process.env.BO_HEALTH_TOKEN } : {});
 const isFeatureOff = (r) => (r.status === 403 || r.status === 404) && /FEATURE_DISABLED|feature.*disabled|FLAG/i.test(JSON.stringify(r.json));
 
 /**
@@ -158,7 +165,7 @@ export async function runPhase(phase, { base, owner, ev, state = {}, hooks = {} 
       return `invoice created for 300 EGP and readable`;
     });
     await step("S15", "Record an authorised synthetic payment", async () => {
-      const provRes = await http.call("GET", "/health/providers");
+      const provRes = await http.call("GET", "/health/providers", undefined, { headers: healthHeaders() });
       // W512: on TEST the public edge answers 403 INTERNAL_ONLY for this route. The mode of the provider cannot be proven, so nothing is paid or sent: BLOCKED, never green and never a FAIL of the product.
       if (provRes.status === 403 && /INTERNAL_ONLY/.test(JSON.stringify(provRes.json))) return { status: "BLOCKED", detail: "provider mode is not readable from outside (health/providers is internal-only): no payment was made" };
       const prov = expectStatus(provRes, 200, "providers");
@@ -183,7 +190,7 @@ export async function runPhase(phase, { base, owner, ev, state = {}, hooks = {} 
       return `subscription ${sub.status}, seat preview ok, ${tail}`;
     });
     await step("S17", "Process notification fixtures", async () => {
-      const provRes = await http.call("GET", "/health/providers");
+      const provRes = await http.call("GET", "/health/providers", undefined, { headers: healthHeaders() });
       // W512: on TEST the public edge answers 403 INTERNAL_ONLY for this route. The mode of the provider cannot be proven, so nothing is paid or sent: BLOCKED, never green and never a FAIL of the product.
       if (provRes.status === 403 && /INTERNAL_ONLY/.test(JSON.stringify(provRes.json))) return { status: "BLOCKED", detail: "provider mode is not readable from outside (health/providers is internal-only): no message was sent" };
       const prov = expectStatus(provRes, 200, "providers");
@@ -199,6 +206,19 @@ export async function runPhase(phase, { base, owner, ev, state = {}, hooks = {} 
     await step("S18", "Generate reports", async () => {
       for (const p of ["/reports/operations", "/reports/profit-loss", "/reports/performance", "/reports/ar-aging", "/revenue/totals", "/dashboards/today", "/dashboards/money-position"]) expectStatus(await http.call("GET", p), 200, `report ${p}`);
       return "operations, profit and loss, performance, receivables, revenue totals, today and money position all answer 200";
+    });
+  }
+
+  if (phase === "P") {
+    // S16T: a priced subscription lifecycle on the synthetic TEST_ONLY fixture (seeded through the db-seed Lambda payload kxTestOnlyPlan), isolated from every real price.
+    await step("S16T", "Synthetic TEST_ONLY pricing lifecycle", async () => runPricingLifecycle({ makeHttp: () => recordingHttp(Http, base, ev), email: PRICING_FIXTURE_EMAIL, password: pricingFixturePassword(owner.password) }));
+  }
+
+  if (phase === "S04") {
+    // S04 provider half on the fixture applicant (seeded by kxTestOnlyPlan). The review decision is a human platform-admin step with step-up MFA: never performed here.
+    await step("S04", "Verify documents with synthetic fixtures (provider half)", async () => {
+      const r = await runDocumentSubmission({ makeHttp: () => recordingHttp(Http, base, ev), password: pricingFixturePassword(owner.password), stamp: `${st.stamp}` });
+      return { status: "PARTIAL", detail: r };
     });
   }
 
@@ -223,7 +243,7 @@ export async function runPhase(phase, { base, owner, ev, state = {}, hooks = {} 
       return `ready, owner can sign in again, counts identical (${JSON.stringify(now)})`;
     });
   }
-  if (!["A", "B", "snapshot"].includes(phase) && !phase.startsWith("verify:")) throw new Error(`unknown phase ${phase}`);
+  if (!["A", "B", "P", "S04", "snapshot"].includes(phase) && !phase.startsWith("verify:")) throw new Error(`unknown phase ${phase}`);
   return st;
 }
 
