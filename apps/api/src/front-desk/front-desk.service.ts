@@ -351,12 +351,13 @@ export class FrontDeskService {
     });
 
     const encounterId = await this.prisma.$transaction(async (tx) => {
+      // S05-R005/R006: lock order is queue lock (room and ticket) first, then the per-appointment draft-encounter lock, the same order as check-in.
+      await this.flow.onEncounterStarted(tx, tenantId, appointmentId);
       const openId =
         (await ensureDraftEncounterOnCheckIn(tx, tenantId, appointmentId)) ??
         hadOpen?.id ??
         null;
       if (!openId) throw new BadRequestException("Could not open visit encounter for this appointment");
-      await this.flow.onEncounterStarted(tx, tenantId, appointmentId);
       return openId;
     });
 

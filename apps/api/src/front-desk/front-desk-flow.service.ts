@@ -11,13 +11,21 @@ type Tx = Prisma.TransactionClient;
 export class FrontDeskFlowService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async nextQueueTicket(tx: Tx, tenantId: string, clinicId: string): Promise<number> {
-    const { start: dayStart, end: dayEnd } = clinicDay(await clinicDayZone(tx as unknown as PrismaService, tenantId, clinicId));
-    // E14-G1: MAX+1 without a lock handed the same ticket to every simultaneous check-in. The lock is transaction-scoped, so it is released when the
-    // caller commits the appointment update that stores the ticket. Kill switch: QUEUE_TICKET_LOCK=off restores the previous behaviour.
+  /**
+   * E14-G1: MAX+1 without a lock handed the same ticket to every simultaneous check-in. The lock is transaction-scoped, so it is released when the
+   * caller commits the appointment update that stores the ticket. Kill switch: QUEUE_TICKET_LOCK=off restores the previous behaviour.
+   * S05-R005: the same per-branch lock also serialises exam-room assignment (see `onEncounterStarted`). Lock order everywhere: queue lock, then the
+   * per-appointment draft-encounter lock, so check-in and start-visit can never wait on each other in a cycle.
+   */
+  async lockQueue(tx: Tx, tenantId: string, clinicId: string): Promise<void> {
     if ((process.env.QUEUE_TICKET_LOCK ?? "").trim().toLowerCase() !== "off") {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`queue-ticket:${tenantId}:${clinicId}`}))`;
     }
+  }
+
+  async nextQueueTicket(tx: Tx, tenantId: string, clinicId: string): Promise<number> {
+    const { start: dayStart, end: dayEnd } = clinicDay(await clinicDayZone(tx as unknown as PrismaService, tenantId, clinicId));
+    await this.lockQueue(tx, tenantId, clinicId);
     const maxTicket = await tx.appointment.aggregate({
       where: {
         tenantId,
@@ -98,6 +106,10 @@ export class FrontDeskFlowService {
     tenantId: string,
     appointmentId: string,
   ): Promise<{ roomLabel: string | null; queueStage: AppointmentQueueStage }> {
+    const probe = await tx.appointment.findFirst({ where: { id: appointmentId, tenantId }, select: { clinicId: true } });
+    if (!probe) throw new BadRequestException("Appointment not found");
+    // S05-R005: read the occupied rooms and write the assignment under the branch queue lock, so two simultaneous visits never take the same room.
+    await this.lockQueue(tx, tenantId, probe.clinicId);
     const apt = await tx.appointment.findFirst({
       where: { id: appointmentId, tenantId },
       include: { clinic: { select: { frontDeskRoomLabels: true } } },
