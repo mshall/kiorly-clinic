@@ -33,11 +33,13 @@ describe("importModeForSlot (DC-10 slice 3 mode map)", () => {
       EMPLOYEE_ID: "ID_DOCUMENT",
       EXPENSE_PROOF: "FINANCIAL_DOCUMENT",
       PAYMENT_RECEIPT: "FINANCIAL_DOCUMENT",
+      PAYMENT_PROOF: "FINANCIAL_DOCUMENT",
+      ORDER_RESULT_LAB: "DOCUMENT_SCAN",
     };
     for (const [slot, mode] of Object.entries(expected)) assert.equal(importModeForSlot(slot as ClinicDocumentSlot), mode, slot);
   });
   it("radiology and any unknown slot are never transformable (ambiguous = original)", () => {
-    for (const s of ["ENCOUNTER_RADIOLOGY", "", null, undefined, "SOMETHING_NEW", "toString", "__proto__", "constructor"]) {
+    for (const s of ["ENCOUNTER_RADIOLOGY", "ORDER_RESULT_IMAGING", "", null, undefined, "SOMETHING_NEW", "toString", "__proto__", "constructor"]) {
       assert.equal(importModeForSlot(s as never), "GENERIC_FILE_IMPORT", String(s));
     }
   });
@@ -47,6 +49,8 @@ describe("importModeForSlot (DC-10 slice 3 mode map)", () => {
     assert.equal(legacyAcceptForSlot("EMPLOYEE_ID"), "application/pdf,image/*");
     assert.equal(legacyAcceptForSlot("EXPENSE_PROOF"), ".pdf,application/pdf,image/jpeg,image/png,image/gif,image/webp");
     assert.equal(legacyAcceptForSlot("PAYMENT_RECEIPT"), "image/jpeg,image/png,image/webp,application/pdf");
+    assert.equal(legacyAcceptForSlot("PAYMENT_PROOF"), "application/pdf,image/*");
+    for (const s of ["ORDER_RESULT_LAB", "ORDER_RESULT_IMAGING"] as const) assert.equal(legacyAcceptForSlot(s), "application/pdf", s);
     for (const s of ["ENCOUNTER_LAB", "ENCOUNTER_RADIOLOGY", "ENCOUNTER_PRESCRIPTION", "PRESCRIPTION_DRAFT"] as const) assert.equal(legacyAcceptForSlot(s), "application/pdf,image/*,text/plain", s);
   });
 });
@@ -129,6 +133,9 @@ describe("migrated screens use the shared picker (CW-05, CW-07, CW-09, CW-10, CW
     ["../../features/admin/admin-create-employee-panel.tsx", "EMPLOYEE_ID", "CW-13c"],
     ["../../features/expenses/expenses-page.tsx", "EXPENSE_PROOF", "CW-14"],
     ["../../features/front-desk/collect-visit-balance-card.tsx", "PAYMENT_RECEIPT", "CW-15"],
+    ["../../features/clinical/encounter-orders-panel.tsx", "ORDER_RESULT_", "CW-08"],
+    ["../../features/admin/admin-kiorly-pay-dialog.tsx", "PAYMENT_PROOF", "CW-16"],
+    ["../../features/operations/operations-page.tsx", "ENCOUNTER_PRESCRIPTION", "CW-17"],
   ];
   for (const [file, slot, row] of screens) {
     it(`${row}: no raw file input, slot ${slot} through the SDK picker`, () => {
@@ -137,9 +144,17 @@ describe("migrated screens use the shared picker (CW-05, CW-07, CW-09, CW-10, CW
       assert.match(s, /use-document-picker|DocumentPickButton/, file);
       assert.ok(s.includes(slot), `${file} names ${slot}`);
       if (row === "CW-14") assert.equal((s.match(/slot="EXPENSE_PROOF"/g) ?? []).length, 2, "create form and edit dialog");
-      else if (slot.startsWith("ENCOUNTER_") === false && row !== "CW-05") assert.equal((s.match(new RegExp(`slot="${slot}"`, "g")) ?? []).length, 1, `${file} slot prop`);
+      else if (slot.startsWith("ENCOUNTER_") === false && slot.startsWith("ORDER_") === false && row !== "CW-05") assert.equal((s.match(new RegExp(`slot="${slot}"`, "g")) ?? []).length, 1, `${file} slot prop`);
     });
   }
+  it("CW-08: imaging orders import with no transformation, lab orders as a scanned document, chosen by order kind", () => {
+    const s = src("../../features/clinical/encounter-orders-panel.tsx");
+    assert.match(s, /o\.kind === "IMAGING" \? "ORDER_RESULT_IMAGING" : "ORDER_RESULT_LAB"/);
+  });
+  it("CW-17: the prescription replace goes through the picker with the clicked document id", () => {
+    const s = src("../../features/operations/operations-page.tsx");
+    assert.match(s, /onReplaceExisting=\{\(docId\) => \{\s*void pickDocuments\("ENCOUNTER_PRESCRIPTION"\)[\s\S]*?replaceDocumentId: docId/);
+  });
   it("encounter lab and radiology and prescription slots, and replace, all go through the picker", () => {
     const s = src("../../features/encounters/encounter-detail-page.tsx");
     for (const slot of ["ENCOUNTER_LAB", "ENCOUNTER_RADIOLOGY", "ENCOUNTER_PRESCRIPTION"]) assert.ok(s.includes(slot), slot);

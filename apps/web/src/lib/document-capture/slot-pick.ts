@@ -2,7 +2,7 @@ import type { CaptureLocale, CaptureMode } from "@kiorly/document-capture";
 import type { ImportFilesResult } from "./import-files";
 
 /**
- * DC-10 slice 3: the Clinic web paper-document slots that still used a raw file input (CW-05, CW-07, CW-09, CW-10, CW-13, CW-14, CW-15).
+ * DC-10 slices 3 and 4: the Clinic web paper-document slots that still used a raw file input (CW-05, CW-07, CW-09, CW-10, CW-13, CW-14, CW-15).
  *
  * Each slot has one SDK import mode. Paper documents use their paper mode (ID, insurance, financial, lab, prescription). Radiology and any unknown
  * slot import with no transformation at all (ambiguous = original, any file type). Clinical photographs (MAR, wounds, patient photo) are NOT slots:
@@ -17,7 +17,10 @@ export type ClinicDocumentSlot =
   | "NATIONAL_ID"
   | "EMPLOYEE_ID"
   | "EXPENSE_PROOF"
-  | "PAYMENT_RECEIPT";
+  | "PAYMENT_RECEIPT"
+  | "PAYMENT_PROOF"
+  | "ORDER_RESULT_LAB"
+  | "ORDER_RESULT_IMAGING";
 
 const MODE_BY_SLOT: Readonly<Record<ClinicDocumentSlot, CaptureMode>> = {
   PRESCRIPTION_DRAFT: "PRESCRIPTION_SCAN",
@@ -29,6 +32,9 @@ const MODE_BY_SLOT: Readonly<Record<ClinicDocumentSlot, CaptureMode>> = {
   EMPLOYEE_ID: "ID_DOCUMENT",
   EXPENSE_PROOF: "FINANCIAL_DOCUMENT",
   PAYMENT_RECEIPT: "FINANCIAL_DOCUMENT",
+  PAYMENT_PROOF: "FINANCIAL_DOCUMENT",
+  ORDER_RESULT_LAB: "DOCUMENT_SCAN",
+  ORDER_RESULT_IMAGING: "GENERIC_FILE_IMPORT",
 };
 
 const ENCOUNTER_ACCEPT = "application/pdf,image/*,text/plain";
@@ -44,6 +50,9 @@ const LEGACY_ACCEPT_BY_SLOT: Readonly<Record<ClinicDocumentSlot, string>> = {
   EMPLOYEE_ID: ID_ACCEPT,
   EXPENSE_PROOF: ".pdf,application/pdf,image/jpeg,image/png,image/gif,image/webp",
   PAYMENT_RECEIPT: "image/jpeg,image/png,image/webp,application/pdf",
+  PAYMENT_PROOF: ID_ACCEPT,
+  ORDER_RESULT_LAB: "application/pdf",
+  ORDER_RESULT_IMAGING: "application/pdf",
 };
 
 const isSlot = (s: unknown): s is ClinicDocumentSlot => typeof s === "string" && Object.prototype.hasOwnProperty.call(MODE_BY_SLOT, s);
