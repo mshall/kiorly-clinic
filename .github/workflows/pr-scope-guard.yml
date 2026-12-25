@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # The guard script comes from the base branch, never from the PR head, so a PR cannot weaken its own check.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: scripts/ci
@@ -35,7 +35,7 @@ jobs:
         run: |
           # Bootstrap only: the PR that introduces the guard has no guard on its base yet. Once merged, every later PR is checked.
           if [ -f scripts/ci/pr-scope-guard.mjs ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::pr-scope-guard is not on the base branch yet (bootstrap PR)"; fi
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.have.outputs.present == 'true'
         with:
           node-version: 24

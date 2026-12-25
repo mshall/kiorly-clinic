@@ -29,7 +29,7 @@ jobs:
     outputs:
       code: ${{ steps.final.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Block tracked OpenAI API keys in repo (always runs)
         run: bash scripts/check-no-openai-secrets-in-git.sh
       # Prisma CLI pin (W243, workspace prisma-pin W223): fails on an unpinned runner call to the Prisma CLI (the npm latest tag is Prisma 8) or a pin of another major.
@@ -89,7 +89,7 @@ jobs:
       NEEDS: ${{ toJSON(needs) }}
     steps:
       # if this checkout fails the aggregate fails, which is the safe side
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: scripts/ci
           sparse-checkout-cone-mode: false

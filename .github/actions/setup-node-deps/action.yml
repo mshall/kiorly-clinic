@@ -51,7 +51,7 @@ runs:
         echo "digest=${digest}" >> "$GITHUB_OUTPUT"
         echo "Dependency cache digest=${digest:0:12}… (files: ${files[*]})"
 
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
         node-version: ${{ inputs.node-version }}
         cache: npm
@@ -61,7 +61,7 @@ runs:
 
     - name: Restore workspace node_modules
       id: cache-modules
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: |
           node_modules
@@ -74,7 +74,7 @@ runs:
     - name: Restore infra node_modules
       id: cache-infra
       if: ${{ inputs.include-infra == 'true' }}
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: infra/node_modules
         key: nm-infra-${{ runner.os }}-node${{ inputs.node-version }}-${{ steps.lock.outputs.digest }}
