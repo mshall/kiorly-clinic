@@ -414,9 +414,10 @@ describe("G01 S15 owner finance summary (real ledger, expense, cash, statement, 
     assert.deepEqual(fig(r, "invoiceReceivables").breakdown, { "0-30": 338.33, "31-60": 90, "61-90": 0, "90+": 0 });
     assert.equal(fig(r, "invoiceReceivables").coverage.rows, 2);
     assert.equal(fig(r, "invoiceReceivables").drillDown!.route, "/revenue-share/invoice-ledger/receivables");
-    // The February ledger holds six collected entries (400.75, 500, -100, the AED 77, 1.11, and branch c2's 200); none has an invoice reference or a statement line.
-    assert.equal(money(r, "invoiceLedgerDifferences"), 6);
-    assert.equal(fig(r, "invoiceLedgerDifferences").coverage.rows, 6);
+    // The February EGP ledger holds five collected entries (400.75, 500, -100, 1.11, and branch c2's 200); none has an invoice reference or a statement line.
+    // FG-07 (W489): the AED 77 entry used to be mixed into this count; the period view now answers in the summary currency only.
+    assert.equal(money(r, "invoiceLedgerDifferences"), 5);
+    assert.equal(fig(r, "invoiceLedgerDifferences").coverage.rows, 5);
     assert.equal(fig(r, "invoiceLedgerDifferences").drillDown!.query.period, "2027-02");
 
     const branch = await svc.summary(tenantA, owner, { ...RANGE, clinicId: c1 }, NOW);
@@ -437,7 +438,7 @@ describe("G01 S15 owner finance summary (real ledger, expense, cash, statement, 
     assert.equal(fig(bare, "invoiceLedgerDifferences").value, null);
   });
 
-  it("an organisation with invoices in two currencies gets no single invoice-receivables total (the report does not split currencies)", async () => {
+  it("an organisation with invoices in two currencies gets the receivables of the summary currency only, the other currency listed and never added in (FG-07, W489)", async () => {
     const base = await prisma.clinic.findFirstOrThrow({ where: { id: c1 } });
     const market = await prisma.market.findFirstOrThrow({ where: { code: "EG" } });
     const t = (await prisma.tenant.create({ data: { name: `W419 mixed ${stamp}`, nameAr: "مختلط", deploymentCell: "frankfurt", marketId: market.id, baseCurrency: "EGP" } })).id;
@@ -455,9 +456,12 @@ describe("G01 S15 owner finance summary (real ledger, expense, cash, statement, 
       const mixedOwner = await mkUser(t, "owner-mixed", UserRole.GROUP_ADMIN);
       const r = await svc.summary(t, mixedOwner, { ...RANGE }, NOW);
       const f = fig(r, "invoiceReceivables");
-      assert.equal(f.status, "UNAVAILABLE");
-      assert.equal(f.value, null);
-      assert.match(f.unavailableReason ?? "", /^MIXED_CURRENCIES/);
+      assert.equal(f.unavailableReason, null);
+      assert.equal(money(r, "invoiceReceivables"), 100, "EGP only: the 50 AED invoice is not added in");
+      assert.deepEqual(f.coverage.excluded.filter((e) => e.reason.startsWith("invoices in")), [{ reason: "invoices in AED (never added in)", rows: 1 }]);
+      const asAed = await svc.summary(t, mixedOwner, { ...RANGE, currency: "AED" }, NOW);
+      assert.equal(money(asAed, "invoiceReceivables"), 50);
+      assert.deepEqual(fig(asAed, "invoiceReceivables").coverage.excluded.filter((e) => e.reason.startsWith("invoices in")), [{ reason: "invoices in EGP (never added in)", rows: 1 }]);
     } finally {
       await prisma.tenant.delete({ where: { id: t } }).catch(() => undefined);
     }

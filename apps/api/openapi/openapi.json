@@ -7933,6 +7933,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7999,6 +8007,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8011,7 +8027,7 @@
             "bearer": []
           }
         ],
-        "summary": "Patient receivables from invoices (expected minus collected), aged by issue date; invoices with missing references are listed apart",
+        "summary": "Patient receivables from invoices (expected minus collected), aged by due date or issue date, one section per currency (never added together); invoices with missing references are listed apart",
         "tags": [
           "revenue-share"
         ]

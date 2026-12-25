@@ -491,18 +491,17 @@ export class OwnerFinanceSummaryService {
     const byCurrency = await this.prisma.invoice.groupBy({ by: ["currency"], where: { tenantId, ...clinicWhere, issueDate: { lte: a.end } }, _count: { _all: true } });
     const mine = byCurrency.find((c) => c.currency === a.currency);
     const others = byCurrency.filter((c) => c.currency !== a.currency);
-    if (mine && others.length) return { ...none, reason: "MIXED_CURRENCIES: the invoice receivables report does not split currencies yet, so a single-currency total cannot be given" };
     if (!mine) return { ...none, complete: true, excluded: others.map((o) => ({ reason: `invoices in ${o.currency} (never added in)`, rows: o._count._all })) };
     try {
-      const r = await this.reconcile.receivables(tenantId, viewer, { clinicId: a.clinicId, asOf: a.end });
+      const r = await this.reconcile.receivables(tenantId, viewer, { clinicId: a.clinicId, asOf: a.end, currency: a.currency });
       const agg = await this.prisma.invoice.aggregate({ where: { tenantId, ...clinicWhere, currency: a.currency, issueDate: { lte: a.end } }, _max: { updatedAt: true } });
       return {
         reason: null as string | null,
-        minor: r.outstandingMinor,
+        minor: r.outstandingMinor ?? 0,
         rows: r.invoices.length,
         complete: !r.truncated,
         lastUpdated: agg._max.updatedAt,
-        excluded: [{ reason: "references missing (a derived-data gap, not an unpaid invoice)", rows: r.needsSync.length }, ...(r.truncated ? [{ reason: "more invoices than the report returns", rows: 1 }] : [])],
+        excluded: [{ reason: "references missing (a derived-data gap, not an unpaid invoice)", rows: r.needsSync.length }, ...others.map((o) => ({ reason: `invoices in ${o.currency} (never added in)`, rows: o._count._all })), ...(r.truncated ? [{ reason: "more invoices than the report returns", rows: 1 }] : [])],
         buckets: Object.fromEntries(r.buckets.map((b) => [b.bucket, b.outstandingMinor / 100])) as Record<string, number>,
       };
     } catch (e) {
@@ -518,8 +517,7 @@ export class OwnerFinanceSummaryService {
     const first = DateTime.fromISO(a.from);
     if (a.from.slice(8) !== "01" || DateTime.fromISO(a.to).toISODate() !== first.endOf("month").toISODate()) return { ...none, reason: "NOT_A_CALENDAR_MONTH: the invoice-ledger period view works on one whole calendar month" };
     try {
-      const r = await this.reconcile.reconcilePeriod(tenantId, viewer, a.from.slice(0, 7));
-      if (r.currency !== a.currency) return { ...none, reason: `OTHER_CURRENCY: the period view is in ${r.currency}, this summary is in ${a.currency}` };
+      const r = await this.reconcile.reconcilePeriod(tenantId, viewer, a.from.slice(0, 7), a.currency);
       const agg = await this.prisma.revenueEntry.aggregate({ where: { tenantId, status: RevenueStatus.POSTED, postedAt: { gte: DateTime.fromISO(a.from, { zone: "utc" }).minus({ days: 1 }).toJSDate(), lt: DateTime.fromISO(a.to, { zone: "utc" }).plus({ days: 2 }).toJSDate() } }, _max: { updatedAt: true } });
       return { reason: null as string | null, count: r.differenceCount, rows: r.counts.ledger, lastUpdated: agg._max.updatedAt };
     } catch (e) {
