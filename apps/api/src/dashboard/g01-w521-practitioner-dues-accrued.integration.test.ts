@@ -135,8 +135,8 @@ describe("W521 owner summary: practitioner share earned, not yet on an approved 
 
   it("a draft statement does not take a doctor out of it", async () => {
     await share.statements(tA, owner, PERIOD); // opening the list creates the drafts
-    // Five, not four: the statements list builds one for E from the AED row because it does not filter by currency (finding FG-11, left as is: statements are not this figure).
-    assert.equal(await prisma.doctorStatement.count({ where: { tenantId: tA, status: "DRAFT" } }), 5);
+    // Four EGP drafts (A-D): E only has an AED row and FG-11 filters statements by currency, so no E statement is created. The accrued figure still counts 1810.
+    assert.equal(await prisma.doctorStatement.count({ where: { tenantId: tA, status: "DRAFT" } }), 4);
     assert.equal((await accrued()).value, 1810);
   });
 
