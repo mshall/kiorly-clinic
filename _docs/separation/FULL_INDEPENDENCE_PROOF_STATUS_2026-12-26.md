@@ -1,0 +1,160 @@
+# Full independence proof status (W567, 26 Dec 2026)
+
+Status: **DOCS ONLY.** Nothing was deployed, applied, flagged or changed on TEST or LIVE by this task. TEST was not contacted (W561, W563, W565 and W566 hold TEST windows). LIVE untouched. Synthetic data only; no hosts, account ids, secrets or private findings in this file.
+Labels: MEASURED (run by W567 or recorded with a run id), FIXTURE_TESTED (local or CI fixture), CODE-READ (file or PR read on `origin/main`), UNVERIFIED (not observed). Nothing here is VERIFIED (no independent review). Approval is not completion; TEST and LIVE are separate statuses and LIVE has none.
+Sources: `scripts/business-only/journey/steps.json` (the 20 steps of directive V20.2 section 9; the section text itself is not in any repo, so the requirement column quotes `steps.json`), `_docs/separation/BUSINESS_STANDALONE_TEST_WINDOW_W529_2026-12-25.md` (including the W535 update), `_docs/runbooks/BUSINESS_ONLY_TEST_WINDOW.md`, `_docs/release-rollback/TEST_WINDOW_CHECKLIST.md`, `_docs/separation/AH_C2_TEST_DATABASE_SPLIT_PLAN_2026-12-25.md` sections 10 and 15 to 18, `AH-C2-W267-CRITERIA-TRIAGE-2026-12-25.md`, `_docs/governance/FOUNDER_DECISION_RESOLUTION_2026-12-26.md`, `R3_PRISMA_COMPATIBILITY_MATRIX_2026-12-25.md`, `_docs/runbooks/PRISMA_8_ROLLOUT_PLAN.md`.
+
+## 0. Verdict
+
+| Measure | Value |
+|---|---|
+| Steps with a PASS on TEST (Demo stack, 25 Dec) | 15 of 20: S01, S02, S03, S05, S06, S07, S08, S09, S12, S13, S14, S15, S17, S18, plus S16 through the priced fixture (S16T) |
+| Steps with a PASS on TEST that is narrower than the requirement | 2 of 20: S19, S20 (Provider Sites release and revert with the Marketplace held; not the Clinic API, not the Provider) |
+| Steps PARTIAL | 2: S04 (provider half only), S16 (the seeded subscription is unpriced; the fixture lifecycle S16T passes) |
+| Steps BLOCKED on a founder authentication | 2: S10, S11 |
+| Steps passing in ONE complete run on the Business-only target configuration | 0 of 20 (not run; the window W-3 is not granted) |
+| Founder-only items | 3, all inside FOUNDER-MFA-SESSION-1: S04 review, S10 apply, S11 approval |
+| AH-C2 criteria MET | **0 of 15** (unchanged; PARTIAL: 7, 8, 11, 12, 13 and parts of 1, 2, 3, 6) |
+| R3 Prisma CLI rename | prerequisites pass; **not started**: workstation load gate fails (section 5) |
+
+LOCAL (all 18 LOCAL steps, private PostgreSQL, Marketplace absent) is FIXTURE_TESTED in CI: workflow `Business-only journey` run `51788780793` success on PR head `68431006` (last 5 runs on PR heads all success; it is path-triggered and not run on `[skip ci]` main pushes).
+
+## 1. S01 to S20
+
+"Remaining blocker" is what stops the step from counting in the closure run (section 4). "Founder" is yes only when the founder is the sole possible actor.
+
+| Step | Requirement (`steps.json`) | Status | Evidence | Remaining blocker | Founder |
+|---|---|---|---|---|---|
+| S01 | Start from an empty environment with the Marketplace absent | PASS (TEST Demo, local) | local `run.mjs` CI run `51788780793`; TEST phase A (W529, 25 Dec), Marketplace held (hold run `51780170618`) | closure run must use the Business-only manifest (the TEST Clinic manifest still carries Marketplace env keys; `kx-test.business-only.json` exists, never applied: a deploy) | no |
+| S02 | Authenticate a Business provider | PASS | same as S01 | none beyond the closure run | no |
+| S03 | Register a provider | PASS | same (seed path creates the clinician VERIFIED) | none beyond the closure run | no |
+| S04 | Verify documents with synthetic fixtures | **PARTIAL** | local FIXTURE_TESTED: upload (bad kind 400, two documents 201), submit PENDING, provider 403 on the review queue, local reviewer approves, provider VERIFIED (`run.mjs`). TEST Demo: applicant uploaded and submitted, PENDING (W529); national-id 201 after the W535 fix (PR 678, run `51796405450`) | the review decision on TEST is a platform reviewer step with step-up MFA | **yes** (section 2.1) |
+| S05 | Create branches | PASS | same as S01 (plan limit 402 then upgrade then create) | none | no |
+| S06 | Add staff with permissions | PASS | same | none | no |
+| S07 | Configure hours | PASS | same | none | no |
+| S08 | Configure products and services | PASS | same | none | no |
+| S09 | Register a patient and link to Passport | PASS | same | none | no |
+| S10 | Publish a provider site in the authorised TEST configuration | **BLOCKED** | `aws-test-journey.sh` S10 FIXTURE_TESTED (30 script checks pass, MEASURED by W567 on 26 Dec); no provider-site host on TEST (W529: DNS not applied) | privileged `kiorly.sites` additions (tofu apply) need the founder MFA session | **yes** (section 2.2) |
+| S11 | Accept a direct booking | **BLOCKED** | integration tests in CI (FIXTURE_TESTED); flag `clinic.direct_site_api_v1` is launch-locked and untouched | control-plane security approval (W104) and a DIRECT_SITE credential; also needs S10 | **yes** (section 2.3) |
+| S12 | Manage appointments | PASS | TEST phase B (W529/W535) | none beyond the closure run | no |
+| S13 | Run a clinical and operational workflow | PASS | TEST phase B | same | no |
+| S14 | Create an invoice | PASS | TEST phase B | same | no |
+| S15 | Record an authorised synthetic payment | PASS | TEST phase B after W535: `/health/providers` 200 with the health token (403 without it), mock payment provider, one synthetic 300 EGP card payment (PR 678 squash `701fbac5`, run `51796405450`). The earlier BLOCKED (internal-only route) is closed | journey script fixes (PR 675, still open) must be on main for the closure run: engineering | no |
+| S16 | Manage subscriptions and top-ups | **PARTIAL** (S16T PASS) | seeded e2e subscription is unpriced, so the seat preview is `PARTIAL` by design; phase P `S16T` PASS: priced `TEST_ONLY` plan, currency `XTS`, isolation, 0 invoices and 0 payments (fixture `kx-test-only-plan.seed.ts`, Clinic PR 669 `0857c42c`). Founder decision S16 (25 Dec) approved the synthetic fixture | coordinator accepts S16T as the S16 verdict for the closure run (routine, class A), or the closure run seeds the e2e subscription from the fixture | no |
+| S17 | Process notification fixtures | PASS | TEST phase B after W535: templated-channel rule, SMS queued on the mock provider | same as S15 | no |
+| S18 | Generate reports | PASS | TEST phase B | none beyond the closure run | no |
+| S19 | Independent product upgrade | **PASS, narrower than required** | TEST: Provider Sites release run `51780890590` (`ad5d572a-sites`, route off) with the Marketplace held, Clinic ready 200 (W529). Local: build A to B, only the Clinic API process replaced, data and ledger identical (FIXTURE_TESTED). The smoke FAIL rows for the static hosts `app` and `admin` while held are a smoke classification issue, not a release failure | decision of which product `BO_RELEASE_CMD` releases in the closure run (W287 checklist section 5 recommends a Provider build without a new migration), the verify chain (ready, owner signs in, counts identical) run by `test-window.sh` | no |
+| S20 | Rollback | **PASS, narrower than required** | TEST: revert commit `3cb372dc` released, run `51784054288`; Provider rollback R1 to R7 and re-apply MEASURED (RPO 0, 209.9 s down; W559) but with the Marketplace running, not held. Local FIXTURE_TESTED | the same decision as S19; rollback under hold (case H-x1) is not run | no |
+
+Counting rule used above: PASS means the step's own assertions passed in the named environment; it never means the full requirement was proven in one run on the target configuration (column "Remaining blocker").
+
+## 2. Founder authentication inputs (prepared, never executed)
+
+All three belong to the single consolidated session FOUNDER-MFA-SESSION-1 (`FOUNDER_DECISION_RESOLUTION_2026-12-26.md`, Part 3 item 1). No password, code or token is requested or stored here. The coordinator grants the window; agents prepare, the founder authenticates, agents then verify.
+
+### 2.1 S04 platform review (privileged, step-up MFA)
+
+| Item | Value |
+|---|---|
+| Action | In the platform review queue of the Clinic Demo stack on TEST, open the pending verification of the synthetic journey applicant (fixture applicant of the journey tenant, stamp ending `fx`, never a real person) and approve it with the checklist `documents_readable`, `syndicate_card`, `specialty_match`, `national_id_present` |
+| Who and how | The founder's privileged platform-admin identity with step-up MFA; the agent never holds it |
+| Environment | TEST only (Clinic Demo stack). Not LIVE. Synthetic applicant only |
+| Expected outcome | decision endpoint answers 200 or 201; `GET /clinicians/me/verification` for the applicant answers `VERIFIED`; the provider still gets 403 on the review queue. Then the agent reruns `remote-journey.mjs` phase `S04` and the closure run records S04 PASS |
+| Stop conditions | the queue shows an applicant that is not synthetic (do not decide it); any 5xx on the decision |
+| Rollback | none needed (a synthetic verification on a retirable fixture tenant; retire with the seed payload `{"kxTestOnlyPlan":"retire"}` or `{"kxE2eOrg":"retire"}`) |
+
+### 2.2 S10 provider-site host (privileged apply)
+
+| Item | Value |
+|---|---|
+| Action | `tofu plan` then `tofu apply` of the `kiorly.sites` additions only (provider-site DNS and edge on TEST) with the `kx-test-tofu-apply` role through the founder MFA session helper (`kx-session-helper.sh`, ROLE=apply); targeted saved plan, stop on any destroy |
+| Environment | TEST only; LIVE untouched |
+| Expected outcome | saved plan shows only additions for the sites records (0 destroy, 0 change of existing records); after apply a re-plan says `No changes`; the synthetic site host (`bo-synth-*`) answers through the edge. The agent then runs `BO_STEPS=S10` and the closure run records S10 PASS (or a named FAIL, never green by assumption) |
+| Preconditions the agent verifies first | one TEST apply at a time (no other window open); targeted plan only (an untargeted plan of `envs/test` is known to fail on the `user_data` size, W553/W555) |
+| Rollback | revert the additions with a targeted plan; records are additive |
+
+### 2.3 S11 direct booking flag (control-plane approval)
+
+| Item | Value |
+|---|---|
+| Action | The control-plane security approval (W104) of the launch-locked flag `clinic.direct_site_api_v1`, and a DIRECT_SITE credential for the synthetic site. The flag is MFA-gated and `LAUNCH_LOCKED`: agents never flip it |
+| Environment | TEST only |
+| Expected outcome | flag evaluates ON for the synthetic tenant on TEST; a direct booking through the synthetic site is accepted and listed; the agent records S11 PASS. The flag stays `UNMANAGED_KEEP_LOCKED` until then |
+| Depends on | S10 (the site must be served) and W154 (merged, per `aws-test-journey.sh` precondition 7) |
+| Rollback | lock the flag again through the same gate |
+
+Order inside the session: S10 apply, then S11 approval, then S04 review. Estimated founder time is UNVERIFIED.
+
+## 3. What can be done without the founder, and its state
+
+| # | Work | State |
+|---|---|---|
+| 1 | Journey script tests run by W567 (26 Dec, workstation under load): `evidence.test.mjs`, `journey-lib.test.mjs`, `pricing-fixture.test.mjs`, `remote-journey.test.mjs` 19 of 19 pass; `test-window.test.sh` 37 passed 0 failed; `aws-test-journey.test.sh` 30 passed 0 failed | MEASURED |
+| 2 | Window W-3 (one Marketplace hold; F, H-x1 and the Business journey) prepared in `_docs/release-rollback/TEST_WINDOW_CHECKLIST.md`; waits for the coordinator's grant and the S19/S20 product decision | BUILT, not run |
+| 3 | Business-only manifest apply and the db-seed Lambda carrying `kxE2eBusinessOnly` (both deploys) | coordinator authorisation, one TEST deploy at a time; not requested here because W561, W563, W565 and W566 hold TEST |
+| 4 | PR 675 (journey script fixes: exact extra TEST host, applicant submit) is still OPEN (MEASURED `gh pr view`, 26 Dec); the closure run needs it merged (its red shard was reported unrelated by W529; re-check on the current head) | open, engineering |
+| 5 | Archive of the evidence JSON: the journey evidence stays outside the repo by design (metadata only). The closure run adds one table row with the run id and the file hash to this document | open |
+| 6 | Smoke classification of the static hosts `app` and `admin` during a Marketplace hold (workspace smoke) | open, engineering, no founder |
+
+No code change was needed or made for S15, S16 or S17: the remaining gaps are windows, decisions and the three founder items.
+
+## 4. Closure checklist: separation complete (all measurable, no calendar wait)
+
+Separation is declared complete only when every row is checked with its evidence recorded in this file. TEST and LIVE each prove their own; LIVE has no evidence today.
+
+| # | Criterion | Measurable threshold | State |
+|---|---|---|---|
+| C1 | One complete journey run on the target configuration | one `test-window.sh run` on TEST with the Business-only manifest and the Marketplace held; evidence JSON with 20 step rows; 0 FAIL; S04, S10, S11 PASS; no `BLOCKED`, `PARTIAL` or `NOT_EXERCISED` row (S16 counted through S16T per section 1); run id and file hash recorded here | not run |
+| C2 | S19 and S20 on the product chosen for the window, under the hold | release then verify (ready 200, owner signs in, counts identical, ledger unchanged), then rollback then verify; each step PASS in the C1 file | not run |
+| C3 | AH-C2 criteria 1 to 14 | each criterion MET with its own check output (section 6); 0 PARTIAL | 0 of 14 |
+| C4 | AH-C2 criterion 15 | signed independent verification report after C3 | pending (founder signature path) |
+| C5 | P5 intensive validation gate | V1 to V12 each pass on the exact head, TEST and LIVE each prove their own (`VERTICAL_BOOKING_P5_READINESS_2026-12-25.md` section 7a) | not run (V1, V2, V4, V8, V11, V12 uncovered) |
+| C6 | Closure evaluator | verdict GO with every gate row at its required rung (last recorded: NO_GO, PASS 0, FAIL 1, BLOCKED 5, NOT_RUN 14, W244) | NO_GO |
+| C7 | Business independence regression | the local `Business-only journey` workflow green on the exact merge head; no new Marketplace dependency (route classification, boundary and naming guards green) | green on PR heads, FIXTURE_TESTED |
+| C8 | LIVE | the same C1 to C7 evidence for LIVE through the governed path; routine LIVE needs no further approval, safeguards, launch guard, G01 to G20 and MFA-gated flags stay founder-only | not started |
+
+## 5. R3: Prisma CLI rename (pin `da5d7d01`)
+
+| Check | Result | Label |
+|---|---|---|
+| Row status | R3 approved as routine engineering (25 Dec, class A); programme NOT STARTED | CODE-READ |
+| R1: backend-components PR 161 merged | squash `da5d7d01450ec3c22a7ee8208e3ad52b44c1c206` (the tool picks `prisma7` when `@prisma/prisma7` resolves, else `prisma`) | MEASURED (`gh pr list`: MERGED) |
+| R0 pharmacy pilot, R2 lab | pharmacy PR 109 merged 25 Dec, lab PR 83 merged 25 Dec | MEASURED |
+| Consumers already pin a lib that contains R1 | marketplace `libs.lock.json` ref `fd781ba1`, version 0.32.1; provider-services ref `b523484e`, version 0.32.0 (both after 0.26.0) | CODE-READ |
+| Existing claims or open PRs for the rename | none found in the claims table or in open PRs of the two repos | MEASURED (`gh pr list`) and CODE-READ |
+| Scope to change per consumer | provider-services: `apps/api/package.json` (scripts `build`, `typecheck`, `prisma:generate` call `prisma`; dependency `prisma` ^7.10.1), `apps/api/prisma.config.ts`, root `Dockerfile`, workflows `ci.yml`, `deploy-kx-test.yml`. marketplace: same package scripts plus `prisma:generate:all` (three split configs under `apps/api/prisma/split/`), `db:migrate`, `db:deploy`, `lint`, `pretest:unit`, `apps/api/prisma.config.ts`, `Dockerfile`, `Dockerfile.seed`, `Dockerfile.service`, workflows (names only, which of them call the CLI was not read): `ci.yml`, `cross-browser.yml`, `deploy-kx-test*.yml`, `drift.yml`. Recipe: pharmacy PR 109 (`@prisma/prisma7` 7.10.1 replaces `prisma` as the CLI; `prisma.config.ts` becomes `prisma7.config.ts`; scripts call `prisma7`; the `prisma-pin` check stays on) | CODE-READ (file names from the repository trees, scripts from `package.json`) |
+| Can it start now? | **No.** The workstation load gate is below 40 and the measured load average during this task was 97 to 127 (MEASURED, `uptime`, 26 Dec 02:56 to 02:59). Each consumer needs an install, a 570-model client generation and a type-check with an 8 GB heap, plus CI lanes; running them under that load risks the shared TEST and CI work. Free disk was 104 GB (above the 100 GB floor, below the 150 GB target) | MEASURED |
+| Start condition | load gate below 40 and free disk at least 150 GB, then one consumer at a time (provider-services first, then marketplace), each as an additive PR on a worktree under `_worktrees/<repo>/`, `node_modules` cloned copy-on-write from a sibling where package files are unchanged, exact-head `ci-required` green and `exact-head-gate` before the squash merge; marketplace titles carry no skip token; no deploy in the PR; TEST through each repo's own workflow with a coordinator window; revert the PR to roll back (the old CLI keeps working because the tool falls back) | plan |
+| Not part of R3 | no route moves to Prisma 8, no `db sign`, no migration or history edit, no schema edit (R6, R7 are separate and R7 is a founder gate per database) | CODE-READ |
+
+R3 does not block separation closure: no C-row above depends on it.
+
+## 6. AH-C2: the 15 criteria
+
+State after W553, W554, W558 and W559 (Provider switched to its own database `kiorly_provider` on TEST with the runtime role, rolled back and re-applied, restart cycles measured). The rule of section 10 of the split plan stands: one database on one environment proves no criterion by itself, so **0 of 15 MET**, and LIVE is separate and untouched. "Agent-doable" = no founder and no new window design decision, only a coordinator window.
+
+| # | Criterion | State | Current evidence | Precise remaining gap |
+|---|---|---|---|---|
+| 1 | Three independent databases on TEST | NOT MET (PARTIAL: 1 of 3 service databases in use) | Provider runs on `kiorly_provider` (W558 `switch-verify`: `role=kiorly_provider_runtime database=kiorly_provider`, MEASURED); `platform-api` still on `platform`; three empty `split_*` databases untouched | Marketplace and the shared platform group on their own databases (Phase B), every service naming exactly its own database; agent-doable after the Provider evidence gate and a window |
+| 2 | Runtime credentials isolated | NOT MET (PARTIAL for the Provider) | roles owner (NOLOGIN), migrator, runtime, jobs on `kiorly_provider`; secret container imported into OpenTofu state (W553 N2, MEASURED); the Provider boots on the runtime role (W558) | same roles and secrets for the Marketplace and platform databases; an audit that no service holds another database's secret; old login roles retired |
+| 3 | Negative permission tests | NOT MET (PARTIAL for the Provider) | `rolecheck view=all`: 26 grants, 123 denials, 0 failures on TEST; offline IAM evaluation 16 allow, 47 deny, 0 failures; FIXTURE_TESTED on PostgreSQL 16.16 and 18.7, 10 of 10 mutations killed; WS3 conditions C1 to C7 closed on scratch (25 Dec) | the matrix rows of the other two databases run on TEST with each identity; finding: a session can switch the pay ledger guard off, mitigated by read-only privileges on the 14 money tables (decision for the coordinator, reversible) |
+| 4 | All non-owned models accounted for | NOT MET (PARTIAL) | 153 non-owned models classified transitional by default, 3 contract (W267) | an independent verifier script (does not reuse the derive script) recomputing the list; every transitional model has an owner and an expiry. **Agent-doable now, not started** |
+| 5 | Zero unauthorized authoritative copies | NOT MET | `no-copies` ceiling 4, immutable artifacts under G02 Option B; copies of Provider tables remain in `platform` | catalog diff against the ownership manifest with non-owned tables empty or documented; needs Phase B plus the removals (P5 for VerticalBooking is approved Option A, executes only when the intensive validation gate passes) |
+| 6 | One active ledger per database | NOT MET (PARTIAL) | `kiorly_provider` ledger 8 finished rows (W558 before values); `platform` 233 rows, unchanged by the switch (md5 equal, 606 tables) | per database one migration directory, no unfinished rows, checksums equal files, for all three; the Marketplace and platform ledgers after their split; open finding `not_valid_constraints=1` on `kiorly_provider` |
+| 7 | Fresh install and upgrade | NOT MET (PARTIAL) | restore half proven on scratch (PostgreSQL 18.7); Provider migrations run in FIXTURE on 16.16 and 18.7 | scratch run per database: fresh ledger and restored dump plus new ledgers, `prisma migrate diff` exit 0, services boot; R1 review finding 2 (15-table drift) explained and recorded (UNVERIFIED whether closed) |
+| 8 | Data reconciliation | NOT MET (PARTIAL) | tool `restore-verify.mjs` BUILT; Provider group: final delta `VERIFIED`, `bad=[]`, 123 tables, twice (W558, W559), digest recorded; `platform` catalog and ledger equal before and after | the same comparison for the Marketplace and platform groups after their split (counts, digests, sequences, zero orphans) |
+| 9 | Payment ledger integrity | NOT MET | Pay ledger stays in `platform`, unchanged (md5 equal); 14 money tables read-only for the Provider runtime and jobs roles (MEASURED) | before-baseline script (sums by currency, tenant, status; double entry; idempotency keys) on the restored copy is agent-doable now and not started; the after comparison needs Phase B and the Pay owner evidence |
+| 10 | Identity and consent integrity | NOT MET | none | ordered hash of subject, pseudonymous id and consent rows per tenant before (agent-doable on the restored copy) and after Phase B |
+| 11 | Independent deployment | NOT MET (PARTIAL) | Provider alone: 3 graceful and 3 kill restarts (down 4.7 to 7.0 s), real rollback R1 to R7 (RPO 0, 209.9 s) and re-apply (178.7 s), `platform-api` never restarted and ready every time (MEASURED, W559). Provider Sites release and revert with the Marketplace held (W529) | the other direction: the Marketplace alone redeployed and restored while the Provider keeps serving; a database revoke test; the Provider restart under load (graceful exit under load UNVERIFIED) |
+| 12 | Marketplace-disabled Business E2E | NOT MET (PARTIAL) | Business journey: 15 steps PASS on TEST with the Marketplace held, S19/S20 narrower, local FIXTURE_TESTED (section 1) | C1 of the closure checklist (one complete run) with the Marketplace stopped and its database revoked: needs the split target (criterion 1) and the three founder items |
+| 13 | Backup restore and rollback rehearsed | NOT MET (PARTIAL) | restore of six TEST dumps into PostgreSQL 18.7, repeated, equal; host restore 17.17 s (606 tables, 144,360 rows equal); real rollback R1 to R7 and re-apply MEASURED (W559) | first uploaded daily dump of `kiorly_provider` restored alone (UNVERIFIED); rollback rehearsal for the other two databases; host-measured RTO accepted against a stated target; comparison with live TEST |
+| 14 | CI passes without unjustified bypasses | NOT MET (PARTIAL) | guards green on PR heads; `no-copies` 4 under Option B | every WS6 guard green at the exact head on all repos with negative controls red; the 4 immutable artifacts documented as the only exception |
+| 15 | Independent verification | PENDING | none | signed report after 1 to 14 are MET (signature path is founder-owned) |
+
+Candidate agent-doable next lanes (none needs a decision): criterion 4 verifier, before-baselines for 9 and 10 on the restored copy, per-database scratch rehearsal for 6 and 7, the Marketplace-alone redeploy measurement for 11 (needs a window).
+
+## 7. Non-claims
+
+No criterion, step or gate is marked VERIFIED. The W529/W535 results are TEST on the synthetic Demo stack, not the shared TEST host with the Business-only manifest. The evidence JSON files are outside the repo and were not re-read by W567. S19 and S20 PASS rows are for the products named in the table. LIVE has no separation evidence.
+
+`[creative-tools]` n/a.
