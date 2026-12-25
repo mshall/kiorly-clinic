@@ -12,3 +12,7 @@ Evidence: MEASURED / REAL_TEST. Scratch database only; dropped afterwards.
 - Scratch dropped (DROP DATABASE) and host dump/log files removed; session file removed.
 - Labels: BUILT not claimed; this is a restore rehearsal (REAL_TEST). No LIVE data touched.
 - Next: per-table row-count diff vs platform if a review wants it (not done here); pre-cutover dump (601 tables) had 36 differences, this latest dump differs by 1 table only.
+
+
+## C6 (AH-C2 WS3 conditions, 25 Dec 2026): roles before restore
+Order: WS3 roles first — including the roles named in the dump GRANTs (rm_app, kd_app for Radiology and Dental) — then restore, then the ownership transfer. The WS3 role SQL template must run before any data restore. Rehearsal record: AH-C2-WS3-CONDITIONS-REHEARSAL-2026-12-25.md.
