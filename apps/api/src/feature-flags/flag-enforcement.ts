@@ -208,6 +208,8 @@ export const FLAG_ENFORCEMENT: Record<string, FlagEnforcement> = {
   "kuxf.deep_links": { kind: "service", files: ["mobile/mobile.service.ts"] },
   "kuxf.barcode": { kind: "service", files: ["mobile/mobile.service.ts"] },
   "kuxf.offline": { kind: "service", files: ["mobile/mobile.service.ts"] },
+  "kuxf.wallet": { kind: "service", files: ["mobile/mobile.service.ts"] },
+  "kuxf.nfc": { kind: "service", files: ["mobile/mobile.service.ts"] },
   "platform.i18n_fr": { kind: "pending", note: "presentation flag (KIORLY_I18N_FR_ES): the web reads it from /feature-flags/effective (apps/web/src/components/latin-locale-support.tsx) to offer the language; the API accepts fr and es additively and never rejects on it" },
   "platform.i18n_es": { kind: "pending", note: "presentation flag (KIORLY_I18N_FR_ES): the web reads it from /feature-flags/effective (apps/web/src/components/latin-locale-support.tsx) to offer the language; the API accepts fr and es additively and never rejects on it" },
   "clinic.enterprise_mpi": { kind: "controller", files: ["enterprise-mpi/enterprise-mpi.controller.ts"] },
