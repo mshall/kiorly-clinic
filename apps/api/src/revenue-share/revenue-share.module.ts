@@ -7,6 +7,6 @@ import { RevenueShareService } from "./revenue-share.service";
 @Module({
   controllers: [RevenueShareController, InvoiceLedgerReconcileController],
   providers: [RevenueShareService, InvoiceLedgerReconcileService],
-  exports: [RevenueShareService],
+  exports: [RevenueShareService, InvoiceLedgerReconcileService],
 })
 export class RevenueShareModule {}

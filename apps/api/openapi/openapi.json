@@ -7527,6 +7527,440 @@
         ]
       }
     },
+    "/dashboards/owner-finance-summary": {
+      "get": {
+        "operationId": "OwnerFinanceSummaryController_ownerFinanceSummary",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Figures grouped by kind (revenue, cash, profit, estimates and others), one currency, role- and branch-scoped"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner finance summary: sales, collections, expenses, net cash movement, receivables, supplier liabilities, practitioner dues, overdue items, mismatches, discounts, voids and expected receipts, each with definition, source, coverage, last update and drill-down; unavailable figures carry a reason and no value",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
+    "/revenue-share/statements": {
+      "get": {
+        "operationId": "RevenueShareController_statements",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Doctor statements for a period (YYYY-MM); a doctor sees only their own",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/reconciliation": {
+      "get": {
+        "operationId": "RevenueShareController_reconciliation",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Collected revenue for the period = doctor statements + unattributed rows",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/statements/{id}/adjustments": {
+      "post": {
+        "operationId": "RevenueShareController_addAdjustment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevenueShareAddAdjustmentBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/statements/{id}/approve": {
+      "post": {
+        "operationId": "RevenueShareController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner approves and locks a statement",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/statements/{id}/mark-paid": {
+      "post": {
+        "operationId": "RevenueShareController_markPaid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevenueShareMarkPaidBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record the payout to the doctor (approved statements only)",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/statements/{id}/pdf": {
+      "get": {
+        "operationId": "RevenueShareController_pdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bilingual (EN + AR) statement PDF",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/rules": {
+      "get": {
+        "operationId": "RevenueShareController_listRules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "revenue-share"
+        ]
+      },
+      "post": {
+        "operationId": "RevenueShareController_createRule",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/rules/{id}": {
+      "delete": {
+        "operationId": "RevenueShareController_deactivateRule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/invoice-ledger/period": {
+      "get": {
+        "operationId": "InvoiceLedgerReconcileController_period",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Statement, invoice and ledger for a month (YYYY-MM), per ledger entry, every difference explicit",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/invoice-ledger/invoices/{id}": {
+      "get": {
+        "operationId": "InvoiceLedgerReconcileController_invoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Expected vs collected per invoice line with drill-down to the ledger entries",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/invoice-ledger/receivables": {
+      "get": {
+        "operationId": "InvoiceLedgerReconcileController_receivables",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asOf",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Patient receivables from invoices (expected minus collected), aged by issue date; invoices with missing references are listed apart",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
+    "/revenue-share/invoice-ledger/invoices/{id}/sync": {
+      "post": {
+        "operationId": "InvoiceLedgerReconcileController_sync",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Append the missing invoice-line references for this invoice's visit (idempotent), then reconcile",
+        "tags": [
+          "revenue-share"
+        ]
+      }
+    },
     "/fi/accounting/journal": {
       "get": {
         "operationId": "CommandCenterController_journal",
@@ -12295,387 +12729,6 @@
         "summary": "Post a revenue entry",
         "tags": [
           "revenue"
-        ]
-      }
-    },
-    "/revenue-share/statements": {
-      "get": {
-        "operationId": "RevenueShareController_statements",
-        "parameters": [
-          {
-            "name": "period",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Doctor statements for a period (YYYY-MM); a doctor sees only their own",
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/reconciliation": {
-      "get": {
-        "operationId": "RevenueShareController_reconciliation",
-        "parameters": [
-          {
-            "name": "period",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Collected revenue for the period = doctor statements + unattributed rows",
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/statements/{id}/adjustments": {
-      "post": {
-        "operationId": "RevenueShareController_addAdjustment",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevenueShareAddAdjustmentBodyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/statements/{id}/approve": {
-      "post": {
-        "operationId": "RevenueShareController_approve",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Owner approves and locks a statement",
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/statements/{id}/mark-paid": {
-      "post": {
-        "operationId": "RevenueShareController_markPaid",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevenueShareMarkPaidBodyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Record the payout to the doctor (approved statements only)",
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/statements/{id}/pdf": {
-      "get": {
-        "operationId": "RevenueShareController_pdf",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Bilingual (EN + AR) statement PDF",
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/rules": {
-      "get": {
-        "operationId": "RevenueShareController_listRules",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "revenue-share"
-        ]
-      },
-      "post": {
-        "operationId": "RevenueShareController_createRule",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/rules/{id}": {
-      "delete": {
-        "operationId": "RevenueShareController_deactivateRule",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/invoice-ledger/period": {
-      "get": {
-        "operationId": "InvoiceLedgerReconcileController_period",
-        "parameters": [
-          {
-            "name": "period",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Statement, invoice and ledger for a month (YYYY-MM), per ledger entry, every difference explicit",
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/invoice-ledger/invoices/{id}": {
-      "get": {
-        "operationId": "InvoiceLedgerReconcileController_invoice",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Expected vs collected per invoice line with drill-down to the ledger entries",
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/invoice-ledger/receivables": {
-      "get": {
-        "operationId": "InvoiceLedgerReconcileController_receivables",
-        "parameters": [
-          {
-            "name": "clinicId",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "asOf",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Patient receivables from invoices (expected minus collected), aged by issue date; invoices with missing references are listed apart",
-        "tags": [
-          "revenue-share"
-        ]
-      }
-    },
-    "/revenue-share/invoice-ledger/invoices/{id}/sync": {
-      "post": {
-        "operationId": "InvoiceLedgerReconcileController_sync",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Append the missing invoice-line references for this invoice's visit (idempotent), then reconcile",
-        "tags": [
-          "revenue-share"
         ]
       }
     },
@@ -18388,6 +18441,88 @@
           }
         ],
         "summary": "Download clinic prescription header logo",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/invoices/{id}/document": {
+      "get": {
+        "operationId": "InvoiceDocumentController_document",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document model; status, credited and outstanding are UNAVAILABLE (with a reason) while the invoice lifecycle is off"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invoice or receipt document model: seller identity, Kiorly line, itemised lines, tax, discount, paid, outstanding, status, reference",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/invoices/{id}/document.pdf": {
+      "get": {
+        "operationId": "InvoiceDocumentController_pdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invoice or receipt as a PDF in en, ar (right to left), fr or es",
         "tags": [
           "invoices"
         ]
@@ -55100,6 +55235,38 @@
           "employeeCount"
         ]
       },
+      "RevenueShareAddAdjustmentBodyDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "note"
+        ]
+      },
+      "RevenueShareMarkPaidBodyDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          }
+        }
+      },
       "FiServiceCostDto": {
         "type": "object",
         "properties": {
@@ -56771,38 +56938,6 @@
           "postedAt",
           "status"
         ]
-      },
-      "RevenueShareAddAdjustmentBodyDto": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "number"
-          },
-          "note": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "amount",
-          "note"
-        ]
-      },
-      "RevenueShareMarkPaidBodyDto": {
-        "type": "object",
-        "properties": {
-          "method": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "idempotencyKey": {
-            "type": "string"
-          }
-        }
       },
       "HrManageContextDto": {
         "type": "object",

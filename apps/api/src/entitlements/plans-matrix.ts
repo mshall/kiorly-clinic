@@ -141,6 +141,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "compliance/compliance.controller.ts": { kind: "open" },
   "exports/exports.controller.ts": { kind: "open" },
   "dashboard/dashboard.controller.ts": { kind: "open" },
+  "dashboard/g01-s15a-owner-finance-summary.controller.ts": { kind: "open" },
   "encounters/encounters.controller.ts": { kind: "open" },
   "expenses/expenses.controller.ts": { kind: "gated", entitlement: "mod_expenses" },
   "agency-requests/agency-requests.controller.ts": { kind: "gated", entitlement: "mod_front_desk" }, // also off by default (clinic.agency_requests)
@@ -155,6 +156,7 @@ export const CONTROLLER_ENTITLEMENT_POLICIES: Record<string, ControllerPolicy> =
   "integrations/integrations-appointments.controller.ts": { kind: "gated", entitlement: "mod_integrations" },
   "integrations/integrations-operations.controller.ts": { kind: "gated", entitlement: "mod_integrations" },
   "invoices/invoices.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
+  "invoices/g01-s15a-invoice-document.controller.ts": { kind: "gated", entitlement: "mod_invoices" },
   "legal/legal.controller.ts": { kind: "open" },
   "legal/public-legal.controller.ts": { kind: "open" },
   "markets/markets.controller.ts": { kind: "platform" },
