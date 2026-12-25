@@ -7895,5 +7895,11 @@
     "savedConfirm": "He guardado estos códigos de recuperación.",
     "continue": "Continuar",
     "later": "Recordármelo más tarde"
+  },
+  "documentPicker": {
+    "chooseFile": "Elegir archivo",
+    "chooseFiles": "Elegir archivos",
+    "chooseFor": "{{label}}: {{doc}}",
+    "tooLarge": "El archivo es demasiado grande (máx. {{mb}} MB)."
   }
 }

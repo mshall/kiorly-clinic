@@ -14,6 +14,7 @@ import { CreateActionButton } from "@/components/create-action-button";
 import { BaseCurrencySelect } from "@/components/base-currency-select";
 import { ValidationIssuesDialog } from "@/components/validation-issues-dialog";
 import { Badge } from "@/components/ui/badge";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -45,6 +46,9 @@ import {
   nativeSelectClassName,
 } from "@/lib/form-control-styles";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
+
+/** Proof files over this size are refused before upload (same 15 MB rule as before the SDK picker). */
+const EXPENSE_PROOF_MAX_BYTES = 15 * 1024 * 1024;
 
 function expenseDateInputValue(iso: string): string {
   const d = new Date(iso);
@@ -123,7 +127,6 @@ export function ExpensesPage() {
   const [amount, setAmount] = useState("");
   const [expenseCurrency, setExpenseCurrency] = useState<string>(orgBaseCurrency);
   const [proofFile, setProofFile] = useState<File | null>(null);
-  const proofInputRef = useRef<HTMLInputElement>(null);
   const [proofViewer, setProofViewer] = useState<{ filename: string; url: string; contentType: string } | null>(null);
   const validation = useValidationIssuesDialog({ intent: "submit" });
   const [efCategory, setEfCategory] = useState("");
@@ -141,7 +144,6 @@ export function ExpensesPage() {
   const [editCurrency, setEditCurrency] = useState<string>(orgBaseCurrency);
   const [editIncurredDate, setEditIncurredDate] = useState("");
   const [editProofFile, setEditProofFile] = useState<File | null>(null);
-  const editProofInputRef = useRef<HTMLInputElement>(null);
   const editValidation = useValidationIssuesDialog({ intent: "submit" });
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
 
@@ -180,7 +182,6 @@ export function ExpensesPage() {
       setAmount("");
       setVendor("");
       setProofFile(null);
-      if (proofInputRef.current) proofInputRef.current.value = "";
     },
     onError: (e: unknown) => {
       validation.showError(e);
@@ -250,7 +251,6 @@ export function ExpensesPage() {
   const closeEditExpense = () => {
     setEditExpense(null);
     setEditProofFile(null);
-    if (editProofInputRef.current) editProofInputRef.current.value = "";
     editValidation.clear();
   };
 
@@ -264,7 +264,6 @@ export function ExpensesPage() {
     setEditCurrency(e.currency);
     setEditIncurredDate(expenseDateInputValue(e.incurredAt));
     setEditProofFile(null);
-    if (editProofInputRef.current) editProofInputRef.current.value = "";
     editValidation.clear();
   };
 
@@ -553,24 +552,15 @@ export function ExpensesPage() {
           </div>
           <div className="space-y-2 sm:col-span-2 lg:col-span-5">
             <Label>{t("expenses.paymentProof")}</Label>
-            <Input
-              ref={proofInputRef}
-              type="file"
-              accept=".pdf,application/pdf,image/jpeg,image/png,image/gif,image/webp"
-              className="cursor-pointer text-sm file:me-3 file:rounded file:border file:border-input file:bg-muted file:px-2 file:py-1 file:text-xs"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null;
-                const max = 15 * 1024 * 1024;
-                if (f && f.size > max) {
-                  validation.showIssues([t("expenses.proofTooLarge", "File is too large (max 15 MB).")]);
-                  setProofFile(null);
-                  e.target.value = "";
-                  return;
-                }
-                validation.clear();
-                setProofFile(f);
-              }}
-            />
+            <div>
+              <DocumentPickButton
+                slot="EXPENSE_PROOF"
+                docName={t("expenses.paymentProof")}
+                maxBytes={EXPENSE_PROOF_MAX_BYTES}
+                onTooLarge={(msg) => { validation.showIssues([msg]); setProofFile(null); }}
+                onFiles={(files) => { validation.clear(); setProofFile(files[0] ?? null); }}
+              />
+            </div>
             <p className="text-xs text-muted-foreground">{t("expenses.paymentProofHint")}</p>
             {proofFile ? (
               <p className="text-xs text-muted-foreground">
@@ -878,24 +868,20 @@ export function ExpensesPage() {
                     <span className="font-medium text-foreground">{editExpense.proofOriginalName ?? t("expenses.proof")}</span>
                   </p>
                 ) : null}
-                <Input
-                  ref={editProofInputRef}
-                  type="file"
-                  accept=".pdf,application/pdf,image/jpeg,image/png,image/gif,image/webp"
-                  className="cursor-pointer text-sm file:me-3 file:rounded file:border file:border-input file:bg-muted file:px-2 file:py-1 file:text-xs"
-                  onChange={(ev) => {
-                    const f = ev.target.files?.[0] ?? null;
-                    const max = 15 * 1024 * 1024;
-                    if (f && f.size > max) {
-                      editValidation.showIssues([t("expenses.proofTooLarge", "File is too large (max 15 MB).")]);
-                      setEditProofFile(null);
-                      ev.target.value = "";
-                      return;
-                    }
-                    editValidation.clear();
-                    setEditProofFile(f);
-                  }}
-                />
+                <div>
+                  <DocumentPickButton
+                    slot="EXPENSE_PROOF"
+                    docName={t("expenses.paymentProof")}
+                    maxBytes={EXPENSE_PROOF_MAX_BYTES}
+                    onTooLarge={(msg) => { editValidation.showIssues([msg]); setEditProofFile(null); }}
+                    onFiles={(files) => { editValidation.clear(); setEditProofFile(files[0] ?? null); }}
+                  />
+                </div>
+                {editProofFile ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("expenses.selectedFile")}: <span className="font-medium text-foreground">{editProofFile.name}</span>
+                  </p>
+                ) : null}
                 <p className="text-xs text-muted-foreground">
                   {editExpense.hasProof
                     ? t("expenses.replaceProofHint", "Upload a new file to replace the existing proof.")

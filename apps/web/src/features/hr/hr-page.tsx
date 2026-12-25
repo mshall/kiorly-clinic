@@ -16,6 +16,7 @@ import { toggleSort } from "@/components/sort-utils";
 import { ResponsiveTable } from "@/components/responsive-table";
 import { TablePagination } from "@/components/table-pagination";
 import { Badge } from "@/components/ui/badge";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -1242,12 +1243,10 @@ export function HrPage() {
                     </div>
                     <div className="space-y-2 sm:col-span-2">
                       <Label>{t("hr.idDocument")}</Label>
-                      <Input
-                        className="cursor-pointer text-sm"
-                        type="file"
-                        accept="application/pdf,image/*"
-                        onChange={(e) => setEmpIdDocFile(e.target.files?.[0] ?? null)}
-                      />
+                      <div>
+                        <DocumentPickButton slot="EMPLOYEE_ID" docName={t("hr.idDocument")} onFiles={(files) => setEmpIdDocFile(files[0] ?? null)} />
+                      </div>
+                      {empIdDocFile ? <p className="text-xs text-muted-foreground ltr-nums">{empIdDocFile.name}</p> : null}
                     </div>
                     <div className="sm:col-span-2">
                       <CreateActionButton

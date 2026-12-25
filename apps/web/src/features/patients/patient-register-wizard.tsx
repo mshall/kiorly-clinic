@@ -24,6 +24,7 @@ import {
   type PendingDocumentRow,
 } from "@/components/pending-document-utils";
 import { ValidationIssuesDialog } from "@/components/validation-issues-dialog";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -765,12 +766,9 @@ export function PatientRegisterWizard({
                     </div>
                     <div className="space-y-2">
                       <Label optional>{t("patients.nationalIdDocument")}</Label>
-                      <Input
-                        className="cursor-pointer text-sm"
-                        type="file"
-                        accept="application/pdf,image/*"
-                        onChange={(e) => setNationalIdDocFile(e.target.files?.[0] ?? null)}
-                      />
+                      <div>
+                        <DocumentPickButton slot="NATIONAL_ID" docName={t("patients.nationalIdDocument")} onFiles={(files) => setNationalIdDocFile(files[0] ?? null)} />
+                      </div>
                       <p className="text-xs text-muted-foreground">{t("patients.nationalIdDocumentHint")}</p>
                       {nationalIdDocFile ? (
                         <p className="text-xs text-muted-foreground ltr-nums">{nationalIdDocFile.name}</p>

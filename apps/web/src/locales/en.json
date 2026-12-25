@@ -7865,5 +7865,11 @@
     "savedConfirm": "I have saved these recovery codes.",
     "continue": "Continue",
     "later": "Remind me later"
+  },
+  "documentPicker": {
+    "chooseFile": "Choose file",
+    "chooseFiles": "Choose files",
+    "chooseFor": "{{label}}: {{doc}}",
+    "tooLarge": "File is too large (max {{mb}} MB)."
   }
 }
