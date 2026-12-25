@@ -398,3 +398,16 @@ Boundaries to avoid collisions:
 4. Whether payout approval is maker-checker enforced today (CODE-READ shows an actor parameter only): confirm during U3, fix inside U3 if not.
 5. Provider-services Pay-related code was not audited in depth (UNVERIFIED).
 6. Policy on provider-facing wording for fraud-class holds (tipping-off) is a counsel question, shown to providers as a neutral status until validated.
+
+## 15. Founder decision 26 Dec 2026: inactive-until-validated (additive, W492)
+
+Added after the design; no unit, ordering or acceptance item above is changed. Coordination: W479 (unit U1) implements against sections 6, 7 and 12 as written; this section only restates the founder's rule for the policy and gate work (U1 policy schema, U3 policy store) and adds the lifecycle names.
+
+- Decision: D-FIN-LEGAL-VALIDATION-1 governance status APPROVED_WITH_CONDITIONS (26 Dec 2026). Professional validation stays PENDING_LEGAL, a separate status that approval or implementation never closes. Packs and matrix: `_docs/governance/validation-packs/`, `_docs/governance/COUNTRY_FINANCIAL_READINESS_MATRIX.md`; register: `_docs/governance/COUNTRY_LEGAL_VALIDATION_REGISTER.md`.
+- Fail-closed parameter handling: a missing, empty, expired, suspended or UNVALIDATED parameter makes `evaluateGate` return `INACTIVE_UNVALIDATED` with the missing keys; no default value is substituted; no operation guesses.
+- No cross-country fallback: a provider's country resolves only that country's overlay (`EG`, `SA`, `AE`); a missing overlay is INACTIVE, never the platform default's legal value and never another country's value. Platform defaults may carry structural invariants only (section 6).
+- Policy lifecycle names (for U3 and the Control Center): `DRAFT`, `PENDING_VALIDATION`, `VALIDATED`, `APPROVED`, `SCHEDULED`, `ACTIVE`, `SUSPENDED`, `EXPIRED`, `SUPERSEDED`. Only `ACTIVE` (within effective-from and expiry or review-by) is operational; an entered value is not operational by itself; `SUSPENDED` and `EXPIRED` fail closed. This refines, and does not replace, the `PayPolicyVersion` status values in section 6, which U1 and U3 may map to these names; the mapping is a U3 decision recorded in its PR.
+- Historical reproducibility: every evaluation stores the policy version it used; a policy change never alters past transactions.
+- Scope of the lock: only the money-moving operations that list an unvalidated parameter (section 7 table) stay INACTIVE. Lawful release, lawful refunds before payout, read-only evaluation, simulation, reports and protective manual holds with a human-set review date are never locked by an over-broad switch.
+- Full technical build and TEST and LIVE deployment of the inactive capability proceed; deployment is never authorisation to move real funds.
+
