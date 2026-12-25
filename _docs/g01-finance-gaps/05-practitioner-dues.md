@@ -15,4 +15,4 @@ Today: the owner summary figure `practitionerDues` sums `DoctorStatement` rows w
 ## Open decision
 Accountant: the accrual point (collected vs billed) for practitioner shares.
 
-Estimate: 4 to 6 days. Evidence: DESIGN, nothing built.
+Estimate: 4 to 6 days. Evidence: DESIGN. BUILT by W521 (PR 662): organisation figure on the collected basis, one calendar month. Branch attribution is not built (FG-05b); a draft statement does not count as approved; the difference after an approval is counted, a locked share above the live one is counted apart, never netted.

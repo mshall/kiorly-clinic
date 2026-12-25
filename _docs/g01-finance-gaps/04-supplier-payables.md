@@ -18,4 +18,4 @@ Problem: the owner summary figure `supplierLiabilities` is permanently UNAVAILAB
 ## Open decisions
 Accrual vs cash recognition point for the cost (accountant); whether purchase orders are in scope (recommend no).
 
-Estimate: 8 to 12 days. Evidence: DESIGN, nothing built.
+Estimate: 8 to 12 days. Evidence: DESIGN. BUILT by W521 (PR 660): bill and payment tables, aging, void, summary figure. Differences from this design: no `cashMovementId` (a payment record moves nothing), a bill with payments cannot be voided, `idempotencyKey` on payments, `supplierKey` uniqueness, CHECK constraints in the migration; bill lines and purchase orders stay out.
