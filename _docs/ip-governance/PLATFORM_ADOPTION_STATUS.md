@@ -27,12 +27,12 @@ Gate pin: shared action `kiorly-ui-components` merge `fd63191` (baseline mode an
 | kiorly-patient-identity | public | package | yes | MEASURED | none |
 | kiorly-pay-contract | public | package | yes | MEASURED | none |
 | kiorly-contracts | public | package, release, generated catalogue | yes, plus tarball and SBOM scan in publish and release (dry run green) | MEASURED | baseline tolerates historical matches |
-| kiorly-backend-components | public | platform artifact, schema source | yes, plus tarball scan in both release jobs | MEASURED (main run); release dry runs pending | baseline tolerates historical matches |
+| kiorly-backend-components | public | platform artifact, schema source | yes, plus tarball scan in both release jobs | MEASURED (main run, schema-source dry run clean); platform dry run stopped earlier at the existing artifact inspection (3 new SQL files refused, not the IP gate), so that release step is FIXTURE_TESTED only | baseline tolerates historical matches |
 | kiorly-business-mobile | public | app source | yes (baseline) | MEASURED | baseline tolerates historical matches |
 | kiorly-account | public | web, brand tokens | yes (baseline) | MEASURED | baseline tolerates historical matches |
 | kiorly-radiology | public | web, brand tokens | yes (baseline) | MEASURED | baseline tolerates historical matches |
 | kiorly-clinic | public | docs, mailbox | yes (baseline, dispatch run green) | MEASURED | baseline; docs pushed with the skip token do not trigger the push run |
-| kiorly-marketplace | public | web app | PR 571 in CI | BUILT | CI queue |
+| kiorly-marketplace | public | web app | yes (baseline, PR 571) | MEASURED | baseline tolerates historical matches |
 | kiorly-workspace | public | docs, CI library | PR 621 open | BUILT | repo `fitness` check red on main from an unrelated architecture ratchet (new cross-module imports in Clinic code); not mine to red-merge |
 
 Baselines: committed `.github/ip-exposure-baseline*.json` hold HMAC keys and counts only, are valid only for the current denylist version, and may only shrink. Removing the historical mentions (generated flag catalogue, brand token CSS copies, old docs) remains a founder decision. A new or grown match fails the trusted run.
