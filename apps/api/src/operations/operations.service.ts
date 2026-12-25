@@ -1022,7 +1022,7 @@ export class OperationsService {
           grossAmount: totalCost,
           netAmount: totalCost,
           currency: feeCurrency,
-        });
+        }, viewer.userId);
       }
       return tx.operation.update({
         where: { id },

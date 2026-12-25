@@ -145,6 +145,8 @@ async function upsertBalanceDueRow(
     patientId: string;
     currency: string;
     balanceAmount: number;
+    /** W489 (FG-08 step 2): who amended the row, recorded in the amendment history; null for system paths. */
+    actorUserId?: string | null;
   },
 ): Promise<void> {
   const rows = await listEncounterVisitFeeLedgerRows(tx, params.tenantId, params.encounterId);
@@ -158,7 +160,7 @@ async function upsertBalanceDueRow(
   }
 
   if (balanceRow) {
-    await withRevenueAmendmentHistory(tx, { tenantId: params.tenantId, where: { id: balanceRow.id }, kind: "BALANCE_REVISED" }, () =>
+    await withRevenueAmendmentHistory(tx, { tenantId: params.tenantId, where: { id: balanceRow.id }, kind: "BALANCE_REVISED", actorUserId: params.actorUserId ?? null }, () =>
       tx.revenueEntry.update({
         where: { id: balanceRow.id },
         data: {
@@ -329,6 +331,7 @@ export async function collectEncounterVisitFeeBalance(
     clinicTaxRin?: string | null;
     vatPercent?: number;
     transferReceipt?: TransferReceiptUpload | null;
+    actorUserId?: string | null;
   },
 ): Promise<{ revenueEntryId: string; amount: number }> {
   const encounter = await tx.encounter.findFirst({
@@ -356,7 +359,7 @@ export async function collectEncounterVisitFeeBalance(
   });
   const buyerName = patient ? `${patient.firstNameEn} ${patient.lastNameEn}`.trim() || "Patient" : "Patient";
 
-  const claimed = await withRevenueAmendmentHistory(tx, { tenantId: params.tenantId, where: { id: row.id, status: RevenueStatus.RECEIVABLE }, kind: "BALANCE_COLLECTED" }, () => tx.revenueEntry.updateMany({
+  const claimed = await withRevenueAmendmentHistory(tx, { tenantId: params.tenantId, where: { id: row.id, status: RevenueStatus.RECEIVABLE }, kind: "BALANCE_COLLECTED", actorUserId: params.actorUserId ?? null }, () => tx.revenueEntry.updateMany({
     where: {
       id: row.id,
       tenantId: params.tenantId,
@@ -409,6 +412,7 @@ export async function upsertEncounterVisitFeeRevenue(
     /** Booking planned transfer — fee stays receivable until staff collects with receipt. */
     pendingTransferCollection?: boolean;
     scheduledTransferChannel?: string | null;
+    actorUserId?: string | null;
   },
 ): Promise<void> {
   const { tenantId, clinicId, encounterId, appointmentId, currency: currencyOpt } = params;
@@ -484,6 +488,7 @@ export async function upsertEncounterVisitFeeRevenue(
         patientId: params.patientId,
         currency,
         balanceAmount: 0,
+        actorUserId: params.actorUserId ?? null,
       });
       return;
     }
@@ -527,6 +532,7 @@ export async function upsertEncounterVisitFeeRevenue(
       patientId: params.patientId,
       currency,
       balanceAmount: amount,
+      actorUserId: params.actorUserId ?? null,
     });
     const balanceRow = (await listEncounterVisitFeeLedgerRows(tx, tenantId, encounterId)).find(isReceivableVisitBalance);
     if (balanceRow && params.scheduledTransferChannel?.trim()) {
@@ -569,6 +575,7 @@ export async function syncOpenEncounterVisitFeeFromAppointment(
   tenantId: string,
   appointmentId: string,
   feeAmount: number,
+  actorUserId?: string | null,
 ): Promise<void> {
   const encounter = await tx.encounter.findFirst({
     where: {
@@ -593,5 +600,6 @@ export async function syncOpenEncounterVisitFeeFromAppointment(
     amount: feeAmount,
     currency: encounter.visitFeeCurrency,
     patientId: encounter.patientId,
+    actorUserId,
   });
 }

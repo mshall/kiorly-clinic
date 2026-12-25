@@ -513,6 +513,7 @@ export class FrontDeskService {
           clinicTaxRin: clinic?.taxRegistrationNumber,
           vatPercent: Number(clinic?.invoiceVatPercent ?? 0),
           transferReceipt: transferReceipt ?? null,
+          actorUserId: user.userId,
         });
         if (transferReceipt) await adjustTenantStorageBytes(tx, tenantId, transferReceipt.sizeBytes);
         return {
