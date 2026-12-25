@@ -1,5 +1,8 @@
 # AH-C2 WS2 — authoritative ledger baseline recommendation (24 Dec 2026, for design review)
 
+> **SUPERSEDED by the R1 review** (`AH-C2-R1-REVIEW-2026-12-24.md`, owner W344, MEASURED on a private PostgreSQL 18) — adopted by the coordinator verdict (ANSWER 20261227T0710Z): the Provider ledger is exactly the five entries of `apps/api/prisma/migrations`; `provider-migrate` reads that directory only; `prisma/split/` is a closed historical tree under the G02 Option B guard; no import of the 230 platform ledger names stands. `migrationTransitionValidated` stays false.
+
+
 Evidence: WS2 ledger evidence (1605b1d0) + reconciliation (253ca524) + classification (2d2fc084). Status: RECOMMENDATION, not applied.
 
 ## Facts
