@@ -13,24 +13,26 @@ Neutral status table (repo names and states only; no terms, no findings). Owner:
 4. Repos whose existing content already matches the list (historical, founder-known) need a sanitized baseline (tolerated entries that may only shrink) before `require: true` can be enabled on push; a request for that mode is with W524. Removing existing mentions is a founder decision and not part of this work.
 5. Per repo: one small PR (title without the skip token), exact-head green `ci-required`, squash with `--match-head-commit`. Evidence per repo: workflow run id and conclusion, negative canary (synthetic denylist, synthetic match) shown red, missing-secret run shown failing closed, sanitized logs, measured overhead.
 
-## Status
+## Status (26 Dec 2026, MEASURED from trusted runs)
+Gate pin: shared action `kiorly-ui-components` merge `fd63191` (baseline mode and trimmed key; clean repos still on `347e7b6`). Runs are push to the default branch plus dispatch, one job of 15 to 110 s, never on pull requests (no PR CI change).
+
 | Repo | Visibility | Surface | Adopted | Evidence label | Blocker |
 |---|---|---|---|---|---|
-| kiorly-ui-components | public | package, Storybook, releases | gate live | see W524 | hardening PR 51 in review (W524) |
-| kiorly-backend-components | public | platform artifact and schema source releases | no | UNVERIFIED | needs release-job integration; shared gate interface (W524) |
-| kiorly-contracts | public | package, generated catalogue | no | UNVERIFIED | baseline mode (W524) |
-| kiorly-provider-sites | public | site renderer | no | UNVERIFIED | pin to merged shared gate |
-| kiorly-provider-services | public | site renderer | no | UNVERIFIED | pin to merged shared gate |
-| kiorly-marketplace | public | web app | no | UNVERIFIED | baseline mode (W524) |
-| kiorly-business-mobile | public | app source | no | UNVERIFIED | baseline mode (W524) |
-| kiorly-clinic | public | docs, mailbox | no | UNVERIFIED | baseline mode (W524) |
-| kiorly-workspace | public | docs, CI library | no | UNVERIFIED | baseline mode (W524) |
-| kiorly-account | public | web, brand tokens | no | UNVERIFIED | baseline mode (W524) |
-| kiorly-radiology | public | web, brand tokens | no | UNVERIFIED | baseline mode (W524) |
-| kiorly-lab | public | web | no | UNVERIFIED | pin to merged shared gate |
-| kiorly-pharmacy | public | web | no | UNVERIFIED | pin to merged shared gate |
-| kiorly-dental | public | web | no | UNVERIFIED | pin to merged shared gate |
-| kiorly-patient-identity | public | package | no | UNVERIFIED | pin to merged shared gate |
-| kiorly-pay-contract | public | package | no | UNVERIFIED | pin to merged shared gate |
+| kiorly-ui-components | public | package, Storybook, releases | yes (W524) | MERGED | none |
+| kiorly-provider-sites | public | site renderer | yes | MEASURED (run green) | none |
+| kiorly-provider-services | public | site renderer | yes | MEASURED | none |
+| kiorly-lab | public | web | yes | MEASURED | none |
+| kiorly-pharmacy | public | web | yes | MEASURED | none |
+| kiorly-dental | public | web | yes | MEASURED | none |
+| kiorly-patient-identity | public | package | yes | MEASURED | none |
+| kiorly-pay-contract | public | package | yes | MEASURED | none |
+| kiorly-contracts | public | package, release, generated catalogue | yes, plus tarball and SBOM scan in publish and release (dry run green) | MEASURED | baseline tolerates historical matches |
+| kiorly-backend-components | public | platform artifact, schema source | yes, plus tarball scan in both release jobs | MEASURED (main run); release dry runs pending | baseline tolerates historical matches |
+| kiorly-business-mobile | public | app source | yes (baseline) | MEASURED | baseline tolerates historical matches |
+| kiorly-account | public | web, brand tokens | yes (baseline) | MEASURED | baseline tolerates historical matches |
+| kiorly-radiology | public | web, brand tokens | yes (baseline) | MEASURED | baseline tolerates historical matches |
+| kiorly-clinic | public | docs, mailbox | yes (baseline, dispatch run green) | MEASURED | baseline; docs pushed with the skip token do not trigger the push run |
+| kiorly-marketplace | public | web app | PR 571 in CI | BUILT | CI queue |
+| kiorly-workspace | public | docs, CI library | PR 621 open | BUILT | repo `fitness` check red on main from an unrelated architecture ratchet (new cross-module imports in Clinic code); not mine to red-merge |
 
-Baseline measurement (MEASURED, 25 Dec 2026): full-tree scan of each repo takes 0 to 4 seconds; 7 repos scan clean, 8 repos already contain historical matches of the list (counts are in the private register).
+Baselines: committed `.github/ip-exposure-baseline*.json` hold HMAC keys and counts only, are valid only for the current denylist version, and may only shrink. Removing the historical mentions (generated flag catalogue, brand token CSS copies, old docs) remains a founder decision. A new or grown match fails the trusted run.
