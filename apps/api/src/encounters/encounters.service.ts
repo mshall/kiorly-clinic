@@ -1519,7 +1519,7 @@ export class EncountersService {
     const appointmentId = enc.appointmentId;
 
     await this.prisma.$transaction(async (tx) => {
-      await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { encounterId: id }, "Return");
+      await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { encounterId: id }, "Return", { actorUserId: viewer.userId, reasonCode: "ENCOUNTER_DELETED" });
       await detachRevenueFromEncounter(tx, tenantId, id);
       await tx.encounter.delete({ where: { id } });
 

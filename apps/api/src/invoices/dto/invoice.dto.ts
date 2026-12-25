@@ -39,6 +39,12 @@ export class InvoiceDto {
   @ApiProperty()
   currency!: string;
 
+  @ApiPropertyOptional({ nullable: true, description: "Payment due date (ISO); null when none was set, in which case aging uses the issue date" })
+  dueDate!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  paymentTermsDays!: number | null;
+
   @ApiProperty()
   backgroundColor!: string;
 
@@ -118,6 +124,12 @@ export class InvoiceListItemDto {
 
   @ApiProperty()
   currency!: string;
+
+  @ApiPropertyOptional({ nullable: true, description: "Payment due date (ISO); null when none was set, in which case aging uses the issue date" })
+  dueDate!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  paymentTermsDays!: number | null;
 
   @ApiProperty()
   totalAmount!: number;

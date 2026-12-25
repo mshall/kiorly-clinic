@@ -7580,6 +7580,91 @@
         ]
       }
     },
+    "/dashboards/owner-finance-summary/cash-movements": {
+      "get": {
+        "operationId": "CashMovementsController_list",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceType",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of recorded cash movements plus whole-period totals and the opening balance, one currency, role- and branch-scoped"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cash movements behind the owner finance summary cash figures: newest first, paginated, with period totals; no patient or staff identity",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
     "/revenue-share/statements": {
       "get": {
         "operationId": "RevenueShareController_statements",
@@ -18523,6 +18608,52 @@
           }
         ],
         "summary": "Invoice or receipt as a PDF in en, ar (right to left), fr or es",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/invoices/{id}/terms": {
+      "patch": {
+        "operationId": "InvoiceTermsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoiceTermsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set or clear the due date and payment terms of an invoice (aging uses the due date when present)",
         "tags": [
           "invoices"
         ]
@@ -59810,6 +59941,14 @@
           "currency": {
             "type": "string",
             "description": "Invoice currency; defaults to linked encounter/operation or clinic default"
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "Payment due date (YYYY-MM-DD). Aging uses it when present; otherwise the issue date. Must not be before the issue date."
+          },
+          "paymentTermsDays": {
+            "type": "number",
+            "description": "Payment terms in days (0-365). When no dueDate is given the due date is the issue date plus this many days."
           }
         },
         "required": [
@@ -59867,6 +60006,15 @@
           },
           "currency": {
             "type": "string"
+          },
+          "dueDate": {
+            "type": "object",
+            "nullable": true,
+            "description": "Payment due date (ISO); null when none was set, in which case aging uses the issue date"
+          },
+          "paymentTermsDays": {
+            "type": "object",
+            "nullable": true
           },
           "backgroundColor": {
             "type": "string"
@@ -59991,6 +60139,15 @@
           "currency": {
             "type": "string"
           },
+          "dueDate": {
+            "type": "object",
+            "nullable": true,
+            "description": "Payment due date (ISO); null when none was set, in which case aging uses the issue date"
+          },
+          "paymentTermsDays": {
+            "type": "object",
+            "nullable": true
+          },
           "totalAmount": {
             "type": "number"
           },
@@ -60061,6 +60218,21 @@
           "prescriptionHeaderDescriptionAr": {
             "type": "string",
             "description": "Header description shown on generated prescriptions (Arabic)"
+          }
+        }
+      },
+      "UpdateInvoiceTermsDto": {
+        "type": "object",
+        "properties": {
+          "dueDate": {
+            "type": "object",
+            "nullable": true,
+            "description": "Payment due date (YYYY-MM-DD); null clears it (aging then uses the issue date)"
+          },
+          "paymentTermsDays": {
+            "type": "object",
+            "nullable": true,
+            "description": "Payment terms in days (0-365); null clears them. With no dueDate in the same call, the due date is recomputed from the issue date"
           }
         }
       },

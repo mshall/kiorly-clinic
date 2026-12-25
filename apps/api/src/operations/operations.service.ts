@@ -1118,6 +1118,7 @@ export class OperationsService {
           tenantId,
           { operationId: id, category: "OPERATION" },
           "Return",
+          { actorUserId: viewer.userId, reasonCode: "OPERATION_DISCHARGE_RECONCILED" },
         );
         return tx.operation.update({
           where: { id },
@@ -1130,7 +1131,7 @@ export class OperationsService {
 
     if (status === OperationStatus.CANCELLED) {
       const row = await this.prisma.$transaction(async (tx) => {
-        await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { operationId: id }, "Return");
+        await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { operationId: id }, "Return", { actorUserId: viewer.userId, reasonCode: "OPERATION_CANCELLED" });
         return tx.operation.update({
           where: { id },
           data: { status: OperationStatus.CANCELLED, paidAmount: 0 },
@@ -1459,7 +1460,7 @@ export class OperationsService {
     }
 
     const row = await this.prisma.$transaction(async (tx) => {
-      await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { operationId: id }, "Return");
+      await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { operationId: id }, "Return", { reasonCode: "OPERATION_CANCELLED" });
       return tx.operation.update({
         where: { id },
         data: { status: OperationStatus.CANCELLED, paidAmount: 0 },
@@ -1511,7 +1512,7 @@ export class OperationsService {
     };
 
     await this.prisma.$transaction(async (tx) => {
-      await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { operationId: id }, "Return");
+      await voidPostedRevenuesWithFiscalReturns(tx, tenantId, { operationId: id }, "Return", { actorUserId: viewer.userId, reasonCode: "OPERATION_DELETED" });
       await tx.operation.delete({ where: { id } });
       await tx.auditLog.create({
         data: {

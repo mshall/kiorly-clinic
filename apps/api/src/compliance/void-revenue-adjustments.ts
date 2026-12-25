@@ -12,11 +12,28 @@ export async function detachRevenueFromEncounter(
   });
 }
 
-/** Void posted/receivable revenue rows (FD-02: no fiscal unwind). */
+/** W432 (G01 S15 gap 2): why a revenue entry was voided. */
+export const REVENUE_VOID_REASON_CODES = [
+  "ENCOUNTER_DELETED",
+  "OPERATION_CANCELLED",
+  "OPERATION_DELETED",
+  "OPERATION_DISCHARGE_RECONCILED",
+  "VISIT_FEE_ADJUSTED",
+  "UNSPECIFIED",
+] as const;
+export type RevenueVoidReasonCode = (typeof REVENUE_VOID_REASON_CODES)[number];
+export type RevenueVoidAudit = { actorUserId?: string | null; reasonCode?: RevenueVoidReasonCode };
+
+/**
+ * Void posted/receivable revenue rows (FD-02: no fiscal unwind). A void zeroes the entry, so the amount that was removed, who removed it and why are
+ * written to `RevenueVoidRecord` in the SAME transaction (W432): both commit or neither does. Existing callers keep working: with no `audit` the
+ * record still keeps the amount, with no actor and reason UNSPECIFIED.
+ */
 export async function voidPostedRevenues(
   tx: Prisma.TransactionClient,
   tenantId: string,
   where: Prisma.RevenueEntryWhereInput,
+  audit: RevenueVoidAudit = {},
 ): Promise<void> {
   const rows = await tx.revenueEntry.findMany({
     where: { tenantId, status: { in: [RevenueStatus.POSTED, RevenueStatus.RECEIVABLE] }, ...where },
@@ -26,6 +43,18 @@ export async function voidPostedRevenues(
     const amount = Number(row.netAmount);
     if (amount <= 0 && row.status !== RevenueStatus.RECEIVABLE) continue;
 
+    await tx.revenueVoidRecord.create({
+      data: {
+        tenantId,
+        clinicId: row.clinicId,
+        revenueEntryId: row.id,
+        voidedAmount: row.netAmount,
+        currency: row.currency,
+        revenuePostedAt: row.postedAt,
+        voidedByUserId: audit.actorUserId ?? null,
+        reasonCode: audit.reasonCode ?? "UNSPECIFIED",
+      },
+    });
     await tx.revenueEntry.update({
       where: { id: row.id },
       data: { status: RevenueStatus.VOID, grossAmount: 0, netAmount: 0 },
@@ -39,8 +68,9 @@ export async function voidPostedRevenuesWithFiscalReturns(
   tenantId: string,
   where: Prisma.RevenueEntryWhereInput,
   _descriptionPrefix?: string,
+  audit?: RevenueVoidAudit,
 ): Promise<void> {
-  return voidPostedRevenues(tx, tenantId, where);
+  return voidPostedRevenues(tx, tenantId, where, audit);
 }
 
 export type AdjustRevenueNetParams = {
