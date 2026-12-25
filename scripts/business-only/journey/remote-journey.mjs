@@ -14,7 +14,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Http, check, expectStatus } from "./lib.mjs";
+import { Http, check, expectStatus, isTestBaseUrl } from "./lib.mjs";
 import { Evidence, recordingHttp } from "./evidence.mjs";
 
 const nextDow = (dow, minDays = 2, hourUtc = 10) => { const d = new Date(Date.now() + minDays * 86_400_000); d.setUTCHours(hourUtc, 0, 0, 0); while (d.getUTCDay() !== dow) d.setUTCDate(d.getUTCDate() + 1); return d; };
@@ -137,7 +137,7 @@ export async function runPhase(phase, { base, owner, ev, state = {}, hooks = {} 
       const other = nextDow(3);
       const b = expectStatus(await http.call("POST", "/appointments", { ...body, startsAt: other.toISOString(), endsAt: mins(other, 20).toISOString() }), 201, "book second");
       expectStatus(await http.call("PATCH", `/appointments/${b.id}/status`, { status: "CANCELLED", cancellationReason: "synthetic cancel" }), 200, "cancel");
-      return "booked (while the Marketplace is held), overlap refused, rescheduled, confirmed; second booking cancelled with a reason";
+      return "booked, overlap refused, rescheduled, confirmed; second booking cancelled with a reason";
     });
     await step("S13", "Run a clinical and operational workflow", async () => {
       expectStatus(await http.call("PATCH", `/appointments/${st.apptId}/status`, { status: "CHECKED_IN" }), 200, "check in");
@@ -158,7 +158,10 @@ export async function runPhase(phase, { base, owner, ev, state = {}, hooks = {} 
       return `invoice created for 300 EGP and readable`;
     });
     await step("S15", "Record an authorised synthetic payment", async () => {
-      const prov = expectStatus(await http.call("GET", "/health/providers"), 200, "providers");
+      const provRes = await http.call("GET", "/health/providers");
+      // W512: on TEST the public edge answers 403 INTERNAL_ONLY for this route. The mode of the provider cannot be proven, so nothing is paid or sent: BLOCKED, never green and never a FAIL of the product.
+      if (provRes.status === 403 && /INTERNAL_ONLY/.test(JSON.stringify(provRes.json))) return { status: "BLOCKED", detail: "provider mode is not readable from outside (health/providers is internal-only): no payment was made" };
+      const prov = expectStatus(provRes, 200, "providers");
       const psp = (prov.providers ?? prov).find((p) => p.provider === "psp");
       if (!psp || psp.mode !== "mock") return { status: "BLOCKED", detail: "the payment provider is not the mock in this environment: no payment was made" };
       const pay = expectStatus(await http.call("POST", "/billing/payments", { clinicId: st.clinicId, patientId: st.patientId, invoiceId: st.invoiceId, allocations: [{ invoiceId: st.invoiceId, amount: 300, method: "CARD" }] }), [200, 201], "payment");
@@ -180,7 +183,10 @@ export async function runPhase(phase, { base, owner, ev, state = {}, hooks = {} 
       return `subscription ${sub.status}, seat preview ok, ${tail}`;
     });
     await step("S17", "Process notification fixtures", async () => {
-      const prov = expectStatus(await http.call("GET", "/health/providers"), 200, "providers");
+      const provRes = await http.call("GET", "/health/providers");
+      // W512: on TEST the public edge answers 403 INTERNAL_ONLY for this route. The mode of the provider cannot be proven, so nothing is paid or sent: BLOCKED, never green and never a FAIL of the product.
+      if (provRes.status === 403 && /INTERNAL_ONLY/.test(JSON.stringify(provRes.json))) return { status: "BLOCKED", detail: "provider mode is not readable from outside (health/providers is internal-only): no message was sent" };
+      const prov = expectStatus(provRes, 200, "providers");
       const msg = (prov.providers ?? prov).filter((p) => /sms|messag|whatsapp/i.test(p.provider));
       if (!msg.length || msg.some((p) => p.mode !== "mock")) return { status: "BLOCKED", detail: "a messaging provider is not the mock in this environment: no message was sent" };
       const wa = await http.call("POST", "/messaging/send", { patientId: st.patientId, channel: "WHATSAPP", toPhone: "+201066600264", body: "Synthetic" });
@@ -230,7 +236,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!phase || !base) { console.error("usage: remote-journey.mjs <A|B|snapshot|verify:label> --base-url <url> --evidence-dir <dir> --run-id <id> [--state <file>] --execute"); process.exit(2); }
   if (!a.includes("--execute")) { console.log(`[dry-run] would run phase ${phase} against ${base.replace(/\/\/[^/]*@/, "//")} (nothing was called; add --execute)`); process.exit(0); }
   if (process.env.CI || process.env.GITHUB_ACTIONS) { console.error("REFUSED: never from CI"); process.exit(3); }
-  if (/(prod|huawei|live|pilot|kiorly\.com\/|clinic\.kiorly)/i.test(base) && !/^http:\/\/127\.0\.0\.1[:/]/.test(base)) { console.error("REFUSED: the base URL does not look like TEST or a local stack"); process.exit(3); }
+  if (!isTestBaseUrl(base)) { console.error("REFUSED: the base URL does not look like TEST or a local stack"); process.exit(3); }
   const email = process.env.BO_OWNER_EMAIL, password = process.env.BO_OWNER_PASSWORD ?? (process.env.BO_OWNER_PASSWORD_FILE ? fs.readFileSync(process.env.BO_OWNER_PASSWORD_FILE, "utf8").trim() : "");
   if (!email || !password) { console.error("BO_OWNER_EMAIL and BO_OWNER_PASSWORD (or BO_OWNER_PASSWORD_FILE) are required (environment only)"); process.exit(2); }
   const dir = val("--evidence-dir", path.join(process.env.HOME ?? ".", "kiorly-fi-evidence"));

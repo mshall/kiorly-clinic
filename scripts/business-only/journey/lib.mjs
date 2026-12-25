@@ -35,6 +35,19 @@ export function scrubbedEnv(base, extra = {}, { refusing = false } = {}) {
   return env;
 }
 
+/**
+ * Base URL guard of the remote journey (W512 fix): accepts ONLY a loopback stack or a host with a `.test.` label (for example clinics.test.<domain>) over https,
+ * and still refuses any host that names prod, huawei, live or pilot. The earlier regex refused every `kiorly.com/` path, which also refused the real TEST host.
+ */
+export function isTestBaseUrl(base) {
+  let u; try { u = new URL(base); } catch { return false; }
+  if (u.username || u.password) return false;
+  if (u.protocol === "http:" && u.hostname === "127.0.0.1") return true;
+  if (u.protocol !== "https:") return false;
+  if (/(prod|huawei|live|pilot)/i.test(u.hostname)) return false;
+  return /^[a-z0-9-]+\.test\.[a-z0-9.-]+$/i.test(u.hostname);
+}
+
 export function freePort() {
   return new Promise((resolve, reject) => {
     const s = net.createServer();
