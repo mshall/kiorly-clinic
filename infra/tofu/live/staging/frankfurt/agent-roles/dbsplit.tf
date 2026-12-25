@@ -4,6 +4,7 @@
 #                     Refuses any name outside the allowlist (SSM allowedPattern AND a case check in the script) and any name not yet in the host list. Never drops or alters another database.
 #   append-host-list  add the same allowlisted name to KX_DATABASES and KX_PRODUCTS in /etc/kx/host.env (one timestamped backup first). Idempotent. Refuses an unexpected file form.
 #   read              read-only verification views (catalog rows, privileges, emptiness, secret key presence as a boolean, backup membership, dump size, schema hash of `platform`).
+#                     W543 adds three views, still read-only and value-free: `flagenv` (env-file and secret-bag KEY NAMES with a flag prefix, counts, never a value), `registration` (ProductRegistration: product, active, fetched version, age in seconds, push-error boolean; never a key id or secret), `provsnap` (Provider container env NAMES, its database NAME only, and the PHI-free flagSnapshot meta of its own health route).
 # There is no DROP, no DELETE, no arbitrary shell and no free-text parameter in any of them. The host list and the three names are the only inputs.
 
 locals {
@@ -69,6 +70,9 @@ locals {
       backup) . /etc/kx/host.env; case " $KX_DATABASES " in *" $N "*) echo "in_backup_list=yes";; *) echo "in_backup_list=no";; esac; echo "timer=$(systemctl is-enabled kx-backup.timer 2>&1 | head -1) last_result=$(systemctl show kx-backup.service -p Result --value 2>&1 | head -1)";;
       dumpcheck) docker exec "$c" pg_dump -U postgres --no-owner --format=plain "$N" | gzip -9 | wc -c;;
       platformhash) P platform "select 'columns_md5', md5(string_agg(table_name||'.'||column_name||'.'||data_type, ',' order by table_name, ordinal_position)), count(*) from information_schema.columns where table_schema='public'"; P platform "select 'public_tables', count(*) from information_schema.tables where table_schema='public'"; P platform "select 'prisma_ledger_rows', count(*) from _prisma_migrations";;
+      flagenv) . /usr/local/lib/kx/kx-lib.sh; for f in /opt/kx/env/*.env; do b="$(basename "$f" .env)"; case "$b" in postgres|edge) continue;; esac; echo "env=$b vars=$(grep -cE '^[A-Za-z_][A-Za-z0-9_]*=' "$f") flag_names=$(grep -oE '^(KIORLY_FLAGS_[A-Z_]+|KIORLY_CONTROL_PLANE_URL|KIORLY_PRODUCT_[A-Z_]+|FLAGS_[A-Z_]+)=' "$f" | tr -d '=' | tr '\n' ',')"; done; for b in platform kiorly_provider passport pharmacy lab radiology dental; do j="$(kx_secret_get "$b" 2>/dev/null || true)"; if [ -z "$j" ]; then echo "bag=$b exists=no"; else echo "bag=$b exists=yes keys=$(jq 'length' <<<"$j") flag_names=$(jq -r '[keys[] | select(test("^(KIORLY_FLAGS_|KIORLY_CONTROL_PLANE|KIORLY_PRODUCT_|FLAGS_)"))] | join(",")' <<<"$j")"; fi; done;;
+      registration) P platform "select product, active, \"lastFetchedVersion\", case when \"lastFetchedAt\" is null then -1 else extract(epoch from now()-\"lastFetchedAt\")::bigint end as fetched_age_s, \"lastPushedVersion\", (\"lastPushError\" is not null) as push_error from \"ProductRegistration\" order by 1";;
+      provsnap) pc="$(docker ps | awk 'NR>1 && $NF ~ /platform-provider/{print $NF; exit}')"; [ -n "$pc" ] || { echo "no provider container"; exit 3; }; echo "provider_env_names=$(docker exec "$pc" printenv | grep -oE '^(KIORLY_FLAGS_[A-Z_]+|KIORLY_CONTROL_PLANE_URL|DATABASE_URL)=' | tr -d '=' | tr '\n' ',')"; echo "provider_database_name=$(docker exec "$pc" printenv DATABASE_URL | sed -E 's#.*/([^/?]+)(\?.*)?$#\1#')"; docker exec "$pc" node -e "fetch('http://127.0.0.1:4020/api/v1/health/service').then(r=>r.json()).then(j=>console.log(JSON.stringify(j.flagSnapshot||null))).catch(()=>console.log('fetch failed'))" | cut -c1-600;;
       *) echo "unknown view"; exit 2;;
     esac
   SH
@@ -121,7 +125,7 @@ resource "aws_ssm_document" "db_split_read" {
     schemaVersion = "2.2"
     description   = "W536 TEST: read-only verification of the split databases (catalog rows, privileges, emptiness, secret key presence, backup membership, schema hash). Never selects data or a secret value."
     parameters = {
-      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash)$", default = "dbs" }
+      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap)$", default = "dbs" }
       name = { type = "String", description = "kiorly_provider | kiorly_marketplace | kiorly_platform", allowedPattern = local.split_names_pattern, default = "kiorly_provider" }
     }
     mainSteps = [{
