@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { receiptDiscountMinor } from "./line-discount";
+import { receiptDiscountMinor } from "./line-discount.contract";
 
 describe("receiptDiscountMinor (FG-10 shared receipt net-amount price derivation)", () => {
   it("derives exact discount from net receipt charge and discount percent (VAT-inclusive net after discount)", () => {
