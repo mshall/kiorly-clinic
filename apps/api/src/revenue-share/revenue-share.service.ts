@@ -78,14 +78,20 @@ export class RevenueShareService {
     }));
   }
 
+  /** W521: the active share rules, read-only, for the accrued-dues read model (the same mapping the statements use). */
+  activeRules(tenantId: string): Promise<ShareRule[]> {
+    return this.rules(tenantId);
+  }
+
   /**
    * Collected revenue in the period: POSTED rows (refunds included as negatives), excluding rejected transfers.
    * Doctor = encounter clinician, else appointment clinician, else operation clinician.
    */
-  async collectedLines(tenantId: string, range: { start: Date; end: Date }) {
+  async collectedLines(tenantId: string, range: { start: Date; end: Date }, opts: { currency?: string } = {}) {
     const rows = await this.prisma.revenueEntry.findMany({
       where: {
         tenantId,
+        ...(opts.currency ? { currency: opts.currency } : {}), // W521: only the accrued-dues read model asks for one currency; statements keep their behaviour
         status: RevenueStatus.POSTED,
         postedAt: { gte: range.start, lt: range.end },
         NOT: { transferVerificationStatus: TransferVerificationStatus.REJECTED },

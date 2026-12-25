@@ -25,12 +25,14 @@ import type { Figure } from "./g01-s15a-owner-finance-summary.core";
 import { InvoiceLedgerReconcileService } from "../revenue-share/g01-s15a-reconcile.contract";
 import { RevenueShareService } from "../revenue-share/revenue-share.service";
 import { SupplierPayablesService } from "../supplier-payables/g01-w521-supplier-payables.contract";
+import { PractitionerDuesAccruedService } from "../revenue-share/g01-w521-practitioner-dues-accrued.contract";
 import { OwnerFinanceSummaryService, type OwnerFinanceSummary } from "./g01-s15a-owner-finance-summary.service";
 
 process.env.JWT_SECRET ??= "integration-test-jwt-secret-0123456789abcdef";
 const prisma = createPrismaClient();
 const ps = prisma as unknown as PrismaService;
-const svc = new OwnerFinanceSummaryService(ps, new InvoiceLedgerReconcileService(ps, new RevenueShareService(ps)), new SupplierPayablesService(ps));
+const shareSvc = new RevenueShareService(ps);
+const svc = new OwnerFinanceSummaryService(ps, new InvoiceLedgerReconcileService(ps, shareSvc), new SupplierPayablesService(ps), new PractitionerDuesAccruedService(ps, shareSvc));
 const dash = new DashboardService(ps, { ensureForRange: async () => undefined } as never);
 const controller = new OwnerFinanceSummaryController(svc);
 
@@ -312,7 +314,7 @@ describe("G01 S15 owner finance summary (real ledger, expense, cash, statement, 
 
     const none = await svc.summary(tenantA, bmNone, { ...RANGE }, NOW);
     assert.equal(none.scope, "NONE");
-    assert.equal(none.figures.length, 17);
+    assert.equal(none.figures.length, 18);
     for (const f of none.figures) {
       assert.equal(f.status, "UNAVAILABLE", f.key);
       assert.equal(f.value, null, f.key);
@@ -330,7 +332,7 @@ describe("G01 S15 owner finance summary (real ledger, expense, cash, statement, 
     assert.equal(r.to, "2027-02-28");
     assert.equal(r.timeZone, zone);
     assert.equal(r.generatedAt, NOW.toISOString());
-    assert.equal(r.figures.length, 17);
+    assert.equal(r.figures.length, 18);
     for (const f of r.figures) {
       assert.ok(f.definition.length > 20, `${f.key} has a definition`);
       assert.ok(f.source.name && f.source.filter, `${f.key} names its source`);
@@ -368,7 +370,7 @@ describe("G01 S15 owner finance summary (real ledger, expense, cash, statement, 
     assert.deepEqual(r.groups.REVENUE, ["sales"]);
     assert.deepEqual(r.groups.CASH, ["collections", "netCashMovement", "cashOpeningBalance", "cashClosingBalance"]);
     assert.deepEqual(r.groups.PROFIT, ["recordedResult"]);
-    assert.deepEqual(r.groups.ESTIMATE, ["expectedReceipts"]);
+    assert.deepEqual(r.groups.ESTIMATE, ["practitionerDuesAccrued", "expectedReceipts"]);
     assert.deepEqual(r.groups.LIABILITY, ["supplierLiabilities", "practitionerDues"]);
     assert.deepEqual(r.groups.RECEIVABLE, ["patientReceivables", "invoiceReceivables", "overdueItems"]);
     assert.deepEqual(r.groups.CONTROL, ["invoiceLedgerDifferences", "mismatches", "discounts", "voids"]);

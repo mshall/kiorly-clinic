@@ -16,6 +16,7 @@ import { isBaseCurrency } from "../common/base-currencies";
 import { fetchClinicScopeIds } from "../common/clinic-scope";
 import { reportingZone, resolveReportingRange } from "../common/reporting-range";
 import { PrismaService } from "../prisma/prisma.service";
+import { PractitionerDuesAccruedService } from "../revenue-share/g01-w521-practitioner-dues-accrued.contract";
 import { InvoiceLedgerReconcileService } from "../revenue-share/g01-s15a-reconcile.contract";
 import { SupplierPayablesService } from "../supplier-payables/g01-w521-supplier-payables.contract";
 import { parseDay } from "../supplier-payables/g01-w521-supplier-payables.core";
@@ -63,6 +64,7 @@ export class OwnerFinanceSummaryService {
     private readonly prisma: PrismaService,
     @Optional() private readonly reconcile?: InvoiceLedgerReconcileService,
     @Optional() private readonly supplierPayables?: SupplierPayablesService,
+    @Optional() private readonly duesAccrued?: PractitionerDuesAccruedService,
   ) {}
 
   async summary(
@@ -103,7 +105,7 @@ export class OwnerFinanceSummaryService {
       return this.wrap({ currency, from, to, zone, clinicId, scope, now, figures });
     }
 
-    const [position, ledgerMeta, receivables, expenses, cash, dues, instalments, mismatches, discounts, voids, invoiceRec, ledgerDiff, supplier] = await Promise.all([
+    const [position, ledgerMeta, receivables, expenses, cash, dues, instalments, mismatches, discounts, voids, invoiceRec, ledgerDiff, supplier, accrued] = await Promise.all([
       readMoneyPosition(this.prisma, tenantId, { from: start, to: endExclusive }, { ...(clinicId ? { clinicId } : scopeIds !== null ? { clinicIds: scopeIds } : {}), currency }),
       this.ledgerMeta(tenantId, clinicWhere, currency, start, endExclusive),
       this.receivablesOpen(tenantId, clinicWhere, currency, endExclusive),
@@ -117,6 +119,7 @@ export class OwnerFinanceSummaryService {
       this.invoiceReceivables(tenantId, viewer, clinicWhere, { currency, scope, clinicId, end, to }),
       this.invoiceLedgerDifferences(tenantId, viewer, { scope, from, to, currency }),
       this.supplierLiabilities(tenantId, scopeIds, clinicId, currency, to, zone),
+      this.practitionerDuesAccrued(tenantId, scope, from, to, currency),
     ]);
 
     const billedMinor = toMinor(position.billed);
@@ -244,6 +247,31 @@ export class OwnerFinanceSummaryService {
     };
     figures.push(dues ? available(duesSpec, dues.minor) : unavailable(duesSpec, "NOT_BRANCH_SCOPED: statements belong to a practitioner across the organisation, not to a branch"));
 
+    const ok = accrued && "minor" in accrued ? accrued : null;
+    const accruedSpec: FigureSpec = {
+      key: "practitionerDuesAccrued", label: "Practitioner share earned, not yet on an approved statement", kind: "ESTIMATE", unit: "MONEY", currency,
+      definition: "Estimate of what practitioners earned from collected revenue in this calendar month and that is not yet on an approved or paid statement: the live share by the current share rules, minus what an approved or paid statement already holds. Draft statements do not count as approved. Never added to the approved-and-unpaid figure. Internal management estimate, not a statutory liability.",
+      source: { name: "RevenueEntry + CommissionRule + DoctorStatement", filter: "POSTED collected rows of the month in the statement currency, the active share rules, approved and paid statements of the month; nothing is written" },
+      coverage: cov({
+        rows: ok ? ok.rows : 0,
+        excluded: ok
+          ? [
+              { reason: "other currency (never added in)", rows: ok.otherCurrencyRows },
+              { reason: "collected rows with no doctor (kept by the clinic)", rows: ok.unattributed.rows },
+              { reason: "approved or paid statements above the live share (not netted against other doctors)", rows: ok.lockedAboveLive },
+              { reason: "approved or paid statements that could not be read (counted as nothing)", rows: ok.lockedUnreadable },
+            ]
+          : [],
+        complete: ok ? ok.lockedUnreadable === 0 : false,
+        note: ok
+          ? `Basis: collected revenue, as on the statements (billed basis needs an accountant decision). ${ok.rulesActive} share rule(s) in force now${ok.rulesNewest ? `, newest from ${ok.rulesNewest.toISOString().slice(0, 10)}` : ""}; a rule change changes the estimate. Collected revenue no rule matched (${(ok.unmatchedNetMinor / 100).toFixed(2)}) stays with the clinic and is not in this figure.`
+          : null,
+      }),
+      lastUpdated: ok ? ok.lastUpdated : null, drillDown: { route: "/revenue-share/statements", query: { period: from.slice(0, 7) } },
+      breakdown: ok ? { doctors: ok.doctors, unmatchedNetMinor: ok.unmatchedNetMinor, unattributedNetMinor: ok.unattributed.netMinor } : null,
+    };
+    figures.push(ok ? available(accruedSpec, ok.minor) : unavailable(accruedSpec, (accrued && !("minor" in accrued) ? accrued.reason : null) ?? "SOURCE_NOT_AVAILABLE: the accrued practitioner dues source is not wired in this service"));
+
     figures.push(
       available(
         {
@@ -335,7 +363,7 @@ export class OwnerFinanceSummaryService {
       mk("netCashMovement", "Net cash movement", "CASH", "MONEY"), mk("cashOpeningBalance", "Opening balance of recorded cash movements", "CASH", "MONEY"),
       mk("cashClosingBalance", "Closing balance of recorded cash movements", "CASH", "MONEY"), mk("recordedResult", "Recorded result (cash basis)", "PROFIT", "MONEY"),
       mk("patientReceivables", "Patient receivables (open at period end)", "RECEIVABLE", "MONEY"), mk("invoiceReceivables", "Invoice receivables (expected minus collected)", "RECEIVABLE", "MONEY"), mk("invoiceLedgerDifferences", "Invoice, statement and ledger differences", "CONTROL", "COUNT"), mk("supplierLiabilities", "Supplier liabilities (open bills)", "LIABILITY", "MONEY"),
-      mk("practitionerDues", "Practitioner dues (approved, unpaid)", "LIABILITY", "MONEY"), mk("overdueItems", "Overdue instalments", "RECEIVABLE", "MONEY"),
+      mk("practitionerDues", "Practitioner dues (approved, unpaid)", "LIABILITY", "MONEY"), mk("practitionerDuesAccrued", "Practitioner share earned, not yet on an approved statement", "ESTIMATE", "MONEY"), mk("overdueItems", "Overdue instalments", "RECEIVABLE", "MONEY"),
       mk("mismatches", "Mismatches to review", "CONTROL", "COUNT"), mk("discounts", "Discounts given", "CONTROL", "MONEY"), mk("voids", "Voided ledger entries", "CONTROL", "COUNT"),
       mk("expectedReceipts", "Expected receipts", "ESTIMATE", "MONEY"),
     ];
@@ -413,6 +441,14 @@ export class OwnerFinanceSummaryService {
       minor: open.totalMinor, rows: open.rows.length, anyBills: any > 0, lastUpdated: meta._max.updatedAt,
       excluded: [{ reason: "other currency (never added in)", rows: otherCurrency }, { reason: "bills now void (a bill voided after the period end is still counted in it)", rows: voided }, ...(open.truncated ? [{ reason: "bills beyond the row limit (figure incomplete)", rows: 1 }] : [])],
     };
+  }
+
+  private async practitionerDuesAccrued(tenantId: string, scope: FigureCoverage["scope"], from: string, to: string, currency: string) {
+    if (!this.duesAccrued) return null;
+    if (scope !== "ORGANISATION") return { reason: "NOT_BRANCH_SCOPED: a practitioner's share is computed across the organisation (a room rental is not attributable to one branch)" };
+    const first = DateTime.fromISO(from);
+    if (from.slice(8) !== "01" || DateTime.fromISO(to).toISODate() !== first.endOf("month").toISODate()) return { reason: "NOT_A_CALENDAR_MONTH: practitioner statements work on one whole calendar month" };
+    return this.duesAccrued.forMonth(tenantId, from.slice(0, 7), currency);
   }
 
   private async practitionerDues(tenantId: string, currency: string) {
