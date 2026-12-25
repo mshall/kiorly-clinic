@@ -7910,5 +7910,11 @@
     "savedConfirm": "لقد حفظت رموز الاسترداد هذه.",
     "continue": "متابعة",
     "later": "ذكّرني لاحقًا"
+  },
+  "documentPicker": {
+    "chooseFile": "اختيار ملف",
+    "chooseFiles": "اختيار ملفات",
+    "chooseFor": "{{label}}: {{doc}}",
+    "tooLarge": "الملف كبير جدًا (الحد الأقصى {{mb}} ميغابايت)."
   }
 }

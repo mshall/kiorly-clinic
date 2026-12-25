@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiErrorMessage } from "@/features/platform/platform-shared";
@@ -18,7 +18,6 @@ const FIELDS = ["insurer", "memberId", "policyNo", "expiry"] as const;
  */
 export function InsuranceCardField({ value, onChange }: { value: InsuranceCardValues; onChange: (v: InsuranceCardValues) => void }) {
   const { t } = useTranslation();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [recogniser, setRecogniser] = useState<RecogniserInfo | null>(null);
   const [uncertain, setUncertain] = useState<string[]>([]);
@@ -34,7 +33,7 @@ export function InsuranceCardField({ value, onChange }: { value: InsuranceCardVa
     },
     onError: (e) => setMsg(apiErrorMessage(e)),
   });
-  const pick = (f: File | undefined) => { setMsg(null); setRecogniser(null); if (f) upload.mutate(f); if (fileRef.current) fileRef.current.value = ""; };
+  const pick = (f: File | undefined) => { setMsg(null); setRecogniser(null); if (f) upload.mutate(f); };
   const hintKey = recogniserHintKey(recogniser);
   const hasValues = insuranceHasValues(value);
 
@@ -45,10 +44,14 @@ export function InsuranceCardField({ value, onChange }: { value: InsuranceCardVa
         <p className="text-xs text-muted-foreground">{t("pid.insurance.hint")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <input ref={fileRef} type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={(e) => pick(e.target.files?.[0])} data-testid="insurance-upload-input" />
-        <Button type="button" variant="outline" size="sm" disabled={upload.isPending} onClick={() => fileRef.current?.click()}>
-          <Camera className="me-1 size-4" aria-hidden />{upload.isPending ? t("pid.fill.running") : hasValues || hintKey ? t("pid.insurance.retake") : t("pid.insurance.upload")}
-        </Button>
+        <DocumentPickButton
+          slot="INSURANCE_CARD"
+          icon={<Camera className="me-1 size-4" aria-hidden />}
+          testId="insurance-upload-button"
+          disabled={upload.isPending}
+          onFiles={(files) => pick(files[0])}
+          label={upload.isPending ? t("pid.fill.running") : hasValues || hintKey ? t("pid.insurance.retake") : t("pid.insurance.upload")}
+        />
         <span className="text-xs text-muted-foreground">{t("pid.fill.uploadHint")}</span>
       </div>
       {hintKey ? <p className="text-sm text-amber-700" role="status" data-testid="insurance-recogniser-status">{t(`pid.insurance.recogniser.${hintKey}`)}</p> : null}

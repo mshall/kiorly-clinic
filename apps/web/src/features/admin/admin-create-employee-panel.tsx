@@ -6,6 +6,7 @@ import { CreateActionButton } from "@/components/create-action-button";
 import { ValidationIssuesDialog } from "@/components/validation-issues-dialog";
 import { SearchablePickList, type PickListItem } from "@/components/searchable-pick-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BaseCurrencySelect } from "@/components/base-currency-select";
@@ -209,12 +210,9 @@ export function AdminCreateEmployeePanel() {
           </CompensationFields>
           <div className="space-y-2 sm:col-span-2">
             <Label>{t("hr.idDocument", "ID / passport (PDF or image)")}</Label>
-            <Input
-              className="cursor-pointer text-sm"
-              type="file"
-              accept="application/pdf,image/*"
-              onChange={(e) => setEmpIdDocFile(e.target.files?.[0] ?? null)}
-            />
+            <div>
+              <DocumentPickButton slot="EMPLOYEE_ID" docName={t("hr.idDocument", "ID / passport (PDF or image)")} onFiles={(files) => setEmpIdDocFile(files[0] ?? null)} />
+            </div>
             {empIdDocFile ? <p className="text-xs text-muted-foreground ltr-nums">{empIdDocFile.name}</p> : null}
           </div>
           <div className="flex items-end sm:col-span-2">

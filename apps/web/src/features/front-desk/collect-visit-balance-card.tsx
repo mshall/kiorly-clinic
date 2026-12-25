@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { VisitCollectionFields } from "@/components/visit-collection-fields";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMoneyAmount } from "@/lib/money-display";
 import { localeForLanguage } from "@/lib/locale-display";
@@ -137,11 +137,10 @@ export function CollectVisitBalanceCard({
         {needsReceipt ? (
           <div className="space-y-1">
             <Label required>{t("frontDesk.transferReceipt", "Payment receipt")}</Label>
-            <Input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(e) => setReceipt(e.target.files?.[0] ?? null)}
-            />
+            <div>
+              <DocumentPickButton slot="PAYMENT_RECEIPT" docName={t("frontDesk.transferReceipt", "Payment receipt")} onFiles={(files) => setReceipt(files[0] ?? null)} />
+            </div>
+            {receipt ? <p className="text-xs text-muted-foreground ltr-nums">{receipt.name}</p> : null}
             <p className="text-xs text-muted-foreground">
               {t("frontDesk.transferReceiptHint", "Upload the bank transfer or wallet screenshot/PDF.")}
             </p>

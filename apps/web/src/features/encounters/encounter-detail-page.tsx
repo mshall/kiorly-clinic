@@ -25,7 +25,10 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { DocumentViewerOverlay } from "@/components/document-viewer-overlay";
+import { useDocumentPicker } from "@/components/use-document-picker";
+import type { ClinicDocumentSlot } from "@/lib/document-capture/slot-pick";
 import { UploadProgressBar } from "@/components/upload-progress-bar";
 import { BaseCurrencySelect } from "@/components/base-currency-select";
 import { VisitCollectionFields } from "@/components/visit-collection-fields";
@@ -119,6 +122,8 @@ function numOrUndef(s: string): number | undefined {
 }
 
 type DocKind = "LAB" | "RADIOLOGY" | "PRESCRIPTION";
+/** SDK import slot of each encounter document kind (lab and prescription are paper, radiology is kept exactly as picked). */
+const REPLACE_SLOT_BY_KIND: Record<DocKind, ClinicDocumentSlot> = { LAB: "ENCOUNTER_LAB", RADIOLOGY: "ENCOUNTER_RADIOLOGY", PRESCRIPTION: "ENCOUNTER_PRESCRIPTION" };
 type MedTab = "none" | "manual" | "prescription";
 
 export function EncounterDetailPage() {
@@ -186,8 +191,7 @@ export function EncounterDetailPage() {
   const [docToDelete, setDocToDelete] = useState<EncounterDocumentDto | null>(null);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const viewerUrlRef = useRef<string | null>(null);
-  const replaceFileRef = useRef<HTMLInputElement>(null);
-  const prescriptionFileRef = useRef<HTMLInputElement>(null);
+  const pickDocuments = useDocumentPicker();
   const pendingReplaceRef = useRef<{ docId: string; kind: DocKind } | null>(null);
   const generatedRxUrlRef = useRef<string | null>(null);
   const [generatedRxPreview, setGeneratedRxPreview] = useState<string | null>(null);
@@ -522,15 +526,16 @@ export function EncounterDetailPage() {
 
   const startReplace = (docId: string, kind: DocKind) => {
     pendingReplaceRef.current = { docId, kind };
-    replaceFileRef.current?.click();
+    const slot = REPLACE_SLOT_BY_KIND[kind];
+    void pickDocuments(slot).then((files) => {
+      const pending = pendingReplaceRef.current;
+      pendingReplaceRef.current = null;
+      const file = files?.[0];
+      if (file && id && pending) void replaceDocumentFile(file, pending);
+    });
   };
 
-  const onReplaceFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    const pending = pendingReplaceRef.current;
-    pendingReplaceRef.current = null;
-    if (!file || !id || !pending) return;
+  const replaceDocumentFile = async (file: File, pending: { docId: string; kind: DocKind }) => {
     try {
       const fd = new FormData();
       fd.set("file", file);
@@ -743,8 +748,6 @@ export function EncounterDetailPage() {
           </div>
         </DialogContent>
       </Dialog>
-
-      <input ref={replaceFileRef} type="file" accept="application/pdf,image/*,text/plain" className="hidden" onChange={onReplaceFilePicked} />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div>
@@ -1073,21 +1076,14 @@ export function EncounterDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {draft ? (
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Upload className="h-4 w-4 shrink-0" aria-hidden />
-                  <input
-                    type="file"
-                    multiple
-                    accept="application/pdf,image/*,text/plain"
-                    className="text-xs"
-                    disabled={uploadMutation.isPending}
-                    onChange={(e) => {
-                      const picked = [...(e.target.files ?? [])];
-                      e.target.value = "";
-                      if (picked.length) uploadMutation.mutate({ files: picked, kind: "LAB" });
-                    }}
-                  />
-                </label>
+                <DocumentPickButton
+                  slot="ENCOUNTER_LAB"
+                  multiple
+                  icon={<Upload className="h-4 w-4 shrink-0" aria-hidden />}
+                  docName={t("encounters.labs")}
+                  disabled={uploadMutation.isPending}
+                  onFiles={(files) => uploadMutation.mutate({ files, kind: "LAB" })}
+                />
               ) : null}
               {uploadMutation.isPending && uploadPercent != null ? (
                 <UploadProgressBar percent={uploadPercent} label={t("encounters.uploadProgress", "Uploading documents…")} compact />
@@ -1137,21 +1133,14 @@ export function EncounterDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {draft ? (
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Upload className="h-4 w-4 shrink-0" aria-hidden />
-                  <input
-                    type="file"
-                    multiple
-                    accept="application/pdf,image/*,text/plain"
-                    className="text-xs"
-                    disabled={uploadMutation.isPending}
-                    onChange={(e) => {
-                      const picked = [...(e.target.files ?? [])];
-                      e.target.value = "";
-                      if (picked.length) uploadMutation.mutate({ files: picked, kind: "RADIOLOGY" });
-                    }}
-                  />
-                </label>
+                <DocumentPickButton
+                  slot="ENCOUNTER_RADIOLOGY"
+                  multiple
+                  icon={<Upload className="h-4 w-4 shrink-0" aria-hidden />}
+                  docName={t("encounters.radiology")}
+                  disabled={uploadMutation.isPending}
+                  onFiles={(files) => uploadMutation.mutate({ files, kind: "RADIOLOGY" })}
+                />
               ) : null}
               <ul className="space-y-2 text-sm">
                 {radiology.map((d) => (
@@ -1327,21 +1316,9 @@ export function EncounterDetailPage() {
                     {!medsPanelActive && draft ? <ComposerHint tone="warn">{t("encounters.panelDisabledNoMeds")}</ComposerHint> : null}
                     {draft && medsPanelActive ? (
                       <>
-                        <input
-                          ref={prescriptionFileRef}
-                          type="file"
-                          multiple
-                          accept="application/pdf,image/*,text/plain"
-                          className="hidden"
-                          onChange={(e) => {
-                            const picked = [...(e.target.files ?? [])];
-                            e.target.value = "";
-                            if (picked.length) uploadMutation.mutate({ files: picked, kind: "PRESCRIPTION" });
-                          }}
-                        />
                         <RxDropzone
                           disabled={uploadMutation.isPending}
-                          onPick={() => prescriptionFileRef.current?.click()}
+                          onPick={() => void pickDocuments("ENCOUNTER_PRESCRIPTION", { multiple: true }).then((files) => { if (files) uploadMutation.mutate({ files, kind: "PRESCRIPTION" }); })}
                           title={t("encounters.uploadPrescription", "Upload prescription")}
                           hint={t("encounters.prescriptionUploadHint")}
                         />

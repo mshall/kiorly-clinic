@@ -7895,5 +7895,11 @@
     "savedConfirm": "J'ai enregistré ces codes de récupération.",
     "continue": "Continuer",
     "later": "Me le rappeler plus tard"
+  },
+  "documentPicker": {
+    "chooseFile": "Choisir un fichier",
+    "chooseFiles": "Choisir des fichiers",
+    "chooseFor": "{{label}} : {{doc}}",
+    "tooLarge": "Le fichier est trop volumineux (max. {{mb}} Mo)."
   }
 }

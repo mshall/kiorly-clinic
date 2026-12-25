@@ -1,6 +1,7 @@
 import { FileUp } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDocumentPicker } from "@/components/use-document-picker";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,7 +81,7 @@ export function MedicationsPrescriptionDraftPanel({
   className,
 }: MedicationsPrescriptionDraftPanelProps) {
   const { t, i18n } = useTranslation();
-  const prescriptionFileRef = useRef<HTMLInputElement>(null);
+  const pickDocuments = useDocumentPicker();
   const [drugName, setDrugName] = useState("");
   const [dosage, setDosage] = useState("");
   const [frequency, setFrequency] = useState("");
@@ -160,8 +161,7 @@ export function MedicationsPrescriptionDraftPanel({
     }
   };
 
-  const onFilesPicked = (list: FileList | null) => {
-    const picked = list ? [...list] : [];
+  const onFilesPicked = (picked: File[]) => {
     if (!picked.length) return;
     if (onPickPrescriptionFiles) {
       onPickPrescriptionFiles(picked);
@@ -243,20 +243,9 @@ export function MedicationsPrescriptionDraftPanel({
 
         <TabsContent value="prescription">
           <ComposerPanel>
-            <input
-              ref={prescriptionFileRef}
-              type="file"
-              multiple
-              accept="application/pdf,image/*,text/plain"
-              className="hidden"
-              onChange={(e) => {
-                onFilesPicked(e.target.files);
-                e.target.value = "";
-              }}
-            />
             <RxDropzone
               disabled={uploadDisabled}
-              onPick={() => prescriptionFileRef.current?.click()}
+              onPick={() => void pickDocuments("PRESCRIPTION_DRAFT", { multiple: true }).then((files) => { if (files) onFilesPicked(files); })}
               title={t("encounters.uploadPrescription", "Upload prescription")}
               hint={t("encounters.prescriptionUploadHint")}
             />

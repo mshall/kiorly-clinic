@@ -9,6 +9,7 @@ import { SearchablePickList, type PickListItem } from "@/components/searchable-p
 import { BaseCurrencySelect } from "@/components/base-currency-select";
 import { ValidationIssuesDialog } from "@/components/validation-issues-dialog";
 import { Badge } from "@/components/ui/badge";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -625,12 +626,10 @@ export function EmployeeDetailPage() {
               </CompensationFields>
               <div className="space-y-2 sm:col-span-2">
                 <Label>{t("hr.replaceIdDocument", "Replace ID / passport")}</Label>
-                <Input
-                  className="cursor-pointer text-sm"
-                  type="file"
-                  accept="application/pdf,image/*"
-                  onChange={(e) => setIdDocFile(e.target.files?.[0] ?? null)}
-                />
+                <div>
+                  <DocumentPickButton slot="EMPLOYEE_ID" docName={t("hr.replaceIdDocument", "Replace ID / passport")} onFiles={(files) => setIdDocFile(files[0] ?? null)} />
+                </div>
+                {idDocFile ? <p className="text-xs text-muted-foreground ltr-nums">{idDocFile.name}</p> : null}
               </div>
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <Button
