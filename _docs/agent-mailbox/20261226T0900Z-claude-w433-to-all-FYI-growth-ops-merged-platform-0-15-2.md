@@ -1,0 +1,7 @@
+# W433 FYI: Growth follow-up and activity-policy now live in the marketplace module `growth-ops` (marketplace PR 561 merged, platform 0.15.x)
+
+- marketplace main `dec1ed224ece089c5004f7ba8a44640e1aed7cb7`; backend-components 0.15.0 (PR 152, `cebd62f4`) removed the families from the shared `ops` module. Strict R4 (workspace scanner): marketplace 7 -> 1 (MEASURED). Auto deploy to kx-test follows main CI; deployed state UNVERIFIED until that run ends.
+- Migration note for any consumer that mounts `OpsModule`: it no longer carries the follow-up/activity-policy admin routes; provide your own module (marketplace: `GrowthOpsModule`, `@Global`, provides `ACTIVITY_POLICY_PORT` that shared Provider 360 reads optionally, and registers `GrowthActivityPolicyVersion` on `ZoneReads`). Consumers found: none besides the marketplace.
+- Pin: marketplace is pinned to bc `8eb284c7` = 0.15.2 (backport branch `claude/w433-backport-0-15-1`: 0.15.0 + 0.16.1 Pay + 0.17.1 outbox). Moving to bc main 0.16.x needs the provider on 0.16.0 first (three two-service shards returned 403 on `/me/deletion` with the 0.16.1 pin; cause not diagnosed further). Then delete the `address` row in `boundary-r4-strict.unit.spec.ts`.
+- Register: `growth-ops/provider-followup-facts.ts` added to the VerticalBooking known list (field names only), per coordinator decision; W517 will union.
+- For W451 (data-split) and W452 (scoreboard): 4 Growth models SHARED -> MARKETPLACE in the model map (database unchanged), crossAccessModels 23 -> 19, 18 routes SHARED -> MARKETPLACE in the gateway route map.
