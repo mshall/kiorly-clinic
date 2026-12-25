@@ -10796,3 +10796,60 @@ model CaptureUploadChunk {
   @@id([partId, chunkIndex])
   @@index([tenantId])
 }
+
+/// W521 (G01 S15 FG-04): a supplier bill, the record of money owed to a supplier. Internal management record: it creates no revenue, moves no cash and is
+/// not a statutory ledger entry. One currency per bill, never converted. Tenant and clinic ids are plain columns (same pattern as RevenueVoidRecord); the
+/// service checks that the clinic belongs to the tenant. The cost itself stays an Expense; `expenseId` is an optional, tenant-checked link so the cost is
+/// counted once. Both dates are kept (billDate, dueDate) so the accounting recognition point stays an accountant policy, not a code decision.
+model SupplierBill {
+  id              String                @id @default(cuid())
+  tenantId        String
+  clinicId        String
+  supplierName    String
+  /// Lower-cased, whitespace-collapsed supplier name: with billNumber it stops the same bill being entered twice.
+  supplierKey     String
+  billNumber      String
+  billDate        DateTime              @db.Date
+  dueDate         DateTime?             @db.Date
+  currency        String
+  totalAmount     Decimal               @db.Decimal(14, 2)
+  /// Sum of this bill's payments, kept equal to them in the same transaction as every payment (CHECK: 0 <= paidAmount <= totalAmount).
+  paidAmount      Decimal               @default(0) @db.Decimal(14, 2)
+  /// OPEN | PARTLY_PAID | PAID | VOID (CHECK constraint in the migration).
+  status          String                @default("OPEN")
+  expenseId       String?
+  createdByUserId String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  voidedAt        DateTime?
+  voidedByUserId  String?
+  /// ENTERED_IN_ERROR | DUPLICATE_BILL | CANCELLED_BY_SUPPLIER | OTHER
+  voidReasonCode  String?
+  payments        SupplierBillPayment[]
+
+  @@unique([tenantId, supplierKey, billNumber])
+  @@index([tenantId, clinicId, billDate])
+  @@index([tenantId, currency, status])
+}
+
+/// W521 (G01 S15 FG-04): a payment recorded against a supplier bill. Append-only: the application never updates or deletes a row. Recording a payment moves
+/// no money anywhere; it is the owner's note that a payment was made. `idempotencyKey` makes a retried request a no-op (unique per tenant).
+model SupplierBillPayment {
+  id               String       @id @default(cuid())
+  tenantId         String
+  clinicId         String
+  billId           String
+  bill             SupplierBill @relation(fields: [billId], references: [id], onDelete: Cascade)
+  amount           Decimal      @db.Decimal(14, 2)
+  currency         String
+  paidAt           DateTime
+  method           String
+  reference        String?
+  idempotencyKey  String?
+  recordedByUserId String?
+  createdAt        DateTime     @default(now())
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, billId])
+  @@index([tenantId, clinicId, paidAt])
+}

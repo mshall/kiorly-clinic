@@ -24,12 +24,13 @@ import { OwnerFinanceSummaryController } from "./g01-s15a-owner-finance-summary.
 import type { Figure } from "./g01-s15a-owner-finance-summary.core";
 import { InvoiceLedgerReconcileService } from "../revenue-share/g01-s15a-reconcile.contract";
 import { RevenueShareService } from "../revenue-share/revenue-share.service";
+import { SupplierPayablesService } from "../supplier-payables/g01-w521-supplier-payables.contract";
 import { OwnerFinanceSummaryService, type OwnerFinanceSummary } from "./g01-s15a-owner-finance-summary.service";
 
 process.env.JWT_SECRET ??= "integration-test-jwt-secret-0123456789abcdef";
 const prisma = createPrismaClient();
 const ps = prisma as unknown as PrismaService;
-const svc = new OwnerFinanceSummaryService(ps, new InvoiceLedgerReconcileService(ps, new RevenueShareService(ps)));
+const svc = new OwnerFinanceSummaryService(ps, new InvoiceLedgerReconcileService(ps, new RevenueShareService(ps)), new SupplierPayablesService(ps));
 const dash = new DashboardService(ps, { ensureForRange: async () => undefined } as never);
 const controller = new OwnerFinanceSummaryController(svc);
 
@@ -291,14 +292,17 @@ describe("G01 S15 owner finance summary (real ledger, expense, cash, statement, 
     assert.equal(fig(aed, "expectedReceipts").coverage.rows, 0);
   });
 
-  it("unavailable is never shown as zero: supplier liabilities, branch-scoped dues and a viewer with no branch all return a reason and no value", async () => {
+  it("unavailable is never shown as zero: branch-scoped dues, an unwired supplier source and a viewer with no branch all return a reason and no value; supplier liabilities with no bill entered say so (FG-04, W521)", async () => {
     const r = await svc.summary(tenantA, owner, { ...RANGE }, NOW);
     const sup = fig(r, "supplierLiabilities");
-    assert.equal(sup.status, "UNAVAILABLE");
-    assert.equal(sup.value, null);
-    assert.match(sup.unavailableReason ?? "", /^NOT_TRACKED/);
+    assert.equal(sup.status, "AVAILABLE");
+    assert.equal(sup.value, 0, "no bill entered: zero by record");
     assert.equal(sup.coverage.rows, 0);
-    assert.equal(sup.coverage.complete, false);
+    assert.equal(sup.coverage.complete, false, "bills nobody entered are never confirmed absent");
+    assert.match(sup.coverage.note ?? "", /No supplier bill has been entered yet/);
+    const unwired = await new OwnerFinanceSummaryService(ps).summary(tenantA, owner, { ...RANGE }, NOW);
+    assert.match(fig(unwired, "supplierLiabilities").unavailableReason ?? "", /^SOURCE_NOT_AVAILABLE/);
+    assert.equal(fig(unwired, "supplierLiabilities").value, null);
 
     const branch = await svc.summary(tenantA, owner, { ...RANGE, clinicId: c1 }, NOW);
     const dues = fig(branch, "practitionerDues");

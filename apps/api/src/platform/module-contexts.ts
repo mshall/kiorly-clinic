@@ -109,6 +109,7 @@ export const TOP_LEVEL_FOLDER_TO_CONTEXT: Record<string, BoundedContextId> = {
   "revenue-share": "front-office",
   invoices: "front-office",
   expenses: "front-office",
+  "supplier-payables": "front-office",
   payroll: "front-office",
   "payroll-expenses": "front-office",
 

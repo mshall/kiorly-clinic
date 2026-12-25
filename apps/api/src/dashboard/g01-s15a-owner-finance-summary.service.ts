@@ -4,8 +4,9 @@
  * last update and drill-down (see the core for the envelope rules). Read-only. Same viewers and the same branch scope as the money-position endpoint;
  * the ledger figures come from the very function that endpoint uses, so the two can never disagree.
  *
- * Unavailable stays unavailable: supplier liabilities (no supplier bill is recorded anywhere), practitioner dues for a branch view (statements belong to a
- * practitioner, not a branch) and every figure for a viewer with no branch assigned are returned with a reason and no value.
+ * Unavailable stays unavailable: practitioner dues for a branch view (statements belong to a practitioner, not a branch), supplier liabilities when the
+ * supplier payables source is not wired, and every figure for a viewer with no branch assigned are returned with a reason and no value. Supplier
+ * liabilities (FG-04, W521) are the open balance of the supplier bills entered in this product: an internal management figure, never a statutory one.
  */
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { ExpenseStatus, Prisma, RevenueStatus, TransferVerificationStatus } from "@prisma/client";
@@ -16,6 +17,8 @@ import { fetchClinicScopeIds } from "../common/clinic-scope";
 import { reportingZone, resolveReportingRange } from "../common/reporting-range";
 import { PrismaService } from "../prisma/prisma.service";
 import { InvoiceLedgerReconcileService } from "../revenue-share/g01-s15a-reconcile.contract";
+import { SupplierPayablesService } from "../supplier-payables/g01-w521-supplier-payables.contract";
+import { parseDay } from "../supplier-payables/g01-w521-supplier-payables.core";
 import { canViewMoneyPosition } from "./dashboard.service";
 import {
   FIGURE_KIND_DEFINITIONS,
@@ -59,6 +62,7 @@ export class OwnerFinanceSummaryService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly reconcile?: InvoiceLedgerReconcileService,
+    @Optional() private readonly supplierPayables?: SupplierPayablesService,
   ) {}
 
   async summary(
@@ -99,7 +103,7 @@ export class OwnerFinanceSummaryService {
       return this.wrap({ currency, from, to, zone, clinicId, scope, now, figures });
     }
 
-    const [position, ledgerMeta, receivables, expenses, cash, dues, instalments, mismatches, discounts, voids, invoiceRec, ledgerDiff] = await Promise.all([
+    const [position, ledgerMeta, receivables, expenses, cash, dues, instalments, mismatches, discounts, voids, invoiceRec, ledgerDiff, supplier] = await Promise.all([
       readMoneyPosition(this.prisma, tenantId, { from: start, to: endExclusive }, { ...(clinicId ? { clinicId } : scopeIds !== null ? { clinicIds: scopeIds } : {}), currency }),
       this.ledgerMeta(tenantId, clinicWhere, currency, start, endExclusive),
       this.receivablesOpen(tenantId, clinicWhere, currency, endExclusive),
@@ -112,6 +116,7 @@ export class OwnerFinanceSummaryService {
       this.voids(tenantId, clinicWhere, currency, start, endExclusive),
       this.invoiceReceivables(tenantId, viewer, clinicWhere, { currency, scope, clinicId, end, to }),
       this.invoiceLedgerDifferences(tenantId, viewer, { scope, from, to, currency }),
+      this.supplierLiabilities(tenantId, scopeIds, clinicId, currency, to, zone),
     ]);
 
     const billedMinor = toMinor(position.billed);
@@ -221,17 +226,14 @@ export class OwnerFinanceSummaryService {
     };
     figures.push(ledgerDiff.reason ? unavailable(diffSpec, ledgerDiff.reason) : available(diffSpec, ledgerDiff.count));
 
-    figures.push(
-      unavailable(
-        {
-          key: "supplierLiabilities", label: "Supplier liabilities", kind: "LIABILITY", unit: "MONEY", currency,
-          definition: "Money owed to suppliers for goods or services received and not yet paid.",
-          source: { name: "none", filter: "no supplier bill, purchase order or payable is recorded in this product" },
-          coverage: cov({ rows: 0, note: "Expense.vendorName is a label on a cost that was already incurred, not a payable." }), lastUpdated: null, drillDown: null,
-        },
-        "NOT_TRACKED: no supplier bill or payable record exists, so any number here would be invented",
-      ),
-    );
+    const supplierSpec: FigureSpec = {
+      key: "supplierLiabilities", label: "Supplier liabilities (open bills)", kind: "LIABILITY", unit: "MONEY", currency,
+      definition: "Money still owed to suppliers on the bills entered in this product, at the end of the period: bill totals minus the payments recorded up to that day. Void bills are not counted. Internal management figure, not a statutory liability.",
+      source: { name: "SupplierBill + SupplierBillPayment", filter: "bills dated up to the period end in this currency that were not yet void, minus payments dated up to the period end" },
+      coverage: cov({ rows: supplier?.rows ?? 0, excluded: supplier?.excluded ?? [], complete: false, note: supplier && supplier.anyBills ? "Only bills entered here are counted; a bill nobody entered is not a number. Aging is by due date where set, else bill date." : "No supplier bill has been entered yet, so this is zero by record, not by confirmation." }),
+      lastUpdated: supplier?.lastUpdated ?? null, drillDown: { route: "/supplier-bills/aging", query: { ...(clinicId ? { clinicId } : {}), asOf: to, currency } },
+    };
+    figures.push(supplier ? available(supplierSpec, supplier.minor) : unavailable(supplierSpec, "SOURCE_NOT_AVAILABLE: the supplier payables source is not wired in this service"));
 
     const duesSpec: FigureSpec = {
       key: "practitionerDues", label: "Practitioner dues (approved, unpaid)", kind: "LIABILITY", unit: "MONEY", currency,
@@ -332,7 +334,7 @@ export class OwnerFinanceSummaryService {
       mk("sales", "Sales (billed)", "REVENUE", "MONEY"), mk("collections", "Collections", "CASH", "MONEY"), mk("expenses", "Expenses (approved)", "EXPENSE", "MONEY"),
       mk("netCashMovement", "Net cash movement", "CASH", "MONEY"), mk("cashOpeningBalance", "Opening balance of recorded cash movements", "CASH", "MONEY"),
       mk("cashClosingBalance", "Closing balance of recorded cash movements", "CASH", "MONEY"), mk("recordedResult", "Recorded result (cash basis)", "PROFIT", "MONEY"),
-      mk("patientReceivables", "Patient receivables (open at period end)", "RECEIVABLE", "MONEY"), mk("invoiceReceivables", "Invoice receivables (expected minus collected)", "RECEIVABLE", "MONEY"), mk("invoiceLedgerDifferences", "Invoice, statement and ledger differences", "CONTROL", "COUNT"), mk("supplierLiabilities", "Supplier liabilities", "LIABILITY", "MONEY"),
+      mk("patientReceivables", "Patient receivables (open at period end)", "RECEIVABLE", "MONEY"), mk("invoiceReceivables", "Invoice receivables (expected minus collected)", "RECEIVABLE", "MONEY"), mk("invoiceLedgerDifferences", "Invoice, statement and ledger differences", "CONTROL", "COUNT"), mk("supplierLiabilities", "Supplier liabilities (open bills)", "LIABILITY", "MONEY"),
       mk("practitionerDues", "Practitioner dues (approved, unpaid)", "LIABILITY", "MONEY"), mk("overdueItems", "Overdue instalments", "RECEIVABLE", "MONEY"),
       mk("mismatches", "Mismatches to review", "CONTROL", "COUNT"), mk("discounts", "Discounts given", "CONTROL", "MONEY"), mk("voids", "Voided ledger entries", "CONTROL", "COUNT"),
       mk("expectedReceipts", "Expected receipts", "ESTIMATE", "MONEY"),
@@ -394,6 +396,22 @@ export class OwnerFinanceSummaryService {
       firstAt: meta._min.createdAt ? meta._min.createdAt.toISOString() : null,
       lastUpdated: meta._max.createdAt,
       excluded: [{ reason: "other currency (never added in)", rows: otherCurrency }],
+    };
+  }
+
+  private async supplierLiabilities(tenantId: string, scopeIds: string[] | null, clinicId: string | undefined, currency: string, to: string, zone: string) {
+    if (!this.supplierPayables) return null;
+    const open = await this.supplierPayables.openAsOf(tenantId, scopeIds, clinicId, currency, parseDay(to, "to"), zone);
+    const clinicWhere: ClinicWhere = clinicId ? { clinicId } : scopeIds !== null ? { clinicId: { in: scopeIds } } : {};
+    const [otherCurrency, voided, any, meta] = await Promise.all([
+      this.prisma.supplierBill.count({ where: { tenantId, ...clinicWhere, currency: { not: currency }, status: { not: "VOID" } } }),
+      this.prisma.supplierBill.count({ where: { tenantId, ...clinicWhere, currency, status: "VOID" } }),
+      this.prisma.supplierBill.count({ where: { tenantId, ...clinicWhere, currency } }),
+      this.prisma.supplierBill.aggregate({ where: { tenantId, ...clinicWhere, currency }, _max: { updatedAt: true } }),
+    ]);
+    return {
+      minor: open.totalMinor, rows: open.rows.length, anyBills: any > 0, lastUpdated: meta._max.updatedAt,
+      excluded: [{ reason: "other currency (never added in)", rows: otherCurrency }, { reason: "bills now void (a bill voided after the period end is still counted in it)", rows: voided }, ...(open.truncated ? [{ reason: "bills beyond the row limit (figure incomplete)", rows: 1 }] : [])],
     };
   }
 
