@@ -92,3 +92,8 @@ Three actions change what the Provider runs on and are therefore the switch itse
 ## 6. Rehearsal record
 
 MEASURED on TEST, tool at provider-services main `1893cae0` (plan section 14): final delta rehearse `delta_gate=PASS`, 4.40 s total, 469 rows written, 15,808 rows over 123 tables; `final` refuses with exit 8 while the Provider runs; rollback replay of synthetic rows dry exit 0, apply written 4, second apply `UP_TO_DATE`, `verify covered` VERIFIED, `platform` catalog and ledger unchanged, synthetic rows removed. The real stop, env write and release are UNVERIFIED.
+
+## 7. Addendum (W553, 26 Dec 2026): preconditions P2 and P3 on TEST
+
+P2 (N2 secret container in OpenTofu state): **MET** (MEASURED): saved targeted plan 1 import / 0 add / 0 change / 0 destroy, applied, re-plan `No changes` (workspace PR 627 carries the code). P3 (N6 role split): **MET for the Provider database** (MEASURED): `kiorly-test-provider-split-rolesplit action=apply` applied, `kiorly-test-provider-split-rolecheck view=all` 26 grants, 123 denials, 0 failures; `rolesplit action=reverse` exists for a rollback of the role split (rehearsed on scratch only). Not yet true: the Provider and the `provider-migrate` job use the NEW credentials. The cutover helper still writes the old login `kiorly_provider` (a member of the migrator, so it has DDL rights); step 7 of section 3 therefore needs the helper changed to `kiorly_provider_runtime` first. Details: plan section 15.
+
