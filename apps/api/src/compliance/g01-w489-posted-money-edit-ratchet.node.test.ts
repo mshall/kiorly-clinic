@@ -5,9 +5,8 @@
  * The closed-period guard and the trigger hardening are NOT here: the shared Accounting Period Engine units own them.
  */
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 
 const SRC = join(__dirname, "..");
@@ -22,9 +21,15 @@ const ALLOWED: Record<string, { max: number; wrapped: number; reason: string }> 
   "staging/sales-demo-reset.ts": { max: 1, wrapped: 0, reason: "synthetic demo tenant reset, never a real tenant" },
 };
 
-function sourceFiles(): string[] {
-  const out = execFileSync("git", ["ls-files", "--", "*.ts"], { cwd: SRC, encoding: "utf8" }).split("\n").filter(Boolean);
-  return out.filter((f) => !/\.(test|integration\.test|node\.test)\.ts$/.test(f) && !f.endsWith(".d.ts"));
+function sourceFiles(dir = SRC): string[] {
+  const out: string[] = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) {
+      if (e.name !== "node_modules") out.push(...sourceFiles(full));
+    } else if (e.name.endsWith(".ts") && !e.name.endsWith(".d.ts") && !/\.test\.ts$/.test(e.name)) out.push(relative(SRC, full));
+  }
+  return out;
 }
 
 describe("posted revenue writes stay on the history wrapper (S15-R056 ratchet)", () => {
