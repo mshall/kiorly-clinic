@@ -260,10 +260,10 @@ describe("G01 S15 owner finance summary (real ledger, expense, cash, statement, 
     assert.equal(money(r, "expectedReceipts"), 500);
     assert.equal(money(r, "mismatches"), 3);
     assert.deepEqual(fig(r, "mismatches").breakdown, { paymentAllocationDifferences: 2, rejectedTransfers: 1 });
-    assert.equal(money(r, "discounts"), 25);
+    assert.equal(money(r, "discounts"), 45);
     assert.deepEqual(fig(r, "discounts").breakdown, { linesNeedingApproval: 1 });
-    assert.equal(fig(r, "discounts").coverage.rows, 2);
-    assert.deepEqual(fig(r, "discounts").coverage.excluded, [{ reason: "discounted lines without a unit price (amount unknown)", rows: 1 }]);
+    assert.equal(fig(r, "discounts").coverage.rows, 3);
+    assert.deepEqual(fig(r, "discounts").coverage.excluded, [{ reason: "discounted lines without a unit price (amount unknown)", rows: 0 }]);
     assert.equal(money(r, "voids"), 1);
     const exp = fig(r, "expenses").coverage.excluded;
     assert.deepEqual(exp.map((e) => [e.reason, e.rows]), [["pending approval", 1], ["rejected", 1], ["other currency (never added in)", 1]]);

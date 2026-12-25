@@ -516,14 +516,14 @@ export class OwnerFinanceSummaryService {
   private async discounts(tenantId: string, clinicWhere: ClinicWhere, currency: string, start: Date, endExclusive: Date) {
     const lines = await this.prisma.invoiceLine.findMany({
       where: { discountPercent: { gt: 0 }, invoice: { tenantId, ...clinicWhere, currency, issueDate: { gte: start, lt: endExclusive } } },
-      select: { quantity: true, unitPrice: true, discountPercent: true, discountNeedsApproval: true, invoice: { select: { updatedAt: true } } },
+      select: { quantity: true, unitPrice: true, discountPercent: true, amountPaid: true, discountNeedsApproval: true, invoice: { select: { updatedAt: true } } },
       take: ROW_LIMIT + 1,
     });
     const truncated = lines.length > ROW_LIMIT;
     let minor = 0, rows = 0, noPrice = 0, needingApproval = 0;
     let lastUpdated: Date | null = null;
     for (const l of lines.slice(0, ROW_LIMIT)) {
-      const d = lineDiscountMinor({ quantity: Number(l.quantity), unitPrice: l.unitPrice === null ? null : Number(l.unitPrice), discountPercent: Number(l.discountPercent) });
+      const d = lineDiscountMinor({ quantity: Number(l.quantity), unitPrice: l.unitPrice === null ? null : Number(l.unitPrice), discountPercent: Number(l.discountPercent), amountPaid: Number(l.amountPaid) });
       if (d === null) { noPrice++; continue; }
       minor += d; rows++;
       if (l.discountNeedsApproval) needingApproval++;

@@ -87,8 +87,17 @@ describe("G01 S15 invoice document core", () => {
     assert.match(formatMinor(123456, "EUR", "fr"), /^1.234,56 EUR$/);
   });
 
-  it("a discounted line without a unit price makes the discount total partial and says so on the document", () => {
+  it("a discounted receipt line with net amountPaid derives its discount (FG-10) and keeps the total complete", () => {
     const d = buildInvoiceDocument(input({ lines: [{ purpose: "Visit", quantity: 1, unitPrice: null, discountPercent: 10, taxPercent: 0, amountPaid: 90 }] }));
+    assert.equal(d.totals.discountComplete, true);
+    assert.equal(d.lines[0]!.discountMinor, 1000);
+    assert.equal(d.lines[0]!.unitPriceMinor, null, "unrecorded unit price is not fabricated on the line");
+    assert.equal(d.totals.discountMinor, 1000);
+    assert.ok(!text(invoiceDocumentRows(d, "en")).includes("not itemised"));
+  });
+
+  it("an un-derivable discount still makes the total partial and says so on the document", () => {
+    const d = buildInvoiceDocument(input({ lines: [{ purpose: "Visit", quantity: 1, unitPrice: null, discountPercent: 100, taxPercent: 0, amountPaid: 0 }] }));
     assert.equal(d.totals.discountComplete, false);
     assert.equal(d.lines[0]!.discountMinor, null);
     assert.ok(text(invoiceDocumentRows(d, "en")).includes("not itemised"));

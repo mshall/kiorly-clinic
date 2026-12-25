@@ -3,6 +3,7 @@ import { ClaimLineStatus, ExpenseStatus } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { clinicDay, clinicDayZone } from "../scheduling/clinic-day.contract";
 import { getOperatingSettings } from "../org-settings/operating-settings.contract";
+import { receiptDiscountMinor } from "../common/line-discount.contract";
 
 const minor = (n: unknown): number => Math.round(Number(String(n)) * 100);
 /** The period's calendar dates as UTC instants, on the organisation's calendar. */
@@ -48,7 +49,7 @@ export function clinicFiAdapter(prisma: PrismaService, store: fiActionStore.Acti
       for (const l of lines) {
         // amountPaid is the charge after discount; booked revenue is shown before discount, so net equals what was charged.
         const pct = Number(l.discountPercent);
-        const discount = l.unitPrice && pct > 0 ? Math.round((minor(l.unitPrice) * Number(l.quantity) * pct) / 100) : 0;
+        const discount = l.unitPrice && pct > 0 ? Math.round((minor(l.unitPrice) * Number(l.quantity) * pct) / 100) : (pct > 0 ? (receiptDiscountMinor(Number(l.amountPaid), pct) ?? 0) : 0);
         add("REVENUE_BOOKED", minor(l.amountPaid) + discount, l.invoice.clinicId, day(l.invoice.issueDate), "invoice_line", l.id);
         add("DISCOUNT", discount, l.invoice.clinicId, day(l.invoice.issueDate), "invoice_line", l.id);
       }
@@ -114,14 +115,15 @@ export function clinicFiAdapter(prisma: PrismaService, store: fiActionStore.Acti
           const price = listPrice(l.serviceCatalogItemId, l.invoice.issueDate);
           return [{ ref: { sourceType: "invoice_line", sourceId: l.id }, branchRef: l.invoice.clinicId, serviceCode: l.serviceCatalogItemId, billedMinor: minor(l.unitPrice), listPriceMinor: price ? minor(price.amount) : null }];
         }),
-        // A line still waiting for its discount approval is the unapproved case; there is nothing to check until a limit is set.
+        // FG-10: receipt lines with unitPrice null use receipt net amount to derive discount amountMinor instead of being skipped. (Discount limit still gates the check.)
         ...(settings.discountLimitPercent === null
           ? {}
           : {
               discounts: lines.flatMap((l) => {
                 const percent = Number(l.discountPercent);
-                if (percent <= 0 || !l.unitPrice) return [];
-                const amountMinor = Math.round((minor(l.unitPrice) * Number(l.quantity) * percent) / 100);
+                if (percent <= 0) return [];
+                const amountMinor = l.unitPrice ? Math.round((minor(l.unitPrice) * Number(l.quantity) * percent) / 100) : receiptDiscountMinor(Number(l.amountPaid), percent);
+                if (amountMinor === null) return [];
                 return [{ ref: { sourceType: "invoice_line", sourceId: l.id }, branchRef: l.invoice.clinicId, discountBps: Math.round(percent * 100), limitBps: settings.discountLimitPercent! * 100, amountMinor, approved: false }];
               }),
             }),

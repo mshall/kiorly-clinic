@@ -71,11 +71,14 @@ describe("G01 S15 figure envelope", () => {
     assert.equal(recordedResultMinor(0, 0, 500), -500);
   });
 
-  it("line discount uses the invoice engine's rounding and is unknown without a unit price", () => {
+  it("line discount uses invoice rounding for unit price and receipt net amount when given, null only when neither is known", () => {
     assert.equal(lineDiscountMinor({ quantity: 2, unitPrice: 100, discountPercent: 10 }), 2000);
     assert.equal(lineDiscountMinor({ quantity: 1, unitPrice: 33.33, discountPercent: 15 }), 500);
     assert.equal(lineDiscountMinor({ quantity: 1, unitPrice: null, discountPercent: 20 }), null);
     assert.equal(lineDiscountMinor({ quantity: 3, unitPrice: 10, discountPercent: 0 }), 0);
+    assert.equal(lineDiscountMinor({ quantity: 1, unitPrice: null, discountPercent: 20, amountPaid: 80 }), 2000);
+    assert.equal(lineDiscountMinor({ quantity: 1, unitPrice: null, discountPercent: 10, amountPaid: 90 }), 1000);
+    assert.equal(lineDiscountMinor({ quantity: 1, unitPrice: null, discountPercent: 0, amountPaid: 50 }), 0);
   });
 
   it("figures are grouped by kind so revenue, cash, profit and estimates are never one list", () => {
