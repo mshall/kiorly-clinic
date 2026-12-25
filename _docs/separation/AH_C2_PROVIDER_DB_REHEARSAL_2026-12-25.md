@@ -135,3 +135,29 @@ docker rm -fv w538-pg
 Disk and cleanup: the container, its volume, the provider worktree (`node_modules`, `vendor`, `dist`) and the marketplace worktree are removed at the end of the task.
 
 Checkpoint (global operating policy): objective AH-C2 section 6 rehearsal; state DONE, report written, nothing applied to TEST or LIVE; next: coordinator decision on F1, F2, F3 and the narrowed first cutover.
+
+## 10. Follow-up (W540, 25 Dec 2026): F1, F2 and F3 closed in code, F4 to F7 owners, re-run result
+
+Labels: FIXTURE_TESTED / MEASURED on a private PostgreSQL 18 container (`w540-pg`, removed afterwards), synthetic data, nothing deployed, no TEST or LIVE contact. Detail and rollbacks: provider-services `docs/AH_C2_F1_F3_CLOSURE.md`.
+
+| ID | Fix (all additive, each with its own rollback) | PR | Red-first | Re-run evidence |
+|---|---|---|---|---|
+| F1 | Hard-disable until Pay is routed (the single ledger owner contract does not exist yet): migration `20271225900001_pay_ledger_write_guard` row triggers on 14 money tables refuse writes while the database setting `kiorly.pay_ledger_guard` is `deny`; `provider-migrate --apply` sets it on an EMPTY own database; typed HTTP 503 `PAY_LEDGER_NOT_OWNED_HERE`. Covers raw SQL and every library. `WebhookReceipt` is deliberately NOT guarded (Clinic booking webhook dedupe, not money) | provider-services #169 | 17 of 20 failed in the first draft, before the migration existed | full integration on a guarded copy of the migrated `kiorly_provider`: money tables `n_tup_ins/upd/del = 0 / 0 / 0` (pg_stat reset before); same pay suites with the guard off: 213 / 93 / 3. Boot smoke 14 checks PASS with the guard on |
+| F2 | Patient market from the owner value (signed port input `patientMarket`, never the HTTP body) then the local profile; unknown is refused `403 CROSS_MARKET_BOOKING` (`PATIENT_MARKET_UNKNOWN`); rollback `PROVIDER_PATIENT_MARKET_STRICT=false` | provider-services #169 | 4 of 6 new tests failed first (`booking.int.spec.ts`) | green; 3 widget fixtures and 1 unit fixture now state the patient market (they booked without any profile) |
+| F3 | Platform 0.30.0 mode `KIORLY_FLAGS_SNAPSHOT_MODE=and` (`local AND signed snapshot`, last known values, launch-locked OFF, cold policy default closed); the Provider's own consumer was already the overlay | backend-components #171 (`79e71e8e`) and pin in #169 | red case in the same spec (mode unset: operator OFF still ON) | real consumer + real booking route: snapshot OFF gives 403 FEATURE_DISABLED with no `FlagValue` row, control plane down keeps the last known OFF, forged snapshot ignored |
+| F7 | `ProviderAvailability{Audit,Policy,PolicySet}` declared PROVIDER in the shipped model database map (additive entries, owner gate satisfied: provider-owned tables the Provider ledger creates) | backend-components #172 (`951b2147`) | n/a (declaration) | scanner on the Provider: owned models 126 (was 123) |
+
+Re-run of the W538 method: the Provider ledger now has **8 entries and 293 relations (292 tables + `_prisma_migrations`)**, 14 guard triggers, database default `deny` after `provider-migrate --apply` on an empty database. Provider integration (the same 4 shards) is green with the guard unset (the shared-database state); with the guard ON 129 tests fail in 24 suites, all in pay, deposit, refund, payout and pay-link suites or fixtures that write money rows (every other suite passes), which is the intended hard-disable, not a regression. **The Provider switch (plan step 6) stays a founder-gated, TEST-only step; F1 to F3 no longer block it, the items below do.**
+
+### Owners and open items
+
+| Item | Owner | What it needs |
+|---|---|---|
+| F1 lift | Pay owner (Pay contract / backend-components) | A routed Pay owner port so the Provider's Pay flows reach the single ledger instead of being refused; until then Pay flows (deposits, links, refunds, payouts) answer 503 on the own database. Narrowed first cutover keeps them off, as proposed in section 8 |
+| F2 residual | Marketplace (identity owner) | State the patient market in the `booking.hold` port input (`patientMarket`), otherwise a non-EG patient whose local profile was created lazily is still judged EG; stop lazy default-EG profile creation in the auth layer (shared `PatientService.ensureProfile`) |
+| F3 wiring | Workspace infra (W536 owner) / coordinator | The cutover env file `provider-database.env` needs `KIORLY_CONTROL_PLANE_URL`, `KIORLY_FLAGS_SECRET` (secret reference), `KIORLY_FLAGS_PRODUCT`, `KIORLY_FLAGS_PRODUCT_KEY`, `KIORLY_FLAGS_SNAPSHOT_MODE=and`, `KIORLY_FLAGS_CACHE_FILE` on a persistent path: none of them appears under `infra/` (CODE-READ), values live in the host secret bag (UNVERIFIED). Precondition: `/health/service` shows `flagSnapshot` FRESH, and the `kiorly` `ProductRegistration` row exists in the Marketplace database (UNVERIFIED) |
+| F4 | Identity owner (Marketplace) | Owner ports for family-grant commands and identity mapping / relationship reads; until then keep the declared exceptions with an expiry. Not changed here |
+| F5 | Pay / messaging owners | Read ports for the booking read model (payment, refund, thread, webhook context), degrade to "payment status unavailable". Not changed here |
+| F6 | Deploy input | `SEPARATION_PORT_OWNER_READ_MARKETPLACE_REMOTE=true` on TEST (compose default false). Not changed here |
+| Plan corrections | Coordinator (plan text) | Ledger is 7 entries before and **8 after W540** (293 relations), not 5 / 290; `ProviderAvailability*` owner closed by F7 |
+| `VerticalBooking` in the Marketplace map | Marketplace owner | `model-databases.json` in kiorly-marketplace still says MARKETPLACE; align after the P5 gates (mailbox REQUEST sent, registry untouched here) |
