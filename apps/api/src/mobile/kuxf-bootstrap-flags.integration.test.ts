@@ -1,5 +1,5 @@
 /**
- * W404: the staff bootstrap `flags` map carries the KUXF kill switches (`kuxf.deep_links`, `kuxf.barcode`, `kuxf.offline`; contracts 2.15.0 class Module, default ON)
+ * W404: the staff bootstrap `flags` map carries the KUXF kill switches (`kuxf.deep_links`, `kuxf.barcode`, `kuxf.offline` plus `kuxf.wallet`, `kuxf.nfc`; class Module, default ON)
  * so the staff app can operate them. Real Postgres. Default ON for every organisation; false after an admin override at global (control-plane snapshot) or
  * organisation scope; an override of one key changes nothing else in the map; the four field flags keep their pre-existing values.
  */
@@ -17,7 +17,7 @@ import { MobilePushService } from "./mobile-push.service";
 import { MobileUpgradeService } from "./mobile-upgrade.service";
 import { MobileService } from "./mobile.service";
 
-const KUXF = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline"] as const;
+const KUXF = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline", "kuxf.wallet", "kuxf.nfc"] as const;
 const FIELD = ["clinic.field_offline", "nurse.family_updates", "clinic.physio_hep_app", "nurse.visit_verification"] as const;
 const prisma = createPrismaClient();
 const p = prisma as unknown as PrismaService;
