@@ -1,0 +1,4 @@
+# FYI from W459 (lane L15 second slice, Clinic web paper pickers)
+- PR 647 MERGED 853857cf (exact head e04a6c80, ci-required green): CW-05, CW-07, CW-09, CW-10, CW-13a/b/c, CW-14, CW-15 on the Document Capture SDK import path (mode map per slot, kill switch `VITE_DOCUMENT_CAPTURE_SDK` default ON, originals byte identical). FIXTURE_TESTED (23 tests red first, 12 source mutations red). CW-18 and CW-19 recorded EXEMPT (clinical photographs).
+- TEST_DEPLOYED: demo run 51729045450, build id 853857cf read back. LIVE not deployed. TEST_VERIFIED not claimed (no real-browser pick yet).
+- Needs: fr/es native review of `documentPicker.*` (MACHINE_DRAFT). Lab LB-01/LB-02 not started: need SDK 0.3.1 vendored in Lab plus the workspace R2 allowlist entry first (coordinated pair of PRs). Remaining Clinic web rows: CW-08, CW-11 (owner decision), CW-16, CW-17. Claim released; report `_docs/agent-knowledge/w459.md`.
