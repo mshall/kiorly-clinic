@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsDefined, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
-import { PAYMENT_METHODS, VOID_REASON_CODES } from "./g01-w521-supplier-payables.core";
+import { PAYMENT_METHODS, REVERSAL_REASON_CODES, VOID_REASON_CODES } from "./g01-w521-supplier-payables.core";
 
 /** Amounts are a decimal string or a number with at most two decimals; the strict parse (and the 400 code AMOUNT_INVALID) lives in the core, not here. */
 export class CreateSupplierBillDto {
@@ -24,4 +24,9 @@ export class PaySupplierBillDto {
 
 export class VoidSupplierBillDto {
   @ApiProperty({ enum: VOID_REASON_CODES }) @IsIn([...VOID_REASON_CODES]) reasonCode!: string;
+}
+
+export class ReverseSupplierPaymentDto {
+  @ApiProperty({ enum: REVERSAL_REASON_CODES }) @IsIn([...REVERSAL_REASON_CODES]) reasonCode!: string;
+  @ApiPropertyOptional({ description: "Client-chosen unique key: a retried reversal with the same key returns the original reversal (each payment can be reversed at most once)" }) @IsOptional() @IsString() @MinLength(8) @MaxLength(100) idempotencyKey?: string;
 }

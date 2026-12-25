@@ -10851,8 +10851,31 @@ model SupplierBillPayment {
   idempotencyKey  String?
   recordedByUserId String?
   createdAt        DateTime     @default(now())
+  reversals        SupplierPaymentReversal[]
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, billId])
   @@index([tenantId, clinicId, paidAt])
+}
+
+/// G01 S15 FG-12: an append-only full reversal of one recorded supplier bill payment. Original SupplierBillPayment rows are never updated or deleted.
+/// `amount` is negative (its effect on the bill paid total), equal to minus the payment amount; actor and reason are required. At most one reversal per payment.
+model SupplierPaymentReversal {
+  id               String              @id @default(cuid())
+  tenantId         String
+  clinicId         String
+  billId           String
+  paymentId        String
+  payment          SupplierBillPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amount           Decimal             @db.Decimal(14, 2)
+  currency         String
+  /// ENTERED_IN_ERROR | DUPLICATE_PAYMENT | WRONG_BILL | AMOUNT_ERROR (CHECK constraint in the migration).
+  reasonCode       String
+  reversedByUserId String
+  idempotencyKey   String?
+  createdAt        DateTime            @default(now())
+
+  @@unique([tenantId, paymentId])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, billId])
 }

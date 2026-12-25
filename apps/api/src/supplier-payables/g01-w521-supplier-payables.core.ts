@@ -16,7 +16,8 @@ export type SupplierPayableErrorCode =
   | "OVERPAYMENT"
   | "BILL_ALREADY_PAID"
   | "BILL_VOID"
-  | "BILL_HAS_PAYMENTS";
+  | "BILL_HAS_PAYMENTS"
+  | "PAYMENT_ALREADY_REVERSED";
 
 export class SupplierPayableError extends Error {
   constructor(readonly code: SupplierPayableErrorCode, message: string) {
@@ -109,6 +110,22 @@ export function planPayment(b: BillState, amountMinor: number): { paidMinor: num
 export function planVoid(b: { status: SupplierBillStatus; paidMinor: number }): void {
   if (b.status === "VOID") throw new SupplierPayableError("BILL_VOID", "this bill is already void");
   if (b.paidMinor > 0) throw new SupplierPayableError("BILL_HAS_PAYMENTS", "a bill with payments cannot be voided");
+}
+
+export const REVERSAL_REASON_CODES = ["ENTERED_IN_ERROR", "DUPLICATE_PAYMENT", "WRONG_BILL", "AMOUNT_ERROR"] as const;
+
+/** Full reversal of one payment in integer minor units: negative effect = -paymentAmountMinor. Never mutates the payment row. */
+export function planPaymentReversal(
+  b: BillState,
+  paymentAmountMinor: number,
+  alreadyReversed: boolean,
+): { paidMinor: number; status: Exclude<SupplierBillStatus, "VOID">; openMinor: number; reversalAmountMinor: number } {
+  if (!Number.isSafeInteger(paymentAmountMinor) || paymentAmountMinor <= 0) throw new SupplierPayableError("AMOUNT_INVALID", "payment amount must be a positive whole number of minor units");
+  if (b.status === "VOID") throw new SupplierPayableError("BILL_VOID", "a payment on a void bill cannot be reversed");
+  if (alreadyReversed) throw new SupplierPayableError("PAYMENT_ALREADY_REVERSED", "this payment has already been reversed");
+  const paidMinor = b.paidMinor - paymentAmountMinor;
+  if (paidMinor < 0) throw new SupplierPayableError("AMOUNT_INVALID", "reversal would make the paid total negative");
+  return { paidMinor, status: billStatusFor(b.totalMinor, paidMinor), openMinor: b.totalMinor - paidMinor, reversalAmountMinor: -paymentAmountMinor };
 }
 
 export type AgingBucket = "0-30" | "31-60" | "61-90" | "90+";
