@@ -160,3 +160,8 @@ None of these 19 rows is a strategic approval any more, so none belongs in the f
 | T-07 access to the 2019 MacBook for the isolated OS user | D-AO | TECHNICAL STEP | W320 | to be confirmed by W320 |
 
 Later STRATEGIC items, NOT asked today (listed so nobody re-asks or forgets them): T-06 patent attorney engagement and any legal fee (D-U); T-09 final pricing presentation and legal/tax wording (D-Y); any hardware purchase request only with measured evidence (D-AO); a Cursor renewal is a separate spending decision (D-AB).
+
+## 2026-12-25: CI speed daily review
+| ID | Priority | Repos | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
+|---|---|---|---|---|---|---|---|---|
+| CI-12C | P1 | kiorly-marketplace | coordinator (CI) | Pending Approval | Implemented (selective PR execution is live: #497, #509) | Choose: keep selective PR execution now (waives the Decision 12 Phase C proof for these rules), or restore the full suite on PRs until 7 days and 30 PRs of comparison are done | `_docs/ci-speed/CI_SPEED_LOG.md` 25 Dec; main still runs the full suite; no missed regression proven | revert #509 and the web-only rule of #497, or force full |
