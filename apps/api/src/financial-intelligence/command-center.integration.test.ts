@@ -7,6 +7,7 @@ import { buildWorld, cleanup, type World } from "../home-visits/hv-test-kit";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 import type { PrismaService } from "../prisma/prisma.service";
 import { CommandCenterService } from "./command-center.service";
+import { clinicFiAdapter } from "./clinic-fi.adapter";
 
 const prisma = createPrismaClient();
 const p = prisma as unknown as PrismaService;
@@ -127,6 +128,30 @@ describe("Clinic command center and action center on the shared engine (integrat
     assert.equal(new Set(found.map((f) => f.dedupeKey)).size, 1);
     await prisma.orgOperatingSettings.delete({ where: { tenantId: w.tenantId } });
     await prisma.invoice.deleteMany({ where: { tenantId: w.tenantId, invoiceNumber: `D-${suffix}` } });
+  });
+
+  it("FG-10 includes discounted receipt lines (unitPrice null) in FI discount detector input and facts via receipt net amount", async () => {
+    process.env.CLINIC_COMMAND_CENTER_ENABLED = "true";
+    const created = await invoice(w, `RCPT-${suffix}`, ago(2), 60, { discountPercent: 40 });
+    await prisma.orgOperatingSettings.deleteMany({ where: { tenantId: w.tenantId } });
+    await prisma.orgOperatingSettings.create({ data: { tenantId: w.tenantId, settings: { discountLimitPercent: 20 }, updatedByUserId: w.admin.row.id } });
+    try {
+      const l = await prisma.invoiceLine.findFirstOrThrow({ where: { invoiceId: created.id } });
+      assert.equal(l.unitPrice, null, "receipt line carries unitPrice null");
+      const adapter = clinicFiAdapter(p, {} as never, "clinic");
+      const scope = { orgRef: w.tenantId, currency: "EGP", from: "2020-01-01", to: "2099-12-31" };
+      const din = await adapter.detectorInput!(scope as never);
+      const dRows = (din.discounts ?? []).filter((x) => x.ref.sourceType === "invoice_line" && x.ref.sourceId === l.id);
+      assert.equal(dRows.length, 1, "receipt line with discount must not be skipped by detector input");
+      assert.equal(dRows[0]!.amountMinor, 4000);
+      assert.equal(dRows[0]!.discountBps, 4000);
+      const facts = await adapter.facts!(scope as never);
+      const dFact = facts.facts.find((f) => f.kind === "DISCOUNT" && f.sourceId === l.id);
+      assert.ok(dFact && dFact.amountMinor === 4000, `expected DISCOUNT fact 4000 for receipt line, got ${JSON.stringify(dFact)}`);
+    } finally {
+      await prisma.orgOperatingSettings.deleteMany({ where: { tenantId: w.tenantId } });
+      await prisma.invoice.deleteMany({ where: { tenantId: w.tenantId, invoiceNumber: `RCPT-${suffix}` } });
+    }
   });
 
   it("findings become actions once, follow the workflow with maker-checker and version checks, and stay inside the organisation", async () => {

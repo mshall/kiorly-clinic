@@ -1,3 +1,4 @@
+import { receiptDiscountMinor } from "../common/line-discount";
 /**
  * G01 S15 (owner finance summary), pure core. No database, no clock: the service feeds it numbers and it builds the figure envelope.
  *
@@ -133,9 +134,9 @@ export function cashBalances(openingMinor: number, inMinor: number, outMinor: nu
 /** Recorded cash-basis result: collected less refunds less approved expenses. Labelled PROFIT-kind but is not accounting profit. */
 export const recordedResultMinor = (collectedMinor: number, refundedMinor: number, expensesMinor: number): number => collectedMinor - refundedMinor - expensesMinor;
 
-/** Discount on one line in minor units: the gross (quantity x unit price) less the charge the invoice itself computes (same rounding as the invoice engine). */
-export function lineDiscountMinor(l: { quantity: number; unitPrice: number | null; discountPercent: number }): number | null {
-  if (l.unitPrice === null) return null;
+/** Discount on one line in minor units: gross less charge when unitPrice is known; for receipt lines derives from net `amountPaid` when supplied (FG-10). */
+export function lineDiscountMinor(l: { quantity: number; unitPrice: number | null; discountPercent: number; amountPaid?: number | null }): number | null {
+  if (l.unitPrice === null) return l.amountPaid === undefined || l.amountPaid === null ? null : receiptDiscountMinor(l.amountPaid, l.discountPercent);
   const gross = l.quantity * l.unitPrice;
   const charge = Math.round(gross * (1 - l.discountPercent / 100) * 100);
   return Math.round(gross * 100) - charge;

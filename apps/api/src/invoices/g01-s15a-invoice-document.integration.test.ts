@@ -98,9 +98,9 @@ describe("G01 S15 co-branded invoice document (real invoice, payment and credit-
     assert.deepEqual(d.lines.map((l) => [l.position, l.description, l.quantity, l.unitPriceMinor, l.discountPercent, l.discountMinor, l.chargeMinor]), [
       [1, "Consultation", 2, 10000, 10, 2000, 18000],
       [2, "Lab panel", 1, 3333, 15, 500, 2833],
-      [3, "Procedure", 1, null, 20, null, 8000],
+      [3, "Procedure", 1, null, 20, 2000, 8000],
     ]);
-    assert.deepEqual(d.totals, { subtotalExTaxMinor: 27460, taxPercent: 5, taxMinor: 1373, discountMinor: 2500, discountComplete: false, totalMinor: 28833 });
+    assert.deepEqual(d.totals, { subtotalExTaxMinor: 27460, taxPercent: 5, taxMinor: 1373, discountMinor: 4500, discountComplete: true, totalMinor: 28833 });
     assert.equal(d.totals.subtotalExTaxMinor + d.totals.taxMinor, d.totals.totalMinor, "subtotal + tax = total to the cent");
     assert.equal(d.lines.reduce((s, l) => s + l.chargeMinor, 0), d.totals.totalMinor, "lines add up to the total to the cent");
     assert.deepEqual(d.payment, { paidMinor: 18833, paidSource: "PAYMENTS", creditedMinor: 1000, outstandingMinor: 9000, status: "PART_PAID" });

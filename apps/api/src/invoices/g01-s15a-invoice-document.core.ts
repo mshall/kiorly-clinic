@@ -14,6 +14,7 @@
  */
 import type { PdfRow, PdfSection } from "../billing-platform/g01-s15a-bilingual-pdf.contract";
 import { computeInvoiceState, lineChargeMinor, type InvoiceStatus, type LineInput } from "./invoice-lifecycle";
+import { receiptDiscountMinor } from "../common/line-discount";
 
 export const INVOICE_DOCUMENT_LOCALES = ["en", "ar", "fr", "es"] as const;
 export type InvoiceDocumentLocale = (typeof INVOICE_DOCUMENT_LOCALES)[number];
@@ -110,8 +111,8 @@ export function buildInvoiceDocument(input: InvoiceDocumentInput, kind: InvoiceD
     let d: number | null = 0;
     if (l.discountPercent > 0) {
       if (l.unitPrice === null) {
-        d = null;
-        discountComplete = false;
+        const rd = receiptDiscountMinor(l.amountPaid, l.discountPercent);
+        if (rd === null) { d = null; discountComplete = false; } else d = rd;
       } else d = toMinor(l.quantity * l.unitPrice) - chargeMinor;
     }
     if (d !== null) discountMinor += d;
