@@ -77,4 +77,7 @@
 ## Founder directive of 26 Dec 2026 (unified decisions, delegation; link-only)
 - Who decides what and the escalation format: `_docs/governance/FOUNDER_DECISION_DELEGATION_MATRIX.md`; register vocabulary: `_docs/governance/FOUNDER_DECISION_GOVERNANCE.md` section 9; evidence ladder and operating rules (approval is not completion, dependency-aware parallelism without CI saturation, audit existing capabilities before creating modules, packages, services or repositories, do not touch the Aesthetics track or Shall Control Center): `_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md` section 14; deliverables map: `_docs/governance/FOUNDER_DIRECTIVE_2026-12-26_DELIVERABLES.md`.
 
+## Pre-launch evidence-based gates (founder steer, 26 Dec 2026; link-only)
+- Kiorly is pre-launch: no calendar waits (7/14/30-day observation, soak, cooldown, stabilization, TEST-to-LIVE delay) in any plan, gate, workflow or script; each gate states a measurable criterion with a numeric threshold, simulated time is labelled SIMULATED, genuine legal/retention/external durations are documented. Canonical text: `_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md` section 15; audit and hit table: `_docs/governance/PRELAUNCH_EVIDENCE_GATES_AUDIT_2026-12-26.md`. Safeguards, MFA, clinical/financial/legal gates, G01-G20 and the Aesthetics private-local restriction are unchanged.
+
 ## 1. What this is
