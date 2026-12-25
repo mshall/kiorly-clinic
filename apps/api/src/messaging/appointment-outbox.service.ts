@@ -4,7 +4,7 @@ import { OutboxEventService } from "./outbox-event.service";
 import { OUTBOX_EVENT } from "./outbox-event-types";
 import { isReviewInvitationEligible } from "./review-invitation";
 import { telehealthBlock } from "../telehealth/telehealth-events";
-import { isMarketplacePatientBooking } from "../appointments/kiorly-clinic-cancel";
+import { isMarketplacePatientBooking } from "../appointments/booking-source.contract";
 
 type Tx = Pick<Prisma.TransactionClient, "outboxEvent">;
 
