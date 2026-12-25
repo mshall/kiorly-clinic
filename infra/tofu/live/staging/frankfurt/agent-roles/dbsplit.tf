@@ -10,6 +10,7 @@ locals {
   split_names_pattern = "^(kiorly_provider|kiorly_marketplace|kiorly_platform)$"
 
   split_prelude = <<-SH
+    #!/bin/bash
     set -eu
     N="{{name}}"
     case "$N" in kiorly_provider|kiorly_marketplace|kiorly_platform) ;; *) echo "refused: name not in the allowlist"; exit 2;; esac
@@ -50,6 +51,7 @@ locals {
   SH
 
   split_read_script = <<-SH
+    #!/bin/bash
     set -eu
     N="{{name}}"
     case "$N" in kiorly_provider|kiorly_marketplace|kiorly_platform) ;; *) echo "refused: name not in the allowlist"; exit 2;; esac
