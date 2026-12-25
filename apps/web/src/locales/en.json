@@ -704,6 +704,7 @@
     "nationalId": "National ID",
     "documents": "Documents",
     "upload": "Upload",
+    "uploadFor": "Upload: {{doc}}",
     "saveDraft": "Save draft",
     "submit": "Submit for review",
     "submitted": "Submitted for review",

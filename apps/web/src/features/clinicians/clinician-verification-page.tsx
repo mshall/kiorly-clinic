@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { nativeSelectClassName } from "@/lib/form-control-styles";
 import { CLINICAL_SPECIALTY_VALUES } from "@/lib/clinical-specialties";
+import { captureErrorText, captureLocaleFromLanguage } from "@/lib/document-capture/capture-locale";
+import { pickDocumentFiles } from "@/lib/document-capture/import-picker";
+import { importModeForVerificationDocument, VERIFICATION_LEGACY_ACCEPT } from "@/lib/document-capture/verification-documents";
 import { apiGet, apiPost, apiPostFormData } from "@/lib/http";
 import { ClinicianVerificationStatusChip } from "./clinician-verification-status-chip";
 import { useSyncOnChange } from "@/lib/use-sync-on-change";
@@ -86,6 +89,16 @@ export function ClinicianVerificationPage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  /** SDK import path (CW-12). Called from the click handler so the chooser opens inside the user gesture; one file per kind. */
+  const onPick = async (kind: string) => {
+    const locale = captureLocaleFromLanguage(i18n.language);
+    const result = await pickDocumentFiles({ mode: importModeForVerificationDocument(kind), multiple: false, locale, legacyAccept: VERIFICATION_LEGACY_ACCEPT });
+    if (result.ok) {
+      const file = result.files[0];
+      if (file) uploadMut.mutate({ kind, file });
+    } else if (!result.cancelled) toast.error(captureErrorText(locale, result.code));
+  };
 
   const v = q.data;
   useSyncOnChange([v], () => {
@@ -209,7 +222,8 @@ export function ClinicianVerificationPage() {
                   asFile
                   disabled={readOnly}
                   label={existing?.originalFileName ?? t("verification.upload", "Upload")}
-                  onFile={(file: File) => uploadMut.mutate({ kind, file })}
+                  ariaLabel={t("verification.uploadFor", "Upload: {{doc}}", { doc: t(`verification.docKind.${kind}`, kind) })}
+                  onClick={() => void onPick(kind)}
                 />
               </div>
             );
@@ -246,16 +260,16 @@ type VerificationTextFieldProps =
       label: string;
       disabled?: boolean;
       asFile: true;
-      onFile?: (f: File) => void;
+      ariaLabel: string;
+      onClick: () => void;
     };
 
 function VerificationTextField(props: VerificationTextFieldProps) {
   if (props.asFile) {
     return (
-      <label className="cursor-pointer text-primary underline">
+      <Button type="button" variant="link" className="h-auto p-0" aria-label={props.ariaLabel} disabled={props.disabled} onClick={props.onClick}>
         {props.label}
-        <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" disabled={props.disabled} onChange={(e) => { const f = e.target.files?.[0]; if (f && props.onFile) props.onFile(f); }} />
-      </label>
+      </Button>
     );
   }
   return (
