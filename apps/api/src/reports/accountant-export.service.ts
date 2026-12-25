@@ -44,12 +44,20 @@ export class AccountantExportService {
       this.prisma.creditNote.findMany({ where: { ...where, createdAt: { gte: from, lt: to } }, orderBy: { createdAt: "asc" }, select: { id: true, createdAt: true, amount: true, currency: true, patientId: true, invoiceId: true, reason: true } }),
       this.prisma.billingPayment.findMany({ where: { ...where, createdAt: { gte: from, lt: to } }, orderBy: { createdAt: "asc" }, select: { id: true, createdAt: true, currency: true, patientId: true, invoice: { select: { invoiceNumber: true } }, allocations: { select: { method: true, amount: true } } } }),
     ]);
+    // G01 S15 (W420): the money that left through a completed refund belongs on the cash side of the file (decided in the month, else requested in it).
+    const refunds = await this.prisma.billingRefund.findMany({
+      where: { tenantId, clinicId: clinic.id, status: "COMPLETED", OR: [{ decidedAt: { gte: from, lt: to } }, { decidedAt: null, createdAt: { gte: from, lt: to } }] },
+      orderBy: { createdAt: "asc" }, select: { id: true, createdAt: true, decidedAt: true, amount: true, currency: true, patientId: true, method: true, creditNoteId: true },
+    });
+    const refundNotes = await this.prisma.creditNote.findMany({ where: { tenantId, id: { in: refunds.map((r) => r.creditNoteId).filter((x): x is string => Boolean(x)) } }, select: { id: true, invoiceId: true } });
+    const refundInvoices = await this.prisma.invoice.findMany({ where: { tenantId, id: { in: refundNotes.map((n) => n.invoiceId).filter((x): x is string => Boolean(x)) } }, select: { id: true, invoiceNumber: true } });
     const creditInvoices = await this.prisma.invoice.findMany({ where: { tenantId, id: { in: credits.map((c) => c.invoiceId).filter((x): x is string => Boolean(x)) } }, select: { id: true, invoiceNumber: true, vatPercentSnapshot: true } });
     const { docs, vat } = ledgerDocs(
       { orgRef: tenantId, branchRef: clinic.id },
       invoices.map((i) => ({ ...i, vatPercentSnapshot: Number(i.vatPercentSnapshot), lines: i.lines.map((l) => ({ purpose: l.purpose, amountPaid: Number(l.amountPaid), quantity: Number(l.quantity), unitPrice: l.unitPrice == null ? null : Number(l.unitPrice), discountPercent: Number(l.discountPercent), taxPercent: Number(l.taxPercent), itemCode: l.serviceCatalogItem?.code ?? null })) })),
       credits.map((c) => { const ci = creditInvoices.find((x) => x.id === c.invoiceId); return { id: c.id, createdAt: c.createdAt, amount: Number(c.amount), currency: c.currency, patientId: c.patientId, invoiceNumber: ci?.invoiceNumber ?? null, vatPercent: ci ? Number(ci.vatPercentSnapshot) : null, reason: c.reason }; }),
       payments.map((p) => ({ id: p.id, createdAt: p.createdAt, currency: p.currency, patientId: p.patientId, invoiceNumber: p.invoice?.invoiceNumber ?? null, allocations: p.allocations.map((a) => ({ method: a.method, amount: Number(a.amount) })) })),
+      refunds.map((r) => { const note = refundNotes.find((n) => n.id === r.creditNoteId); const inv = refundInvoices.find((x) => x.id === note?.invoiceId); return { id: r.id, decidedAt: r.decidedAt ?? r.createdAt, amount: Number(r.amount), currency: r.currency, patientId: r.patientId, invoiceNumber: inv?.invoiceNumber ?? null, method: r.method }; }),
     );
     const result = ledgerExport.buildExport(docs, { orgRef: tenantId, branchRef: clinic.id, month: q.month }, vat);
     await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: clinic.id, action: "accounts.export_downloaded", resource: "Clinic", resourceId: clinic.id, metadata: { month: q.month, format, rows: result.rows.length, problems: result.problems.length } });

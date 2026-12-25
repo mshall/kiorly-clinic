@@ -219,7 +219,7 @@ export class PatientMoneyService {
         currency: p.currency,
         method: alloc?.method ?? PaymentMethod.CASH,
         revenue,
-        invoiceId: p.invoiceId,
+        invoiceId: p.invoiceId ?? (await this.invoiceOfVisit(tx, tenantId, revenue)),
       };
     }
     const r = await tx.revenueEntry.findFirst({
@@ -252,8 +252,20 @@ export class PatientMoneyService {
         encounterId: r.encounterId,
         operationId: r.operationId,
       },
-      invoiceId: null as string | null,
+      invoiceId: await this.invoiceOfVisit(tx, tenantId, { encounterId: r.encounterId, operationId: r.operationId }),
     };
+  }
+
+  /**
+   * G01 S15 (W420): a visit or operation payment taken at the desk carries no invoice reference, so the credit note of its refund named no invoice
+   * and the accounting export could not relate it. The invoice of the same visit or operation is the one reference that is unambiguous: used only
+   * when exactly one invoice exists for it, otherwise the credit note stays unlinked as before.
+   */
+  private async invoiceOfVisit(tx: Tx, tenantId: string, revenue: { encounterId: string | null; operationId: string | null } | null): Promise<string | null> {
+    const or = [revenue?.encounterId ? { encounterId: revenue.encounterId } : null, revenue?.operationId ? { operationId: revenue.operationId } : null].filter((x): x is { encounterId: string } | { operationId: string } => x !== null);
+    if (!or.length) return null;
+    const found = await tx.invoice.findMany({ where: { tenantId, OR: or }, select: { id: true }, take: 2 });
+    return found.length === 1 ? found[0].id : null;
   }
 
   private async revenueLink(tx: Tx, tenantId: string, revenueEntryId: string) {
