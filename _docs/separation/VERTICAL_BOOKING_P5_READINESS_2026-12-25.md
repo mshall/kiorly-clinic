@@ -156,7 +156,7 @@ What TEST and LIVE still need (G4):
 | Timed restore | rehearsal 2 (W267) restored six TEST databases in 0.5 to 16 s into a PostgreSQL 18.7 container (data is small: not a production RTO). Needed: the same for the Marketplace database right before P5a, timed, then the replay and the parity script | restore-verify.mjs (Clinic PR 561) plus this parity script; operator or T-02 |
 | Roles before data | restores fail on GRANTs to roles absent from the dump (`rm_app`, `kd_app` in W267): create the roles first | AH-C2 WS3/WS4 |
 | Retention of the gate backup | PROPOSED: copy the gate backup outside the 30-day lifecycle and keep it at least until section 7 ends (LIVE: 90 days) | coordinator (a lifecycle or copy is an infra change, not made here) |
-| Replay tool | MISSING (section 0, finding 2). Ask: a dry-run default `vertical-booking-replay.mjs` in the provider repo with the newer-wins upsert of section 2.2, `--apply` only with `KX_ENV=test` plus an explicit LIVE flag, same conflict report as the backfill | provider lane (W528 successor) |
+| Replay tool | **BUILT by W532 (provider-services PR 168, FIXTURE_TESTED local PostgreSQL 18.7; not run on TEST or LIVE; G4 stays FAIL until the TEST timed restore and replay are recorded).** Procedure and guarantees: `docs/VERTICAL_BOOKING_P5_REPLAY.md` in that repo. Original ask (kept for the record): MISSING (section 0, finding 2). Ask: a dry-run default `vertical-booking-replay.mjs` in the provider repo with the newer-wins upsert of section 2.2, `--apply` only with `KX_ENV=test` plus an explicit LIVE flag, same conflict report as the backfill | provider lane (W528 successor) |
 
 ## 5. Post-deletion verification (automation spec)
 
@@ -202,11 +202,11 @@ If any `VerticalBooking`-does-not-exist error appears: rename back (seconds), fi
 |---|---|---|
 | Marketplace on its own TEST database (split cutover, rollback rehearsed) | AH-C2 (DeepSeek WS3/WS4, coordinator windows) | G2, G7, G8, G9 |
 | LIVE topology fact (does a LIVE Marketplace database hold the table, is it separate) | coordinator, read-only proof | G7 |
-| Replay tool (newer-wins, dry-run default) | provider lane (W528 successor) | G4 rollback |
+| Replay tool (newer-wins, dry-run default) | DONE as code by W532 (provider-services PR 168); still needed: one timed TEST restore plus replay run (coordinator window) | G4 rollback |
 | Provider contract release (mirror and OFF path out, contract row owner PROVIDER) | provider lane | G3 |
 | backend-components contract release (lists) and the 0.17 backport hand-release | backend-components owner, coordinator | G3 |
 | Marketplace removal PR (model, seeds, e2e SQL, register assertions, pin, reviewed P5a/P5b files) | marketplace lane (the P5 executor) | G3, G5 |
-| Concurrency test and cross-tenant test on the owned table; authenticated TEST smoke driver | provider lane, coordinator (synthetic session) | G6 |
+| Concurrency test and cross-tenant test on the owned table; authenticated TEST smoke driver | Tests DONE by W532 (provider-services PR 168, FIXTURE_TESTED, flag ON and OFF); still needed: the authenticated TEST smoke driver (coordinator synthetic session) | G6 |
 | Restore role applied (T-02 usable, or PR 573 applied) and a timed Marketplace restore | W395/W339 owners, coordinator | G4 |
 | Backup retention copy | coordinator (infra change) | G4 |
 | `readViews` behaviour for a missing delegate (UNVERIFIED), drift check existence | marketplace lane | G5, G9 |
