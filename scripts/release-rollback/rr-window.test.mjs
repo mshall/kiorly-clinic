@@ -146,3 +146,40 @@ test('host scripts: syntax is valid; ledger.sh refuses an image outside the migr
   assert.equal(run({ MIGRATE_IMAGE: '123456789012.dkr.ecr.eu-central-1.amazonaws.com/kx-test/platform:abcdef12-provider-migrate', LEDGER_ARGS: 'snapshot; rm -rf /' }).status, 64);
   assert.equal(run({ MIGRATE_IMAGE: '123456789012.dkr.ecr.eu-central-1.amazonaws.com/kx-test/platform:abcdef12-provider-migrate', LEDGER_ARGS: 'rm -rf /' }).status, 64);
 });
+
+// ---- W484: Business without Marketplace. The default profile is unchanged; the business-only profile reports (never silently drops) the cases that need Marketplace inputs.
+import { businessOnlySkip, isBusinessOnly, marketplaceInputs } from './rr-window.mjs';
+test('W484 business-only profile: selected by RR_PROFILE or --profile, the default is unchanged', () => {
+  assert.equal(isBusinessOnly({}, []), false); assert.equal(isBusinessOnly({ RR_PROFILE: 'business-only' }, []), true);
+  assert.equal(isBusinessOnly({ RR_PROFILE: 'business-only' }, ['--profile', 'default']), false); assert.equal(isBusinessOnly({}, ['--profile', 'business-only']), true);
+});
+test('W484 every plan case that needs a Marketplace input is reported SKIPPED_NO_MARKETPLACE with the exact inputs; no window step is skipped', () => {
+  for (const c of plan.cases) {
+    const why = businessOnlySkip(c);
+    const needs = [...c.steps, ...c.cleanup, ...c.rollback].flatMap(marketplaceInputs);
+    assert.equal(!!why, needs.length > 0, c.id);
+    if (why) { assert.match(why, new RegExp(`^SKIPPED_NO_MARKETPLACE: case ${c.id} needs `)); for (const n of new Set(needs)) assert.ok(why.includes(n), `${c.id} ${n}`); }
+  }
+  assert.ok(plan.cases.every((c) => businessOnlySkip(c)), 'today every case of the matrix is a Marketplace or Provider independence drill: none applies to a Marketplace-free deployment');
+  assert.deepEqual(plan.window.flatMap(marketplaceInputs), [], 'window steps need no Marketplace input');
+});
+test('W484 dry-run: the default profile lists the steps and needs MKT_READY_URL; business-only lists the skip reasons and the cases applying', async () => {
+  const def = await quiet(() => main(['--dry-run', '--case', 'A'], {}, plan));
+  assert.equal(def.code, 0); assert.match(def.out, /A\.s1-dispatch/); assert.match(def.out, /MKT_READY_URL/); assert.doesNotMatch(def.out, /SKIPPED_NO_MARKETPLACE/);
+  const bo = await quiet(() => main(['--dry-run', '--case', 'A', '--profile', 'business-only'], {}, plan));
+  assert.equal(bo.code, 0); assert.match(bo.out, /SKIPPED_NO_MARKETPLACE: case A needs .*MKT_READY_URL/); assert.doesNotMatch(bo.out, /A\.s1-dispatch/);
+  const win = await quiet(() => main(['--dry-run', '--window'], { RR_PROFILE: 'business-only' }, plan));
+  assert.equal(win.code, 0); assert.match(win.out, /case F +SKIPPED_NO_MARKETPLACE/); assert.doesNotMatch(win.out, /missing environment.*MKT_/);
+});
+test('W484 executing a skipped case in business-only runs nothing, exits 0 and records SKIPPED_NO_MARKETPLACE, never a DONE step', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'rr-bo-'));
+  try {
+    const r = await quiet(() => main(['--execute', '--case', 'F', '--profile', 'business-only'], { RR_OUT: out }, plan));
+    assert.equal(r.code, 0); assert.match(r.out, /SKIPPED_NO_MARKETPLACE/);
+    const st = JSON.parse(readFileSync(join(out, 'state.json'), 'utf8'));
+    assert.equal(st.cases.F.status, 'SKIPPED_NO_MARKETPLACE'); assert.deepEqual(st.steps ?? {}, {});
+    // the default profile is still gated (no ack, not a TEST host): nothing runs without the window
+    const g = await quiet(() => main(['--execute', '--case', 'F'], { RR_OUT: out }, plan));
+    assert.equal(g.code, 3);
+  } finally { rmSync(out, { recursive: true, force: true }); }
+});
