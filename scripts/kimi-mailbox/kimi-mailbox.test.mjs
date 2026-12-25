@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, chmodSync, existsSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, chmodSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -48,7 +48,7 @@ test('state: atomic save, mode 600, idempotent processed set', () => {
   const s = L.loadState(f); assert.deepEqual(s.processed, {});
   L.markProcessed(s, 'a.md', 'ok'); L.saveState(f, s);
   const r = L.loadState(f); assert.equal(L.alreadyProcessed(r, 'a.md'), true); assert.equal(L.alreadyProcessed(r, 'b.md'), false);
-  assert.equal(execFileSync('stat', ['-f', '%Lp', f], { encoding: 'utf8' }).trim(), '600');
+  assert.equal((statSync(f).mode & 0o777).toString(8), '600'); // portable (the BSD `stat -f` form fails on Linux CI)
   assert.deepEqual(readdirSync(join(d, 's')), ['state.json']); // no stray tmp file
 });
 test('claims row insert is idempotent and sits under the header', () => {
@@ -136,7 +136,7 @@ test('end to end: assign -> ack+claim pushed -> executed in worktree -> verified
   const prompt = readFileSync(process.env.FAKE_PROMPT_OUT, 'utf8');
   assert.ok(prompt.includes('Task id: T1') && prompt.includes('handoff body') && !/--auto|--yolo/.test(prompt));
   assert.ok(existsSync(join(fx.root, 'wts/kimi-t1/.kimi-code/local.toml')));
-  const st = JSON.parse(readFileSync(c.stateFile, 'utf8')); assert.equal(st.tasks.T1.session, 'session_fake1'); assert.equal(sh(fx.work, 'stat', ['-f', '%Lp', c.stateFile]).trim(), '600');
+  const st = JSON.parse(readFileSync(c.stateFile, 'utf8')); assert.equal(st.tasks.T1.session, 'session_fake1'); assert.equal((statSync(c.stateFile).mode & 0o777).toString(8), '600');
   // replay: nothing new happens, no extra files
   const before = mailboxOn(fx).length; const r2 = await once(c); assert.equal(r2.handled, 0); assert.equal(mailboxOn(fx).length, before);
   // lost state file (crash): ack exists, claim not duplicated, no second ack

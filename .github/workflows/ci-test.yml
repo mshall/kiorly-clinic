@@ -6,13 +6,18 @@ on:
     branches:
       - main
     types: [opened, synchronize, reopened]
+  # Main record (W443, coordinator ruling 26 Dec 2026): run by hand after a direct code commit, `gh workflow run ci-test.yml --ref main`.
+  # Always the full suite (docs-only detection is skipped), same job and check names, same `ci-required` aggregate. No push trigger:
+  # squash titles carry the skip token, which suppresses push workflows. No schedule (a nightly run is deferred by the same ruling).
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-test-pr-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Pull requests keep their group and cancel superseded runs; a dispatched main record is keyed by commit and never cancelled.
+  group: ${{ github.event_name == 'pull_request' && format('ci-test-pr-{0}', github.event.pull_request.number) || format('ci-test-dispatch-{0}', github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Docs-only PRs (W401: markdown in explicit doc folders that no test, build step, generator or gate reads; the regex below is the
@@ -43,6 +48,7 @@ jobs:
       - name: Docs-only classification self-test (always runs)
         run: node --test scripts/ci/docs-only/allowlist.test.mjs
       - id: c
+        if: ${{ github.event_name == 'pull_request' }}
         uses: mshall/kiorly-workspace/.github/actions/changes@48179f42512f9631b972e648716e553bdc32052d
         with:
           docs-regex: '^_docs/LLM_HANDOFF\.md$|^_docs/agent-mailbox/|^_docs/(agent-knowledge|agent-onboarding|architecture-hardening|runbooks|kuxf|experience|ci-speed)/.+\.md$|^_docs/ci-speed/[^/]+\.evidence\.json$'
@@ -53,6 +59,11 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -uo pipefail
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "final: code=true (manual main record, full suite)"
+            exit 0
+          fi
           code="$DETECTED"
           if [ "$code" = false ]; then
             changed="$(git diff --name-only "$PR_BASE" HEAD || true)"
