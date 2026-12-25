@@ -106,7 +106,7 @@ On a scratch PostgreSQL 18 container (the WS4 pattern, delete afterwards, synthe
 4. Boot the Provider image against it and run: provider `scripts/smoke.mjs`, the W84 independence smoke (draft PR, NOT on provider main today: UNVERIFIED), the G06 drills, the 92-route parity smoke (AH-B3 evidence), and the two-service runbook (`docs/TWO_SERVICE_RUNBOOK.md`). List every query that touches a table that is empty there: this is the "provider read-set" of section 3.
 5. Run W531's `vertical-booking-p5-parity.mjs` with source = the restored `platform`, target = the new database: it must NOT answer BLOCKED (different physical databases) and must pass.
 6. Run W532's replay tool against a deliberately advanced copy to prove the one-table rollback path and size the missing group tool.
-Pass criteria: zero errors at 2 to 5, every empty-table read either fixed or listed with an owner. Output goes to `_docs/separation/` and `_private-findings/` (never printed credentials).
+Pass criteria: zero errors at 2 to 5, every empty-table read either fixed or listed with an owner. Output goes to `_docs/separation/` and the private evidence store (never printed credentials).
 
 ## 7. Verification on TEST after the cutover (exact)
 
