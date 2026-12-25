@@ -1,0 +1,9 @@
+{
+  "clientMajor": 18,
+  "serverMajors": {
+    "ci-and-dev": 18,
+    "test-host-container": 16,
+    "clinic-rds": 16
+  },
+  "note": "clientMajor must be >= every serverMajors value (pg_dump cannot dump a newer server). Raise a server major here in the same PR that upgrades that server; the Dockerfile ARG default must equal clientMajor."
+}
