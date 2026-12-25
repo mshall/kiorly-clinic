@@ -10,6 +10,7 @@ Canonical index. Founder directive P0, 24 Dec 2026: a platform-wide set of indep
 | `PLATFORM_FACTS.md` | official-documentation facts, UNVERIFIED list, licensing and cost record |
 | `WAVE_PLAN.md` | proposed waves, agent allocation KUXF-02..20, offline classes A-E, first increments |
 | `EXECUTION_TRACKER.md` | founder statuses per capability and per increment, no percentages |
+| `discovery/` | per-capability discovery notes for CAP-21 to 23 and CAP-25 to 28 (W449): existing code, official platform facts, proposed API, kill switch, privacy, tests, risks, size |
 
 Related, not duplicated: Document Capture (W352, `_docs/document-capture/`), `_docs/governance/KIORLY_GLOBAL_EXPERIENCE_STANDARD.md`, `_docs/governance/CREATIVE_TOOLING_SELECTION.md`.
 

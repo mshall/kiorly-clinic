@@ -261,6 +261,7 @@ Logical package: `device-capabilities (widgets)`.
 | `MIS` | all | iOS widgets and App Intents, Android widgets and shortcuts, Harmony service widgets | No implementation found. `growth.widgets` and `provider-services apps/widget` are embeddable website widgets, a different capability. | ? |
 
 ### CAP-21 Bluetooth medical devices
+Discovery note (W449, 26 Dec 2026): `discovery/CAP-21-medical-devices.md`.
 Logical package: `medical-devices`.
 
 | Class | Repo | Location (evidence, CODE-READ) | What exists | Tests seen |
@@ -269,6 +270,7 @@ Logical package: `medical-devices`.
 | `MIS` | all | BLE client for glucometers, BP monitors, pulse oximeters | No implementation found. | ? |
 
 ### CAP-22 Health platform data (HealthKit, Health Connect, Huawei Health)
+Discovery note (W449, 26 Dec 2026): `discovery/CAP-22-health-data.md`.
 Logical package: `health-data`.
 
 | Class | Repo | Location (evidence, CODE-READ) | What exists | Tests seen |
@@ -277,6 +279,7 @@ Logical package: `health-data`.
 | `MIS` | all | HealthKit, Health Connect, Huawei Health clients | No implementation found. | ? |
 
 ### CAP-23 Wearables
+Discovery note (W449, 26 Dec 2026): `discovery/CAP-23-wearables.md`.
 Logical package: `health-data (wearables)`.
 
 | Class | Repo | Location (evidence, CODE-READ) | What exists | Tests seen |
@@ -291,6 +294,7 @@ Logical package: `reminders`.
 | `DUP` | pharmacy, dental, radiology, clinic | flags `*.followup_reminders` (x5); pharmacy `modules/care/care.core.ts`; marketplace `care-hub` and mobile `modules/care/CareParts.tsx` | Reminder logic per vertical on the server; no shared reminder engine, no local scheduled notifications on mobile. | ? |
 
 ### CAP-25 Digital queue
+Discovery note (W449, 26 Dec 2026): `discovery/CAP-25-digital-queue.md`.
 Logical package: `queue`.
 
 | Class | Repo | Location (evidence, CODE-READ) | What exists | Tests seen |
@@ -300,6 +304,7 @@ Logical package: `queue`.
 | `MIS` | all | Patient-facing live queue position in the Kiorly app | No implementation found. | ? |
 
 ### CAP-26 Mobile-to-desktop handoff
+Discovery note (W449, 26 Dec 2026): `discovery/CAP-26-handoff.md`.
 Logical package: `handoff`.
 
 | Class | Repo | Location (evidence, CODE-READ) | What exists | Tests seen |
@@ -309,6 +314,7 @@ Logical package: `handoff`.
 | `MIS` | all | Kiorly mobile-to-desktop handoff, Universal Clipboard style continuity | No implementation found. | ? |
 
 ### CAP-27 AR
+Discovery note (W449, 26 Dec 2026): `discovery/CAP-27-ar.md`.
 Logical package: `ar`.
 
 | Class | Repo | Location (evidence, CODE-READ) | What exists | Tests seen |
@@ -316,6 +322,7 @@ Logical package: `ar`.
 | `MIS` | all | AR | No implementation found. | ? |
 
 ### CAP-28 On-device AI
+Discovery note (W449, 26 Dec 2026): `discovery/CAP-28-on-device-ai.md`.
 Logical package: `on-device-ai`.
 
 | Class | Repo | Location (evidence, CODE-READ) | What exists | Tests seen |
