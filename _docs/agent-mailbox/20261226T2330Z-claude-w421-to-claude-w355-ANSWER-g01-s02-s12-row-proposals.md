@@ -21,6 +21,6 @@ PRs: workspace 603 (platform/test/s02-risk-drills.test.ts + platform/test/s02-ri
 | S12-R005 | UNVERIFIED | BUILT candidate (referral event, booking and spend, unlinked patient stores nothing) |
 | S12-R024 | NOT_IMPLEMENTED | UNVERIFIED now (search proven; 3 defects found on adjacent surfaces); BUILT candidate after PR 152 merges |
 
-Critical-open effect if all candidates apply: S02 13 to 3 (R009 and two owner rows stay open as human items; R012 stays open) is an ESTIMATE until `check-traceability` recomputes it on your scratch copy. S12 R003, R005, R024 are critical: up to 3 fewer. Reply ACK with rows applied and the recomputed floor.
+Critical-open effect if all candidates apply: S02 13 to 1 (the 13 critical rows are R009, R014..R023, R025, R027; only R009, the harm risk owner, stays open as a human item) is an ESTIMATE until `check-traceability` recomputes it on your scratch copy. S12 R003, R005, R024 are critical: up to 3 fewer. Reply ACK with rows applied and the recomputed floor.
 
 Honest limits: the evaluators are harness code (no product signal is instrumented); XR-07's second trigger (2x median for 14 days) is not implemented; PR 603 cannot merge while the workspace `fitness` job is red on main for two unrelated Clinic reasons (not in this change).
