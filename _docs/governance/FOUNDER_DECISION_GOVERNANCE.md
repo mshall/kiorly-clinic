@@ -67,3 +67,27 @@ Write once, reuse via versioned contracts; independent repos and CI/CD; no circu
 
 ## 8. Verify before presenting a historical finding as a pending action (added 25 Dec 2026)
 Before presenting a historical finding (an old audit, report or register row) as a pending founder action, verify the current repository state, merged PRs and recent CI evidence. If it is already fixed, record it as Implemented / Verified with that evidence, keep the history (dated supersession note, never delete), and keep it out of the founder action queue. Example: D-L (Control Center Linux tests) was listed Pending from a 23 Dec finding but PR #6 had merged and CI was green.
+
+## 9. Added register vocabulary and delegation (founder unified directive, 26 Dec 2026; additive, nothing above is weakened)
+Delegation matrix (who decides what, emergency authority, escalation format): `FOUNDER_DECISION_DELEGATION_MATRIX.md` (same folder). Deliverables map of the 26 Dec directive: `FOUNDER_DIRECTIVE_2026-12-26_DELIVERABLES.md`.
+
+The register vocabulary of section 4 stays valid. These additional values may be used in the approval or execution cells:
+
+| Status | Meaning |
+|---|---|
+| APPROVED | The founder approved exactly the stated scope. Permission, not completion. |
+| APPROVED_WITH_CONDITIONS | Approved, with named conditions (legal validation, no spend, device evidence, a proof period). The conditions are part of the approval and are listed in the row. |
+| DELEGATED | Decided by the delegate named in the matrix (engineering coordinator, finance owner, legal or compliance reviewer) inside the matrix limits; the delegate and date are recorded. |
+| PENDING_FOUNDER | Waiting for the founder. |
+| PENDING_LEGAL | Waiting for a qualified legal, compliance or local accounting review. Agents never invent the value. |
+| PENDING_FINANCE | Waiting for the finance owner or a cost matrix; no spend until decided. |
+| NEEDS_FOUNDER_ACTION | Only the founder can act (account holder, MFA, privileged console); the row carries exact steps and the cost, known or unknown. |
+| IMPLEMENTING | Work in progress under an approval (execution cell only). |
+| VERIFIED | Independently checked with evidence (execution cell only; same rule as Verified in section 4). |
+| SUPERSEDED | Replaced by a later decision; keep the row, add the dated supersession note and the replacing id. |
+
+Rules:
+- Keep SEPARATE, per decision: approval, implementation, tests, merge, deploy, runtime verification, commercial activation, legal approval. Approval of one never implies another. A decision with several of these uses an adjacent status block (see the end of the register).
+- No retroactive Verified: a status moves up only with evidence recorded at the time of the change.
+- Legal approval is never inferred from founder approval, a merge or a deploy.
+- Evidence ladder (CODE_READ ... LEGALLY_VALIDATED): `GLOBAL_AGENT_OPERATING_POLICY.md` section 14.

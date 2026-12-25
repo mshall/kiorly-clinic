@@ -124,3 +124,29 @@ Internal governance only: no new product, repository or infrastructure, and no h
 **Escalate only** genuinely new material risk, irreversible or destructive operations, unapproved spend, or legally required approvals. A routine LIVE deploy, a TEST deploy and a default-OFF flag registration are not escalations. Deployment records use the evidence labels in section 10 (DEPLOYED only with run id and health check evidence).
 
 **Repo pointers.** Repos link to this section by version and never copy it (section 7). A repo line that still says "no deploy" is read as: deploy only through this section and the repo's governed path.
+
+## 14. Evidence ladder and founder-directive operating rules (founder directive, 26 Dec 2026; additive, nothing above is weakened)
+Evidence ladder, lowest to highest. A claim uses the highest rung it has evidence for; no upgrade without evidence recorded at the time; no retroactive upgrade.
+
+| Rung | Meaning | Maps to existing labels |
+|---|---|---|
+| CODE_READ | Read in source, nothing run | CODE-READ |
+| FIXTURE_TESTED | Passes with synthetic fixtures or mocks | FIXTURE_TESTED, BUILT (built, tests limited) |
+| UNIT_TESTED | Unit tests pass for the behaviour | FIXTURE_TESTED (add the rung name) |
+| INTEGRATION_TESTED | Real database or service integration tests pass | FIXTURE_TESTED / CI VERIFIED |
+| CONTRACT_TESTED | Consumer and provider contract tests pass | CI VERIFIED |
+| E2E_TESTED | End-to-end journey test passes | CI VERIFIED |
+| DEVICE_VERIFIED | Verified on a physical device (mobile, NFC, wallet, camera) | none; new |
+| TEST_RUNTIME_VERIFIED | Observed working in the TEST environment | DEPLOYED (TEST) plus a runtime check |
+| LIVE_RUNTIME_VERIFIED | Observed working in LIVE | DEPLOYED (LIVE) plus a runtime check |
+| LEGALLY_VALIDATED | Qualified legal, compliance or accounting review recorded | none; new, never inferred |
+
+Existing labels stay valid: BUILT, FIXTURE_TESTED, MEASURED, CODE-READ, DEPLOYED, UNVERIFIED. UNVERIFIED means below CODE_READ or unchecked. DEPLOYED is not a runtime verification and never implies LEGALLY_VALIDATED or DEVICE_VERIFIED. Platform claims (wallet, NFC, camera) need DEVICE_VERIFIED. Real-money or legally dependent operations need LEGALLY_VALIDATED before activation.
+
+Operating rules from the 26 Dec 2026 directive (links only; text lives in the files named):
+- Who decides what: `FOUNDER_DECISION_DELEGATION_MATRIX.md`. Register vocabulary: `FOUNDER_DECISION_GOVERNANCE.md` section 9.
+- Approval is not completion. Approval, implementation, tests, merge, deploy, runtime verification, commercial activation and legal approval are separate statuses.
+- Dependency-aware parallelism: start independent work in parallel, order dependent work, never saturate CI or the workstation (existing load hold line).
+- Audit existing capabilities (registries, component repos, other repos) before creating a module, package, service or repository.
+- Do not touch the Aesthetics track or Shall Control Center unless your own brief says so.
+

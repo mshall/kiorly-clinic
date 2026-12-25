@@ -74,4 +74,7 @@
 ## Universal Experience Framework (KUXF, founder P0, 24 Dec 2026)
 - Before building barcode/QR, biometrics, offline, sync, media, forms, printing, deep links, sharing, consent, voice, search, accessibility, clipboard, wallet, notification actions, NFC, widgets, devices, queue or handoff, check `_docs/kuxf/CAPABILITY_REGISTRY.md` and reuse; add capabilities as independently versioned shared components, never a copy. Index, ownership, tracker, platform facts: `_docs/kuxf/README.md`.
 
+## Founder directive of 26 Dec 2026 (unified decisions, delegation; link-only)
+- Who decides what and the escalation format: `_docs/governance/FOUNDER_DECISION_DELEGATION_MATRIX.md`; register vocabulary: `_docs/governance/FOUNDER_DECISION_GOVERNANCE.md` section 9; evidence ladder and operating rules (approval is not completion, dependency-aware parallelism without CI saturation, audit existing capabilities before creating modules, packages, services or repositories, do not touch the Aesthetics track or Shall Control Center): `_docs/governance/GLOBAL_AGENT_OPERATING_POLICY.md` section 14; deliverables map: `_docs/governance/FOUNDER_DIRECTIVE_2026-12-26_DELIVERABLES.md`.
+
 ## 1. What this is
