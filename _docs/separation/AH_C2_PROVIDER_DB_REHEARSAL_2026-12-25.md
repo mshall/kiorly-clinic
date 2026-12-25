@@ -202,7 +202,7 @@ Also noted: the read document now has three more value-free views (Clinic PR 681
 
 ## 12. Follow-up (W545, 25 Dec 2026): the Provider flag credentials, the N2 bag and the `kiorly` registration now exist on TEST (MEASURED)
 
-Labels: MEASURED = observed on TEST through fixed SSM documents (key NAMES, counts, booleans, status and snapshot meta; no key id, secret or account id printed); FIXTURE_TESTED = offline; UNVERIFIED = not observed. TEST only, LIVE untouched. No `provider-database.env`, no cutover, no data copy, no drop, `split_*` untouched, no flag value changed. Private evidence: `_private-findings/w545/`.
+Labels: MEASURED = observed on TEST through fixed SSM documents (key NAMES, counts, booleans, status and snapshot meta; no key id, secret or account id printed); FIXTURE_TESTED = offline; UNVERIFIED = not observed. TEST only, LIVE untouched. No `provider-database.env`, no cutover, no data copy, no drop, `split_*` untouched, no flag value changed. Private evidence: kept in the private evidence store (restricted).
 
 ### 12.1 Access added (stage `agent-roles`, standing principal for this stage only, as W467/W536/W539)
 

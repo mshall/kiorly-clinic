@@ -10,9 +10,9 @@
 # There is no free-text parameter: every input is an enumerated word or a regex-checked tag.
 
 locals {
-  # sha256 of scripts/provider-group-sync.mjs and scripts/provider-migrate.mjs at provider-services main 1b51eca (reviewed, merged, ci-required green).
-  ps_sync_sha    = "3b8af2d6dc4d8e69a5a97a87029a34e90b0257c0f77d897c140a5617317cfc07"
-  ps_migrate_sha = "34bb1b108503e34edd717a4363f8ae4587ad2b1e59b89ef46f519d954ee9521e"
+  # sha256 of scripts/provider-group-sync.mjs and scripts/provider-migrate.mjs at provider-services main df23a853 (PR 172 + 173, W549; reviewed, merged, ci-required green).
+  ps_sync_sha    = "c7c94c970497bb96fd575d09afd560fe64c34dfcb4e1b6fef92b3be198632982"
+  ps_migrate_sha = "27ab0d7d0cc2680c54ae93e31b4ce7536c1eeff9d4f09e2de9a0213bb72eced6"
 
   ps_snapshot_script = <<-SH
     #!/bin/bash
