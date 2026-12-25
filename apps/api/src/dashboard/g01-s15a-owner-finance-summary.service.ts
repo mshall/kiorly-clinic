@@ -18,8 +18,7 @@ import { reportingZone, resolveReportingRange } from "../common/reporting-range"
 import { PrismaService } from "../prisma/prisma.service";
 import { PractitionerDuesAccruedService } from "../revenue-share/g01-w521-practitioner-dues-accrued.contract";
 import { InvoiceLedgerReconcileService } from "../revenue-share/g01-s15a-reconcile.contract";
-import { SupplierPayablesService } from "../supplier-payables/g01-w521-supplier-payables.contract";
-import { parseDay } from "../supplier-payables/g01-w521-supplier-payables.core";
+import { SupplierPayablesService, parseDay } from "../supplier-payables/g01-w521-supplier-payables.contract";
 import { canViewMoneyPosition } from "./dashboard.service";
 import {
   FIGURE_KIND_DEFINITIONS,
