@@ -1,0 +1,47 @@
+{
+  "kind": "INTERVIEW_GUIDE",
+  "status": "DRAFT_NOT_SENT",
+  "contactsCustomers": false,
+  "title": "Provider interview guide, days 61 to 90 (draft)",
+  "purpose": "Prepare the questions only. Nothing here is scheduled, addressed or sent. Real interviews need a separate authorization, a named interviewer and a recorded consent step.",
+  "sections": [
+    {
+      "title": "Opening and consent",
+      "prompts": [
+        "Explain who is asking, why, and how long it will take.",
+        "Ask whether the participant agrees to notes being kept, and record the answer before continuing.",
+        "State that participation is optional and can stop at any time."
+      ]
+    },
+    {
+      "title": "Daily work",
+      "prompts": [
+        "Walk through the last working day. Which task took the most time?",
+        "Which step do you repeat by hand that you would stop first?",
+        "Where did you leave the product and use paper or another tool, and why?"
+      ]
+    },
+    {
+      "title": "Friction and support",
+      "prompts": [
+        "What stopped you from finishing a task without help?",
+        "When you asked for help, how long did you wait and what happened next?"
+      ]
+    },
+    {
+      "title": "Value and price",
+      "prompts": [
+        "What would you lose if the product disappeared next week?",
+        "What would a fair monthly price look like for the part you use most? Record the answer as stated, never as a commitment."
+      ]
+    },
+    {
+      "title": "Closing",
+      "prompts": [
+        "Ask what the interviewer did not ask but should have.",
+        "Explain how the answers will be used and how to withdraw them."
+      ],
+      "notes": "Record interventions by the interviewer separately from the participant's own words."
+    }
+  ]
+}

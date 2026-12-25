@@ -11,24 +11,36 @@ export type WindowDecision = { outcome: "APPROVED" | "REJECTED"; decidedBy: stri
 export type WindowState = "NOT_STARTED" | "OPEN" | "ELAPSED_AWAITING_REVIEW" | "APPROVED" | "REJECTED";
 
 const DAY_MS = 86_400_000;
-const ms = (iso: unknown): number | null => (typeof iso === "string" && iso.trim() !== "" && Number.isFinite(Date.parse(iso)) ? Date.parse(iso) : null);
+/** A recorded instant is ISO-8601 with an explicit zone (Z or an offset), or a plain calendar date (midnight UTC). Anything else is NOT a recorded timestamp:
+ *  the platform date parser would turn "5", "Jan 5" or a zone-less time into an invented, machine-dependent instant. A calendar date that does not exist is refused. */
+const ISO_INSTANT = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+export const recordedInstantMs = (iso: unknown): number | null => {
+  if (typeof iso !== "string") return null;
+  const m = ISO_INSTANT.exec(iso);
+  if (!m) return null;
+  const [y, mo, d, h = 0, mi = 0, se = 0] = m.slice(1).map((x) => (x === undefined ? 0 : Number(x)));
+  if (mo < 1 || mo > 12 || d < 1 || h > 23 || mi > 59 || se > 59) return null;
+  if (d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : null;
+};
 const nonEmpty = (s: unknown): s is string => typeof s === "string" && s.trim() !== "";
 
 export function windowState(win: ValidationWindow, decision: WindowDecision | null | undefined, asOf: Date): WindowState {
-  const start = ms(win.startsAtUtc);
+  const start = recordedInstantMs(win.startsAtUtc);
   if (start === null || !Number.isInteger(win.plannedDays) || win.plannedDays <= 0) throw new Error(`window ${win.id}: start or plannedDays is not a recorded value`);
   const now = asOf.getTime();
   if (now < start) return "NOT_STARTED";
-  const decided = ms(decision?.decidedAtUtc);
+  const decided = recordedInstantMs(decision?.decidedAtUtc);
   if (decision && nonEmpty(decision.decidedBy) && nonEmpty(decision.evidenceRef) && decided !== null && decided >= start && decided <= now) {
-    return decision.outcome === "APPROVED" ? "APPROVED" : "REJECTED";
+    if (decision.outcome === "APPROVED" || decision.outcome === "REJECTED") return decision.outcome;
   }
   return now >= start + win.plannedDays * DAY_MS ? "ELAPSED_AWAITING_REVIEW" : "OPEN";
 }
 
 /** Whole days observed, or null when no start was recorded or the start is after the as-of instant (never a guess, never negative). */
 export function observedDays(startedAtUtc: string | null | undefined, asOf: Date): number | null {
-  const start = ms(startedAtUtc);
+  const start = recordedInstantMs(startedAtUtc);
   if (start === null || start > asOf.getTime()) return null;
   return Math.floor((asOf.getTime() - start) / DAY_MS);
 }
@@ -45,7 +57,7 @@ export type ObservationRecord = { startedAtUtc?: string | null; asOfUtc?: string
 export function validateObservationRecord(rec: ObservationRecord): string[] {
   const claimed = rec.elapsedDays ?? rec.observedDays;
   if (claimed === undefined || claimed === null) return [];
-  const calc = observedDays(rec.startedAtUtc, new Date(ms(rec.asOfUtc) ?? Number.NaN));
+  const calc = observedDays(rec.startedAtUtc, new Date(recordedInstantMs(rec.asOfUtc) ?? Number.NaN));
   if (calc === null) return ["elapsed time stated without a recorded start and as-of timestamp"];
   return calc === claimed ? [] : [`stated ${claimed} days but the timestamps give ${calc}`];
 }

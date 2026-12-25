@@ -1,0 +1,34 @@
+{
+  "kind": "DECISION_TEMPLATE",
+  "status": "DRAFT_NOT_SENT",
+  "contactsCustomers": false,
+  "title": "Validation window decision record (draft)",
+  "purpose": "A blank record. A window is approved only by a complete recorded decision; elapsed calendar time never approves anything. Cohort members who started late are reported with their own observed days.",
+  "sections": [
+    {
+      "title": "Window",
+      "prompts": [
+        "Window identifier.",
+        "Recorded start instant in ISO-8601 with a zone.",
+        "Planned length in days."
+      ]
+    },
+    {
+      "title": "Evidence",
+      "prompts": [
+        "Reference to each piece of evidence considered.",
+        "For each measure: observed days per cohort member, taken from that member's own recorded start.",
+        "Measures that have not reached their horizon are listed as not yet observable, never estimated."
+      ]
+    },
+    {
+      "title": "Decision",
+      "prompts": [
+        "Outcome: APPROVED or REJECTED.",
+        "Decided by (a named role) and decided at (ISO-8601 instant inside the window's life).",
+        "Reason, risks accepted, and what would reverse the decision."
+      ],
+      "notes": "A record missing the decider, the evidence reference or a valid instant leaves the window awaiting review."
+    }
+  ]
+}
