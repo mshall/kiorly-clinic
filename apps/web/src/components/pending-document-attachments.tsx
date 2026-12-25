@@ -1,8 +1,12 @@
-import { Camera, Plus, Trash2, X } from "lucide-react";
+import { Camera, Plus, Trash2, Upload, X } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { DocumentCameraCaptureDialog } from "@/components/document-camera-capture-dialog";
 import { captureModeForDocumentCategory } from "@/lib/document-capture/capture-mode-map";
+import { captureErrorText, captureLocaleFromLanguage } from "@/lib/document-capture/capture-locale";
+import { importModeForDocumentCategory } from "@/lib/document-capture/import-files";
+import { pickDocumentFiles } from "@/lib/document-capture/import-picker";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,7 +46,7 @@ export function PendingDocumentAttachments({
   uniqueCategories = false,
   reservedCategories = [],
 }: PendingDocumentAttachmentsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraRowId, setCameraRowId] = useState<string | null>(null);
 
@@ -87,6 +91,17 @@ export function PendingDocumentAttachments({
     onChange((prev) =>
       prev.map((r) => (r.id === rowId ? { ...r, files: [...r.files, file] } : r)),
     );
+  };
+
+  /** Upload picker on the Document Capture SDK import path (DC-10 slice 2). Called from the click handler so the chooser opens inside the user gesture. */
+  const pickFiles = async (rowId: string, category: string) => {
+    const locale = captureLocaleFromLanguage(i18n.language);
+    const result = await pickDocumentFiles({ mode: importModeForDocumentCategory(category), multiple: true, locale });
+    if (result.ok) {
+      onChange((prev) => prev.map((r) => (r.id === rowId ? { ...r, files: [...r.files, ...result.files] } : r)));
+    } else if (!result.cancelled) {
+      toast.error(captureErrorText(locale, result.code));
+    }
   };
 
   const removeFile = (rowId: string, fileIndex: number) => {
@@ -193,22 +208,16 @@ export function PendingDocumentAttachments({
               <div className="space-y-2">
                 <Label required>{t("patients.documentFiles", "Files")}</Label>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    className={cn("cursor-pointer text-sm flex-1 min-w-48", invalidClass(row.id, "file"))}
-                    type="file"
-                    multiple
-                    accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,text/plain"
-                    onChange={(e) => {
-                      const picked = [...(e.target.files ?? [])];
-                      if (picked.length === 0) return;
-                      onChange((prev) =>
-                        prev.map((r) =>
-                          r.id === row.id ? { ...r, files: [...r.files, ...picked] } : r,
-                        ),
-                      );
-                      e.target.value = "";
-                    }}
-                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className={cn("min-w-48 flex-1 gap-1", invalidClass(row.id, "file"))}
+                    onClick={() => void pickFiles(row.id, row.category)}
+                  >
+                    <Upload className="h-4 w-4" aria-hidden />
+                    {t("patients.uploadDocuments", "Upload document(s)")}
+                  </Button>
                   <Button
                     type="button"
                     variant="outline"
