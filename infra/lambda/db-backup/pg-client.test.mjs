@@ -1,10 +1,10 @@
-// node --test scripts/ci/db-backup-pg-client.test.mjs   (offline; W435)
+// node --test infra/lambda/db-backup/pg-client.test.mjs   (offline; W435)
 // Packaging guard: the db-backup Lambda image must carry a pg_dump client at least as new as every Postgres server major in use.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-const dir = new URL("../../infra/lambda/db-backup/", import.meta.url);
+const dir = new URL("./", import.meta.url);
 const versions = JSON.parse(readFileSync(new URL("pg-versions.json", dir), "utf8"));
 const dockerfile = readFileSync(new URL("Dockerfile", dir), "utf8");
 
