@@ -1,16 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Period engine U3 ratchet (docs/tests only). Deterministic; no DB, no network, no clock.
 // REPORT mode: GUARD_REQUIRED=false until U2 adds the guard. It prints unguarded sites; it does not fail.
 const GUARD_REQUIRED = false;
-const ROOT = join(process.cwd(), 'apps', 'api', 'src');
-const BASELINE = JSON.parse(readFileSync(join(ROOT, 'compliance', 'period-write-sites.baseline.json'), 'utf8')) as { sites: { file: string; line: number; op: string }[] };
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = dirname(HERE);
+const BASELINE = JSON.parse(readFileSync(join(HERE, 'period-write-sites.baseline.json'), 'utf8')) as { sites: { file: string; line: number; op: string }[] };
 const WRITE = /revenueEntry\.(create|createMany|update|updateMany|delete|deleteMany|upsert)\b/g;
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !/\.(spec|test)\.ts$/.test(p) ? [p] : []; });
-const corpus = walk(ROOT).map((p) => ({ rel: relative(join(process.cwd()), p).replaceAll('\\', '/'), text: readFileSync(p, 'utf8') }));
+const corpus = walk(ROOT).map((p) => ({ rel: 'apps/api/src/' + relative(ROOT, p).replaceAll('\\', '/'), text: readFileSync(p, 'utf8') }));
 const found = corpus.flatMap((f) => [...f.text.matchAll(WRITE)].map((m) => ({ file: f.rel, op: m[1] })));
 const known = new Set(BASELINE.sites.map((s) => `${s.file}|${s.op}`));
 const fresh = found.filter((s) => !known.has(`${s.file}|${s.op}`));
