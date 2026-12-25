@@ -9,7 +9,7 @@ Lane L03: S05 open rows (44: 10 scenario, 33 requirement, 1 contract). Row ids o
 
 Evidence:
 - Clinic PR 643 merged `382c2d97` (exact head `59b471c7`, `ci-required` completed green before the merge): new `apps/api/src/g01-s05-visit-chain.integration.test.ts` (14 tests, real Postgres) plus a fix.
-- Clinic PR 644 (`apps/api/src/g01-s05-scheduling-rows.integration.test.ts`, 8 tests, plus a fix): status in the FYI.
+- Clinic PR 644 merged `e0775683` (exact head `3528ba3e`, `ci-required` completed green): `apps/api/src/g01-s05-scheduling-rows.integration.test.ts` (8 tests) plus a fix.
 - Mutants on production code: 13 run, 11 killed, 2 equivalent.
 
 | Proposed label | Rows |
