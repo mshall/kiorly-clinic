@@ -205,13 +205,11 @@ test('concurrent agents: a held lock makes cleanup skip without touching the wor
 });
 
 test('thresholds and preflight', () => {
-  assert.equal(sm.diskLevel(926, 300), 'HEALTHY');
-  assert.equal(sm.diskLevel(926, 190), 'OK');
-  assert.equal(sm.diskLevel(926, 150), 'WARN');
-  assert.equal(sm.diskLevel(926, 90), 'CRITICAL'); // <10% of 926 and <100GB
-  assert.equal(sm.diskLevel(926, 55), 'CRITICAL');
-  assert.equal(sm.diskLevel(926, 40), 'EMERGENCY'); // 4.3% is below 5%
-  assert.equal(sm.diskLevel(926, 19), 'EMERGENCY');
+  assert.equal(sm.diskLevel(926, 300), 'OPTIMAL');
+  assert.equal(sm.diskLevel(926, 190), 'HEALTHY');
+  assert.equal(sm.diskLevel(926, 149), 'WARN');
+  assert.equal(sm.diskLevel(926, 99), 'CRITICAL');
+  assert.equal(sm.diskLevel(926, 49), 'EMERGENCY');
   const disk = { freeGB: 120, level: 'WARN' };
   assert.equal(sm.preflight(10, sm.DEFAULT_POLICY, disk).ok, true);
   assert.equal(sm.preflight(30, sm.DEFAULT_POLICY, disk).ok, false);

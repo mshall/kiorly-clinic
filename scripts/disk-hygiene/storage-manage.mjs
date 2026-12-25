@@ -7,6 +7,8 @@
 //   node scripts/disk-hygiene/storage-manage.mjs cleanup  [--execute] [--owner NAME] [--max N] (worktrees only)
 //   node scripts/disk-hygiene/storage-manage.mjs preflight --estimate-gb N      (exit 3 = defer)
 //   node scripts/disk-hygiene/storage-manage.mjs thresholds
+//   node scripts/disk-hygiene/storage-manage.mjs monitor        (exit 0 ok, 3 WARN, 4 CRITICAL, 5 EMERGENCY)
+//   node scripts/disk-hygiene/storage-manage.mjs tmpclean [--execute] [--min-age-hours 24]  (policy.tempPatterns with owner ACK only)
 //   node scripts/disk-hygiene/storage-manage.mjs register --repo R --path P --branch B --owner O --task T
 //
 // State dir: ~/.kiorly-storage (override with KIORLY_STORAGE_HOME): locks/, worktrees.jsonl, audit.jsonl, policy.json
@@ -57,6 +59,7 @@ export const DEFAULT_POLICY = {
   ],
 };
 
+export const BANDS = { emergency: 50, critical: 100, warn: 150, optimal: 250 };
 export const THRESHOLDS = { healthyPct: 25, warnPct: 20, warnGB: 100, criticalPct: 10, criticalGB: 50, emergencyPct: 5, emergencyGB: 20 };
 
 export function stateHome() { return process.env.KIORLY_STORAGE_HOME || path.join(os.homedir(), '.kiorly-storage'); }
@@ -72,13 +75,14 @@ export function loadPolicy(file) {
 
 // ---------- disk state ----------
 export function diskLevel(totalGB, freeGB) {
-  const pct = (freeGB / totalGB) * 100;
-  const t = THRESHOLDS;
-  if (pct < t.emergencyPct || freeGB < t.emergencyGB) return 'EMERGENCY';
-  if (pct < t.criticalPct || freeGB < t.criticalGB) return 'CRITICAL';
-  if (pct < t.warnPct || freeGB < t.warnGB) return 'WARN';
-  if (pct >= t.healthyPct) return 'HEALTHY';
-  return 'OK';
+  // Founder bands (26 Dec 2026), absolute GB: Optimal >=250, Healthy 200-249 (above target band start), 150-199 Healthy-low,
+  // Warning 100-150, Critical <100, Emergency <50. Returned names: OPTIMAL, HEALTHY, WARN, CRITICAL, EMERGENCY.
+  void totalGB;
+  if (freeGB < BANDS.emergency) return 'EMERGENCY';
+  if (freeGB < BANDS.critical) return 'CRITICAL';
+  if (freeGB < BANDS.warn) return 'WARN';
+  if (freeGB < BANDS.optimal) return 'HEALTHY';
+  return 'OPTIMAL';
 }
 export function diskState(p = '/System/Volumes/Data') {
   const target = fs.existsSync(p) ? p : '/';
@@ -495,6 +499,39 @@ export function cleanupWorktree(row, ctx) {
   } finally { lock.release(); }
 }
 
+
+// ---------- temp cleanup (owner-ACKed patterns only; directories older than N hours with no open handles) ----------
+export function tempDir() { return (execFileSync('getconf', ['DARWIN_USER_TEMP_DIR'], { encoding: 'utf8' }).trim() || os.tmpdir()); }
+export function openTempHandles(dir) {
+  const r = spawnSync('lsof', ['-w', '-F', 'n'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const out = new Set();
+  for (const l of (r.stdout || '').split('\n')) if (l.startsWith('n' + dir)) out.add(l.slice(1 + dir.length).split('/')[0]);
+  return out;
+}
+/** policy.tempPatterns: [{prefix:'shall-bak', owner:'deepseek', ack:'mailbox file'}] - only prefixes with a recorded owner ACK. */
+export function tempClean({ policy, execute, minAgeHours = 24, dir = tempDir() }) {
+  const pats = Array.isArray(policy.tempPatterns) ? policy.tempPatterns.filter((p) => p.prefix && p.owner && p.ack) : [];
+  const open = openTempHandles(dir);
+  const res = [];
+  for (const p of pats) {
+    const before = diskState().freeGB;
+    let n = 0, skipped = 0;
+    for (const e of fs.readdirSync(dir)) {
+      if (!e.startsWith(p.prefix)) continue;
+      const full = path.join(dir, e);
+      let st; try { st = fs.lstatSync(full); } catch { continue; }
+      if (!st.isDirectory() || st.isSymbolicLink()) continue;
+      if ((Date.now() - st.mtimeMs) / 3600000 < minAgeHours || open.has(e)) { skipped++; continue; }
+      if (execute) fs.rmSync(full, { recursive: true, force: true, maxRetries: 1 });
+      n++;
+    }
+    const after = diskState().freeGB;
+    audit({ event: 'tmp-clean', prefix: p.prefix, owner: p.owner, ack: p.ack, execute, matched: n, skipped, freeGBBefore: before, freeGBAfter: after });
+    res.push({ prefix: p.prefix, matched: n, skipped, freeGBBefore: before, freeGBAfter: after });
+  }
+  return res;
+}
+
 // ---------- CLI ----------
 function arg(argv, name, def) { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : def; }
 export async function main(argv) {
@@ -503,6 +540,8 @@ export async function main(argv) {
   if (arg(argv, '--root')) policy.workRoot = arg(argv, '--root');
   const execute = argv.includes('--execute');
   if (cmd === 'thresholds') { console.log(JSON.stringify({ thresholds: THRESHOLDS, disk: diskState(), reserve: { minGB: policy.reserveMinGB, targetGB: policy.reserveTargetGB } }, null, 2)); return 0; }
+  if (cmd === 'monitor') { const d = diskState(); audit({ event: 'monitor', ...d }); console.log(JSON.stringify(d)); return d.level === 'EMERGENCY' ? 5 : d.level === 'CRITICAL' ? 4 : d.level === 'WARN' ? 3 : 0; }
+  if (cmd === 'tmpclean') { const r = tempClean({ policy, execute, minAgeHours: parseFloat(arg(argv, '--min-age-hours', '24')) }); console.log((execute ? 'EXECUTE ' : 'DRY-RUN ') + JSON.stringify(r)); return 0; }
   if (cmd === 'preflight') {
     const est = parseFloat(arg(argv, '--estimate-gb', '0'));
     const p = preflight(est, policy);
