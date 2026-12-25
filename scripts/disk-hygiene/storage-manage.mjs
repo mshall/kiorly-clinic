@@ -29,8 +29,9 @@ export const DEFAULT_POLICY = {
   reserveMinGB: 150,
   reserveTargetGB: 250,
   preflightDeferBelowGB: 100,
-  // repos that are never cleaned (private product, control center, private workspace)
-  protectedRepoNames: ['kiorly-aesthetics', 'shall-control-center', 'ShallControlCenter', 'kiorly-workspace-private'],
+  // repos that are never cleaned. Private product names are NOT listed here (this file is in a public repo):
+  // put them in the local policy.json under ~/.kiorly-storage (protectedRepoNames); the lists are merged (union).
+  protectedRepoNames: ['shall-control-center', 'ShallControlCenter'],
   // agent name prefixes recognised as owners when parsing `<owner>-<task>` worktree dir names
   knownOwners: ['claude', 'deepseek', 'kimi', 'cursor', 'codex', 'agent', 'w'],
   regenerableDirs: ['node_modules', 'dist', 'build', '.next', 'coverage', '.turbo', '.cache', '.nx', '.parcel-cache', '.vite', 'out', 'target', '.gradle', 'DerivedData', 'Pods', '.dart_tool', '.expo', '.terraform'],
@@ -65,7 +66,8 @@ export function loadPolicy(file) {
   const f = file || path.join(stateHome(), 'policy.json');
   let user = {};
   try { user = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* defaults */ }
-  return { ...DEFAULT_POLICY, ...user };
+  const protectedRepoNames = [...new Set([...DEFAULT_POLICY.protectedRepoNames, ...(Array.isArray(user.protectedRepoNames) ? user.protectedRepoNames : [])])];
+  return { ...DEFAULT_POLICY, ...user, protectedRepoNames };
 }
 
 // ---------- disk state ----------
