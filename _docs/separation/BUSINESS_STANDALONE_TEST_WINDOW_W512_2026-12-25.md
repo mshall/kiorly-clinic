@@ -47,3 +47,15 @@ Evidence labels: TEST_RUNTIME_VERIFIED for S01..S03, S05..S08, S12..S14, S16 (pa
 3. S15/S17 FAIL instead of BLOCKED when provider mode is internal-only: fixed in PR 657 (red-first test).
 4. The deployed TEST seed function answered the `{"kxE2eOrg":"ensure"}` payload with the generic migrate/base/demo steps (no organisation-specific step): the image predates the W287 `kxE2eBusinessOnly` option, so the owner and its Marketplace listing are the original seed. The login worked, so the organisation already existed. Needs a seed-image deploy before a business-only variant.
 5. The secret `/kx/test/e2e` holds the owner password and also the TOTP seeds of TEST admin accounts; Secrets Manager cannot scope a JSON key, so T-07 can read all of them (TEST synthetic accounts). Recorded as a known exposure of this role; consider splitting the secret.
+
+## W520: held window (25 Dec 2026, TEST only)
+Hold caller: workflow `kx-test marketplace hold` in kiorly-provider-sites (PR 34, merge `e2050f7d`), manual, main only, TEST guards, pinned workspace SHA, existing kx-test CI role (no role or trust change); actions hold, unhold, status. Authentication proven by `status` run 51742062445. Restore procedure: `kiorly-provider-sites/docs/DEPLOY.md` section "Marketplace hold caller".
+| Item | Value |
+|---|---|
+| Prior state 06:54Z | Marketplace ready 200, admin build `53ce8678`, hold key absent (status), Clinic ready ok. No other deploy running (lab and radiology finished 06:52Z) |
+| Hold | run 51743183328, start 06:56:39Z, edge answered 502 at 06:57:44Z (MEASURED: S0 in effect) |
+| Journey | 06:57:54Z to 06:58:07Z, base `clinics.test` API, T-07 session, fresh synthetic state (patients 10, appointments 6, invoices 2 after) |
+| Unhold | run 51743538671 (dispatched about 06:58:30Z), success; ready 200 by 07:01Z. Window about 5 minutes held |
+| Restore proof 07:02Z | Marketplace ready 200, admin build `53ce8678` (same), hold key gone (status run: NOT HELD), Clinic ready ok. T-07 session file deleted |
+Steps with the Marketplace HELD: S01 PASS, S02 PASS, S03 PASS, S04 NOT_EXERCISED, S05 PASS, S06 PASS, S07 PASS, S08 PASS, S09 GATED (Passport claim typed 403, launch-locked flag off), S12 PASS, S13 PASS, S14 PASS, S15 BLOCKED (provider mode internal-only, nothing paid), S16 PARTIAL (seat preview refused, subscription unpriced), S17 BLOCKED (nothing sent), S18 PASS. S10/S11 NOT RUN (founder gates), S19/S20 NOT RUN. Label: TEST_RUNTIME_VERIFIED for the PASS rows, the Marketplace held throughout.
+Not yet "standalone proven": S04 (needs OTP sign-up), S10/S11 (site host DNS and `clinic.direct_site_api_v1`, founder gates), S15/S17 need a provider-mode proof from inside, S16 needs a priced plan, S19/S20 need a Clinic service on the kx-test host, seed image still predates W287. The S0 driver check (`test-window.sh` preflight/run) was not used; the harness was run directly.
