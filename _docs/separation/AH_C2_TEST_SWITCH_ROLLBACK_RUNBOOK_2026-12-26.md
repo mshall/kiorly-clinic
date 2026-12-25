@@ -153,3 +153,55 @@ Status of this file changes from "NOT EXECUTED": the Provider has run on `kiorly
 - Lessons for the next window (or a rollback): (1) the pre-window redeploy of the Provider at a main that carries the pay-owner client was needed (the preflight rows `pay_owner_*` need only the Marketplace, the e2e `from=provider` needs the client in the Provider image); (2) `docker stop` ended in a kill (exit 137) after the 30 s grace, so a rollback replay must start from the cut and not trust in-flight writes; (3) a re-release of the unchanged image does not recreate the container, so it is not a restart cycle; (4) run `kiorly-test-host-triage-clean` only when no release is in flight and only when the free root disk is under 10 GiB (it was 9.98 GiB, 11.60 GiB after), the preflight needs over 8 GiB; (5) the e2e document skips the intent steps while the Marketplace has no `PSP_MODE=sandbox-fake`.
 - Still UNVERIFIED: the real rollback R1 to R7 after the cut, restart cycles of the Provider (needs a stop and start document that leaves the switch markers alone), the parity script and route parity on the split topology (no fixed document), Provider log and outbox status after a burst of bookings, payment intents through the owner.
 - Rollback command order stays section 8a (any failure after write-env): `switch-freeze mode=apply`, `replay mode=dry|apply|verify since=2026-12-25T20:46:53Z confirmTarget=platform`, `switch-remove-env mode=apply`, the same release (`image_tag=1893cae0-provider-svc`), `read view=platformhash` equal to the step 3 values in plan section 17.2.
+
+## 11. Operations documents (W559, 26 Dec 2026): parity, restart cycles, logs and outbox (BUILT, DEPLOYED to TEST, MEASURED)
+
+Three more T-11 documents, same prefix, no role or policy change (Clinic PR 690, `providersplit-ops*.{tf,sh,mjs,cjs}`; offline allow/deny evaluation 12 allow and 68 deny cases, 0 failures). Every embedded file is base64 inside the document and its sha256 is checked on the host before use; the saved plan fails if a file changes without a new review. `SSM` notation as in section 1.
+
+| Document | Parameters | What it does | Writes |
+|---|---|---|---|
+| `kiorly-test-provider-split-parity` | `tag` (migrate image), `part=all\|p5\|routes` | `routes`: GET status parity of the 92 Provider-owned parameterless paths from inside each container (Provider baseline 401 x 80, 200 x 7, 403 x 5; Marketplace 404 on all 92). `p5`: `scripts/separation/vertical-booking-p5-parity.mjs` in the hash-checked migrate image, source `platform`, target `kiorly_provider` on the runtime role, both connections held inside the host, sessions forced read-only by the script; a small embedded `psql` stand-in (the image has node and `pg`, no psql binary) answers its one call. Prints counts and a PASS/FAIL table, `parity=PASS\|FAIL`; exit 1 on FAIL | nothing |
+| `kiorly-test-provider-split-restart` | `kind=graceful\|kill`, `mode=dry\|apply` | one stop-and-start of ONLY the Provider container (`docker stop -t 30` or `docker kill`, then `docker start`); never recreates it, never touches an env file, a marker or a database, never starts a stopped Provider (a stopped Provider means a freeze or a rollback is in progress: exit 3), takes the host deploy lock (75), refuses a Provider that is not ready first (4). Prints `stop_s`, `start_s`, `ready_s`, `down_s`, `fresh_s`, the exit code of the stopped run and 8 PASS/FAIL rows (ready 200, flag snapshot FRESH, state hashes of container environment, env file and markers equal, effective database and role equal, Pay owner mode equal, container really restarted, Marketplace container untouched and ready) | nothing (container state only) |
+| `kiorly-test-provider-split-logs-outbox` | `lines=1..500`, `view=all\|logs\|outbox` | read only: Provider container facts, the last N log lines filtered for errors, redacted (URLs, e-mail, IPs, ids, tokens, 12-digit runs) and grouped, framework route-mapping lines ignored; outbox status counts of `kiorly_provider` and `platform`, oldest unsent age, highest attempts, DEAD rows by event type with a redacted error head, owner-access intent backlog | nothing |
+
+Order for a measurement window: `parity` before and after anything that changes the Provider, `restart` dry then apply once per cycle (each run is self-contained), `logs-outbox` after the cycles. Use `kind=graceful` first: its exit code shows whether the image handles SIGTERM.
+
+Findings of the build: (1) the shared host prelude `providersplit-switch2-lib.sh` creates its temp files inside a command substitution, so its exit trap cannot delete them: the files stay in `/run` (tmpfs, mode 0600, root) until reboot; the new documents avoid this; fixing the prelude changes five existing documents (owner: W554 lane, additive follow-up). (2) `switch-verify` prints `platform-jobs-1 missing` because the container is named without the `-1` suffix; cosmetic. (3) A release of the Provider (any image) keeps the switch: the env file is read again at recreate time.
+
+## 12. Rollback rehearsal and re-apply (W559, 26 Dec 2026, MEASURED on TEST)
+
+The documented rollback R1 to R7 was run for real on TEST against the switched Provider, then the switch was applied again, so TEST ends switched. No stop rule fired, no step diverged from sections 3b and 8a. Image pinned for both releases: `cce5b387-provider-svc` (the build with the SIGTERM handler, W560; it was the running image). Times UTC, 25 Dec 2026. TEST only, LIVE untouched, no real data or money.
+
+| Step | Result |
+|---|---|
+| Restore point (`snapshot`) | `20261225T213814Z.dump`, 5,311,187 bytes, dump 1.71 s, host restore 17.17 s, 606 tables and 144,360 rows equal on both sides, marker written |
+| R1 `switch-freeze` dry, apply | context `rollback`; container finished 21:38:50.37, **exit code 0** (the earlier image was killed with 137 after the 30 s grace); apply took 10 s |
+| R2 `replay dry since=2026-12-25T20:46:53Z` | `PLANNED`, 238 rows over 123 tables: INSERT 2, UPDATE 1, TOUCH 7, SAME 227, KEPT_TARGET_NEWER 1; IDENTITY_MISMATCH, SAME_VERSION_DIFFERENT, STATE_REGRESSION, BACKUP_GAP, COLUMN_MISSING all 0 (no conflict), exit 0, 1.87 s |
+| R3 `replay apply` twice | `APPLIED`, **written 10** (1.82 s); second run `UP_TO_DATE`, written 0 |
+| R4 `replay verify` | `VERIFIED`, `bad=[]`, 123 tables, 2.72 s, marker `replay-verify.pass` written |
+| R5 `switch-remove-env` dry, apply | `DRY_READY` (replay verified after the Provider stopped), `APPLIED`, env file absent |
+| R6 release `image_tag=cce5b387-provider-svc` | run 51851987965 success, dispatch 21:40:18, new container started 21:42:20.29, run completed 21:43:24 |
+| R7 | `platformhash`: md5 `8a894168e733276024c7bbf0b8eaa335`, 606 tables, 233 ledger rows, equal to the values before; `switch-verify`: Provider `role=platform database=platform`, ready 200, env file absent, `provider_pay_owner_port_remote=unset`, flag snapshot `UNMANAGED` (pre-switch state), `platform-api` start time unchanged (20:27:10) |
+| Rollback downtime (Provider writes) | **209.9 s** from container stop (21:38:50.4) to the new container start (21:42:20.3); ready confirmed at the latest 394 s after the stop (release run completed 21:43:24); whole rollback from the first freeze call to the release run completion 4 min 37 s |
+| Rollback RPO | 0 for every row present at the freeze: all rows the Provider wrote after the cut (10 row writes) were replayed and verified. Stated limits unchanged: rows deleted in `kiorly_provider` after the cut and the three `ProviderAvailability*` tables are not replayed |
+| Conflicts | none (`KEPT_TARGET_NEWER 1` is the documented newer-wins rule on a `KvState` row that `platform` changed later, not a conflict) |
+| Re-apply: `switch-preflight` | `switch_preflight=PASS passed=25 failed=0` |
+| Re-apply: freeze, final delta | freeze apply: container finished 21:46:19.23, exit code 0; `delta final` `asof_utc=2026-12-25 21:46:29.530`, copy `APPLIED` written 264 (256 INSERT, 1 UPDATE, 7 TOUCH) of 16,591 rows over 123 tables, verify `equal --as-of` `VERIFIED` `bad=[]`, 4.42 s, `delta_gate=PASS`; `platformhash` equal again |
+| Re-apply: write-env, release | `switch-write-env payOwner=remote` dry `DRY_READY`, apply `APPLIED` (Pay owner 8 of 8 operations answer); release run 51852881869 (dispatch 21:48:07), new container started 21:49:17.89, run completed 21:50:24 |
+| Re-apply downtime | **178.7 s** stop (21:46:19.2) to new container start (21:49:17.9); confirmed ready at the latest 245 s after the stop |
+| End state | Provider `role=kiorly_provider_runtime database=kiorly_provider`, env file mode 600, `provider_pay_owner_port_remote=true`, flag snapshot `FRESH`, ready 200, `platform-api` untouched, `platformhash` equal to the original values |
+
+**The armed cut for the NEXT rollback is `2026-12-25T21:46:29Z`** (the `asof_utc` of the second final delta), not the first one. A rollback now runs section 8a (freeze apply, `replay dry|apply|verify since=2026-12-25T21:46:29Z confirmTarget=platform`, `switch-remove-env`, release of `cce5b387-provider-svc`, `platformhash`).
+
+### 12a. Restart cycles on the switched Provider (MEASURED, `restart` document)
+
+| Cycle | stop_s | start to ready_s | down_s (stop begin to ready) | exit code | rows |
+|---|---|---|---|---|---|
+| graceful 1 | 0.2 | 5.5 | 6.1 | 0 | 8 of 8 PASS |
+| graceful 2 | 0.3 | 5.9 | 6.5 | 0 | 8 of 8 PASS |
+| graceful 3 | 0.3 | 5.6 | 6.2 | 0 | 8 of 8 PASS |
+| kill 1 | 0.2 | 5.4 | 5.9 | 137 | 8 of 8 PASS |
+| kill 2 | 0.2 | 6.5 | 7.0 | 137 | 8 of 8 PASS |
+| kill 3 | 0.2 | 4.2 | 4.7 | 137 | 8 of 8 PASS |
+
+Every cycle: same database and role (`kiorly_provider_runtime` on `kiorly_provider`), env file, markers and container environment hashes equal, flag snapshot `FRESH` 0.2 to 0.3 s after ready, `platform-api` not restarted and ready. `RestartCount` stays 0 (manual stop and start). The graceful cycles exit with 0 in 0.2 to 0.3 s because the idle Provider has nothing to drain; a drain under load is not shown (see plan section 18).

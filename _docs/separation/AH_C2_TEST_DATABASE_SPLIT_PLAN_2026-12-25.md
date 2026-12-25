@@ -363,3 +363,58 @@ Stop rules: none fired (every step printed its expected result, no 5xx seen, `pl
 | 4, 5, 9, 10, 12, 14, 15 | unchanged | Phase B, founder-gated removals, Pay owner service ledger evidence, independent verification |
 
 Findings: (1) the Provider did not exit inside the 30 s `docker stop` grace (exit code 137, killed): graceful shutdown is not proven; in-flight writes at the stop are not guaranteed to have committed, the final delta runs after the stop so it copies what committed; fix candidate for the provider lane (a SIGTERM handler that drains and closes). (2) A re-release of an unchanged image does not restart the container, so restart cycles need their own document. (3) The `switch-freeze` watermark skips five tables without `updatedAt` (stated by the document). (4) `not_valid_constraints=1` on `kiorly_provider` (unchanged since W547), explained in R1 finding 2 only partially: keep on the validation list.
+
+## 18. Measurements after the switch: parity, restart cycles, logs and outbox, real rollback and re-apply (W559, 26 Dec 2026)
+
+Labels as in section 17. TEST only, LIVE untouched, MOCK money, no real data. Three new T-11 documents (`parity`, `restart`, `logs-outbox`; Clinic PR 690; runbook section 11) closed the UNVERIFIED rows of 17.3; the documented rollback was run for real and the switch applied again (runbook section 12), so TEST ends switched. Nothing here marks an AH-C2 criterion MET: every row below stays PARTIAL or unchanged (section 10 rule: one database on one environment proves no criterion by itself).
+
+### 18.1 Parity on the split topology
+
+| Check | Result | Label |
+|---|---|---|
+| 92-route status parity, from inside each container (switched Provider, then again after the re-apply) | Provider 401 x 80, 200 x 7, 403 x 5 (equal to the 23 Dec baseline), 0 deviations; Marketplace 404 x 92, 0 deviations | MEASURED |
+| `vertical-booking-p5-parity.mjs` `platform` to `kiorly_provider` (runtime role), both connections inside the host, read-only sessions | exit 0, 13 gates: column names, types and nullability equal (20 columns), unique index and primary key present, no missing id, no differing row, identities equal, no holdRef conflict, no state regression, reliability references resolve. **Both tables hold 0 rows on TEST** (attestation is the digest of the empty set), so the data gates pass vacuously: structure and the read path are proven, row equality is not | MEASURED (structure), UNVERIFIED (row equality: needs synthetic bookings through the owner API) |
+| Same run after the rollback and re-apply | same result, same counts | MEASURED |
+
+### 18.2 Restart cycles of the switched Provider (3 graceful, 3 kill, runbook section 12a)
+
+| Check | Result | Label |
+|---|---|---|
+| Cycles | 6 of 6 PASS, each 8 of 8 rows: ready 200, flag snapshot FRESH, container environment, env file and marker hashes equal, effective database and role equal, Pay owner mode equal, container really restarted, `platform-api` untouched and ready | MEASURED |
+| Timing | graceful: stop 0.2 to 0.3 s, ready 5.5 to 5.9 s after start, down 6.1 to 6.5 s; kill: ready 4.2 to 6.5 s after start, down 4.7 to 7.0 s | MEASURED |
+| Graceful exit | with the W560 build (`cce5b387-provider-svc`) the stop ends with exit code 0 in 0.2 to 0.3 s, and the freeze stop of the rehearsal also exited 0; the previous build ended with 137 after the 30 s grace (17.2). Under in-flight load not shown | MEASURED (idle), UNVERIFIED (under load) |
+| Provider log and outbox after the cycles | 500 log lines scanned: 0 error-pattern matches after filtering framework route-mapping lines, 0 relation or permission errors; outbox `kiorly_provider`: SENT 6, nothing unsent, nothing DEAD, owner-access intent backlog none; `platform` (Marketplace events, informational): SENT 73, DEAD 9 (`commission_rate` 4 `network: fetch failed`, `payout_recorded` 3, `deposit_paid` 2), all older than this change | MEASURED |
+
+### 18.3 Real rollback R1 to R7 and re-apply
+
+| Check | Result | Label |
+|---|---|---|
+| Rollback R1 to R7 after the cut `2026-12-25T20:46:53Z` | all steps printed the expected result in order; replay planned INSERT 2, UPDATE 1, TOUCH 7, no conflict; applied 10 writes, second run `UP_TO_DATE`; verify `VERIFIED` `bad=[]`; remove-env applied; release of `cce5b387-provider-svc`; `platformhash` equal (md5 `8a894168e733276024c7bbf0b8eaa335`, 606 tables, 233 ledger rows); Provider on `platform` again, ready 200 | MEASURED |
+| Rollback downtime and RPO | 209.9 s stop to new container, 394 s upper bound to confirmed ready; RPO 0 for rows present at the freeze (stated limits: deletes and the three `ProviderAvailability*` tables not replayed) | MEASURED |
+| Re-apply | preflight 25 of 25 PASS; freeze exit 0; final delta 264 rows written of 16,591, `verify equal` `VERIFIED`; write-env `payOwner=remote`; release; Provider back on `kiorly_provider_runtime`, FRESH, Pay owner `remote`; downtime 178.7 s (245 s upper bound); `platform` catalog and ledger equal to the original values | MEASURED |
+| Armed cut for the next rollback | `2026-12-25T21:46:29Z` | MEASURED |
+| Restore point | `20261225T213814Z.dump`, host restore 17.17 s, 606 tables, 144,360 rows equal both sides | MEASURED |
+
+### 18.4 Criteria after W559 (none marked MET)
+
+| Criterion | State | What changed |
+|---|---|---|
+| 11 Independent deployment | PARTIAL | the Provider alone: stopped, killed, restarted six times, rolled back and re-applied with `platform-api` never restarted and ready every time (MEASURED); the other direction (Marketplace alone restarted, Provider keeps serving) and the Marketplace on its own database not shown |
+| 13 Backup restore and rollback | PARTIAL | the real rollback R1 to R7 is now MEASURED (RPO 0, 209.9 s); the first uploaded daily dump of `kiorly_provider` restored alone: UNVERIFIED |
+| Flags (F3) | MEASURED for the Provider | FRESH after every restart and after the re-apply; outbox SENT, none DEAD on `kiorly_provider` now MEASURED |
+| 7, 8 | PARTIAL | unchanged; the second final delta again `VERIFIED` over 123 tables |
+| 1, 2, 3, 4, 5, 6, 9, 10, 12, 14, 15 | unchanged | Phase B, Pay owner service ledger evidence, founder-gated removals, independent verification |
+
+### 18.5 What the P5 intensive validation gate (VerticalBooking readiness 7a) still needs
+
+| Check | After W559 | Still missing |
+|---|---|---|
+| V3 parity | partial: script exit 0 and 92 routes on the split topology; both tables empty | synthetic bookings through the authenticated owner API (W529/W510 journey driver on TEST), then parity with rows; 1,000 recorded traces |
+| V5 restarts under load | partial: 3 graceful and 3 kill restarts of the Provider, idle | the same during the V1 load, plus the Marketplace restart loop |
+| V6 backup and restore drill | partial: timed restore 17.17 s (platform), rollback replay measured | the Marketplace gate backup and the newer-wins replay of `vertical-booking-replay.mjs` after P5a |
+| V7 rollback drill | partial: Provider revert path (R1 to R7) measured both ways | the P5a rename back and forward |
+| V9 independent deploy and recovery | partial: Provider alone restarted, killed, rolled back, re-applied | Marketplace alone redeployed and restored from the gate backup |
+| V10 hidden readers | partial: log scan 0 relation errors over the restarts; outbox clean | `pg_stat_user_tables` counters across a run, `vertical-booking-p5-inventory.mjs --zero marketplace --lists` on TEST |
+| V1, V2, V4, V8, V11, V12 | not covered | load and collision driver, fault injection matrix, controlled-clock jobs, tenant matrix, Business without the Marketplace on the split target |
+
+Findings: (1) restart and kill cycles are cheap now (4 to 7 s down); the 3 to 3.5 minute downtime of a switch or rollback is the release workflow (`up --wait`, smoke), not the container start; a faster rollback path could recreate the container directly from a fixed document instead of dispatching the release, at the price of bypassing the release smoke (not done, a design choice for the coordinator). (2) The Provider keeps the switch across any release (the env file is read at recreate time), confirmed by the W560 release landing during the window. (3) `switch-verify` shows `platform-jobs-1 missing`: the container is named without the suffix (cosmetic). (4) The shared prelude leaves 0600 temp files in `/run` until reboot (runbook section 11). (5) `not_valid_constraints=1` on `kiorly_provider` is unchanged (17.4 finding 4).
