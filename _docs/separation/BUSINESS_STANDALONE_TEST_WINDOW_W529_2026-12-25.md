@@ -11,7 +11,10 @@ Clinic TEST here is the separate synthetic Demo stack (CloudFront name, not `cli
 | S16 synthetic TEST_ONLY plan | FIXTURE_TESTED (priced XTS lifecycle, isolation, 0 invoices/payments) | DEPLOYED: fixture seeded, journey phase P PASS | none | TEST PASS (phase P) |
 | S17 provider mode (messaging) | FIXTURE_TESTED | BLOCKED, same as S15 | none | as S15 |
 | S19 independent upgrade | FIXTURE_TESTED | DEPLOYED: provider-sites release run 51780890590 (`ad5d572a-sites`, route off) with Marketplace held; Clinic ready 200 | none | PASS for the Business product; smoke FAIL rows for static hosts `app`/`admin` (see below) |
-| S20 rollback | FIXTURE_TESTED | DEPLOYED: revert commit released, run 51784054288 (`3cb372dc`), see restore proof in mailbox | none | see mailbox FYI for the run result |
+| S20 rollback | FIXTURE_TESTED | DEPLOYED: revert commit `3cb372dc` released, run 51784054288 (release job done, only the smoke step failed on the two static hosts, same as S19) | none | PASS for the Business product (rollback by revert and release) |
+
+## Hold window and restore
+Hold 11:47Z (run 51780170618), unhold 12:36Z (run 51786067709), restore proof 12:39Z: `health/ready` 200 on api, app, admin, clinics; status run 51786458051 reports NOT HELD. Cause of the two sites-run failures (51780890590 at 12:11Z, 51784054288 at 12:36Z): only the shared smoke step, rows `build-id admin` and `health/ready app` answered while held (static hosts); the release and image steps succeeded.
 
 ## Findings
 1. The Demo stack seed Lambda runs `demo-seed.handler`, not `db-seed/run.mjs`: actions were silently ignored (W512 defect 4 root cause). Fixed in Clinic PR 669 (squash 0857c42c), deploy run 51778000511.
