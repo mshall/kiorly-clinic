@@ -85,9 +85,9 @@ Phase A (the Provider alone on its own database) moves no criterion to MET by it
 
 Instead of a 24 h watch (steer 26 Dec): restart cycles of the Provider (at least three stop and start cycles, each returning to `ready` and `FRESH`), outbox SENT and no DEAD after a burst of synthetic bookings, the snapshot restore proof, the rollback rehearsal, and an error count of zero in the Provider log over the smoke run. These are measurements, not durations; none of them is claimed equal to real time.
 
-## 5. What the switch window still has to add (not built here, on purpose)
+## 5. The three switch actions (built by W554, 26 Dec 2026; supersedes the "not built" text of W549)
 
-Three actions change what the Provider runs on and are therefore the switch itself: `freeze` (stop and start `kx-test-platform-provider-1`), `write-env` (run the embedded, hash-checked `kx-provider-split-env.sh` without `--check`) and `remove-env` (delete `provider-database.env`). They are not documents yet: the window owner adds them to `providersplit-switch.tf` the same way (fixed names, no free-text parameter, TEST guard, the documents above already refuse on the states they would create). Their contract: `write-env` refuses unless `delta_gate=PASS` was printed after the Provider stopped (a marker file the `final` mode can write is the proposed way) and unless the Provider is stopped; `remove-env` refuses while the Provider runs.
+The actions that change what the Provider runs on exist now as reviewed, hash-checked, parameter-checked T-11 documents (section 8 has the numbered window procedure; the commands in section 3 steps 5, 7, 9 and rollback R1 and R5 are replaced by them). They were run in DRY mode only; nothing was executed against the Provider.
 
 ## 6. Rehearsal record
 
@@ -97,3 +97,40 @@ MEASURED on TEST, tool at provider-services main `1893cae0` (plan section 14): f
 
 P2 (N2 secret container in OpenTofu state): **MET** (MEASURED): saved targeted plan 1 import / 0 add / 0 change / 0 destroy, applied, re-plan `No changes` (workspace PR 627 carries the code). P3 (N6 role split): **MET for the Provider database** (MEASURED): `kiorly-test-provider-split-rolesplit action=apply` applied, `kiorly-test-provider-split-rolecheck view=all` 26 grants, 123 denials, 0 failures; `rolesplit action=reverse` exists for a rollback of the role split (rehearsed on scratch only). Not yet true: the Provider and the `provider-migrate` job use the NEW credentials. The cutover helper still writes the old login `kiorly_provider` (a member of the migrator, so it has DDL rights); step 7 of section 3 therefore needs the helper changed to `kiorly_provider_runtime` first. Details: plan section 15.
 
+
+## 8. Executable window procedure (W554, 26 Dec 2026): documents, order, refusals
+
+Status: **BUILT and DEPLOYED to TEST as SSM documents, FIXTURE_TESTED, dry-run MEASURED; the switch is NOT executed.** The coordinator grants the window; then run these documents in order. `SSM` notation as in section 1. Every document prints names, counts and verdict words only, takes the host deploy lock where it writes (exit 75 while a deploy runs), and works only on TEST in host database mode.
+
+| Document | Parameters | Role |
+|---|---|---|
+| `kiorly-test-provider-split-switch-preflight` | `tag` | read only; one PASS/FAIL table; `switch_preflight=PASS|FAIL` with the blocker names |
+| `kiorly-test-provider-split-switch-freeze` | `mode=dry|apply` | stop the Provider (30 s grace), record `freeze_utc` and the last-write watermark; refuses (exit 9) without a snapshot marker younger than 4 h; invalidates an older final-delta marker |
+| `kiorly-test-provider-split-switch-write-env` | `mode=dry|apply`, `payOwner=remote|deferred` (no default) | writes `provider-database.env` atomically, 0600, runtime role `kiorly_provider_runtime`; refuses unless: file absent (7), Provider stopped (8), freeze recorded (9), final delta marker `PASS` newer than the freeze and under 1 h old (10), helper hash equals the reviewed constant (5), runtime role logs in (5), flag snapshot FRESH on a one-shot probe (11), and for `remote` all 8 Pay owner operations answer (12). `deferred` is the explicit choice that money paths answer 503 `PAY_LEDGER_NOT_OWNED_HERE` |
+| `kiorly-test-provider-split-switch-remove-env` | `mode=dry|apply` | rollback step; refuses while the Provider runs (8), without `env.state` (11), and (11) if the Provider ever ran on the file and no `replay verify` passed after it stopped |
+| `kiorly-test-provider-split-switch-verify` | none | read only: env file mode, per container state and effective role and database NAME, readiness, flag snapshot words, Pay owner mode word, switch state |
+
+There is no separate `start` document: step 9 is the existing release workflow (it recreates the container with `up --wait`); `switch-verify` is the health check.
+
+Credentials: the Provider runtime reads the `kiorly_provider_runtime` role (key `kiorly_provider_runtime_password` of the host bag, never printed). `provider-migrate` (run and dry) uses the migrator role (`kiorly_provider_migrator_password`); copy and verify keep the old `kiorly_provider` login, which is only the documented rollback and tooling login. The env helper hash is the one of workspace `main` `32262be3` (`b1ada7b2...3424`).
+
+### 8a. Switch (coordinator grants the window, then these 12 steps in order)
+
+| # | Command | Must print |
+|---|---|---|
+| 1 | `SSM kiorly-test-provider-split-switch-preflight tag=<tag>` | `switch_preflight=PASS` (a FAIL names its blockers: stop) |
+| 2 | `SSM kiorly-test-provider-split-snapshot` | restore point (writes `snapshot.ok`) |
+| 3 | `SSM kiorly-test-provider-split-read view=platformhash`, `view=ledger`, `view=provdb` | the before values |
+| 4 | `SSM kiorly-test-provider-split-switch-freeze mode=dry`, then `mode=apply` | `switch_freeze=DRY_READY`, then `PASS` |
+| 5 | `SSM kiorly-test-provider-split-delta tag=<tag> mode=final` | `delta_gate=PASS` (writes the final marker) |
+| 6 | `SSM kiorly-test-provider-split-read view=platformhash` | equal to step 3 |
+| 7 | `SSM kiorly-test-provider-split-switch-write-env mode=dry payOwner=<remote|deferred>`, then `mode=apply` | `switch_write_env=DRY_READY`, then `APPLIED` |
+| 8 | release: `gh workflow run deploy-kx-test.yml --repo mshall/kiorly-provider-services -f release=true -f image_tag=<pinned provider-svc tag>` | run green, `up --wait` healthy |
+| 9 | `SSM kiorly-test-provider-split-switch-verify` | Provider `role=kiorly_provider_runtime database=kiorly_provider`, others `platform`, readiness 200, `cacheState=FRESH` |
+| 10 | smoke and parity, section 3 step 11 | exit 0 |
+
+Rollback (any failure from step 7 on): `switch-freeze mode=apply` (if the Provider runs; in rollback context it records `freeze-rollback.state`), `replay mode=dry|apply|verify since=<cut> confirmTarget=platform` (R2 to R4), `switch-remove-env mode=apply`, the same release (step 8), `read view=platformhash` equal to step 3. The post-switch gate is the evidence run of section 4; there is no observation wait.
+
+## 9. Dry-run record (W554, MEASURED on TEST, Provider untouched)
+
+Preflight `tag=1893cae0-provider-migrate`: 15 PASS, 10 FAIL. Real blockers today: `disk_free_root_gib` (6.5 GiB free, needs more than 8) and the Pay owner port (`served=unknown reason=pay-owner-definition-missing`: the Marketplace TEST build does not serve the port, so the 8 operation rows have no answer; W552 fix not deployed). All other rows PASS, including `rolecheck_all` (26 grants, 123 denials, 0 failures), `delta_dry` (script hashes match, `PLANNED`), `flag_snapshot_fresh` and the runtime login. `switch-freeze mode=dry`: `DRY_NOT_READY` (no restore point yet, by design). `write-env mode=dry` (both modes): refuses on stopped Provider, freeze and delta marker, and for `remote` on the Pay owner port; `deferred` has no Pay owner blocker. `remove-env mode=dry`: `NOTHING_TO_DO`. `run migrate-dry` on the migrator role: `UP_TO_DATE`, 8 applied, 0 pending. Platform catalog hash and ledger unchanged; the Provider container start time unchanged; no env file.

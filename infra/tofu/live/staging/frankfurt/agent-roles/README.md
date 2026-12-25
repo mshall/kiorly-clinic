@@ -17,3 +17,4 @@ Scoped, short-lived, assume-only roles for agents in the TEST account (founder a
 - Every role: one named principal, `sts:RoleSessionName` pattern, 3600 s sessions, permission boundary set at creation, tags `Project`, `Owner`, `Purpose`, `ExpiresReview`.
 - No IAM users, no access keys, no LIVE, no Huawei.
 - Removal: `tofu destroy` of this stack (private runbook has the exact sequence).
+- T-11 additions (W554, `providersplit-switch2.tf` plus `providersplit-switch2-*.sh`): documents `kiorly-test-provider-split-switch-preflight` (read only, PASS/FAIL table), `-switch-freeze`, `-switch-write-env`, `-switch-remove-env` (each `mode=dry|apply`, hash-checked, refuse unless preconditions hold) and `-switch-verify` (read only). Same prefix, so no role change. Procedure: `_docs/separation/AH_C2_TEST_SWITCH_ROLLBACK_RUNBOOK_2026-12-26.md` section 8.
