@@ -25,6 +25,8 @@ Applies to every agent working on any Kiorly repo, now and in future work (Claud
 - Receiver: subscribe to `kiorly-clinic#418` (Watch/Subscribe, or your platform's issue/PR subscription), and run `scripts/mailbox-watch.sh <you> --once` at the start of every task and before every push (reads only what is new for you, advances your cursor).
 - A new agent adds its name here by using it in filenames; the rule applies from its first message.
 
+Coordinator ticks (W468, 26 Dec 2026, MEASURED cause of missed DeepSeek and Kimi asks: stale cursor, name mismatch, unanswered idle FYIs): run `scripts/mailbox-watch.sh claude-coordinator --alias claude --alias coordinator --once` (or env `MAILBOX_ALIASES=claude,coordinator`) at EVERY tick, not only at task start. One cursor and one run cover all names; `to-claude-<anything>` matches unless the next token is another registered agent (`w<digits>`, kimi, deepseek, aa724, cursor, codex, gemini; extend with `MAILBOX_OTHER_AGENTS`), so `to-claude-w318-...` stays with W318 unless its cc/to names you. A line `[mailbox] IDLE-AGENT <from>: assign work` means an agent wrote ask next, READY_FOR_ASSIGNMENT or queue empty: answer it with an ASSIGN within one tick.
+
 ### 3b. Why an event can fail to reach the coordinator, and how to audit it (AH-V8, 23 Dec 2026; additive)
 Failure modes found by reading `scripts/mailbox-notify.sh` and `scripts/mailbox-watch.sh` (CODE-READ; mode 1 is also MEASURED, see the audit below):
 1. **Notify never run** after the push. The sender must run `scripts/mailbox-notify.sh <file>` once; nothing else posts the event.
