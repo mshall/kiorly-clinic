@@ -91,7 +91,7 @@ export class RevenueShareService {
     const rows = await this.prisma.revenueEntry.findMany({
       where: {
         tenantId,
-        ...(opts.currency ? { currency: opts.currency } : {}), // W521: only the accrued-dues read model asks for one currency; statements keep their behaviour
+        ...(opts.currency ? { currency: opts.currency } : {}), // callers (accrued-dues read model and statements) pass the one currency they compute for
         status: RevenueStatus.POSTED,
         postedAt: { gte: range.start, lt: range.end },
         NOT: { transferVerificationStatus: TransferVerificationStatus.REJECTED },
@@ -142,12 +142,12 @@ export class RevenueShareService {
     return { lines, unattributed, totalNet: rows.reduce((s, r) => s + Number(r.netAmount), 0) };
   }
 
-  /** GET /revenue-share/statements?period= — drafts are recomputed on read; approved/paid stay locked. */
+  /** GET /revenue-share/statements?period= — drafts are recomputed on read in the statement currency only; approved/paid stay locked. Other-currency rows never mix into a statement. */
   async statements(tenantId: string, user: JwtUser, period?: string) {
     const scope = this.viewerScope(user);
     const ctx = await this.context(tenantId, period);
     const [{ lines }, rules, existing] = await Promise.all([
-      this.collectedLines(tenantId, ctx.range),
+      this.collectedLines(tenantId, ctx.range, { currency: ctx.currency }),
       this.rules(tenantId),
       this.prisma.doctorStatement.findMany({ where: { tenantId, periodKey: ctx.periodKey } }),
     ]);
@@ -187,7 +187,7 @@ export class RevenueShareService {
     };
   }
 
-  /** Every collected revenue row in the period is either on exactly one doctor statement or unattributed. */
+  /** Ledger clinician-attribution coverage in all currencies: POSTED period rows are either attributed to a doctor or unattributed (independent of statement currency filtering). */
   async reconciliation(tenantId: string, user: JwtUser, period?: string) {
     this.assertManager(user);
     const ctx = await this.context(tenantId, period);
@@ -223,7 +223,7 @@ export class RevenueShareService {
     // in the same FOR UPDATE transaction as adjustmentsJson so a racing approve cannot leave adj=99 with totals=0.
     const market = await resolveMarketForTenant(this.prisma, tenantId);
     const range = periodRange(s.periodKey, market.timezone);
-    const [{ lines }, rules] = await Promise.all([this.collectedLines(tenantId, range), this.rules(tenantId)]);
+    const [{ lines }, rules] = await Promise.all([this.collectedLines(tenantId, range, { currency: s.currency }), this.rules(tenantId)]);
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT 1 FROM "DoctorStatement" WHERE id = ${id} FOR UPDATE`;
       const cur = await tx.doctorStatement.findUniqueOrThrow({ where: { id } });
@@ -254,7 +254,7 @@ export class RevenueShareService {
     if (s.status !== STATEMENT_STATUS.DRAFT) throw new BadRequestException({ message: "Only a draft can be approved", code: "STATEMENT_NOT_DRAFT" });
     const market = await resolveMarketForTenant(this.prisma, tenantId);
     const range = periodRange(s.periodKey, market.timezone);
-    const [{ lines }, rules] = await Promise.all([this.collectedLines(tenantId, range), this.rules(tenantId)]);
+    const [{ lines }, rules] = await Promise.all([this.collectedLines(tenantId, range, { currency: s.currency }), this.rules(tenantId)]);
     const updated = await this.prisma.$transaction(async (tx) => {
       // Lock before recompute+approve so a racing addAdjustment cannot append after we snapshot totals.
       await tx.$executeRaw`SELECT 1 FROM "DoctorStatement" WHERE id = ${id} FOR UPDATE`;
@@ -354,7 +354,7 @@ export class RevenueShareService {
     if (s.status !== STATEMENT_STATUS.DRAFT) return s;
     const market = await resolveMarketForTenant(this.prisma, tenantId);
     const range = periodRange(s.periodKey, market.timezone);
-    const [{ lines }, rules] = await Promise.all([this.collectedLines(tenantId, range), this.rules(tenantId)]);
+    const [{ lines }, rules] = await Promise.all([this.collectedLines(tenantId, range, { currency: s.currency }), this.rules(tenantId)]);
     const totals = computeStatement(
       lines.filter((l) => l.clinicianId === s.clinicianId),
       rules,
