@@ -8272,6 +8272,53 @@
         ]
       }
     },
+    "/supplier-bills/{id}/payments/{paymentId}/reversal": {
+      "post": {
+        "operationId": "SupplierPayablesController_reversePayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseSupplierPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reverse a wrong supplier payment by appending a negative reversal row (original payment untouched, at most one reversal per payment)",
+        "tags": [
+          "supplier-bills"
+        ]
+      }
+    },
     "/supplier-bills/{id}/void": {
       "post": {
         "operationId": "SupplierPayablesController_voidBill",
@@ -55738,6 +55785,27 @@
         "required": [
           "amount",
           "method"
+        ]
+      },
+      "ReverseSupplierPaymentDto": {
+        "type": "object",
+        "properties": {
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "ENTERED_IN_ERROR",
+              "DUPLICATE_PAYMENT",
+              "WRONG_BILL",
+              "AMOUNT_ERROR"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Client-chosen unique key: a retried reversal with the same key returns the original reversal (each payment can be reversed at most once)"
+          }
+        },
+        "required": [
+          "reasonCode"
         ]
       },
       "VoidSupplierBillDto": {
