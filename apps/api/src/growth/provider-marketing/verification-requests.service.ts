@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import { Prisma, VerificationUpdateField, VerificationUpdateStatus } from "@prisma/client";
 import { AuditService } from "../../audit/audit.service";
 import type { JwtUser } from "../../auth/jwt-user";
-import { decryptClinicianNationalId, encryptClinicianNationalId } from "../../clinician-verification/field-crypto";
+import { decryptClinicianNationalId, sealClinicianNationalIdForRequest } from "../../clinician-verification/field-crypto";
 import { OUTBOX_EVENT } from "../../messaging/outbox-event-types";
 import { OutboxEventService } from "../../messaging/outbox-event.service";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -105,7 +105,7 @@ export class VerificationRequestsService {
     const open = await this.prisma.providerVerificationUpdateRequest.findFirst({ where: { tenantId, clinicId: clinic.id, field, status: { in: [...OPEN] } } });
     if (open) throw new ConflictException({ code: MARKETING_ERROR.VERIFICATION_STATE, message: "There is already an open request for this field. Withdraw it or wait for the decision.", requestId: open.id });
     const row = await this.prisma.providerVerificationUpdateRequest.create({
-      data: { tenantId, clinicId: clinic.id, field, oldRef: body.oldRef ? String(body.oldRef).slice(0, 120) : null, newValueEnc: encryptClinicianNationalId(value), evidenceFileRefs: evidence as unknown as Prisma.InputJsonValue, createdBy: user.userId },
+      data: { tenantId, clinicId: clinic.id, field, oldRef: body.oldRef ? String(body.oldRef).slice(0, 120) : null, newValueEnc: sealClinicianNationalIdForRequest(value), evidenceFileRefs: evidence as unknown as Prisma.InputJsonValue, createdBy: user.userId },
     });
     await this.emitRequested(row, tenantId);
     await this.audit.recordEvent({ tenantId, actorId: user.userId, clinicId: clinic.id, action: "growth.verification.requested", resource: "ProviderVerificationUpdateRequest", resourceId: row.id, metadata: { field, evidenceCount: evidence.length } });
