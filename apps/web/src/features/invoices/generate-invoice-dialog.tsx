@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { InvoiceDto } from "@/lib/api-types";
-import { clinicInvoiceLogoUrl, useCreateInvoiceMutation } from "@/lib/invoice-hooks";
+import { clinicInvoiceLogoUrl, useCreateInvoiceMutation, useInvoiceDocumentQuery } from "@/lib/invoice-hooks";
 import { useAuthenticatedImage } from "@/lib/use-authenticated-image";
 import { InvoiceDocumentPreview } from "@/features/invoices/invoice-document-preview";
 import { printInvoiceElement } from "@/features/invoices/invoice-print";
@@ -46,6 +46,7 @@ export function GenerateInvoiceDialog({
   const logo = useAuthenticatedImage(clinicInvoiceLogoUrl(clinicId), open);
   const [lines, setLines] = useState<InvoiceLineDraft[]>([{ purpose: defaultPurpose, amountPaid: defaultAmount != null ? String(defaultAmount) : "" }]);
   const [generated, setGenerated] = useState<InvoiceDto | null>(null);
+  const { data: generatedDocument } = useInvoiceDocumentQuery(generated?.id);
   const [invoiceCurrency, setInvoiceCurrency] = useState(defaultCurrency);
 
   useSyncOnChange([open, defaultPurpose, defaultAmount, defaultCurrency], () => {
@@ -98,6 +99,7 @@ export function GenerateInvoiceDialog({
                 invoice={generated}
                 language={i18n.language}
                 logoUrl={logo.url}
+                document={generatedDocument}
               />
             </div>
             <DialogFooter>

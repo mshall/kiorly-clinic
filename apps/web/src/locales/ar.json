@@ -6348,6 +6348,33 @@
     "backgroundColor": "لون خلفية الفاتورة",
     "currency": "العملة",
     "currencyHint": "الافتراضي عملة العيادة أو السجل المرتبط ({{currency}}).",
+    "doc": {
+      "credited": "الإشعارات الدائنة",
+      "discount": "الخصم",
+      "discountPartial": "بعض الخصومات بلا سعر وحدة ولم تُفصَّل.",
+      "discountTotal": "إجمالي الخصم",
+      "issuedThrough": "صادرة عبر كيورلي",
+      "missing": {
+        "address": "العنوان",
+        "legalName": "الاسم القانوني",
+        "licence": "رقم الترخيص",
+        "taxRegistration": "رقم التسجيل الضريبي"
+      },
+      "notAvailable": "غير متاح",
+      "outstanding": "المتبقي",
+      "paid": "المدفوع",
+      "paidFromLines": "المبلغ المدفوع كما سُجّل في بنود الفاتورة.",
+      "sellerMissing": "بيانات الجهة المصدرة الناقصة في هذه الفاتورة",
+      "sellerReview": "هوية الجهة المصدرة ومتطلبات الفواتير المحلية بانتظار مراجعة مؤهلة.",
+      "status": {
+        "CREDITED": "مخصومة بإشعار دائن",
+        "ISSUED": "صادرة",
+        "OVERPAID": "مدفوعة بزيادة",
+        "PAID": "مدفوعة",
+        "PART_PAID": "مدفوعة جزئياً"
+      },
+      "statusLabel": "الحالة"
+    },
     "generate": "إنشاء فاتورة",
     "generateShort": "إنشاء فاتورة",
     "generateTitle": "إنشاء فاتورة",

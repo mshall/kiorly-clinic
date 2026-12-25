@@ -3433,6 +3433,33 @@
     "backgroundColor": "Couleur d’arrière-plan de la facture",
     "currency": "Devise",
     "currencyHint": "Par défaut : devise de la clinique ou du dossier lié ({{currency}}).",
+    "doc": {
+      "credited": "Avoirs",
+      "discount": "Remise",
+      "discountPartial": "Certaines remises n'ont pas de prix unitaire et ne sont pas détaillées.",
+      "discountTotal": "Remise accordée",
+      "issuedThrough": "Émise via Kiorly",
+      "missing": {
+        "address": "adresse",
+        "legalName": "raison sociale",
+        "licence": "numéro d'agrément",
+        "taxRegistration": "numéro d'immatriculation fiscale"
+      },
+      "notAvailable": "Non disponible",
+      "outstanding": "Reste à payer",
+      "paid": "Payé",
+      "paidFromLines": "Montant payé tel qu'enregistré sur les lignes de la facture.",
+      "sellerMissing": "Informations du vendeur encore manquantes sur cette facture",
+      "sellerReview": "L'identité du vendeur et les exigences locales de facturation attendent une revue qualifiée.",
+      "status": {
+        "CREDITED": "Créditée",
+        "ISSUED": "Émise",
+        "OVERPAID": "Trop-perçu",
+        "PAID": "Payée",
+        "PART_PAID": "Partiellement payée"
+      },
+      "statusLabel": "Statut"
+    },
     "generate": "Générer la facture",
     "generateShort": "Générer la facture",
     "generateTitle": "Générer la facture",
