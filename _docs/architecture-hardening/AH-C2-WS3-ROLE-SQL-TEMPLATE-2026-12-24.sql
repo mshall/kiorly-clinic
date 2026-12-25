@@ -4,14 +4,14 @@
 -- Placeholders: <db> in (marketplace, provider, platform); <admin> = the role that runs this SQL.
 -- No password literal here: set passwords from the secret store (ALTER ROLE ... PASSWORD is not in this file).
 
--- 0. (C5) managed Postgres: the admin is not a true superuser -> membership lets it ALTER OWNER. REVOKE after the run.
-GRANT kiorly_<db>_owner, kiorly_<db>_migrator TO <admin>;
-
 -- 1. Roles (idempotent; owner is NOLOGIN; migrator/runtime/jobs LOGIN)
 DO $$ BEGIN CREATE ROLE kiorly_<db>_owner NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE ROLE kiorly_<db>_migrator LOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE ROLE kiorly_<db>_runtime LOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE ROLE kiorly_<db>_jobs LOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- 0. (C5) managed Postgres: the admin is not a true superuser -> membership lets it ALTER OWNER (roles must exist first). REVOKE after the run.
+GRANT kiorly_<db>_owner, kiorly_<db>_migrator TO <admin>;
 
 -- 2. Database privileges: no PUBLIC connect; only the new identities (plus owner)
 ALTER DATABASE kiorly_<db> OWNER TO kiorly_<db>_owner;
