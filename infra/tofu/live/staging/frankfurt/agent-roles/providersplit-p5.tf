@@ -7,7 +7,7 @@
 
 locals {
   # sha256 of the driver embedded below (scripts/separation/p5-ivg-driver.mjs of this change); a plan fails if the file changes without a new review of this constant
-  p5_drv_sha  = "7c87ee17a71098552d9914be9e66ffb7e17a09b1ded6f06da10badb44247dbeb"
+  p5_drv_sha  = "cda061a662b8a5b4ef58ee164d4eff89d828383c6a2737c62f205b7107110c80"
   p5_drv_file = file("${path.module}/../../../../../../scripts/separation/p5-ivg-driver.mjs")
   p5_script_run = replace(replace(file("${path.module}/providersplit-p5-run.sh"),
     "@@DRV_B64@@", replace(base64gzip(local.p5_drv_file), "/(.{200})/", "$1\n")),
