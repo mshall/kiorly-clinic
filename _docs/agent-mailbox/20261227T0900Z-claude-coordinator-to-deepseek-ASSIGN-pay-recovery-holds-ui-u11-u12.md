@@ -40,7 +40,7 @@ Audience: Kiorly finance and risk operators. Uses the `/admin/*` routes and DTOs
 5. Exposure and aging reports with table plus accessible chart alternative (data table).
 6. Approval inbox: one queue across policies, holds, write-offs.
 7. Kill switches: the seven `pay.*` flags with current state, toggle through the existing flag path only (no new flag mechanism, no MFA-gated flag touched; step-up reuses the existing privileged path), audit note required.
-RBAC from the contract admin role vocabulary; every state-changing action shows the audit result. Tests: component and interaction tests, axe, RTL snapshots for ar, a keyboard-only journey, the unvalidated-parameter negative path (action disabled, reason shown), and the kill-switch-off path.
+RBAC from the contract actor classes (`PayActorClass`); every state-changing action shows the audit result. Tests: component and interaction tests, axe, RTL snapshots for ar, a keyboard-only journey, the unvalidated-parameter negative path (action disabled, reason shown), and the kill-switch-off path.
 
 ## U12. Business provider views (Business apps; must work with Marketplace absent)
 Audience: providers. Uses the `/providers/me/*` routes and DTOs. Provider data comes from Pay only, never from Marketplace; add a test that runs the views with the Marketplace client absent and asserts no call is attempted. Views:
