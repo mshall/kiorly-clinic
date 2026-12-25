@@ -215,3 +215,25 @@ Labels: MEASURED = observed on the TEST host through the T-11 documents (value-f
 Stop-and-report note: the one mismatch is explained and bounded (live `KvState` churn), not a digest or foreign-key failure; nothing was changed to hide it. Decision needed at the switch step (coordinator, R3): either the equal gate runs after the write freeze AND a pause of the `svcport` writers (platform-api and platform-jobs also write it), or `KvState` is compared as `covered` (every target row exists in the source) and the Provider rebuilds its own nonce set from the copy; the replay of `KvState` back to `platform` on rollback is also open.
 
 What the switch step still needs (none of it done here): W544 Pay owner port (the guard stays `deny`: money writes are hard-disabled on the own database until it lands); flag snapshot FRESH (the Provider is `UNMANAGED` on `platform`; deliver `kx-provider-split-env.sh` by a reviewed hash-checked document and verify FRESH after the switch); a `replay` document (write into `platform`, reviewed at the window, `--since` the cutover time) and its TEST rehearsal with synthetic post-cutover writes (criterion 13 rollback half); a final delta copy after stopping `platform-provider`; the `kiorly_provider.env` and `provider-database.env` file and release; the N2 secret container; WS3 role split (N6); a coordinator-granted TEST window and the 24 h watch. T-11 stays until the founder's "delete afterwards" word (`delete-roles.sh` includes it through the stage destroy).
+
+## 14. Execution record: switch preparation on TEST (W549, 26 Dec 2026)
+
+Nothing here switches the Provider: it still runs on `platform`, no `provider-database.env`, no flag changed. Runbook: `AH_C2_TEST_SWITCH_ROLLBACK_RUNBOOK_2026-12-26.md`. Tool: provider-services PRs 172, 173, 174 (merged, exact-head gate), main `1893cae0`; Clinic PR 686.
+
+| Item | Label | Result |
+|---|---|---|
+| Documents `kiorly-test-provider-split-{delta,replay,rehearsal,env}` (T-11, no role change) | DEPLOYED, MEASURED | applied 4 add / 0 change / 0 destroy, later 3 in-place hash-constant updates; script hashes checked inside each run (`script_hashes=match`) |
+| Final delta (`--as-of` freeze time, `verify equal` as of the same time) | MEASURED | rehearse: written 469 (461 insert, 1 update, 7 TOUCH), `delta_gate=PASS`, copy 2.27 s, verify 2.14 s, total 4.40 s, 15,808 rows, 123 tables |
+| Provider running guard of `final` | MEASURED | refused, exit 8 (Provider not stopped) |
+| Rollback replay with synthetic post-cutover rows (2 tables, `w549.synth.` keys) | MEASURED | dry: INSERT 2, UPDATE 2, KEPT_TARGET_NEWER 8 (7 are real owner-stamped `Provider` rows), conflicts 0, exit 0, 2.2 s; apply: `written 4`, 1.8 s; second apply `UP_TO_DATE written 0` (idempotent); `verify covered` `VERIFIED`; the newer-platform synthetic row was kept; catalog md5 and 233 ledger rows of `platform` unchanged; synthetic rows removed from both databases (state 0 and 0) |
+| `KvState` | MEASURED | the freeze-time window removes the churn false mismatch: `verify equal --as-of` VERIFIED with `KvState` included |
+| `env --check` and flag snapshot | MEASURED | helper hash match, check exit 0 (names only, nothing written); consumer probe: `cacheState=FRESH`, product `kiorly`, `refreshOk=1`, `refreshFailed=0` |
+| Findings fixed on the way | MEASURED | the `Provider` table has no `updatedAt` and the owner stamps `slotIndexedAt`/`syncedAt` without a version: 7 rows were `SAME_VERSION_DIFFERENT` in a dry delta; fixed as `TOUCH` (PR 173 did not close it because the table has no version, PR 174 did) |
+| `provider-migrate` pay-guard report | FIXTURE_TESTED | PR 172: names the statement a superuser must run; exit 7 unchanged |
+| Tool tests | FIXTURE_TESTED | 69 tests on PostgreSQL 18, all kill-mutations killed |
+| Final delta while the Provider is really stopped; real rollback R1 to R7; env file write and removal; release with the env; smoke | UNVERIFIED | the switch itself (runbook section 5: three actions are not documents yet) |
+| W544 Pay owner port served by the owner | UNVERIFIED, NOT MET | CODE-READ: Marketplace main has no mount (PR 577 open) |
+| N2 import of the container, N6 role split | NOT MET | owners named in the runbook |
+| Pay owner variables in the helper | OPEN DECISION | the helper writes only `DATABASE_URL` and flag variables; money paths answer 503 under the guard until set |
+
+Operational notes: the shared host dropped to 4.08 GiB free (rule: 5 GiB), the T-09 `clean` document reclaimed 8.2 GB (free 11.7 GiB afterwards). A full `agent-roles` apply from a tree without W550's open PR 685 destroyed W550's role and document; they were recreated from W550's reviewed files with a read plan (5 add, 0 destroy, then `No changes`).

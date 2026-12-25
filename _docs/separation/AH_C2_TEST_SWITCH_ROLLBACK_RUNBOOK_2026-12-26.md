@@ -91,4 +91,4 @@ Three actions change what the Provider runs on and are therefore the switch itse
 
 ## 6. Rehearsal record
 
-(see plan section 14 for the measured numbers; filled in after the TEST rehearsal)
+MEASURED on TEST, tool at provider-services main `1893cae0` (plan section 14): final delta rehearse `delta_gate=PASS`, 4.40 s total, 469 rows written, 15,808 rows over 123 tables; `final` refuses with exit 8 while the Provider runs; rollback replay of synthetic rows dry exit 0, apply written 4, second apply `UP_TO_DATE`, `verify covered` VERIFIED, `platform` catalog and ledger unchanged, synthetic rows removed. The real stop, env write and release are UNVERIFIED.
