@@ -301,3 +301,65 @@ Not executed; the Provider still runs on `platform`. Runbook sections 5, 8 and 9
 | Real preflight verdict today: FAIL on `disk_free_root_gib` and the Pay owner port | MEASURED |
 | Apply mode of freeze, write-env and remove-env on the real host; docker-level behavior of the real Provider on stop and release; the marker timing in a real window | UNVERIFIED |
 | Window duration (estimate, not measured: preflight 1 min, snapshot and reads 5 min, freeze and final delta 2 min, write-env 1 min, release 6 to 10 min, verify and smoke 5 min; Provider down roughly 10 to 15 min) | UNVERIFIED |
+
+
+## 17. Execution record: the Provider switched to `kiorly_provider` on TEST (W558, 26 Dec 2026)
+
+Labels: MEASURED = observed on the TEST host through the fixed T-11, T-09 and T-12 documents and the existing deploy workflow (value-free output); UNVERIFIED = not observed. No host, account id, principal, credential, connection string or row value here. Window granted by the coordinator (founder asleep, TEST pre-approved). TEST only: LIVE untouched, all money MOCK, `platform` untouched (catalog and ledger identical before and after), `split_*` untouched, no flag value changed by hand. Nothing here moves a criterion to MET: one database on one environment (section 10 rule).
+
+### 17.1 Before the window
+
+| Item | Result | Label |
+|---|---|---|
+| Provider redeploy before the window | `Deploy to kx-test` (provider-services `main` `1893cae0`, `release=true`, run 51844237832) success; the image carries `@kiorly/platform` 0.32.0 with the pay-owner client (`pay_owner_port_dist=true`); container recreated 20:40 UTC, healthy, `health/ready` 200; the deployed tag `1893cae0-provider-svc` equals the dispatched SHA | MEASURED |
+| Pay owner e2e from the Provider image (`from=provider`, MOCK ledger, synthetic `w550*` references) | `SUMMARY pass=10 fail=0` (create pay link, same-key replay, same-key other body 409, other tenant 409, card data refused 3 ways, caller not allowed 403, wrong pair secret 401, unknown payment reads as missing). Steps 5 to 12 (payment intents) SKIPPED by the document because the Marketplace TEST does not run `PSP_MODE=sandbox-fake` (the mode exists in the repository; turning it on is a Marketplace configuration change and deploy, not done here). `requestPayout` never called | MEASURED (10 steps), UNVERIFIED (intent steps 5 to 12) |
+| Host disk | 9.98 GiB free after the redeploy (below 10, no release in flight): `kiorly-test-host-triage-clean` run once, 11.60 GiB free (59%), 13 containers running | MEASURED |
+| Step 1 `switch-preflight tag=1893cae0-provider-migrate` | `switch_preflight=PASS passed=25 failed=0`, including `rolecheck_all` (26 grants, 123 denials, 0 failures), `delta_dry` (`script_hashes=match`, `PLANNED`, no conflicts), `flag_snapshot_fresh`, `pay_owner_port_served` (served=yes) and all 8 `pay_owner_op.*` rows, so `payOwner=remote` was chosen | MEASURED |
+
+### 17.2 The window (UTC, 25 Dec 2026)
+
+| # | Step | Result | Seconds |
+|---|---|---|---|
+| 2 | `snapshot` | `dumps/test/_cutover-snapshots/platform/20261225T204453Z.dump`, 5,298,606 bytes, sha256 `8e32146838e768fb5df27d1d6ac2431f2a0f944dc4cec0474a7bcd6b6703ed5b`, 3,200 TOC entries; host restore into scratch including `CREATE DATABASE` 18.09 s, 606 tables and 143,962 rows on both sides, count diff empty, scratch dropped; restore point marker written | dump 1.64, restore 18.09 |
+| 3 | before values | `platform` catalog md5 `8a894168e733276024c7bbf0b8eaa335`, 606 tables, 233 ledger rows, `pay_guard_setting_on_platform=0`; `kiorly_provider` ledger 8 finished rows, 293 tables, `kiorly.pay_ledger_guard=deny`, 14 guard triggers | |
+| 4 | `switch-freeze` dry then apply | `DRY_READY` (restore point age 42 s), then `switch_freeze=PASS`: `freeze_utc=2026-12-25 20:46:39.171`, container finished 20:46:38.87 with exit code 137 (the Provider did not exit inside the 30 s grace, `docker stop` ended it with a kill; stated, not hidden) | apply 41 |
+| 5 | final delta | `asof_utc=2026-12-25 20:46:53.129` (the cut `<cut>`), `provider_running=no`, copy `APPLIED` written 535 (527 INSERT, 1 UPDATE, 7 TOUCH) of 16,335 rows over 123 tables, verify `equal --as-of` `VERIFIED` with `bad=[]`, tables digest `f3ed134af7632108aa560fe64a384f50da1340cb7ee5448a93f6972dbba36c68`, `delta_gate=PASS` | copy 2.43, verify 2.25, total 4.67 |
+| 6 | `platformhash` | md5 `8a894168e733276024c7bbf0b8eaa335`, 606 tables, 233 ledger rows: **equal to step 3** (re-read again after the release: equal) | |
+| 7 | `switch-write-env payOwner=remote` dry then apply | all 9 checks PASS (delta marker age 24 s then 45 s, later than the freeze), Pay owner 8 of 8 operations answer; `DRY_READY`, then `switch_write_env=APPLIED`: file mode 0600, role `kiorly_provider_runtime`, database `kiorly_provider`, seven helper names plus `PAY_OWNER_PORT_REMOTE` and `SEPARATION_PEER_SHARED_URL` (names only) | apply about 40 |
+| 8 | release of the pinned image `1893cae0-provider-svc` (`release=true image_tag=...`, run 51845953308) | run success (launch guard: allowed TEST target; release job and `Smoke suite (kx-test)` success); container started 20:49:58 | dispatch 20:48:38, completed about 20:52:04 |
+| 9 | `switch-verify` | Provider `role=kiorly_provider_runtime database=kiorly_provider` healthy, `restarts=0`; `platform-api` `role=platform database=platform`, container start time unchanged by the switch (20:27, not restarted); `provider_ready_http=200`, `marketplace_ready_http=200`; flag snapshot `managed=true product=kiorly version=30 cacheState=FRESH`; `provider_pay_owner_port_remote=true`; env file present mode 600 | |
+| 10 | smoke and parity | see 17.3 | |
+
+Provider write downtime (MEASURED): container stopped 20:46:38.9, new container started 20:49:58.7 = **199.8 s**; `health/ready` 200 confirmed at 20:52:04 at the latest (the release workflow waits for `up --wait`, then its smoke suite; so the upper bound from stop to confirmed ready is 325 s). The runbook estimate of 10 to 15 minutes was too high. The pre-window redeploy of the Provider (platform database) is not counted. Whole window from `switch-preflight` start (20:43:22) to the post-release verify (20:52:04): 8 min 42 s.
+
+### 17.3 After the switch
+
+| Check | Result | Label |
+|---|---|---|
+| Consumer probe (`env action=probe`) | `cacheState=FRESH`, `refreshOk=1`, `refresh_ms=98`, helper hash match | MEASURED |
+| Role split on the live database | `rolecheck view=all` again: 26 grants, 123 denials, 0 failures | MEASURED |
+| Pay owner e2e on the switched Provider (`PAY_OWNER_PORT_REMOTE=true` in its container) | `SUMMARY pass=10 fail=0`; intent steps 5 to 12 still SKIPPED | MEASURED, UNVERIFIED (intents) |
+| The Provider writes only its own database | `kvchurn`: `svcport` namespace on `kiorly_provider` 16,099 rows with 28 updated in the sampling window, while `platform` keeps its own churn from the other services; `FlagDefinition` 378 rows, `ControlState` 1 on `kiorly_provider` (the Provider registered its flags on its own database); `platform` catalog md5 and ledger unchanged | MEASURED |
+| Re-release of the same image with the env file present (two more `Deploy to kx-test` runs, `image_tag=1893cae0-provider-svc`) | run success; the container start time stayed 20:49:58 (compose recreates nothing for an unchanged image), the env file stayed, role and database unchanged. So this is NOT a restart cycle; the three stop and start cycles of the runbook section 4 are not done | MEASURED (idempotent release), UNVERIFIED (restart cycles) |
+| Provider `scripts/smoke.mjs`, route parity (92 routes), two-service runbook, `vertical-booking-p5-parity.mjs` | not run: `smoke.mjs` is a CI boot smoke (stub OIDC, local server), the parity script needs psql connections to both databases, and no fixed T-11 document runs either; adding one is a role and OpenTofu change outside this window. The release workflow's own `Smoke suite (kx-test)` passed on the switched Provider | UNVERIFIED (parity and route parity), MEASURED (release smoke suite) |
+| Provider log error count over the smoke; outbox `SENT` and no `DEAD` after a burst of bookings | no read document exposes the Provider log or outbox status; `OutboxEvent` holds the 3 copied kernel rows | UNVERIFIED |
+| Rollback R1 to R7 | NOT run (every step printed its expected result; no stop rule fired). Rehearsal with synthetic rows is MEASURED in section 14; the real rollback after the cut stays UNVERIFIED | UNVERIFIED |
+
+Stop rules: none fired (every step printed its expected result, no 5xx seen, `platform` hash unchanged). Rollback status: not needed; the documented rollback is armed with the UTC cut `<cut>` = `2026-12-25T20:46:53Z` (section 8 of the runbook: freeze apply, replay dry, apply and verify with `since=<cut>`, `remove-env`, the same release, `platformhash`).
+
+### 17.4 Criteria evidence after the switch (nothing is MET from one environment)
+
+| Criterion | State | Evidence and what is left |
+|---|---|---|
+| 1 Three independent databases | PARTIAL (was NOT MET) | the Provider runs on its own database (MEASURED, step 9); `platform` still serves api and jobs; Marketplace and kernel databases (Phase B) |
+| 2 Runtime credentials isolated | PARTIAL | the Provider now runs on `kiorly_provider_runtime` (MEASURED); the `provider-migrate` job uses the migrator; Marketplace and kernel not split |
+| 3 Negative permission tests | PARTIAL | matrix re-run after the switch, 0 failures (MEASURED); other databases need Phase B |
+| 6 One ledger per database | PARTIAL | `kiorly_provider` 8 finished rows, `platform` 233 unchanged (MEASURED) |
+| 7 Fresh install and upgrade | PARTIAL | migrate on the empty database (W547) plus a real boot of the Provider on the copied database, ready 200 and FRESH (MEASURED); a boot against a restored dump is not shown |
+| 8 Data reconciliation | PARTIAL | final delta `verify equal --as-of` VERIFIED, 123 tables, empty `bad` (MEASURED); the Provider group only |
+| 11 Independent deployment | PARTIAL | the Provider alone stopped and released with `platform-api` untouched (container not restarted) and both ready (MEASURED); the Marketplace on its own database and the other direction not shown |
+| 13 Backup restore and rollback | PARTIAL | host restore 18.09 s for 606 tables and 143,962 rows, checksum recorded (MEASURED); real rollback R1 to R7 and the first uploaded `kiorly_provider` dump restored alone: UNVERIFIED |
+| Flags (F3) | MEASURED for the Provider | `cacheState=FRESH` on the switched Provider; outbox `SENT` and none `DEAD`: UNVERIFIED |
+| 4, 5, 9, 10, 12, 14, 15 | unchanged | Phase B, founder-gated removals, Pay owner service ledger evidence, independent verification |
+
+Findings: (1) the Provider did not exit inside the 30 s `docker stop` grace (exit code 137, killed): graceful shutdown is not proven; in-flight writes at the stop are not guaranteed to have committed, the final delta runs after the stop so it copies what committed; fix candidate for the provider lane (a SIGTERM handler that drains and closes). (2) A re-release of an unchanged image does not restart the container, so restart cycles need their own document. (3) The `switch-freeze` watermark skips five tables without `updatedAt` (stated by the document). (4) `not_valid_constraints=1` on `kiorly_provider` (unchanged since W547), explained in R1 finding 2 only partially: keep on the validation list.
