@@ -17,6 +17,7 @@ const EXEMPT: Record<string, string> = {
   "patients/patient-360.service.ts": "duplicate-patient merge reassigns ownership; note content unchanged, merge is audited",
   "marketplace/kiorly-import.service.ts": "creates NEW historical encounters (and deletes only its own import rows on rollback); no existing signed note is edited",
   "telehealth/telehealth-sync.ts": "reassigns clinicianId on DRAFT/AMENDED telehealth encounters only (ADR-039); finalized notes are never touched",
+  "appointments/appointment-clinician-handover.ts": "reassigns clinicianId on DRAFT encounters only (S05-R018, same rule as the telehealth sync); signed and amended notes are never touched",
   "staging/sales-demo-reset.ts": "staging demo reset wipes the whole tenant",
   "storage/processing/document-processing.service.ts":
     "async quality pipeline updates size/sha/thumbs only; upload endpoints already guard the lock",
