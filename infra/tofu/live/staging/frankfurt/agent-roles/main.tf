@@ -7,6 +7,7 @@
 #   T-08 kiorly-test-db-split            run ONLY the kiorly-test-db-split-* SSM documents on the TEST host (dbsplit.tf): empty split databases, host list, read-only verify (W536)
 #   T-09 kiorly-test-host-triage         run ONLY the kiorly-test-host-triage-* SSM documents on the TEST host (hosttriage.tf), read-only host facts and logs (W539)
 #   T-10 kiorly-test-provider-flags      run ONLY the kiorly-test-provider-flags-* SSM documents on the TEST host (providerflags.tf) and create-only, no read, no update, ONE secret bag /kx/test/kiorly_provider (W545)
+#   T-11 kiorly-test-provider-split     run ONLY the kiorly-test-provider-split-* SSM documents on the TEST host (providersplit.tf): platform snapshot + timed restore proof, hash-checked provider-migrate / provider-group-sync runs against kiorly_provider, read-only views (W547)
 #   T-07 kiorly-test-e2e-seed            invoke the ONE TEST db-seed Lambda and read the ONE secret /kx/test/e2e, nothing else (W512)
 # T-04 (status credentials) is a GitHub credential, not an AWS role: not part of this stack.
 # Rules: one named principal, assume-role only (STS, max session 3600 s), a session-name pattern for audit, a permission boundary set at
@@ -96,6 +97,14 @@ locals {
       session     = "kx-flags-*"
       boundary    = "d-w545-flags-boundary.json"
       policies    = { perms = "d-w545-flags-permissions.json" }
+    }
+    psplit = {
+      name        = "kiorly-test-provider-split"
+      purpose     = "T-11"
+      description = "Run ONLY the kiorly-test-provider-split-* SSM documents on the TEST host (snapshot and restore proof of platform, hash-checked provider-migrate and provider-group-sync against kiorly_provider, read-only views), temporary, 1h sessions, boundary"
+      session     = "kx-psplit-*"
+      boundary    = "d-w547-psplit-boundary.json"
+      policies    = { perms = "d-w547-psplit-permissions.json" }
     }
     e2eseed = {
       name        = "kiorly-test-e2e-seed"
