@@ -11,10 +11,13 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import {
   API_DIR, Http, REPO, buildApiIfMissing, check, createDatabase, dropDatabase, egressVerdict, expectStatus, freePort, gate, migrateAndSeedReference,
   refuses, scrubbedEnv, sql, startApi, tcpPeers, withDb, forbiddenEnvKeys,
 } from "./lib.mjs";
+import { runPricingLifecycle } from "./pricing-fixture.mjs";
+import { runDocumentSubmission } from "./document-fixture.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -293,6 +296,35 @@ async function main() {
     return "subscription ACTIVE, add-on enabled, seat preview, wallet readable; usage top-up correctly refused (flag clinic.usage_bundles OFF, not enabled by this journey)";
   });
 
+  // S16T (W529) ------------------------------------------------------------------------------------------------------------------------------
+  // The synthetic TEST_ONLY pricing fixture (apps/api/prisma/kx-test-only-plan.seed.ts): a priced subscription lifecycle with no real Kiorly price.
+  await step("S16T", async () => {
+    const fixturePassword = `Fx-${crypto.randomBytes(12).toString("hex")}!`;
+    const seed = spawnSync("npx", ["tsx", "prisma/kx-test-only-plan.cli.ts"], { cwd: API_DIR, encoding: "utf8", env: { ...process.env, DATABASE_URL: `${dbUrl}?schema=public`, KX_TEST_ONLY_PLAN_ACTION: "ensure", KX_TEST_ONLY_PLAN_OWNER_PASSWORD: fixturePassword } });
+    check(seed.status === 0, `fixture seed failed: ${(seed.stderr || seed.stdout || "").slice(0, 300)}`);
+    const seedAgain = spawnSync("npx", ["tsx", "prisma/kx-test-only-plan.cli.ts"], { cwd: API_DIR, encoding: "utf8", env: { ...process.env, DATABASE_URL: `${dbUrl}?schema=public`, KX_TEST_ONLY_PLAN_ACTION: "ensure", KX_TEST_ONLY_PLAN_OWNER_PASSWORD: fixturePassword } });
+    check(seedAgain.status === 0, "the fixture seed is not idempotent");
+    const money = async () => (await sql(dbUrl, `select (select count(*)::int from "Invoice" where "tenantId" = (select id from "Tenant" where name like '[TEST_ONLY]%')) inv, (select count(*)::int from "BillingPayment" where "tenantId" = (select id from "Tenant" where name like '[TEST_ONLY]%')) pay`))[0];
+    const isolation = (await sql(dbUrl, `select (select count(*)::int from "PlanPrice" pp join "Market" m on m.id = pp."marketId" where pp.currency = 'XTS' and m.code <> 'TEST_ONLY') leaked, (select count(*)::int from "Tenant" t join "Market" m on m.id = t."marketId" where m.code = 'TEST_ONLY' and t.name not like '[TEST_ONLY]%') foreign_tenants, (select status::text from "Market" where code = 'TEST_ONLY') mstatus`))[0];
+    check(isolation.leaked === 0 && isolation.foreign_tenants === 0 && isolation.mstatus === "DRAFT", `fixture isolation broken: ${JSON.stringify(isolation)}`);
+    const detail = await runPricingLifecycle({ makeHttp: () => new Http(api.base), email: "owner@kx-test-only.kiorly.test", password: fixturePassword, dbCounts: money });
+    // S04 on the fixture applicant, with the local synthetic reviewer completing the loop (on TEST the review is a human platform step)
+    const rv = expectStatus(await new Http(api.base).call("POST", "/auth/login", { email: reviewerEmail, password: reviewerPassword }), 200, "reviewer login");
+    const docDetail = await runDocumentSubmission({
+      makeHttp: () => new Http(api.base), password: fixturePassword, stamp: `${stamp}fx`,
+      review: async (id) => {
+        const h = new Http(api.base);
+        const list = expectStatus(await h.call("GET", "/admin/platform/verifications", undefined, { token: rv.accessToken }), 200, "queue");
+        const row = list.items.find((i) => i.id === id);
+        check(row, "the applicant's submission is not in the review queue");
+        expectStatus(await h.call("POST", `/admin/platform/verifications/${row.id}/decision`, { decision: "approve", checklist: ["documents_readable", "syndicate_card", "specialty_match", "national_id_present"] }, { token: rv.accessToken }), [200, 201], "approve");
+      },
+    });
+    const realMarket = (await sql(dbUrl, `select count(*)::int n from "PlanPrice" pp join "Market" m on m.id = pp."marketId" where m.code = 'EG' and pp."cohortKey" = 'TEST_ONLY'`))[0];
+    check(realMarket.n === 0, "a TEST_ONLY price is attached to a real market");
+    return `${detail}; S04 on the fixture applicant: ${docDetail}`;
+  });
+
   // S17 ---------------------------------------------------------------------------------------------------------------------------------------
   await step("S17", async () => {
     const wa = await http.call("POST", "/messaging/send", { patientId: ctx.patientId, channel: "WHATSAPP", toPhone: "+201066600163", body: "Synthetic" });
@@ -397,7 +429,7 @@ try {
   if (flag("--keep")) console.log(`kept database ${dbName} and log ${logFile}`);
   else { try { await dropDatabase(adminUrl, dbName); } catch (e) { console.error("drop failed", e.message); } }
   const g = gate(results, REQUIRED);
-  const failedEpi = results.filter((r) => ["EPILOGUE", "REFUSING", "HARNESS"].includes(r.id) && r.status === "FAIL").map((r) => r.id);
+  const failedEpi = results.filter((r) => ["EPILOGUE", "REFUSING", "HARNESS", "S16T"].includes(r.id) && r.status === "FAIL").map((r) => r.id);
   const ok = g.ok && failedEpi.length === 0;
   const report = { label: ok ? "FIXTURE_TESTED" : "FAILED", generatedAt: new Date().toISOString(), database: "private, dropped", marketplace: "absent (no variable, nothing listening)", results, gate: { ...g, epilogueFailed: failedEpi } };
   const out = val("--report", path.join(workDir, "journey-report.json"));

@@ -138,12 +138,30 @@ function runKxE2eOrg(action, ownerPassword, businessOnly = false) {
   return { ok: true };
 }
 
+/** Synthetic TEST_ONLY pricing fixture (W529, prisma/kx-test-only-plan.seed.ts): only on an explicit invocation payload {"kxTestOnlyPlan":"ensure"|"retire"}, never on a deploy. */
+function runKxTestOnlyPlan(action, ownerPassword) {
+  const env = {
+    ...process.env,
+    PATH: `${path.join(__dirname, "node_modules", ".bin")}:/usr/local/bin:${process.env.PATH ?? ""}`,
+    KX_TEST_ONLY_PLAN_ACTION: action,
+    KX_TEST_ONLY_PLAN_OWNER_PASSWORD: ownerPassword ?? "",
+  };
+  const result = spawnSync("npx", ["tsx", path.join(__dirname, "prisma", "kx-test-only-plan.cli.ts")], { encoding: "utf8", env, cwd: __dirname });
+  if (result.stdout) console.log(result.stdout);
+  if (result.stderr) console.error(result.stderr);
+  if (result.error || (result.status ?? 1) !== 0) return { ok: false, exit: result.status ?? 1, detail: result.error?.message ?? "kx-test-only-plan failed" };
+  return { ok: true };
+}
+
 export async function handler(event) {
   console.log("[db-seed] loading DATABASE_URL from Secrets Manager …");
   process.env.DATABASE_URL = await buildDatabaseUrl();
   if (event && (event.kxE2eOrg === "ensure" || event.kxE2eOrg === "retire")) {
     // the payload (which carries the generated owner password for "ensure") is never logged
     return runKxE2eOrg(event.kxE2eOrg, event.ownerPassword, event.kxE2eBusinessOnly === true);
+  }
+  if (event && (event.kxTestOnlyPlan === "ensure" || event.kxTestOnlyPlan === "retire")) {
+    return runKxTestOnlyPlan(event.kxTestOnlyPlan, event.ownerPassword);
   }
   process.env.PRISMA_SEED_ENSURE_DEMO_PASSWORDS = process.env.PRISMA_SEED_ENSURE_DEMO_PASSWORDS ?? "false";
   const migrate = runMigrateDeploy();
