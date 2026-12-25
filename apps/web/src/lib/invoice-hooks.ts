@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { InvoiceDto, InvoiceListItemDto } from "@/lib/api-types";
+import type { InvoiceDocumentDto } from "@/lib/invoice-document-types";
 import { apiGet, apiPatch, apiPost, apiPostFormData } from "@/lib/http";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -35,6 +36,16 @@ export function useInvoiceQuery(id: string | undefined) {
     queryKey: ["invoice", id],
     enabled: Boolean(id) && hasAuth,
     queryFn: () => apiGet<InvoiceDto>(`/api/v1/invoices/${id!}`),
+  });
+}
+
+/** FG-06: the complete document read model (discount, paid, outstanding, status, branding). Same viewers as the invoice itself. */
+export function useInvoiceDocumentQuery(id: string | undefined) {
+  const hasAuth = useHasAuthToken();
+  return useQuery({
+    queryKey: ["invoice-document", id],
+    enabled: Boolean(id) && hasAuth,
+    queryFn: () => apiGet<InvoiceDocumentDto>(`/api/v1/invoices/${id!}/document`),
   });
 }
 
