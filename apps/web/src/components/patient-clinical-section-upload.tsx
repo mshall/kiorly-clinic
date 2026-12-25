@@ -1,10 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Camera, Plus, Upload, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DocumentCameraCaptureDialog } from "@/components/document-camera-capture-dialog";
 import { captureModeForDocumentCategory } from "@/lib/document-capture/capture-mode-map";
+import { captureErrorText, captureLocaleFromLanguage } from "@/lib/document-capture/capture-locale";
+import { importModeForDocumentCategory } from "@/lib/document-capture/import-files";
+import { pickDocumentFiles } from "@/lib/document-capture/import-picker";
 import { type PatientDocumentCategory } from "@/components/pending-document-utils";
 import { patientDocumentCategoryLabel } from "@/components/pending-document-utils";
 import { Button } from "@/components/ui/button";
@@ -37,9 +40,8 @@ function addButtonLabel(
 }
 
 export function PatientClinicalSectionUpload({ patientId, category }: PatientClinicalSectionUploadProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [otherDescription, setOtherDescription] = useState("");
@@ -54,12 +56,19 @@ export function PatientClinicalSectionUpload({ patientId, category }: PatientCli
   const resetForm = () => {
     setFiles([]);
     if (category === "OTHER") setOtherDescription("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const closePanel = () => {
     resetForm();
     setOpen(false);
+  };
+
+  /** Upload picker on the Document Capture SDK import path (DC-10 slice 2). Called from the click handler so the chooser opens inside the user gesture. */
+  const pickFiles = async () => {
+    const locale = captureLocaleFromLanguage(i18n.language);
+    const result = await pickDocumentFiles({ mode: importModeForDocumentCategory(category), multiple: true, locale });
+    if (result.ok) setFiles((prev) => [...prev, ...result.files]);
+    else if (!result.cancelled) toast.error(captureErrorText(locale, result.code));
   };
 
   const removeFile = (index: number) => {
@@ -152,19 +161,6 @@ export function PatientClinicalSectionUpload({ patientId, category }: PatientCli
         </div>
       ) : null}
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,text/plain"
-        className="hidden"
-        onChange={(e) => {
-          const picked = [...(e.target.files ?? [])];
-          if (picked.length > 0) setFiles((prev) => [...prev, ...picked]);
-          e.target.value = "";
-        }}
-      />
-
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           type="button"
@@ -172,7 +168,7 @@ export function PatientClinicalSectionUpload({ patientId, category }: PatientCli
           size="sm"
           className="flex-1 gap-1"
           disabled={category === "OTHER" && !otherDescription.trim()}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => void pickFiles()}
         >
           <Upload className="h-4 w-4" />
           {t("patients.uploadDocuments", "Upload document(s)")}
