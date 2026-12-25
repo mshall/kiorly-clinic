@@ -60,3 +60,18 @@ describe("business-only journey harness", () => {
       assert.equal(isTestBaseUrl(bad), false, bad);
   });
 });
+
+describe("W529 extra test hosts", () => {
+  it("accepts only the exact host named in BO_EXTRA_TEST_HOSTS, never a pattern, and still refuses prod-like names", () => {
+    const prev = process.env.BO_EXTRA_TEST_HOSTS;
+    try {
+      delete process.env.BO_EXTRA_TEST_HOSTS;
+      assert.equal(isTestBaseUrl("https://d1abc.cloudfront.net/api/v1"), false);
+      process.env.BO_EXTRA_TEST_HOSTS = "d1abc.cloudfront.net";
+      assert.equal(isTestBaseUrl("https://d1abc.cloudfront.net/api/v1"), true);
+      assert.equal(isTestBaseUrl("https://d2xyz.cloudfront.net/api/v1"), false);
+      process.env.BO_EXTRA_TEST_HOSTS = "live.example.com";
+      assert.equal(isTestBaseUrl("https://live.example.com/api/v1"), false);
+    } finally { if (prev === undefined) delete process.env.BO_EXTRA_TEST_HOSTS; else process.env.BO_EXTRA_TEST_HOSTS = prev; }
+  });
+});

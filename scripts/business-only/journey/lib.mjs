@@ -45,6 +45,9 @@ export function isTestBaseUrl(base) {
   if (u.protocol === "http:" && u.hostname === "127.0.0.1") return true;
   if (u.protocol !== "https:") return false;
   if (/(prod|huawei|live|pilot)/i.test(u.hostname)) return false;
+  // W529: the separate synthetic Demo TEST stack is served from its own CloudFront name (no `.test.` label). The operator names that exact host in BO_EXTRA_TEST_HOSTS (comma list, exact match, never a pattern).
+  const extra = (process.env.BO_EXTRA_TEST_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  if (extra.includes(u.hostname.toLowerCase())) return true;
   return /^[a-z0-9-]+\.test\.[a-z0-9.-]+$/i.test(u.hostname);
 }
 
