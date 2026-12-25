@@ -5,6 +5,7 @@
 #   T-05 kiorly-test-analytics-smoke     run ONLY the kiorly-test-analytics-smoke-* SSM documents on the TEST host (analytics.tf), read their output (W467)
 #   T-06 kiorly-test-ci-trust            read the TEST CI role `kx-test-ci` and update ITS trust policy only, plus the TEST state key (targeted apply, W496)
 #   T-08 kiorly-test-db-split            run ONLY the kiorly-test-db-split-* SSM documents on the TEST host (dbsplit.tf): empty split databases, host list, read-only verify (W536)
+#   T-09 kiorly-test-host-triage         run ONLY the kiorly-test-host-triage-* SSM documents on the TEST host (hosttriage.tf), read-only host facts and logs (W539)
 #   T-07 kiorly-test-e2e-seed            invoke the ONE TEST db-seed Lambda and read the ONE secret /kx/test/e2e, nothing else (W512)
 # T-04 (status credentials) is a GitHub credential, not an AWS role: not part of this stack.
 # Rules: one named principal, assume-role only (STS, max session 3600 s), a session-name pattern for audit, a permission boundary set at
@@ -78,6 +79,14 @@ locals {
       session     = "kx-split-*"
       boundary    = "d-w536-split-boundary.json"
       policies    = { perms = "d-w536-split-permissions.json" }
+    }
+    triage = {
+      name        = "kiorly-test-host-triage"
+      purpose     = "T-09"
+      description = "Run ONLY the kiorly-test-host-triage-* SSM documents on the TEST host (read-only disk, docker and deploy-output views), temporary, 1h sessions, boundary"
+      session     = "kx-triage-*"
+      boundary    = "d-w539-triage-boundary.json"
+      policies    = { perms = "d-w539-triage-permissions.json" }
     }
     e2eseed = {
       name        = "kiorly-test-e2e-seed"
