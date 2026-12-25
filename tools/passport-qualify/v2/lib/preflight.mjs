@@ -2,6 +2,7 @@
 // so spend is 0 by construction and the limit exists to make that a checked fact, not an assumption.
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
+import { existsSync } from 'node:fs';
 
 export const MIN_FREE_GB = 10;      // brief: under 10 GB free, do not install or write anything heavy
 export const STOP_FREE_GB = 8;      // under 8 GB free, stop and report
@@ -23,7 +24,9 @@ export const DEFAULT_LIMITS = Object.freeze({
   bytesPerLoadedRecord: 700,       // conservative estimate for the three index maps, checked against the measured value afterwards
 });
 
-export function freeDiskGb(path = '/System/Volumes/Data') {
+// macOS keeps user data on the Data volume; on Linux (CI runners) `/System/Volumes/Data` does not exist, so fall back to `/` (W443:
+// without this the free-disk probe returned null on Linux and the preflight refused every run there).
+export function freeDiskGb(path = existsSync('/System/Volumes/Data') ? '/System/Volumes/Data' : '/') {
   try {
     const out = execFileSync('df', ['-k', path], { encoding: 'utf8' }).trim().split('\n').pop().split(/\s+/);
     return Number(out[3]) / 1024 / 1024;
