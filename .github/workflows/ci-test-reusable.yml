@@ -109,6 +109,26 @@ jobs:
         if: ${{ inputs.run_api_unit }}
         run: npm run test -w @kiorly/field-visit
 
+      # W443 (lane L08): repo tooling and infra helper tests that ran in no CI job (measured from the workflow files and the test
+      # scripts). Pure node:test files, no database, no install beyond the root one. Excluded on purpose: launch-gates/tests
+      # (launch-gates.yml), scripts/ci (shard step above), scripts/business-only (business-only-journey.yml), tools/passport-qualify/test
+      # (passport step above). The infra synth tests that need the web build run in the e2e job.
+      - name: Repo tooling tests (claims, mailbox, rollback, local CI, passport v2-v4, guides, ci-speed, infra lambdas and edge function)
+        if: ${{ inputs.run_api_unit }}
+        run: |
+          node --test \
+            scripts/claims-check.test.mjs scripts/mailbox-verify.test.mjs scripts/mailbox-notify.test.mjs \
+            scripts/i18n-parity-report.test.mjs scripts/prepush.test.mjs \
+            scripts/kimi-mailbox/kimi-mailbox.test.mjs \
+            scripts/release-rollback/rr.test.mjs scripts/release-rollback/rr-window.test.mjs \
+            scripts/failure-isolation/helpers.test.mjs scripts/separation/restore-verify.test.mjs \
+            scripts/local-ci/test/*.test.mjs \
+            "tools/passport-qualify/v2/test/*.test.mjs" "tools/passport-qualify/v3/test/*.test.mjs" \
+            "tools/passport-qualify/v4/test/*.test.mjs" "tools/passport-qualify/v4/store/test/*.test.mjs" \
+            tools/guides/clinic/validate.test.mjs tools/ci-speed/ci-cost-model.test.mjs \
+            infra/lambda/demo-seed/run.test.mjs \
+            infra/tofu/modules/aws/provider-site-edge/tests/edge-function.test.mjs
+
   integration:
     name: CI test (integration ${{ matrix.shard }}/4)
     if: ${{ inputs.run_integration }}
@@ -205,6 +225,14 @@ jobs:
 
       - name: Build API and web for E2E
         run: npm run build -w api && npm run build -w web
+
+      # W443 (lane L08): `npm run test:unit` at the root also runs the infra unit tests, but no CI job did. Three of them synthesise
+      # the CDK stack and need apps/web/dist, which exists only after the build above. infra/ has its own lockfile (13 packages, ~3 s).
+      - name: Infra unit tests (CDK synth, needs the web build)
+        if: ${{ inputs.run_api_unit }}
+        run: |
+          npm ci --prefix infra --no-audit --no-fund
+          npm run test:unit --prefix infra
 
       - name: Resolve Playwright cache key
         id: pw
