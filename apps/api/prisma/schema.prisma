@@ -3371,6 +3371,9 @@ model InvoiceLine {
   taxPercent            Decimal             @default(0) @db.Decimal(5, 2)
   serviceCatalogItemId  String?
   serviceCatalogItem    ServiceCatalogItem? @relation(fields: [serviceCatalogItemId], references: [id], onDelete: SetNull)
+  /// @deprecated FG-09 (additive-only decision): left in place, never dropped by migration. No production write path sets this true today,
+  /// but it IS still selected and read by owner-finance-summary for the discounts figure breakdown `linesNeedingApproval` (and selected in clinic-fi adapter).
+  /// Kept for schema and report compatibility; consumers must not rely on it for new discount approval workflow state.
   discountNeedsApproval Boolean             @default(false)
   sortOrder             Int                 @default(0)
   /// W329 (G01 S05): references to the revenue ledger entries this line is collected through. Additive; empty for every existing line.
