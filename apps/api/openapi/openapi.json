@@ -8062,6 +8062,255 @@
         ]
       }
     },
+    "/supplier-bills": {
+      "post": {
+        "operationId": "SupplierPayablesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupplierBillDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a supplier bill (one currency, never converted); a duplicate supplier and bill number is refused",
+        "tags": [
+          "supplier-bills"
+        ]
+      },
+      "get": {
+        "operationId": "SupplierPayablesController_list",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "supplier",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ items, nextCursor }"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List supplier bills, newest bill date first, keyset paginated; branch scoped",
+        "tags": [
+          "supplier-bills"
+        ]
+      }
+    },
+    "/supplier-bills/aging": {
+      "get": {
+        "operationId": "SupplierPayablesController_aging",
+        "parameters": [
+          {
+            "name": "asOf",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open supplier bills as of a day for one currency, aged by due date (else bill date)",
+        "tags": [
+          "supplier-bills"
+        ]
+      }
+    },
+    "/supplier-bills/{id}": {
+      "get": {
+        "operationId": "SupplierPayablesController_getOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One supplier bill with its payments",
+        "tags": [
+          "supplier-bills"
+        ]
+      }
+    },
+    "/supplier-bills/{id}/payments": {
+      "post": {
+        "operationId": "SupplierPayablesController_pay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaySupplierBillDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a payment against a bill (records only; no money moves). Refuses more than the open balance; a repeated idempotencyKey records once",
+        "tags": [
+          "supplier-bills"
+        ]
+      }
+    },
+    "/supplier-bills/{id}/void": {
+      "post": {
+        "operationId": "SupplierPayablesController_voidBill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidSupplierBillDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Void a bill that has no payments (kept with who, when and why)",
+        "tags": [
+          "supplier-bills"
+        ]
+      }
+    },
     "/fi/accounting/journal": {
       "get": {
         "operationId": "CommandCenterController_journal",
@@ -55413,6 +55662,100 @@
             "type": "string"
           }
         }
+      },
+      "CreateSupplierBillDto": {
+        "type": "object",
+        "properties": {
+          "clinicId": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string",
+            "description": "Supplier name as printed on the bill (free text; the same name typed twice is one supplier)"
+          },
+          "billNumber": {
+            "type": "string"
+          },
+          "billDate": {
+            "type": "string",
+            "description": "Bill date (YYYY-MM-DD)"
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "Payment due date (YYYY-MM-DD); aging uses it, else the bill date"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency code of the bill; never converted"
+          },
+          "totalAmount": {
+            "type": "string",
+            "description": "Total of the bill, a positive decimal string or number, at most two decimals"
+          },
+          "expenseId": {
+            "type": "string",
+            "description": "Optional link to the Expense that records the cost, so the cost is counted once"
+          }
+        },
+        "required": [
+          "clinicId",
+          "supplierName",
+          "billNumber",
+          "billDate",
+          "currency",
+          "totalAmount"
+        ]
+      },
+      "PaySupplierBillDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Amount paid, a positive decimal string or number, at most two decimals, never above the open balance"
+          },
+          "paidAt": {
+            "type": "string",
+            "description": "When it was paid (ISO date or timestamp); default now"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "CASH",
+              "CARD",
+              "TRANSFER",
+              "WALLET",
+              "OTHER"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Client-chosen unique key: a retried request with the same key records the payment once"
+          }
+        },
+        "required": [
+          "amount",
+          "method"
+        ]
+      },
+      "VoidSupplierBillDto": {
+        "type": "object",
+        "properties": {
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "ENTERED_IN_ERROR",
+              "DUPLICATE_BILL",
+              "CANCELLED_BY_SUPPLIER",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "reasonCode"
+        ]
       },
       "FiServiceCostDto": {
         "type": "object",

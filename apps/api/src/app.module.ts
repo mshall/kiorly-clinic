@@ -14,6 +14,7 @@ import { DashboardModule } from "./dashboard/dashboard.module";
 import { CommandCenterModule } from "./financial-intelligence/command-center.module";
 import { EncountersModule } from "./encounters/encounters.module";
 import { ExpensesModule } from "./expenses/expenses.module";
+import { SupplierPayablesModule } from "./supplier-payables/g01-w521-supplier-payables.module";
 import { HealthModule } from "./health/health.module";
 import { HrModule } from "./hr/hr.module";
 import { OperationsModule } from "./operations/operations.module";
@@ -115,6 +116,7 @@ import { PatientCrmModule } from "./patient-crm/patient-crm.module";
     HealthModule,
     EncountersModule,
     ExpensesModule,
+    SupplierPayablesModule,
     RevenueModule,
     RevenueShareModule,
     HrModule,
