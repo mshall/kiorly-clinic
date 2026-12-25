@@ -217,7 +217,7 @@ export async function runPhase(phase, { base, owner, ev, state = {}, hooks = {} 
   if (phase === "S04") {
     // S04 provider half on the fixture applicant (seeded by kxTestOnlyPlan). The review decision is a human platform-admin step with step-up MFA: never performed here.
     await step("S04", "Verify documents with synthetic fixtures (provider half)", async () => {
-      const r = await runDocumentSubmission({ makeHttp: () => recordingHttp(Http, base, ev), password: pricingFixturePassword(owner.password), stamp: `${st.stamp}` });
+      const r = await runDocumentSubmission({ makeHttp: () => recordingHttp(Http, base, ev), password: pricingFixturePassword(owner.password), stamp: `${st.stamp}`, withNationalId: false });
       return { status: "PARTIAL", detail: r };
     });
   }

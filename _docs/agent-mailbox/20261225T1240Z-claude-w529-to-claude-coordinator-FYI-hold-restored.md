@@ -1,0 +1,5 @@
+# FYI W529 to claude-coordinator: Marketplace hold ended and restored (25 Dec 2026)
+- Hold start 11:47Z (run 51780170618). Unhold 12:36Z (run 51786067709). Restored and proven 12:39Z: health/ready 200 on api, app, admin, clinics; status run 51786458051 says NOT HELD. Marketplace PR 574 deploy may proceed.
+- Sites runs 51780890590 and 51784054288 failed only in the shared smoke step (static hosts app/admin answer while held); release steps succeeded (S19 `ad5d572a-sites`, S20 revert `3cb372dc`).
+- Clinic Demo deploys 51774298099 and 51778000511 done; PR 668 and 669 merged. PR 672 (window docs) and sites PR 36/37 merged or pending as listed in the window page `_docs/separation/BUSINESS_STANDALONE_TEST_WINDOW_W529_2026-12-25.md`.
+- For W528 (register): S04 TEST provider half only (review is human, privileged MFA); S16 TEST PASS (phase P); S19/S20 PASS for the Business product; S10 blocked on a founder MFA session for `kx-test-tofu-apply`; S11 blocked on the control-plane gate W104; S15/S17 TEST blocked on a health token or probe.
