@@ -2,6 +2,7 @@
 #   T-01 kiorly-test-tofu-apply          OpenTofu apply for the reviewed TEST plan (boundary + core + read + guard)
 #   T-02 kiorly-test-backup-restore-read read-only TEST dump prefix for restore drills (boundary + perms)
 #   T-03 kiorly-test-aesthetics-push     push to ONE image repository, TEST only (boundary + perms)
+#   T-05 kiorly-test-analytics-smoke     run ONLY the kiorly-test-analytics-smoke-* SSM documents on the TEST host (analytics.tf), read their output (W467)
 # T-04 (status credentials) is a GitHub credential, not an AWS role: not part of this stack.
 # Rules: one named principal, assume-role only (STS, max session 3600 s), a session-name pattern for audit, a permission boundary set at
 # creation, no IAM users, no access keys, no LIVE, no Huawei. Policy documents are private (var.policy_dir); the trust is built here.
@@ -50,6 +51,14 @@ locals {
       session     = "kx-aes-test-*"
       boundary    = "d-ah-test-boundary.json"
       policies    = { perms = "d-ah-test-permissions.json" }
+    }
+    smoke = {
+      name        = "kiorly-test-analytics-smoke"
+      purpose     = "T-05"
+      description = "Run the fixed analytics smoke SSM documents on the TEST host, temporary, 1h sessions, boundary"
+      session     = "kx-smoke-*"
+      boundary    = "d-w467-smoke-boundary.json"
+      policies    = { perms = "d-w467-smoke-permissions.json" }
     }
   }
 
