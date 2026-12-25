@@ -153,3 +153,29 @@ run "telehealth_turn_secret_is_off_by_default" {
     error_message = "no TURN secret unless telehealth_turn_secret = true"
   }
 }
+
+run "clinician_pii_key_is_generated_when_enabled" {
+  command = plan
+  variables {
+    enable_clinician_pii_key = true
+  }
+  assert {
+    condition     = contains(keys(module.secrets.secret_field_arns), "clinician-pii-key")
+    error_message = "W541: enable_clinician_pii_key must generate the clinician-pii-key secret"
+  }
+  assert {
+    condition     = contains(keys(module.secrets.secret_field_arns), "jwt")
+    error_message = "the other generated secrets stay"
+  }
+}
+
+run "clinician_pii_key_is_off_by_default_and_independent_of_the_home_visit_key" {
+  command = plan
+  variables {
+    enable_home_visit_address_key = true
+  }
+  assert {
+    condition     = !contains(keys(module.secrets.secret_field_arns), "clinician-pii-key") && contains(keys(module.secrets.secret_field_arns), "home-visit-address-key")
+    error_message = "the PII key is only generated when enable_clinician_pii_key is set"
+  }
+}

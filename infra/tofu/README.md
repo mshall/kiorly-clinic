@@ -87,6 +87,7 @@ Validated offline only (`tofu fmt`, `init -backend=false`, `validate`); **nothin
 | Amazon Location map + route calculator | `modules/aws/location`; live var `enable_location` | **off** (mock adapter) |
 | Safety-alert delivery alarms | `modules/aws/safety-alerts`; live var `safety_alerts` | on in staging + prod, quiet until the API emits the log events |
 | `HOME_VISIT_ADDRESS_ENCRYPTION_KEY` (HVPRV01) | `product-stack` var `enable_home_visit_address_key` -> `modules/aws/secrets` `generated_hex_secrets` (random_id, 32 bytes hex) -> runtime secret | **on** in both clinic live stacks; other products off |
+| `CLINICIAN_PII_ENCRYPTION_KEY` (W541, clinician national id at rest) | `product-stack` var `enable_clinician_pii_key` -> `modules/aws/secrets` `generated_hex_secrets` (random_id, 32 bytes hex) -> runtime secret | **on** in both clinic live stacks (set by the next governed apply); other products off. Never replace once national ids are stored |
 | HB07 outbound path | `egress_mode`, `extra_interface_endpoints` (`modules/aws/network`) | `none` (cost-safe) |
 | Geostamp retention purge | `scheduled_jobs["geostamp-retention-purge"]` in tfvars (existing EventBridge Scheduler -> job-runner Lambda -> API) | defined, **`enabled = false`** |
 

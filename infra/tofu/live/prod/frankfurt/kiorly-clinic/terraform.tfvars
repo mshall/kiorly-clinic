@@ -85,6 +85,10 @@ seed_ensure_demo_passwords = false # never in prod (the plan fails if true)
 # HOME_VISIT_ADDRESS_ENCRYPTION_KEY. The API refuses to start in production without it. Do not taint/replace it once visits exist.
 enable_home_visit_address_key = true
 
+# W541: 32-byte AES-256-GCM key for the clinician national id at rest, generated into Secrets Manager (<name>/clinician-pii-key) and injected as
+# CLINICIAN_PII_ENCRYPTION_KEY. Do not taint/replace it once national ids are stored.
+enable_clinician_pii_key = true
+
 # HB07 outbound path for third-party APIs. Cost-safe default: no NAT (providers are MOCK until the Provider go-live pass). Switch to
 # "nat_single" (~USD 32/month) in staging to test real providers, "nat_per_az" (~USD 65/month) for prod once they are live.
 # AWS-only needs (SES API, logs) can use extra_interface_endpoints = ["email"] instead. See Docs/HB07_EGRESS.md.

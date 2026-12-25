@@ -103,6 +103,7 @@ module "kiorly_clinic" {
   safety_alerts              = var.safety_alerts
 
   enable_home_visit_address_key = var.enable_home_visit_address_key # HVPRV01
+  enable_clinician_pii_key      = var.enable_clinician_pii_key      # W541
   egress_mode                   = var.egress_mode                   # HB07
   extra_interface_endpoints     = var.extra_interface_endpoints
 
