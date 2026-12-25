@@ -46,7 +46,7 @@ export class AccountantExportService {
     ]);
     // G01 S15 (W420): the money that left through a completed refund belongs on the cash side of the file (decided in the month, else requested in it).
     const refunds = await this.prisma.billingRefund.findMany({
-      where: { ...where, status: "COMPLETED", OR: [{ decidedAt: { gte: from, lt: to } }, { decidedAt: null, createdAt: { gte: from, lt: to } }] },
+      where: { tenantId, clinicId: clinic.id, status: "COMPLETED", OR: [{ decidedAt: { gte: from, lt: to } }, { decidedAt: null, createdAt: { gte: from, lt: to } }] },
       orderBy: { createdAt: "asc" }, select: { id: true, createdAt: true, decidedAt: true, amount: true, currency: true, patientId: true, method: true, creditNoteId: true },
     });
     const refundNotes = await this.prisma.creditNote.findMany({ where: { tenantId, id: { in: refunds.map((r) => r.creditNoteId).filter((x): x is string => Boolean(x)) } }, select: { id: true, invoiceId: true } });
