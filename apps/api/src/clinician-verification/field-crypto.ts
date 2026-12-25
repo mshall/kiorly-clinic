@@ -1,9 +1,18 @@
+import { ServiceUnavailableException } from "@nestjs/common";
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 
 const ALGO = "aes-256-gcm";
 const IV_LEN = 12;
 const TAG_LEN = 16;
 const SALT = "kiorly-clinician-pii-v1";
+
+/** W535: raised when production runs without CLINICIAN_PII_ENCRYPTION_KEY. Request paths map it to a 503 (see sealClinicianNationalIdForRequest). */
+export class ClinicianPiiKeyNotConfiguredError extends Error {
+  constructor() {
+    super("CLINICIAN_PII_ENCRYPTION_KEY is required in production");
+    this.name = "ClinicianPiiKeyNotConfiguredError";
+  }
+}
 
 function resolveKey(): Buffer {
   const raw = process.env.CLINICIAN_PII_ENCRYPTION_KEY?.trim();
@@ -13,7 +22,7 @@ function resolveKey(): Buffer {
     return buf.subarray(0, 32);
   }
   if (process.env.NODE_ENV === "production") {
-    throw new Error("CLINICIAN_PII_ENCRYPTION_KEY is required in production");
+    throw new ClinicianPiiKeyNotConfiguredError();
   }
   return scryptSync("kiorly-dev-clinician-pii", SALT, 32);
 }
@@ -40,4 +49,16 @@ export function decryptClinicianNationalId(payload: string | null | undefined): 
   const decipher = createDecipheriv(ALGO, key, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+}
+
+/** Request-path wrapper: a missing key is an operator configuration gap, so the caller gets a clear 503 (no value echoed) instead of an unhandled 500. */
+export function sealClinicianNationalIdForRequest(plain: string): string {
+  try {
+    return encryptClinicianNationalId(plain);
+  } catch (e) {
+    if (e instanceof ClinicianPiiKeyNotConfiguredError) {
+      throw new ServiceUnavailableException({ code: "CLINICIAN_PII_KEY_NOT_CONFIGURED", message: "National id storage is not configured on this environment" });
+    }
+    throw e;
+  }
 }

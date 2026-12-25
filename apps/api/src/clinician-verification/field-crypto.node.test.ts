@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createDecipheriv, scryptSync } from "node:crypto";
-import { decryptClinicianNationalId, encryptClinicianNationalId } from "./field-crypto";
+import { ServiceUnavailableException } from "@nestjs/common";
+import { decryptClinicianNationalId, encryptClinicianNationalId, sealClinicianNationalIdForRequest } from "./field-crypto";
 
 describe("ON-03 clinician PII crypto", () => {
   it("round-trips national ID in dev mode", () => {
@@ -28,5 +29,25 @@ describe("ON-03 clinician PII crypto", () => {
     assert.throws(() => decryptClinicianNationalId(flipped.toString("base64")));
     const badTag = Buffer.from(buf); badTag[13] ^= 1;
     assert.throws(() => decryptClinicianNationalId(badTag.toString("base64")));
+  });
+
+  it("W535: without the key in production the request fails closed with a clear 503, never a bare 500", () => {
+    const prevEnv = process.env.NODE_ENV;
+    const prevKey = process.env.CLINICIAN_PII_ENCRYPTION_KEY;
+    try {
+      process.env.NODE_ENV = "production";
+      delete process.env.CLINICIAN_PII_ENCRYPTION_KEY;
+      assert.throws(
+        () => sealClinicianNationalIdForRequest("29901011234567"),
+        (e: unknown) => e instanceof ServiceUnavailableException && JSON.stringify((e as ServiceUnavailableException).getResponse()).includes("CLINICIAN_PII_KEY_NOT_CONFIGURED") && !JSON.stringify((e as ServiceUnavailableException).getResponse()).includes("29901011234567"),
+      );
+      // with a key the same call seals (synthetic key and value)
+      process.env.CLINICIAN_PII_ENCRYPTION_KEY = "ab".repeat(32);
+      const sealed = sealClinicianNationalIdForRequest("29901011234567");
+      assert.equal(decryptClinicianNationalId(sealed), "29901011234567");
+    } finally {
+      if (prevEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = prevEnv;
+      if (prevKey === undefined) delete process.env.CLINICIAN_PII_ENCRYPTION_KEY; else process.env.CLINICIAN_PII_ENCRYPTION_KEY = prevKey;
+    }
   });
 });

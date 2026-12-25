@@ -18,6 +18,7 @@ import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type { Construct } from "constructs";
 import { appRunnerPhysicalNames } from "./apprunner-physical-names";
+import { demoRuntimeSecrets } from "./demo-runtime-secrets";
 import { loadClinicEnvConfig, wiringEnvVars, wiringSecretNames } from "./env-wiring";
 
 export interface KiorlyClinicsManagementStackProps extends cdk.StackProps {
@@ -362,6 +363,17 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
     );
     db.secret!.grantRead(instanceRole);
     jwtSecret.grantRead(instanceRole);
+    // W535: the Demo stack generates its own health detail token and PII keys (see demo-runtime-secrets.ts). The live stack never does.
+    const demoSecretRefs = (isDemoEnv ? demoRuntimeSecrets(id) : []).map((d) => {
+      const secret = new secretsmanager.Secret(this, d.id, {
+        secretName: d.secretName,
+        description: `Demo test environment only: generated ${d.envName} (App Runner injects the ${d.jsonKey} field)`,
+        generateSecretString: { secretStringTemplate: JSON.stringify({}), generateStringKey: d.jsonKey, passwordLength: d.length, excludePunctuation: d.excludePunctuation },
+        removalPolicy: cdk.RemovalPolicy.DESTROY,
+      });
+      secret.grantRead(instanceRole);
+      return { name: d.envName, value: `${secret.secretArn}:${d.jsonKey}::` };
+    });
     openAiSecret?.grantRead(instanceRole);
 
     // Environment wiring (Passport, CORS, Kiorly URLs, partner registration): values from infra/config/*.json (generated from the URL
@@ -448,6 +460,7 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
             ],
             runtimeEnvironmentSecrets: [
               { name: "JWT_SECRET", value: jwtSecretFieldArn },
+              ...demoSecretRefs,
               ...(openAiApiKeyFieldArn ? [{ name: "OPENAI_API_KEY", value: openAiApiKeyFieldArn }] : []),
               ...Object.entries(wiring?.secrets ?? {})
                 .sort(([a], [b]) => a.localeCompare(b))
