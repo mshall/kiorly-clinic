@@ -1,0 +1,137 @@
+# AH-C2 Provider database scratch rehearsal (W538, 25 Dec 2026)
+
+Author W538 (Claude, coordinator claude-coordinator). Executes section 6 of `AH_C2_TEST_DATABASE_SPLIT_PLAN_2026-12-25.md` (W534, W536 section 12). **LOCAL ONLY: one private PostgreSQL 18 container (`w538-pg`, removed afterwards), synthetic data, no AWS call, no TEST or LIVE contact, nothing deployed, no ownership registry edited, no provider-services PR needed.**
+
+Labels: **MEASURED** (observed in the scratch container or a test run, source named), **CODE-READ**, **FIXTURE_TESTED**, **PROPOSED** (my design), **UNVERIFIED**. No host, account id, secret or real data in this file.
+
+Heads: provider-services `07f5480` (`origin/main`, includes W532), marketplace `1b98e1ff` (migration ledger and ownership maps), pinned platform library as vendored by the provider (`vendor/kiorly-platform`).
+
+## 0. Verdict
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Does the Provider code read non-owned tables? | **Yes.** 155 of 278 models in the Provider schema are not Provider-owned (3 more have no owner entry at all). Static scan: **15 PLATFORM-owned models are read or written directly through the local database in `apps/api/src`**, 10 MARKETPLACE-owned models are reached only through owner-read handles (not the local database), and the shared platform library running inside the Provider process touches **100 distinct non-owned tables at runtime** (MEASURED, section 4). |
+| 2 | Do the suites pass with the Provider on `kiorly_provider` only? | **Yes, all of them** (integration 117 suites / 894 tests, unit 127 suites / 1409 tests, G6 45 tests, smoke 14 checks). But the harness TRUNCATEs every table and the fixtures re-seed the non-owned rows they need, so green here does **not** prove the Provider works when `platform` rows are absent (section 6). |
+| 3 | Is the cutover safe to run? | **NO-GO for the Phase A switch (step 6) as planned.** Three findings can change behaviour or money state silently, with no failing test: Pay writes land in the Provider database (F1), the patient market guard goes fail-open and lazily creates default-market profiles (F2), operator flag OFF values are not visible (F3). All have additive, flag-guarded fixes (section 7). Steps 2 to 5 of the plan (create database, migrate, copy, verify) are rehearsed and PASS. |
+
+## 1. Setup (MEASURED)
+
+| Item | Result |
+|---|---|
+| Container | `postgres:18`, `pg_stat_statements` preloaded (`track=all`), two databases `platform` and `kiorly_provider` (plus `kiorly_provider_it`, a template copy of the migrated Provider database that the suites used) |
+| `platform` | the full Marketplace ledger applied in order with psql: **233 migrations applied, 0 failures, 602 tables** |
+| `kiorly_provider` | `scripts/provider-migrate.mjs` dry-run `PLANNED local=7 pending=7`, `--apply` `APPLIED`, ledger = the **7** entries of `apps/api/prisma/migrations` (baseline, supplement, owner_access_intent, demo_marker, intake_nonce, pay_link_payer_sub, availability_policy), **292 tables + `_prisma_migrations`**. The plan text says 5 entries and 290 tables: it is stale (two migrations were added; PLAN CORRECTION) |
+| Foreign keys in `kiorly_provider` | 29 in total, **0 between an owned and a non-owned table**: the empty non-owned tables cannot block a copy |
+| Synthetic data | `platform` seeded by the Provider demo seed (`db:seed:demo:deployed`: 8 providers, 12 patients, 15 bookings, 25 ledger transactions, 12 commission claims) plus 6 synthetic `VerticalBooking` rows. Only 4 PROVIDER-owned tables carry rows in that seed (`Provider` 8, `BookingIntent` 15, `BookingEvent` 59, `VerticalBooking` 6): the copy proof is real but thin |
+| Provider process | always `DATABASE_URL` = `kiorly_provider` or `kiorly_provider_it`; `platform` was reachable on the same server and never configured in the service |
+
+## 2. Copy of the PROVIDER group (MEASURED)
+
+126 PROVIDER or replicated models (123 owned in the Provider map + the 3 unregistered `ProviderAvailability*` tables that only the Provider ledger creates) copied `platform` to `kiorly_provider` by an explicit column list through `jsonb_populate_recordset` (server-side JSON, no JS timestamp rounding), parents first, idempotent.
+
+- 4 tables with rows copied, **82 rows, count and md5 digest equal on every table**; 119 empty; 3 `ProviderAvailability*` tables have no source (they are new, Provider ledger only).
+- Column drift between the two ledgers over the 126 tables: **0 added or missing columns, 4 nullability differences** (`EnterpriseUnit.verticals`, `ProviderOpsAgent.skills`, `ProviderOpsCase.reasonCodes`, `ProviderOpsCase.evidenceRefs`: NOT NULL in `platform`, nullable in the Provider ledger; copying into the looser side is safe). The R1 "15 tables differ" finding is a different thing: **15 tables exist in the Provider ledger but not in `schema.prisma`** (`CmsPublishRun`, `CmsPublishStaging`, `CorporateLeadHistory`, `GrowthAttributionDecision`, `GrowthCampaignBudgetDaily`, `GrowthCampaignCreative`, `GrowthCampaignStatusHistory`, `GrowthProviderProspectHistory`, `LeadEnrolmentReveal`, `LeadEvent`, `LeadOnboardingRequest`, `PartnershipCode`, `PartnershipCodeRedemption`, `PartnershipProgram`, `RewardLot`: all MARKETPLACE or PLATFORM owned, empty, unused by the service) and 1 schema model has no table (`GrowthActivityPolicyVersion`).
+- Ownership maps disagree on `VerticalBooking`: the Provider's vendored map says PROVIDER, the Marketplace `model-databases.json` at `1b98e1ff` still says MARKETPLACE (Marketplace registry untouched by design; a coordinator-owned follow-up). The `ProviderAvailability{Policy,PolicySet,Audit}` models have **no owner entry in either map** (owner UNKNOWN to every checker).
+
+## 3. Suites on `kiorly_provider` only (MEASURED)
+
+| Suite | Command shape | Result |
+|---|---|---|
+| Integration, 4 sequential shards | repo `scripts/test-integration.mjs`, `TEST_DATABASE_URL` = the migrated Provider-ledger database, `--runInBand` | **PASS 4/4: 117 suites, 894 tests passed, 2 skipped, 34 todo** (93 to 170 s per shard) |
+| W532 G6 `vertical-booking-g6.int.spec.ts` | alone, then inside the full run | **PASS 45/45** |
+| Unit | `jest --selectProjects unit` | **PASS 127 suites, 1409 tests, 8 skipped** |
+| Boot smoke `scripts/smoke.mjs` | built `dist/main.js` on `kiorly_provider` holding the copied rows | **PASS 14/14** (health, ready, service, onboarding write/replay/read, signed port calls, 401, 409, 404) |
+| GET sweep (my script, not committed) | 224 parameterless GET routes x 3 identities (ops, patient, anonymous) = 672 requests, once on `kiorly_provider`, once on the full `platform` | statuses identical on all 672 (200 x 200, 400 x 4, 401 x 214, 403 x 252, 503 x 2). The 2 x 503 are `admin/payments/control-plane` and `control-center/summary` and are **the same on `platform`**: not caused by the split. Shallow by design (no path-param routes) |
+| Two-service wiring | `docs/TWO_SERVICE_RUNBOOK.md` boot path = the smoke above; the Marketplace side was NOT run (it stays on `platform` in Phase A) | partial |
+| Repo checkers | `scripts/data-ownership-check.mjs` | OK, 3 declared foreign-owned write targets (`AuditLog`, `CareFamilyGrant`, `PatientProfile`): **agrees with my scanner's write list** |
+| P5 parity (W531) | `vertical-booking-p5-parity.mjs` source `platform`, target `kiorly_provider` | **exit 0, not BLOCKED, 9 gates PASS** (FIXTURE_TESTED on two different physical databases; the plan step 5 question is answered) |
+| P5 replay (W532) | `plan`, `run --apply --confirm-target platform`, `verify`, second `run` after advancing 1 row and adding 1 row on the Provider side | PLANNED INSERT 1 UPDATE 1 SAME 5, APPLIED written 2, VERIFIED 7/7, second run UP_TO_DATE written 0 (one-table rollback path proven; the group-wide tool N5 is still missing) |
+
+No test failed. Failing-test causes: none to report.
+
+## 4. The non-owned read set (MEASURED + CODE-READ)
+
+Method: (a) `scripts/separation/provider-nonowned-read-scan.mjs` (new, read-only, `--provider <checkout> [--include-platform-lib] [--json out]`, node test included): delegate calls with any receiver, relation names in `include`/`select` (heuristic), raw SQL identifiers, `src` vs `test` vs platform library; owner from the Provider's vendored `model-databases.json`. (b) `pg_stat_statements` for the whole integration run (2630 statements) and for the boot + sweep run (182 statements), parsed to tables and read/write counts. Raw outputs are in the scratchpad, not committed.
+
+### 4.1 Provider code, direct local reads of PLATFORM-owned tables (`apps/api/src`, 15 models)
+
+| Table | Provider sites (reads / writes) | What the code does with it | Effect on an EMPTY table |
+|---|---|---|---|
+| `PatientProfile` | booking, imaging, lab-order-relay, verticals (read); 3 provider-site backends upsert (write) | patient market for the cross-market booking guard (`booking.service.ts:246`), names, phone lookup | **guard skipped** (F2); site backends create profiles locally |
+| `Dependant`, `CareFamilyGrant` | verticals (read); `CareFamilyGrant` create/updateMany (write) | guardian check, family grants | grants created in the Provider database are invisible to the owner (split brain) |
+| `IdentityMapping` (16 sites), `IdentityRelationship`, `IdentityCredential` | provider-site-{clinic,dental,lab,nursing,pharmacy} entitlement counts, professional inbox/organization/review guard | entitlements and relationship authorisation | site modules and professional access read as none (fail closed, feature loss) |
+| `PaymentIntent`, `Refund`, `WebhookReceipt`, `Message` | booking list/detail, pharmacy refund idempotency, waitlist, nursing site backend | payment status per booking, refund replay key, webhook receipts, booking thread | booking views lose payment and thread data; `Refund` idempotency lookup misses (F1) |
+| `CommsTemplate`, `WhatsappTemplate`, `FlagDefinition`, `DemoMarker` | provider-success, partner-onboarding, measurement-source | template existence, flag definition lookup, demo marker filter | null-safe reads; `FlagDefinition` self-populates (below) |
+| `AuditLog` | 7 files read, 28 files write | per-service audit rows | accepted per-service copy (`docs/DATA_OWNERSHIP.json`): not a defect |
+
+MARKETPLACE-owned (10 models: `SurgicalActorScope`, `SurgicalCase`, `SurgicalProcedure`, `SurgicalQuotation`, `TravelAgency`, `TravelAgencyMember`, `TravelAgreement`, `RaDispute`, `RecordShareConsent`, `SharedRecord`): **all reads go through `MARKETPLACE_OWNED_READS`/`MARKETPLACE_OWNED_ACCESS` handles** (code-checked per call site), which `docs/BRIDGE_REGISTER.md` says answer 503 while the owner-read-marketplace port is not remote. They never read the local table, so the split does not change them; they depend on `SEPARATION_PORT_OWNER_READ_MARKETPLACE_REMOTE`, whose compose default is `false` (CODE-READ, `infra/tofu/deploy/compose/docker-compose.yml`; the TEST value set by the deploy workflow is UNVERIFIED).
+
+### 4.2 Platform library running inside the Provider process (CODE-READ + MEASURED)
+
+The provider imports `@kiorly/platform` modules (control-plane flags, auth, pay, comms, passport, reliability, commissions, ops, organization-registry). They use the process `DATABASE_URL`. Runtime tables touched (union of the two runs, **100 non-owned tables**) by class (classification is mine, PROPOSED):
+
+| Class | Tables | Count | Replicated kernel or real cross-read |
+|---|---|---|---|
+| K1 flags, control, audit, limits | `FlagDefinition`, `FlagValue`, `FlagGateEvidence`, `FlagChangeRequest`, `FlagAudit`, `ControlState`, `OrganisationAttribute`, `ApprovalRecord`, `ControlCenterJitGrant`, `ProductRegistration`, `PolicySetting`, `ProviderModeOverride`, `ProviderHealth`, `ProviderIdempotency`, `ProviderAudit`, `RateLimitBucket`, `AuditLog`, `AuditChainCheckpoint`, `DemoMarker` | 19 | **kernel**. Self-populating after boot (MEASURED on `kiorly_provider`): `FlagDefinition` 378 rows from the code catalogue, `ControlState` 1, `KvState`, `RateLimitBucket`, `AuditLog`. **Not self-populating**: `FlagValue`, `FlagGateEvidence`, `OrganisationAttribute`, `ProductRegistration`, `PolicySetting`, `ProviderModeOverride` (operator state held in `platform`) |
+| K2 comms and content config | `CommsTemplate`, `WhatsappTemplate`, `CommsProductConfig`, `CommsSenderProfile`, `MessagingChannelState`, `ChannelDeadLetter`, `ContentTranslation`, `Communication`, `CommunicationAttempt`, `CommunicationSuppression`, `MessageLog`, `Message`, `DeviceToken`, `NotificationPreference`, `InboundEventInbox` | 15 | config = kernel replica; `Message`/`Communication*` rows = single communication layer, should not be authored in the Provider database |
+| X1 identity, consent, passport | `PatientProfile`, `Dependant`, `CareFamilyGrant`, `Identity*` (8), `ConsentRecord`, `DataRequest`, `AuthSession`, `Passport*` (4), `AccountSanction`, `ConductReport` | 21 | **real cross-reads / writes** that need owner ports. `PatientProfile` is also lazily created by the auth layer on the first authenticated request (MEASURED: 2 rows, market default `EG`, appeared in `kiorly_provider` after the sweep) |
+| X2 pay, ledger, commissions | `PaymentIntent`, `PaymentAttempt`, `PaymentDispute`, `PaymentMethodToken`, `Refund`, `Payout`, `LedgerTx`, `LedgerEntry`, `PayLink`, `PayLinkIssue`, `PayKillSwitch`, `PayRoutingDecision`, `PayWebhookInbox`, `PspSetting`, `PspSettlementFile`, `PspSettlementLine`, `WebhookReceipt`, `Commission*` (6) | 24 | **real**. In the full integration run the Provider process **wrote** `PaymentIntent` (464 statements), `LedgerTx` (270), `LedgerEntry` (269), `Refund` (103), `Payout` (9): the pay library persists into the service database |
+| X3 reliability | `PatientReliabilityPrefs`, `ReliabilityBadgeGrant`, `ReliabilityConfig`, `ReliabilityDispute`, `ReliabilityFact` | 5 | real (platform-owned), read for booking trust signals |
+| H marketplace handle tables | the 10 above | 10 | already port-bound |
+| T fixture-only | `AnalyticsEvent`, `Complaint`, `GrowthConfigVersion`, `GrowthSlug`, `PartnerIntakeNonce`, `Review` | 6 | tests seed or read them, no service path found |
+
+The 5 replicated kernel tables of the plan (`OutboxEvent`, `InboxEvent`, `KvState`, `ReplicaRecord`, `OwnerAccessIntent`) are **far fewer than what the Provider process really needs**: classes K1 and K2 are a larger kernel set.
+
+## 5. Findings that no test catches (priority order)
+
+| ID | Finding | Evidence | Severity |
+|---|---|---|---|
+| F1 | **Money state splits.** After the switch the in-process Pay library writes `PaymentIntent`, `LedgerTx`, `LedgerEntry`, `Refund`, `Payout` into `kiorly_provider`, while Marketplace, Control Center and reconciliation read `platform`. The plan says the Pay ledger stays in `platform` in Phase A | MEASURED write counts above (integration run); the booking and site backends inject the pay service (CODE-READ); whether TEST traffic exercises it today is UNVERIFIED | **blocker** for a Provider that takes deposits or payments; harmless while Pay flows stay off or mock |
+| F2 | **Patient market guard fails open and defaults wrong.** `booking.service.ts:246`: `if (patientMarket && patientMarket !== p.market) throw CROSS_MARKET_BOOKING`; an absent profile skips the founder-decision-A rule. The auth layer then creates a fresh local profile with market `EG` (MEASURED), so a non-EG patient is wrong in both directions | CODE-READ + MEASURED row | **blocker** for multi-market TEST; no failing test (fixtures create the profile) |
+| F3 | **Operator flag OFF values are invisible.** The local flag path reads `FlagValue` (OFF rows), `FlagGateEvidence`, `OrganisationAttribute`; all empty on `kiorly_provider` (MEASURED: 3 reads, 0 rows). An ordinary flag the operator switched OFF in `platform` evaluates ON; launch-locked flags stay OFF (gate evidence absent: fail closed, safe). The signed snapshot consumer would cover it only if `KIORLY_CONTROL_PLANE_URL`/`KIORLY_FLAGS_URL` is set; **no such variable appears anywhere under `infra/` in the workspace** (CODE-READ, `git grep` at `origin/main`; values injected from the host secret bags are not visible to me, so UNVERIFIED on the host) | CODE-READ + MEASURED | **blocker** for kill-switch semantics |
+| F4 | Identity and family data diverge: `CareFamilyGrant` create/update and `PatientProfile` upserts by 3 site backends write the Provider copy; reads of `IdentityMapping`/`IdentityRelationship`/`IdentityCredential` return nothing (site entitlements, professional access): fail closed, feature loss, plus split-brain on the writes | CODE-READ + data-ownership register (these two writes are already declared exceptions, one OPEN) | high |
+| F5 | Booking list/detail loses payment, refund, thread and webhook context (`paymentIntent`, `refund`, `message`, `webhookReceipt` reads) | CODE-READ | medium (read model) |
+| F6 | The Marketplace-owned handle reads (professional workspace, lab sharing) need `SEPARATION_PORT_OWNER_READ_MARKETPLACE_REMOTE=true`; compose default `false` | CODE-READ; TEST value UNVERIFIED | medium, independent of the split |
+| F7 | Registry hygiene: `ProviderAvailability{Policy,PolicySet,Audit}` have no owner in the vendored map or the Marketplace map; `VerticalBooking` is MARKETPLACE in the Marketplace map; plan says 5 ledger entries / 290 tables, reality 7 / 292 | MEASURED | low, coordinator-owned files (not edited) |
+
+## 6. Why green suites are not enough
+
+The harness `TRUNCATE`s every table before each test, so every suite starts with the non-owned tables empty and seeds only what it needs. That proves "no suite needs rows pre-existing in non-owned tables", not "the behaviour is right when the owner's rows live elsewhere". Test fixtures write non-owned models that service code then reads back (static scan; for example `PatientProfile`, `FlagDefinition`, `Message`, `PaymentIntent`, `IdentityRelationship`, `CareFamilyGrant`), which is exactly the dependency that disappears. The route sweep covers parameterless GETs only. A negative-permission run (REVOKE on non-owned tables with the suites as the service role) was not done: the harness needs superuser-like truncate rights, so it needs its own design (PROPOSED for the next lane).
+
+## 7. Proposed fix list (all additive, reversible, each behind an existing or new default-off switch; none implemented)
+
+| Item | Fix | Switch and rollback | Red-first test |
+|---|---|---|---|
+| F1 | Provider pay calls go through the Pay owner port (backend-components work) or, as the interim, the Provider on TEST keeps payment flows OFF until the port exists; add a startup assertion that refuses payment writes when `DATABASE_URL` differs from the Pay owner database unless the port is remote | existing flag family for deposits / new `PROVIDER_PAY_PORT_REMOTE`, default off = today; rollback = unset | integration: with the Provider on a database that lacks the Pay owner, a deposit is refused or delegated, never persisted locally |
+| F2 | Resolve the patient market through an identity owner-read (or the token `market` claim) and **fail closed** when the market is unknown for a cross-market-sensitive booking; stop lazy local profile creation from defaulting the market | `PROVIDER_IDENTITY_PORT_REMOTE` default off = today | `booking.int.spec.ts`: patient without a local profile and a provider of another market must be refused (expected red because the guard is skipped; UNVERIFIED, the test is not written) |
+| F3 | Precondition, not code: set the control-plane URL, flags secret and product name on the Provider env, verify `/health/service` reports `FRESH` before the switch. Fallback if the control plane cannot serve it on TEST: one-time copy of `FlagValue`, `FlagGateEvidence`, `OrganisationAttribute`, `ProductRegistration`, `PolicySetting`, `ProviderModeOverride`, labelled read replica with owner and expiry (never silent) | env only; rollback = remove the override env file (plan step 6) | unit: cacheState `COLD/UNMANAGED` with an OFF flag in `platform` must not enable the feature (extend the snapshot spec) |
+| F4 | Owner ports for family-grant commands and identity mapping/relationship reads; until then list the writes as accepted exceptions with an expiry | new port flags default off | per module contract tests |
+| F5 | Pay/messaging read ports for the booking read model; degrade to "payment status unavailable" instead of empty | same as F1 | booking detail with absent pay rows |
+| F6 | Deploy input: set the owner-read-marketplace port remote on TEST | env, `SEPARATION_PORT_OWNER_READ_MARKETPLACE_REMOTE` | smoke on professional routes |
+| F7 | Coordinator: register `ProviderAvailability*` as PROVIDER, align `VerticalBooking` after P5 gates; update plan text to 7 / 292 | registry files | `data-split` and ownership checks |
+
+No fix was opened as a provider-services PR: no test failed, and F1 to F5 each need a contract or an interface decision from the owners (not a one-line code fix). F2 has a concrete red-first test candidate; I propose it as the first small PR for the coordinator to assign.
+
+## 8. Recommendation
+
+| Option | Recommendation |
+|---|---|
+| Switch the Provider to `kiorly_provider` now (plan steps 2 to 7) | **No.** Close F3 (precondition, env only) and decide F1 and F2 first. |
+| Proceed with the non-switching steps | **Yes**: create-database and `provider-migrate --apply` (7 entries, 292 tables) behave as rehearsed; copy + verify + P5 parity + one-table replay all PASS on two physical databases. These do not move any traffic. |
+| Narrowed first cutover (PROPOSED) | A Provider on `kiorly_provider` with Pay flows and cross-market booking off on TEST, `FRESH` flag snapshot proven, owner-read port remote, copy repeated just before the switch, rollback by removing the override env file. Reasonable only after the coordinator accepts F1 and F2 as scoped out for TEST traffic. |
+| Count for criterion 4 (non-owned models accounted for) | Moves from "153 transitional by default" to a measured set: 15 direct + 10 handle + 100 runtime-touched kernel/cross classes above; a verifier can recompute it with the committed scanner |
+
+## 9. Reproduce
+
+```
+docker run -d --name w538-pg -e POSTGRES_PASSWORD=<local> -p 127.0.0.1:55438:5432 postgres:18 -c shared_preload_libraries=pg_stat_statements
+# platform: psql -1 each marketplace apps/api/prisma/migrations/*/migration.sql in name order
+# kiorly_provider: KX_ENV=test DATABASE_URL=<kiorly_provider> node scripts/provider-migrate.mjs --apply     (provider-services)
+# suites: TEST_DATABASE_URL=<migrated copy> node apps/api/scripts/test-integration.mjs
+node scripts/separation/provider-nonowned-read-scan.mjs --provider <provider-services checkout> --include-platform-lib --json out.json
+docker rm -fv w538-pg
+```
+
+Disk and cleanup: the container, its volume, the provider worktree (`node_modules`, `vendor`, `dist`) and the marketplace worktree are removed at the end of the task.
+
+Checkpoint (global operating policy): objective AH-C2 section 6 rehearsal; state DONE, report written, nothing applied to TEST or LIVE; next: coordinator decision on F1, F2, F3 and the narrowed first cutover.
