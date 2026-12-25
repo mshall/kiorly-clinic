@@ -100,6 +100,12 @@ jobs:
         if: ${{ inputs.run_api_unit }}
         run: npm run test:unit -w api
 
+      # The root `test:unit` runs this package; the CI steps above never did (W408 coverage gap: zones and scheduling tests
+      # cited by the G01 ledger ran in no CI job). Pure library, no database; dist is already built by ci-test-db.
+      - name: Unit tests (field-visit package)
+        if: ${{ inputs.run_api_unit }}
+        run: npm run test -w @kiorly/field-visit
+
   integration:
     name: CI test (integration ${{ matrix.shard }}/4)
     if: ${{ inputs.run_integration }}
