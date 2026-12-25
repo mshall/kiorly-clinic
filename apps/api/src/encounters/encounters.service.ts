@@ -657,6 +657,7 @@ export class EncountersService {
         transferVerificationStatus,
         clinicTaxRin: clinic.taxRegistrationNumber,
         vatPercent: Number(clinic.invoiceVatPercent ?? 0),
+        actorUserId: actor.userId,
       });
 
       if (hasPatientAcquisitionInput(dto)) {
@@ -1008,6 +1009,7 @@ export class EncountersService {
           transferVerificationStatus,
           clinicTaxRin: clinicRow?.taxRegistrationNumber,
           vatPercent: Number(clinicRow?.invoiceVatPercent ?? 0),
+          actorUserId: viewer?.userId ?? null,
         });
 
         if (existing.appointmentId && visitFeeProvided) {

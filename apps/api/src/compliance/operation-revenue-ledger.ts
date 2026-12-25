@@ -10,7 +10,9 @@ export async function syncPostedOperationContractRevenue(
     Prisma.RevenueEntryUncheckedUpdateManyInput,
     "clinicId" | "description" | "grossAmount" | "netAmount" | "currency"
   >,
+  /** W489 (FG-08 step 2): the staff member who corrected the contract, recorded in the amendment history. */
+  actorUserId?: string | null,
 ): Promise<void> {
   const where = { tenantId, operationId, status: RevenueStatus.POSTED, category: "OPERATION" };
-  await withRevenueAmendmentHistory(tx, { tenantId, where, kind: "CONTRACT_SYNC" }, () => tx.revenueEntry.updateMany({ where, data }));
+  await withRevenueAmendmentHistory(tx, { tenantId, where, kind: "CONTRACT_SYNC", actorUserId: actorUserId ?? null }, () => tx.revenueEntry.updateMany({ where, data }));
 }

@@ -1245,7 +1245,7 @@ export class AppointmentsService {
       await syncTelehealthWithAppointment(tx, updated, existing, viewer?.userId ?? null);
 
       if (feeProvided) {
-        await syncOpenEncounterVisitFeeFromAppointment(tx, tenantId, id, Number(dto.feeAmount));
+        await syncOpenEncounterVisitFeeFromAppointment(tx, tenantId, id, Number(dto.feeAmount), viewer?.userId ?? null);
       }
 
       if (updated.startsAt.getTime() !== existing.startsAt.getTime()) {
