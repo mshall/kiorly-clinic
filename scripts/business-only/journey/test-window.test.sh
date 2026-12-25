@@ -41,6 +41,11 @@ KX_MARKETPLACE_SCALE=0" > "$T/held.env"
 export BO_CLINIC_API_URL="$U/api/v1" BO_PROVIDER_BASE_URL="$U" BO_EDGE_BASE_URL="$U" BO_MARKETPLACE_HOSTS="127.0.0.1:1" BO_RELEASE_ENV_FILE="$T/held.env" BO_LOCAL_STACK=1
 BO_CLINIC_API_URL="https://api.prod.example.invalid/api/v1" rc 3 "a prod-looking Clinic URL is refused" bash "$W" preflight --execute --run-id w1
 BO_EDGE_BASE_URL="https://edge.example.com" rc 3 "a non-TEST edge URL is refused" bash "$W" preflight --execute --run-id w1
+# W568: exact extra TEST host (the synthetic Demo stack CloudFront name): accepted only when named exactly, never a pattern, prod-like names still refused
+BO_CLINIC_API_URL="https://d1abc.cloudfront.net/api/v1" rc 3 "an unnamed CloudFront Clinic URL is refused" bash "$W" preflight --execute --run-id w1
+BO_EXTRA_TEST_HOSTS="d1abc.cloudfront.net" BO_CLINIC_API_URL="https://d2xyz.cloudfront.net/api/v1" rc 3 "another CloudFront host than the named one is refused" bash "$W" preflight --execute --run-id w1
+BO_EXTRA_TEST_HOSTS="live.example.com" BO_CLINIC_API_URL="https://live.example.com/api/v1" rc 3 "a live-looking host is refused even when named" bash "$W" preflight --execute --run-id w1
+BO_EXTRA_TEST_HOSTS="d1abc.cloudfront.net" BO_CLINIC_API_URL="https://d1abc.cloudfront.net/api/v1" rc 1 "the exact named host passes the origin guard (preflight then fails on the unreachable host, not on the guard)" bash "$W" preflight --execute --run-id w1; ! grep -q "is not a TEST origin" "$T/out" && ok "no origin refusal for the exact named host" || bad "origin refusal for the exact named host"
 rc 3 "run without a marker" bash "$W" run --execute --run-id w1
 echo "kind=s3-lock run=fi-w1" > "$T/m_s3"; rc 3 "an s3-lock marker is refused (would block the hold and the release)" bash "$W" run --execute --run-id w1 --lock-file "$T/m_s3"
 echo "kind=deploy-slot run=fi-other" > "$T/m_bad"; rc 3 "a marker for another run id is refused" bash "$W" run --execute --run-id w1 --lock-file "$T/m_bad"

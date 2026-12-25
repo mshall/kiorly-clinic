@@ -7,6 +7,8 @@
 # approval; NOT s3-lock: that kind holds the S3 deploy lock for the whole window and would block the Marketplace hold workflow and the S19/S20 release, see
 # kiorly-workspace infra/tofu/docs/MARKETPLACE_HOLD_S0.md "Ordering rule": hold first, then open the window with deploy-slot or none; W264), FI_ENV_LABEL=TEST, FI_ACK_TEST_ONLY=yes, BO_APPROVAL_FILE=<coordinator approval mailbox file>, and the BO_* inputs below.
 # It refuses (exit 3) in CI, against a non-TEST URL, without approval, or while any Marketplace address still answers.
+# W568: the synthetic Demo TEST stack of the Clinic is served from its own CloudFront name (no `.test.` label). The operator names that exact host in BO_EXTRA_TEST_HOSTS (comma list, exact match, never a pattern; same rule as lib.mjs isTestBaseUrl). The prod/huawei/live/pilot name refusal still applies.
+bo_extra_test_host() { local h="${1#https://}"; h="${h%%/*}"; h="${h%%:*}"; h="$(printf '%s' "$h" | tr 'A-Z' 'a-z')"; [ -n "$h" ] || return 1; local x; for x in $(printf '%s' "${BO_EXTRA_TEST_HOSTS:-}" | tr ',A-Z' ' a-z'); do [ "$x" = "$h" ] && return 0; done; return 1; }
 set -euo pipefail
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../failure-isolation/lib.sh
@@ -52,7 +54,7 @@ fi_guard "$BO_LOCK_KIND"
 grep -qi '^approved-by: *coordinator' "$BO_APPROVAL_FILE" || die "the approval file has no 'approved-by: coordinator' line"
 for v in BO_PROVIDER_BASE_URL BO_SITE_HOST BO_PROVIDER_TOKEN BO_EDGE_BASE_URL BO_MARKETPLACE_HOSTS; do [ -n "${!v:-}" ] || die "$v is required"; done
 for u in "$BO_PROVIDER_BASE_URL" "$BO_EDGE_BASE_URL"; do
-  case "$u" in https://*.test.*|http://127.0.0.1:*) ;; *) die "$u is not a TEST origin" ;; esac
+  case "$u" in https://*.test.*|http://127.0.0.1:*) ;; *) bo_extra_test_host "$u" || die "$u is not a TEST origin" ;; esac
   echo "$u" | grep -Eqi '(prod|huawei|live|pilot)' && die "$u looks like a non-TEST environment"
 done
 echo "$BO_SITE_HOST" | grep -Eqi '^bo-synth-[a-z0-9-]+\.' || die "BO_SITE_HOST must be a synthetic host named bo-synth-*"
