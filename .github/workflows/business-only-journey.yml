@@ -39,7 +39,7 @@ jobs:
       JOURNEY_PG_URL: postgresql://cms:cms@localhost:5432/cms
       DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-node-deps
       - name: Static gate and harness tests
         run: |
@@ -57,7 +57,7 @@ jobs:
         run: env -u CI -u GITHUB_ACTIONS node scripts/business-only/journey/local-window.mjs --evidence-dir "$RUNNER_TEMP/window-evidence"
       - name: Upload the report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: business-only-journey-report
           path: |
