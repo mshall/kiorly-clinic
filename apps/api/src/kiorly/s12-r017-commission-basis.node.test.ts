@@ -4,13 +4,22 @@
  * Synthetic, pure node test (no database).
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 
-const HERE = import.meta.dirname;
-const SCHEMA = join(HERE, "..", "..", "prisma", "schema.prisma");
-const MIGRATION = join(HERE, "..", "..", "prisma", "migrations", "20270107120000_growth_sponsored_promotions", "migration.sql");
+function apiRoot(): string {
+  let d = process.cwd();
+  for (let i = 0; i < 8; i++) {
+    if (existsSync(join(d, "prisma", "schema.prisma"))) return d;
+    if (existsSync(join(d, "apps", "api", "prisma", "schema.prisma"))) return join(d, "apps", "api");
+    d = dirname(d);
+  }
+  throw new Error("apps/api/prisma/schema.prisma not found from " + process.cwd());
+}
+const API_ROOT = apiRoot();
+const SCHEMA = join(API_ROOT, "prisma", "schema.prisma");
+const MIGRATION = join(API_ROOT, "prisma", "migrations", "20270107120000_growth_sponsored_promotions", "migration.sql");
 const BASIS = ["feeBasisMinor", "sponsoredDiscountMinor", "basisPolicyVersion"];
 
 describe("S12-R017 commission basis persistence", () => {
@@ -27,7 +36,7 @@ describe("S12-R017 commission basis persistence", () => {
   });
 
   it("the commission write path sets the basis fields (not a dead column)", () => {
-    const src = readFileSync(join(HERE, "commission-charge.service.ts"), "utf8");
+    const src = readFileSync(join(API_ROOT, "src", "kiorly", "commission-charge.service.ts"), "utf8");
     for (const f of BASIS) assert.match(src, new RegExp(`\\b${f}\\b`), `write path does not reference ${f}`);
   });
 });
