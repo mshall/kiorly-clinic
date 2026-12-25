@@ -4,8 +4,8 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import type { JwtUser } from "../auth/jwt-user";
 import { requireTenantId } from "../auth/require-tenant";
-import { EntitlementGuard } from "../entitlements/entitlement.guard";
-import { RequiresEntitlement } from "../entitlements/requires-entitlement.decorator";
+import { EntitlementGuard } from "../entitlements/entitlement.guard.contract";
+import { RequiresEntitlement } from "../entitlements/requires-entitlement.decorator.contract";
 import { InvoiceDocumentService } from "./g01-s15a-invoice-document.service";
 
 /** G01 S15: the co-branded invoice and receipt document of one invoice. Same viewers as `GET /invoices/:id`. */
