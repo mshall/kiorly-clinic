@@ -8,6 +8,9 @@
 //   rr-window.mjs --status                                      print state.json progress
 // Gate for any TEST-scope execution (exit 3): not in CI; RR_ACK_TEST_ONLY=yes; FI_ENV_LABEL=TEST; RR_OUT set; RR_WINDOW_APPROVAL is an existing file that contains RR_WINDOW_ID;
 // BUILD_ID_URL and *_READY_URL are https on a .test. host. Missing variables a step uses: exit 4 with the names. Exit codes: 0 ok, 1 step failed, 2 usage, 3 refused, 4 missing environment, 10 waiting for a manual step.
+// Profile (W484, Business without Marketplace): RR_PROFILE=business-only or --profile business-only. A deployment that has no Marketplace cannot supply MKT_* inputs, so a case whose commands
+// need a Marketplace input, repository or hold is reported SKIPPED_NO_MARKETPLACE with the exact inputs as the reason (exit 0, recorded in state.json, listed by --dry-run). Nothing is removed from the plan,
+// the default profile is unchanged, no gate is weakened, and a skipped case is never counted as passed evidence. The plan is a Marketplace/Provider independence drill: there is no Business-only release case yet.
 // Case steps need every window step (W.*) DONE first. Evidence label: BUILT, FIXTURE_TESTED (rr-window.test.mjs); never run against TEST by its author.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -25,6 +28,12 @@ const now = () => new Date().toISOString();
 
 export function loadState(out) { const p = join(out, 'state.json'); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : { schemaVersion: 1, steps: {} }; }
 export function saveState(out, st) { mkdirSync(out, { recursive: true }); writeFileSync(join(out, 'state.json'), `${JSON.stringify(st, null, 2)}\n`); }
+export const isBusinessOnly = (env, argv = []) => (argv.includes('--profile') ? argv[argv.indexOf('--profile') + 1] === 'business-only' : (env.RR_PROFILE ?? '') === 'business-only');
+const MKT_VAR = /^(MKT_|MARKETPLACE_CHECKOUT$|FAIL_REF$)/;
+/** Marketplace inputs a command step needs (variable names), plus a marker when it targets the Marketplace repository or the Marketplace hold. */
+export const marketplaceInputs = (s) => s.kind !== 'cmd' ? [] : [...new Set([...varsUsed(s.run ?? '').filter((v) => MKT_VAR.test(v)), ...(/kiorly-marketplace/.test(s.run ?? '') ? ['repo:kiorly-marketplace'] : []), ...(/marketplace hold/.test(s.run ?? '') ? ['workflow:marketplace-hold'] : [])])].sort();
+/** Business-only: why a whole case cannot run without a Marketplace (null when it can). Steps, cleanup and rollback are judged together so no partial chain is left behind. */
+export const businessOnlySkip = (c) => { const all = [...(c.steps ?? []), ...(c.cleanup ?? []), ...(c.rollback ?? [])]; const inputs = [...new Set(all.flatMap(marketplaceInputs))].sort(); return inputs.length ? `SKIPPED_NO_MARKETPLACE: case ${c.id} needs ${inputs.join(', ')} and a business-only deployment has no Marketplace` : null; };
 export const missingVars = (steps, env) => [...new Set(steps.filter((s) => s.kind === 'cmd').flatMap((s) => varsUsed(s.run)))].filter((v) => !INTERNAL.has(v) && !(env[v] ?? '').trim()).sort();
 
 /** The gate for TEST-scope execution. @returns {{ok: boolean, code: number, reason?: string}} */
@@ -85,10 +94,20 @@ export async function main(argv, env = process.env, plan = buildPlan()) {
   else if (opt('--case')) { const c = block(opt('--case')); if (!c) { say(`unknown case ${opt('--case')}`); return 2; } caseId = c.id; steps = [...c.steps, ...c.cleanup.filter(() => false)]; }
   else { caseId = 'W'; steps = plan.window; }
 
+  const bo = isBusinessOnly(env, a);
+  if (bo && caseId !== 'W') {
+    const c = block(caseId); const why = c && businessOnlySkip(c);
+    if (why) {
+      say(why);
+      if (out && (has('--execute') || rollbackId || cleanupId)) { const st0 = loadState(out); st0.cases = { ...(st0.cases ?? {}), [caseId]: { status: 'SKIPPED_NO_MARKETPLACE', reason: why, at: now() } }; saveState(out, st0); }
+      return 0;
+    }
+  }
   const execute = has('--execute') || has('--local') || !!rollbackId || !!cleanupId;
   if (!execute) {
     say(`DRY-RUN (default): ${steps.length} steps of ${caseId}; nothing is executed. Use --execute inside a granted window.`);
     for (const s of steps) say(`  ${s.id.padEnd(22)} ${s.scope.padEnd(5)} ${s.mutating ? 'WRITES-TEST' : '           '} ${s.kind === 'manual' ? 'MANUAL ' : ''}${s.title}`);
+    if (bo && caseId === 'W') for (const c of plan.cases) { const why = businessOnlySkip(c); say(`  case ${c.id.padEnd(6)} ${why ? why : 'applies (no Marketplace input)'}`); }
     const miss = missingVars(steps, env); say(miss.length ? `missing environment (${miss.length}): ${miss.join(' ')}` : 'environment complete');
     return has('--strict') && miss.length ? 4 : 0;
   }

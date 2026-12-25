@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Label } from "@/components/ui/label";
 import { apiGet, apiPost, apiPostFormData } from "@/lib/http";
 import { nativeSelectClassName } from "@/lib/form-control-styles";
@@ -156,15 +157,14 @@ export function AdminKiorlyPayDialog({
 
           {method === "instapay" || method === "bank" ? (
             <div className="space-y-2">
-              <Label htmlFor="proof">{t("admin.billing.invoices.proof", "Upload proof")}</Label>
-              <input
-                id="proof"
-                type="file"
-                accept="application/pdf,image/*"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void onUploadProof(f);
-                }}
+              <Label>{t("admin.billing.invoices.proof", "Upload proof")}</Label>
+              <DocumentPickButton
+                slot="PAYMENT_PROOF"
+                variant="outline"
+                label={t("documentPicker.chooseFile", "Choose file")}
+                docName={t("admin.billing.invoices.proof", "Upload proof")}
+                onFiles={(files) => void onUploadProof(files[0]!)}
+                testId="admin-pay-proof-pick"
               />
             </div>
           ) : null}

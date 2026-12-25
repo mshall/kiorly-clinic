@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { InvoiceDocumentPreview } from "@/features/invoices/invoice-document-preview";
 import { printInvoiceElement } from "@/features/invoices/invoice-print";
 import type { InvoiceListItemDto } from "@/lib/api-types";
-import { clinicInvoiceLogoUrl, useInvoiceQuery, useInvoicesQuery } from "@/lib/invoice-hooks";
+import { clinicInvoiceLogoUrl, useInvoiceDocumentQuery, useInvoiceQuery, useInvoicesQuery } from "@/lib/invoice-hooks";
 import { localeForLanguage } from "@/lib/locale-display";
 import { formatMoneyAmount } from "@/lib/money-display";
 import { useAuthenticatedImage } from "@/lib/use-authenticated-image";
@@ -38,6 +38,7 @@ export function LinkedInvoicesSection({
   const [viewId, setViewId] = useState<string | null>(null);
   const previewId = encounterId ? `encounter-invoice-${encounterId}` : `operation-invoice-${operationId}`;
   const { data: invoiceDetail } = useInvoiceQuery(viewId ?? undefined);
+  const { data: invoiceDocument } = useInvoiceDocumentQuery(viewId ?? undefined);
   const logoClinicId = clinicId ?? invoiceDetail?.clinicId;
   const logo = useAuthenticatedImage(
     logoClinicId ? clinicInvoiceLogoUrl(logoClinicId) : null,
@@ -95,7 +96,7 @@ export function LinkedInvoicesSection({
           {invoiceDetail ? (
             <div className="space-y-4">
               <div id={previewId}>
-                <InvoiceDocumentPreview invoice={invoiceDetail} language={i18n.language} logoUrl={logo.url} />
+                <InvoiceDocumentPreview invoice={invoiceDetail} language={i18n.language} logoUrl={logo.url} document={invoiceDocument} />
               </div>
               <Button type="button" onClick={() => printInvoiceElement(previewId, invoiceDetail.invoiceNumber) || undefined}>
                 {t("invoices.print", "Print")}

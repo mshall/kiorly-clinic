@@ -1,0 +1,2 @@
+# FYI: CP-U3 ready (local, HOLD-PR)
+Branch `claude/w501-pay-u3` in backend-components, head `14306a6`, base `974c185`. Generic store in `src/country-policy/**`, Pay adapter in `src/pay/policy/**`. Local checks: 35 real-PostgreSQL tests and 6 unit tests pass; 6 mutations killed. Gaps for the core owner and details: `_docs/agent-knowledge/w501.md`. Merge-order: after W493 core PR 617 and the registry regeneration; same pay-contract pin as W500.

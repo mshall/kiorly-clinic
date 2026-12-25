@@ -4,6 +4,7 @@
 #   T-03 kiorly-test-aesthetics-push     push to ONE image repository, TEST only (boundary + perms)
 #   T-05 kiorly-test-analytics-smoke     run ONLY the kiorly-test-analytics-smoke-* SSM documents on the TEST host (analytics.tf), read their output (W467)
 #   T-06 kiorly-test-ci-trust            read the TEST CI role `kx-test-ci` and update ITS trust policy only, plus the TEST state key (targeted apply, W496)
+#   T-07 kiorly-test-e2e-seed            invoke the ONE TEST db-seed Lambda and read the ONE secret /kx/test/e2e, nothing else (W512)
 # T-04 (status credentials) is a GitHub credential, not an AWS role: not part of this stack.
 # Rules: one named principal, assume-role only (STS, max session 3600 s), a session-name pattern for audit, a permission boundary set at
 # creation, no IAM users, no access keys, no LIVE, no Huawei. Policy documents are private (var.policy_dir); the trust is built here.
@@ -68,6 +69,14 @@ locals {
       session     = "kx-ci-trust-*"
       boundary    = "d-w496-trust-boundary.json"
       policies    = { perms = "d-w496-trust-permissions.json" }
+    }
+    e2eseed = {
+      name        = "kiorly-test-e2e-seed"
+      purpose     = "T-07"
+      description = "Invoke the TEST db-seed Lambda and read the TEST e2e secret only, temporary, 1h sessions, boundary"
+      session     = "kx-e2e-*"
+      boundary    = "d-w512-e2e-seed-boundary.json"
+      policies    = { perms = "d-w512-e2e-seed-permissions.json" }
     }
   }
 

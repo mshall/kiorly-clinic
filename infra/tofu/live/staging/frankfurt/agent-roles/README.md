@@ -5,6 +5,7 @@ Scoped, short-lived, assume-only roles for agents in the TEST account (founder a
 - Roles: `kiorly-test-tofu-apply` (T-01), `kiorly-test-backup-restore-read` (T-02), `kiorly-test-aesthetics-push` (T-03, TEST only). T-04 is a GitHub credential and is not part of this stack.
 - T-05 `kiorly-test-analytics-smoke` (W467): may run only the `kiorly-test-analytics-smoke-*` SSM documents (`analytics.tf`) on the one TEST host and read their output.
 - T-06 `kiorly-test-ci-trust` (W496): may read the TEST CI role `kx-test-ci` and update its trust policy only, plus the TEST OpenTofu state key (targeted plan and apply of the CI trust); nothing else.
+- T-07 `kiorly-test-e2e-seed` (W512): may invoke only the one TEST db-seed Lambda (`kxE2eOrg ensure|retire`) and read only the secret `/kx/test/e2e`; session name pattern `kx-e2e-*`. Policy copies stay private.
 - Inputs at plan time: `TF_VAR_aws_account_id`, `TF_VAR_principal_arn`, `-var policy_dir=<private folder>`, `-var review_date=<YYYY-MM-DD>`.
 - Every role: one named principal, `sts:RoleSessionName` pattern, 3600 s sessions, permission boundary set at creation, tags `Project`, `Owner`, `Purpose`, `ExpiresReview`.
 - No IAM users, no access keys, no LIVE, no Huawei.

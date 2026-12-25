@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DocumentPickButton } from "@/components/document-pick-button";
 import { Input } from "@/components/ui/input";
 import { Feature } from "@/features/flags/feature";
 import { Link } from "react-router-dom";
@@ -167,19 +168,14 @@ export function EncounterOrdersPanel({ encounterId, clinicId, patientId }: Props
                   ) : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="cursor-pointer text-xs underline">
-                    {t("clinicalOrders.attachPdf", "Attach results PDF")}
-                    <input
-                      type="file"
-                      accept="application/pdf"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) attachPdf.mutate({ id: o.id, file: f });
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
+                  <DocumentPickButton
+                    slot={o.kind === "IMAGING" ? "ORDER_RESULT_IMAGING" : "ORDER_RESULT_LAB"}
+                    variant="link"
+                    className="h-auto p-0 text-xs"
+                    label={t("clinicalOrders.attachPdf", "Attach results PDF")}
+                    onFiles={(files) => attachPdf.mutate({ id: o.id, file: files[0]! })}
+                    testId={`order-attach-pdf-${o.id}`}
+                  />
                   {o.resultsPdfRelativePath ? (
                     <Button type="button" size="sm" variant="ghost" onClick={() => void openPdf(o.id).catch((e: Error) => toast.error(e.message))}>
                       {t("clinicalOrders.viewPdf", "View PDF")}

@@ -6335,6 +6335,33 @@
     "backgroundColor": "Invoice background color",
     "currency": "Currency",
     "currencyHint": "Defaults to the clinic or linked record currency ({{currency}}).",
+    "doc": {
+      "credited": "Credited",
+      "discount": "Discount",
+      "discountPartial": "Some discounts have no unit price and are not itemised.",
+      "discountTotal": "Discount given",
+      "issuedThrough": "Issued through Kiorly",
+      "missing": {
+        "address": "address",
+        "legalName": "legal name",
+        "licence": "licence number",
+        "taxRegistration": "tax registration number"
+      },
+      "notAvailable": "Not available",
+      "outstanding": "Outstanding",
+      "paid": "Paid",
+      "paidFromLines": "Amount paid as recorded on the invoice lines.",
+      "sellerMissing": "Seller details still missing on this invoice",
+      "sellerReview": "Seller identity and local invoice requirements are pending qualified review.",
+      "status": {
+        "CREDITED": "Credited",
+        "ISSUED": "Issued",
+        "OVERPAID": "Overpaid",
+        "PAID": "Paid",
+        "PART_PAID": "Partly paid"
+      },
+      "statusLabel": "Status"
+    },
     "generate": "Generate invoice",
     "generateShort": "Generate invoice",
     "generateTitle": "Generate invoice",

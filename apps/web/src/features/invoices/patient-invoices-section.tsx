@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { InvoiceDocumentPreview } from "@/features/invoices/invoice-document-preview";
 import { printInvoiceElement } from "@/features/invoices/invoice-print";
 import type { InvoiceListItemDto } from "@/lib/api-types";
-import { clinicInvoiceLogoUrl, useInvoiceQuery, useInvoicesQuery } from "@/lib/invoice-hooks";
+import { clinicInvoiceLogoUrl, useInvoiceDocumentQuery, useInvoiceQuery, useInvoicesQuery } from "@/lib/invoice-hooks";
 import { useAuthenticatedImage } from "@/lib/use-authenticated-image";
 import { formatMoneyAmount } from "@/lib/money-display";
 import { localeForLanguage } from "@/lib/locale-display";
@@ -22,6 +22,7 @@ export function PatientInvoicesSection({ patientId, clinicId }: PatientInvoicesS
   const { data: invoices = [], isPending } = useInvoicesQuery({ patientId });
   const [viewId, setViewId] = useState<string | null>(null);
   const { data: invoiceDetail } = useInvoiceQuery(viewId ?? undefined);
+  const { data: invoiceDocument } = useInvoiceDocumentQuery(viewId ?? undefined);
   const previewId = "patient-invoice-preview";
   const logoClinicId = clinicId ?? invoiceDetail?.clinicId;
   const logo = useAuthenticatedImage(
@@ -65,6 +66,7 @@ export function PatientInvoicesSection({ patientId, clinicId }: PatientInvoicesS
                   invoice={invoiceDetail}
                   language={i18n.language}
                   logoUrl={logo.url}
+                  document={invoiceDocument}
                 />
               </div>
               <Button

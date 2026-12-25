@@ -72,6 +72,7 @@ import {
   operationStatusIsDischarged,
   canMarkOperationCompleted,
 } from "@/lib/operation-status-policy";
+import { useDocumentPicker } from "@/components/use-document-picker";
 import { OperationDocumentFileActions } from "@/components/operation-document-file-actions";
 import { OperationPostSurgeryDocumentsSection } from "@/features/operations/operation-post-surgery-documents";
 import { operationNeedsPipelineSkip, skippedPipelineStageKeys } from "@/lib/operation-pipeline";
@@ -456,8 +457,7 @@ export function OperationsPage() {
     contentType: string;
   } | null>(null);
   const rxViewerUrlRef = useRef<string | null>(null);
-  const rxReplaceInputRef = useRef<HTMLInputElement>(null);
-  const pendingRxReplaceIdRef = useRef<string | null>(null);
+  const pickDocuments = useDocumentPicker();
   const [editExistingAttachments, setEditExistingAttachments] = useState<OperationDocumentDto[]>([]);
   const [editDetailLoadedId, setEditDetailLoadedId] = useState<string | null>(null);
   const editValidation = useValidationIssuesDialog({ intent: "save" });
@@ -2019,20 +2019,6 @@ export function OperationsPage() {
                     </fieldset>
                     <fieldset className="space-y-3 rounded-lg border border-border p-3 sm:p-4 lg:col-span-2">
                       <legend className="px-1 text-sm font-medium">{t("encounters.medications")}</legend>
-                      <input
-                        ref={rxReplaceInputRef}
-                        type="file"
-                        accept="application/pdf,image/*,text/plain"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          const replaceId = pendingRxReplaceIdRef.current;
-                          pendingRxReplaceIdRef.current = null;
-                          if (!file || !replaceId) return;
-                          uploadEditPrescriptionMutation.mutate({ files: [file], replaceDocumentId: replaceId });
-                        }}
-                      />
                       <MedicationsPrescriptionDraftPanel
                         medTab={editMedTab}
                         onMedTabChange={setEditMedTab}
@@ -2056,8 +2042,10 @@ export function OperationsPage() {
                           if (doc) void openRxDocument(doc);
                         }}
                         onReplaceExisting={(docId) => {
-                          pendingRxReplaceIdRef.current = docId;
-                          rxReplaceInputRef.current?.click();
+                          void pickDocuments("ENCOUNTER_PRESCRIPTION").then((files) => {
+                            const file = files?.[0];
+                            if (file) uploadEditPrescriptionMutation.mutate({ files: [file], replaceDocumentId: docId });
+                          });
                         }}
                         onRemoveExisting={(docId) => {
                           const doc = editExistingPrescriptions.find((d) => d.id === docId);
