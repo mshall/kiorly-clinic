@@ -1,4 +1,5 @@
 import { Prisma, RevenueStatus } from "@prisma/client";
+import { withRevenueAmendmentHistory } from "./revenue-amendment-history";
 
 /** Detach revenue from encounter after void; keeps rows for audit (never delete receipted revenue). */
 export async function detachRevenueFromEncounter(
@@ -96,13 +97,15 @@ export async function reducePostedRevenueNet(
   const oldAmount = Number(row.netAmount);
   if (oldAmount <= 0 || Math.abs(oldAmount - newNetAmount) <= 0.001) return;
 
-  await tx.revenueEntry.update({
-    where: { id: row.id },
-    data: {
-      grossAmount: new Prisma.Decimal(String(newNetAmount)),
-      netAmount: new Prisma.Decimal(String(newNetAmount)),
-    },
-  });
+  await withRevenueAmendmentHistory(tx, { tenantId, where: { id: row.id }, kind: "REDUCE_NET" }, () =>
+    tx.revenueEntry.update({
+      where: { id: row.id },
+      data: {
+        grossAmount: new Prisma.Decimal(String(newNetAmount)),
+        netAmount: new Prisma.Decimal(String(newNetAmount)),
+      },
+    }),
+  );
 }
 
 /** @deprecated alias — requeue payload ignored (FD-02). */

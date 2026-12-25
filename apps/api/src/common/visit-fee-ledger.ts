@@ -9,6 +9,7 @@ import { isBaseCurrency } from "./base-currencies";
 import { resolveClinicCurrency } from "./clinic-currency";
 import { collectionFieldsFromParsed, type ParsedVisitCollection } from "./visit-collection";
 import { postRevenue } from "../compliance/post-revenue";
+import { withRevenueAmendmentHistory } from "../compliance/revenue-amendment-history";
 import { reducePostedRevenueNetWithFiscal, voidPostedRevenuesWithFiscalReturns } from "../compliance/void-revenue-adjustments";
 
 const VISIT_CHARGE_CATEGORIES = ["VISIT", "VISIT_FEE"] as const;
@@ -157,16 +158,18 @@ async function upsertBalanceDueRow(
   }
 
   if (balanceRow) {
-    await tx.revenueEntry.update({
-      where: { id: balanceRow.id },
-      data: {
-        grossAmount: new Prisma.Decimal(String(params.balanceAmount)),
-        netAmount: new Prisma.Decimal(String(params.balanceAmount)),
-        currency: params.currency,
-        appointmentId: params.appointmentId,
-        status: RevenueStatus.RECEIVABLE,
-      },
-    });
+    await withRevenueAmendmentHistory(tx, { tenantId: params.tenantId, where: { id: balanceRow.id }, kind: "BALANCE_REVISED" }, () =>
+      tx.revenueEntry.update({
+        where: { id: balanceRow.id },
+        data: {
+          grossAmount: new Prisma.Decimal(String(params.balanceAmount)),
+          netAmount: new Prisma.Decimal(String(params.balanceAmount)),
+          currency: params.currency,
+          appointmentId: params.appointmentId,
+          status: RevenueStatus.RECEIVABLE,
+        },
+      }),
+    );
     return;
   }
 
@@ -353,7 +356,7 @@ export async function collectEncounterVisitFeeBalance(
   });
   const buyerName = patient ? `${patient.firstNameEn} ${patient.lastNameEn}`.trim() || "Patient" : "Patient";
 
-  const claimed = await tx.revenueEntry.updateMany({
+  const claimed = await withRevenueAmendmentHistory(tx, { tenantId: params.tenantId, where: { id: row.id, status: RevenueStatus.RECEIVABLE }, kind: "BALANCE_COLLECTED" }, () => tx.revenueEntry.updateMany({
     where: {
       id: row.id,
       tenantId: params.tenantId,
@@ -374,7 +377,7 @@ export async function collectEncounterVisitFeeBalance(
           }
         : {}),
     },
-  });
+  }));
   if (claimed.count !== 1) {
     throw new Error("VISIT_BALANCE_ALREADY_COLLECTED");
   }
