@@ -1,12 +1,8 @@
 import { BadRequestException } from "@nestjs/common";
 import { AppointmentStatus, BookingSource, Prisma } from "@prisma/client";
+import { isMarketplacePatientBooking } from "./booking-source.contract";
 
-/** Bookings the patient made through Kiorly (marketplace, WhatsApp, clinic link) — patient sees clinic cancellations. */
-const MARKETPLACE_PATIENT_SOURCES = new Set<BookingSource>([
-  BookingSource.KIORLY_MARKETPLACE,
-  BookingSource.KIORLY_WHATSAPP,
-  BookingSource.CLINIC_LINK,
-]);
+export { isMarketplacePatientBooking };
 
 export const CANCELLATION_REASON_REQUIRED = "CANCELLATION_REASON_REQUIRED";
 export const CANCELLATION_REASON_MAX = 500;
@@ -17,10 +13,6 @@ export type ClinicCancellationPatch = {
   cancellationReason: string | null;
   depositRefundable?: boolean;
 };
-
-export function isMarketplacePatientBooking(source: BookingSource): boolean {
-  return MARKETPLACE_PATIENT_SOURCES.has(source);
-}
 
 /**
  * KX-06: a clinic cancelling a Kiorly booking must give a reason (shown to the patient); the deposit is always refundable.
