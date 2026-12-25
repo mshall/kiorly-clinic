@@ -3,6 +3,7 @@
 Scoped, short-lived, assume-only roles for agents in the TEST account (founder authorisation, W395). Public-safe: no account id, no principal and no policy text is stored here.
 
 - Roles: `kiorly-test-tofu-apply` (T-01), `kiorly-test-backup-restore-read` (T-02), `kiorly-test-aesthetics-push` (T-03, TEST only). T-04 is a GitHub credential and is not part of this stack.
+- T-05 `kiorly-test-analytics-smoke` (W467): may run only the `kiorly-test-analytics-smoke-*` SSM documents (`analytics.tf`) on the one TEST host and read their output.
 - Inputs at plan time: `TF_VAR_aws_account_id`, `TF_VAR_principal_arn`, `-var policy_dir=<private folder>`, `-var review_date=<YYYY-MM-DD>`.
 - Every role: one named principal, `sts:RoleSessionName` pattern, 3600 s sessions, permission boundary set at creation, tags `Project`, `Owner`, `Purpose`, `ExpiresReview`.
 - No IAM users, no access keys, no LIVE, no Huawei.
