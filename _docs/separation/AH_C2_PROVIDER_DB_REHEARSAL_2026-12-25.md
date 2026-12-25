@@ -291,3 +291,45 @@ Labels: MEASURED = observed on TEST through the fixed document `kiorly-test-pay-
 | 3 | TEST PSP fake mode, then the intent steps (5 to 12) incl. cross-tenant 404 | Pay lane |
 | 4 | Provider env at the switch (names only): `PAY_OWNER_PORT_REMOTE=true`, `SEPARATION_PEER_SHARED_URL`, decision on the other SHARED ports; secret and caller name already exist | W549 switch runbook |
 | 5 | Tenant-scoped `runPayouts({ clinicId })`, owner-only flows, per-caller tenant allow-list | DeepSeek |
+
+## 14. Follow-up (W552, 26 Dec 2026): the `pay-owner` handlers are registered; the TEST Marketplace answers the port (MEASURED vs UNVERIFIED)
+
+Labels as in section 13. TEST only, LIVE untouched, all money MOCK, `PAY_OWNER_PORT_REMOTE` NOT set anywhere, the Provider is unchanged, `requestPayout` never called.
+
+### 14.1 Fix and delivery
+
+| Item | Result | Label |
+|---|---|---|
+| Red test | `pay-owner-port.module-graph.unit.spec.ts` (backend-components) boots the real `ServicePortsModule` + `PayOwnerPortModule.register({})` (database-backed neighbours stubbed, state store in memory, no hand-built registry). On 0.32.0 it failed: `pay-owner.createIntent has a contract but no handler is wired yet` | FIXTURE_TESTED (red then green) |
+| Root cause confirmed | `PayOwnerPortModule` did not import `ServicePortsModule`; `PayOwnerPortHandlers` took `PortRegistry` through `@Optional()` and registered nothing | CODE-READ + red test |
+| Fix | backend-components PR 176, squash `fd781ba1`, exact-head `ci-required` green, platform 0.32.1: LOCAL branch imports `ServicePortsModule` only when `SEPARATION_PORT_PAY_OWNER_SERVE=true` (a non-serving service gets no port server); the handlers throw at start when the flag is on and no registry was injected (loud). LOCAL default and every REMOTE rule unchanged. PR 175 (DeepSeek, same import, unconditional, no test) merged first; 176 kept both sides | BUILT |
+| Marketplace pin | PR 580, squash `aa3a4ac7`, exact-head green (one rerun of a growth p95 timing test, unrelated). Replaces the 0.32.0 pin `99fc77b3` of PR 579 | BUILT |
+| Deploy | `Deploy to kx-test` run 51839347939 (`9a19db26`, pin `99fc77b3`, success) and run 51841795550 (`aa3a4ac7`, 0.32.1, success). `health/ready` 200 on the api, apex and book hosts after the second | DEPLOYED (TEST) + MEASURED |
+
+### 14.2 End-to-end results (MEASURED, document `kiorly-test-pay-owner-port-e2e`, `view=e2e from=marketplace`, run on the 0.32.0 deploy and again on the 0.32.1 deploy: identical, SUMMARY pass=10 fail=0, library 0.32.1 on the second)
+
+| Step | Result |
+|---|---|
+| 1 pay link create | PASS, status OPEN |
+| 2 replay, same key and body | PASS, same answer |
+| 3 same key, other body | PASS, 409 `IDEMPOTENCY_KEY_REUSED` |
+| 4 other tenant, same token | PASS, 409 `PAY_LINK_CONFLICT` (the token is globally unique, so the owner answers a conflict, not a 404) |
+| 13a/13b/13c card key (caller and owner) and card number (owner) | PASS, 400 `PAY_OWNER_CARD_DATA_REFUSED` |
+| 14 caller not on the allow-list | PASS, 403 `CALLER_NOT_ALLOWED` |
+| 15 wrong pair secret | PASS, 401 `BAD_SIGNATURE` |
+| 16 unknown payment read | PASS, `null` (reads as missing) |
+| 5 to 12 intents, cross-tenant refund 404, refund replay | SKIPPED by the script: `PSP_MODE` is unset on TEST. UNVERIFIED |
+| `requestPayout` | NOT RUN on purpose |
+| Money tables | `PaymentIntent` 10, `LedgerTx` 30, `LedgerEntry` 60, `Refund` 1, `Payout` 6 unchanged; `PayLink` +1 synthetic MOCK row per run (two rows now, tagged `w550`) |
+
+The old 501 is gone on every operation the script reaches (create pay link, read). The other six operations are registered (red/green unit test, FIXTURE_TESTED) but not exercised on TEST until PSP fake mode exists.
+
+### 14.3 What remains before `PAY_OWNER_PORT_REMOTE` can be turned on (switch step, not done here)
+
+| # | Need | Owner |
+|---|---|---|
+| 1 | Redeploy the Provider at or after `2dca6854` so its image carries library 0.32.0 (it still reports 0.17.4 and no `pay-owner` client), then re-run with `from=provider` | provider-services deploy |
+| 2 | TEST PSP fake mode (`sandbox-fake`), then steps 5 to 12 incl. cross-tenant refund 404 and refund replay | Pay lane |
+| 3 | Provider env at the switch (names only): `PAY_OWNER_PORT_REMOTE=true`, `SEPARATION_PEER_SHARED_URL`, decision on the other SHARED ports | W549 switch runbook |
+| 4 | Owner-only flows and a per-caller tenant allow-list | DeepSeek |
+
