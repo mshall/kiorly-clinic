@@ -28,3 +28,15 @@ Data safety: synthetic tenants only; the fixture is retired with `{"kxTestOnlyPl
 
 ## Open PR
 Clinic PR 675 (journey script fixes: exact extra TEST host, applicant submit) is open. Its integration shard 1/4 fails on `fg11-statement-currency.integration.test.ts` (introduced on main by commit 8885aa70, not by this change, which touches only journey scripts and docs); it merges once main is green.
+
+## W535 update: S15/S17 unblocked on TEST, national-id 500 fixed (25 Dec 2026)
+Evidence labels: FIXTURE_TESTED (local and CI), DEPLOYED (Demo stack), UNVERIFIED independent review. LIVE untouched.
+| Item | Local/CI | TEST (Demo stack) | Status |
+|---|---|---|---|
+| `HEALTH_DETAIL_TOKEN` | `infra/src/demo-runtime-secrets.node.test.ts` | DEPLOYED: generated Secrets Manager secret `kiorly-clinics-management-demo/health-detail-token` (key `token`), injected by reference; Clinic PR 678 (squash 701fbac5), Demo deploy run 51796405450 success. Value never printed or stored in a repo; read only by the scoped T-07 role (read added for that one secret) | DONE |
+| S15 provider mode (payment) | FIXTURE_TESTED | with `BO_HEALTH_TOKEN` from env: `/health/providers` 200 with the token, 403 without it; journey phase B step S15 PASS (mock provider, one synthetic 300 EGP card payment) | PASS on TEST |
+| S17 provider mode (messaging) | FIXTURE_TESTED | phase B step S17 PASS (templated-channel rule, SMS queued on the mock provider) | PASS on TEST |
+| Provider verification with a national id | `field-crypto.node.test.ts` (red first, then green) | 201 with `hasNationalId: true` (synthetic value, a synthetic clinician of the journey tenant) | FIXED on TEST |
+Root cause of the 500: the Demo stack runs the API with NODE_ENV=production and never provided `CLINICIAN_PII_ENCRYPTION_KEY`, so sealing the id threw (bare 500; no field gave 201). Fix: the Demo stack generates the key (and `HOME_VISIT_ADDRESS_ENCRYPTION_KEY`), and a missing key is now a 503 `CLINICIAN_PII_KEY_NOT_CONFIGURED` instead of a 500. Same gap, NOT changed here (LIVE): the live CDK stack and the tofu product-stack do not provide `CLINICIAN_PII_ENCRYPTION_KEY`.
+Journey rerun on the deployed head (phase A 8 PASS + 1 NOT_EXERCISED, phase B 6 PASS + 1 PARTIAL = S16 unpriced seeded subscription as before). The journey scripts used were the PR 675 copies (exact extra TEST host), because PR 675 is still open and red on its own. S04 applicant already PENDING from W529 (review stays a human privileged-MFA step).
+
