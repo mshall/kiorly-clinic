@@ -103,7 +103,7 @@ function startClone({ jobs = false } = {}) {
   childExit = null; childLog = [];
   const shim = clockOffsetMs ? ['--require', '/tmp/p5-clock.cjs'] : [];
   if (clockOffsetMs) fs.writeFileSync('/tmp/p5-clock.cjs', `const o=${clockOffsetMs};const D=Date;class S extends D{constructor(...a){a.length?super(...a):super(D.now()+o)}static now(){return D.now()+o}}global.Date=S;`);
-  child = spawn(process.execPath, [...shim, 'dist/main.js'], {
+  child = spawn(process.execPath, [`--max-old-space-size=${Number(env.P5_CLONE_HEAP_MB || 160)}`, ...shim, 'dist/main.js'], {
     cwd: APP, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...env, PORT: String(PORT), OIDC_ISSUER: ISS, OIDC_AUDIENCE: AUD, JOBS_ENABLED: jobs ? 'true' : 'false', VERTICALS_MODE: 'mock', PSP_MODE: env.PSP_MODE || 'sandbox-fake' },
   });

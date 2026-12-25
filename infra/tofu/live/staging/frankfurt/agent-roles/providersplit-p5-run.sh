@@ -39,7 +39,8 @@ FR0="$(fresh)"; [ "$FR0" = cacheState=FRESH ] && chk flag_snapshot_fresh PASS ""
 if lock_free; then chk no_deploy_running PASS ""; else chk no_deploy_running REFUSED "(host lock held)" 75; fi
 LOAD="$(cut -d' ' -f1 /proc/loadavg)"; awk -v l="$LOAD" 'BEGIN{exit !(l<10)}' && chk host_load PASS "(load1=$LOAD, limit 10)" || chk host_load REFUSED "(load1=$LOAD)" 4
 FREE_GB="$(df -BG --output=avail / | tail -1 | tr -dc 0-9)"; [ "${FREE_GB:-0}" -ge 8 ] && chk root_disk PASS "(${FREE_GB} GiB free, need 8)" || chk root_disk REFUSED "(${FREE_GB:-0} GiB free)" 4
-MEM_MB="$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)"; [ "${MEM_MB:-0}" -ge 2048 ] && chk host_memory PASS "(${MEM_MB} MB available, need 2048)" || chk host_memory REFUSED "(${MEM_MB:-0} MB available)" 4
+MEM_MB="$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)"; MEM_TOT="$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)"; SWAP_MB="$(awk '/SwapFree/{print int($2/1024)}' /proc/meminfo)"; MEM_NEED="${KX_P5_MIN_MEM_MB:-600}"
+[ "${MEM_MB:-0}" -ge "$MEM_NEED" ] && chk host_memory PASS "(${MEM_MB} MB available of ${MEM_TOT} MB, swap free ${SWAP_MB} MB, need ${MEM_NEED}; the container is capped at 450 MB, no swap)" || chk host_memory REFUSED "(${MEM_MB:-0} MB available of ${MEM_TOT} MB, swap free ${SWAP_MB} MB, need ${MEM_NEED})" 4
 [ -n "$IMG" ] && [ -n "$NET" ] && chk image_and_network PASS "" || chk image_and_network REFUSED "" 3
 DB_NAME="$(eff_db "$PROVIDER")"; case "$DB_NAME" in *"database=kiorly_provider"*) chk provider_on_own_database PASS "($DB_NAME)";; *) chk provider_on_own_database REFUSED "(${DB_NAME:-none}: this run measures the split topology)" 3;; esac
 if [ -n "$fails" ]; then echo "p5_run=REFUSED blockers=$fails"; exit "$code"; fi
@@ -62,7 +63,7 @@ B0="$(pgq kiorly_provider "select count(*) from \"VerticalBooking\"")"; BP0="$(p
 OB0="$(pgq kiorly_provider "select status||'='||count(*) from \"OutboxEvent\" group by status order by 1" | tr '\n' ' ')"
 echo "before: kiorly_provider VerticalBooking rows=$B0 platform VerticalBooking rows=$BP0 outbox: ${OB0:-none}"
 T0="$(now)"
-"$DK" run -d --name "$CNAME" --network "$NET" --memory 1536m --cpus 2 --pids-limit 512 --env-file "$ENVF" -v "$WORK:/work:ro" -v "$WORK/ctl:/ctl" --entrypoint node "$IMG" /work/driver.mjs >/dev/null 2>&1 || { echo "refused: the driver container did not start"; exit 5; }
+"$DK" run -d --name "$CNAME" --network "$NET" --memory 450m --memory-swap 450m --cpus 2 --pids-limit 512 --env-file "$ENVF" -v "$WORK:/work:ro" -v "$WORK/ctl:/ctl" --entrypoint node "$IMG" --max-old-space-size=80 /work/driver.mjs >/dev/null 2>&1 || { echo "refused: the driver container did not start"; exit 5; }
 # host loop: executes only the allow-listed verbs, writes an ack file for each, bounded by MAXRUN
 BLOCKTS=0; MPSTOP=0
 while :; do
