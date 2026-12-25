@@ -183,3 +183,23 @@ Later STRATEGIC items, NOT asked today (listed so nobody re-asks or forgets them
 |---|---|---|---|---|---|---|---|---|
 | D-FIN-PERIOD-CLOSE-1 Period close rule for posted revenue: which periods close, who may reopen, and whether an amend after close must always be a reversal entry (founder or accountant) | P1 | clinic | W432 (design and history table), finance module owner (guard) | Pending Approval | Design done: `_docs/g01-finance-gaps/08-posted-revenue-history-and-period-close.md`; amendment history table built, guard NOT built | Decide the rule (or name the accountant who decides); the guard stays unbuilt until then | PR for `RevenueAmendmentHistory`; closed-day reconcile already reports drift | Revert PR; table is additive |
 
+## 2026-12-26: Pay payout edge cases (W475, from W439 rows G01 S14 R076 and R082; every ask of the founder is a row here)
+Both rows are Pending Approval. Nothing is decided or built. The recommendations below are the coordinator's NON-BINDING recommendations, not decisions. Commercial and legal wording stays founder and counsel owned; counsel review is needed before any provider-facing text.
+
+| ID | Priority | Repos | Owner | Approval | Execution | Founder action needed | Evidence so far | Rollback |
+|---|---|---|---|---|---|---|---|---|
+| D-FIN-PAYOUT-REVERSAL-1 (G01 S14 R076) Customer refund requested after the provider payout already settled: today the refund is refused and there is no reversal path. Choose the recovery rule | P1 | marketplace + backend-components | Pay lane (W473 for code once decided) | Pending Approval | Not Started | Choose option A, B or C below (or name the finance owner who decides); counsel reviews provider-facing wording | `_docs/agent-knowledge/w439.md` (R076 partial, FIXTURE_TESTED for the refusal only); marketplace PR 562 (`3fad58d5`). Risk: customer stuck without a refund path, or provider funds taken without consent. Dependencies: counsel review of provider terms and wording; ledger design for a payout-offset entry (additive). | Nothing built; when built, behind a flag, additive ledger entries, flag off restores the refusal |
+| D-FIN-SUSPENDED-PAYOUT-1 (G01 S14 R082) Payouts due to a provider who is suspended: today new payments are refused but payouts are not gated and the policy is undefined. Choose the payout rule | P1 | marketplace + backend-components | Pay lane (W473 for code once decided) | Pending Approval | Not Started | Choose option A, B or C below, plus the hold period and release rule if B (or name who decides); counsel reviews wording | `_docs/agent-knowledge/w439.md` (R082 partial, FIXTURE_TESTED for the refused new payments only); marketplace PR 562 (`3fad58d5`). Risk: paying a suspended provider (fraud or regulatory exposure) versus withholding earned money (dispute exposure). Dependencies: counsel review of suspension and hold terms; suspension state source of truth. | Nothing built; when built, behind a flag, additive hold ledger, flag off restores today's behaviour |
+
+### Options for D-FIN-PAYOUT-REVERSAL-1 (R076)
+- A: keep refusing the refund after payout; the customer is handled outside the platform (no new money movement, worst customer outcome).
+- B: allow the refund; recover from the provider by offsetting the next payout (capped, ledgered, visible to the provider); no automatic bank debit; manual follow-up when there is no future payout.
+- C: allow the refund and debit the provider's bank or card automatically (needs provider consent in the terms, higher legal and operational risk).
+- Coordinator recommendation (NON-BINDING): B.
+
+### Options for D-FIN-SUSPENDED-PAYOUT-1 (R082)
+- A: keep paying out due funds to a suspended provider (no change; exposure if the suspension is for fraud).
+- B: hold due funds in a ledgered hold (no payout, no forfeiture) until the suspension is resolved, or until counsel/founder sets a hold period and release rule.
+- C: forfeit or redirect the funds on suspension (needs counsel; highest dispute risk).
+- Coordinator recommendation (NON-BINDING): B.
+
