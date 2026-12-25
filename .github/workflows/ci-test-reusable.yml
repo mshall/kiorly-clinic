@@ -67,6 +67,9 @@ jobs:
       - name: Block tracked OpenAI API keys in repo
         run: bash scripts/check-no-openai-secrets-in-git.sh
 
+      - name: db-backup Lambda pg_dump client is at least the highest server major (W435)
+        run: node --test infra/lambda/db-backup/pg-client.test.mjs
+
       - name: Passport maintenance gate (scoped authorization, tests, ar/en/fr/es guidance per active action)
         run: |
           node tools/passport-qualify/check-actions.mjs
