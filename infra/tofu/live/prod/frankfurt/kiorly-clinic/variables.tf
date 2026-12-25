@@ -261,6 +261,12 @@ variable "enable_home_visit_address_key" {
   default     = true
 }
 
+variable "enable_clinician_pii_key" {
+  description = "Generate and inject CLINICIAN_PII_ENCRYPTION_KEY (clinician national id at rest; the API answers 503 without it in production)."
+  type        = bool
+  default     = true
+}
+
 variable "egress_mode" {
   description = "HB07 outbound path: none (default, USD 0; providers are MOCK), nat_single (~USD 32/mo) or nat_per_az (~USD 65/mo). See Docs/HB07_EGRESS.md."
   type        = string

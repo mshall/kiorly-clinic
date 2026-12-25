@@ -253,6 +253,12 @@ variable "enable_home_visit_address_key" {
   default     = false
 }
 
+variable "enable_clinician_pii_key" {
+  description = "Kiorly Clinic / Nurse: generate the 32-byte CLINICIAN_PII_ENCRYPTION_KEY (AES-256-GCM, clinician national id at rest) and inject it as a runtime secret. Without it the API answers 503 CLINICIAN_PII_KEY_NOT_CONFIGURED when a national id is submitted (W535). Never rotate by replacing the secret once national ids are stored (data would become unreadable)."
+  type        = bool
+  default     = false
+}
+
 variable "egress_mode" {
   description = "HB07 outbound path for the API (VPC connector): none (default, USD 0, fine while providers are mock), nat_single (~USD 32/mo), nat_per_az (~USD 65/mo). See clinics-management Docs/HB07_EGRESS.md."
   type        = string
