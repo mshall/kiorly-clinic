@@ -9,14 +9,23 @@ import { check, expectStatus } from "./lib.mjs";
 
 export const APPLICANT_EMAIL = "applicant@kx-test-only.kiorly.test";
 
-export async function runDocumentSubmission({ makeHttp, email = APPLICANT_EMAIL, password, stamp, review }) {
+/**
+ * `withNationalId: false` skips the national id field. MEASURED on the TEST Demo stack (25 Dec 2026): submitting WITH a national id answered 500 while the same submission
+ * without it answered 201 PENDING; the encrypted-field path is not configured there (finding, recorded in the W529 separation page). A re-run finds the applicant already PENDING and reports it.
+ */
+export async function runDocumentSubmission({ makeHttp, email = APPLICANT_EMAIL, password, stamp, review, withNationalId = true }) {
   const http = makeHttp();
   const login = expectStatus(await http.call("POST", "/auth/login", { email, password }), 200, "applicant login");
   http.token = login.accessToken;
   const fd = () => { const f = new FormData(); f.append("file", new Blob(["%PDF-1.4 synthetic fixture, not a real document"], { type: "application/pdf" }), "synthetic-card.pdf"); return f; };
   check((await http.call("POST", "/clinicians/me/verification/documents/NOT_A_KIND", fd())).status === 400, "an unknown document kind must be 400");
+  const before = await http.call("GET", "/clinicians/me/verification");
+  if (before.status === 200 && ["PENDING", "VERIFIED"].includes(before.json?.status)) {
+    check((await http.call("GET", "/admin/platform/verifications")).status === 403, "a provider must not list the platform review queue");
+    return `applicant already ${before.json.status} from an earlier run (documents uploaded and submitted before); review queue refused to the provider; the review decision is a human platform step (privileged MFA): NOT performed`;
+  }
   for (const kind of ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"]) expectStatus(await http.call("POST", `/clinicians/me/verification/documents/${kind}`, fd()), 201, `upload ${kind}`);
-  const sub = expectStatus(await http.call("POST", "/clinicians/me/verification", { syndicateNumber: `SYN-${stamp}`, specialty: "GENERAL_MEDICINE", nationalId: "29001011234567", submit: true }), 201, "submit");
+  const sub = expectStatus(await http.call("POST", "/clinicians/me/verification", { syndicateNumber: `SYN-${stamp}`, specialty: "GENERAL_MEDICINE", ...(withNationalId ? { nationalId: "29001011234567" } : {}), submit: true }), 201, "submit");
   check(sub.status === "PENDING", `a submitted verification must be PENDING, got ${sub.status}`);
   check((await http.call("GET", "/admin/platform/verifications")).status === 403, "a provider must not list the platform review queue");
   if (!review) return `synthetic documents uploaded, submitted, PENDING, review queue refused to the provider; the review decision is a human platform step (privileged MFA): NOT performed`;
