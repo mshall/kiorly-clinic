@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "rule": "period-write-sites (U3; report mode until U2)",
+  "sites": [
+    {"file": "apps/api/src/staging/sales-demo-reset.ts", "line": 30, "op": "deleteMany"},
+    {"file": "apps/api/src/admin/data-explorer/admin-data-explorer.service.ts", "line": 1064, "op": "delete"},
+    {"file": "apps/api/src/compliance/operation-revenue-ledger.ts", "line": 17, "op": "updateMany"},
+    {"file": "apps/api/src/compliance/post-revenue.ts", "line": 68, "op": "create"},
+    {"file": "apps/api/src/compliance/void-revenue-adjustments.ts", "line": 10, "op": "updateMany"},
+    {"file": "apps/api/src/compliance/void-revenue-adjustments.ts", "line": 59, "op": "update"},
+    {"file": "apps/api/src/compliance/void-revenue-adjustments.ts", "line": 101, "op": "update"},
+    {"file": "apps/api/src/common/visit-fee-ledger.ts", "line": 124, "op": "update"},
+    {"file": "apps/api/src/common/visit-fee-ledger.ts", "line": 164, "op": "update"},
+    {"file": "apps/api/src/common/visit-fee-ledger.ts", "line": 362, "op": "updateMany"},
+    {"file": "apps/api/src/common/visit-fee-ledger.ts", "line": 450, "op": "update"},
+    {"file": "apps/api/src/common/visit-fee-ledger.ts", "line": 539, "op": "update"}
+  ]
+}
