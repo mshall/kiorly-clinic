@@ -1,6 +1,6 @@
 # Kiorly Universal Experience Framework (KUXF)
 
-Canonical index. Founder directive P0, 24 Dec 2026: a platform-wide set of independently versioned, selectively adopted shared capabilities (not a monolith, no mandatory service, no Marketplace dependency). Discovery lead: KUXF-01 (W353). Status: phase 1 discovery (read-only), nothing implemented or deployed.
+Canonical index. Founder directive P0, 24 Dec 2026: a platform-wide set of independently versioned, selectively adopted shared capabilities (not a monolith, no mandatory service, no Marketplace dependency). Discovery lead: KUXF-01 (W353). Status (26 Dec 2026): 16 shared packages merged as libraries (FIXTURE_TESTED, no device evidence, nothing deployed or enabled), 16 kill switches registered in contracts; the rest is discovery. Current numbers: `EXECUTION_TRACKER.md`.
 
 | File | Content |
 |---|---|
@@ -9,6 +9,7 @@ Canonical index. Founder directive P0, 24 Dec 2026: a platform-wide set of indep
 | `OWNERSHIP_AND_FILE_MAP.md` | canonical homes, package ownership, ordered file-ownership map, hotspot queue |
 | `PLATFORM_FACTS.md` | official-documentation facts, UNVERIFIED list, licensing and cost record |
 | `WAVE_PLAN.md` | proposed waves, agent allocation KUXF-02..20, offline classes A-E, first increments |
+| `REUSE_FIRST_INDEX.md` | what to reuse first: need, CAP id, package, kill switch, owner (check before writing any new helper) |
 | `EXECUTION_TRACKER.md` | founder statuses per capability and per increment, no percentages |
 | `discovery/` | per-capability discovery notes for CAP-21 to 23 and CAP-25 to 28 (W449): existing code, official platform facts, proposed API, kill switch, privacy, tests, risks, size |
 
