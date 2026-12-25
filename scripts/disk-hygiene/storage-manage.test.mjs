@@ -120,7 +120,7 @@ test('stash for the branch and in-progress rebase/merge block cleanup', () => {
 test('protected repo and locked worktree stay PROTECTED', () => {
   const f = fixture(); const p = f.addWt('claude-lock', 'claude/lock'); sh(f.repo, 'worktree', 'lock', p);
   assert.equal(f.classify(p).d.cls, 'PROTECTED');
-  const s = { isPrimary: false, protectedRepo: true, repoName: 'kiorly-aesthetics' };
+  const s = { isPrimary: false, protectedRepo: true, repoName: 'example-private-repo' };
   assert.equal(sm.decide(s).cls, 'PROTECTED');
 });
 
