@@ -2,7 +2,7 @@
 # Public-safe: no secrets, no account id, no host id (the host is pinned in the private role policy). TEST only (each script refuses unless KX_ENV=test).
 #   snapshot  plan step 1: pg_dump (custom format) of `platform` into the backup bucket under dumps/test/_cutover-snapshots/platform/, prints key, size, sha256, TOC entries and the timings, then restores THAT
 #             dump into the scratch database kx_w547_restore_scratch on the host (host RTO), compares per-table row counts (names and counts only) and drops ONLY the scratch database. `platform` is read only.
-#   run       one of: migrate-dry | migrate-apply (provider-migrate against `kiorly_provider` only), copy-dry | copy-apply | verify-equal | verify-covered (provider-group-sync, platform to kiorly_provider,
+#   run       one of: migrate-dry | migrate-apply (provider-migrate against `kiorly_provider` only), pay-guard-set (the one fixed ALTER DATABASE kiorly_provider SET kiorly.pay_ledger_guard = 'deny', superuser only), copy-dry | copy-apply | verify-equal | verify-covered (provider-group-sync, platform to kiorly_provider,
 #             `--confirm-target kiorly_provider`), cleanup (removes the pulled image). The image tag is parameter-checked (<8 hex>-provider-migrate) and the sha256 of BOTH scripts inside the image
 #             must equal the reviewed constants below, otherwise nothing runs. Credentials are read on the host into a 0600 file in /run that is deleted on exit; no URL or password is ever printed.
 #   read      read-only value-free views (host disk and load, ledger rows, database settings, non-empty table counts, catalog hash and ledger count of `platform`, sizes).
@@ -71,14 +71,19 @@ locals {
     #!/bin/bash
     set -eu
     A="{{action}}"; T="{{tag}}"
-    case "$A" in migrate-dry|migrate-apply|copy-dry|copy-apply|verify-equal|verify-covered|cleanup) ;; *) echo "refused: unknown action"; exit 2;; esac
-    case "$T" in *[!0-9a-f-]*|"") echo "refused: tag form"; exit 2;; esac
+    case "$A" in migrate-dry|migrate-apply|pay-guard-set|copy-dry|copy-apply|verify-equal|verify-covered|cleanup) ;; *) echo "refused: unknown action"; exit 2;; esac
+    [[ "$T" =~ ^[0-9a-f]{8}-provider-migrate$ ]] || { echo "refused: tag form"; exit 2; }
     . /usr/local/lib/kx/kx-lib.sh
     [ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
     [ "$KX_DB_MODE" = "host" ] || { echo "refused: not a host-mode database"; exit 2; }
     exec 9>/var/lock/kx-deploy.lock
     flock -n 9 || { echo "refused: a deploy is running (host lock held)"; exit 75; }
     image="$KX_REGISTRY_URL/platform:$T"
+    if [ "$A" = "pay-guard-set" ]; then
+      # F1 default (W540): `provider-migrate --apply` sets it only as a superuser; the own-database owner role may not set a custom parameter (SQLSTATE 42501, MEASURED W547). One fixed statement, one fixed database.
+      docker exec kx-test-postgres-1 psql -U postgres -X -v ON_ERROR_STOP=1 -c "ALTER DATABASE kiorly_provider SET kiorly.pay_ledger_guard = 'deny'" && echo "pay_ledger_guard=deny set as the database default of kiorly_provider (new sessions)"
+      exit 0
+    fi
     if [ "$A" = "cleanup" ]; then docker image rm "$image" >/dev/null 2>&1 && echo "image removed" || echo "image not present"; exit 0; fi
     free_kb="$(df -Pk / | awk 'NR==2{print $4}')"; [ "$free_kb" -gt 5242880 ] || { echo "refused: less than 5 GiB free on the root disk"; exit 3; }
     kx_registry_login
@@ -95,7 +100,9 @@ locals {
     E="$(mktemp /run/kx-w547.XXXXXX)"; chmod 600 "$E"; trap 'rm -f "$E"' EXIT
     UP="postgresql://kiorly_provider:$pwp@postgres:5432/kiorly_provider"; UO="postgresql://platform:$pwo@postgres:5432/platform"
     D() { docker run --rm --network "$net" --env-file "$E" "$image" "$@"; }
-    F() { sed -E 's/[0-9]{12}/<A>/g' | cut -c1-600 | head -400; }
+    # compact the tool's JSON lines: inside arrays, drop zero or empty members and the per-row id lists (top-level counts stay as printed); non-JSON lines pass through
+    JQ='def clean: if type=="object" then with_entries(select(.value != 0 and .value != null and .value != [] and .value != false) | .value |= clean) elif type=="array" then map(clean) else . end; if type=="object" then with_entries(.value |= (if type=="array" then map(del(.rows) | clean) else . end)) else . end'
+    F() { while IFS= read -r l; do case "$l" in "{"*) printf '%s\n' "$l" | jq -c "$JQ" 2>/dev/null || printf '%s\n' "$l";; *) printf '%s\n' "$l";; esac; done | sed -E 's/[0-9]{12}/<A>/g' | cut -c1-23000 | head -200; }
     set +e
     case "$A" in
       migrate-dry|migrate-apply)
@@ -128,6 +135,7 @@ locals {
       provdb) P postgres "select 'db', datname, pg_get_userbyid(datdba) from pg_database where datname='kiorly_provider'"; P kiorly_provider "select 'public_tables', count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'"; P kiorly_provider "select 'extensions', string_agg(extname, ',' order by extname) from pg_extension"; P postgres "select 'db_settings', coalesce(string_agg(cfg, ';'), 'none') from (select unnest(s.setconfig) cfg from pg_db_role_setting s join pg_database d on d.oid = s.setdatabase where d.datname = 'kiorly_provider') x"; P kiorly_provider "select 'triggers_pay_guard', count(*) from pg_trigger where not tgisinternal and tgname ilike '%pay_ledger%'"; P kiorly_provider "select 'not_valid_constraints', count(*) from pg_constraint where not convalidated";;
       counts) P kiorly_provider "select t || '=' || c from (select table_name t, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text::bigint c from information_schema.tables where table_schema='public' and table_type='BASE TABLE') s where c > 0 order by t";;
       platformhash) P platform "select 'columns_md5', md5(string_agg(table_name||'.'||column_name||'.'||data_type, ',' order by table_name, ordinal_position)), count(distinct table_name) from information_schema.columns where table_schema='public'"; P platform "select 'prisma_ledger_rows', count(*) from _prisma_migrations"; P platform "select 'pay_guard_setting_on_platform', count(*) from pg_db_role_setting s join pg_database d on d.oid = s.setdatabase where d.datname = 'platform'";;
+      kvchurn) for d in platform kiorly_provider; do P "$d" "select '$d', left(split_part(key, ':', 1), 24) as ns, count(*) as n, count(*) filter (where \"updatedAt\" > now() - interval '10 minutes') as updated_10m from \"KvState\" group by 2 order by 3 desc limit 12"; done;;
       sizes) P postgres "select datname, pg_database_size(datname) from pg_database where datname in ('platform','kiorly_provider') order by 1";;
       *) echo "unknown view"; exit 2;;
     esac
@@ -159,7 +167,7 @@ resource "aws_ssm_document" "provider_split_run" {
     schemaVersion = "2.2"
     description   = "W547 TEST: run provider-migrate against kiorly_provider only, or provider-group-sync (platform to kiorly_provider) from a hash-checked migrate image. Fixed targets, fixed confirm-target, no URL printed."
     parameters = {
-      action = { type = "String", description = "migrate-dry | migrate-apply | copy-dry | copy-apply | verify-equal | verify-covered | cleanup", allowedPattern = "^(migrate-dry|migrate-apply|copy-dry|copy-apply|verify-equal|verify-covered|cleanup)$", default = "migrate-dry" }
+      action = { type = "String", description = "migrate-dry | migrate-apply | copy-dry | copy-apply | verify-equal | verify-covered | cleanup", allowedPattern = "^(migrate-dry|migrate-apply|pay-guard-set|copy-dry|copy-apply|verify-equal|verify-covered|cleanup)$", default = "migrate-dry" }
       tag    = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
     }
     mainSteps = [{
@@ -179,7 +187,7 @@ resource "aws_ssm_document" "provider_split_read" {
     schemaVersion = "2.2"
     description   = "W547 TEST: read-only, value-free views for the provider cutover non-switching steps (host disk and load, ledger rows, database settings, non-empty table counts, platform catalog hash)."
     parameters = {
-      view = { type = "String", description = "host | ledger | provdb | counts | platformhash | sizes", allowedPattern = "^(host|ledger|provdb|counts|platformhash|sizes)$", default = "host" }
+      view = { type = "String", description = "host | ledger | provdb | counts | platformhash | sizes | kvchurn", allowedPattern = "^(host|ledger|provdb|counts|platformhash|sizes|kvchurn)$", default = "host" }
     }
     mainSteps = [{
       action = "aws:runShellScript"
