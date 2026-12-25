@@ -4549,6 +4549,7 @@ model RevenueVoidRecord {
 
   @@index([tenantId, clinicId, revenuePostedAt])
   @@index([tenantId, revenueEntryId])
+}
 
 /// W432 (G01 S15 gap 8, ledger row S15-R056): append-only history of in-place amendments to a revenue entry (reduce, rebalance, collect, contract sync).
 /// Written in the same transaction as the amendment, with the money fields before and after. Additive; the amend result itself is unchanged.
