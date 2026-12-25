@@ -199,3 +199,50 @@ The Provider switch (plan step 6) is not only a database move: it is also the fi
 | 5 | After the switch: `/health/service` of the Provider must show `flagSnapshot` `cacheState` FRESH (version above 0, `refreshOk` above 0) and the `kiorly` registration `lastFetchedAt` recent | verification | add to plan section 7; with credentials missing the Provider must stay UNMANAGED and the helper must not have written the file |
 
 Also noted: the read document now has three more value-free views (Clinic PR 681; already applied to TEST from that branch, plan 0 add / 1 change / 0 destroy, only the read document, no IAM change). Delete T-08 together with the other roles on the founder's word.
+
+## 12. Follow-up (W545, 25 Dec 2026): the Provider flag credentials, the N2 bag and the `kiorly` registration now exist on TEST (MEASURED)
+
+Labels: MEASURED = observed on TEST through fixed SSM documents (key NAMES, counts, booleans, status and snapshot meta; no key id, secret or account id printed); FIXTURE_TESTED = offline; UNVERIFIED = not observed. TEST only, LIVE untouched. No `provider-database.env`, no cutover, no data copy, no drop, `split_*` untouched, no flag value changed. Private evidence: `_private-findings/w545/`.
+
+### 12.1 Access added (stage `agent-roles`, standing principal for this stage only, as W467/W536/W539)
+
+| Item | Result | Label |
+|---|---|---|
+| Role | NEW T-10 `kiorly-test-provider-flags` (session pattern `kx-flags-*`, 3600 s, permission boundary). Runs ONLY `kiorly-test-provider-flags-*` SSM documents on the one TEST host, and may CREATE, tag and describe the ONE secret bag `/kx/test/kiorly_provider`. No `GetSecretValue`, no `PutSecretValue`, no update, delete, rotate or KMS use except the AWS-managed Secrets Manager key through Secrets Manager. T-08 was not widened (a narrower new role was chosen because the bag needs secret-store permissions that the SSM-only T-08 must not get) | MEASURED (applied) |
+| Plan and apply | `providerflags.tf` + `main.tf` entry: 7 add / 0 change / 0 destroy (role, boundary, policy, attachment, three documents), saved plan read before apply; then 0 / 3 / 0 for a SIGPIPE fix in the documents (see traps). Nothing destroyed, no change to T-01..T-09 | MEASURED |
+| Offline IAM evaluation | 16 allow and 51 deny cases, 0 failures; a mutation (secret resource `*`, secrets-elsewhere deny removed) fails 6 cases | FIXTURE_TESTED |
+| Documents | `read` (views `probe`, `bag`, `registration`), `register`, `verify-snapshot`; product fixed to `kiorly` by `allowedPattern`; no DROP, no DELETE, no free text, no value printed | MEASURED |
+
+### 12.2 Why the host could not generate into the bag (CODE-READ + MEASURED)
+
+The host role may only `PutSecretValue` on `/kx/test/postgres-*` (it generates database passwords once) and has no `CreateSecret`; the N2 container did not exist (`databases +=` in the TEST stack would need the whole stack apply with T-01, with a much larger blast radius). So the values are generated in the role session process (random bytes, handed to the CLI on stdin, never printed, stored, logged or put in an argument) and written with a CREATE-only permission, so the role cannot read, overwrite or rotate them afterwards. The host then reads the bag with its existing read permission (`kx_secret_get`). This is a deviation from "generated on the host": no agent ever saw a value, but the values did exist in the memory of an agent-run process for the moment of creation.
+
+### 12.3 Results (MEASURED)
+
+| Question | Answer |
+|---|---|
+| Bag `kiorly_provider` | exists, 2 keys, names `KIORLY_FLAGS_PRODUCT_KEY` and `KIORLY_FLAGS_SECRET` only (exactly what the dormant helper reads); key id length 12-64, charset ok, not `_dev`, secret at least 32, key id differs from secret (booleans) |
+| Right bag only | `platform` bag (59 keys) and `postgres` bag (8 keys): zero flag-prefixed names, unchanged counts |
+| Registration | `kiorly` row now exists: active, created by the same `registerProduct` function the operator seed `db:register-product:dist` runs (create-only, run inside the running platform-api container, because the runtime image has no `dist-seed`, no seed image exists in the registry, and building and pushing one would need a push role; the function, validation and encryption are identical). Second run: `exists` (idempotent, no overwrite). Rows now: `kiorly`, `kiorly-lab` |
+| Control plane serves a signed snapshot for `kiorly` | `status=200`, etag `"v30:kiorly"`, `version=30`, `flags=142`, body keys `flags, generatedAt, product, signature, version`, `signature_ok=true` (verified with the bag secret), conditional request `304`, unsigned request `401` |
+| Freshness measure | after the verification fetch the server-side row shows `lastFetchedVersion=30`, `lastFetchedAt` 7 s old, no push error. NOTE: that fetch was MY verification call, not the Provider's: the Provider is still UNMANAGED (it has no snapshot variables), so this is not the cutover criterion 5 |
+
+### 12.4 Traps
+
+1. `kx-lib.sh` enables `pipefail`; `docker ps | awk '... exit'` can die with exit 141 (SIGPIPE) depending on timing. The first `register` run failed before doing anything (registration unchanged, checked); fixed with a here-string.
+2. The bag is created outside OpenTofu (tags `ManagedBy=agent-role-w545`). A later `databases += kiorly_provider` in the TEST stack must `import` it first, or fail with "already exists".
+3. `lastFetchedAt` is set by ANY signed fetch: judge Provider freshness by the Provider's own `/health/service` `flagSnapshot` (`cacheState` FRESH, `refreshOk` above 0) AND a `lastFetchedAt` that keeps advancing every 30 s, not by a single recent value.
+4. The registration stores the secret encrypted with the platform field key; the bag secret is the source of truth for the Provider. Rotation is a separate explicit act (new bag version by a human or a new reviewed role, then the Marketplace admin update).
+
+### 12.5 What the cutover (plan step 6) still needs
+
+| # | Need | State |
+|---|---|---|
+| 1 | `kiorly` registration row | DONE (12.3) |
+| 2 | Credentials in `/kx/test/kiorly_provider` | DONE (12.3) |
+| 3 | N2 bag | DONE (created by role, not OpenTofu, see trap 2) |
+| 4 | Deliver `kx-provider-split-env.sh` to the host (hash-checked fixed document, `--check` first, then write `provider-database.env`) | NOT DONE, cutover step, founder-gated as plan section 8 |
+| 5 | Plan steps 1 to 5 (snapshot with proven restore, `provider-migrate --apply`, copy and verify the PROVIDER group, replay tool N5, WS3 role split N6) | NOT DONE |
+| 6 | After the switch: Provider `/health/service` `flagSnapshot` FRESH (version above 0, `refreshOk` above 0) and `lastFetchedAt` advancing | UNVERIFIED (Provider not switched) |
+
+Delete T-10 together with the other roles on the founder's word (stage destroy). The bag `/kx/test/kiorly_provider` is NOT removed by that destroy (not managed by OpenTofu).

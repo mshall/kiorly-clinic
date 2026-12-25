@@ -6,6 +6,7 @@
 #   T-06 kiorly-test-ci-trust            read the TEST CI role `kx-test-ci` and update ITS trust policy only, plus the TEST state key (targeted apply, W496)
 #   T-08 kiorly-test-db-split            run ONLY the kiorly-test-db-split-* SSM documents on the TEST host (dbsplit.tf): empty split databases, host list, read-only verify (W536)
 #   T-09 kiorly-test-host-triage         run ONLY the kiorly-test-host-triage-* SSM documents on the TEST host (hosttriage.tf), read-only host facts and logs (W539)
+#   T-10 kiorly-test-provider-flags      run ONLY the kiorly-test-provider-flags-* SSM documents on the TEST host (providerflags.tf) and create-only, no read, no update, ONE secret bag /kx/test/kiorly_provider (W545)
 #   T-07 kiorly-test-e2e-seed            invoke the ONE TEST db-seed Lambda and read the ONE secret /kx/test/e2e, nothing else (W512)
 # T-04 (status credentials) is a GitHub credential, not an AWS role: not part of this stack.
 # Rules: one named principal, assume-role only (STS, max session 3600 s), a session-name pattern for audit, a permission boundary set at
@@ -87,6 +88,14 @@ locals {
       session     = "kx-triage-*"
       boundary    = "d-w539-triage-boundary.json"
       policies    = { perms = "d-w539-triage-permissions.json" }
+    }
+    flags = {
+      name        = "kiorly-test-provider-flags"
+      purpose     = "T-10"
+      description = "Run ONLY the kiorly-test-provider-flags-* SSM documents on the TEST host and create the ONE secret bag /kx/test/kiorly_provider (create-only, no read, no update), temporary, 1h sessions, boundary"
+      session     = "kx-flags-*"
+      boundary    = "d-w545-flags-boundary.json"
+      policies    = { perms = "d-w545-flags-permissions.json" }
     }
     e2eseed = {
       name        = "kiorly-test-e2e-seed"
