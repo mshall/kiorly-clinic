@@ -1,0 +1,3021 @@
+{
+ "meta": {
+  "title": "V22.2 workstream K \u2014 CD performance and deployment reliability audit (baseline evidence)",
+  "window_utc": {
+   "from": "2026-11-26T18:00:00Z",
+   "to": "2026-12-26T18:00:00Z",
+   "filter": "run.created_at"
+  },
+  "snapshot_utc": "2026-12-26T17:38Z to 17:56Z",
+  "repos": [
+   "kiorly-account",
+   "kiorly-backend-components",
+   "kiorly-clinic",
+   "kiorly-contracts",
+   "kiorly-dental",
+   "kiorly-lab",
+   "kiorly-marketplace",
+   "kiorly-pharmacy",
+   "kiorly-provider-services",
+   "kiorly-provider-sites",
+   "kiorly-radiology",
+   "kiorly-ui-components"
+  ],
+  "selected_workflow_files": 31,
+  "workflows_with_runs": 16,
+  "workflows_zero_runs": 15,
+  "methods": {
+   "duration": "wall minutes = (updated_at - run_started_at)/60 for the latest attempt; success+failure unless stated",
+   "percentiles": "R-7 linear interpolation",
+   "failure_rate": "failure / (success+failure) for S+F; failure/non-skipped also recorded",
+   "queue": "job.started_at - job.created_at (seconds), job level only; run-level (run_started_at-created_at) is 0s for attempts=1 and not used as queue measurement",
+   "retry": "run_attempt > 1 count; a rerun overwrites conclusion/timestamps so prior attempt outcomes are not visible",
+   "raw_run_hash_sha256": "b7ce6b2224c3c2972a31bc2166f06d5e3cc1ea4c96ea608388327572c8a80d17"
+  }
+ },
+ "run_level": [
+  {
+   "repo": "kiorly-account",
+   "workflow_file": "deploy-kx-test.yml",
+   "workflow_name": "Deploy to kx-test",
+   "runs": 389,
+   "events": {
+    "workflow_run": 377,
+    "workflow_dispatch": 12
+   },
+   "conclusions": {
+    "success": 119,
+    "skipped": 228,
+    "cancelled": 28,
+    "failure": 14
+   },
+   "non_skipped": 161,
+   "success": 119,
+   "failure": 14,
+   "cancelled": 28,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 10.5,
+   "failure_rate_non_skipped_pct": 8.7,
+   "wall_min_sf": {
+    "n": 133,
+    "p50": 4.5,
+    "p95": 21.0,
+    "mean": 8.6,
+    "min": 1.0,
+    "max": 198.5
+   },
+   "wall_min_success": {
+    "n": 119,
+    "p50": 4.5,
+    "p95": 21.8,
+    "mean": 8.8,
+    "min": 2.5,
+    "max": 198.5
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-06T20:18:15Z",
+   "last_created": "2026-12-26T11:54:51Z",
+   "cancelled_duration_buckets": {
+    "gt_10min": 6,
+    "3_60s": 9,
+    "1_10min": 13
+   }
+  },
+  {
+   "repo": "kiorly-backend-components",
+   "workflow_file": "release-platform-artifact.yml",
+   "workflow_name": "release-platform-artifact",
+   "runs": 12,
+   "events": {
+    "workflow_dispatch": 12
+   },
+   "conclusions": {
+    "failure": 3,
+    "success": 9
+   },
+   "non_skipped": 12,
+   "success": 9,
+   "failure": 3,
+   "cancelled": 0,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 25.0,
+   "failure_rate_non_skipped_pct": 25.0,
+   "wall_min_sf": {
+    "n": 12,
+    "p50": 3.2,
+    "p95": 6.4,
+    "mean": 3.6,
+    "min": 1.4,
+    "max": 7.4
+   },
+   "wall_min_success": {
+    "n": 9,
+    "p50": 3.7,
+    "p95": 6.6,
+    "mean": 4.1,
+    "min": 2.2,
+    "max": 7.4
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-24T15:28:25Z",
+   "last_created": "2026-12-25T09:49:49Z",
+   "cancelled_duration_buckets": {}
+  },
+  {
+   "repo": "kiorly-backend-components",
+   "workflow_file": "release-schema-source.yml",
+   "workflow_name": "release-schema-source",
+   "runs": 4,
+   "events": {
+    "workflow_dispatch": 4
+   },
+   "conclusions": {
+    "success": 2,
+    "failure": 2
+   },
+   "non_skipped": 4,
+   "success": 2,
+   "failure": 2,
+   "cancelled": 0,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 50.0,
+   "failure_rate_non_skipped_pct": 50.0,
+   "wall_min_sf": {
+    "n": 4,
+    "p50": 1.5,
+    "p95": 1.6,
+    "mean": 1.5,
+    "min": 1.4,
+    "max": 1.6
+   },
+   "wall_min_success": {
+    "n": 2,
+    "p50": 1.4,
+    "p95": 1.4,
+    "mean": 1.4,
+    "min": 1.4,
+    "max": 1.4
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-24T16:52:15Z",
+   "last_created": "2026-12-25T09:49:51Z",
+   "cancelled_duration_buckets": {}
+  },
+  {
+   "repo": "kiorly-clinic",
+   "workflow_file": "deploy-aws-demo.yml",
+   "workflow_name": "Deploy Demo test environment",
+   "runs": 19,
+   "events": {
+    "workflow_dispatch": 19
+   },
+   "conclusions": {
+    "success": 16,
+    "failure": 3
+   },
+   "non_skipped": 19,
+   "success": 16,
+   "failure": 3,
+   "cancelled": 0,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 15.8,
+   "failure_rate_non_skipped_pct": 15.8,
+   "wall_min_sf": {
+    "n": 19,
+    "p50": 13.6,
+    "p95": 17.8,
+    "mean": 14.0,
+    "min": 9.2,
+    "max": 26.8
+   },
+   "wall_min_success": {
+    "n": 16,
+    "p50": 13.5,
+    "p95": 15.7,
+    "mean": 13.5,
+    "min": 11.7,
+    "max": 16.8
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-19T14:31:45Z",
+   "last_created": "2026-12-26T11:55:15Z",
+   "cancelled_duration_buckets": {}
+  },
+  {
+   "repo": "kiorly-clinic",
+   "workflow_file": "deploy-aws.yml",
+   "workflow_name": "Deploy to AWS",
+   "runs": 183,
+   "events": {
+    "workflow_dispatch": 47,
+    "push": 136
+   },
+   "conclusions": {
+    "failure": 33,
+    "success": 104,
+    "cancelled": 46
+   },
+   "non_skipped": 183,
+   "success": 104,
+   "failure": 33,
+   "cancelled": 46,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 24.1,
+   "failure_rate_non_skipped_pct": 18.0,
+   "wall_min_sf": {
+    "n": 137,
+    "p50": 25.2,
+    "p95": 38.9,
+    "mean": 22.2,
+    "min": 0.2,
+    "max": 99.7
+   },
+   "wall_min_success": {
+    "n": 104,
+    "p50": 29.1,
+    "p95": 38.2,
+    "mean": 24.9,
+    "min": 0.2,
+    "max": 53.3
+   },
+   "retries_attempt_gt1": 1,
+   "retry_rate_pct": 0.55,
+   "first_created": "2026-11-26T23:14:00Z",
+   "last_created": "2026-12-24T08:59:56Z",
+   "cancelled_duration_buckets": {
+    "1_10min": 12,
+    "gt_10min": 16,
+    "3_60s": 18
+   }
+  },
+  {
+   "repo": "kiorly-contracts",
+   "workflow_file": "publish.yml",
+   "workflow_name": "publish",
+   "runs": 1,
+   "events": {
+    "workflow_dispatch": 1
+   },
+   "conclusions": {
+    "failure": 1
+   },
+   "non_skipped": 1,
+   "success": 0,
+   "failure": 1,
+   "cancelled": 0,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 100.0,
+   "failure_rate_non_skipped_pct": 100.0,
+   "wall_min_sf": {
+    "n": 1,
+    "p50": 0.9,
+    "p95": 0.9,
+    "mean": 0.9,
+    "min": 0.9,
+    "max": 0.9
+   },
+   "wall_min_success": null,
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-11-26T22:09:25Z",
+   "last_created": "2026-11-26T22:09:25Z",
+   "cancelled_duration_buckets": {}
+  },
+  {
+   "repo": "kiorly-contracts",
+   "workflow_file": "release.yml",
+   "workflow_name": "release",
+   "runs": 5,
+   "events": {
+    "workflow_dispatch": 5
+   },
+   "conclusions": {
+    "success": 5
+   },
+   "non_skipped": 5,
+   "success": 5,
+   "failure": 0,
+   "cancelled": 0,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 0.0,
+   "failure_rate_non_skipped_pct": 0.0,
+   "wall_min_sf": {
+    "n": 5,
+    "p50": 0.9,
+    "p95": 1.2,
+    "mean": 0.9,
+    "min": 0.8,
+    "max": 1.2
+   },
+   "wall_min_success": {
+    "n": 5,
+    "p50": 0.9,
+    "p95": 1.2,
+    "mean": 0.9,
+    "min": 0.8,
+    "max": 1.2
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-24T21:36:48Z",
+   "last_created": "2026-12-25T09:44:54Z",
+   "cancelled_duration_buckets": {}
+  },
+  {
+   "repo": "kiorly-dental",
+   "workflow_file": "deploy-kx-test.yml",
+   "workflow_name": "Deploy to kx-test",
+   "runs": 248,
+   "events": {
+    "workflow_run": 234,
+    "workflow_dispatch": 14
+   },
+   "conclusions": {
+    "success": 98,
+    "skipped": 139,
+    "failure": 10,
+    "cancelled": 1
+   },
+   "non_skipped": 109,
+   "success": 98,
+   "failure": 10,
+   "cancelled": 1,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 9.3,
+   "failure_rate_non_skipped_pct": 9.2,
+   "wall_min_sf": {
+    "n": 108,
+    "p50": 3.4,
+    "p95": 13.4,
+    "mean": 5.5,
+    "min": 0.2,
+    "max": 78.6
+   },
+   "wall_min_success": {
+    "n": 98,
+    "p50": 3.4,
+    "p95": 14.3,
+    "mean": 5.9,
+    "min": 2.3,
+    "max": 78.6
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-06T20:16:28Z",
+   "last_created": "2026-12-26T10:00:38Z",
+   "cancelled_duration_buckets": {
+    "1_10min": 1
+   }
+  },
+  {
+   "repo": "kiorly-lab",
+   "workflow_file": "deploy-kx-test.yml",
+   "workflow_name": "Deploy to kx-test",
+   "runs": 290,
+   "events": {
+    "workflow_run": 282,
+    "workflow_dispatch": 8
+   },
+   "conclusions": {
+    "success": 98,
+    "skipped": 175,
+    "failure": 13,
+    "cancelled": 4
+   },
+   "non_skipped": 115,
+   "success": 98,
+   "failure": 13,
+   "cancelled": 4,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 11.7,
+   "failure_rate_non_skipped_pct": 11.3,
+   "wall_min_sf": {
+    "n": 111,
+    "p50": 5.9,
+    "p95": 11.7,
+    "mean": 6.6,
+    "min": 2.2,
+    "max": 42.3
+   },
+   "wall_min_success": {
+    "n": 98,
+    "p50": 5.9,
+    "p95": 12.1,
+    "mean": 6.8,
+    "min": 3.5,
+    "max": 42.3
+   },
+   "retries_attempt_gt1": 1,
+   "retry_rate_pct": 0.34,
+   "first_created": "2026-12-06T20:19:39Z",
+   "last_created": "2026-12-26T10:10:57Z",
+   "cancelled_duration_buckets": {
+    "1_10min": 4
+   }
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "workflow_file": "deploy-kx-test-services.yml",
+   "workflow_name": "Deploy kx-test services",
+   "runs": 5,
+   "events": {
+    "workflow_dispatch": 5
+   },
+   "conclusions": {
+    "success": 3,
+    "cancelled": 1,
+    "failure": 1
+   },
+   "non_skipped": 5,
+   "success": 3,
+   "failure": 1,
+   "cancelled": 1,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 25.0,
+   "failure_rate_non_skipped_pct": 20.0,
+   "wall_min_sf": {
+    "n": 4,
+    "p50": 5.4,
+    "p95": 6.8,
+    "mean": 5.5,
+    "min": 4.4,
+    "max": 6.9
+   },
+   "wall_min_success": {
+    "n": 3,
+    "p50": 6.4,
+    "p95": 6.9,
+    "mean": 5.9,
+    "min": 4.4,
+    "max": 6.9
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-21T08:01:58Z",
+   "last_created": "2026-12-21T10:08:34Z",
+   "cancelled_duration_buckets": {
+    "1_10min": 1
+   }
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "workflow_file": "deploy-kx-test.yml",
+   "workflow_name": "Deploy to kx-test",
+   "runs": 1940,
+   "events": {
+    "workflow_run": 1906,
+    "workflow_dispatch": 34
+   },
+   "conclusions": {
+    "skipped": 1458,
+    "success": 251,
+    "failure": 42,
+    "cancelled": 188,
+    "null": 1
+   },
+   "non_skipped": 481,
+   "success": 251,
+   "failure": 42,
+   "cancelled": 188,
+   "in_progress": 1,
+   "failure_rate_sf_pct": 14.3,
+   "failure_rate_non_skipped_pct": 8.7,
+   "wall_min_sf": {
+    "n": 293,
+    "p50": 11.2,
+    "p95": 19.4,
+    "mean": 12.5,
+    "min": 0.5,
+    "max": 78.7
+   },
+   "wall_min_success": {
+    "n": 251,
+    "p50": 11.3,
+    "p95": 20.0,
+    "mean": 12.9,
+    "min": 2.5,
+    "max": 78.7
+   },
+   "retries_attempt_gt1": 4,
+   "retry_rate_pct": 0.21,
+   "first_created": "2026-12-06T21:30:17Z",
+   "last_created": "2026-12-26T17:35:41Z",
+   "cancelled_duration_buckets": {
+    "3_60s": 41,
+    "1_10min": 72,
+    "gt_10min": 11,
+    "le_3s": 64
+   }
+  },
+  {
+   "repo": "kiorly-pharmacy",
+   "workflow_file": "deploy-kx-test.yml",
+   "workflow_name": "Deploy to kx-test",
+   "runs": 333,
+   "events": {
+    "workflow_run": 323,
+    "workflow_dispatch": 10
+   },
+   "conclusions": {
+    "success": 122,
+    "skipped": 194,
+    "failure": 13,
+    "cancelled": 4
+   },
+   "non_skipped": 139,
+   "success": 122,
+   "failure": 13,
+   "cancelled": 4,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 9.6,
+   "failure_rate_non_skipped_pct": 9.4,
+   "wall_min_sf": {
+    "n": 135,
+    "p50": 5.5,
+    "p95": 11.7,
+    "mean": 6.4,
+    "min": 1.2,
+    "max": 48.3
+   },
+   "wall_min_success": {
+    "n": 122,
+    "p50": 5.6,
+    "p95": 12.5,
+    "mean": 6.6,
+    "min": 3.6,
+    "max": 48.3
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-06T20:22:19Z",
+   "last_created": "2026-12-26T00:20:52Z",
+   "cancelled_duration_buckets": {
+    "1_10min": 2,
+    "3_60s": 2
+   }
+  },
+  {
+   "repo": "kiorly-provider-services",
+   "workflow_file": "deploy-kx-test.yml",
+   "workflow_name": "Deploy to kx-test",
+   "runs": 46,
+   "events": {
+    "workflow_dispatch": 46
+   },
+   "conclusions": {
+    "success": 32,
+    "failure": 12,
+    "cancelled": 2
+   },
+   "non_skipped": 46,
+   "success": 32,
+   "failure": 12,
+   "cancelled": 2,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 27.3,
+   "failure_rate_non_skipped_pct": 26.1,
+   "wall_min_sf": {
+    "n": 44,
+    "p50": 7.2,
+    "p95": 16.7,
+    "mean": 8.6,
+    "min": 1.1,
+    "max": 37.7
+   },
+   "wall_min_success": {
+    "n": 32,
+    "p50": 6.9,
+    "p95": 13.6,
+    "mean": 7.0,
+    "min": 2.1,
+    "max": 16.8
+   },
+   "retries_attempt_gt1": 1,
+   "retry_rate_pct": 2.17,
+   "first_created": "2026-12-21T21:34:51Z",
+   "last_created": "2026-12-26T12:34:06Z",
+   "cancelled_duration_buckets": {
+    "3_60s": 2
+   }
+  },
+  {
+   "repo": "kiorly-provider-sites",
+   "workflow_file": "deploy-kx-test.yml",
+   "workflow_name": "Deploy to kx-test",
+   "runs": 7,
+   "events": {
+    "workflow_dispatch": 7
+   },
+   "conclusions": {
+    "failure": 5,
+    "skipped": 1,
+    "success": 1
+   },
+   "non_skipped": 6,
+   "success": 1,
+   "failure": 5,
+   "cancelled": 0,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 83.3,
+   "failure_rate_non_skipped_pct": 83.3,
+   "wall_min_sf": {
+    "n": 6,
+    "p50": 13.9,
+    "p95": 18.6,
+    "mean": 12.9,
+    "min": 4.7,
+    "max": 19.6
+   },
+   "wall_min_success": {
+    "n": 1,
+    "p50": 19.6,
+    "p95": 19.6,
+    "mean": 19.6,
+    "min": 19.6,
+    "max": 19.6
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-25T04:35:55Z",
+   "last_created": "2026-12-25T12:19:57Z",
+   "cancelled_duration_buckets": {}
+  },
+  {
+   "repo": "kiorly-radiology",
+   "workflow_file": "deploy-kx-test.yml",
+   "workflow_name": "Deploy to kx-test",
+   "runs": 255,
+   "events": {
+    "workflow_run": 246,
+    "workflow_dispatch": 9
+   },
+   "conclusions": {
+    "success": 101,
+    "skipped": 147,
+    "failure": 7
+   },
+   "non_skipped": 108,
+   "success": 101,
+   "failure": 7,
+   "cancelled": 0,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 6.5,
+   "failure_rate_non_skipped_pct": 6.5,
+   "wall_min_sf": {
+    "n": 108,
+    "p50": 3.6,
+    "p95": 10.5,
+    "mean": 4.9,
+    "min": 0.2,
+    "max": 25.7
+   },
+   "wall_min_success": {
+    "n": 101,
+    "p50": 3.9,
+    "p95": 11.0,
+    "mean": 5.1,
+    "min": 2.5,
+    "max": 25.7
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-06T20:21:04Z",
+   "last_created": "2026-12-26T10:05:51Z",
+   "cancelled_duration_buckets": {}
+  },
+  {
+   "repo": "kiorly-ui-components",
+   "workflow_file": "release.yml",
+   "workflow_name": "release",
+   "runs": 9,
+   "events": {
+    "push": 9
+   },
+   "conclusions": {
+    "success": 8,
+    "cancelled": 1
+   },
+   "non_skipped": 9,
+   "success": 8,
+   "failure": 0,
+   "cancelled": 1,
+   "in_progress": 0,
+   "failure_rate_sf_pct": 0.0,
+   "failure_rate_non_skipped_pct": 0.0,
+   "wall_min_sf": {
+    "n": 8,
+    "p50": 1.1,
+    "p95": 2.9,
+    "mean": 1.5,
+    "min": 0.8,
+    "max": 3.0
+   },
+   "wall_min_success": {
+    "n": 8,
+    "p50": 1.1,
+    "p95": 2.9,
+    "mean": 1.5,
+    "min": 0.8,
+    "max": 3.0
+   },
+   "retries_attempt_gt1": 0,
+   "retry_rate_pct": 0.0,
+   "first_created": "2026-12-23T11:23:12Z",
+   "last_created": "2026-12-25T06:18:58Z",
+   "cancelled_duration_buckets": {
+    "3_60s": 1
+   }
+  }
+ ],
+ "zero_run_workflows": [
+  {
+   "repo": "kiorly-clinic",
+   "workflow_file": "deploy.yml",
+   "workflow_name": "Deploy (OpenTofu - staging)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-clinic",
+   "workflow_file": "release.yml",
+   "workflow_name": "Release (OpenTofu - production)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "workflow_file": "cutover-brand-test.yml",
+   "workflow_name": "Brand cutover (TEST)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "workflow_file": "deploy.yml",
+   "workflow_name": "Deploy (OpenTofu - staging)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "workflow_file": "release.yml",
+   "workflow_name": "Release (OpenTofu - production)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-account",
+   "workflow_file": "deploy.yml",
+   "workflow_name": "Deploy (OpenTofu - staging)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-account",
+   "workflow_file": "release.yml",
+   "workflow_name": "Release (OpenTofu - production)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-pharmacy",
+   "workflow_file": "deploy.yml",
+   "workflow_name": "Deploy (OpenTofu - staging)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-pharmacy",
+   "workflow_file": "release.yml",
+   "workflow_name": "Release (OpenTofu - production)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-lab",
+   "workflow_file": "deploy.yml",
+   "workflow_name": "Deploy (OpenTofu - staging)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-lab",
+   "workflow_file": "release.yml",
+   "workflow_name": "Release (OpenTofu - production)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-provider-services",
+   "workflow_file": "deploy-kx-test-sites.yml",
+   "workflow_name": "Build provider-site renderer (kx-test, opt-in)",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-workspace",
+   "workflow_file": "commerce-kernel-release.yml",
+   "workflow_name": "commerce-kernel-release",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-workspace",
+   "workflow_file": "kx-test-release.yml",
+   "workflow_name": "kx-test release",
+   "runs": 0
+  },
+  {
+   "repo": "kiorly-workspace",
+   "workflow_file": "live-release.yml",
+   "workflow_name": "live release",
+   "runs": 0
+  }
+ ],
+ "job_level": [
+  {
+   "repo": "kiorly-clinic",
+   "workflow_file": "deploy-aws.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 183,
+   "runs_sampled": 183,
+   "jobs": {
+    "Detect deploy scope": {
+     "conclusions": {
+      "success": 169,
+      "cancelled": 13
+     },
+     "duration_min": {
+      "n": 182,
+      "p50": 0.1,
+      "p95": 0.2,
+      "mean": 0.2,
+      "min": 0.0,
+      "max": 7.5
+     },
+     "queue_started_minus_created_sec": {
+      "n": 182,
+      "p50": 2.0,
+      "p95": 150.8,
+      "mean": 39.5,
+      "min": -111.0,
+      "max": 3301.0
+     },
+     "queue_gt_60s": 20,
+     "queue_gt_300s": 3,
+     "start_offset_from_run_start_min": {
+      "n": 182,
+      "p50": 0.1,
+      "p95": 3.2,
+      "mean": 0.9,
+      "min": -1.8,
+      "max": 55.0
+     }
+    },
+    "CI test / CI test": {
+     "conclusions": {
+      "failure": 28,
+      "success": 96,
+      "cancelled": 26
+     },
+     "duration_min": {
+      "n": 150,
+      "p50": 14.9,
+      "p95": 22.9,
+      "mean": 13.0,
+      "min": 0.0,
+      "max": 31.4
+     },
+     "queue_started_minus_created_sec": {
+      "n": 150,
+      "p50": 2.0,
+      "p95": 132.1,
+      "mean": 38.3,
+      "min": 0.0,
+      "max": 2448.0
+     },
+     "queue_gt_60s": 19,
+     "queue_gt_300s": 2,
+     "start_offset_from_run_start_min": {
+      "n": 150,
+      "p50": 0.3,
+      "p95": 7.6,
+      "mean": 2.0,
+      "min": 0.1,
+      "max": 96.0
+     }
+    },
+    "CI web": {
+     "conclusions": {
+      "skipped": 155,
+      "success": 14,
+      "cancelled": 13
+     },
+     "duration_min": {
+      "n": 27,
+      "p50": 0.6,
+      "p95": 1.0,
+      "mean": 0.4,
+      "min": -0.0,
+      "max": 1.1
+     },
+     "queue_started_minus_created_sec": {
+      "n": 27,
+      "p50": 1.0,
+      "p95": 15.6,
+      "mean": 3.9,
+      "min": 0.0,
+      "max": 63.0
+     },
+     "queue_gt_60s": 1,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 27,
+      "p50": 0.2,
+      "p95": 3.2,
+      "mean": 0.8,
+      "min": 0.1,
+      "max": 7.5
+     }
+    },
+    "Post-failure AWS diagnostics": {
+     "conclusions": {
+      "skipped": 132,
+      "success": 6,
+      "cancelled": 44
+     },
+     "duration_min": {
+      "n": 50,
+      "p50": 0.0,
+      "p95": 0.7,
+      "mean": 0.1,
+      "min": -0.0,
+      "max": 0.7
+     },
+     "queue_started_minus_created_sec": {
+      "n": 50,
+      "p50": 0.0,
+      "p95": 45.5,
+      "mean": 10.0,
+      "min": 0.0,
+      "max": 311.0
+     },
+     "queue_gt_60s": 3,
+     "queue_gt_300s": 1,
+     "start_offset_from_run_start_min": {
+      "n": 50,
+      "p50": 5.0,
+      "p95": 31.7,
+      "mean": 10.7,
+      "min": 0.1,
+      "max": 43.4
+     }
+    },
+    "deploy": {
+     "conclusions": {
+      "skipped": 33,
+      "success": 104,
+      "failure": 6,
+      "cancelled": 39
+     },
+     "duration_min": {
+      "n": 149,
+      "p50": 10.4,
+      "p95": 13.1,
+      "mean": 7.3,
+      "min": -0.0,
+      "max": 13.7
+     },
+     "queue_started_minus_created_sec": {
+      "n": 149,
+      "p50": 2.0,
+      "p95": 77.0,
+      "mean": 18.9,
+      "min": 0.0,
+      "max": 808.0
+     },
+     "queue_gt_60s": 11,
+     "queue_gt_300s": 2,
+     "start_offset_from_run_start_min": {
+      "n": 149,
+      "p50": 15.2,
+      "p95": 25.5,
+      "mean": 13.6,
+      "min": 0.1,
+      "max": 40.3
+     }
+    },
+    "Cursor cloud agent (fix PR, optional)": {
+     "conclusions": {
+      "skipped": 132,
+      "success": 6,
+      "cancelled": 44
+     },
+     "duration_min": {
+      "n": 50,
+      "p50": 0.0,
+      "p95": 3.9,
+      "mean": 0.5,
+      "min": -0.0,
+      "max": 7.2
+     },
+     "queue_started_minus_created_sec": {
+      "n": 50,
+      "p50": 0.0,
+      "p95": 45.7,
+      "mean": 9.3,
+      "min": 0.0,
+      "max": 220.0
+     },
+     "queue_gt_60s": 3,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 50,
+      "p50": 5.0,
+      "p95": 31.7,
+      "mean": 10.9,
+      "min": 0.1,
+      "max": 47.8
+     }
+    },
+    "CI test": {
+     "conclusions": {
+      "skipped": 32
+     }
+    },
+    "CI test / CI test (static)": {
+     "conclusions": {
+      "success": 3
+     },
+     "duration_min": {
+      "n": 3,
+      "p50": 5.1,
+      "p95": 5.6,
+      "mean": 4.9,
+      "min": 4.0,
+      "max": 5.7
+     },
+     "queue_started_minus_created_sec": {
+      "n": 3,
+      "p50": 27.0,
+      "p95": 40.5,
+      "mean": 23.3,
+      "min": 1.0,
+      "max": 42.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 3,
+      "p50": 0.8,
+      "p95": 1.0,
+      "mean": 0.8,
+      "min": 0.6,
+      "max": 1.0
+     }
+    },
+    "CI test / CI test (money coverage)": {
+     "conclusions": {
+      "success": 3
+     },
+     "duration_min": {
+      "n": 3,
+      "p50": 3.2,
+      "p95": 3.3,
+      "mean": 3.2,
+      "min": 3.1,
+      "max": 3.3
+     },
+     "queue_started_minus_created_sec": {
+      "n": 3,
+      "p50": 22.0,
+      "p95": 68.8,
+      "mean": 32.7,
+      "min": 2.0,
+      "max": 74.0
+     },
+     "queue_gt_60s": 1,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 3,
+      "p50": 0.7,
+      "p95": 1.5,
+      "mean": 0.9,
+      "min": 0.6,
+      "max": 1.6
+     }
+    },
+    "CI test / CI test (integration 4/4)": {
+     "conclusions": {
+      "success": 3
+     },
+     "duration_min": {
+      "n": 3,
+      "p50": 4.3,
+      "p95": 5.9,
+      "mean": 4.9,
+      "min": 4.3,
+      "max": 6.1
+     },
+     "queue_started_minus_created_sec": {
+      "n": 3,
+      "p50": 47.0,
+      "p95": 131.6,
+      "mean": 63.0,
+      "min": 1.0,
+      "max": 141.0
+     },
+     "queue_gt_60s": 1,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 3,
+      "p50": 1.1,
+      "p95": 2.5,
+      "mean": 1.4,
+      "min": 0.6,
+      "max": 2.7
+     }
+    },
+    "CI test / CI test (integration 1/4)": {
+     "conclusions": {
+      "success": 3
+     },
+     "duration_min": {
+      "n": 3,
+      "p50": 6.3,
+      "p95": 6.4,
+      "mean": 5.9,
+      "min": 4.8,
+      "max": 6.4
+     },
+     "queue_started_minus_created_sec": {
+      "n": 3,
+      "p50": 76.0,
+      "p95": 276.7,
+      "mean": 125.3,
+      "min": 1.0,
+      "max": 299.0
+     },
+     "queue_gt_60s": 2,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 3,
+      "p50": 1.6,
+      "p95": 4.9,
+      "mean": 2.5,
+      "min": 0.6,
+      "max": 5.3
+     }
+    },
+    "CI test / CI test (e2e)": {
+     "conclusions": {
+      "success": 3
+     },
+     "duration_min": {
+      "n": 3,
+      "p50": 4.9,
+      "p95": 5.9,
+      "mean": 4.9,
+      "min": 3.8,
+      "max": 6.0
+     },
+     "queue_started_minus_created_sec": {
+      "n": 3,
+      "p50": 5.0,
+      "p95": 8.6,
+      "mean": 5.3,
+      "min": 2.0,
+      "max": 9.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 3,
+      "p50": 0.5,
+      "p95": 0.6,
+      "mean": 0.5,
+      "min": 0.4,
+      "max": 0.6
+     }
+    },
+    "CI test / CI test (integration 3/4)": {
+     "conclusions": {
+      "success": 3
+     },
+     "duration_min": {
+      "n": 3,
+      "p50": 5.1,
+      "p95": 5.1,
+      "mean": 4.9,
+      "min": 4.5,
+      "max": 5.1
+     },
+     "queue_started_minus_created_sec": {
+      "n": 3,
+      "p50": 58.0,
+      "p95": 119.2,
+      "mean": 62.0,
+      "min": 2.0,
+      "max": 126.0
+     },
+     "queue_gt_60s": 1,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 3,
+      "p50": 1.3,
+      "p95": 2.3,
+      "mean": 1.4,
+      "min": 0.6,
+      "max": 2.4
+     }
+    },
+    "CI test / CI test (integration 2/4)": {
+     "conclusions": {
+      "failure": 1,
+      "success": 2
+     },
+     "duration_min": {
+      "n": 3,
+      "p50": 4.9,
+      "p95": 5.7,
+      "mean": 5.1,
+      "min": 4.5,
+      "max": 5.8
+     },
+     "queue_started_minus_created_sec": {
+      "n": 3,
+      "p50": 57.0,
+      "p95": 269.4,
+      "mean": 117.3,
+      "min": 2.0,
+      "max": 293.0
+     },
+     "queue_gt_60s": 1,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 3,
+      "p50": 1.3,
+      "p95": 4.8,
+      "mean": 2.4,
+      "min": 0.6,
+      "max": 5.2
+     }
+    }
+   },
+   "failing_steps": {
+    "CI test / CI test :: Integration tests (api)": 9,
+    "CI test / CI test :: Typecheck (api + web)": 6,
+    "deploy :: Deploy (api); Post-deploy seed (demo users)": 1,
+    "CI test / CI test :: Unit tests (api)": 9,
+    "deploy :: Post-deploy smoke (health + login)": 2,
+    "CI test / CI test :: Unit tests (web)": 1,
+    "CI test / CI test :: Initialize containers": 1,
+    "CI test / CI test :: Passport maintenance gate (scoped authorization, tests, ar/en/fr/es guidance per active action)": 1,
+    "deploy :: Launch block (fail closed, V20 G19/G20)": 3,
+    "CI test / CI test (integration 2/4) :: Integration tests (api, shard 2/4)": 1,
+    "CI test / CI test :: every mandatory job succeeded (skips only where the suite was disabled by input)": 1
+   }
+  },
+  {
+   "repo": "kiorly-clinic",
+   "workflow_file": "deploy-aws-demo.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 19,
+   "runs_sampled": 19,
+   "jobs": {
+    "deploy-demo": {
+     "conclusions": {
+      "failure": 3,
+      "success": 16
+     },
+     "duration_min": {
+      "n": 19,
+      "p50": 12.9,
+      "p95": 15.1,
+      "mean": 12.5,
+      "min": 1.0,
+      "max": 25.7
+     },
+     "queue_started_minus_created_sec": {
+      "n": 19,
+      "p50": 39.0,
+      "p95": 362.1,
+      "mean": 92.9,
+      "min": 7.0,
+      "max": 777.0
+     },
+     "queue_gt_60s": 5,
+     "queue_gt_300s": 2,
+     "start_offset_from_run_start_min": {
+      "n": 19,
+      "p50": 0.7,
+      "p95": 6.1,
+      "mean": 1.6,
+      "min": 0.1,
+      "max": 13.0
+     }
+    }
+   },
+   "failing_steps": {
+    "deploy-demo :: Demo environment (deploy)": 2,
+    "deploy-demo :: Configure AWS credentials (OIDC)": 1
+   }
+  },
+  {
+   "repo": "kiorly-provider-services",
+   "workflow_file": "deploy-kx-test.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 46,
+   "runs_sampled": 46,
+   "jobs": {
+    "build-push": {
+     "conclusions": {
+      "failure": 4,
+      "success": 40,
+      "cancelled": 2
+     },
+     "duration_min": {
+      "n": 46,
+      "p50": 2.6,
+      "p95": 5.1,
+      "mean": 2.3,
+      "min": 0.1,
+      "max": 5.3
+     },
+     "queue_started_minus_created_sec": {
+      "n": 46,
+      "p50": 5.0,
+      "p95": 153.8,
+      "mean": 6.3,
+      "min": -1602.0,
+      "max": 468.0
+     },
+     "queue_gt_60s": 9,
+     "queue_gt_300s": 1,
+     "start_offset_from_run_start_min": {
+      "n": 46,
+      "p50": 0.1,
+      "p95": 2.6,
+      "mean": 0.1,
+      "min": -26.6,
+      "max": 7.8
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 14
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "failure": 8,
+      "success": 24
+     },
+     "duration_min": {
+      "n": 32,
+      "p50": 2.5,
+      "p95": 20.8,
+      "mean": 5.4,
+      "min": 0.5,
+      "max": 33.2
+     },
+     "queue_started_minus_created_sec": {
+      "n": 32,
+      "p50": 19.5,
+      "p95": 163.5,
+      "mean": 47.8,
+      "min": 5.0,
+      "max": 461.0
+     },
+     "queue_gt_60s": 7,
+     "queue_gt_300s": 1,
+     "start_offset_from_run_start_min": {
+      "n": 32,
+      "p50": 3.8,
+      "p95": 10.0,
+      "mean": 3.7,
+      "min": 0.2,
+      "max": 13.0
+     }
+    },
+    "migrate": {
+     "conclusions": {
+      "success": 8,
+      "skipped": 29,
+      "cancelled": 1
+     },
+     "duration_min": {
+      "n": 9,
+      "p50": 4.9,
+      "p95": 5.6,
+      "mean": 4.1,
+      "min": 0.0,
+      "max": 5.7
+     },
+     "queue_started_minus_created_sec": {
+      "n": 9,
+      "p50": 5.0,
+      "p95": 240.2,
+      "mean": 60.2,
+      "min": 0.0,
+      "max": 267.0
+     },
+     "queue_gt_60s": 2,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 9,
+      "p50": 4.7,
+      "p95": 9.3,
+      "mean": 5.0,
+      "min": 0.3,
+      "max": 9.5
+     }
+    }
+   },
+   "failing_steps": {
+    "build-push :: Run aws-actions/configure-aws-credentials@v6": 1,
+    "release / release :: Release to kx-test host": 8,
+    "build-push :: Re-release only - the pinned image must already exist in the registry (no rebuild, no push)": 2,
+    "build-push :: Build and push the provider service image": 1
+   }
+  },
+  {
+   "repo": "kiorly-provider-sites",
+   "workflow_file": "deploy-kx-test.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 6,
+   "runs_sampled": 6,
+   "jobs": {
+    "build": {
+     "conclusions": {
+      "failure": 2,
+      "success": 4
+     },
+     "duration_min": {
+      "n": 6,
+      "p50": 1.5,
+      "p95": 2.0,
+      "mean": 1.5,
+      "min": 1.1,
+      "max": 2.0
+     },
+     "queue_started_minus_created_sec": {
+      "n": 6,
+      "p50": 108.5,
+      "p95": 390.0,
+      "mean": 145.7,
+      "min": 4.0,
+      "max": 456.0
+     },
+     "queue_gt_60s": 3,
+     "queue_gt_300s": 1,
+     "start_offset_from_run_start_min": {
+      "n": 6,
+      "p50": 1.8,
+      "p95": 6.5,
+      "mean": 2.5,
+      "min": 0.1,
+      "max": 7.6
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 2
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "failure": 3,
+      "success": 1
+     },
+     "duration_min": {
+      "n": 4,
+      "p50": 13.1,
+      "p95": 13.8,
+      "mean": 12.6,
+      "min": 10.1,
+      "max": 13.9
+     },
+     "queue_started_minus_created_sec": {
+      "n": 4,
+      "p50": 48.0,
+      "p95": 76.1,
+      "mean": 45.5,
+      "min": 6.0,
+      "max": 80.0
+     },
+     "queue_gt_60s": 1,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 4,
+      "p50": 2.7,
+      "p95": 5.3,
+      "mean": 3.2,
+      "min": 1.6,
+      "max": 5.7
+     }
+    }
+   },
+   "failing_steps": {
+    "build :: End to end against this exact image (publish, render, theme, structured data, revocation; synthetic data, private port)": 1,
+    "build :: Run aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739": 1,
+    "release / release :: Release to kx-test host": 1,
+    "release / release :: Smoke suite (kx-test)": 2
+   }
+  },
+  {
+   "repo": "kiorly-backend-components",
+   "workflow_file": "release-platform-artifact.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 12,
+   "runs_sampled": 12,
+   "jobs": {
+    "build": {
+     "conclusions": {
+      "success": 9,
+      "failure": 3
+     },
+     "duration_min": {
+      "n": 12,
+      "p50": 1.7,
+      "p95": 2.0,
+      "mean": 1.5,
+      "min": 0.2,
+      "max": 2.0
+     },
+     "queue_started_minus_created_sec": {
+      "n": 12,
+      "p50": 55.5,
+      "p95": 143.7,
+      "mean": 62.2,
+      "min": 8.0,
+      "max": 185.0
+     },
+     "queue_gt_60s": 6,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 12,
+      "p50": 1.0,
+      "p95": 2.4,
+      "mean": 1.1,
+      "min": 0.1,
+      "max": 3.1
+     }
+    },
+    "publish": {
+     "conclusions": {
+      "success": 9,
+      "skipped": 3
+     },
+     "duration_min": {
+      "n": 9,
+      "p50": 0.2,
+      "p95": 0.4,
+      "mean": 0.3,
+      "min": 0.1,
+      "max": 0.4
+     },
+     "queue_started_minus_created_sec": {
+      "n": 9,
+      "p50": 34.0,
+      "p95": 196.2,
+      "mean": 70.4,
+      "min": 6.0,
+      "max": 197.0
+     },
+     "queue_gt_60s": 4,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 9,
+      "p50": 3.5,
+      "p95": 6.4,
+      "mean": 3.9,
+      "min": 1.9,
+      "max": 7.2
+     }
+    }
+   },
+   "failing_steps": {
+    "build :: Resolve and guard the source commit (on main, ci-required green)": 2,
+    "build :: Inspect (forbidden entries, secret shapes), write sha256 + provenance + file list": 1
+   }
+  },
+  {
+   "repo": "kiorly-backend-components",
+   "workflow_file": "release-schema-source.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 4,
+   "runs_sampled": 4,
+   "jobs": {
+    "build": {
+     "conclusions": {
+      "success": 3,
+      "failure": 1
+     },
+     "duration_min": {
+      "n": 4,
+      "p50": 0.2,
+      "p95": 0.3,
+      "mean": 0.2,
+      "min": 0.1,
+      "max": 0.3
+     },
+     "queue_started_minus_created_sec": {
+      "n": 4,
+      "p50": 55.0,
+      "p95": 89.0,
+      "mean": 56.0,
+      "min": 22.0,
+      "max": 92.0
+     },
+     "queue_gt_60s": 2,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 4,
+      "p50": 0.9,
+      "p95": 1.5,
+      "mean": 1.0,
+      "min": 0.4,
+      "max": 1.6
+     }
+    },
+    "publish": {
+     "conclusions": {
+      "failure": 1,
+      "success": 1,
+      "skipped": 2
+     },
+     "duration_min": {
+      "n": 2,
+      "p50": 0.2,
+      "p95": 0.2,
+      "mean": 0.2,
+      "min": 0.1,
+      "max": 0.2
+     },
+     "queue_started_minus_created_sec": {
+      "n": 2,
+      "p50": 34.5,
+      "p95": 47.5,
+      "mean": 34.5,
+      "min": 20.0,
+      "max": 49.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 2,
+      "p50": 1.3,
+      "p95": 1.3,
+      "mean": 1.3,
+      "min": 1.3,
+      "max": 1.4
+     }
+    }
+   },
+   "failing_steps": {
+    "publish :: Create the release (never touches an existing one)": 1,
+    "build :: Resolve and guard the source commit (on main, ci-required green)": 1
+   }
+  },
+  {
+   "repo": "kiorly-contracts",
+   "workflow_file": "publish.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 1,
+   "runs_sampled": 1,
+   "jobs": {
+    "publish": {
+     "conclusions": {
+      "failure": 1
+     },
+     "duration_min": {
+      "n": 1,
+      "p50": 0.9,
+      "p95": 0.9,
+      "mean": 0.9,
+      "min": 0.9,
+      "max": 0.9
+     },
+     "queue_started_minus_created_sec": {
+      "n": 1,
+      "p50": 3.0,
+      "p95": 3.0,
+      "mean": 3.0,
+      "min": 3.0,
+      "max": 3.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 1,
+      "p50": 0.1,
+      "p95": 0.1,
+      "mean": 0.1,
+      "min": 0.1,
+      "max": 0.1
+     }
+    }
+   },
+   "failing_steps": {
+    "publish :: Run npm publish": 1
+   }
+  },
+  {
+   "repo": "kiorly-contracts",
+   "workflow_file": "release.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 5,
+   "runs_sampled": 5,
+   "jobs": {
+    "release": {
+     "conclusions": {
+      "success": 5
+     },
+     "duration_min": {
+      "n": 5,
+      "p50": 0.7,
+      "p95": 0.8,
+      "mean": 0.7,
+      "min": 0.7,
+      "max": 0.8
+     },
+     "queue_started_minus_created_sec": {
+      "n": 5,
+      "p50": 7.0,
+      "p95": 26.2,
+      "mean": 11.4,
+      "min": 6.0,
+      "max": 31.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 5,
+      "p50": 0.1,
+      "p95": 0.5,
+      "mean": 0.2,
+      "min": 0.1,
+      "max": 0.6
+     }
+    }
+   },
+   "failing_steps": {}
+  },
+  {
+   "repo": "kiorly-ui-components",
+   "workflow_file": "release.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 9,
+   "runs_sampled": 9,
+   "jobs": {
+    "release": {
+     "conclusions": {
+      "success": 8,
+      "cancelled": 1
+     },
+     "duration_min": {
+      "n": 9,
+      "p50": 0.5,
+      "p95": 0.6,
+      "mean": 0.5,
+      "min": 0.2,
+      "max": 0.6
+     },
+     "queue_started_minus_created_sec": {
+      "n": 9,
+      "p50": 20.0,
+      "p95": 137.2,
+      "mean": 51.0,
+      "min": 0.0,
+      "max": 146.0
+     },
+     "queue_gt_60s": 3,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 9,
+      "p50": 0.3,
+      "p95": 2.3,
+      "mean": 0.9,
+      "min": 0.0,
+      "max": 2.5
+     }
+    }
+   },
+   "failing_steps": {}
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "workflow_file": "deploy-kx-test-services.yml",
+   "selection": "full (all non-skipped runs)",
+   "runs_total_non_skipped": 5,
+   "runs_sampled": 5,
+   "jobs": {
+    "build-push": {
+     "conclusions": {
+      "success": 2,
+      "skipped": 2
+     },
+     "duration_min": {
+      "n": 2,
+      "p50": 2.0,
+      "p95": 2.1,
+      "mean": 2.0,
+      "min": 2.0,
+      "max": 2.1
+     },
+     "queue_started_minus_created_sec": {
+      "n": 2,
+      "p50": 4.0,
+      "p95": 4.0,
+      "mean": 4.0,
+      "min": 4.0,
+      "max": 4.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 2,
+      "p50": 0.1,
+      "p95": 0.1,
+      "mean": 0.1,
+      "min": 0.1,
+      "max": 0.1
+     }
+    },
+    "provider-svc-build": {
+     "conclusions": {
+      "skipped": 2,
+      "success": 2
+     },
+     "duration_min": {
+      "n": 2,
+      "p50": 4.3,
+      "p95": 4.3,
+      "mean": 4.3,
+      "min": 4.2,
+      "max": 4.3
+     },
+     "queue_started_minus_created_sec": {
+      "n": 2,
+      "p50": 4.0,
+      "p95": 4.0,
+      "mean": 4.0,
+      "min": 4.0,
+      "max": 4.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 2,
+      "p50": 0.1,
+      "p95": 0.1,
+      "mean": 0.1,
+      "min": 0.1,
+      "max": 0.1
+     }
+    },
+    "release-provider-svc": {
+     "conclusions": {
+      "skipped": 2
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "failure": 1,
+      "success": 1
+     },
+     "duration_min": {
+      "n": 2,
+      "p50": 2.1,
+      "p95": 2.1,
+      "mean": 2.1,
+      "min": 2.1,
+      "max": 2.1
+     },
+     "queue_started_minus_created_sec": {
+      "n": 2,
+      "p50": 7.5,
+      "p95": 8.0,
+      "mean": 7.5,
+      "min": 7.0,
+      "max": 8.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 2,
+      "p50": 2.3,
+      "p95": 2.3,
+      "mean": 2.3,
+      "min": 2.2,
+      "max": 2.3
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 2
+     }
+    },
+    "release-provider-svc / release": {
+     "conclusions": {
+      "success": 2
+     },
+     "duration_min": {
+      "n": 2,
+      "p50": 2.1,
+      "p95": 2.4,
+      "mean": 2.1,
+      "min": 1.9,
+      "max": 2.4
+     },
+     "queue_started_minus_created_sec": {
+      "n": 2,
+      "p50": 6.5,
+      "p95": 7.0,
+      "mean": 6.5,
+      "min": 6.0,
+      "max": 7.0
+     },
+     "queue_gt_60s": 0,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 2,
+      "p50": 4.5,
+      "p95": 4.5,
+      "mean": 4.5,
+      "min": 4.5,
+      "max": 4.5
+     }
+    }
+   },
+   "failing_steps": {
+    "release / release :: Release to kx-test host": 1
+   }
+  },
+  {
+   "repo": "kiorly-marketplace",
+   "workflow_file": "deploy-kx-test.yml",
+   "selection": "systematic every 9th non-skipped run sorted by created_at",
+   "runs_total_non_skipped": 482,
+   "runs_sampled": 54,
+   "jobs": {
+    "build-push": {
+     "conclusions": {
+      "cancelled": 1,
+      "success": 33
+     },
+     "duration_min": {
+      "n": 34,
+      "p50": 7.3,
+      "p95": 9.5,
+      "mean": 7.3,
+      "min": 4.7,
+      "max": 10.5
+     },
+     "queue_started_minus_created_sec": {
+      "n": 34,
+      "p50": 5.0,
+      "p95": 447.8,
+      "mean": 89.3,
+      "min": 4.0,
+      "max": 1331.0
+     },
+     "queue_gt_60s": 8,
+     "queue_gt_300s": 2,
+     "start_offset_from_run_start_min": {
+      "n": 34,
+      "p50": 0.1,
+      "p95": 7.5,
+      "mean": 1.5,
+      "min": 0.1,
+      "max": 22.2
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 1
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "success": 32,
+      "failure": 1
+     },
+     "duration_min": {
+      "n": 33,
+      "p50": 2.9,
+      "p95": 3.7,
+      "mean": 3.0,
+      "min": 2.5,
+      "max": 4.1
+     },
+     "queue_started_minus_created_sec": {
+      "n": 33,
+      "p50": 7.0,
+      "p95": 624.0,
+      "mean": 127.7,
+      "min": 2.0,
+      "max": 1253.0
+     },
+     "queue_gt_60s": 9,
+     "queue_gt_300s": 4,
+     "start_offset_from_run_start_min": {
+      "n": 33,
+      "p50": 8.3,
+      "p95": 30.0,
+      "mean": 11.0,
+      "min": 4.8,
+      "max": 41.9
+     }
+    }
+   },
+   "failing_steps": {
+    "release / release :: Release to kx-test host": 1
+   }
+  },
+  {
+   "repo": "kiorly-account",
+   "workflow_file": "deploy-kx-test.yml",
+   "selection": "systematic every 3th non-skipped run sorted by created_at",
+   "runs_total_non_skipped": 161,
+   "runs_sampled": 54,
+   "jobs": {
+    "build-push": {
+     "conclusions": {
+      "failure": 2,
+      "success": 44
+     },
+     "duration_min": {
+      "n": 46,
+      "p50": 1.3,
+      "p95": 1.6,
+      "mean": 1.3,
+      "min": 0.9,
+      "max": 1.9
+     },
+     "queue_started_minus_created_sec": {
+      "n": 46,
+      "p50": 8.5,
+      "p95": 571.5,
+      "mean": 116.7,
+      "min": 4.0,
+      "max": 1140.0
+     },
+     "queue_gt_60s": 15,
+     "queue_gt_300s": 7,
+     "start_offset_from_run_start_min": {
+      "n": 46,
+      "p50": 0.2,
+      "p95": 9.5,
+      "mean": 2.2,
+      "min": 0.1,
+      "max": 19.0
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 2
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "success": 41,
+      "failure": 3
+     },
+     "duration_min": {
+      "n": 44,
+      "p50": 1.5,
+      "p95": 4.2,
+      "mean": 2.0,
+      "min": 1.2,
+      "max": 7.8
+     },
+     "queue_started_minus_created_sec": {
+      "n": 44,
+      "p50": 11.0,
+      "p95": 422.1,
+      "mean": 117.1,
+      "min": 2.0,
+      "max": 1143.0
+     },
+     "queue_gt_60s": 18,
+     "queue_gt_300s": 4,
+     "start_offset_from_run_start_min": {
+      "n": 44,
+      "p50": 2.4,
+      "p95": 23.3,
+      "mean": 5.5,
+      "min": 1.2,
+      "max": 25.5
+     }
+    }
+   },
+   "failing_steps": {
+    "build-push :: Build and sync Kiorly Home + marketing site": 2,
+    "release / release :: Release to kx-test host": 3
+   }
+  },
+  {
+   "repo": "kiorly-pharmacy",
+   "workflow_file": "deploy-kx-test.yml",
+   "selection": "systematic every 3th non-skipped run sorted by created_at",
+   "runs_total_non_skipped": 139,
+   "runs_sampled": 47,
+   "jobs": {
+    "build-push": {
+     "conclusions": {
+      "failure": 1,
+      "cancelled": 1,
+      "success": 44
+     },
+     "duration_min": {
+      "n": 46,
+      "p50": 2.3,
+      "p95": 2.8,
+      "mean": 2.5,
+      "min": 0.3,
+      "max": 10.9
+     },
+     "queue_started_minus_created_sec": {
+      "n": 46,
+      "p50": 5.0,
+      "p95": 128.8,
+      "mean": 31.7,
+      "min": 4.0,
+      "max": 176.0
+     },
+     "queue_gt_60s": 8,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 46,
+      "p50": 0.1,
+      "p95": 2.1,
+      "mean": 0.5,
+      "min": 0.1,
+      "max": 3.0
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 2
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "success": 40,
+      "failure": 4
+     },
+     "duration_min": {
+      "n": 44,
+      "p50": 1.9,
+      "p95": 2.8,
+      "mean": 2.2,
+      "min": 0.4,
+      "max": 11.9
+     },
+     "queue_started_minus_created_sec": {
+      "n": 44,
+      "p50": 7.0,
+      "p95": 178.4,
+      "mean": 47.1,
+      "min": 1.0,
+      "max": 476.0
+     },
+     "queue_gt_60s": 10,
+     "queue_gt_300s": 1,
+     "start_offset_from_run_start_min": {
+      "n": 44,
+      "p50": 3.0,
+      "p95": 7.0,
+      "mean": 3.9,
+      "min": 2.0,
+      "max": 11.7
+     }
+    }
+   },
+   "failing_steps": {
+    "build-push :: Configure AWS (OIDC)": 1,
+    "release / release :: Release to kx-test host": 3,
+    "release / release :: Smoke suite (kx-test)": 1
+   }
+  },
+  {
+   "repo": "kiorly-lab",
+   "workflow_file": "deploy-kx-test.yml",
+   "selection": "systematic every 2th non-skipped run sorted by created_at",
+   "runs_total_non_skipped": 115,
+   "runs_sampled": 58,
+   "jobs": {
+    "build-push": {
+     "conclusions": {
+      "failure": 1,
+      "success": 54
+     },
+     "duration_min": {
+      "n": 55,
+      "p50": 2.5,
+      "p95": 3.0,
+      "mean": 2.5,
+      "min": 2.0,
+      "max": 3.4
+     },
+     "queue_started_minus_created_sec": {
+      "n": 55,
+      "p50": 5.0,
+      "p95": 149.0,
+      "mean": 59.5,
+      "min": 4.0,
+      "max": 1836.0
+     },
+     "queue_gt_60s": 8,
+     "queue_gt_300s": 1,
+     "start_offset_from_run_start_min": {
+      "n": 55,
+      "p50": 0.1,
+      "p95": 2.5,
+      "mean": 1.0,
+      "min": 0.1,
+      "max": 30.6
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 1
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "failure": 6,
+      "success": 48
+     },
+     "duration_min": {
+      "n": 54,
+      "p50": 2.0,
+      "p95": 4.9,
+      "mean": 2.4,
+      "min": 0.8,
+      "max": 8.4
+     },
+     "queue_started_minus_created_sec": {
+      "n": 54,
+      "p50": 8.0,
+      "p95": 202.6,
+      "mean": 36.1,
+      "min": 0.0,
+      "max": 349.0
+     },
+     "queue_gt_60s": 6,
+     "queue_gt_300s": 1,
+     "start_offset_from_run_start_min": {
+      "n": 54,
+      "p50": 3.1,
+      "p95": 7.0,
+      "mean": 4.2,
+      "min": 2.1,
+      "max": 37.9
+     }
+    }
+   },
+   "failing_steps": {
+    "build-push :: Configure AWS (OIDC)": 1,
+    "release / release :: Release to kx-test host": 5,
+    "release / release :: (no failed step reported)": 1
+   }
+  },
+  {
+   "repo": "kiorly-radiology",
+   "workflow_file": "deploy-kx-test.yml",
+   "selection": "systematic every 2th non-skipped run sorted by created_at",
+   "runs_total_non_skipped": 108,
+   "runs_sampled": 54,
+   "jobs": {
+    "build-push": {
+     "conclusions": {
+      "failure": 2,
+      "success": 52
+     },
+     "duration_min": {
+      "n": 54,
+      "p50": 0.7,
+      "p95": 0.8,
+      "mean": 0.6,
+      "min": 0.1,
+      "max": 0.8
+     },
+     "queue_started_minus_created_sec": {
+      "n": 54,
+      "p50": 11.0,
+      "p95": 324.5,
+      "mean": 68.1,
+      "min": 4.0,
+      "max": 818.0
+     },
+     "queue_gt_60s": 14,
+     "queue_gt_300s": 3,
+     "start_offset_from_run_start_min": {
+      "n": 54,
+      "p50": 0.3,
+      "p95": 5.5,
+      "mean": 1.2,
+      "min": 0.1,
+      "max": 13.6
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 2
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "failure": 3,
+      "success": 49
+     },
+     "duration_min": {
+      "n": 52,
+      "p50": 2.1,
+      "p95": 3.3,
+      "mean": 2.2,
+      "min": 0.7,
+      "max": 4.2
+     },
+     "queue_started_minus_created_sec": {
+      "n": 52,
+      "p50": 20.5,
+      "p95": 138.0,
+      "mean": 58.0,
+      "min": 2.0,
+      "max": 903.0
+     },
+     "queue_gt_60s": 11,
+     "queue_gt_300s": 2,
+     "start_offset_from_run_start_min": {
+      "n": 52,
+      "p50": 1.5,
+      "p95": 8.4,
+      "mean": 2.9,
+      "min": 0.7,
+      "max": 23.7
+     }
+    }
+   },
+   "failing_steps": {
+    "build-push :: Build and push radiology-api (arm64)": 1,
+    "release / release :: Release to kx-test host": 3,
+    "build-push :: Launch block (fail closed, V20 G19/G20)": 1
+   }
+  },
+  {
+   "repo": "kiorly-dental",
+   "workflow_file": "deploy-kx-test.yml",
+   "selection": "systematic every 2th non-skipped run sorted by created_at",
+   "runs_total_non_skipped": 109,
+   "runs_sampled": 55,
+   "jobs": {
+    "build-push": {
+     "conclusions": {
+      "failure": 1,
+      "success": 54
+     },
+     "duration_min": {
+      "n": 55,
+      "p50": 0.7,
+      "p95": 0.8,
+      "mean": 0.7,
+      "min": 0.3,
+      "max": 0.9
+     },
+     "queue_started_minus_created_sec": {
+      "n": 55,
+      "p50": 14.0,
+      "p95": 198.3,
+      "mean": 78.6,
+      "min": 4.0,
+      "max": 1827.0
+     },
+     "queue_gt_60s": 16,
+     "queue_gt_300s": 2,
+     "start_offset_from_run_start_min": {
+      "n": 55,
+      "p50": 0.2,
+      "p95": 4.2,
+      "mean": 1.5,
+      "min": 0.1,
+      "max": 30.5
+     }
+    },
+    "release": {
+     "conclusions": {
+      "skipped": 1
+     }
+    },
+    "release / release": {
+     "conclusions": {
+      "success": 52,
+      "failure": 2
+     },
+     "duration_min": {
+      "n": 54,
+      "p50": 1.8,
+      "p95": 4.6,
+      "mean": 2.4,
+      "min": 0.9,
+      "max": 15.0
+     },
+     "queue_started_minus_created_sec": {
+      "n": 54,
+      "p50": 12.0,
+      "p95": 240.6,
+      "mean": 50.2,
+      "min": 2.0,
+      "max": 254.0
+     },
+     "queue_gt_60s": 18,
+     "queue_gt_300s": 0,
+     "start_offset_from_run_start_min": {
+      "n": 54,
+      "p50": 1.7,
+      "p95": 8.8,
+      "mean": 3.0,
+      "min": 0.7,
+      "max": 32.5
+     }
+    }
+   },
+   "failing_steps": {
+    "build-push :: Build and push dental-api (arm64)": 1,
+    "release / release :: Release to kx-test host": 2
+   }
+  }
+ ],
+ "clinic_deploy_aws_regimes": [
+  {
+   "name": "30d all (push + workflow_dispatch)",
+   "runs": 183,
+   "run_conclusions": {
+    "failure": 33,
+    "success": 104,
+    "cancelled": 46
+   },
+   "deploy_job_conclusions": {
+    "failure": 6,
+    "skipped": 33,
+    "success": 104,
+    "cancelled": 39,
+    "None": 1
+   },
+   "scopes": {
+    "api": 37,
+    "None": 73,
+    "full": 59,
+    "web": 14
+   },
+   "wall_min_sf": {
+    "n": 137,
+    "p50": 25.2,
+    "p95": 38.9,
+    "mean": 22.2,
+    "min": 0.2,
+    "max": 99.7
+   },
+   "deploy_job_min_success": {
+    "n": 104,
+    "p50": 11.1,
+    "p95": 13.1,
+    "mean": 10.1,
+    "min": 0.9,
+    "max": 13.7
+   }
+  },
+  {
+   "name": "push-triggered (26 Nov to 16 Dec; trigger removed after 2026-12-16T01:23Z)",
+   "runs": 136,
+   "run_conclusions": {
+    "success": 76,
+    "cancelled": 41,
+    "failure": 19
+   },
+   "deploy_job_conclusions": {
+    "success": 79,
+    "cancelled": 34,
+    "skipped": 20,
+    "None": 1,
+    "failure": 2
+   },
+   "scopes": {
+    "api": 26,
+    "None": 55,
+    "full": 43,
+    "web": 12
+   },
+   "wall_min_sf": {
+    "n": 95,
+    "p50": 25.6,
+    "p95": 36.7,
+    "mean": 22.6,
+    "min": 0.2,
+    "max": 99.7
+   },
+   "deploy_job_min_success": {
+    "n": 79,
+    "p50": 10.9,
+    "p95": 13.1,
+    "mean": 9.9,
+    "min": 0.9,
+    "max": 13.7
+   }
+  },
+  {
+   "name": "workflow_dispatch (all 30d)",
+   "runs": 47,
+   "run_conclusions": {
+    "failure": 14,
+    "success": 28,
+    "cancelled": 5
+   },
+   "deploy_job_conclusions": {
+    "failure": 4,
+    "skipped": 13,
+    "success": 25,
+    "cancelled": 5
+   },
+   "scopes": {
+    "api": 11,
+    "None": 18,
+    "full": 16,
+    "web": 2
+   },
+   "wall_min_sf": {
+    "n": 42,
+    "p50": 24.0,
+    "p95": 43.8,
+    "mean": 21.4,
+    "min": 0.2,
+    "max": 53.6
+   },
+   "deploy_job_min_success": {
+    "n": 25,
+    "p50": 11.3,
+    "p95": 13.0,
+    "mean": 10.7,
+    "min": 1.3,
+    "max": 13.5
+   }
+  },
+  {
+   "name": "manual-only regime: created >= 2026-12-17T00:00Z",
+   "runs": 25,
+   "run_conclusions": {
+    "failure": 6,
+    "success": 16,
+    "cancelled": 3
+   },
+   "deploy_job_conclusions": {
+    "failure": 4,
+    "skipped": 5,
+    "success": 13,
+    "cancelled": 3
+   },
+   "scopes": {
+    "api": 9,
+    "None": 8,
+    "full": 7,
+    "web": 1
+   },
+   "wall_min_sf": {
+    "n": 22,
+    "p50": 29.5,
+    "p95": 52.8,
+    "mean": 25.6,
+    "min": 0.2,
+    "max": 53.6
+   },
+   "deploy_job_min_success": {
+    "n": 13,
+    "p50": 11.6,
+    "p95": 13.2,
+    "mean": 11.0,
+    "min": 1.5,
+    "max": 13.5
+   }
+  }
+ ],
+ "clinic_deploy_aws_silent_no_ops": [
+  {
+   "run_id": 51540444017,
+   "created_at": "2026-12-24T07:56:00Z",
+   "run_conclusion": "success",
+   "deploy_job": "skipped",
+   "wall_min": 0.25
+  },
+  {
+   "run_id": 51309741967,
+   "created_at": "2026-12-23T10:29:26Z",
+   "run_conclusion": "success",
+   "deploy_job": "skipped",
+   "wall_min": 1.25
+  },
+  {
+   "run_id": 49991776919,
+   "created_at": "2026-12-17T06:25:06Z",
+   "run_conclusion": "success",
+   "deploy_job": "skipped",
+   "wall_min": 0.2
+  },
+  {
+   "run_id": 49275980365,
+   "created_at": "2026-12-14T11:29:26Z",
+   "run_conclusion": "success",
+   "deploy_job": "skipped",
+   "wall_min": 0.38
+  },
+  {
+   "run_id": 49255741058,
+   "created_at": "2026-12-14T09:35:13Z",
+   "run_conclusion": "success",
+   "deploy_job": "skipped",
+   "wall_min": 0.17
+  }
+ ],
+ "release_failure_taxonomy": {
+  "scope": "release-stage job failures in the 612-run job-level sample/full data (includes publish/release jobs for kx-test, kx-test-services, provider-services, provider-sites)",
+  "total": 31,
+  "classification_counts": {
+   "http-smoke-timeout": 2,
+   "log-truncated-at-image-pull-cause-unverified": 13,
+   "ssm-command-timeout": 1,
+   "log-not-fetched": 1,
+   "host-disk-preflight-fail": 2,
+   "post-release-smoke-suite-fail": 3,
+   "lock-timeout-30m": 2,
+   "ssm-SendCommand-AccessDenied": 1,
+   "host-reported-unexpected-release": 1,
+   "provider-scanner-smoke-fail": 1,
+   "release-compat-manifest-required-field": 3,
+   "protected-image-digest-changed": 1
+  },
+  "items": [
+   {
+    "repo": "kiorly-account",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "49121292286",
+    "job_id": 151105366470,
+    "job": "release / release",
+    "created_at": "2026-12-13T14:25:20Z",
+    "duration_min": 7.5,
+    "classification": "http-smoke-timeout"
+   },
+   {
+    "repo": "kiorly-account",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "49140917182",
+    "job_id": 151165903891,
+    "job": "release / release",
+    "created_at": "2026-12-13T17:31:03Z",
+    "duration_min": 7.8,
+    "classification": "http-smoke-timeout"
+   },
+   {
+    "repo": "kiorly-account",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51578262596",
+    "job_id": 159414841303,
+    "job": "release / release",
+    "created_at": "2026-12-24T11:45:58Z",
+    "duration_min": 1.2,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-dental",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51371801829",
+    "job_id": 158719137960,
+    "job": "release / release",
+    "created_at": "2026-12-23T15:41:21Z",
+    "duration_min": 1.2,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-dental",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51575753771",
+    "job_id": 159406756431,
+    "job": "release / release",
+    "created_at": "2026-12-24T11:30:19Z",
+    "duration_min": 0.9,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-lab",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "47705878184",
+    "job_id": 146261271381,
+    "job": "release / release",
+    "created_at": "2026-12-06T21:45:42Z",
+    "duration_min": 2.6,
+    "classification": "ssm-command-timeout"
+   },
+   {
+    "repo": "kiorly-lab",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "48584215806",
+    "job_id": 149288078281,
+    "job": "release / release",
+    "created_at": "2026-12-10T15:44:56Z",
+    "duration_min": 1.1,
+    "classification": "log-not-fetched"
+   },
+   {
+    "repo": "kiorly-lab",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "50675419188",
+    "job_id": 156369596034,
+    "job": "release / release",
+    "created_at": "2026-12-20T20:23:09Z",
+    "duration_min": 1.2,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-lab",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51372604780",
+    "job_id": 158723297328,
+    "job": "release / release",
+    "created_at": "2026-12-23T15:45:05Z",
+    "duration_min": 0.9,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-lab",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51572142363",
+    "job_id": 159394521179,
+    "job": "release / release",
+    "created_at": "2026-12-24T11:07:55Z",
+    "duration_min": 0.8,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-lab",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51795401297",
+    "job_id": 160127318203,
+    "job": "release / release",
+    "created_at": "2026-12-25T13:53:09Z",
+    "duration_min": 5.3,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-marketplace",
+    "workflow": "deploy-kx-test-services.yml",
+    "run_id": "50756275815",
+    "job_id": 156625559701,
+    "job": "release / release",
+    "created_at": "2026-12-21T08:01:58Z",
+    "duration_min": 2.1,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-marketplace",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "50741161518",
+    "job_id": 156579774454,
+    "job": "release / release",
+    "created_at": "2026-12-21T06:13:08Z",
+    "duration_min": 2.7,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-pharmacy",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "47832402076",
+    "job_id": 146675807955,
+    "job": "release / release",
+    "created_at": "2026-12-07T13:36:26Z",
+    "duration_min": 0.4,
+    "classification": "host-disk-preflight-fail"
+   },
+   {
+    "repo": "kiorly-pharmacy",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "50675651178",
+    "job_id": 156370216927,
+    "job": "release / release",
+    "created_at": "2026-12-20T20:25:22Z",
+    "duration_min": 1.2,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-pharmacy",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51566958935",
+    "job_id": 159377225259,
+    "job": "release / release",
+    "created_at": "2026-12-24T10:35:59Z",
+    "duration_min": 0.8,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-pharmacy",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51756925402",
+    "job_id": 160004260687,
+    "job": "release / release",
+    "created_at": "2026-12-25T08:40:40Z",
+    "duration_min": 2.3,
+    "classification": "post-release-smoke-suite-fail"
+   },
+   {
+    "repo": "kiorly-provider-services",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51147153193",
+    "job_id": 157960384015,
+    "job": "release / release",
+    "created_at": "2026-12-22T19:18:44Z",
+    "duration_min": 33.2,
+    "classification": "lock-timeout-30m"
+   },
+   {
+    "repo": "kiorly-provider-services",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51162586805",
+    "job_id": 158014650615,
+    "job": "release / release",
+    "created_at": "2026-12-22T20:31:31Z",
+    "duration_min": 33.2,
+    "classification": "lock-timeout-30m"
+   },
+   {
+    "repo": "kiorly-provider-services",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51175721704",
+    "job_id": 158059942044,
+    "job": "release / release",
+    "created_at": "2026-12-22T21:34:25Z",
+    "duration_min": 0.5,
+    "classification": "ssm-SendCommand-AccessDenied"
+   },
+   {
+    "repo": "kiorly-provider-services",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51179624068",
+    "job_id": 158073821564,
+    "job": "release / release",
+    "created_at": "2026-12-22T21:53:53Z",
+    "duration_min": 2.5,
+    "classification": "host-reported-unexpected-release"
+   },
+   {
+    "repo": "kiorly-provider-services",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51663964249",
+    "job_id": 159704575723,
+    "job": "release / release",
+    "created_at": "2026-12-24T20:44:41Z",
+    "duration_min": 3.1,
+    "classification": "provider-scanner-smoke-fail"
+   },
+   {
+    "repo": "kiorly-provider-services",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51699564262",
+    "job_id": 159819628754,
+    "job": "release / release",
+    "created_at": "2026-12-25T01:10:38Z",
+    "duration_min": 9.3,
+    "classification": "release-compat-manifest-required-field"
+   },
+   {
+    "repo": "kiorly-provider-services",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51709812253",
+    "job_id": 159852366683,
+    "job": "release / release",
+    "created_at": "2026-12-25T02:30:39Z",
+    "duration_min": 9.2,
+    "classification": "release-compat-manifest-required-field"
+   },
+   {
+    "repo": "kiorly-provider-services",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51720865060",
+    "job_id": 159888243752,
+    "job": "release / release",
+    "created_at": "2026-12-25T03:58:46Z",
+    "duration_min": 7.1,
+    "classification": "protected-image-digest-changed"
+   },
+   {
+    "repo": "kiorly-provider-sites",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51734174224",
+    "job_id": 159930742443,
+    "job": "release / release",
+    "created_at": "2026-12-25T05:45:15Z",
+    "duration_min": 12.6,
+    "classification": "release-compat-manifest-required-field"
+   },
+   {
+    "repo": "kiorly-provider-sites",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51780890590",
+    "job_id": 160080396931,
+    "job": "release / release",
+    "created_at": "2026-12-25T11:53:39Z",
+    "duration_min": 13.7,
+    "classification": "post-release-smoke-suite-fail"
+   },
+   {
+    "repo": "kiorly-provider-sites",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51784054288",
+    "job_id": 160090561113,
+    "job": "release / release",
+    "created_at": "2026-12-25T12:19:57Z",
+    "duration_min": 10.1,
+    "classification": "post-release-smoke-suite-fail"
+   },
+   {
+    "repo": "kiorly-radiology",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "47832408798",
+    "job_id": 146674984388,
+    "job": "release / release",
+    "created_at": "2026-12-07T13:36:28Z",
+    "duration_min": 0.7,
+    "classification": "host-disk-preflight-fail"
+   },
+   {
+    "repo": "kiorly-radiology",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51378164981",
+    "job_id": 158741687182,
+    "job": "release / release",
+    "created_at": "2026-12-23T16:11:08Z",
+    "duration_min": 0.9,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   },
+   {
+    "repo": "kiorly-radiology",
+    "workflow": "deploy-kx-test.yml",
+    "run_id": "51576105086",
+    "job_id": 159406957869,
+    "job": "release / release",
+    "created_at": "2026-12-24T11:32:25Z",
+    "duration_min": 0.9,
+    "classification": "log-truncated-at-image-pull-cause-unverified"
+   }
+  ]
+ },
+ "job_level_sampling": {
+  "full_job_coverage": [
+   "kiorly-clinic / deploy-aws.yml",
+   "kiorly-clinic / deploy-aws-demo.yml",
+   "kiorly-provider-services / deploy-kx-test.yml",
+   "kiorly-provider-sites / deploy-kx-test.yml",
+   "kiorly-backend-components / release-platform-artifact.yml",
+   "kiorly-backend-components / release-schema-source.yml",
+   "kiorly-contracts / publish.yml",
+   "kiorly-contracts / release.yml",
+   "kiorly-ui-components / release.yml",
+   "kiorly-marketplace / deploy-kx-test-services.yml"
+  ],
+  "systematic_samples": [
+   {
+    "repo": "kiorly-marketplace",
+    "workflow": "deploy-kx-test.yml",
+    "every": 9,
+    "sampled": 54,
+    "non_skipped": 482
+   },
+   {
+    "repo": "kiorly-account",
+    "workflow": "deploy-kx-test.yml",
+    "every": 3,
+    "sampled": 54,
+    "non_skipped": 161
+   },
+   {
+    "repo": "kiorly-pharmacy",
+    "workflow": "deploy-kx-test.yml",
+    "every": 3,
+    "sampled": 47,
+    "non_skipped": 139
+   },
+   {
+    "repo": "kiorly-lab",
+    "workflow": "deploy-kx-test.yml",
+    "every": 2,
+    "sampled": 58,
+    "non_skipped": 115
+   },
+   {
+    "repo": "kiorly-radiology",
+    "workflow": "deploy-kx-test.yml",
+    "every": 2,
+    "sampled": 54,
+    "non_skipped": 108
+   },
+   {
+    "repo": "kiorly-dental",
+    "workflow": "deploy-kx-test.yml",
+    "every": 2,
+    "sampled": 55,
+    "non_skipped": 109
+   }
+  ],
+  "note": "non_skipped counts here include cancelled runs with no jobs returned by the API (empty job list); sampled runs are every kth non-skipped run sorted by created_at"
+ }
+}
