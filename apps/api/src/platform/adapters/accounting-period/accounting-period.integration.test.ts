@@ -22,6 +22,7 @@ import { verifyTransitionChain } from "./accounting-period-audit";
 import { ACCOUNTING_FLAG_KEYS } from "./accounting-period-flags";
 import { assertPostingAllowed, PeriodPostingRefusedException, type PeriodGuardDb } from "./accounting-period-guard";
 import { AccountingPeriodService } from "./accounting-period.service";
+import { CountryAccountingPolicyService } from "./country-accounting-policy.service";
 
 const prisma = createPrismaClient();
 const svc = prisma as unknown as PrismaService;
@@ -533,6 +534,36 @@ describe("Accounting Period Engine U2 adapter — Clinic (real PostgreSQL)", () 
     assert.ok(runs.length >= 2);
     assert.ok(runs.some((r) => r.inputFingerprint === r1.inputFingerprint));
     assert.ok(runs.some((r) => r.inputFingerprint === r2.inputFingerprint));
+  });
+
+  // ------------------------------------------------------------------------------------------------------------ A-17 country policy gate
+  it("A-17 country policy registry starts EMPTY and UNVALIDATED; entering a value without evidence is refused; rules stay INACTIVE until validated and in force; reports stay NON_STATUTORY", async () => {
+    const country = new CountryAccountingPolicyService(svc);
+    const cc = "TEST_COUNTRY"; // obviously synthetic fixture, never a real country code
+    const empty = await country.ensureEmpty(tenantId, cc);
+    for (const p of accountingPeriod.COUNTRY_PARAMETERS) {
+      assert.deepEqual([empty.parameters[p].value, empty.parameters[p].status], [null, "UNVALIDATED"], p);
+    }
+    assert.equal(await country.isRuleActive(tenantId, cc, "ROUNDING_RULE", "2027-03-15"), false);
+    assert.equal(await country.reportLabel(tenantId, cc, ["ROUNDING_RULE"], "2027-03-15"), "NON_STATUTORY");
+    // a validated value without an evidence reference is refused and nothing is stored
+    const refused = await country.saveEntry(tenantId, cc, "ROUNDING_RULE", { value: "synthetic-test-value", status: "VALIDATED", validatedBy: "synthetic-accountant", evidenceRef: null, validFrom: "2027-01-01" });
+    assert.deepEqual([refused.ok, refused.ok ? null : refused.code], [false, "EVIDENCE_REFERENCE_REQUIRED"]);
+    const afterRefusal = await country.get(tenantId, cc);
+    assert.deepEqual([afterRefusal.parameters.ROUNDING_RULE.value, afterRefusal.parameters.ROUNDING_RULE.status], [null, "UNVALIDATED"]);
+    // a future-dated validated entry with evidence is stored but its rule is not active yet
+    const saved = await country.saveEntry(tenantId, cc, "ROUNDING_RULE", { value: "synthetic-test-value", status: "VALIDATED", validatedBy: "synthetic-accountant", evidenceRef: "TEST-EVIDENCE-1", validFrom: "2027-06-01" });
+    assert.equal(saved.ok, true);
+    assert.equal(await country.isRuleActive(tenantId, cc, "ROUNDING_RULE", "2027-03-15"), false);
+    assert.equal(await country.reportLabel(tenantId, cc, ["ROUNDING_RULE"], "2027-03-15"), "NON_STATUTORY");
+    assert.equal(await country.isRuleActive(tenantId, cc, "ROUNDING_RULE", "2027-06-02"), true);
+    assert.equal(await country.reportLabel(tenantId, cc, ["ROUNDING_RULE"], "2027-06-02"), "STATUTORY");
+    // a parameter that was never entered stays inactive and keeps any report that relies on it non-statutory
+    assert.equal(await country.isRuleActive(tenantId, cc, "RETENTION_PERIOD", "2027-06-02"), false);
+    assert.equal(await country.reportLabel(tenantId, cc, ["ROUNDING_RULE", "RETENTION_PERIOD"], "2027-06-02"), "NON_STATUTORY");
+    // an unknown parameter is refused
+    const unknown = await country.saveEntry(tenantId, cc, "NOT_A_PARAMETER", { value: 1, status: "UNVALIDATED" });
+    assert.deepEqual([unknown.ok, unknown.ok ? null : unknown.code], [false, "UNKNOWN_PARAMETER"]);
   });
 
   // ------------------------------------------------------------------------------------------------------------ outbox readiness event
