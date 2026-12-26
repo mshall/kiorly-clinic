@@ -98,7 +98,7 @@ Fixture ids use the form `NF-xx`. Sources of truth: manifest + trusted evaluator
 
 ## 7. BUILT: candidate binding in `exact-head-gate.mjs` (WS-A+3)
 
-Additive, opt-in, default behaviour of the gate unchanged (the 16 existing gate tests and the 45 `safe-merge` tests still pass). New pure function `evaluateCandidateBinding({ record, current })` plus CLI flags:
+Additive, opt-in, default behaviour of the gate unchanged (all existing gate and `safe-merge` tests still pass: 61 tests in the two files, 0 failed, including the 10 new ones). New pure function `evaluateCandidateBinding({ record, current })` plus CLI flags:
 
 - `--evidence-file <path>` with `--write-evidence`: after the existing verdict passes, record `{ headSha, baseSha, mergeTreeHash, repo, pr, requiredName }` where `mergeTreeHash` = first line of `git merge-tree --write-tree <baseSha> <headSha>` (git >= 2.38) and `baseSha` is `--base-ref` (default `origin/main`) resolved now.
 - `--evidence-file <path>` without `--write-evidence`: recompute the same values and compare. Fail-closed on a missing file, malformed JSON, a missing/short/uppercase field, a different head, a changed merge tree, a merge conflict, or old git. A moved base with an **identical** merge tree passes (squash-equivalence by tree).
