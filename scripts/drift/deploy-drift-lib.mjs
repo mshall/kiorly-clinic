@@ -25,6 +25,9 @@ const f = (kind, subject, message, extra = {}) => ({ kind, severity: SEVERITY[ki
 export function checkDrift(expected, observed) {
   const out = [];
   const e = expected ?? {}, o = observed ?? {};
+  // Incomplete expectation must never produce a green result with nothing checked.
+  if (typeof e.sha !== 'string' || !e.sha) throw new Error('expected.sha is required');
+  if (!Object.keys(e.lambdas ?? {}).length && !Object.keys(e.containers ?? {}).length && !Array.isArray(e.migrations)) throw new Error('expected declares nothing to check (lambdas, containers or migrations)');
   // 0. immutable digests only: a tag is never evidence
   for (const [n, a] of Object.entries(e.artifacts ?? {})) if (!DIGEST.test(a?.digest ?? '')) out.push(f('unknown', `artifact:${n}`, 'expected digest is missing or not an immutable sha256 digest'));
   // 1. runtime version: the deployed build must be the commit under verification
@@ -50,7 +53,8 @@ export function checkDrift(expected, observed) {
       const known = new Set((exp.actions ?? []).map((a) => a.name));
       for (const a of obs.actions) if (!known.has(a)) out.push(f('contract', `lambda:${fn}`, `deployed image serves unknown action "${a}" (legacy handler: event fallthrough risk)`));
     }
-    if (exp.payloadVersion != null && obs.payloadVersion !== exp.payloadVersion) out.push(f('contract', `lambda:${fn}`, `payload contract version ${obs.payloadVersion ?? 'unknown'} differs from expected ${exp.payloadVersion}`));
+    if (exp.payloadVersion != null && obs.payloadVersion == null) out.push(f('unknown', `lambda:${fn}`, 'payload contract version not observed (missing evidence, not proven drift)'));
+    else if (exp.payloadVersion != null && obs.payloadVersion !== exp.payloadVersion) out.push(f('contract', `lambda:${fn}`, `payload contract version ${obs.payloadVersion} differs from expected ${exp.payloadVersion}`));
     cfg(out, `lambda:${fn}`, e.config?.[fn], obs);
   }
   // 3. containers
@@ -60,7 +64,8 @@ export function checkDrift(expected, observed) {
     const want = e.artifacts?.[exp.artifact]?.digest;
     if (!DIGEST.test(obs.imageDigest ?? '')) out.push(f('unknown', `container:${svc}`, 'observed image digest missing'));
     else if (want && obs.imageDigest !== want) out.push(f('mismatch', `container:${svc}`, `running digest ${obs.imageDigest} differs from the CI artifact ${want} (outdated or untracked image)`));
-    if (obs.runningSha && obs.runningSha !== e.sha) out.push(f('stale', `container:${svc}`, `running sha ${obs.runningSha} is not ${e.sha}`));
+    if (!obs.runningSha) out.push(f('unknown', `container:${svc}`, 'running sha not observed'));
+    else if (obs.runningSha !== e.sha) out.push(f('stale', `container:${svc}`, `running sha ${obs.runningSha} is not ${e.sha}`));
     cfg(out, `container:${svc}`, e.config?.[svc], obs);
   }
   // 4. schema: DB must have exactly the migrations the repo has, in order. Behind = app needs columns that are absent; ahead = deployed code is older than the schema.
@@ -70,6 +75,9 @@ export function checkDrift(expected, observed) {
       const have = new Set(o.appliedMigrations), want = new Set(e.migrations);
       for (const m of e.migrations) if (!have.has(m)) out.push(f('schema', 'schema', `migration ${m} is in the repo but not applied (schema behind code)`));
       for (const m of o.appliedMigrations) if (!want.has(m)) out.push(f('schema', 'schema', `migration ${m} is applied but not in this commit (schema ahead of code or foreign migration)`));
+      if (have.size !== o.appliedMigrations.length) out.push(f('schema', 'schema', 'duplicate applied migration names'));
+      const common = o.appliedMigrations.filter((m) => want.has(m));
+      if (!out.some((x) => x.subject === 'schema') && common.some((m, i) => m !== e.migrations[i])) out.push(f('schema', 'schema', 'applied migrations are not in repo order'));
     }
   }
   return { ok: out.length === 0, findings: out, counts: out.reduce((c, x) => ((c[x.severity] = (c[x.severity] ?? 0) + 1), c), {}) };
@@ -80,5 +88,6 @@ function cfg(out, subject, exp, obs) {
   const want = new Set(exp.envKeys ?? []), have = new Set(obs.envKeys ?? []);
   for (const k of want) if (!have.has(k)) out.push(f('config', subject, `expected environment key ${k} is absent`));
   for (const k of have) if (!want.has(k)) out.push(f('config', subject, `unexpected environment key ${k}`));
-  if (exp.envHash && obs.envHash && exp.envHash !== obs.envHash) out.push(f('config', subject, 'non-secret environment value hash differs from the expected configuration'));
+  if (exp.envHash && !obs.envHash) out.push(f('unknown', subject, 'environment value hash not observed (missing evidence, never skipped)'));
+  else if (exp.envHash && exp.envHash !== obs.envHash) out.push(f('config', subject, 'non-secret environment value hash differs from the expected configuration'));
 }
