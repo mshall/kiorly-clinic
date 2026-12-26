@@ -43,8 +43,9 @@ export function analyze(input, opts = {}) {
   const dep = []; const post = []; const bCache = []; const bPost = []; const bInstall = []; const build = []; const other = [];
   let jobSec = 0; let jobs = 0;
   const perRun = [];
+  const runDeps = []; // per-run setup durations, to count runs that contain a slow setup
   for (const r of runs) {
-    let rj = 0; let rs = 0;
+    let rj = 0; let rs = 0; const rd = [];
     for (const j of r.jobs || []) {
       if (j.conclusion === 'skipped') continue;
       const js = sec(j.started_at, j.completed_at);
@@ -54,7 +55,7 @@ export function analyze(input, opts = {}) {
         if (s.conclusion === 'skipped') continue;
         const d = sec(s.started_at, s.completed_at);
         if (!Number.isFinite(d)) continue;
-        if (RULES.depSetup.test(s.name)) { dep.push(d); rs += d; }
+        if (RULES.depSetup.test(s.name)) { dep.push(d); rd.push(d); rs += d; }
         else if (RULES.postDepSetup.test(s.name)) post.push(d);
         else if (RULES.browserCache.test(s.name)) bCache.push(d);
         else if (RULES.postBrowserCache.test(s.name)) bPost.push(d);
@@ -63,11 +64,13 @@ export function analyze(input, opts = {}) {
         else if (RULES.otherRestore.test(s.name)) other.push(d);
       }
     }
+    runDeps.push(rd);
     perRun.push({ id: r.id, jobMin: r1(rj / 60), depSetupMin: r1(rs / 60) });
   }
   const med = percentile(dep, 50);
   const slowCut = Math.max(slowFloorSec, slowFactor * (med ?? 0));
   const slow = dep.filter((d) => d > slowCut);
+  const slowRuns = runDeps.filter((rd) => rd.some((d) => d > slowCut)).length;
   const slowExcess = sum(slow.map((d) => d - med));
   const nRuns = runs.length || 1;
   const depTotal = sum(dep);
@@ -78,7 +81,7 @@ export function analyze(input, opts = {}) {
     sample: { runs: runs.length, jobs, jobMinTotal: r1(jobSec / 60), jobMinPerRun: r1(jobSec / 60 / nRuns) },
     depSetupStep: { ...dist(dep), totalMin: r1(depTotal / 60), perRunMin: r1(depTotal / 60 / nRuns), shareOfJobTimePct: jobSec ? r1((100 * depTotal) / jobSec) : null },
     depSetupPostStep: { ...dist(post), saveLikeCount: post.filter((d) => d >= postSaveSec).length },
-    slowTail: { cutSec: r1(slowCut), count: slow.length, ofSetupSteps: dep.length, hitRateProxyPct: dep.length ? r1((100 * (dep.length - slow.length)) / dep.length) : null, excessMinTotal: r1(slowExcess / 60), excessMinPerRun: r1(slowExcess / 60 / nRuns), label: 'INFERRED from duration; not a logged cache result' },
+    slowTail: { cutSec: r1(slowCut), count: slow.length, slowRuns, ofRuns: runs.length, ofSetupSteps: dep.length, hitRateProxyPct: dep.length ? r1((100 * (dep.length - slow.length)) / dep.length) : null, excessMinTotal: r1(slowExcess / 60), excessMinPerRun: r1(slowExcess / 60 / nRuns), label: 'INFERRED from duration; not a logged cache result' },
     browserCache: { restoreStep: dist(bCache), postStep: { ...dist(bPost), saveLikeCount: bPost.filter((d) => d >= 3).length }, installStep: dist(bInstall), installOver60s: bInstall.filter((d) => d > 60).length },
     builds: { ...dist(build), totalMin: r1(sum(build) / 60), perRunMin: r1(sum(build) / 60 / nRuns), note: 'no build-output cache step exists for these (name regex)' },
     otherRestoreSteps: dist(other),

@@ -67,3 +67,24 @@ test('step-name rules match the real names seen in both repos', () => {
   assert.ok(RULES.build.test('Build API and web for E2E'));
   assert.ok(!RULES.depSetup.test('Run actions/checkout@abc'));
 });
+
+test('headline arithmetic is pinned on a small known input (setup share, per-run division, percents)', () => {
+  // run 1: two jobs of 200 s, setup 40 s each. run 2: setup 40 s and 160 s (slow). Median setup 40 s, cut max(60, 72) = 72 s.
+  const a = analyze({ repo: 'x', runs: [run(1, [job(40), job(40)]), run(2, [job(40), job(160)])] });
+  assert.equal(a.sample.jobMinTotal, 13.3); // 800 s
+  assert.equal(a.sample.jobMinPerRun, 6.7); // 400 s per run
+  assert.equal(a.depSetupStep.totalMin, 4.7); // 280 s
+  assert.equal(a.depSetupStep.perRunMin, 2.3); // 280 s / 2 runs
+  assert.equal(a.depSetupStep.shareOfJobTimePct, 35); // 280 / 800
+  assert.equal(a.slowTail.count, 1);
+  assert.equal(a.slowTail.slowRuns, 1);
+  assert.equal(a.slowTail.ofRuns, 2);
+  assert.equal(a.slowTail.hitRateProxyPct, 75);
+  assert.equal(a.slowTail.excessMinTotal, 2); // (160-40) s
+  assert.equal(a.slowTail.excessMinPerRun, 1); // 2 min / 2 runs
+  assert.equal(a.scenarios.missTailRemoved.savedMinPerRun, 1);
+  assert.equal(a.scenarios.missTailRemoved.pctOfJobMin, 15); // 120 / 800
+  // node_modules: each of 4 setups sheds min(21-12, d-12) = 9 s, so 36 s total
+  assert.equal(a.scenarios.nodeModulesRestore.savedMinPerRun, 0.3); // 36 s / 60 / 2 runs
+  assert.equal(a.scenarios.nodeModulesRestore.pctOfJobMin, 4.5); // 36 / 800
+});

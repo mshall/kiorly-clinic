@@ -23,7 +23,7 @@ Author: W895 (Claude worker). Status: MEASURED (sample below), savings numbers E
 | Setup share of job time | 3.1 % | 19.4 % (16.7 min per run) | MEASURED |
 | Dependency cache type | exact-key `node_modules` cache | npm download cache only, `npm ci` every job | from workflow source |
 | Post-setup step 5 s or more (save-like) | 0 of 231 | 2 of 939 | MEASURED proxy |
-| Hit-rate proxy (setup not slow) | 100 % (0 of 231 slow) | 97.3 % (25 of 939 slow, 6 of 40 runs) | INFERRED |
+| Hit-rate proxy (setup not slow) | 100 % (0 of 231 slow) | 97.3 % (25 of 939 slow, 6 of 40 runs; the 6 is from the raw sample, which is not committed; re-derive it with the `slowTail.slowRuns` field the script now outputs) | INFERRED, UNVERIFIED (not a logged cache result) |
 | Miss-tail excess if all ran at median | 0 min per run | 0.8 min per run (0.9 %) | ESTIMATE, upper bound |
 | Playwright browser cache restore p50 / max | 4 / 7 s | 4 / 9 s | MEASURED |
 | Playwright install step p50 / max | 17 / 102 s (1 of 33 over 60 s) | 18 / 33 s | MEASURED (includes system deps, not only browser download) |
@@ -56,7 +56,7 @@ Both stay under the threshold. The larger Marketplace cost (16.7 min per run in 
 | Marketplace miss tail work | NO-GO | 0.8 min per run, 0.9 % |
 | Marketplace `node_modules` cache or fixing the empty npm cache | NO-GO now; allowed as one A/B trial only | estimate 3.3 min (3.8 %) is below 5 min and 5 % |
 
-Re-open when any of these hold, measured with `ci-cache-measure.mjs` on a fresh sample of 40 runs: miss-tail excess above 2 min per run, setup share above 25 % of job minutes, or a trial branch showing 5 min or more saved per run and 5 % or more of job minutes.
+Re-open when any of these hold, measured with `ci-cache-measure.mjs` on a fresh sample of 40 runs: miss-tail excess above 2 min per run, setup share above 25 % of job minutes, or a trial branch showing 5 min or more saved per run and 5 % or more of job minutes. The 25 % setup-share and 2 min miss-tail triggers are manual checks: they are not in `THRESHOLD` or `decide` in the script, so a person reads them from the `analyze` output (`depSetupStep.shareOfJobTimePct`, `scenarios.missTailRemoved.savedMinPerRun`); only the 5 min and 5 % GO rule is automated.
 
 ## Confidence and gaps
 
