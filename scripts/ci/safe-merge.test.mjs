@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  classifyPaths, isDocsPath, riskFromLabels, resolveRisk, parseFrontMatter, parseVerdictRecords, evaluateReviews, branchBelongsToAgent, prFacts,
+  classifyPaths, pathsFromPrFiles, parseConcatenatedJson, authorIdsFromBranch, authorIdsFromCommits, authorIdsFromMailbox, isAuthorIdentity, isDocsPath, riskFromLabels, resolveRisk, parseFrontMatter, parseVerdictRecords, evaluateReviews, branchBelongsToAgent, prFacts,
 } from './safe-merge-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -69,7 +69,8 @@ test('review evaluation: one approval for risk 2, none fails, stale head fails, 
   assert.equal(ev([rec({ head: H2 })]).ok, false, 'approval for another head is void');
   assert.match(ev([rec({ head: H2 })]).problems.join(' '), /older head/);
   assert.equal(ev([rec({ reviewer: 'w604', session: 'w604' })]).ok, false, 'self review');
-  assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'kimi-alias' })], { risk: 3 }).ok, false, 'two files of one session are one reviewer');
+  assert.equal(ev([rec(), rec({ path: '2026/b', session: 'k2' })], { risk: 3 }).ok, false, 'two sessions of the SAME reviewer name are one reviewer');
+  assert.match(ev([rec(), rec({ path: '2026/b', session: 'k2' })], { risk: 3 }).problems.join(' '), /distinct reviewers/);
   assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })], { risk: 3 }).ok, true);
   assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })], { risk: 4 }).ok, true);
   assert.equal(ev([rec()], { risk: 4 }).ok, false);
@@ -91,7 +92,7 @@ const GATE_PROBLEM_STUBS = {
   silentZero: "export const commitsWithSkipToken = () => [];\nif (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) process.exit(0);\n",
 };
 
-function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'kimi/task', head = H1, state = 'open', draft = false, labels, verdicts = [], mergeFail = false, checkConclusion = 'success', commitMessages = ['feat: x'] } = {}) {
+function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'claude/w900-task', head = H1, state = 'open', draft = false, labels, verdicts = [], mergeFail = false, checkConclusion = 'success', commitMessages = ['feat: x'], commitAuthor = { name: 'Fixture Bot', email: 'bot@example.invalid' }, extraMailbox = [] } = {}) {
   const dir = tmp();
   const origin = join(dir, 'origin.git');
   const work = join(dir, 'clinic');
@@ -108,6 +109,7 @@ function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'ki
       `review-verdict: ${v.verdict ?? 'APPROVE'}`, `review-reviewer: ${v.reviewer}`, `review-session: ${v.session}`, '---', 'record', ''].join('\n');
     writeFileSync(join(work, '_docs', 'agent-mailbox', `2026122700${String(i).padStart(2, '0')}Z-${v.reviewer}-to-all-ANSWER-review.md`), body);
   }
+  for (const m of extraMailbox) writeFileSync(join(work, '_docs', 'agent-mailbox', m.name), m.text);
   git(work, 'add', '-A'); git(work, 'commit', '-q', '-m', 'fixture [skip ci]');
   git(work, 'remote', 'add', 'origin', origin); git(work, 'push', '-q', 'origin', 'main');
   // a verdict that exists ONLY in the working tree (never on origin/main) must not count
@@ -116,15 +118,17 @@ function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'ki
   const fix = join(dir, 'fix'); mkdirSync(join(fix, 'bin'), { recursive: true });
   const prLabels = labels ?? (risk ? [{ name: `risk-${risk}` }] : []);
   writeFileSync(join(fix, 'pr.json'), JSON.stringify({ state, draft, head: { sha: head, ref: headRef }, base: { ref: 'main' }, labels: prLabels }));
-  writeFileSync(join(fix, 'files.txt'), files.join('\n') + '\n');
+  // `gh api --paginate` prints one JSON array per page, back to back: split the list over two pages to exercise that
+  const entries = files.map((f) => (typeof f === 'string' ? { filename: f, status: 'modified' } : f));
+  writeFileSync(join(fix, 'files.json'), JSON.stringify(entries.slice(0, 1)) + JSON.stringify(entries.slice(1)));
   writeFileSync(join(fix, 'checks.json'), JSON.stringify({ check_runs: [{ name: 'ci-required', head_sha: head, status: 'completed', conclusion: checkConclusion, completed_at: '2026-12-27T10:00:00Z' }] }));
-  writeFileSync(join(fix, 'commits.json'), JSON.stringify(commitMessages.map((m) => ({ commit: { message: m } }))));
+  writeFileSync(join(fix, 'commits.json'), JSON.stringify(commitMessages.map((m) => ({ commit: { message: m, author: commitAuthor, committer: commitAuthor } }))));
   const gh = `#!/usr/bin/env bash
 F="${fix}"
 args="$*"
 case "$args" in
   "pr merge"*) echo "$args" >> "$F/merge.log"; ${mergeFail ? 'exit 1' : 'exit 0'} ;;
-  *"/files"*) cat "$F/files.txt" ;;
+  *"/files"*) cat "$F/files.json" ;;
   *"/check-runs"*) cat "$F/checks.json" ;;
   *"/pulls/"*"/commits"*) cat "$F/commits.json" ;;
   *"/pulls/"*) cat "$F/pr.json" ;;
@@ -328,4 +332,58 @@ test('hook: the real pre-push delegates to the guard and fails closed when the g
   rmSync(join(work, 'scripts', 'ci', 'main-push-guard.sh'));
   const r = push(work, 'claude/f3');
   assert.notEqual(r.code, 0, r.out); assert.match(r.out, /main-push-guard\.sh is missing/);
+});
+
+// ---------- W616 review findings (red-first) ----------
+test('HIGH: a review record by the PR author never counts (branch author, commit author, mailbox REQUEST author)', () => {
+  // author from the branch name: kimi/task, kimi approves its own PR
+  const branch = makeFixture({ headRef: 'kimi/task', verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(branch);
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /self-review/); assert.equal(branch.mergeLog(), '');
+  // author from the commit author name: branch looks neutral, commits are deepseek's
+  const commit = makeFixture({ commitAuthor: { name: 'DeepSeek', email: 'ds@example.invalid' }, verdicts: [approve('deepseek', 'd1')] });
+  const r2 = runWrapper(commit);
+  assert.notEqual(r2.code, 0, r2.out); assert.match(r2.out, /self-review/); assert.equal(commit.mergeLog(), '');
+  // author from a Co-authored-by trailer
+  const trailer = makeFixture({ commitMessages: ['feat: x\n\nCo-authored-by: Kimi <kimi@example.invalid>'], verdicts: [approve('kimi', 'k1')] });
+  assert.notEqual(runWrapper(trailer).code, 0);
+  // author from the mailbox: a REQUEST whose subject names the PR, sent by deepseek
+  const mail = makeFixture({ verdicts: [approve('deepseek', 'd1')], extraMailbox: [{ name: '20261227T0100Z-deepseek-to-all-REQUEST-review.md', text: '---\nfrom: deepseek\nto: all\ntype: REQUEST\nsubject: please review PR 5\n---\nx\n' }] });
+  const r4 = runWrapper(mail);
+  assert.notEqual(r4.code, 0, r4.out); assert.match(r4.out, /self-review/); assert.equal(mail.mergeLog(), '');
+  // a different reviewer still merges
+  const ok = makeFixture({ headRef: 'kimi/task', verdicts: [approve('deepseek', 'd1')] });
+  assert.equal(runWrapper(ok).code, 0);
+});
+test('HIGH: author identity matching is exact enough: another worker of the same family is a legitimate reviewer', () => {
+  assert.deepEqual(authorIdsFromBranch('claude/w604-safe-merge'), ['claude-w604', 'w604']);
+  assert.deepEqual(authorIdsFromBranch('kimi/bk-04'), ['kimi']);
+  assert.deepEqual(authorIdsFromBranch('w604/safe-merge'), ['w604']);
+  assert.equal(isAuthorIdentity('claude-w616', ['claude-w604', 'w604']), false);
+  assert.equal(isAuthorIdentity('claude-w604', ['claude-w604', 'w604']), true);
+  assert.equal(isAuthorIdentity('w604', ['claude-w604']), true);
+  assert.equal(isAuthorIdentity('claude', ['claude-w604']), true, 'a bare family name cannot be told apart from the author: fail closed');
+  assert.equal(isAuthorIdentity('kimi', ['kimi']), true);
+  assert.equal(isAuthorIdentity('deepseek', ['kimi', 'claude-w604']), false);
+  assert.deepEqual(authorIdsFromCommits([{ commit: { author: { name: 'Kimi Bot', email: 'k@x.invalid' }, committer: { name: 'Kimi Bot', email: 'k@x.invalid' }, message: 'm\n\nCo-authored-by: DeepSeek <d@x.invalid>' } }]).sort(), ['d', 'deepseek', 'k', 'kimi-bot']);
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'a', text: '---\nfrom: claude-w604\ntype: REQUEST\nsubject: Re-review of PR 726\n---\n' }, { path: 'b', text: '---\nfrom: kimi\ntype: ANSWER\nsubject: PR 726 verdict\n---\n' }, { path: 'c', text: '---\nfrom: x\ntype: REQUEST\nsubject: PR 7261\n---\n' }], 726), ['claude-w604']);
+});
+test('MEDIUM: risk 3-4 counts distinct reviewer names, not sessions: one reviewer with two sessions is refused', () => {
+  const same = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('kimi', 'k2')] });
+  const r = runWrapper(same, { subject: 'feat: x' });
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /distinct reviewers/); assert.equal(same.mergeLog(), '');
+  const two = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('deepseek', 'd1')] });
+  assert.equal(runWrapper(two, { subject: 'feat: x' }).code, 0);
+});
+test('MEDIUM: a renamed code file cannot pass as docs (the previous path counts), including across pages', () => {
+  assert.deepEqual(pathsFromPrFiles([{ filename: '_docs/x.md', previous_filename: 'apps/api/x.ts', status: 'renamed' }, 'a.md']), ['_docs/x.md', 'apps/api/x.ts', 'a.md']);
+  assert.equal(classifyPaths(pathsFromPrFiles([{ filename: '_docs/x.md', previous_filename: 'apps/api/x.ts' }])).docsOnly, false);
+  assert.deepEqual(parseConcatenatedJson('[{"filename":"a]b"}][{"filename":"c"}]\n'), [{ filename: 'a]b' }, { filename: 'c' }]);
+  assert.throws(() => parseConcatenatedJson('[{"filename":'));
+  assert.throws(() => parseConcatenatedJson('garbage'));
+  const renamed = makeFixture({ files: ['_docs/a.md', { filename: '_docs/moved.md', previous_filename: 'scripts/ci/gate.mjs', status: 'renamed' }], verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(renamed, { subject: 'docs: move [skip ci]' });
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /skip token/); assert.equal(renamed.mergeLog(), '');
+  const plain = makeFixture({ files: ['_docs/a.md', { filename: '_docs/moved.md', previous_filename: '_docs/old.md', status: 'renamed' }], verdicts: [approve('kimi', 'k1')] });
+  assert.equal(runWrapper(plain, { subject: 'docs: move [skip ci]' }).code, 0, 'docs renamed to docs stays docs');
 });

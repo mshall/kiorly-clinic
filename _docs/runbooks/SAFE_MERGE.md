@@ -13,10 +13,10 @@ scripts/ci/safe-merge.sh <pr> --verified-sha <40-hex head you verified> --subjec
 The script refuses (exit 1, nothing merged) unless all hold:
 1. The gate is found next to the script, never from the current directory, and runs with `set -euo pipefail`; the gate output is captured, never piped, its exit status is checked explicitly, and it must print `exact-head-gate OK` naming the verified sha. A silent exit 0 counts as failure.
 2. PR is open, not a draft, base `main`, and its head equals `--verified-sha` (re-checked right before the merge; the merge itself uses `--match-head-commit`).
-3. The PR branch does not belong to `--agent` (branch convention `<agent>/<task>` or `<family>/<agent>-<task>`; the GitHub account is shared, so the branch is the author identity).
-4. A code PR (any changed path outside `_docs/**` and `*.md`) never takes a squash title with a skip token. Docs-only PRs may.
+3. The PR branch does not belong to `--agent` (branch convention `<agent>/<task>` or `<family>/<agent>-<task>`; the GitHub account is shared, so the branch is the author identity). Separately, review records by the PR author never count: author identities come from the branch name, the PR commits (author, committer, `Co-authored-by`) and `from` of REQUEST mailbox files on `origin/main` whose subject names the PR. Another worker of the same family (`claude-w616` against author `claude-w604`) is allowed; a bare family name (`claude`) is not.
+4. A code PR (any changed path, new or previous name of a rename, outside `_docs/**` and `*.md`) never takes a squash title with a skip token. Docs-only PRs may.
 5. Risk is known: a `risk-N` label or `--risk N` (the higher wins; the author cannot downgrade; neither given means refusal).
-6. Review records on `origin/main` (fetched by the script, never the PR branch) bound to the exact head: risk 1-2 need one APPROVE, risk 3-4 need two APPROVE records from distinct `review-session` values. The reviewer must not be the invoking agent. The latest record per session decides, so a later `CHANGES_REQUESTED` blocks. An approval for an older head is void.
+6. Review records on `origin/main` (fetched by the script, never the PR branch) bound to the exact head: risk 1-2 need one APPROVE, risk 3-4 need two APPROVE records from two different `review-reviewer` names (several sessions of one reviewer count once). The reviewer must not be the invoking agent. The latest record per reviewer decides, so a later `CHANGES_REQUESTED` blocks. An approval for an older head is void.
 
 ## Review record format (mailbox ANSWER file, merged to `origin/main` by the reviewer)
 Front matter keys, one per line, in the usual `_docs/agent-mailbox/<stamp>-<from>-to-<to>-ANSWER-<subject>.md`:
@@ -43,6 +43,6 @@ The hook delegates to the guard script and refuses the push if the script is mis
 - Client-side hooks can be bypassed (`git push --no-verify`, a different `core.hooksPath`, another clone). The test `hook: --no-verify bypasses...` documents it. The hook is a seat belt for honest mistakes, not access control.
 - The shared checkout's `core.hooksPath` may point to a dispatcher that runs this repo's `.githooks/pre-push`; a clean clone must run `git config core.hooksPath .githooks` to enable it.
 - There is no organization, so no native required-reviewer rule and no way to stop someone running `gh pr merge` directly. The wrapper only protects agents that use it. Reviews are mailbox records on the trusted base, not GitHub approvals (one shared account).
-- The script cannot prove reviewer independence or that a risk 4 reviewer is qualified; it counts distinct sessions and checks the exact head. Risk 4 negative-path and recovery checks stay a human/coordinator judgement.
-- Branch-name author detection assumes the branch convention; a differently named branch of the invoking agent is not detected.
+- The script cannot prove reviewer independence or that a risk 4 reviewer is qualified; it counts distinct reviewer names and checks the exact head. Risk 4 negative-path and recovery checks stay a human/coordinator judgement.
+- Author detection is heuristic (branch name, commit names, mailbox REQUEST subjects naming the PR): an author with an unusual branch, commit identity and no REQUEST is not detected, and a reviewer who also sent a REQUEST naming the PR is excluded (fails closed).
 - Tests: `node --test scripts/ci/safe-merge.test.mjs` (real scripts against fixtures, fake `gh` on PATH, real `git push` through the real hook). Run in CI by the existing `node --test "scripts/ci/*.test.mjs"` step.

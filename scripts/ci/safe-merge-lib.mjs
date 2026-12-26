@@ -11,6 +11,35 @@ const SHA = /^[0-9a-f]{40}$/;
 const SAFE_REF = /^[A-Za-z0-9._\/-]{1,200}$/;
 export const MAILBOX_DIR = '_docs/agent-mailbox';
 
+/** `gh api --paginate` prints one JSON array per page, back to back. Parse every top-level value (string-aware); throw on anything else (fail closed). */
+export function parseConcatenatedJson(text) {
+  const out = []; let i = 0; const n = text.length;
+  while (i < n) {
+    while (i < n && /\s/.test(text[i])) i++;
+    if (i >= n) break;
+    if (text[i] !== '[' && text[i] !== '{') throw new Error('unexpected content in paginated JSON');
+    let depth = 0, inStr = false, esc = false, j = i;
+    for (; j < n; j++) {
+      const c = text[j];
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true; else if (c === '[' || c === '{') depth++; else if (c === ']' || c === '}') { depth--; if (depth === 0) { j++; break; } }
+    }
+    if (depth !== 0) throw new Error('truncated paginated JSON');
+    out.push(JSON.parse(text.slice(i, j))); i = j;
+  }
+  return out.flat();
+}
+/** Paths a PR touches: the new path AND the previous path of a rename (a renamed code file must not look like docs). */
+export function pathsFromPrFiles(entries) {
+  const paths = [];
+  for (const e of entries ?? []) {
+    if (typeof e === 'string') { paths.push(e); continue; }
+    if (e?.filename) paths.push(String(e.filename));
+    if (e?.previous_filename) paths.push(String(e.previous_filename));
+  }
+  return paths;
+}
+
 /** Docs-only path rule (V22.1 item 13): `_docs/**` and `*.md`. Everything else is code (fail-safe). */
 export function isDocsPath(path) {
   return /^_docs\//.test(path) || /\.md$/i.test(path);
@@ -77,11 +106,56 @@ export function branchBelongsToAgent(branch, agent) {
   return new RegExp(`(^|/)${a}([-_/.]|$)`).test(String(branch).toLowerCase());
 }
 
+const norm = (v) => String(v ?? '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const workerOf = (id) => /(?:^|-)(w\d+)(?:-|$)/.exec(id)?.[1] ?? null;
+const familyOf = (id) => id.split('-')[0];
+
+/** Author identities from a PR branch: `<agent>/<task>` gives the agent, `<family>/<wNNN>-<task>` gives `<family>-<wNNN>` and `<wNNN>`. */
+export function authorIdsFromBranch(branch) {
+  const [first = '', second = ''] = String(branch).toLowerCase().split('/');
+  const w = /^(w\d+)(?:[-_.]|$)/.exec(second)?.[1];
+  if (/^w\d+$/.test(first)) return [first];
+  return w ? [norm(`${first}-${w}`), w] : [norm(first)].filter(Boolean);
+}
+/** Author identities from the PR commits API JSON: author and committer names, e-mail local parts, Co-authored-by names. */
+export function authorIdsFromCommits(commits) {
+  const ids = new Set();
+  const add = (v) => { const n = norm(v); if (n) ids.add(n); };
+  for (const c of commits ?? []) {
+    for (const who of [c?.commit?.author, c?.commit?.committer]) { add(who?.name); add(String(who?.email ?? '').split('@')[0]); }
+    add(c?.author?.login);
+    for (const m of String(c?.commit?.message ?? '').matchAll(/^co-authored-by:\s*(.+?)\s*(?:<([^>]*)>)?\s*$/gim)) { add(m[1]); add(String(m[2] ?? '').split('@')[0]); }
+  }
+  return [...ids];
+}
+/** Mailbox author fields: `from` of REQUEST files whose subject names the PR (the author asking for review). */
+export function authorIdsFromMailbox(files, pr) {
+  const re = new RegExp(`\\bpr\\s*#?${pr}\\b`, 'i');
+  const ids = [];
+  for (const { text } of files) {
+    const fm = parseFrontMatter(text);
+    if ((fm.type ?? '').toUpperCase() === 'REQUEST' && re.test(fm.subject ?? '') && fm.from) ids.push(norm(fm.from));
+  }
+  return ids;
+}
+/** Is `reviewer` one of the author identities? Equal ids, same worker token (w604), or a bare family name (kimi, claude) against a family author. */
+export function isAuthorIdentity(reviewer, authorIds) {
+  const r = norm(reviewer);
+  if (!r) return false;
+  const rw = workerOf(r);
+  return (authorIds ?? []).map(norm).filter(Boolean).some((a) => {
+    if (a === r) return true;
+    const aw = workerOf(a);
+    if (rw && aw) return rw === aw;
+    return !rw && familyOf(a) === r;
+  });
+}
+
 /**
  * Pure review verdict. Only APPROVE records bound to the exact PR number, repo and head sha count. The latest record per session decides for that
  * session. Any session whose latest record on the exact head is not APPROVE blocks the merge. Self-review never counts.
  */
-export function evaluateReviews({ records, repo, pr, head, risk, agent }) {
+export function evaluateReviews({ records, repo, pr, head, risk, agent, authors = [] }) {
   const problems = [];
   if (!SHA.test(head ?? '')) problems.push('head sha is not a full 40-character lowercase hex sha');
   if (!Number.isInteger(risk) || risk < 1 || risk > 4) problems.push('risk level missing (add a risk-N label or pass --risk N): refusing to guess');
@@ -90,20 +164,22 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent }) {
   const forPr = records.filter((r) => r.pr === pr && (r.repo === '' || r.repo === repo));
   const onHead = forPr.filter((r) => r.head === head);
   const stale = forPr.filter((r) => r.head !== head && r.verdict === 'APPROVE');
-  const bySession = new Map();
+  const blocked = [agent, ...authors];
+  // One voice per reviewer IDENTITY (name), however many sessions it opened: the latest record of that reviewer decides.
+  const byReviewer = new Map();
   for (const r of onHead.sort((a, b) => a.path.localeCompare(b.path))) {
     if (!r.session || !r.reviewer) { problems.push(`${r.path}: record has no review-session or review-reviewer, ignored as evidence`); continue; }
-    bySession.set(r.session, r); // filenames start with a UTC stamp, so the last sort position is the latest
+    byReviewer.set(norm(r.reviewer), r); // filenames start with a UTC stamp, so the last sort position is the latest
   }
   const approvals = [];
-  for (const r of bySession.values()) {
-    if (r.reviewer === agent.toLowerCase() || r.session === agent.toLowerCase()) { problems.push(`${r.path}: reviewer ${r.reviewer} is the invoking agent (self-review never counts)`); continue; }
+  for (const r of byReviewer.values()) {
+    if (isAuthorIdentity(r.reviewer, blocked) || isAuthorIdentity(r.session, blocked)) { problems.push(`${r.path}: reviewer ${r.reviewer} is the invoking agent or the PR author (self-review never counts)`); continue; }
     if (r.verdict === 'APPROVE') approvals.push(r);
-    else problems.push(`${r.path}: ${r.reviewer} (${r.session}) latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE`);
+    else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE`);
   }
   const need = requiredReviewCount(risk);
   if (approvals.length < need) {
-    problems.push(`risk ${risk} needs ${need} APPROVE record(s) from distinct reviewer sessions bound to head ${head.slice(0, 8)}; found ${approvals.length}` +
+    problems.push(`risk ${risk} needs ${need} APPROVE record(s) from distinct reviewers (by name, not by session) bound to head ${head.slice(0, 8)}; found ${approvals.length}` +
       (stale.length ? ` (${stale.length} approval(s) are for an older head and are void)` : ''));
   }
   return { ok: problems.length === 0, problems, approvals };
@@ -118,6 +194,13 @@ function readVerdictFiles(root, baseRef, pr) {
     const path = line.replace(/^[^:]+:/, '');
     return { path, text: run(['show', `${baseRef}:${path}`]) };
   });
+}
+
+function readSubjectFiles(root, baseRef, pr) {
+  const run = (args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  let listed = '';
+  try { listed = run(['grep', '-l', '-i', '-E', `^subject:.*pr[[:space:]]*#?${pr}([^0-9]|$)`, baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
+  return listed.split('\n').filter(Boolean).map((line) => { const path = line.replace(/^[^:]+:/, ''); return { path, text: run(['show', `${baseRef}:${path}`]) }; });
 }
 
 /** Facts from a `GET repos/{repo}/pulls/{n}` JSON document, as key=value lines (values validated, safe to `read`). */
@@ -142,9 +225,8 @@ function cli(argv) {
       for (const [k, v] of Object.entries(f)) console.log(`${k}=${v}`);
       return 0;
     }
-    case 'classify': { // paths on stdin file argument, one per line
-      const files = readFileSync(rest[0], 'utf8').split('\n').filter(Boolean);
-      const c = classifyPaths(files);
+    case 'classify': { // raw `gh api --paginate .../files` JSON (all pages); previous names of renames count too
+      const c = classifyPaths(pathsFromPrFiles(parseConcatenatedJson(readFileSync(rest[0], 'utf8'))));
       console.log(c.docsOnly ? 'docs' : 'code');
       return 0;
     }
@@ -160,10 +242,18 @@ function cli(argv) {
       return commitsWithSkipToken([opt('--text') ?? '']).length ? 1 : 0;
     case 'own-branch':
       return branchBelongsToAgent(opt('--branch'), opt('--agent')) ? 1 : 0;
+    case 'author-ids': { // branch + PR commits JSON + REQUEST mailbox files on the trusted base
+      const root = opt('--root'); const pr = Number(opt('--pr'));
+      const ids = new Set(authorIdsFromBranch(opt('--branch')));
+      for (const id of authorIdsFromCommits(parseConcatenatedJson(readFileSync(opt('--commits'), 'utf8')))) ids.add(id);
+      for (const id of authorIdsFromMailbox(readSubjectFiles(root, opt('--base') ?? 'origin/main', pr), pr)) ids.add(id);
+      console.log([...ids].join(','));
+      return 0;
+    }
     case 'reviews': {
       const root = opt('--root'); const pr = Number(opt('--pr'));
       const records = parseVerdictRecords(readVerdictFiles(root, opt('--base') ?? 'origin/main', pr));
-      const r = evaluateReviews({ records, repo: opt('--repo'), pr, head: opt('--head'), risk: Number(opt('--risk')), agent: opt('--agent') });
+      const r = evaluateReviews({ records, repo: opt('--repo'), pr, head: opt('--head'), risk: Number(opt('--risk')), agent: opt('--agent'), authors: (opt('--authors') ?? '').split(',').filter(Boolean) });
       if (!r.ok) { console.error(`safe-merge REVIEW GATE FAILED for #${pr} @ ${opt('--head')}: ${r.problems.join('; ')}`); return 1; }
       console.log(`reviews OK: ${r.approvals.map((a) => `${a.reviewer}/${a.session}`).join(', ')} approve ${opt('--head')}`);
       return 0;

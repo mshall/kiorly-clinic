@@ -58,9 +58,9 @@ fetch_pr
 node "$LIB" own-branch --branch "$F_HEADREF" --agent "$AGENT" || die "branch $F_HEADREF belongs to invoking agent $AGENT (or the check failed): a broker never merges its own PR"
 
 # Docs or code, from the PR file list (paginated, fail closed on any error).
-gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' >"$TMP/files.txt" || die "cannot list PR files"
-[[ -s "$TMP/files.txt" ]] || die "PR file list is empty"
-CLASS="$(node "$LIB" classify "$TMP/files.txt")" || die "cannot classify PR files"
+gh api --paginate "repos/$REPO/pulls/$PR/files" >"$TMP/files.json" || die "cannot list PR files"
+[[ -s "$TMP/files.json" ]] || die "PR file list is empty"
+CLASS="$(node "$LIB" classify "$TMP/files.json")" || die "cannot classify PR files"
 if [[ "$CLASS" == "code" ]]; then
   if ! node "$LIB" skip-token --text "$SUBJECT"; then
     die "squash title carries a skip token but PR $PR changes code: a code squash must run CI (title: $SUBJECT)"
@@ -80,7 +80,9 @@ echo "$GATE_OUT"
 
 # Review records come from the trusted base branch (origin/main), fetched now.
 git fetch -q origin main || die "cannot fetch origin/main (needed to read review records)"
-node "$LIB" reviews --root "$ROOT" --base origin/main --repo "$REPO" --pr "$PR" --head "$VERIFIED" --risk "$RISK" --agent "$AGENT" || die "review requirements not met"
+gh api --paginate "repos/$REPO/pulls/$PR/commits" >"$TMP/commits.json" || die "cannot list PR commits (needed to derive the PR author)"
+AUTHORS="$(node "$LIB" author-ids --root "$ROOT" --base origin/main --pr "$PR" --branch "$F_HEADREF" --commits "$TMP/commits.json")" || die "cannot derive the PR author identities"
+node "$LIB" reviews --root "$ROOT" --base origin/main --repo "$REPO" --pr "$PR" --head "$VERIFIED" --risk "$RISK" --agent "$AGENT" --authors "$AUTHORS" || die "review requirements not met"
 
 # Last look: the head must still be the verified one right before the merge, and the merge itself is bound to it.
 fetch_pr
