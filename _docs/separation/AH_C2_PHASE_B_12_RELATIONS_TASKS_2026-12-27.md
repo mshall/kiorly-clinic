@@ -12,8 +12,8 @@ The 12 relations are the rows with verdict **B** in W730 section 2 (later wave, 
 |---|---|---|
 | Relations covered | 12 of 12 (every row maps to at least one task, section 2) | STATIC |
 | Tasks | 20 (W1 2, W2 6, W3 6, W4 3, W5 3) | PROPOSAL |
-| Risk mix | risk 1: 0, risk 2: 5, risk 3: 10, risk 4: 5 (V22 scale 1 to 4) | PROPOSAL |
-| Size | 6 S, 9 M, 5 L (S under about 200 changed lines, M under about 600, L above; one PR each) | ESTIMATE |
+| Risk mix | risk 1: 0, risk 2: 6, risk 3: 9, risk 4: 5 (V22 scale 1 to 4) | PROPOSAL |
+| Size | 4 S, 11 M, 5 L (S under about 200 changed lines, M under about 600, L above; one PR each) | ESTIMATE |
 | Founder questions | **0**: every task is class A, C where noted. Triggers that would make one F or G are in section 5 | PROPOSAL |
 | New platform credential in the Marketplace | **0** (every shape keeps 0 privileges on `kiorly_platform`; route R1 is class G and not proposed) | STATIC |
 
@@ -114,7 +114,7 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 
 External prerequisites (not tasks here): BC PR 185 (0.36.1) and PR 186 (0.37.0), G2 (rows 7 and 8, W730 section 4), H2 (probe-to-relation trace; makes every "missing in 0 of 3 runs" line measured rather than inferred), and the W0 wiring (rows 1 to 6). backend-components versions collided before (W579): only the first backend-components task of a batch bumps the minor, the rest merge `origin/main` and take the next one; union rule for `package.json`, `CHANGELOG`, `libs.lock.json`.
 
-Critical path (ESTIMATE, in PRs not days): P12-15 then P12-08 then P12-07 for W2; P12-09 then P12-10 then P12-11 for W3; P12-18 then P12-19 then P12-20 for W5. Five sequential PRs is the longest chain (P12-15, P12-17, P12-16 are three; W3 is three plus P12-14 = four).
+Critical path (ESTIMATE, in PRs not days): P12-15 then P12-08 then P12-07 for W2; P12-09 then P12-10 then P12-11 for W3; P12-18 then P12-19 then P12-20 for W5. Longest chain is four sequential PRs (W3: P12-09, P12-10, P12-11, P12-14); W4 and W5 have three.
 
 ## 5. Classification and what would change it
 
