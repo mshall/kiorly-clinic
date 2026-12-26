@@ -5,7 +5,8 @@
  *   SEED_SYNC_ENTRY  compiled provider sync (kiorly-marketplace only; step "sync" runs it between the Kiorly seeds and the Kiorly demo seed)
  *   SEED_MIGRATE      "true" -> `prisma migrate deploy` first (default true)
  * Event (W597, fail-closed; see ../db-seed/seed-contract.mjs): protocol 2 { protocol, operation, dryRun?, target, artifactVersion, args } with operations
- *   describe | demo.seed (args { steps: ["migrate"|"base"|"sync"|"demo", ...] REQUIRED, reset?, env? }) | fixture.kx-test-only-plan | fixture.kx-e2e-org.
+ *   describe | demo.seed (args { steps: ["migrate"|"base"|"sync"|"demo", ...] REQUIRED, reset?, env? }) | fixture.kx-test-only-plan | fixture.kx-e2e-org
+ *   | fixture.kx-s04-reviewer (Demo-only synthetic platform reviewer, args { action: ensure|retire|status, reviewerPassword (ensure only, >= 16 chars) }; the password is never logged or returned).
  * `steps` is never defaulted: a request without it is rejected, and `migrate` runs only when it is listed. Legacy shapes still understood:
  *   { steps, reset?, env? } (explicit steps), {kxTestOnlyPlan, ownerPassword}, {kxE2eOrg, ownerPassword, kxE2eBusinessOnly?}. Empty, unknown or version-mismatched payloads are rejected.
  * Returns { ok, steps: [{ name, exit }], handoff } where `handoff` is the JSON the seed printed on a `DEMO_HANDOFF {...}` line (passed on to the next product's seed).
@@ -17,7 +18,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { redact } from "../db-seed/seed-exec.mjs";
-import { FIXTURE_OPERATIONS, PROTOCOL, arg, isProductionClass, assertDatabaseIdentity, legacyFixtureMapping, publicPlan, rejection, validateRequest } from "../db-seed/seed-contract.mjs";
+import { FIXTURE_OPERATIONS, PROTOCOL, SeedContractError, arg, isProductionClass, assertDatabaseIdentity, legacyFixtureMapping, publicPlan, rejection, validateRequest } from "../db-seed/seed-contract.mjs";
 
 const root = process.env.LAMBDA_TASK_ROOT ?? path.dirname(fileURLToPath(import.meta.url));
 /** Event env keys a caller may set (sibling products' URLs / hand-off between seeds). Anything else is ignored. */
@@ -87,6 +88,7 @@ export function run(name, args, env, input, spawn = spawnSync) {
   return { name, exit: r.status ?? 1, stdout: r.stdout ?? "" };
 }
 
+const S04_REVIEWER_OPERATION = "fixture.kx-s04-reviewer";
 const DEMO_STEPS = ["migrate", "base", "sync", "demo"];
 export const SPEC = {
   name: "demo-seed",
@@ -100,6 +102,18 @@ export const SPEC = {
       steps: (a) => a.steps.map((name) => ({ name, writes: true, effect: name === "migrate" ? "schema (explicitly requested)" : "demo data" })),
     },
     ...FIXTURE_OPERATIONS,
+    // W642 gate 3 (S04 Demo-only synthetic platform reviewer). Registered HERE only: never in the shared FIXTURE_OPERATIONS, so the pilot / LIVE seed handler cannot run it.
+    // kind "fixture" => the contract refuses it in any production-class environment (ENV_PRODUCTION_FIXTURE), on top of assertAllowed and the handler check below.
+    [S04_REVIEWER_OPERATION]: {
+      kind: "fixture",
+      writes: true,
+      args: { action: { required: true, validate: arg.enumOf(["ensure", "retire", "status"]) }, reviewerPassword: { validate: arg.secretString(16) } },
+      refine: (a) => {
+        if (a.action === "ensure" && a.reviewerPassword === undefined) throw new SeedContractError("MISSING_ARGUMENT", "args.reviewerPassword (>= 16 characters) is required for action ensure");
+        if (a.action !== "ensure" && a.reviewerPassword !== undefined) throw new SeedContractError("UNKNOWN_ARGUMENT", `args.reviewerPassword is accepted only for action ensure`);
+      },
+      steps: (a) => [{ name: `fixture-kx-s04-reviewer:${a.action}`, writes: a.action !== "status", effect: "Demo-only synthetic platform reviewer (MFA enrolment still required)" }],
+    },
   },
   /** Legacy demo shape: { steps (required), reset?, env? } only. {} and { reset } alone are NOT mapped (they used to run migrate + base + demo). */
   legacy(event) {
@@ -109,6 +123,14 @@ export const SPEC = {
   },
 };
 
+/** Replace every secret argument value of the raw event (reviewerPassword, ownerPassword) in a message that is about to be logged or returned. */
+export function scrubSecrets(text, event) {
+  let out = String(text ?? "");
+  const args = event && typeof event === "object" && event.args && typeof event.args === "object" ? event.args : {};
+  for (const v of [args.reviewerPassword, args.ownerPassword, event?.ownerPassword]) if (typeof v === "string" && v.length >= 6) out = out.split(v).join("***");
+  return out;
+}
+
 export async function handler(event, deps = {}) {
   const env0 = deps.env ?? process.env;
   assertAllowed(env0);
@@ -116,7 +138,9 @@ export async function handler(event, deps = {}) {
   try {
     plan = validateRequest(event, env0, SPEC);
   } catch (err) {
+    // the contract echoes a few caller-controlled values (protocol, operation, unknown key names) in its messages: scrub the password if the caller put it anywhere there (W642, W609 F3)
     const r = rejection(err);
+    r.error = scrubSecrets(r.error, event);
     console.error(`[demo-seed] REJECTED ${r.code}: ${r.error}`);
     return r;
   }
@@ -131,6 +155,7 @@ export async function handler(event, deps = {}) {
     assertDatabaseIdentity(plan, db.databaseName);
   } catch (err) {
     const r = rejection(err);
+    r.error = scrubSecrets(r.error, event);
     console.error(`[demo-seed] REJECTED ${r.code}: ${r.error}`);
     return { ...r, plan: shown, steps: [] };
   }
@@ -151,6 +176,14 @@ export async function handler(event, deps = {}) {
   }
   if (plan.operation === "fixture.kx-e2e-org") {
     const s = runStep("kx-e2e-org", ["npx", "tsx", "prisma/kx-e2e-org.cli.ts"], { ...env, KX_E2E_ORG_ACTION: args.action, KX_E2E_ORG_OWNER_PASSWORD: String(args.ownerPassword ?? ""), KX_E2E_BUSINESS_ONLY: args.businessOnly === true ? "1" : "" });
+    return { ok: s.exit === 0, plan: shown, steps: [{ name: s.name, exit: s.exit }] };
+  }
+
+  // W642: the Demo-only synthetic S04 reviewer. The password reaches the child through its environment only (never argv, stdin, plan, result or a log line; W609 F3);
+  // `run` redacts the child's output against that environment, and only { name, exit } is returned.
+  if (plan.operation === S04_REVIEWER_OPERATION) {
+    if (env0.DEMO_SEED_ALLOWED !== "true" || [env0.SEED_TARGET_ENV, env0.KIORLY_ENV, env0.ENV_TAG].some(isProductionClass)) return { ok: false, rejected: true, code: "ENV_PRODUCTION_FIXTURE", error: "the S04 reviewer exists only on a declared non-production Demo environment", plan: shown, steps: [] };
+    const s = runStep("kx-s04-reviewer", ["npx", "tsx", "prisma/kx-s04-reviewer.cli.ts"], { ...env, KX_S04_REVIEWER_ACTION: args.action, KX_S04_REVIEWER_PASSWORD: args.action === "ensure" ? String(args.reviewerPassword) : "" });
     return { ok: s.exit === 0, plan: shown, steps: [{ name: s.name, exit: s.exit }] };
   }
 

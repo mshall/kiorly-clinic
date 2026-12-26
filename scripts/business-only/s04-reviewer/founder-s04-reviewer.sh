@@ -76,7 +76,7 @@ case "$cmd" in
   plan|"") plan; exit 0 ;;
   dry|status|retire)
     guards; umask 077; TMPD="$(mktemp -d)"
-    case "$cmd" in dry) payload ensure true > "$TMPD/payload.json" ;; *) payload "$cmd" false > "$TMPD/payload.json" ;; esac
+    case "$cmd" in dry) payload status true > "$TMPD/payload.json" ;; *) payload "$cmd" false > "$TMPD/payload.json" ;; esac
     echo "target: $FN (Demo, environment $T_ENV, artifact $T_VER)"; invoke "$TMPD/payload.json" yes; exit $? ;;
   ensure)
     [ -t 0 ] && [ -t 1 ] || die "ensure needs your interactive terminal (you type the password)"

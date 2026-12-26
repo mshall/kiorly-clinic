@@ -38,7 +38,7 @@ locals {
       SEED_TARGET_ENV           = var.env
       SEED_EXPECTED_DB_NAME     = one(module.database[*].db_name)
       SEED_ARTIFACT_VERSION     = coalesce(var.seed_image_tag, var.image_tag)
-      SEED_ALLOWED_OPERATIONS   = "demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org"
+      SEED_ALLOWED_OPERATIONS   = "demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,fixture.kx-s04-reviewer"
       MODE                      = "mock" # staging providers stay mock: seeded flows work without real providers
       DEMO_SEED_RUNTIME_SECRETS = jsonencode(local.runtime_secrets)
     },
