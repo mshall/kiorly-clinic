@@ -102,7 +102,11 @@ jobs:
       # if this checkout fails the aggregate fails, which is the safe side
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          sparse-checkout: scripts/ci
+          # ensure-hooks.test.mjs seeds fixture repos from .githooks/pre-push and scripts/install-git-hooks.sh
+          sparse-checkout: |
+            scripts/ci
+            .githooks
+            scripts/install-git-hooks.sh
           sparse-checkout-cone-mode: false
       - name: aggregate logic self-test
         run: node --test "scripts/ci/*.test.mjs"
