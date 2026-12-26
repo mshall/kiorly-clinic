@@ -82,3 +82,19 @@ Everything else in section 3 uses existing TEST-pre-approved roles (T-11 documen
 0 of 15 MET; no criterion, check or step is VERIFIED; the W588 and W561 numbers are TEST synthetic-data runs on earlier heads (Provider `5ddaa42d`), not the exact heads above; LIVE untouched and unproven; the proposed RTO of 300 s is a proposal, not an approved target.
 
 `[creative-tools]` n/a.
+
+## 6. Corrections 27 Dec (additive; nothing above is rewritten)
+
+Stale facts in sections 1 to 4, found by the evidence packs `AH_C2_EVIDENCE_C01_C05_2026-12-27.md` and `AH_C2_EVIDENCE_C10_C15_2026-12-27.md`, plus the merge facts reported by the coordinator for this landing. Evidence labels: the first two rows are CODE-READ in the evidence packs; the rest are coordinator-reported and not re-measured by this commit.
+
+| Item | Plan says | Now |
+|---|---|---|
+| Marketplace PR 593 | OPEN `09b0c006` | MERGED (merge commit `7c46463d`, 26 Dec) |
+| backend-components PR 177 | draft `7fee21a7` | draft, refreshed head `d15a9305` |
+| Marketplace PR 581 | draft `316a0b33` | draft, refreshed head `652a2c44` (coordinator-reported) |
+| provider-services PR 185 | not listed | MERGED as `2d21d973` (coordinator-reported) |
+| Clinic PR 720 | OPEN, ready | MERGED as `9c45bbde` (coordinator-reported) |
+| Clinic PR 722 | OPEN, ready | MERGED as `8c64487c` (coordinator-reported) |
+| Clinic PR 733 | not listed | closed as superseded (its code commits were already on main as rebased copies; coordinator-reported) |
+
+Consequence: the merge-order steps naming 593, 720 and 722 are done; the P5a re-run and Marketplace 581 stay the open items. No criterion status changes: 0 of 15 MET stands.
