@@ -21,7 +21,11 @@ case "${1:-}" in
   "") _refuse "usage: no-skip-token-on-code.sh <commit-msg-file> | --commit <rev>" ;;
   *)
     [[ -r "$1" ]] || _refuse "cannot read the commit message file: $1"
-    _msg="$(grep -v '^#' "$1" || true)" # git strips comment lines from the final message
+    # W719: do NOT drop `#` lines. Git strips them only when it opens an editor (cleanup=strip); with `-m` or `-F` (cleanup=whitespace) they are stored
+    # verbatim, so a token on a `#` line reaches the commit and suppresses CI on the head. The hook cannot tell the modes apart, so it reads the raw
+    # file: a false refusal costs a reworded message, a miss costs a head and voids reviews. (`git commit -v` appends the diff after a scissors line;
+    # a diff that itself contains a token spelling is refused too: use `-m`/`-F` or describe the token in words.)
+    _msg="$(cat -- "$1")" || _refuse "cannot read the commit message file: $1"
     _paths="$(git diff --cached --no-renames --name-only)" || _refuse "cannot read the staged paths"
     # An amend: the final commit also keeps the amended commit's own paths, which are not in the staged diff against HEAD.
     # No env var tells a hook about --amend, so look for `commit ... --amend` on the ancestor command lines; a message-only amend (empty staged diff) counts too.
