@@ -36,7 +36,9 @@ fi
 CUR="$(free_gib)"
 if awk -v b="$CUR" -v t="$LIST_GIB" 'BEGIN{exit !(b<t)}'; then
   log "LOW free=${CUR}GiB below ${LIST_GIB}: merged-clean worktree candidates (LIST ONLY, nothing deleted) follow"
-  if [ -f "$HERE/wt-clean.py" ]; then
+  if ! ls /Users/shall/Documents/Peraonal/Work/_worktrees >/dev/null 2>&1; then
+    log "  LIST unavailable: macOS blocks this background job from Documents (grant Full Disk Access to /bin/bash, or run wt-clean.py by hand)"
+  elif [ -f "$HERE/wt-clean.py" ]; then
     /usr/bin/python3 "$HERE/wt-clean.py" 2>&1 | grep -v SKIP | head -40 | while IFS= read -r l; do log "  cand: $l"; done
   fi
 fi
