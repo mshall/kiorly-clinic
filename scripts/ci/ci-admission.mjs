@@ -5,10 +5,17 @@
 // cannot control GitHub scheduling: the answer is advisory input for the agent (and the mailbox), not an enforcement gate.
 // Fail-safe: an incomplete read (HTTP 403 / 429 rate limit, missing gh, any error) is UNKNOWN, never OK. A partial read is still
 // a valid LOWER bound, so DEFER is allowed on a partial read (more queued runs can only make the real number higher).
-// Exit codes: 0 OK, 10 DEFER, 20 UNKNOWN, 2 usage error.
+// Exit codes: 0 OK, 10 DEFER, 20 UNKNOWN (also any internal error: the tool never exits 1), 2 usage error.
+// Worst case is bounded: a rate limit trips a circuit breaker after the FIRST exhausted read, so a run makes at most
+// 1 + maxRetries gh calls and sleeps at most backoffMs * (4^maxRetries - 1) / 3 ms (defaults: 3 calls, 10 s). Without a
+// rate limit it makes at most 2 calls per repository (32 for the full list). Only `queued` and `in_progress` are read:
+// `waiting` (environment approval, holds no runner) and `pending`/`requested` are not counted, and counting them would add calls.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export const OWNER = 'mshall';
 // Public Kiorly repositories with Actions enabled (V222_REPOSITORY_ADOPTION_MATRIX_2026-12-27.md, section 3.1).
@@ -43,7 +50,7 @@ export function summarizeRuns(jsonText, now = Date.now()) {
     const t = Date.parse(r?.createdAt);
     if (Number.isFinite(t) && (oldest === null || t < oldest)) oldest = t;
   }
-  return { count: runs.length, truncated: runs.length >= PAGE, oldestAgeMin: oldest === null ? null : Math.max(0, Math.round((now - oldest) / 60000)) };
+  return { count: runs.length, truncated: runs.length >= PAGE, oldestAgeMin: oldest === null ? null : Math.max(0, Math.round((now - oldest) / 60000)), oldestTs: oldest };
 }
 
 export function isRateLimit(text) {
@@ -59,11 +66,11 @@ export async function readStatus({ repo, status, exec, sleep, now, maxRetries = 
       return { ok: true, ...summarizeRuns(out, now) };
     } catch (e) {
       const text = `${e?.stderr ?? ''} ${e?.message ?? ''}`.trim();
-      if (e?.code === 'ENOENT') return { ok: false, reason: 'gh CLI not found' };
+      if (e?.code === 'ENOENT') return { ok: false, reason: 'gh CLI not found', stop: true };
       if (isRateLimit(text)) {
         reason = 'HTTP 403/429 rate limit';
         if (attempt < maxRetries) { await sleep(backoffMs * 4 ** attempt); continue; }
-        return { ok: false, reason };
+        return { ok: false, reason, stop: true }; // retries exhausted: trips the circuit breaker in collect()
       }
       return { ok: false, reason: text.split('\n')[0].slice(0, 160) || reason }; // non-rate-limit errors are not retried
     }
@@ -71,14 +78,56 @@ export async function readStatus({ repo, status, exec, sleep, now, maxRetries = 
   return { ok: false, reason };
 }
 
-/** Collect queued + in_progress for every repo, sequentially (sparing on the API: 2 calls per repo, 32 total). */
-export async function collect({ repos = REPOS, exec, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now(), maxRetries = 2, backoffMs = 2000 }) {
+export const worstCaseBudget = ({ maxRetries, backoffMs }) => ({ maxCalls: 1 + maxRetries, maxSleepMs: backoffMs * ((4 ** maxRetries - 1) / 3) });
+
+/**
+ * Optional short-TTL cache of successful reads only (failures are never cached). `clock` is injectable for tests.
+ * The cache can only make a read older by at most ttl; it is a cost control, not a source of truth.
+ */
+export function makeFileCache({ file, ttlMs, clock = Date.now }) {
+  if (!(ttlMs > 0)) return undefined;
+  let entries = {};
+  try {
+    const j = JSON.parse(readFileSync(file, 'utf8'));
+    if (j && typeof j.entries === 'object' && j.entries !== null) entries = j.entries;
+  } catch { /* missing or corrupt: ignore */ }
+  const valid = (v) => v && Number.isFinite(v.at) && Number.isInteger(v.count) && v.count >= 0 && typeof v.truncated === 'boolean' && (v.oldestTs === null || Number.isFinite(v.oldestTs));
+  return {
+    get(key) {
+      const v = entries[key];
+      if (!valid(v)) return undefined;
+      const now = clock();
+      if (now - v.at > ttlMs || now < v.at) return undefined;
+      return { ok: true, count: v.count, truncated: v.truncated, oldestTs: v.oldestTs, oldestAgeMin: v.oldestTs === null ? null : Math.max(0, Math.round((now - v.oldestTs) / 60000)), cached: true };
+    },
+    set(key, r) { entries[key] = { at: clock(), count: r.count, truncated: r.truncated, oldestTs: r.oldestTs ?? null }; },
+    save() { try { writeFileSync(file, JSON.stringify({ entries })); } catch { /* best effort */ } },
+  };
+}
+
+/**
+ * Collect queued + in_progress for every repo, sequentially. Circuit breaker: the first read that ends in a rate limit
+ * (retries exhausted) or a missing gh stops all further calls; the remaining reads are UNKNOWN ("not retried").
+ */
+export async function collect({ repos = REPOS, exec, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now(), maxRetries = 2, backoffMs = 2000, cache }) {
   const rows = [];
+  let tripped = null;
+  const one = async (repo, status) => {
+    if (tripped) return { ok: false, reason: `${tripped}, not retried` };
+    const key = `${repo}|${status}`;
+    const hit = cache?.get(key);
+    if (hit) return hit;
+    const r = await readStatus({ repo, status, exec, sleep, now, maxRetries, backoffMs });
+    if (r.ok) cache?.set(key, r);
+    else if (r.stop) tripped = r.reason;
+    return r;
+  };
   for (const repo of repos) {
-    const queued = await readStatus({ repo, status: 'queued', exec, sleep, now, maxRetries, backoffMs });
-    const running = await readStatus({ repo, status: 'in_progress', exec, sleep, now, maxRetries, backoffMs });
+    const queued = await one(repo, 'queued');
+    const running = await one(repo, 'in_progress');
     rows.push({ repo, queued, running });
   }
+  cache?.save();
   return rows;
 }
 
@@ -89,13 +138,13 @@ export function totals(rows) {
     if (r.queued.ok) { queued += r.queued.count; truncated ||= r.queued.truncated; } else unknown.push(`${r.repo}/queued: ${r.queued.reason}`);
     if (r.running.ok) { running += r.running.count; truncated ||= r.running.truncated; } else unknown.push(`${r.repo}/in_progress: ${r.running.reason}`);
   }
-  return { queued, running, truncated, complete: unknown.length === 0, unknown };
+  return { queued, running, truncated, complete: rows.length > 0 && unknown.length === 0, unknown };
 }
 
 const verdict = (decision, reason, numbers) => ({ decision, reason, numbers });
 
 /** Decide for one class of work. `repo` (short or full name) enables the per-repo checks. Pure function. */
-export function decide(cls, rows, { repo, thresholds = {} } = {}) {
+export function decide(cls, rows, { repo, thresholds = {}, subset = false } = {}) {
   const th = { ...DEFAULT_THRESHOLDS, ...thresholds };
   const t = totals(rows);
   const own = repo ? rows.find((r) => r.repo === repo || r.repo === `kiorly-${repo}`) : undefined;
@@ -107,6 +156,7 @@ export function decide(cls, rows, { repo, thresholds = {} } = {}) {
     // P0: never delayed, whatever the numbers or the read status. The numbers are informational only.
     return verdict('OK', t.complete ? 'security fix is never delayed' : 'security fix is never delayed (queue read incomplete, informational only)', numbers);
   }
+  if (rows.length === 0) return verdict('UNKNOWN', 'no repositories read; never treated as OK', numbers);
   // Rules as list of [breached, text]. A breach on a lower bound is a trustworthy DEFER.
   const rules = [];
   if (cls === 'docs') rules.push([t.queued >= th.docsQueued, `queued ${t.queued} >= ${th.docsQueued}`]);
@@ -124,28 +174,53 @@ export function decide(cls, rows, { repo, thresholds = {} } = {}) {
   const breached = rules.filter(([b]) => b).map(([, text]) => text);
   if (breached.length) return verdict('DEFER', breached.join('; ') + (t.complete ? '' : ' (lower bound: some reads failed)'), numbers);
   if (!t.complete) return verdict('UNKNOWN', `queue read incomplete: ${t.unknown.slice(0, 3).join(' | ')}${t.unknown.length > 3 ? ` (+${t.unknown.length - 3} more)` : ''}; never treated as OK`, numbers);
+  if (subset) return verdict('UNKNOWN', 'subset read (--repos): repositories outside it are not counted, so OK cannot be proven; DEFER would still be valid', numbers);
   if (cls === 'heavy' && ownQ === null) return verdict('UNKNOWN', 'heavy suites need a target repo (--repo) to check its own queue', numbers);
   return verdict('OK', t.truncated ? 'below thresholds (a page was full: counts are lower bounds, none breached)' : 'below thresholds', numbers);
 }
 
 export const exitCodeFor = (d) => EXIT[d] ?? EXIT.UNKNOWN;
 
+/** Validate a comma list of repository names against the constant REPOS (short names allowed). Rejects anything else. */
+export function parseRepos(text) {
+  const parts = String(text).split(',').map((x) => x.trim());
+  if (parts.length === 0 || parts.some((p) => p === '')) throw new Error('--repos needs a comma-separated list of repository names');
+  const out = [];
+  for (const p of parts) {
+    const full = REPOS.find((r) => r === p || r === `kiorly-${p}`);
+    if (!full) throw new Error(`unknown repository ${JSON.stringify(p).slice(0, 60)} (allowed: the constant list in ci-admission.mjs)`);
+    if (!out.includes(full)) out.push(full);
+  }
+  return out;
+}
+const THRESHOLD_KEYS = Object.freeze(Object.keys(DEFAULT_THRESHOLDS)); // explicit allowlist, no prototype lookups
+
 export function parseArgs(argv) {
-  const o = { cls: 'all', repo: undefined, json: false, maxRetries: 2, backoffMs: 2000, thresholds: {} };
+  const o = { cls: 'all', repo: undefined, repos: undefined, json: false, maxRetries: 2, backoffMs: 2000, cacheTtl: 0, cacheFile: join(tmpdir(), 'kiorly-ci-admission-cache.json'), thresholds: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => { const v = argv[++i]; if (v === undefined) throw new Error(`${a} needs a value`); return v; };
     if (a === '--class') o.cls = val();
-    else if (a === '--repo') o.repo = val();
+    else if (a === '--repo') o.repo = parseRepos(val())[0];
+    else if (a === '--repos') o.repos = parseRepos(val());
     else if (a === '--json') o.json = true;
     else if (a === '--max-retries') o.maxRetries = Number(val());
     else if (a === '--backoff-ms') o.backoffMs = Number(val());
-    else if (a.startsWith('--th-')) o.thresholds[a.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = Number(val());
-    else throw new Error(`unknown argument ${a}`);
+    else if (a === '--cache-ttl') o.cacheTtl = Number(val());
+    else if (a === '--cache-file') o.cacheFile = val();
+    else if (a.startsWith('--th-')) {
+      const key = a.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase());
+      if (!THRESHOLD_KEYS.includes(key)) throw new Error(`unknown threshold ${a} (allowed: ${THRESHOLD_KEYS.join(', ')})`);
+      const n = Number(val());
+      if (!Number.isFinite(n)) throw new Error(`${a} must be a number`);
+      o.thresholds[key] = n;
+    } else throw new Error(`unknown argument ${a}`);
   }
   if (o.cls !== 'all' && !CLASSES.includes(o.cls)) throw new Error(`--class must be one of all, ${CLASSES.join(', ')}`);
-  for (const k of ['maxRetries', 'backoffMs']) if (!Number.isFinite(o[k]) || o[k] < 0) throw new Error(`${k} must be a non-negative number`);
-  for (const [k, v] of Object.entries(o.thresholds)) if (!(k in DEFAULT_THRESHOLDS) || !Number.isFinite(v)) throw new Error(`bad threshold --th-${k}`);
+  if (!Number.isInteger(o.maxRetries) || o.maxRetries < 0 || o.maxRetries > 3) throw new Error('--max-retries must be an integer 0..3');
+  if (!Number.isFinite(o.backoffMs) || o.backoffMs < 0 || o.backoffMs > 10000) throw new Error('--backoff-ms must be 0..10000');
+  if (!Number.isFinite(o.cacheTtl) || o.cacheTtl < 0 || o.cacheTtl > 600) throw new Error('--cache-ttl must be 0..600 seconds (0 = off)');
+  if (o.repos && o.repo && !o.repos.includes(o.repo)) throw new Error('--repo must be one of --repos');
   return o;
 }
 
@@ -162,16 +237,25 @@ export function render(results, rows) {
 
 export async function main(argv, { exec, sleep, now } = {}) {
   let o;
-  try { o = parseArgs(argv); } catch (e) { process.stderr.write(`ci-admission: ${e.message}\nusage: ci-admission.mjs [--class all|docs|pr|heavy|deploy|security] [--repo kiorly-x] [--json] [--max-retries N] [--backoff-ms N] [--th-pr-queued N ...]\n`); return EXIT.USAGE; }
+  try { o = parseArgs(argv); } catch (e) { process.stderr.write(`ci-admission: ${e.message}\nusage: ci-admission.mjs [--class all|docs|pr|heavy|deploy|security] [--repo kiorly-x] [--repos a,b] [--cache-ttl SECONDS] [--json] [--max-retries 0..3] [--backoff-ms N] [--th-pr-queued N ...]\n`); return EXIT.USAGE; }
   const run = exec ?? (async (args) => (await promisify(execFile)('gh', args, { maxBuffer: 16 * 1024 * 1024 })).stdout);
-  const rows = await collect({ exec: run, sleep, now, maxRetries: o.maxRetries, backoffMs: o.backoffMs });
+  const cache = makeFileCache({ file: o.cacheFile, ttlMs: o.cacheTtl * 1000 });
+  const rows = await collect({ repos: o.repos ?? REPOS, exec: run, sleep, now, maxRetries: o.maxRetries, backoffMs: o.backoffMs, cache });
+  const subset = Boolean(o.repos) && o.repos.length < REPOS.length;
   const classes = o.cls === 'all' ? CLASSES : [o.cls];
-  const results = Object.fromEntries(classes.map((c) => [c, decide(c, rows, { repo: o.repo, thresholds: o.thresholds })]));
-  process.stdout.write((o.json ? JSON.stringify({ results, totals: totals(rows) }, null, 2) : render(results, rows)) + '\n');
-  // One class: its own code. `all`: the most restrictive of the non-security classes (UNKNOWN > DEFER > OK), because security is never delayed.
-  const considered = classes.filter((c) => c !== 'security');
+  const results = Object.fromEntries(classes.map((c) => [c, (c === 'heavy' && o.cls === 'all' && !o.repo)
+    ? verdict('NOT_EVALUATED', 'heavy needs --repo (own-repo queue); excluded from the exit code', {})
+    : decide(c, rows, { repo: o.repo, thresholds: o.thresholds, subset })]));
+  process.stdout.write((o.json ? JSON.stringify({ results, totals: totals(rows), subset, cacheTtlSeconds: o.cacheTtl }, null, 2) : render(results, rows)) + '\n');
+  // One class: its own code. `all`: the most restrictive of the evaluated non-security classes (UNKNOWN > DEFER > OK); security is never delayed.
+  const considered = classes.filter((c) => c !== 'security' && results[c].decision !== 'NOT_EVALUATED');
   const codes = (considered.length ? considered : classes).map((c) => exitCodeFor(results[c].decision));
   return Math.max(...codes);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then((c) => process.exit(c));
+/** Any unexpected internal error is UNKNOWN (20), never Node's default exit 1 and never OK. */
+export async function mainSafe(argv, deps) {
+  try { return await main(argv, deps); } catch (e) { try { process.stderr.write(`ci-admission: internal error: ${String(e?.message ?? e).slice(0, 200)}\n`); } catch { /* ignore */ } return EXIT.UNKNOWN; }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) mainSafe(process.argv.slice(2)).then((c) => process.exit(c));
