@@ -98,3 +98,14 @@ Stale facts in sections 1 to 4, found by the evidence packs `AH_C2_EVIDENCE_C01_
 | Clinic PR 733 | not listed | closed as superseded (its code commits were already on main as rebased copies; coordinator-reported) |
 
 Consequence: the merge-order steps naming 593, 720 and 722 are done; the P5a re-run and Marketplace 581 stay the open items. No criterion status changes: 0 of 15 MET stands.
+
+---
+## 7. T-A8 result 27 Dec (additive)
+
+Evidence: `AH_C2_T_A8_BOOT_OWNED_ONLY_REPORT_2026-12-27.md` and `.json` (MEASURED-SCRATCH, local scratch database, nothing against TEST, LIVE or AWS).
+
+- The Marketplace service booted on a database holding only its owned tables and reached 8 non-owned relations: `Communication`, `MessageLog`, `ControlState`, `FlagDefinition`, `FlagGateEvidence`, `FlagValue`, `OrganisationAttribute`, `PolicySetting`.
+- 3 of 19 probe routes returned 500.
+- Static reach: 164 non-owned models named across 66 modules.
+- Threshold is 0 relations reached, so T-A8 is NOT MET; no criterion changes status (0 of 15 MET stands).
+- The harness lives in marketplace PR 596.
