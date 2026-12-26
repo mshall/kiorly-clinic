@@ -10,6 +10,8 @@
 //   node scripts/p12-29-content-readers.mjs --self-test
 
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 export const EXCLUDED_DIR_RE = /(^|\/)content-i18n\//;
 export const SPEC_FILE_RE = /\.(?:spec|test)\.ts$|\.d\.ts$/;
@@ -216,7 +218,11 @@ function parseArgs(argv) {
   return o;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = (() => {
+  try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+})();
+
+if (isMain) {
   const o = parseArgs(process.argv.slice(2));
   if (o.selfTest) { selfTest(); process.exit(0); }
   if (!o.mp || !o.bc) { console.error('usage: --mp <repo> --bc <repo> [--mp-ref ref] [--bc-ref ref] | --self-test'); process.exit(2); }
