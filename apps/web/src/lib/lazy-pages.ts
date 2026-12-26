@@ -17,6 +17,7 @@ export const PlatformSubscriptionsTab = lazyNamed(() => import("@/features/plan-
 export const KiorlyCommissionsPage = lazyNamed(() => import("@/features/admin/kiorly-commissions-page"), "MarketplaceCommissionsPage");
 export const CreditWalletPage = lazyNamed(() => import("@/features/credits/CreditWalletPage"), "CreditWalletPage");
 export const PayPage = lazyNamed(() => import("@/features/pay/PayPage"), "PayPage");
+export const ProviderPayRecoveryPage = lazyNamed(() => import("@/features/pay-recovery/ProviderPayRecoveryRouteEntry"), "ProviderPayRecoveryRouteEntry");
 export const UpgradePlanPage = lazyNamed(() => import("@/features/plan-billing/UpgradePlanPage"), "UpgradePlanPage");
 export const PromotionsPage = lazyNamed(() => import("@/features/promotions/PromotionsPage"), "PromotionsPage");
 export const KiorlyConnectPage = lazyNamed(() => import("@/features/kiorly/kiorly-connect-page"), "MarketplaceConnectPage");
