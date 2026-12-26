@@ -14,6 +14,8 @@
 //   v11  tenant isolation: 3 synthetic tenants, cross-tenant confirm / release / list matrix, authentication negatives
 //   v12  Marketplace outage: stop the Marketplace, the real Provider keeps serving, bookings continue, recover cleanly
 //   v8   scheduled readers with a CONTROLLED clock (SIMULATED, never real elapsed time): the clone runs with a clock offset (a Date shim) over simulated weekly and month-end steps
+// V4 cases 6 to 9 (W668): dry by default; P5_V4_EXTRA=apply drives them. Case 6 and 7 send signed synthetic vertical events as source `kiorly` (needs KIORLY_WEBHOOK_SECRET in the environment, no partner row); case 8 uses mp-stop / mp-start and reads the outbox;
+// case 9 makes a signed owner-port read of the synthetic booking (needs SEPARATION_PORT_SECRET and a caller name: P5_OWNER_PORT_CALLER or the first SEPARATION_PORT_ALLOWED_CALLERS) with db-block / db-unblock. A missing prerequisite is NOT_RUN (never a pass); any wrong answer is FAIL.
 // Host actions (database block, Marketplace stop) are NOT done here: the driver writes a request file into P5_CTL_DIR and the fixed document's host loop executes only allow-listed verbs, then writes an ack file.
 // Environment: P5_APP_DIR (Provider app dir with node_modules, default /app/apps/api), P5_CTL_DIR, P5_RUN (run id, [a-z0-9]{4,12}), P5_CHECKS (comma list), scale knobs P5_V1_CLIENTS P5_V1_OPS P5_V2_RACES
 // P5_V11_PER_TENANT P5_RATE (ops per second cap), P5_LOAD_MAX (pause above this 1-minute load), P5_REAL_PROVIDER_URL P5_REAL_MARKETPLACE_URL (readiness probes of the two real services), P5_REAL_ISSUER_AUDIENCE.
@@ -55,6 +57,134 @@ export function verdict({ volumeOk, violations }) {
   return volumeOk && bad.length === 0 ? { v: 'PASS', why: '' } : { v: 'FAIL', why: [volumeOk ? '' : 'volume below threshold', ...bad].filter(Boolean).join(' ') };
 }
 export const RUN_RE = /^[a-z0-9]{4,12}$/;
+
+// ───────────────────────────── V4 cases 6 to 9 (W668): pure judges and fixture-testable runners ─────────────────────────────
+// Every case is fail closed: PASS needs every positive observation; any wrong answer, any measurement that could not be taken or any missing step is FAIL; NOT_RUN is used ONLY when a prerequisite
+// of the TEST host is absent (no secret, no served port, no traffic that proves the fault bit) and is NEVER a pass. Nothing here writes a flag, a partner row or a document: the driver only
+// holds, sends signed synthetic events for its own holds, reads, and asks the fixed document's allow-listed verbs (db-block, db-unblock, mp-stop, mp-start).
+export const V4_CASES = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+/** The V4 verdict: PASS only when all nine distinct cases ran and passed; any FAIL (or an unknown, duplicate or missing case) is FAIL; any NOT_RUN is PARTIAL. */
+export function v4Verdict(cases) {
+  const nums = cases.map((c) => c.n);
+  if (cases.some((c) => c.verdict === 'FAIL') || new Set(nums).size !== nums.length || nums.some((n) => !V4_CASES.includes(n))) return 'FAIL';
+  if (cases.some((c) => !['PASS', 'NOT_RUN'].includes(c.verdict))) return 'FAIL';
+  if (V4_CASES.some((n) => !nums.includes(n)) || cases.some((c) => c.verdict === 'NOT_RUN')) return 'PARTIAL';
+  return 'PASS';
+}
+const SERVICE_REF = 'physio-clinic';
+/** The body of a signed vertical event as the Clinic (source `kiorly`, product PHYSIO) sends it; `data` carries the contract fields of the event. */
+export function verticalEventBody({ type, eventId, holdId, data, now = Date.now() }) {
+  return JSON.stringify({ eventId, type, aggregateType: 'VerticalBookingHold', aggregateId: holdId, target: 'KIORLY', occurredAt: new Date(now).toISOString(), data: { holdId, product: 'PHYSIO', orgRef: 'mock-physio-1', ...data } });
+}
+/** Compare a list of observed steps with the expected ones: every step must have answered 200 with exactly the expected receipt status and left the booking row in exactly the expected state. */
+export function judgeSteps(steps) {
+  const bad = [];
+  if (!Array.isArray(steps) || steps.length === 0) return { ok: false, bad: ['no steps'] };
+  for (const s of steps) {
+    if (s.http !== 200) bad.push(`${s.name}: http ${s.http}`);
+    else if (s.answer !== s.expectAnswer) bad.push(`${s.name}: answer ${s.answer} want ${s.expectAnswer}`);
+    if (s.row !== s.expectRow) bad.push(`${s.name}: row ${s.row} want ${s.expectRow}`);
+  }
+  return { ok: bad.length === 0, bad };
+}
+/** Case 6: the duplicate is answered DUPLICATE, changes nothing, and leaves exactly one booking row with the expiry the first delivery set. */
+export function judgeCase6(o) {
+  const bad = [];
+  if (o.first?.http !== 200 || o.first?.answer !== 'APPLIED') bad.push(`first delivery ${o.first?.http}/${o.first?.answer} want 200/APPLIED`);
+  if (o.dup?.http !== 200 || o.dup?.answer !== 'DUPLICATE') bad.push(`duplicate ${o.dup?.http}/${o.dup?.answer} want 200/DUPLICATE`);
+  if (o.rowsForHold !== 1) bad.push(`rows_for_hold ${o.rowsForHold} want 1`);
+  if (o.afterFirst?.status !== 'HELD' || o.afterDup?.status !== 'HELD') bad.push(`row status ${o.afterFirst?.status}/${o.afterDup?.status} want HELD/HELD`);
+  const want = o.expectExpiresMs;
+  if (!Number.isFinite(o.afterFirst?.expiresMs) || Math.abs(o.afterFirst.expiresMs - want) > 1500) bad.push('expiry not set by the first delivery');
+  if (!Number.isFinite(o.afterDup?.expiresMs) || o.afterDup.expiresMs !== o.afterFirst?.expiresMs) bad.push('duplicate changed the row');
+  return { ok: bad.length === 0, bad };
+}
+/** Case 8: the stall must be real (rows created, backlog seen), the backlog must drain, nothing may die or vanish. */
+export function judgeCase8(o) {
+  if (!o.stalled || !o.restored) return { v: 'FAIL', why: `host verbs stalled=${o.stalled} restored=${o.restored}` };
+  for (const k of ['createdDuring', 'backlogDuring', 'backlogAfter', 'deadBefore', 'deadAfter', 'totalDuring', 'totalAfter'])
+    if (!Number.isFinite(o[k]) || o[k] < 0) return { v: 'FAIL', why: `${k} could not be measured` };
+  if (o.createdDuring === 0) return { v: 'NOT_RUN', why: 'the driver traffic created no outbox row, so no stall was exercised' };
+  if (o.backlogDuring === 0) return { v: 'NOT_RUN', why: 'no outbox backlog built up while the Marketplace was stopped, so the relay was not stalled by it' };
+  const bad = [];
+  if (o.backlogAfter !== 0) bad.push(`backlog_after ${o.backlogAfter} want 0 within ${o.drainWindowS}s`);
+  if (o.deadAfter !== o.deadBefore) bad.push(`dead rows ${o.deadBefore} -> ${o.deadAfter}`);
+  if (o.totalAfter < o.totalDuring) bad.push(`rows lost ${o.totalDuring} -> ${o.totalAfter}`);
+  return bad.length ? { v: 'FAIL', why: bad.join('; ') } : { v: 'PASS', why: '' };
+}
+const OWNER_TYPED = new Set(['UNAVAILABLE', 'SERVICE_UNAVAILABLE', 'ZONE_READ_UNAVAILABLE', 'OWNER_BINDING_UNAVAILABLE']);
+/** One owner read answer during the outage is acceptable ONLY as a typed 503 with an UNAVAILABLE code and no result. A 200 (empty or not), a transport error, an untyped 5xx, or any 4xx is a violation. */
+export function ownerOutageAnswerOk(a) { return a?.http === 503 && OWNER_TYPED.has(a?.code) && a?.hasResult === false; }
+/** Case 9: baseline read sees the synthetic booking, every outage answer is typed UNAVAILABLE, the read recovers without a restart. */
+export function judgeCase9(o) {
+  if (o.baseline?.http === 404 || o.baseline?.http === 401 || o.baseline?.http === 403) return { v: 'NOT_RUN', why: `owner port not usable from the driver (http ${o.baseline.http} ${o.baseline.code ?? ''}): secret, caller or serve flag missing on this host` };
+  const bad = [];
+  if (o.baseline?.http !== 200 || o.baseline?.found !== true) bad.push(`baseline ${o.baseline?.http} found=${o.baseline?.found} want 200 found`);
+  if (!o.blocked || !o.unblocked) bad.push(`host verbs blocked=${o.blocked} unblocked=${o.unblocked}`);
+  if (!Array.isArray(o.during) || o.during.length < 1) bad.push('no outage reads');
+  else { const wrong = o.during.filter((a) => !ownerOutageAnswerOk(a)); if (wrong.length) bad.push(`${wrong.length}/${o.during.length} outage answers not typed 503 UNAVAILABLE: ${[...new Set(wrong.map((a) => `${a.http ?? a.err}:${a.code ?? ''}${a.hasResult ? ':result' : ''}`))].join(',')}`); }
+  if (!(o.recoveredS >= 0 && o.recoveredS !== null)) bad.push('did not recover without a restart'); else if (o.recovered?.found !== true) bad.push('recovered read did not see the booking');
+  return bad.length ? { v: 'FAIL', why: bad.join('; ') } : { v: 'PASS', why: '' };
+}
+
+/** Case 6 runner. io: newHold(), event(type, data, eventId), rowOf(id), rowsForHold(holdId). */
+export async function runCase6(io) {
+  const h = await io.newHold(); if (!h?.id || !h.holdId) return { v: 'FAIL', why: 'could not create the synthetic hold' };
+  const later = new Date(io.now() + 15 * 60_000); const eventId = `p5c6-${io.run}`;
+  const data = { serviceRef: SERVICE_REF, startsAt: h.startsAt, endsAt: h.endsAt, holdExpiresAt: later.toISOString(), channel: 'KIORLY_APP', depositRequiredMinor: 12000, currency: 'EGP' };
+  const first = await io.event('VerticalBookingHeld', h.holdId, data, eventId); const afterFirst = await io.rowOf(h.id);
+  const dup = await io.event('VerticalBookingHeld', h.holdId, data, eventId); const afterDup = await io.rowOf(h.id);
+  const rowsForHold = await io.rowsForHold(h.holdId);
+  const j = judgeCase6({ first, dup, afterFirst, afterDup, rowsForHold, expectExpiresMs: later.getTime() });
+  return { v: j.ok ? 'PASS' : 'FAIL', why: j.bad.join('; '), detail: `first=${first.http}/${first.answer} duplicate=${dup.http}/${dup.answer} rows_for_hold=${rowsForHold} status_after=${afterDup?.status}` };
+}
+/** Case 7 runner: out-of-order and late events never move a booking back or sideways out of a final state. */
+export async function runCase7(io) {
+  const steps = []; let n = 0;
+  const send = async (label, id, holdId, type, data, expectAnswer, expectRow) => { const r = await io.event(type, holdId, data, `p5c7-${io.run}-${n++}`); const row = await io.rowOf(id); steps.push({ name: label, http: r.http, answer: r.answer, expectAnswer, row: row?.status ?? null, expectRow }); };
+  const A = await io.newHold(); const B = await io.newHold();
+  if (!A?.id || !B?.id) return { v: 'FAIL', why: 'could not create the synthetic holds' };
+  const held = (h) => ({ serviceRef: SERVICE_REF, startsAt: h.startsAt, endsAt: h.endsAt, holdExpiresAt: new Date(io.now() + 15 * 60_000).toISOString(), channel: 'KIORLY_APP' });
+  const res = (outcome, extra = {}) => ({ outcome, resolvedAt: new Date(io.now()).toISOString(), ...extra });
+  await send('A confirmed', A.id, A.holdId, 'VerticalBookingHoldResolved', res('CONFIRMED', { bookingRef: `p5bk-${io.run}` }), 'APPLIED', 'CONFIRMED');
+  await send('A late held', A.id, A.holdId, 'VerticalBookingHeld', held(A), 'IGNORED', 'CONFIRMED');
+  await send('A late expired', A.id, A.holdId, 'VerticalBookingHoldResolved', res('EXPIRED'), 'IGNORED', 'CONFIRMED');
+  await send('A confirmed again', A.id, A.holdId, 'VerticalBookingHoldResolved', res('CONFIRMED'), 'IGNORED', 'CONFIRMED');
+  await send('A released', A.id, A.holdId, 'VerticalBookingHoldResolved', res('RELEASED'), 'APPLIED', 'RELEASED');
+  await send('A late confirmed after released', A.id, A.holdId, 'VerticalBookingHoldResolved', res('CONFIRMED'), 'IGNORED', 'RELEASED');
+  await send('A late expired after released', A.id, A.holdId, 'VerticalBookingHoldResolved', res('EXPIRED'), 'IGNORED', 'RELEASED');
+  await send('B expired', B.id, B.holdId, 'VerticalBookingHoldResolved', res('EXPIRED'), 'APPLIED', 'EXPIRED');
+  await send('B late held', B.id, B.holdId, 'VerticalBookingHeld', held(B), 'IGNORED', 'EXPIRED');
+  await send('B late confirmed', B.id, B.holdId, 'VerticalBookingHoldResolved', res('CONFIRMED'), 'IGNORED', 'EXPIRED');
+  const j = judgeSteps(steps);
+  return { v: j.ok && steps.length === 10 ? 'PASS' : 'FAIL', why: j.ok && steps.length !== 10 ? `steps ${steps.length} want 10` : j.bad.join('; '), detail: `steps=${steps.length} wrong=${j.bad.length}` };
+}
+/** Case 8 runner. io: host(verb,arg), traffic(n), outbox(sinceMs) -> {pendingLike, dead, total} | null, deadTotal(), sleep, now. */
+export async function runCase8(io) {
+  const since = io.now(); const deadBefore = await io.deadTotal(); const o = { drainWindowS: io.drainS };
+  const a = await io.host('mp-stop', ''); o.stalled = a.ok; let b = { ok: false };
+  try {
+    if (a.ok) { await io.traffic(io.trafficN); const d = await io.outbox(since); o.createdDuring = d?.total ?? NaN; o.backlogDuring = d?.pendingLike ?? NaN; o.totalDuring = d?.total ?? NaN; }
+  } finally { b = await io.host('mp-start', '', 180); }
+  o.restored = b.ok; o.deadBefore = deadBefore;
+  let after = null; const t0 = io.now();
+  while (io.now() - t0 < io.drainS * 1000) { after = await io.outbox(since); if (after && after.pendingLike === 0) break; await io.sleep(5000); }
+  o.backlogAfter = after?.pendingLike ?? NaN; o.totalAfter = after?.total ?? NaN; o.deadAfter = (await io.deadTotal()); 
+  const j = judgeCase8(o);
+  return { v: j.v, why: j.why, detail: `created_during=${o.createdDuring} backlog_during=${o.backlogDuring} backlog_after=${o.backlogAfter} dead=${o.deadBefore}->${o.deadAfter} drain_window_s=${io.drainS}` };
+}
+/** Case 9 runner. io: newHold(), ownerRead(id) -> {http, code, hasResult, found, err}, host, sleep, now. */
+export async function runCase9(io) {
+  const h = await io.newHold(); if (!h?.id) return { v: 'FAIL', why: 'could not create the synthetic hold' };
+  const baseline = await io.ownerRead(h.id);
+  if (baseline.http !== 200) { const j = judgeCase9({ baseline }); return { v: j.v, why: j.why, detail: `baseline=${baseline.http}` }; }
+  const blk = await io.host('db-block', 'provider'); const during = []; let ul = { ok: false };
+  try { if (blk.ok) for (let k = 0; k < io.reads; k++) during.push(await io.ownerRead(h.id)); } finally { ul = await io.host('db-unblock', 'provider'); }
+  let recovered = null, recoveredS = null; const t0 = io.now();
+  while (io.now() - t0 < io.recoverS * 1000) { const r = await io.ownerRead(h.id); if (r.http === 200) { recovered = r; recoveredS = (io.now() - t0) / 1000; break; } await io.sleep(1000); }
+  const j = judgeCase9({ baseline, blocked: blk.ok, unblocked: ul.ok, during, recovered, recoveredS });
+  return { v: j.v, why: j.why, detail: `outage_reads=${during.length} typed=${during.filter(ownerOutageAnswerOk).length} recovered_s=${recoveredS === null ? 'never' : recoveredS.toFixed(1)}` };
+}
 
 // ───────────────────────────── runtime ─────────────────────────────
 async function run() {
@@ -332,6 +462,59 @@ async function recoverCheck(token, tag, slotBase, maxS = 60) { // service answer
   while ((Date.now() - t0) / 1000 < maxS) { const r = await hold(token, `${tag}-rec-${Date.now()}`, slotAt(slotBase)); if (r.status === 201) { await release(token, r.json.id); return (Date.now() - t0) / 1000; } await sleep(1000); }
   return null;
 }
+// V4 cases 6 to 9: wiring of the real I/O to the runners above (the logic and the verdicts live in the exported, unit tested functions)
+const V4_EXTRA = (env.P5_V4_EXTRA || 'dry').trim().toLowerCase() === 'apply' ? 'apply' : 'dry';
+const WEBHOOK_SECRET = (env.P5_KIORLY_WEBHOOK_SECRET || env.KIORLY_WEBHOOK_SECRET || '').trim();
+const PORT_SECRET = (env.SEPARATION_PORT_SECRET || '').trim();
+const PORT_CALLER = (env.P5_OWNER_PORT_CALLER || (env.SEPARATION_PORT_ALLOWED_CALLERS || '').split(',').map((x) => x.trim()).filter(Boolean)[0] || '').trim();
+let contractsMod = null;
+const contracts = async () => (contractsMod ??= await import(req.resolve('@kiorly/contracts')));
+const PLAN = { 6: 'one synthetic hold, a signed VerticalBookingHeld (source kiorly, product PHYSIO), the same eventId again: APPLIED then DUPLICATE, one row, expiry set once', 7: 'two synthetic holds, signed VerticalBookingHoldResolved and late VerticalBookingHeld in the wrong order: finals never move back (10 steps)', 8: 'stop the Marketplace (mp-stop), 24 hold/confirm/release rounds, read the outbox backlog, mp-start, backlog must drain, 0 dead, 0 lost', 9: 'signed owner read of the synthetic booking, db-block provider, 8 owner reads must each be a typed 503 UNAVAILABLE, db-unblock, the read recovers' };
+async function webhookEvent(type, holdId, data, eventId) {
+  const { signWebhook } = await contracts();
+  const body = verticalEventBody({ type, eventId, holdId, data });
+  const s = signWebhook({ secret: WEBHOOK_SECRET, body, eventType: type });
+  try {
+    const r = await fetch(`${BASE}/webhooks/kiorly`, { method: 'POST', headers: { ...s.headers, 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(20000) });
+    const j = await r.json().catch(() => null); return { http: r.status, answer: j?.status ?? null, code: j?.code ?? null };
+  } catch (e) { return { http: 0, answer: null, code: String(e?.cause?.code || e?.name || 'error').slice(0, 24) }; }
+}
+async function ownerRead(id) {
+  const { signKiorlyRequest } = await contracts();
+  const path = '/api/v1/internal/ports/owner-read-provider/zoneRead'; const raw = JSON.stringify({ model: 'VerticalBooking', op: 'findMany', args: { where: { id }, take: 2 } });
+  const s = signKiorlyRequest({ clientKey: `svc:${PORT_CALLER}`, clientSecret: PORT_SECRET, method: 'POST', path, body: raw });
+  const headers = { ...s.headers }; for (const k of Object.keys(headers)) if (/secret/i.test(k)) delete headers[k];
+  try {
+    const r = await fetch(`http://127.0.0.1:${PORT}${path}`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: raw, signal: AbortSignal.timeout(20000) });
+    const j = await r.json().catch(() => null); const res = j?.result;
+    const list = Array.isArray(res) ? res : Array.isArray(res?.value) ? res.value : null;
+    return { http: r.status, code: j?.code ?? null, hasResult: j !== null && Object.prototype.hasOwnProperty.call(j, 'result'), found: list ? list.some((x) => x && (x.id === id || JSON.stringify(x).includes(id))) : false };
+  } catch (e) { return { http: 0, code: null, hasResult: false, found: false, err: String(e?.cause?.code || e?.name || 'error').slice(0, 24) }; }
+}
+async function v4Extra({ add, slotRef, bump, token, sub }) {
+  const results = {};
+  const newHold = async () => { const slot = slotAt(slotRef()); bump(1); const r = await hold(token, `f69-${RUN}-${slotRef()}`, slot); if (r.status !== 201 || !r.json?.id) return null;
+    const row = await rows(`select "holdId" from "VerticalBooking" where id = $1`, [r.json.id]); return { id: r.json.id, holdId: row?.[0]?.holdId ?? null, startsAt: slot.startsAt, endsAt: slot.endsAt }; };
+  const rowOf = async (id) => { const r = await rows(`select status, "expiresAt" from "VerticalBooking" where id = $1`, [id]); return r?.[0] ? { status: r[0].status, expiresMs: r[0].expiresAt ? new Date(r[0].expiresAt).getTime() : null } : null; };
+  const rowsForHold = async (holdId) => (await rows(`select count(*)::int n from "VerticalBooking" where "holdId" = $1`, [holdId]))?.[0]?.n ?? -1;
+  const outbox = async (sinceMs) => { const r = await rows(`select status, count(*)::int n from "OutboxEvent" where "createdAt" >= $1 group by status`, [new Date(sinceMs)]); if (!r) return null;
+    const m = Object.fromEntries(r.map((x) => [x.status, x.n])); return { total: r.reduce((a, x) => a + x.n, 0), pendingLike: (m.PENDING ?? 0) + (m.FAILED ?? 0), dead: m.DEAD ?? 0 }; };
+  const deadTotal = async () => (await rows(`select count(*)::int n from "OutboxEvent" where status = 'DEAD'`))?.[0]?.n ?? NaN;
+  const traffic = async (n) => { for (let k = 0; k < n; k++) { const r = await hold(token, `f8-${RUN}-${k}`, slotAt(slotRef())); bump(1); if (r.status === 201) { await confirm(token, r.json.id); await release(token, r.json.id); } } };
+  const cases = [
+    [6, 'duplicate VerticalBookingHeld', () => (WEBHOOK_SECRET ? null : 'KIORLY_WEBHOOK_SECRET is not in the driver environment'), () => runCase6({ run: RUN, now: Date.now, newHold, event: webhookEvent, rowOf, rowsForHold })],
+    [7, 'out-of-order VerticalBookingHoldResolved', () => (WEBHOOK_SECRET ? null : 'KIORLY_WEBHOOK_SECRET is not in the driver environment'), () => runCase7({ run: RUN, now: Date.now, newHold, event: webhookEvent, rowOf })],
+    [8, 'outbox relay stalled then recovered', () => (CTL ? null : 'no host control directory'), async () => { outage = true; try { return await runCase8({ now: Date.now, sleep, host, traffic, trafficN: 24, outbox, deadTotal, drainS: num('P5_V4_DRAIN_S', 150) }); } finally { outage = false; } }],
+    [9, 'owner port timeout is typed UNAVAILABLE, never an empty success', () => (CTL && PORT_SECRET && PORT_CALLER ? null : 'needs the host control directory, SEPARATION_PORT_SECRET and a caller name (P5_OWNER_PORT_CALLER or SEPARATION_PORT_ALLOWED_CALLERS)'), () => runCase9({ now: Date.now, sleep, host, newHold, ownerRead, reads: 8, recoverS: 90 })],
+  ];
+  for (const [n, name, prereq, fn] of cases) {
+    if (V4_EXTRA !== 'apply') { add(n, name, 'NOT_RUN', `dry run (P5_V4_EXTRA=${V4_EXTRA}); plan: ${PLAN[n]}`); continue; }
+    const missing = prereq(); if (missing) { add(n, name, 'NOT_RUN', `prerequisite missing: ${missing}`); continue; }
+    let r; try { r = await fn(); } catch (e) { r = { v: 'FAIL', why: `step threw ${String(e?.message || e).slice(0, 80)}` }; }
+    results[n] = r; add(n, name, r.v, `${r.detail ?? ''}${r.why ? ' why=' + r.why : ''}`.trim());
+  }
+  return results;
+}
 async function v4() {
   const sub = `${PREFIX}f0`; const token = await tokenOf(sub); const cases = [];
   const add = (n, name, v, detail) => { cases.push({ n, name, verdict: v, detail }); out(`V4 case ${n} ${name}: ${v} ${detail}`); };
@@ -363,12 +546,15 @@ async function v4() {
     const b = await host(off, arg, 180); outage = false; const t0 = Date.now(); let mrdy = 'n/a'; for (let i = 0; i < 90; i++) { mrdy = await probe(env.P5_REAL_MARKETPLACE_URL); if (mrdy === '200' || mrdy === 'n/a') break; await sleep(2000); }
     const okN = during.filter((r) => r.status === 201).length;
     add(n, name, a.ok && b.ok && okN === 24 && realP === '200' && mrdy === '200' ? 'PASS' : 'FAIL', `holds_while_down=${okN}/24 real_provider_ready=${realP} clone_ready_probe=${cloneReady} mirror_failure_log_lines_added=${mirrorLines() - mlog0} marketplace_ready_after=${mrdy} marketplace_back_s=${((Date.now() - t0) / 1000).toFixed(0)}`); }
-  for (const [n, name, why] of [[6, 'duplicate VerticalBookingHeld', 'needs a synthetic signed partner registration row and webhook secret on TEST (events are idempotent on eventId and FIXTURE_TESTED in vertical-events.int.spec)'], [7, 'out-of-order VerticalBookingHoldResolved', 'same prerequisite as case 6 (final states never move back: FIXTURE_TESTED)'], [8, 'outbox relay stalled then recovered', 'relay lives in the real Provider and needs the outbox view of the logs-outbox document before and after; see the run record'], [9, 'owner port timeout is typed UNAVAILABLE, never an empty success', 'needs a signed Marketplace-side owner read; not driven from here']]) add(n, name, 'NOT_RUN', why);
+  // cases 6 to 9 (W668): dry by default (P5_V4_EXTRA unset or `dry` prints the plan and sends nothing); `apply` drives them
+  const extra = await v4Extra({ add, slotRef: () => slot, bump: (k) => { slot += k; }, token, sub });
   const pass = cases.filter((c) => c.verdict === 'PASS').length, fail = cases.filter((c) => c.verdict === 'FAIL').length, nr = cases.filter((c) => c.verdict === 'NOT_RUN').length;
+  void extra;
   const rows_ = await dbState(`${PREFIX}f`);
   out(`V4 summary pass=${pass} fail=${fail} not_run=${nr} of 9; rows_of_this_check=${rows_.total} double_booked_slots=${rows_.doubleBookedSlots}`);
-  evidence('v4', { verdict: fail ? 'FAIL' : nr ? 'PARTIAL' : 'PASS', pass, fail, notRun: nr, cases });
-  return fail ? 'FAIL' : 'PARTIAL';
+  const v4v = v4Verdict(cases);
+  evidence('v4', { verdict: v4v, pass, fail, notRun: nr, extraMode: V4_EXTRA, cases });
+  return v4v;
 }
 
 async function v12() {

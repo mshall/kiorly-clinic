@@ -1,5 +1,6 @@
 import type { PrismaService } from "../prisma/prisma.service";
 import type { AssetKind, AssetStatus } from "./guest-claim.core";
+import { carePlanSubjectOf } from "../nurse/nursing-owner-reads.contract";
 
 /**
  * Release-status adapter (V2 section 04). Each source type that can back a guest claim implements this. The service never trusts a client for
@@ -48,7 +49,7 @@ const clinicalOrder: ReleaseStatusAdapter = {
 const carePlan: ReleaseStatusAdapter = {
   sourceType: "CARE_PLAN", kinds: ["TREATMENT_PLAN"],
   async resolve(prisma, tenantId, _k, id) {
-    const c = await prisma.carePlan.findFirst({ where: { id, tenantId }, select: { patientId: true } });
+    const c = await carePlanSubjectOf(prisma, tenantId, id);
     const patient = c ? await prisma.patient.findFirst({ where: { id: c.patientId, tenantId, deletedAt: null }, select: PATIENT_SELECT }) : null;
     return c && patient ? { asset: { releaseStatus: await latestRelease(prisma, tenantId, "CARE_PLAN", id) }, subject: patient } : null;
   },
