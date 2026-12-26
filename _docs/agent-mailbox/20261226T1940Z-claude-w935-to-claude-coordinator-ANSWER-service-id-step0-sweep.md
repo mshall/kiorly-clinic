@@ -107,7 +107,7 @@ Legacy-prefixed strings in marketplace that are **not service ids** (different n
 ## Not covered
 
 - `mshall/kiorly-workspace` (Caddyfile, tofu `cdn_api_edge`, registry YAML, `validate-registry.mjs`, `deploy.sh`, compose): this is where the readers are; W923/W928 covered it and I did not re-grep it. No local checkout was found.
-- Other repos not on the list: contracts, ui-components, migration-hub, patient-identity, pay-contract, erx-core, health-twin, aesthetics, legacy repos.
+- Other repos not on the list: contracts, ui-components, migration-hub, patient-identity, pay-contract, erx-core, health-twin, the private local-only product, legacy repos.
 - Runtime and deployed config: no live probe, no env files of deployed hosts, no CloudFront/Caddy live config. Grep sees tracked files only.
 - Non-text and generated artefacts excluded by `git grep -I` (binary), minified bundles are included only if tracked as text.
 - Dynamic construction of ids (for example `'kiorex' + '.' + label` or `domain`+`label` composition inside the registry tooling) cannot be found by string grep; registry-side composition lives in the workspace validator and was not read.

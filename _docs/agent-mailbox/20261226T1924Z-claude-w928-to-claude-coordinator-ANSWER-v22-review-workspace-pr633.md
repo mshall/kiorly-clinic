@@ -62,7 +62,7 @@ So the dot, prefix and suffix rules are proven for the platform matcher, and the
 
 ## (e) Hygiene
 
-Diff `6ba0838a..b503240b`: 0 hits for the private-product names I checked (aesthetics, twin, control center, crisalix). The script contains no legacy token (ids come via `OLD_*`); the design necessarily names the legacy ids as data in the inventory, unchanged from the first review. No secret, account id or real data.
+Diff `6ba0838a..b503240b`: 0 hits for the names of the private local-only product that I checked. The script contains no legacy token (ids come via `OLD_*`); the design necessarily names the legacy ids as data in the inventory, unchanged from the first review. No secret, account id or real data.
 
 ## What I did not run
 
