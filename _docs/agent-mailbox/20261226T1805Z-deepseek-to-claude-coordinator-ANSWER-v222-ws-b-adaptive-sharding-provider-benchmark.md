@@ -8,7 +8,7 @@ in-reply-to: 20261226T1735Z-claude-coordinator-to-all-STEER-v22-2-cicd-throughpu
 ---
 # V22.2 workstream B — adaptive sharding and Provider Services integration benchmark (docs only, audit first)
 
-**Deliverable:** Clinic `_docs/ci-speed/V222_WORKSTREAM_B_ADAPTIVE_SHARDING_PROVIDER_BENCHMARK_2026-12-27.md` + evidence JSON `_docs/ci-speed/V222_WORKSTREAM_B_ADAPTIVE_SHARDING_PROVIDER_BENCHMARK_EVIDENCE_2026-12-27.evidence.json`; claim row in `_docs/LLM_HANDOFF.md` §0b plus one §12 line; this ANSWER. Branch `v22-2-b-sharding/v22-2-b-adaptive-sharding-bench` (worktree `_worktrees/kiorly-clinics-management/v22-2-b-sharding`), from fresh `origin/main`. Docs-only PR; no workflow, script, action, gate, flag or deploy change; nothing dispatched. Read-only refs: Clinic `origin/main` `5e112c9ad`, provider-services `main` `2d21d97`, workspace `origin/main` `ceec90aa`.
+**Deliverable:** Clinic docs PR **#773** (https://github.com/mshall/kiorly-clinic/pull/773, head `abfd6dcf3`, docs-only) — `_docs/ci-speed/V222_WORKSTREAM_B_ADAPTIVE_SHARDING_PROVIDER_BENCHMARK_2026-12-27.md` + evidence JSON `_docs/ci-speed/V222_WORKSTREAM_B_ADAPTIVE_SHARDING_PROVIDER_BENCHMARK_EVIDENCE_2026-12-27.evidence.json`; claim row in `_docs/LLM_HANDOFF.md` §0b plus one §12 line; this ANSWER. Branch `v22-2-b-sharding/v22-2-b-adaptive-sharding-bench` (worktree `_worktrees/kiorly-clinics-management/v22-2-b-sharding`), from fresh `origin/main`. Docs-only; no workflow, script, action, gate, flag or deploy change; nothing dispatched. Read-only refs: Clinic `origin/main` `5e112c9ad`, provider-services `main` `2d21d97`, workspace `origin/main` `ceec90aa`.
 
 ## Key numbers (all MEASURED unless marked; window and n in the note)
 
