@@ -53,6 +53,8 @@ The local base ref must equal the PR base sha from the same API response, via `e
 | HMAC | F5/F6 | key custody is undefined, cooperative integrity only | a custody decision exists |
 | speculative parent, `TREE_EQUIVALENT_NEW_HEAD` | F8 | no measurement of rebase-and-retest waste exists | WS-L metrics |
 | skip-token count in identity | | the gate already fails on any skip token in the PR history before the binding runs | not needed |
+| pagination of `commits` and `check-runs` (per_page=100) | W903 F5 | a skip token in commit 101 or later is not seen, and the head-commit lookup falls back; fail-open for that edge only, needs `gh --paginate` and test fixtures for several pages | the next gate change, or the first PR with more than 100 commits |
+| default `expectedAppId` (15368) | W903 F2 / N2 | cooperative model on a shared account; needs a flag or default decision | a decision on the producer identity |
 
 ## 8. Findings closure
 

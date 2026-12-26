@@ -5,7 +5,7 @@
 // so this runs locally before `gh pr merge`:  node scripts/ci/exact-head-gate.mjs <pr-number> [--repo owner/name] [--check ci-required]
 // It reads GitHub through `gh` (one PR call, one check-runs call, one commits call) and never merges, comments or changes anything.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -95,6 +95,24 @@ export function parseBindingArgs(argv) {
   return { evidenceFile: ev.value, baseRef: base.value ?? 'origin/main', write };
 }
 
+const VALUE_FLAGS = new Set(['--repo', '--check', '--evidence-file', '--base-ref']);
+/** The PR number is the first all-digit argument that is NOT the value of a value flag (`--evidence-file 5` is a file named 5, not PR 5). */
+export function positionalPr(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    if (VALUE_FLAGS.has(argv[i])) { i += 1; continue; }
+    if (/^\d+$/.test(argv[i])) return argv[i];
+  }
+  return undefined;
+}
+
+/** True when this module is the process entry point, also when invoked through a symlink or a relative alias (Node realpaths the module, not argv[1]). */
+export function isEntryPoint(metaUrl, argv1) {
+  if (!argv1) return false;
+  let resolved = argv1;
+  try { resolved = realpathSync(argv1); } catch { /* fall back to the literal path */ }
+  return metaUrl === pathToFileURL(resolved).href;
+}
+
 function git(args) {
   return execFileSync('git', args, { encoding: 'utf8' }).trim();
 }
@@ -119,7 +137,7 @@ async function main() {
   const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
   const binding = parseBindingArgs(argv);
   if (binding.error) { console.error(`exact-head-gate: usage error: ${binding.error}`); process.exit(2); }
-  const pr = argv.find((a) => /^\d+$/.test(a));
+  const pr = positionalPr(argv);
   const repo = opt('--repo', 'mshall/kiorly-clinic');
   const requiredName = opt('--check', 'ci-required');
   if (!pr) { console.error('usage: exact-head-gate.mjs <pr-number> [--repo owner/name] [--check name]'); process.exit(2); }
@@ -135,13 +153,18 @@ async function main() {
   const evidencePath = binding.evidenceFile;
   if (evidencePath) {
     let verdict;
+    let reuse;
+    try { reuse = await import('./V223_WS_A_reuse.mjs'); } catch (e) {
+      console.error(`exact-head-gate FAILED (candidate binding) for ${repo}#${pr} @ ${headSha}: the evidence module V223_WS_A_reuse.mjs is missing or cannot be loaded next to this script (${String(e.message).split('\n')[0]}); --evidence-file needs it, so the gate fails closed`);
+      process.exit(1);
+    }
     try {
       const current = currentCandidate(headSha, binding.baseRef, info.base?.sha, { repo, pr, requiredName });
-      const reuse = await import('./V223_WS_A_reuse.mjs');
       if (binding.write) {
         // The evidence is the live run THIS invocation fetched with gh above; there is no separate check-runs file an operator could forge.
         const evidence = reuse.evidenceFor({ checkRuns: runs, headSha, requiredName });
         if (!evidence) throw new Error('no completed success check run to record as evidence');
+        if (!Number.isInteger(evidence.appId)) throw Object.assign(new Error('the check run carries no GitHub App id; a record without an app id can never pass the compare, so nothing was written'), { plain: true });
         writeFileSync(evidencePath, `${JSON.stringify({ schema: reuse.SCHEMA, ...current, evidenceFor: evidence }, null, 2)}\n`);
         console.log(`exact-head-gate: candidate recorded in ${evidencePath} (base ${current.baseSha.slice(0, 8)}, merge tree ${current.mergeTreeHash.slice(0, 8)})`);
         verdict = { ok: true, problems: [] };
@@ -152,10 +175,10 @@ async function main() {
         if (verdict.ok) console.log(`exact-head-gate: candidate class ${verdict.class} (binds what this tool observed, not what CI tested; the exact-head check above is what gates the merge)`);
       }
     } catch (e) {
-      verdict = { ok: false, problems: [`could not compute the candidate merge tree: ${String(e.message).split('\n')[0]}`] };
+      verdict = { ok: false, problems: [e.plain ? String(e.message) : `could not compute the candidate merge tree: ${String(e.message).split('\n')[0]}`] };
     }
     if (!verdict.ok) { console.error(`exact-head-gate FAILED (candidate binding) for ${repo}#${pr} @ ${headSha}: ${verdict.problems.join('; ')}`); process.exit(1); }
   }
   console.log(`exact-head-gate OK: ${requiredName} COMPLETED success on ${headSha} (${repo}#${pr}); merge with --match-head-commit ${headSha}`);
 }
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main().catch((e) => { console.error(`exact-head-gate: ${e.message}`); process.exit(1); });
+if (isEntryPoint(import.meta.url, process.argv[1])) main().catch((e) => { console.error(`exact-head-gate: ${e.message}`); process.exit(1); });

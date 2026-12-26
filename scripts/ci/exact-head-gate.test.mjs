@@ -2,11 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdtempSync, mkdirSync, readFileSync, symlinkSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluateExactHeadGate, commitsWithSkipToken, evaluateCandidateBinding, evaluateBaseFreshness, parseBindingArgs } from './exact-head-gate.mjs';
+import { evaluateExactHeadGate, commitsWithSkipToken, evaluateCandidateBinding, evaluateBaseFreshness, parseBindingArgs, positionalPr, isEntryPoint } from './exact-head-gate.mjs';
 
 const HEAD = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -175,7 +175,7 @@ function scratch() {
 const s = JSON.parse(require('fs').readFileSync(${JSON.stringify(state)}, 'utf8'));
 const a = process.argv[2] === 'api' ? process.argv[3] : '';
 if (/\\/pulls\\/\\d+\\/commits/.test(a)) console.log(JSON.stringify([{ sha: s.head, commit: { message: 'head' } }]));
-else if (/check-runs/.test(a)) console.log(JSON.stringify({ check_runs: [{ id: 4242, app: { id: 15368 }, name: 'ci-required', head_sha: s.head, status: 'completed', conclusion: 'success', completed_at: '2026-12-27T10:00:00Z' }] }));
+else if (/check-runs/.test(a)) console.log(JSON.stringify({ check_runs: [{ id: 4242, ...(s.noApp ? {} : { app: { id: 15368 } }), name: 'ci-required', head_sha: s.head, status: 'completed', conclusion: 'success', completed_at: '2026-12-27T10:00:00Z' }] }));
 else console.log(JSON.stringify({ head: { sha: s.head }, base: { sha: s.base } }));
 `);
   chmodSync(join(bin, 'gh'), 0o755);
@@ -223,4 +223,41 @@ test('C4 CLI: a merge conflict fails closed', () => {
   s.g('checkout', '-q', 'main'); writeFileSync(join(s.dir, 'a.txt'), 'main\n'); s.g('commit', '-qam', 'edit a main'); s.g('update-ref', 'refs/remotes/origin/main', 'main');
   s.setState({ head, base: s.g('rev-parse', 'main') });
   const r = s.run(['--evidence-file', s.ev, '--write-evidence']); assert.equal(r.status, 1); assert.match(r.stderr, /could not compute the candidate merge tree/);
+});
+
+// W913 follow-ups (W903 findings 1, 3, 4, 5 and N1).
+test('W903 F1 CLI: running the gate through a symlink still prints a verdict', () => {
+  const s = scratch();
+  const link = join(s.dir, 'link.mjs'); symlinkSync(GATE, link);
+  const r = spawnSync('node', [link, '7', '--repo', 'o/r'], { cwd: s.dir, encoding: 'utf8', env: { ...process.env, PATH: `${join(s.dir, 'bin')}:${process.env.PATH}` } });
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /exact-head-gate OK/, 'a symlinked run must not be silent');
+  assert.equal(isEntryPoint(import.meta.url, undefined), false);
+});
+test('W903 F3 CLI: an unexpected error exits non-zero with a message (never a silent 0)', () => {
+  const s = scratch();
+  writeFileSync(join(s.dir, 'bin', 'gh'), '#!/bin/sh\necho boom >&2\nexit 4\n');
+  const r = s.run([]);
+  assert.equal(r.status, 1); assert.match(r.stderr, /exact-head-gate:/); assert.doesNotMatch(r.stdout, /OK/);
+});
+test('W903 F4 CLI: --write-evidence refuses a check run without an app id and writes nothing', () => {
+  const s = scratch(); s.setState({ head: s.head, base: s.g('rev-parse', 'main'), noApp: true });
+  const r = s.run(['--evidence-file', s.ev, '--write-evidence']);
+  assert.equal(r.status, 1); assert.match(r.stderr, /no GitHub App id/); assert.equal(existsSync(s.ev), false);
+});
+test('W903 N1 CLI: a missing evidence module is named as such and still fails closed; a plain run still works', () => {
+  const s = scratch();
+  const copy = join(s.dir, 'gate-copy'); mkdirSync(copy); copyFileSync(GATE, join(copy, 'exact-head-gate.mjs'));
+  const env = { ...process.env, PATH: `${join(s.dir, 'bin')}:${process.env.PATH}` };
+  const r = spawnSync('node', [join(copy, 'exact-head-gate.mjs'), '7', '--repo', 'o/r', '--evidence-file', s.ev], { cwd: s.dir, encoding: 'utf8', env });
+  assert.equal(r.status, 1); assert.match(r.stderr, /evidence module V223_WS_A_reuse\.mjs is missing/); assert.doesNotMatch(r.stderr, /merge tree/);
+  const plain = spawnSync('node', [join(copy, 'exact-head-gate.mjs'), '7', '--repo', 'o/r'], { cwd: s.dir, encoding: 'utf8', env });
+  assert.equal(plain.status, 0, plain.stderr);
+});
+test('W903 F5: a numeric value of a value flag is never read as the PR number', () => {
+  assert.equal(positionalPr(['--evidence-file', '5', '9']), '9');
+  assert.equal(positionalPr(['--repo', '5', '--check', '6']), undefined);
+  assert.equal(positionalPr(['12', '--base-ref', '3']), '12');
+  const s = scratch();
+  const r = spawnSync('node', [GATE, '--evidence-file', '5', '--repo', 'o/r'], { cwd: s.dir, encoding: 'utf8', env: { ...process.env, PATH: `${join(s.dir, 'bin')}:${process.env.PATH}` } });
+  assert.equal(r.status, 2, 'no PR number: usage error, not PR 5');
 });
