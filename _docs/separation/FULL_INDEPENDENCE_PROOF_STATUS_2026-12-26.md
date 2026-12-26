@@ -211,6 +211,15 @@ Run result: 17 steps PASS or PARTIAL as listed, 1 FAIL (S16T re-run), 2 BLOCKED-
 | 4 | Window W-4 | free the TEST host root disk above 8 GiB (W563 lane), then the real closure run: hold, Business-only manifest, S19 and S20 on Provider Sites, rollback verify |
 | 5 | Engineering | S16T `ensure` must reset the fixture subscription; a Clinic re-release path for rollback (or accept revert plus deploy) |
 
+### 8.5 S04 follow-up (coordinator decision: option (a), Demo stack only)
+| Item | Finding (MEASURED read-only, 26 Dec) |
+|---|---|
+| Where S04 happens | **Not** the pilot-stack queue. `clinics.test.kiorly.com/platform/verifications` is the live pilot and never receives a synthetic applicant (Dr Ahmed rule). S04 is reviewed in the Demo stack queue `https://d1ah2uwlpk1js0.cloudfront.net/platform/verifications` (menu "Doctor verification") |
+| Sign-in on Demo | `GET /api/v1/auth/kiorly/config` answers `enabled:false, passportAvailable:false, defaultSignIn:PASSWORD`: **email and password only**, Kiorly Passport sign-in is not configured there, so the founder's Passport identity cannot be linked or used (nothing was linked) |
+| Platform admins on Demo | the only platform admin the code creates is `superadmin@kiorly.com` (base seed, role PLATFORM_SUPER_ADMIN, privileged MFA). Whether it exists on Demo is UNVERIFIED (no database access from here); the Demo seed runs with `PRISMA_SEED_ENSURE_DEMO_PASSWORDS=false`, so a created account has a random unknown password. **No known platform-admin credential exists on the Demo stack: the founder cannot click yet** |
+| Needs | a decision to provision a Demo-only platform reviewer (a new seed action, a credential the founder sets himself, MFA enrolment); not built here (creating an admin identity needs explicit approval) |
+| S16T fix | Clinic PR 702 (`ensure` resets the fixture subscription), unit-tested; takes effect on the Demo seed Lambda only after an image rebuild (a deploy, window) |
+
 Non-claims: nothing here is VERIFIED; the S16T FAIL is a re-run of a PASS and is reported as such; the Demo stack is not the shared TEST host; LIVE has no separation evidence.
 
 `[creative-tools]` n/a.
