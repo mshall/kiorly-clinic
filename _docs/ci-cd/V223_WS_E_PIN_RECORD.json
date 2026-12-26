@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "scope": "@kiorly/",
+  "pins": {
+    "@kiorly/barcode": {
+      "version": "0.2.1",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-barcode-0.2.1.tgz",
+      "sha256": "bb814638d8ec4c21f67948b1549d37dc72894c419ad4b8a5205ea39f1bf22ed6"
+    },
+    "@kiorly/contracts": {
+      "version": "2.24.0",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-contracts-2.24.0.tgz",
+      "sha256": "54cc93c8359b70d53d131de402c79de3a6473ef302bf532a50d3fce57f5996f3"
+    },
+    "@kiorly/document-capture": {
+      "version": "0.3.1",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-document-capture-0.3.1.tgz",
+      "sha256": "5bd035c13e67fbe990614e3fd41db8ecb0bc0288dc7e0b45548f31caf78d787c"
+    },
+    "@kiorly/engines": {
+      "version": "1.2.0",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-engines-1.2.0.tgz",
+      "sha256": "89d81dcbc0fee66fde532d757ff66ff29ee2a5c28075c6db02d13b834e69484c"
+    },
+    "@kiorly/erx-core": {
+      "version": "0.6.0",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-erx-core-0.6.0.tgz",
+      "sha256": "477f857cb5b9817acfdba48272469177d342e44a807d710f13198c0bdaeeae2c"
+    },
+    "@kiorly/field-visit": {
+      "version": "0.1.0",
+      "source": "workspace"
+    },
+    "@kiorly/flag-snapshot": {
+      "version": "0.3.1",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-flag-snapshot-0.3.1.tgz",
+      "sha256": "623021829fa340a98fd568d48eb77a4b6d8dffd391f876dc1330da89f0c14667"
+    },
+    "@kiorly/patient-identity": {
+      "version": "0.6.0",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-patient-identity-0.6.0.tgz",
+      "sha256": "bf6521ff65de55148f44e61c5653418eba1b8813f07031037112498a980f0c88"
+    },
+    "@kiorly/pay-contract": {
+      "version": "2.0.0",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-pay-contract-2.0.0.tgz",
+      "sha256": "d64fa49f95a28f33e1fd00bdee1e03e2ee8040c71b13ac0bd2f4d8655e18e7f2"
+    },
+    "@kiorly/ui-components": {
+      "version": "0.9.0-rc.2",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-ui-components-0.9.0-rc.2.tgz",
+      "sha256": "1162d91333950b1caa08ed967d7530b827c4b70990dbffe9c5f9ea79533e1356"
+    },
+    "@kiorly/vertical-framework": {
+      "version": "1.10.0",
+      "source": "vendor-tarball",
+      "file": "vendor/kiorly-vertical-framework-1.10.0.tgz",
+      "sha256": "05b159318a9de07624b84c058af35618dfe1de6c560b2555bde5d87d0d82bd97"
+    }
+  },
+  "migrations": [],
+  "allowances": [
+    {
+      "package": "@kiorly/patient-identity",
+      "file": "tools/passport-qualify/lib/engine.mjs",
+      "reason": "Developer tool with a documented dynamic-import fallback to the vendored tarball; resolves through the api pin when installed."
+    },
+    {
+      "package": "@kiorly/contracts",
+      "file": "apps/web/e2e/close-clinic-g-p0.spec.ts",
+      "reason": "E2E spec imports the api-pinned contracts release through hoisting; the pin lives in apps/api, no second copy."
+    },
+    {
+      "package": "@kiorly/health-twin",
+      "file": "apps/web/src/features/health-twin/clinic-snapshot.ts",
+      "reason": "Optional private package delivered as a tarball at deploy time, absent from the lockfile; its version identity is NOT pinned (open question in the design)."
+    }
+  ]
+}
