@@ -14,6 +14,8 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(HERE, '..', '..');
+const REAL_HOOK = join(REPO_ROOT, '.githooks', 'pre-push');
+const HOOK_PRESENT = existsSync(REAL_HOOK);
 const H1 = 'a'.repeat(40);
 const H2 = 'b'.repeat(40);
 const REPO = 'mshall/kiorly-clinic';
@@ -247,7 +249,11 @@ function makeHookRepo() {
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin]);
   execFileSync('git', ['init', '-q', '-b', 'main', work]);
   mkdirSync(join(work, '.githooks'), { recursive: true });
-  copyFileSync(join(REPO_ROOT, '.githooks', 'pre-push'), join(work, '.githooks', 'pre-push'));
+  // The guard lives in scripts/ci (CI checks out only scripts/ci). When the full repo is present the REAL hook is installed too, so the delegation is exercised.
+  mkdirSync(join(work, 'scripts', 'ci'), { recursive: true });
+  copyFileSync(join(HERE, 'main-push-guard.sh'), join(work, 'scripts', 'ci', 'main-push-guard.sh'));
+  if (HOOK_PRESENT) copyFileSync(REAL_HOOK, join(work, '.githooks', 'pre-push'));
+  else writeFileSync(join(work, '.githooks', 'pre-push'), '#!/usr/bin/env bash\nset -euo pipefail\nbash \"$(git rev-parse --show-toplevel)/scripts/ci/main-push-guard.sh\" \"$@\"\n');
   chmodSync(join(work, '.githooks', 'pre-push'), 0o755);
   mkdirSync(join(work, '_docs'), { recursive: true });
   writeFileSync(join(work, '_docs', 'a.md'), 'a\n');
@@ -301,7 +307,7 @@ test('hook: pushing a code commit to a non-main branch still works (PR flow), an
   const d = push(work, ':main');
   assert.notEqual(d.code, 0, d.out); assert.match(d.out, /deleting main/); assert.ok(remoteMain(origin));
 });
-test('hook: existing behaviour is unchanged (default skip message, SKIP_CI_TEST) for non-main pushes', () => {
+test('hook: existing behaviour is unchanged (default skip message, SKIP_CI_TEST) for non-main pushes', { skip: !HOOK_PRESENT && 'real .githooks/pre-push not in this sparse checkout' }, () => {
   const { work } = makeHookRepo();
   git(work, 'checkout', '-q', '-b', 'claude/f2'); commitFile(work, '_docs/z.md');
   const r = push(work, 'claude/f2');
@@ -315,4 +321,11 @@ test('hook: --no-verify bypasses the client-side guard (documented limit, proves
   const r = spawnSync('git', ['-C', work, '-c', 'core.hooksPath=.githooks', 'push', '--no-verify', 'origin', 'main'], { encoding: 'utf8' });
   assert.equal(r.status, 0); assert.equal(remoteMain(origin), git(work, 'rev-parse', 'HEAD').trim());
   rmSync(origin, { recursive: true, force: true });
+});
+test('hook: the real pre-push delegates to the guard and fails closed when the guard is missing', { skip: !HOOK_PRESENT && 'real .githooks/pre-push not in this sparse checkout' }, () => {
+  const { work } = makeHookRepo();
+  git(work, 'checkout', '-q', '-b', 'claude/f3'); commitFile(work, 'x.ts');
+  rmSync(join(work, 'scripts', 'ci', 'main-push-guard.sh'));
+  const r = push(work, 'claude/f3');
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /main-push-guard\.sh is missing/);
 });

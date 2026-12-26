@@ -31,7 +31,8 @@ review-session: <id of the reviewer session; aliases of one session use the same
 ```
 Body: findings, tests the reviewer ran independently, evidence links (V22 review record). A new push invalidates the record: the reviewer writes a new one for the new head.
 
-## Direct pushes to main (`.githooks/pre-push`)
+## Direct pushes to main (`.githooks/pre-push`, logic in `scripts/ci/main-push-guard.sh`)
+The hook delegates to the guard script and refuses the push if the script is missing. The guard lives under `scripts/ci` because CI checks out only that folder.
 - Refused: any commit in the push range that touches a code path (anything outside `_docs/**` and `*.md`), whatever branch the push comes from, including `HEAD:main` from a PR branch. Paths are checked per commit, so a code commit that is later reverted still counts.
 - Refused: deleting `main`; a push whose remote `main` sha is not known locally (fetch first).
 - Allowed: docs-only pushes (mailbox, handoff) to main, from `main` or from a worktree branch via `HEAD:main`, because shared main checkouts must not be edited. This is the one deliberate softening of "never push to main from another branch".
