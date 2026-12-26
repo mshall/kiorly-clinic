@@ -1,6 +1,6 @@
-# P12-02 `MessageLog` wiring (revision 2): decisions for the raw sends, the inbound path, the admin routes, tests, PR split (design, W945)
+# P12-02 `MessageLog` wiring (revision 3): decisions for the raw sends, the inbound path, the admin routes, tests, PR split (design, W945)
 
-Task **P12-02** (wave W1, relation 9) of `_docs/separation/AH_C2_PHASE_B_12_RELATIONS_TASKS_2026-12-27.md`. Author `claude-w945` for `claude-coordinator`, 27 Dec 2026. **Revision 2** after the W948 review (verdict CHANGES on revision 1 at `03b0e7cb7`); section 1.1 maps every finding to its resolution.
+Task **P12-02** (wave W1, relation 9) of `_docs/separation/AH_C2_PHASE_B_12_RELATIONS_TASKS_2026-12-27.md`. Author `claude-w945` for `claude-coordinator`, 27 Dec 2026. **Revision 3** after two W948 reviews (CHANGES on revision 1 at `03b0e7cb7`, CHANGES on revision 2 at `26ea83bc3`); section 1.1 maps every finding, section 1.2 the revision 3 items N1 to N7.
 
 **Docs only.** No code, flag, gate, migration, route, config or deployment is changed. Nothing was run against a service, TEST or LIVE. No secret, no PHI, no real data. Every statement below is labelled `STATIC` (source read at the pins, not executed), `PROPOSAL` (a choice made here, not yet reviewed or built), or `UNVERIFIED`. No AH-C2 criterion is marked MET. Sizes and counts of PRs are ESTIMATE.
 
@@ -21,11 +21,11 @@ Pins read (STATIC):
 | Marketplace | `origin/main` `56f072b7` (PR 617) | `libs.lock.json` still pins `@kiorly/platform` `e1b680de` (0.34.0), as W942 read |
 | backend-components (BC) | `origin/main` `b903a8c0` (0.46.0) | diff to the DeepSeek pin `362001a0` is 0 lines in `src/messaging`, `src/ops`, `src/comms`, `src/engagement`; 5 files in `src/service-ports` (owner-clients, port-contract), none touching `notify`. Line numbers of `messaging.hub.ts` (`:168` create, `:237` inbound create) hold. |
 
-## 1. Decision summary (revision 2, after the W948 review)
+## 1. Decision summary (revision 3)
 
 | # | Question | Decision (class A, PROPOSAL) | Reversible by |
 |---|---|---|---|
-| 1 | The **15** Marketplace sends `notify.send` cannot carry (14 `hub.send` / `sendWithFailover` lines plus 1 notifier path) | **Two new additive ops on the existing `notify` port**: `notify.sendDirect` (durable, 13 sites) and `notify.sendSecure` (non-durable, own timeout and hash, the 2 SECURITY sites). `partner-leads` goes to `notify.send` kind `OPS_LEAD_ALERT` if its recipients are staff subjects, else to `sendDirect` with a stated delta | per-op flag back to LOCAL, valid only while the Marketplace `MessageLog` table and its admin view exist (section 8.2) |
+| 1 | The **15** Marketplace sends `notify.send` cannot carry (14 `hub.send` / `sendWithFailover` lines plus 1 notifier path) | **Two new additive ops on the existing `notify` port**: `notify.sendDirect` (durable, 13 sites: 12 purpose sites plus `partner-leads` through a notifier shim) and `notify.sendSecure` (non-durable, no transport retry, the 2 SECURITY sites) | per-op flag back to LOCAL, valid only while the Marketplace `MessageLog` table and its admin view exist (section 8.2) |
 | 2 | Inbound: `hub.receive`, `hub.onInbound`, **two** ingresses | Owner records the row (`notify.receiveInbound` for the Marketplace route; the existing owner webhook path for the provider). **Both converge on one Marketplace handler through one marker**: the Marketplace route calls the owner then runs the handler; the owner's provider webhook relays a signed event to the Marketplace. One flag with the WhatsApp replies | the WhatsApp-conversation flag |
 | 3 | The ops routes (4 unnamed plus 2 named, plus `/admin/messages`) | S5, one extracted owner controller; guards proven equal **including every `APP_GUARD` of the composed owner graph**; unused injections removed; route-once test over three profiles; exclusions wait for P12-08 | remove the exclusion first, then the edge rows |
 | 4 | Tests and demo seed | as revision 1, with the scan pattern fixed | revert |
@@ -43,7 +43,7 @@ Pins read (STATIC):
 | F2 (`durable` is per op; no outbox purge exists) | separate non-durable op `sendSecure`; a purpose/op binding test; the purge claim removed, replaced by a payload scrub hook for `sendDirect` | 2.2, 2.6 |
 | F3 (15 min `issuedAt` vs durable retry) | two freshness rules: 23 h for durable `sendDirect` with a retry cap below it; 60 s for `sendSecure` | 2.3 |
 | F4 (429 and retryable FAILED cached under the key) | `PortError.cacheable=false` for 429; retryable provider failure is answered as a typed 502 (key released); only definitive answers are stored | 2.7 |
-| F5 (timeout 5 s, failover walk) | `sendSecure` own timeout and a `deadlineAt` that stops the walk; caller treats a timeout as UNKNOWN | 2.5 |
+| F5 (timeout 5 s, failover walk) | `sendSecure` own timeout; the walk stops on the owner-clock deadline built from the transport's relative header (revision 3, N4); caller treats a timeout as UNKNOWN | 2.5 |
 | F6 (second inbound ingress) | owner webhook inbound is relayed to the Marketplace; one handler, one marker | 3 |
 | F7 (-5b and -6 one cycle) | one flag, merged PR pair, boot assertion | 3.4, 8 |
 | F9 (suppression too strict, row lost) | class-aware, row kept, default OFF, failover walk continues | 2.8 |
@@ -53,6 +53,21 @@ Pins read (STATIC):
 | F13 (scan pattern) | exact patterns and read-only allow-list | 5 |
 | F14 (abuse budget, `occurredAtMs`) | per-recipient AND per-caller AND global budgets with a code ceiling; the op takes no caller time | 2.9, 3.2 |
 | F15 (marker lease) | claim TTL and two tests | 3.2 |
+
+### 1.2 Revision 3: the W948 re-review items (all PROPOSAL)
+
+| W948 | Resolution | Section |
+|---|---|---|
+| N1 limiter order double-counts retries | replay lookup first (a stored answer spends nothing), limiter **inside** the claimed run: non-incrementing `blocked()` check, then one `hit()` per scope; `cacheable:false` on 429; test "three transport attempts, one budget unit" | 2.7 |
+| N2 `sendSecure` retried by the transport | additive per-op `retries: 0` (no 429 wait) for `sendSecure`; caller maps 429 and 503 to a user error, no queue; for `sendDirect` the queueing of 429 and 502 is stated as intended | 2.5, 2.7 |
+| N3 stale durable conversational replies | per-purpose maximum age table | 2.3 |
+| N4 `deadlineAt` mixes clocks | dropped; relative `x-kiorly-deadline-ms` header and owner receive time; `sendSecure` freshness from the signed transport timestamp | 2.5 |
+| N5 outbox PII | opt-in scrub on `SENT` and on `DEAD` after 7 days; the relay row never holds a plaintext phone or text in real mode (field encryption) | 2.6, 3.2 |
+| N6 inbound crash window and new public ingress | relay row written in the same transaction as the IN row, re-enqueue on the duplicate branch; receiver hardening checklist; owner registers the relay hook | 3.2 |
+| N7 `partner-leads` | `notify.send` branch removed; `createPlatformNotifier` stays, with an injected hub-shaped shim whose `send` calls `sendDirect` without queueing; the template id is a class C human item | 2.4, 8 |
+| F14 distinct-recipient budget | built on the existing limiter with a first-seen key per recipient hash; no new table | 2.9 |
+| HKDF during secret rotation | one rule | 2.5 |
+| minor | "13 sites" count, stale references, section 11 | 2.2, 9, 11 |
 
 ## 2. The 15 uncovered sends: new owner ops, not "leave on the owner" (decision 1)
 
@@ -79,21 +94,29 @@ All three are **additive ops on the existing `notify` port** (`service-ports/por
 
 | Op | Durable | Timeout | Purposes | Freshness (`issuedAt`) |
 |---|---|---|---|---|
-| `notify.sendDirect` | **yes** (`durable: true`, outbox retry) | 5 s (the notify default) | the 13 non-SECURITY purposes | 23 h (section 2.3) |
-| `notify.sendSecure` | **no** (`durable: false`; `PortClients.call` enqueues only when `opDef.durable`, STATIC `port-clients.ts`) | 8 s, owner deadline 6 s (section 2.5) | `LEAD_REVEAL_LINK`, `LEAD_REVEAL_OTP` only | 60 s |
+| `notify.sendDirect` | **yes** (`durable: true`, outbox retry; a call may opt **out** of queueing, never in) | 5 s (the notify default) | the 13 sites: 12 non-SECURITY purpose sites plus `partner-leads` | per-purpose age, 5 min to 22 h (section 2.3) |
+| `notify.sendSecure` | **no** (`durable: false`, `retries: 0`; `PortClients.call` enqueues only when `opDef.durable`, STATIC `port-clients.ts`) | 8 s, owner deadline from the relative header, at most 6 s (section 2.5) | `LEAD_REVEAL_LINK`, `LEAD_REVEAL_OTP` only | signed transport timestamp (section 2.5) |
 | `notify.receiveInbound` | no (the provider retries) | 5 s | n/a | owner stamps time itself (section 3.2) |
 
 `durable` is a property of the op in the port definition (W948 F2, confirmed: `PORT_DEFS[port].ops[op].durable`), so "purpose decides durable" has no mechanism. The binding is made structural instead: `sendDirect` **rejects** the two SECURITY purposes with `400 DIRECT_SEND_BAD_INPUT`, and `sendSecure` rejects every other purpose; a unit test enumerates `PORT_DEFS` and fails if any `durable` op accepts a SECURITY purpose; a second test fails if the outbox `enqueue` of a `svc.port.notify.sendDirect` payload carries a SECURITY purpose. A SECURITY request can therefore never enter an outbox, whatever the caller code does.
 
 The G2 header rule "Sends stay on the `notify` port" is respected (the ops are on `notify`, not on `comms-owner`).
 
-### 2.3 Freshness and the durable retry (W948 F3)
+### 2.3 Freshness, per-purpose age and the durable retry (W948 F3, N3)
 
-The comms-owner 15 minute `issuedAt` rule exists because comms-owner commands are not durable; it does not transfer to a durable op. Rules:
+The comms-owner 15 minute `issuedAt` rule exists because comms-owner commands are not durable; it does not transfer unchanged. A single 23 h age would let a conversational reply be delivered hours late, after the booking state moved or the 24 h window closed. Each `sendDirect` purpose therefore has a **maximum age** enforced by the same `issuedAt` check at the owner (`issuedAt` is set once, when the caller builds the command, before any enqueue; the future bound is 60 s):
 
-- **`sendDirect`**: `issuedAt` is set once, when the caller builds the command (before any enqueue), and is accepted up to **23 hours** old (the idempotency record lives 24 h, `IDEMPOTENCY_TTL_MS`; 1 h margin). The caller's outbox retry policy for `svc.port.notify.sendDirect` is capped so the **last attempt is before 22 h**; a test asserts the policy. An event that exhausts retries goes to the existing DEAD state with a count-only alert; it is never silently dropped and never re-sent past the idempotency window, which is exactly what the age rule protects.
-- **`sendSecure`**: `issuedAt` at most 60 s old and 5 s in the future. No retry exists (non-durable).
-- The future bound is 60 s for both.
+| Purpose | Max age | After the age |
+|---|---|---|
+| `WA_BOOKING_REPLY`, `AI_ASSISTANT_REPLY` (conversational) | **5 min** | `400 DIRECT_SEND_STALE`, the outbox row goes DEAD with a count-only alert; never delivered late |
+| `PUSH_PASSPORT_LINK` | 1 h | same |
+| `OPS_LEAD_ALERT` (via the shim, section 2.4; never queued) | 1 h | the alert's own state machine marks it DEFERRED or FAILED |
+| `AI_COST_ALERT` | 4 h | same as the first row |
+| `AVAILABILITY_NOTICE`, `LEAD_ACK_AND_TEAM_NOTICE` | **22 h** (upper bound: the idempotency record lives 24 h, `IDEMPOTENCY_TTL_MS`, 2 h margin) | same as the first row |
+
+The outbox retry policy for `svc.port.notify.sendDirect` is per purpose and its last attempt falls **before** that purpose's max age; a test asserts it for every row. An event that exhausts its age or retries goes DEAD with a count-only alert; it is never silently dropped and never re-sent past the idempotency window, which is what the age rule protects. The ages are starting values (UNVERIFIED), config below a code ceiling of 22 h.
+
+`sendSecure` has no `issuedAt` and no age: freshness is the signed transport timestamp the transport already verifies (section 2.5).
 
 ### 2.4 The `purpose` enum (PROPOSAL; per-site confirmation is the first task of P12-02-4)
 
@@ -106,11 +129,11 @@ The comms-owner 15 minute `issuedAt` rule exists because comms-owner commands ar
 | `AVAILABILITY_NOTICE` | `sendDirect` | `availability/availability.service.ts:219` | EMAIL, SMS, WHATSAPP | REMINDER | no |
 | `LEAD_ACK_AND_TEAM_NOTICE` | `sendDirect` | `leads/lead-notifier.ts:40, 48, 70, 91` | EMAIL | TRANSACTIONAL | no |
 | `LEAD_REVEAL_LINK`, `LEAD_REVEAL_OTP` | `sendSecure` | `leads/lead-reveal.service.ts:126, 197` | EMAIL, SMS, WHATSAPP (failover form) | SECURITY | **caller-rendered until P12-29**; section 2.5 applies to that body |
-| `OPS_LEAD_ALERT` | `notify.send` kind `OPS_LEAD_ALERT` (see below) | `partner-leads/lead-alerts.service.ts:143` | staff | TRANSACTIONAL | n/a |
+| `OPS_LEAD_ALERT` | `sendDirect` through a notifier shim (see below) | `partner-leads/lead-alerts.service.ts:143` | EMAIL, SMS, WHATSAPP (staff) | TRANSACTIONAL | caller-rendered by the notification layer |
 
 Site arithmetic: 1 + 1 + 3 + 2 + 1 + 4 + 2 + 1 = **15**. The enum is closed; an unknown purpose is a 400; a new value is a reviewed change of the contract file.
 
-**`partner-leads` (W948 F8).** It goes through the notification layer (preference store, consent, quiet hours, `outcomeOf`), so moving it to a raw op would silently drop those checks. Decision: **`notify.send` with the template kind `OPS_LEAD_ALERT` and the staff subject**, which runs the same layer at the owner, if the alert recipients are staff users with a subject id (UNVERIFIED; first read in PR -5d). If they are free addresses, `sendDirect` with purpose `OPS_LEAD_ALERT_RAW` and the delta (no preference or quiet-hours check) is stated in the PR and the parity matrix. Either way the row is its own PR (-5d).
+**`partner-leads` (W948 F8, N7).** The `notify.send` branch of revision 2 is **withdrawn**: `EngagementService.notify` resolves the address from a patient profile (`profileBySub`, `engagement.service.ts:129,165,187`), while the staff phone, e-mail, `leadAlerts` consent, channels and quiet hours live in the Marketplace `OpsStaffContact` (`lead-alerts.service.ts:36-41`); the alert state machine also needs a synchronous outcome (`SENT`, `DEFERRED`, `SKIPPED_CONSENT`, `SKIPPED_OPTOUT`, `FAILED`, `:150-157`) while `notify.send` returns queued ids. Decision (no behaviour delta): **keep `createPlatformNotifier(hub, prefs)` in the Marketplace** (BC `engagement/notification.layer.ts:135`; its preference store already reads `OpsStaffContact`, so consent, quiet hours and `outcomeOf` stay identical) and pass it a **hub-shaped shim** whose `send` calls `notify.sendDirect` with purpose `OPS_LEAD_ALERT`, **without queueing** (call option `queue: false`; the alert machine owns its own retry, so an outbox retry on top would double-send). The shim maps the answer to the fields the layer reads (`ok`, `retryable`, `error`, id): `SENT` is ok; `FAILED` with `retryable`, any 5xx and 429 are retryable (the DEFERRED path); `SUPPRESSED` is a non-retryable skip. UNVERIFIED, first read of PR -5d: that the layer uses nothing of `hub` but `send` (the signature takes the whole `MessagingHub`); if it does, the shim implements that member too or the PR stops and reports. The scan baseline allows `createPlatformNotifier(` when its first argument is the shim (section 5). Human item, **class C, not resolved here**: the alert template id is `TODO_NEEDS_HUMAN_ops_lead_alert` (`templates.ts:56`); a person must supply the approved id and wording before a real provider is used (mock is unaffected).
 
 ### 2.5 The SECURITY op `notify.sendSecure` (W948 F1, F5, F10)
 
@@ -122,7 +145,15 @@ Site arithmetic: 1 + 1 + 3 + 2 + 1 + 4 + 2 + 1 = **15**. The enum is closed; an 
 4. The replay answer is produced **without the code**: the stored answer is `{ outcome, channel, messageLogId }` only (`redactStored` keeps those three fields; `replayBody` returns them; `ttlMs` 15 minutes). The first call answers the same shape, so there is no code in any answer.
 5. The transport signature covers sha256 of the body inside an HMAC with the port secret (STATIC `port-signing.ts`); the hash itself is not stored, and an observer without the secret cannot test guesses against it. The edge and access logs must not record the `X-Kiorly-*` signature headers (UNVERIFIED for the TEST edge; checked in P12-02-7 as one probe).
 
-**Timeout and the failover walk (F5).** The port timeout is **5 s** (STATIC `port-definitions.ts` notify `send`; revision 1 said 10 s, wrong). `sendWithFailover` walks WhatsApp then SMS sequentially. `sendSecure` therefore has its own `timeoutMs: 8000`, a request field `deadlineAt` (= `issuedAt` + 6 s) checked by the owner **before each channel attempt** (the walk stops, outcome `FAILED retryable`, no further channel) and a per-attempt provider timeout of 3 s, at most 2 channels. The caller treats a port timeout as **UNKNOWN**: it does not resend before the previous code has expired; the verifier of the code accepts **only the latest** issued code per lead (a Marketplace-side rule, tested). At-least-once window stated: provider accepted, then the owner crashes before the idempotency write; the 5 min in-flight claim expires and a retry sends again, which for an OTP means two live codes and is the reason for "latest only".
+**Timeout, retries and the failover walk (F5, N2, N4).** The port timeout is **5 s** (STATIC `port-definitions.ts`; revision 1 said 10 s, wrong). `sendWithFailover` walks WhatsApp then SMS sequentially, so `sendSecure` has its own `timeoutMs: 8000`. The transport (`http-port-transport.ts`) retries a mutating call on timeout, 5xx and 429 with the **same key**, up to 1 + 2 attempts, and may wait on `Retry-After`; for an OTP a retry after a 502 or a 429 would run a second provider send and multiply the abuse budget. Therefore:
+
+- an additive per-op transport option **`retries: 0`** (and no `Retry-After` wait) for `sendSecure`; `sendDirect` keeps the default, and its 429 and 502 become `PortUnavailableError`, which `PortClients.call` queues because the op is durable (intended, section 2.7);
+- the caller maps `429`, `502`, `503` and a timeout of `sendSecure` to a user-facing error with **no queue and no automatic resend**;
+- **deadline on one clock (N4).** `deadlineAt` (revision 2) compared a caller clock with the owner clock under a 60 s allowed skew (`PORT_MAX_SKEW_MS`) and is dropped. The transport already sends the **relative** header `x-kiorly-deadline-ms` (`DEADLINE_HEADER`, from the attempt timeout). The owner computes `deadline = receiveTime + min(6000, header)` on its own clock and checks it **before each channel attempt** (the walk stops with `FAILED retryable`, no further channel); per-attempt provider timeout 3 s, at most 2 channels;
+- **freshness of `sendSecure`** is the signed timestamp and nonce the transport verifies (allowed skew 60 s, nonce replay protection, STATIC `port-signing.ts`); the request carries no `issuedAt`;
+- the caller treats a timeout as **UNKNOWN**: it does not resend before the previous code has expired, and the verifier accepts **only the latest** code per lead (a Marketplace-side rule, tested). At-least-once window: provider accepted, owner crashes before the idempotency write; the 5 min in-flight claim expires and a retry sends again, which for an OTP means two live codes, hence "latest only".
+
+**Key rotation (HKDF).** `port-signing.ts` accepts a list of secrets for rotation. The per-op hash key is derived from **the secret that verified the request on the callee** (on the caller: the primary). A rotation between a call and its replay changes the derived key, so the replay answers `409 IDEMPOTENCY_KEY_REUSED` instead of the stored answer: benign and fail-safe (no second send), stated rather than avoided.
 
 **Mock rows (F10).** In mock mode `MessageLog.body` holds the rendered body, so the code and link sit in the row and `GET /admin/messaging/log` returns `body` "only in mock mode" to `OpsOnly`. For the SECURITY purposes the owner passes an additive `OutboundMessage.logBody` (the body with the `variables.code` occurrences and the link token replaced by a fixed mask) that the hub writes to the row; the adapter still gets the real body. A test asserts that no `MessageLog` row, no log line and no answer of a SECURITY purpose contains the test code. Residual: in mock mode the in-memory dev outbox of the adapter holds the real body for the dev inbox only (TEST, mock, never real data).
 
@@ -142,7 +173,7 @@ Request fields are validated before any state is touched; unknown fields are rej
 
 `messageClass`, `conversational`, `sender`, `unsubscribeUrl`, `providerOrder` are derived from the purpose at the owner, never request fields. `MARKETING` is not accepted. Answer: `{ outcome: 'SENT' | 'FAILED' | 'SUPPRESSED' | 'ACCEPTED', channel, messageLogId, retryable }`, never a recipient, body or code. Errors: `400 DIRECT_SEND_BAD_INPUT`, `403 DIRECT_SEND_CALLER_NOT_ALLOWED` (owner allow-list `SEPARATION_PORT_ALLOWED_CALLERS`; also a probe), `409 IDEMPOTENCY_KEY_REUSED`, `409 REQUEST_IN_FLIGHT`, `429 DIRECT_SEND_RATE_LIMITED`, `502 DIRECT_SEND_RETRYABLE_FAILURE`, `503 DIRECT_SEND_UNAVAILABLE`.
 
-**Durable payload retention.** Revision 1 claimed "the outbox purge removes the payload on DONE"; STATIC: there is no such purge (outbox rows go `SENT` and keep `payload`, `outbox.service.ts`). Replaced by an additive hook in P12-02-4: on `SENT`, `svc.port.notify.sendDirect` outbox rows have `payload.input` scrubbed to `{ purpose, dedupeKeyHash }`. If the hook is rejected, the residual is stated in the PR: contact data of leads already lives in the Marketplace database; no SECURITY payload can be there (section 2.2).
+**Durable payload retention (N5).** STATIC: no outbox purge exists (rows go `SENT` and keep `payload`, `outbox.service.ts`), so revision 1's purge claim is withdrawn. An additive, **opt-in per event type** hook in P12-02-4 (no other event type changes) scrubs `svc.port.notify.sendDirect` payloads on `SENT` to `{ purpose, dedupeKeyHash }` **and scrubs `DEAD` and `FAILED` rows after 7 days** to the same shape (a DEAD row keeps its content for 7 days for diagnosis). If the hook is rejected the residual is stated in the PR: contact data of leads already lives in the Marketplace database, and no SECURITY payload can be there (section 2.2).
 
 **Logging.** The handler logs `purpose`, `channel`, outcome code and `messageLogId`; never a recipient, body, variables or `data`.
 
@@ -153,7 +184,8 @@ Request fields are validated before any state is touched; unknown fields are rej
 - `429 DIRECT_SEND_RATE_LIMITED` is thrown with `cacheable: false` (additive field on `PortError`; `execIdempotent` releases the key instead of storing when `cacheable === false`). A retry after `Retry-After` can send.
 - A **retryable** provider failure (`FAILED` with `retryable`) is not returned as a stored 200: the handler throws `502 DIRECT_SEND_RETRYABLE_FAILURE` with `extra: { messageLogId }`, a 5xx, so the key is released and a retry with the same key runs again (the failed `MessageLog` row stays, the retry makes a new attempt row, as today's retry does).
 - Stored (definitive): `SENT`, `ACCEPTED`, non-retryable `FAILED`, `SUPPRESSED`, and the 400 family.
-- The rate limit is also evaluated **before** the idempotency claim is taken, so a limited request never holds an in-flight slot.
+- **Limiter order (N1).** Revision 2 put the limiter before the idempotency claim; that double-counts every transport retry and every replay, and it conflicts with `cacheable:false` (which only makes sense inside the claimed run). The order is: (1) `execIdempotent` looks up the key: a stored answer is returned and **spends nothing**; (2) on a first claim, inside `runRaw`: a non-incrementing `blocked()` check on every scope (any blocked scope throws 429 `cacheable:false`, which releases the claim and spends nothing); (3) otherwise one `hit()` per scope, then the send. A transport retry that reaches the owner after the first call completed finds the stored answer (step 1); one that arrives while the first is running gets `409 REQUEST_IN_FLIGHT`. Test: three transport attempts for one key (timeout, timeout, then success after the owner completed the first) spend **one** budget unit per scope. For `sendDirect` a retry after a 502 re-runs the send and spends a second unit, which is the intended second attempt; `sendSecure` never retries (section 2.5).
+- **Transport behaviour, stated (N2).** For `sendDirect`, 429 and 502 become `PortUnavailableError` and `PortClients.call` queues the call (durable) with the same key and the original `issuedAt`; the purpose age of section 2.3 bounds the delay.
 
 Same key twice therefore gives one `MessageLog` row per outbound channel attempt for the logical call and zero rows on a replay of a stored answer.
 
@@ -180,11 +212,11 @@ Limiter: `PgRateLimiter` (`common/rate-limit.ts`, shared across instances), keys
 | per recipient hash across purposes | 60 / day | 10 / day |
 | per caller and purpose | 120 / minute | **20 / minute** |
 | per caller and purpose, global budget | 5 000 / day | **300 / hour, 2 000 / day** |
-| distinct new recipient hashes per caller and purpose | n/a | **200 / hour** |
+| distinct new recipient hashes per caller and purpose | n/a | **200 / hour**, mechanism below |
 
-A compromised or buggy caller therefore cannot pump 120 OTPs per minute to rotating numbers: the distinct-recipient and hourly budgets cap toll-fraud exposure. An alert fires at 80 % of a budget (count and purpose only, no recipient). Limited requests: 429, no `MessageLog` row, not cached (section 2.7).
+**Distinct-recipient budget mechanism.** `PgRateLimiter.hit(key, limit, windowMs)` counts a key and has no set semantics. Built from existing primitives, no new table: (1) `hit('first:<purpose>:<caller>:<recipientHash>', 1, 1 h)` is allowed only the first time that recipient is seen in the hour; (2) when (1) was allowed, `blocked('new:<purpose>:<caller>', 200, 1 h)` is checked and then `hit('new:<purpose>:<caller>', 200, 1 h)`. Inside the claimed run, as in section 2.7 (all `blocked()` checks first, then the hits). Storage is one `RateLimitBucket` row per recipient hash and hour, removed by `sweep()`; keys are keyed hashes, never addresses. A compromised or buggy caller therefore cannot pump 120 OTPs per minute to rotating numbers: the distinct-recipient and hourly budgets cap toll-fraud exposure. An alert fires at 80 % of a budget (count and purpose only, no recipient). Limited requests: 429, no `MessageLog` row, not cached (section 2.7).
 
-**Mock only.** The owner runs the same `MessagingHub.send`, so mock or real is decided by the environment; every test and TEST evidence of this task uses mock providers, a synthetic recipient and a synthetic code; a test asserts the REMOTE client refuses to start against a real-mode owner in the scratch pair.
+The limiter values are UNVERIFIED starting values. **Mock only.** The owner runs the same `MessagingHub.send`, so mock or real is decided by the environment; every test and TEST evidence of this task uses mock providers, a synthetic recipient and a synthetic code; a test asserts the REMOTE client refuses to start against a real-mode owner in the scratch pair.
 
 ### 2.10 Not covered
 
@@ -206,7 +238,11 @@ A compromised or buggy caller therefore cannot pump 120 OTPs per minute to rotat
 
 **Feeder (a), the Marketplace route (PROPOSAL).** Verify the HMAC; claim the marker; call `notify.receiveInbound`; run the handler; mark done.
 
-**Feeder (b), the provider webhook (PROPOSAL).** The owner's `receive` runs unchanged (row, window, STOP), finds no in-process handler, and enqueues a **signed relay event** `MessagingInboundReceived` through the existing outbox callback mechanism to the registered product `marketplace` (`callbackUrl`, per-product secret, the same transport as `CommunicationReply`; this note adds one event type, no new transport). The Marketplace receiver verifies, claims the same marker, runs the same handler with the owner's `logId`, marks done. The alternative of pinning the Meta callback URL to the Marketplace route is rejected: the verification secret and the provider mapping live at the owner. The relay carries only what the handler needs (`channel`, `from`, `text` at most 1000, `buttonPayload` at most 200, `providerRef`, `logId`, `kind`, `contextRef`, `market`, owner receive time), is never logged, and is delivered at least once.
+**Feeder (b), the provider webhook (PROPOSAL; W948 N5, N6).** The owner's `receive` runs (row, window, STOP) and registers an `onInbound('WHATSAPP')` **relay hook** (today the owner has none) that creates a signed relay event `MessagingInboundReceived` for the product `marketplace`, through the existing outbox callback mechanism (`callbackUrl`, per-product secret, `X-Kiorly-Event-Id`, the transport of `CommunicationReply`; one new event type, no new transport). Pinning the Meta callback URL to the Marketplace route is rejected: the verification secret and mapping live at the owner. The relay is created **only when the product `marketplace` has `callbackUrl` and `replyRouting` configured** at the owner (`PUT admin/comms/products/:product`, super_admin); that registration is part of the TEST fixture, and without it the owner records the row and logs a count-only warning (the Marketplace boot assertion cannot see the owner's setup).
+
+- **No lost message (N6).** `receive` returns early on a duplicate `providerRef` before any handler (`messaging.hub.ts:230-232`), so a crash between the IN row and the relay enqueue would lose the message when the provider retries. The relay outbox row is written **in the same transaction as the IN row** (`dedupeKey = providerRef`); on the duplicate branch the hook **re-enqueues idempotently** (same `dedupeKey`, a no-op when the row exists), which also repairs rows written before the change. At-least-once; the Marketplace marker deduplicates.
+- **No PII at rest in the relay row (N5c).** In real mode the hub stores neither recipient nor body in the IN row (`receive` writes them only in mock mode). The relay row would undo that, so in real mode `from` and `text` are carried only as **field-encrypted ciphertext** (the owner's existing envelope-encryption helper, the `payloadEnc` pattern; which helper is UNVERIFIED, decided in P12-02-6); the row holds no plaintext phone or text and is scrubbed on delivery (`SENT`) and after 7 days when `DEAD`, with the opt-in hook of section 2.6. Mock mode may carry plaintext (TEST only).
+- **The Marketplace receiver is a new public ingress; checklist.** (1) fail closed when the product secret is not configured; (2) reject a stale or future timestamp (the `comms.guard.ts` rule); (3) signature over timestamp and body, constant-time compare; (4) deduplicate by `X-Kiorly-Event-Id` and by the marker; (5) per-source rate limit; (6) body never logged; (7) an edge allow-list row for its path. Items 1 and 2 block -6. **Edge rows wait on P12-08** like every other route row: until P12-08 is merged and active on TEST the receiver is not exposed beyond the internal owner-to-Marketplace path, and the WhatsApp flag is not switched on.
 
 **`receiveInbound` request** has **no caller time**: the owner stamps `receivedAt` itself and uses it for the window (W948 F14; a caller could otherwise open a 24 h window for a number that never wrote). On feeder (b) the provider's own `occurredAtMs` from the signed payload is still used by the owner as today (`min(occurredAtMs, now)`), because it is inside the verified body. The answer is `{ logId, duplicate, stopHandled }`.
 
@@ -272,7 +308,7 @@ Dependency on P12-08 (STATIC, tasks file status W921): P12-08 (edge path rules, 
 | 12 spec files in `apps/api/test/*.int.spec.ts` reading or writing `prisma.messageLog` (`comms-ingress`, `comms-web-push`, `messaging-real`, `content-i18n` and 8 more) | **unchanged in this task**: they test the LOCAL (single database) mode, which stays the default; the Marketplace schema keeps the model (Q7). Each is listed in a table in P12-02-8 with the reason; none is weakened | P12-02-8 |
 | 3 spec files in `apps/api/test-two-service/*` | extended: a send matrix (template and the `purpose` values), idempotency, rate limit, suppression, SECURITY not queued, inbound crash windows, ops route role pairs, all with the owner on a scratch database and Marketplace rows counted before and after (must stay 0 added) | P12-02-5, -6, -7 |
 | new BC unit specs | `direct-send-port.contract.unit.spec.ts` (assert function, enum closure, limits, redaction), REMOTE client fail-closed, LOCAL parity | P12-02-4 |
-| static scan | extend `ah-c2-p12-01-w1-callsites.mjs` (or a sibling) with **exact** patterns: `hub.send(`, `hub.sendWithFailover(`, `hub.adapter(<x>).send`, `createPlatformNotifier(` and notifier `.dispatch(`, `hub.receive(`, `hub.onInbound(`. A bare `adapter(` is **not** used: it matches unrelated `GrowthAdapter` code (`growth/integrations/integration.service.ts:46,87,161`, `integrations-admin.controller.ts:33`) and zero would be unreachable. A read-only allow-list is not counted: `hub.adapter('WHATSAPP').mode`, `hub.channelMode`, `.mode`; `hub.setConfigSource` is tracked separately (Q4). Baseline 15 uncovered sends, 4 covered, 2 inbound sites; target 0 after -5a to -6 | P12-02-0 |
+| static scan | extend `ah-c2-p12-01-w1-callsites.mjs` (or a sibling) with **exact** patterns: `hub.send(`, `hub.sendWithFailover(`, `hub.adapter(<x>).send`, `createPlatformNotifier(` and notifier `.dispatch(`, `hub.receive(`, `hub.onInbound(`. A bare `adapter(` is **not** used: it matches unrelated `GrowthAdapter` code (`growth/integrations/integration.service.ts:46,87,161`, `integrations-admin.controller.ts:33`) and zero would be unreachable. A read-only allow-list is not counted: `hub.adapter('WHATSAPP').mode`, `hub.channelMode`, `.mode`; `hub.setConfigSource` is tracked separately (Q4). `createPlatformNotifier(` counts as an uncovered send **unless its first argument is the port-backed shim** of section 2.4. Baseline 15 uncovered sends, 4 covered, 2 inbound sites; target 0 after -5a to -6 | P12-02-0 |
 | `apps/api/prisma/demo/seed-demo.ts:64` (`DELETE FROM "MessageLog"`) and `:211` (`messageLog` createMany) | a **direct writer** on the Marketplace connection. In the same PR as the first container exclusion (P12-02-3b), the Marketplace seed stops touching `MessageLog` and the demo rows move to a BC demo seed run against the owner database (additive, mock data only, no real address or name). Until then the lines stay behind the existing demo-only gate. Demo data only: nothing touches Dr Ahmed's data or any real record | P12-02-8 |
 
 Evidence labels for these tests: FIXTURE_TESTED where CI runs them, MEASURED-SCRATCH for the two-service and T-A8 harness runs. TEST evidence is a separate status and is required per PR in section 8.
@@ -314,11 +350,11 @@ Send counts per PR sum to **15**: 8 + 4 + 2 + 1 = 15.
 |---|---|---|---|---|---|---|---|---|
 | -0 | Clinic (`_docs/separation/tools`) | extend the P12-01 script with the patterns of section 5; self-test | n/a | 1 / S | 1 | none | counts equal 15 / 4 / 2 at the pins; exit 0 | revert |
 | -1, -2, -3a, -3b | BC, Marketplace | as in the DeepSeek design | n/a | 3 / M each | 2 each | per that note; -3b waits for P12-08 | per that note | per that note |
-| -4 | BC | `sendDirect`, `sendSecure`, `receiveInbound` contracts, assert function, handlers, LOCAL and REMOTE clients, `hashBody` hook, `PortError.cacheable`, `logBody`, payload scrub hook, per-op flags, purpose-to-op binding tests, per-site purpose confirmation, minor version | n/a | 3, **4** for `sendSecure` / M | 2 + security checklist | BC main | contract specs; mutation checks (drop the key, skip the allow-list, log a recipient, store a code in the idempotency record, cache a 429, let a durable op accept a SECURITY purpose) each turn a test red; same key twice = 1 row per channel | revert (additive ops, no caller) |
+| -4 | BC | `sendDirect`, `sendSecure`, `receiveInbound` contracts, assert function, handlers, LOCAL and REMOTE clients, `hashBody` hook, `PortError.cacheable`, `logBody`, payload scrub hook, per-op flags, purpose-to-op binding tests, per-site purpose confirmation, per-op `retries` and `queue:false` call option, `isOpRemote` in `PortClients.call` (it calls `isPortRemote(port)` today), opt-in outbox scrub (SENT, DEAD after 7 days), per-purpose ages, relative-deadline walk, first-seen budget keys, minor version | n/a | 3, **4** for `sendSecure` / M | 2 + security checklist | BC main | contract specs; mutation checks (drop the key, skip the allow-list, log a recipient, store a code in the idempotency record, cache a 429, let a durable op accept a SECURITY purpose) each turn a test red; same key twice = 1 row per channel | revert (additive ops, no caller) |
 | -5a | Marketplace | swap to `sendDirect`: `passport-v3-g4` 1, `availability` 1, `leads` notifier 4, `ai-gateway` cost 2 | **8** | 3 / M | 2 | -4, pin | send matrix per purpose; Marketplace rows added 0; suppression parity with the flag OFF: 0 differences | per-op flag `SEPARATION_PORT_NOTIFY_SENDDIRECT_REMOTE` to LOCAL |
 | -5b + -6 (pair, one flag) | Marketplace + BC | the three conversational purposes: `channels` 1, `ai-gateway` 3; inbound: `receiveInbound`, feeder (b) relay event and receiver, marker with lease, boot assertion | **4** | 3 / M + M | 2 each | -4 | the failure table of 3.2; window parity (reply inside and outside the 24 h window after an inbound recorded at the owner); double delivery creates 0 duplicate holds; Marketplace IN rows added 0 | `WA_CONVERSATION_REMOTE` OFF (all pieces together) |
 | -5c | Marketplace | `leads/lead-reveal.service.ts:126, 197` to `sendSecure` | **2** | **4** / S | 2 + security checklist | -4 (with F1, F2, F5, F10 designs) | code never in outbox, idempotency record, logs, mock row (grep of captured output: 0 hits of the synthetic code); the 4th request in an hour = 429 and caches nothing; owner down = 503, 0 queued rows; timeout = UNKNOWN rule; "latest code only" verifier test | `SEPARATION_PORT_NOTIFY_SENDSECURE_REMOTE` to LOCAL |
-| -5d | Marketplace | `partner-leads` to `notify.send` kind `OPS_LEAD_ALERT` (or `sendDirect` with a stated delta) | **1** | 3 / S | 2 | -4 | layer parity (preference, consent, quiet hours) 0 differences, or the declared delta | revert |
+| -5d | Marketplace | `partner-leads`: keep `createPlatformNotifier`, inject the shim whose `send` calls `sendDirect` with `queue: false`; read the notifier's use of `hub` first | **1** | 3 / S | 2 | -4 | layer parity (preference, consent, quiet hours, the five alert outcomes) 0 differences on the fixture; no outbox row for an alert | revert |
 | -7 | BC + Marketplace | `OpsMessagingController` extraction, guard proofs of 4.2, edge row, `dev/*` deny, `devRoutesEnabled` pin | n/a | 3 / M | 2 | -3a; P12-08 merged before any exclusion | OpenAPI diff 0; effective guards equal; route-once over 3 profiles; role-pair probe; the 6 comms probes plus 5 ops probes: 0 of 11 answer 5xx; `MessageLog` missing 0 of 3 | remove the exclusion first, then the edge rows (TEST only) |
 | -8 | Marketplace | tests table, seed split, BC demo seed, scan wired into CI report-only | n/a | 2 / M | 1 | -5a to -7 | script counts 0; seed leaves 0 `MessageLog` rows on a scratch Marketplace DB | revert |
 | -9 | BC + Marketplace | `hub.setConfigSource` owner pull (Q4) | n/a | 3 / M | 2 | -4, replica pattern | config parity diff 0 | revert |
@@ -339,12 +375,12 @@ Order: -0 and -4 now in parallel; -5a and -5d after -4; -5b + -6 as a pair after
 |---|---|---|
 | `AVAILABILITY_NOTICE` or any `purpose` is in truth marketing to people without consent evidence, or a send needs consent or opt-out wording | F (legal or clinical wording and consent) | section 2.4, P12-02-5a |
 | Any OTP, reveal link, privacy, consent or opt-out **text** has to change to make the op work (the op passes caller text through; it must not rewrite it) | F | P12-02-4, -5c |
-| A real provider (SMS, WhatsApp, e-mail) is switched on, a vendor contract or a paid quota is needed for the test pair | E (new financial commitment) and a real-credential rule | section 2.3 mock rule; TEST uses mock only |
+| A real provider (SMS, WhatsApp, e-mail) is switched on, a vendor contract or a paid quota is needed for the test pair | E (new financial commitment) and a real-credential rule | section 2.9 mock rule; TEST uses mock only |
 | Dropping the physical `MessageLog` table or any row deletion on the Marketplace database | G (irreversible data deletion) | Q7, a later separate step |
 | Widening a guard (for instance adding or removing a step-up) or enabling an MFA-gated or LAUNCH_LOCKED flag | D, and a security-policy change | section 4.2 item 3: not done here |
 | The launch guard, G01 to G20, or any bypass is needed to deploy | G | not needed by this design |
 
-If the coordinator disagrees with the stricter suppression behaviour of section 2.3, that is a class A switch (`DIRECT_SEND_ENFORCE_SUPPRESSION`), not a founder question.
+If the coordinator disagrees with the stricter suppression behaviour of section 2.8, that is a class A switch (`DIRECT_SEND_ENFORCE_SUPPRESSION`), not a founder question.
 
 ## 10. Differences from the DeepSeek design, named
 
@@ -356,6 +392,6 @@ If the coordinator disagrees with the stricter suppression behaviour of section 
 
 ## 11. Not claimed
 
-Added in revision 2: the HMAC `hashBody` construction, the per-op timeouts and the relay event are designs, not built; the staff-subject assumption for `partner-leads`, the marker TTL, the budget values and the edge-log header handling are UNVERIFIED; no review of revision 2 exists yet (W948 re-review pending).
+Added in revisions 2 and 3: the HMAC `hashBody` construction, the per-op timeouts, `retries: 0`, the per-purpose ages, the relay event and its encryption, and the shim are designs, not built. UNVERIFIED: that the notification layer uses only `hub.send`, which encryption helper the relay uses, the marker TTL, the budget and age values, the edge-log header handling, the outbox retry policy per event type. W948 reviewed revisions 1 and 2 (CHANGES each); a re-review of revision 3 is pending.
 
 No criterion is MET. No relation is removed. The `purpose` mapping, the per-site classes, the owner issuer parity, the effective guards, `NODE_ENV` on LIVE, the equality of the owner and Marketplace channel config, and every runtime behaviour in sections 2 to 8 are UNVERIFIED until built and run. Counts are STATIC lower bounds for the patterns the P12-01 script and W942's `git grep` know. Rate-limit numbers are starting values. Nothing here was run, deployed, merged or flagged.
