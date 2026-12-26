@@ -1,0 +1,11 @@
+{
+  "note": "V21 U5 shrink-only ratchet (W640). Each row is a file in apps/api/src/nurse/ that still imports the Marketplace tree in process. Only lower or delete rows; the P2 ports (RecordShare, PatientIntake, SlotHold, GrantVerify) retire them. See _docs/separation/V21_U5_MARKETPLACE_PORTS_DESIGN_NOTE_2026-12-27.md.",
+  "ceiling": 11,
+  "files": {
+    "nurse/care-plan-request.service.ts": 1,
+    "nurse/lab-sample.service.ts": 1,
+    "nurse/nurse.module.ts": 2,
+    "nurse/vertical-v1.controller.ts": 3,
+    "nurse/vertical-v1.service.ts": 4
+  }
+}

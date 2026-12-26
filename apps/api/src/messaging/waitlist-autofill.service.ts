@@ -19,6 +19,7 @@ import { AppointmentOutboxService } from "./appointment-outbox.service";
 import { MessagingService } from "./messaging.service";
 import { OutboxEventService } from "./outbox-event.service";
 import { OUTBOX_EVENT } from "./outbox-event-types";
+import { hasShiftOverlap } from "../nurse/nursing-owner-reads.contract";
 import {
   WAITLIST_OFFER_TEMPLATE_KEY,
   WAITLIST_BOOKED_TEMPLATE_KEY,
@@ -476,8 +477,7 @@ export class WaitlistAutofillService implements OnModuleInit, OnModuleDestroy {
       select: { id: true },
     });
     if (clash) return true;
-    const shift = await this.prisma.shiftBooking.findFirst({ where: { tenantId: slot.tenantId, nurseId: slot.clinicianId, status: { in: ["BOOKED", "IN_PROGRESS"] }, startsAt: { lt: end }, endsAt: { gt: slot.startsAt } }, select: { id: true } });
-    return Boolean(shift);
+    return hasShiftOverlap(this.prisma, slot.tenantId, slot.clinicianId, slot.startsAt, end);
   }
 
   private async notify(offer: { tenantId: string; patientId: string; slotId: string }, templateKey: string): Promise<void> {
