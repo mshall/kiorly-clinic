@@ -7,7 +7,8 @@ Labels: MEASURED (run locally on Marketplace `0b860deb`, @kiorly/platform 0.34.0
 | Task | Outcome | Where |
 |---|---|---|
 | R1 registry lists models no scanned code reaches | **Code PR, ready for review** (risk 2, class A) | Marketplace PR 608, branch `claude/w783-r1-unreached` |
-| R2 scanner alias gap | **Implemented and tested on a branch, NOT proposed for merge as is**: it exposes hidden violations and flips an owner inference; design below | Marketplace branch `claude/w783-r2-scanner-aliases` (commit `d228a4ed`, scripts and test only, no regenerated file, no PR) |
+| R2-a scanner alias gap, report-only (coordinator decision 27 Dec) | **Code PR, ready for review** (risk 2): finder plus `hidden-reach-report.json`; no gate reads it, nothing newly fails | Marketplace PR 610, branch `claude/w783-r2-report`, head `37d437b0` (the same commit is also on the old branch name `claude/w783-r2-scanner-aliases`) |
+| R2-b gates on the finder | **Follow-up row, NOT started**: risk 3, two distinct reviewers (CODEOWNERS owner, Pay owner); baseline +21, 15 wave rows, `RefundDestinationChoice` owner decision (R3), `data-split` refresh, `value` reference treated as read-only | to be assigned |
 | Owner conflicts RefundDestinationChoice, VerticalBooking | Recorded as findings (section 4), not decided | here |
 
 ## 2. R1 (STATIC re-verified, then built)
@@ -39,7 +40,7 @@ The 15 unclassified models: `BookingIntent`, `CarePlanBooking`, `IdentityRegistr
 
 The 11 R2 errors are Marketplace direct reads of PROVIDER tables through `const p = this.prisma`: `care-hub/care-hub.service.ts` (`BookingIntent`, `LabBooking`), `care-hub/care-loop.service.ts` (`BookingIntent`, `ImagingBooking`, `ImagingReferral`, `LabBooking`, `LabOrder`, `PharmacyOrder`), `continuity/continuity.service.ts` (`ImagingBooking`, `LabBooking`, `PharmacyOrder`). I read two (`p.bookingIntent.findMany`, `p.labBooking.findMany` in care-hub.service.ts lines 80 and 82). These are real, previously invisible edges: the static reach and the Phase B waves undercount Marketplace to Provider and Platform reads.
 
-So a merge needs, in one reviewed change: (a) baseline growth of 21 entries (`lint-boundaries --update-baseline --allow-growth`, CODEOWNERS), which is an allowlist increase and must not be done by an author alone; (b) wave rows for the 15 models; (c) the D6 and owner decision for `RefundDestinationChoice`; (d) the same refresh of `data-split-access.json`, `table-database-map.json`, `model-databases.json`. Two of those are owner decisions I was told not to take, so no PR was opened.
+So a merge needs, in one reviewed change: (a) baseline growth of 21 entries (`lint-boundaries --update-baseline --allow-growth`, CODEOWNERS), which is an allowlist increase and must not be done by an author alone; (b) wave rows for the 15 models; (c) the D6 and owner decision for `RefundDestinationChoice`; (d) the same refresh of `data-split-access.json`, `table-database-map.json`, `model-databases.json`. Two of those are owner decisions I was told not to take, so the gating change was not opened; the report-only step R2-a is PR 610 (the report file records the 21 violations, 83 hidden reaches and the 15 models; `lint-boundaries`, `phase-b-wave-check`, `data-split` and every baseline are unchanged).
 
 **Proposal (two steps, PROPOSAL):**
 1. R2-a, risk 1 to 2: ship the finder but report-only: `module-dependency-map.mjs --metrics` and a new `hiddenForms` list in the registry check output print the extra reaches; no gate, baseline, wave or generated file consumes them. Reviewer: one cross-agent (W665 or W770).
