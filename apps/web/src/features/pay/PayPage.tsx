@@ -9,6 +9,7 @@ import { PayLinksPanel } from "./PayLinksPanel";
 import { PayMatchingPanel } from "./PayMatchingPanel";
 import { PayRefundsPanel } from "./PayRefundsPanel";
 import { PayRollupPanel } from "./PayRollupPanel";
+import { ProviderPayRecoveryEntryContainer } from "@/features/pay-recovery/ProviderPayRecoveryEntryContainer";
 
 /** Kiorly Pay collections for staff: invoice matching, payment links and status, refund requests, rollup. Behind `clinic.pay_collections` (launch-locked, off until the gate is recorded). Mock providers only. */
 export function PayPage() {
@@ -27,6 +28,7 @@ export function PayPage() {
         </CardHeader>
         <CardContent><p className="text-xs text-muted-foreground" data-testid="pay-mock-note">{t("pay.mockNote")}</p></CardContent>
       </Card>
+      <ProviderPayRecoveryEntryContainer />
       <Tabs defaultValue="matching">
         <TabsList>
           <TabsTrigger value="matching" data-testid="pay-tab-matching">{t("pay.tabs.matching")}</TabsTrigger>
