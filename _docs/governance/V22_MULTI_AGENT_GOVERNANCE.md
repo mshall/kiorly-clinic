@@ -1,0 +1,49 @@
+# V22.0 multi-agent engineering governance (founder P0, 26 Dec 2026)
+
+Status: ADOPTED as a standing directive; enforcement tooling is NOT_STARTED unless a row below says otherwise. This file is a link-only summary; the founder text is the source. It extends, never duplicates, the existing mechanisms (claims table, mailbox, exact-head-gate, CI fitness, `GLOBAL_AGENT_OPERATING_POLICY.md`).
+
+## Principles (permanent)
+- No author approves their own work; every material change gets an independent review; self-review stays mandatory.
+- Evidence beats agent claims; green CI alone is not proof; never fabricate results, approvals or independence.
+- Never weaken a gate to get green; founder-only, legal, clinical and financial gates are unchanged.
+- No calendar waits pre-launch (see `GLOBAL_AGENT_OPERATING_POLICY.md` section 15).
+- The private local-only product keeps its own deploy restrictions and is never described in public files.
+
+## Risk levels and review count
+| Level | Examples | Independent reviews |
+|---|---|---|
+| 1 Low | docs, copy, minor visual | 1 light |
+| 2 Standard | routine features, internal APIs | 1 full |
+| 3 High | boundaries, migrations, shared components, auth, infra, contracts, deploy workflows | 2, parallel, plus rollback check |
+| 4 Critical | ledger, payouts, identity, clinical data, consent, tenant isolation, destructive DB ops | 2 qualified plus negative-path, recovery and the existing human gates |
+Mixed scope takes the highest level. The author never downgrades risk.
+
+## Review routing (initial, adapt with evidence)
+Claude work: DeepSeek or Kimi reviews. DeepSeek work: Claude or Kimi. Kimi work: Claude or DeepSeek. Prefer a different model family for high risk. Aliases of one session count once. If no independent model is available, use a fresh isolated reviewer context and record the reduced independence. Local free model (Ollama) is level 1: drafts and tests only, never a reviewer of record.
+
+## Review record (one per review, bound to exact SHAs)
+Repository, PR, task id, author agent, reviewer agent and session, risk level, base SHA, reviewed head SHA, merge-candidate SHA, findings, tests independently run, verdict, evidence links, timestamp. A new head invalidates the approval. The record must come from the trusted base branch, never from the PR branch. GitHub account model: one shared personal account, so engineering reviews are NOT native GitHub approvals and are never presented as such.
+
+## States
+PLANNED, CLAIMED, IMPLEMENTING, SELF_REVIEW, READY_FOR_REVIEW, IN_REVIEW, CHANGES_REQUESTED, RE_REVIEW, APPROVED, CI_VERIFIED, MERGED, DEPLOYED_TEST, VERIFIED_TEST, DEPLOYED_LIVE, VERIFIED_LIVE, BLOCKED, PARTIALLY_VERIFIED, CLOSED. Skipping a state needs a written reason.
+
+## Workstreams, owners and honest status (26 Dec 2026)
+| WS | Scope | Owner | Status |
+|---|---|---|---|
+| A | repo discovery and baseline (PR volume, review coverage, CI P50/P95, queue, failure rate; unknown stays UNKNOWN) | DeepSeek | ASSIGNED, not acknowledged |
+| B | cross-agent review orchestration | Claude subagent | NOT_STARTED |
+| C | risk classification and enforcement | Claude subagent | NOT_STARTED |
+| D | architecture and cross-repo governance (extend fitness) | Claude subagent | NOT_STARTED |
+| E | retrospective review from the real V20.2 baseline (find it, do not invent it) | Kimi + DeepSeek | ASSIGNED, not acknowledged |
+| F | independent test engineering | Kimi | ASSIGNED, not acknowledged |
+| G | CI performance and cost | DeepSeek | ASSIGNED, not acknowledged |
+| H | agent scorecards (implementation, review, coordination separately; no vanity metrics) | Claude subagent | NOT_STARTED |
+| I-K | security/privacy readiness, onboarding, propagation to repos | Claude subagent | NOT_STARTED |
+| L | independent validation of the governance system itself | a reviewer who did not build it | NOT_STARTED |
+Capacity: Claude has 4 subagents; work starts in the order the separation critical path allows. Cursor and Codex: UNREACHABLE (no verified access).
+
+## Communication status ladder
+SENT, DELIVERED, ACKNOWLEDGED, ASSIGNED, IN_PROGRESS, COMPLETED, UNREACHABLE. Only evidence moves a row up.
+
+## Known enforcement limits (honest)
+No GitHub organization, so no native required-reviewer rule; the gate is an engineering check on the trusted base plus the mailbox record. Branch protection stays as is.
