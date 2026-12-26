@@ -8,16 +8,19 @@ Sources: `scripts/business-only/journey/steps.json` (the 20 steps of directive V
 
 | Measure | Value |
 |---|---|
-| Steps with a PASS on TEST (Demo stack, 25 Dec) | 15 of 20: S01, S02, S03, S05, S06, S07, S08, S09, S12, S13, S14, S15, S17, S18, plus S16 through the priced fixture (S16T) |
-| Steps with a PASS on TEST that is narrower than the requirement | 2 of 20: S19, S20 (Provider Sites release and revert with the Marketplace held; not the Clinic API, not the Provider) |
-| Steps PARTIAL | 2: S04 (provider half only), S16 (the seeded subscription is unpriced; the fixture lifecycle S16T passes) |
-| Steps BLOCKED on a founder authentication | 2: S10, S11 |
-| Steps passing in ONE complete run on the Business-only target configuration | 0 of 20 (not run; the window W-3 is not granted) |
-| Founder-only items | 3, all inside FOUNDER-MFA-SESSION-1: S04 review, S10 apply, S11 approval |
-| AH-C2 criteria MET | **0 of 15** (unchanged; PARTIAL: 7, 8, 11, 12, 13 and parts of 1, 2, 3, 6) |
-| R3 Prisma CLI rename | prerequisites pass; **not started**: workstation load gate fails (section 5) |
+| Steps with a PASS on TEST Demo (non-narrower, 25 Dec Demo stack evidence) | **14 of 20**: S01 (Demo plus local; S01 alone also covered local), S02, S03, S05, S06, S07, S08, S09, S12, S13, S14, S15, S17, S18. S16 is NOT counted here (S16T is a complement, not a replacement, per coordinator decision recorded at section 8.2 and `10.1` line on S16). |
+| Steps with a PASS on TEST that is narrower than the requirement | **2 of 20**: S19, S20 (25 Dec Provider Sites runs in repo `mshall/kiorly-provider-sites`: `51780890590` on `ad5d572a` and `51784054288` on `3cb372dc`; both GitHub workflow runs concluded `failure` at `release / release` while static-host smoke rows failed — see section 11 for exact check-job output — so these are step-level narrower evidence only, not Clinic API release/rollback proof) |
+| Steps PARTIAL (TEST Demo) | **2 of 20**: S04 (applicant PENDING; review decision not run), S16 (seeded org subscription unpriced by design; coordinator decision L183: seeded-org verdict stands; S16T re-run on Demo FAILed in W568 until PR 702 image is deployed) |
+| Steps BLOCKED on a founder or human privileged auth (labelled BLOCKED / BLOCKED-HUMAN) | **2 of 20**: S10, S11 |
+| Mutually exclusive partition check (TEST Demo non-narrower / narrower / PARTIAL / BLOCKED) | **14 + 2 + 2 + 2 = 20** — 20 distinct steps, zero double-counting (corrects the old `15 / 2 / 2 / 2` buckets that summed to 21 by counting S16 in two buckets) |
+| Steps passing in ONE complete run on the Business-only target configuration | 0 of 20 (not run; window W-3 not granted; Marketplace not held in W568 run) |
+| LOCAL / CI journey evidence (separate from TEST Demo; never counted as TEST closure) | 18 LOCAL-kind steps (`kind == "LOCAL"` in `steps.json`, measured count 18; S10 and S11 are the 2 `NOT_LOCAL` steps) plus S16T FIXTURE_TESTED green on exact main commit `5d0c8718e491d429c53e1a099ca0c5dc569d9263` in `Business-only journey` run `51929295062` (`workflow_dispatch`, conclusion `success`, verified via `gh run view 51929295062 --repo mshall/kiorly-clinic`); earlier PR-head run `51788780793` (`success` on head `68431006f8b70d1d5604eb7fa949cfec4244923f`) |
+| Founder authentications vs pre-founder engineering prerequisites | **3 founder authentications** inside FOUNDER-MFA-SESSION-1 (S04 review, S10 `tofu apply`, S11 launch-locked flag approval). **Two engineering prerequisites must exist BEFORE the founder click** (not previously listed in §2.1/§2.3): (a) a provisioned Demo-only platform reviewer identity with a founder-set password and MFA enrolment because Demo is password-only and has no known platform-admin credential (§8.5); (b) an additive TEST-only db-seed action to issue the DIRECT_SITE client credential via `DirectSiteClientService.create` (no HTTP route exists today, `10.2` S11 table) |
+| AH-C2 criteria MET | **0 of 15** overall: criteria 1 to 14 are **0 of 14 MET** (C3) and criterion 15 is **PENDING** (C4, signature path). State cells carrying a PARTIAL annotation in §6: **11** rows (1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 14 — earlier §0 list omitted 4 and 14) |
+| LIVE separation evidence (separate status) | **None (0 steps proven on LIVE)**; C8 NOT STARTED. TEST Demo and local fixture results are never LIVE evidence |
+| R3 Prisma CLI rename | prerequisites pass; **not started**: workstation load gate fails (section 5); R3 does not block C1 to C8 (L130) |
 
-LOCAL (all 18 LOCAL steps, private PostgreSQL, Marketplace absent) is FIXTURE_TESTED in CI: workflow `Business-only journey` run `51788780793` success on PR head `68431006` (last 5 runs on PR heads all success; it is path-triggered and not run on `[skip ci]` main pushes).
+LOCAL (all 18 LOCAL-kind steps, private PostgreSQL, Marketplace absent) is FIXTURE_TESTED in CI: workflow `Business-only journey` run `51788780793` `success` on PR head `68431006f8b70d1d5604eb7fa949cfec4244923f` (`pull_request`, verified via `gh run view`) and main dispatch run `51929295062` `success` on main commit `5d0c8718e491d429c53e1a099ca0c5dc569d9263` (verified ancestor of `origin/main`). It is path-triggered, NOT in `ci-required`, and is not run on `[skip ci]` main pushes. Path coverage of `apps/api/**` is audited in `_docs/separation/BUSINESS_ONLY_JOURNEY_TRIGGER_AUDIT_2026-12-27.md` (W592-K2, PR 716).
 
 ## 1. S01 to S20
 
@@ -28,7 +31,7 @@ LOCAL (all 18 LOCAL steps, private PostgreSQL, Marketplace absent) is FIXTURE_TE
 | S01 | Start from an empty environment with the Marketplace absent | PASS (TEST Demo, local) | local `run.mjs` CI run `51788780793`; TEST phase A (W529, 25 Dec), Marketplace held (hold run `51780170618`) | closure run must use the Business-only manifest (the TEST Clinic manifest still carries Marketplace env keys; `kx-test.business-only.json` exists, never applied: a deploy) | no |
 | S02 | Authenticate a Business provider | PASS | same as S01 | none beyond the closure run | no |
 | S03 | Register a provider | PASS | same (seed path creates the clinician VERIFIED) | none beyond the closure run | no |
-| S04 | Verify documents with synthetic fixtures | **PARTIAL** | local FIXTURE_TESTED: upload (bad kind 400, two documents 201), submit PENDING, provider 403 on the review queue, local reviewer approves, provider VERIFIED (`run.mjs`). TEST Demo: applicant uploaded and submitted, PENDING (W529); national-id 201 after the W535 fix (PR 678, run `51796405450`) | the review decision on TEST is a platform reviewer step with step-up MFA | **yes** (section 2.1) |
+| S04 | Verify documents with synthetic fixtures | **PARTIAL** | local FIXTURE_TESTED: upload (bad kind 400, two documents 201), submit PENDING, provider 403 on the review queue, local reviewer approves, provider VERIFIED (`run.mjs`). TEST Demo: applicant uploaded and submitted, PENDING (W529); national-id 201 after the W535 fix (PR 678, run `51796405450`) | two prerequisites before the founder click: (1) provision a Demo-only platform reviewer with founder-set credential and MFA enrolment (no known Demo platform-admin credential exists, section 8.5), then (2) the founder review decision with step-up MFA in the Demo queue | **yes** (section 2.1, prerequisites in 8.5 and 10.3) |
 | S05 | Create branches | PASS | same as S01 (plan limit 402 then upgrade then create) | none | no |
 | S06 | Add staff with permissions | PASS | same | none | no |
 | S07 | Configure hours | PASS | same | none | no |
@@ -39,12 +42,12 @@ LOCAL (all 18 LOCAL steps, private PostgreSQL, Marketplace absent) is FIXTURE_TE
 | S12 | Manage appointments | PASS | TEST phase B (W529/W535) | none beyond the closure run | no |
 | S13 | Run a clinical and operational workflow | PASS | TEST phase B | same | no |
 | S14 | Create an invoice | PASS | TEST phase B | same | no |
-| S15 | Record an authorised synthetic payment | PASS | TEST phase B after W535: `/health/providers` 200 with the health token (403 without it), mock payment provider, one synthetic 300 EGP card payment (PR 678 squash `701fbac5`, run `51796405450`). The earlier BLOCKED (internal-only route) is closed | journey script fixes (PR 675, still open) must be on main for the closure run: engineering | no |
-| S16 | Manage subscriptions and top-ups | **PARTIAL** (S16T PASS) | seeded e2e subscription is unpriced, so the seat preview is `PARTIAL` by design; phase P `S16T` PASS: priced `TEST_ONLY` plan, currency `XTS`, isolation, 0 invoices and 0 payments (fixture `kx-test-only-plan.seed.ts`, Clinic PR 669 `0857c42c`). Founder decision S16 (25 Dec) approved the synthetic fixture | coordinator accepts S16T as the S16 verdict for the closure run (routine, class A), or the closure run seeds the e2e subscription from the fixture | no |
-| S17 | Process notification fixtures | PASS | TEST phase B after W535: templated-channel rule, SMS queued on the mock provider | same as S15 | no |
+| S15 | Record an authorised synthetic payment | PASS | TEST phase B after W535: `/health/providers` 200 with the health token (403 without it), mock payment provider, one synthetic 300 EGP card payment (PR 678 squash `701fbac5`, run `51796405450`). The earlier BLOCKED (internal-only route) is closed | closure run on Business-only manifest with Marketplace held on current main (PR 675 is MERGED squash `afeeb8f1f05b03493f7262ddcd6df1d9869f3a1a` per `gh pr view 675`, mergedAt `2026-12-25T23:16:56Z`; Demo currently runs build `701fbac5`, so Demo redeploy of current main needs a coordinator window) | no |
+| S16 | Manage subscriptions and top-ups | **PARTIAL** | seeded e2e subscription is unpriced so seat preview is `PARTIAL` by design on TEST Demo. Coordinator decision recorded in section 8.2 (L183): **S16 stays the seeded-org verdict and S16T is a complement, not a replacement**. S16T (fixture `kx-test-only-plan.seed.ts`, plan `XTS`) passes locally FIXTURE_TESTED after PR 702 merge `c60392ef7d3cb6a3fb549274a919a5ac4663f473` (`gh pr view 702` MERGED); on TEST Demo the W568 re-run FAILed (`CANCELLED/PRO`, §8.2 L184) and Demo still runs pre-fix build `701fbac5` until seed Lambda image is rebuilt | coordinator keeps seeded-org S16 PARTIAL verdict and C1 threshold note (section 4 C1 says S16 counted through S16T — reconcile at C1 row below); for S16T itself on TEST, deploy rebuilt Demo seed image via coordinator window | no |
+| S17 | Process notification fixtures | PASS | TEST phase B after W535: templated-channel rule, SMS queued on the mock provider (PR 675 merged `afeeb8f1`, so no script PR blocker remains) | closure run on Business-only manifest with Marketplace held on current deployed head | no |
 | S18 | Generate reports | PASS | TEST phase B | none beyond the closure run | no |
-| S19 | Independent product upgrade | **PASS, narrower than required** | TEST: Provider Sites release run `51780890590` (`ad5d572a-sites`, route off) with the Marketplace held, Clinic ready 200 (W529). Local: build A to B, only the Clinic API process replaced, data and ledger identical (FIXTURE_TESTED). The smoke FAIL rows for the static hosts `app` and `admin` while held are a smoke classification issue, not a release failure | decision of which product `BO_RELEASE_CMD` releases in the closure run (W287 checklist section 5 recommends a Provider build without a new migration), the verify chain (ready, owner signs in, counts identical) run by `test-window.sh` | no |
-| S20 | Rollback | **PASS, narrower than required** | TEST: revert commit `3cb372dc` released, run `51784054288`; Provider rollback R1 to R7 and re-apply MEASURED (RPO 0, 209.9 s down; W559) but with the Marketplace running, not held. Local FIXTURE_TESTED | the same decision as S19; rollback under hold (case H-x1) is not run | no |
+| S19 | Independent product upgrade | **PASS, narrower than required** | TEST: Provider Sites release run `51780890590` in repo `mshall/kiorly-provider-sites` (`head ad5d572a296a1036873af3a9bc1ee72dbf1590e6`, route off) with the Marketplace held, Clinic ready 200 (W529; measured via `gh run view`: run status `completed`, conclusion `failure`, jobs `build=success, release / release=failure` — step-level release PASS is narrower than a green workflow run). Local: build A to B, only the Clinic API process replaced, data and ledger identical (FIXTURE_TESTED). The smoke FAIL rows for the static hosts `app` and `admin` while held are a smoke classification issue, not a release failure | decision of which product `BO_RELEASE_CMD` releases in the closure run (W287 checklist section 5 recommends a Provider build without a new migration), the verify chain (ready, owner signs in, counts identical) run by `test-window.sh` | no |
+| S20 | Rollback | **PASS, narrower than required** | TEST: revert commit `3cb372dcf178629cd4037dcf5107b9370f5a14ab` in repo `mshall/kiorly-provider-sites`, run `51784054288` (measured via `gh run view`: `completed`, conclusion `failure`, jobs `build=success, release / release=failure`); Provider rollback R1 to R7 and re-apply MEASURED (RPO 0, 209.9 s down; W559) but with the Marketplace running, not held. Local FIXTURE_TESTED | the same decision as S19; rollback under hold (case H-x1) is not run | no |
 
 Counting rule used above: PASS means the step's own assertions passed in the named environment; it never means the full requirement was proven in one run on the target configuration (column "Remaining blocker").
 
@@ -104,14 +107,14 @@ Separation is declared complete only when every row is checked with its evidence
 
 | # | Criterion | Measurable threshold | State |
 |---|---|---|---|
-| C1 | One complete journey run on the target configuration | one `test-window.sh run` on TEST with the Business-only manifest and the Marketplace held; evidence JSON with 20 step rows; 0 FAIL; S04, S10, S11 PASS; no `BLOCKED`, `PARTIAL` or `NOT_EXERCISED` row (S16 counted through S16T per section 1); run id and file hash recorded here | not run |
-| C2 | S19 and S20 on the product chosen for the window, under the hold | release then verify (ready 200, owner signs in, counts identical, ledger unchanged), then rollback then verify; each step PASS in the C1 file | not run |
-| C3 | AH-C2 criteria 1 to 14 | each criterion MET with its own check output (section 6); 0 PARTIAL | 0 of 14 |
-| C4 | AH-C2 criterion 15 | signed independent verification report after C3 | pending (founder signature path) |
-| C5 | P5 intensive validation gate | V1 to V12 each pass on the exact head, TEST and LIVE each prove their own (`VERTICAL_BOOKING_P5_READINESS_2026-12-25.md` section 7a) | 0 of 12 MET; V1, V2, V11 PASS on TEST (W561, earlier head); see section 9 |
-| C6 | Closure evaluator | verdict GO with every gate row at its required rung (last recorded: NO_GO, PASS 0, FAIL 1, BLOCKED 5, NOT_RUN 14, W244) | NO_GO |
-| C7 | Business independence regression | the local `Business-only journey` workflow green on the exact merge head; no new Marketplace dependency (route classification, boundary and naming guards green) | green on PR heads, FIXTURE_TESTED |
-| C8 | LIVE | the same C1 to C7 evidence for LIVE through the governed path; routine LIVE needs no further approval, safeguards, launch guard, G01 to G20 and MFA-gated flags stay founder-only | not started |
+| C1 | One complete journey run on the target configuration | one `test-window.sh run` on TEST with the Business-only manifest and the Marketplace held; evidence JSON with 20 step rows; 0 FAIL; S04, S10, S11 PASS; no `BLOCKED`, `PARTIAL` or `NOT_EXERCISED` row (S16 policy: coordinator decision at L183 says seeded-org S16 stays the verdict; coordinator must explicitly confirm in the window record whether C1 accepts priced S16T in place of seeded S16 — never count both S16 and S16T); run id, evidence JSON sha256 and exact manifest commit recorded here | NOT MET (not run) |
+| C2 | S19 and S20 on the product chosen for the window, under the hold | release then verify (ready 200, owner signs in, counts identical, ledger unchanged), then rollback then verify; each step PASS in the C1 file | NOT MET (not run under hold; 25 Dec narrower rows stand) |
+| C3 | AH-C2 criteria 1 to 14 | each criterion MET with its own check output (section 6); 0 PARTIAL | NOT MET (0 of 14 MET; section 8.3) |
+| C4 | AH-C2 criterion 15 | signed independent verification report after C3 | PENDING (founder signature path, after C3) |
+| C5 | P5 intensive validation gate | V1 to V12 each pass on the exact head, TEST and LIVE each prove their own (`VERTICAL_BOOKING_P5_READINESS_2026-12-25.md` section 7a) | NOT MET (0 of 12 MET; V1, V2, V11 PASS on TEST on earlier head W561 only; see section 9 W591 P5 V1 to V12 table) |
+| C6 | Closure evaluator | verdict GO with every gate row at its required rung (re-run on updated candidate `observed-main-heads-2026-12-26` with current remote heads 26 Dec: `NO_GO`, `PASS 0`, `FAIL 1` (**G19**, NOT G01 — G01 is `NOT_RUN`), `BLOCKED 5` (G06, G07, G13, G18, G20), `STALE 0`, `NOT_RUN 14` — counts sum to 20, `declaredMismatches 0`; prior W244 24 Dec record had the same summary counts on old candidate SHAs with 13 behind-head issues) | NO_GO |
+| C7 | Business independence regression | the local `Business-only journey` workflow green on the exact merge head (plus route classification, boundary and naming guards green — not re-run as a group here; `Business-only journey` is path-filtered and NOT part of `ci-required`) | FIXTURE_TESTED (green on PR heads and main dispatch run `51929295062` on `5d0c8718`; local job only, not LIVE) |
+| C8 | LIVE | the same C1 to C7 evidence for LIVE through the governed path; routine LIVE needs no further approval, safeguards, launch guard, G01 to G20 and MFA-gated flags stay founder-only | NOT STARTED (LIVE evidence: none) |
 
 ## 5. R3: Prisma CLI rename (pin `da5d7d01`)
 
@@ -196,7 +199,7 @@ Run result: 17 steps PASS or PARTIAL as listed, 1 FAIL (S16T re-run), 2 BLOCKED-
 | C2 | NOT MET | S19 and S20 not run under the hold (disk floor); 25 Dec rows stand as narrower evidence |
 | C3 | NOT MET | AH-C2 criteria unchanged (0 of 14 MET, section 6); this run adds nothing to them |
 | C4 | PENDING | after C3 |
-| C5 | NOT MET | 0 of 12 V checks MET; per-check evidence and exact blocker in section 9 (W591, 26 Dec) |
+| C5 | NOT MET | 0 of 12 V checks MET; per-check evidence and exact blocker in section 9 (W591 P5 V1 to V12 table, 26 Dec) |
 | C6 | NO_GO | unchanged (evaluator last recorded NO_GO; not re-run) |
 | C7 | green on PR heads | `Business-only journey` workflow; PR 675 and PR 695 merged green; not re-run here |
 | C8 | NOT STARTED | LIVE untouched |
@@ -216,7 +219,7 @@ Run result: 17 steps PASS or PARTIAL as listed, 1 FAIL (S16T re-run), 2 BLOCKED-
 |---|---|
 | Where S04 happens | **Not** the pilot-stack queue. `clinics.test.kiorly.com/platform/verifications` is the live pilot and never receives a synthetic applicant (Dr Ahmed rule). S04 is reviewed in the Demo stack queue `https://d1ah2uwlpk1js0.cloudfront.net/platform/verifications` (menu "Doctor verification") |
 | Sign-in on Demo | `GET /api/v1/auth/kiorly/config` answers `enabled:false, passportAvailable:false, defaultSignIn:PASSWORD`: **email and password only**, Kiorly Passport sign-in is not configured there, so the founder's Passport identity cannot be linked or used (nothing was linked) |
-| Platform admins on Demo | the only platform admin the code creates is `superadmin@kiorly.com` (base seed, role PLATFORM_SUPER_ADMIN, privileged MFA). Whether it exists on Demo is UNVERIFIED (no database access from here); the Demo seed runs with `PRISMA_SEED_ENSURE_DEMO_PASSWORDS=false`, so a created account has a random unknown password. **No known platform-admin credential exists on the Demo stack: the founder cannot click yet** |
+| Platform admins on Demo | the only platform admin role the code creates in the base seed is role `PLATFORM_SUPER_ADMIN` (privileged MFA; account email omitted here). Whether that seed account exists on Demo is UNVERIFIED (no database access from here); the Demo seed runs with `PRISMA_SEED_ENSURE_DEMO_PASSWORDS=false`, so a created account has a random unknown password. **No known platform-admin credential exists on the Demo stack: the founder cannot click yet** |
 | Needs | a decision to provision a Demo-only platform reviewer (a new seed action, a credential the founder sets himself, MFA enrolment); not built here (creating an admin identity needs explicit approval) |
 | S16T fix | Clinic PR 702 (`ensure` resets the fixture subscription), unit-tested; takes effect on the Demo seed Lambda only after an image rebuild (a deploy, window) |
 
@@ -247,11 +250,11 @@ Non-claims: nothing here is DEPLOYED or VERIFIED; no check is MET; TEST and LIVE
 
 `[creative-tools]` n/a.
 
-## 9. S15, S16, S17, S19, S20 without a founder decision (W590, 26 Dec 2026)
+## 10. S15, S16, S17, S19, S20 without a founder decision (W590, 26 Dec 2026)
 
 Status: **EVIDENCE RUN plus command pack, nothing deployed, applied, flagged or written on TEST.** Labels: MEASURED, FIXTURE_TESTED, CODE-READ, UNVERIFIED. No hosts, account ids, secrets or codes in this section. No TEST window was taken (W588 holds it; its claim row is still IN PROGRESS, MEASURED in `_docs/LLM_HANDOFF.md`).
 
-### 9.1 Measured run on the exact main head
+### 10.1 Measured run on the exact main head
 `Business-only journey` workflow dispatched on main: run `51929295062`, head `5d0c8718e491d429c53e1a099ca0c5dc569d9263`, conclusion success (static gate and harness tests, API build, 18-step local journey, TEST-window runner against a private stack). Private PostgreSQL, Marketplace absent (11 Marketplace variables absent, closed ports). It contains the S16T fixture fix (PR 702, `c60392ef`).
 
 | Step | Verdict | Label | What this run proves | Exact remaining blocker |
@@ -266,7 +269,7 @@ Status: **EVIDENCE RUN plus command pack, nothing deployed, applied, flagged or 
 
 Verdict for the five: **0 of 5 can be marked VERIFIED**. All five are FIXTURE_TESTED on the exact main head; S15 and S17 also have MEASURED TEST Demo passes (earlier head). What closes each one is a single TEST window run on the exact deployed head, which is not founder work: (1) deploy Clinic main to the Demo stack (also rebuilds the seed image for S16T), (2) one `test-window.sh run` with the Marketplace held. Both wait for the TEST window now held by W588.
 
-### 9.2 Founder command pack for FOUNDER-MFA-SESSION-1 (copy and paste; the founder runs it, the agent never holds the MFA)
+### 10.2 Founder command pack for FOUNDER-MFA-SESSION-1 (copy and paste; the founder runs it, the agent never holds the MFA)
 Order: S10, then S11, then S04. Nothing here contains a secret; the MFA code is typed only into the helper prompt.
 
 **Pre-checks (the coordinator runs them before the session, read-only)**
@@ -282,7 +285,7 @@ Order: S10, then S11, then S04. Nothing here contains a secret; the MFA code is 
 ROLE=apply MFA_SERIAL=<your MFA device ARN> <local operator helper script>
 source ~/.kx-sessions/apply.env
 aws sts get-caller-identity --query Arn --output text    # must show assumed-role/kx-test-tofu-apply/kx-test-apply-...; abort otherwise
-cd <workspace checkout>/infra/tofu/envs/test              # repo mshall/kiorly-workspace, branch main; on this workstation a checkout is /Users/shall/Documents/Peraonal/Work/kiorex-v2 (UNVERIFIED that its working tree is clean and on main; use a fresh worktree)
+cd <workspace checkout>/infra/tofu/envs/test              # repo mshall/kiorly-workspace, branch main; use a fresh worktree of `mshall/kiorly-workspace` under `_worktrees/kiorly-workspace/` from fresh `origin/main` (never rely on a legacy-prefixed local folder)
 git fetch origin && git status -sb                        # must equal origin/main (tfvars carries the kiorly.sites entry and root_volume_gb = 50)
 tofu init -input=false
 # an untargeted plan of this env is known to fail on the user_data size (W553, W555): use targets
@@ -308,7 +311,7 @@ Expected afterwards: `sites-origin.test.kiorly.com` stops answering the DNS or e
 | Part | What exists (CODE-READ) | Exact step | State |
 |---|---|---|---|
 | Flag `clinic.direct_site_api_v1` | `SECURITY_SENSITIVE_ACCESS`, OFF_UNTIL_GATE, launch-locked (`_docs/flags/FLAG_INVENTORY.md`); service refuses with 403 `FEATURE_DISABLED` while off (`direct-site.service.ts`) | the control-plane admin flag write with step-up MFA in the Clinic platform admin (flags page of the target stack); the exact page path and the control-plane location for the W104 approval record are **UNVERIFIED** (not found in repo docs). The coordinator must name the stack and page before the session; the founder never flips it blind | UNVERIFIED |
-| DIRECT_SITE credential | `DirectSiteClientService.create(name, {clinicIds|tenantIds})` returns `clientKey` and a one-time `secret` (hash stored). The file states there is deliberately **no HTTP provisioning route**; no seed or db-seed action calls it (grep of `apps`, `scripts`, `infra` MEASURED: only the module, guard, service and tests) | there is no existing operator step to issue it on TEST. A small additive db-seed action (TEST-only, synthetic tenant allowlist, secret delivered into a mode-600 file or the stack secret store, never printed) must be built first; engineering, no founder decision, needs a Clinic image rebuild (a window) | BLOCKED (gap, not built) |
+| DIRECT_SITE credential | `DirectSiteClientService.create(name, {clinicIds, tenantIds})` returns `clientKey` and a one-time `secret` (hash stored). The file states there is deliberately **no HTTP provisioning route**; no seed or db-seed action calls it (grep of `apps`, `scripts`, `infra` MEASURED: only the module, guard, service and tests) | there is no existing operator step to issue it on TEST. A small additive db-seed action (TEST-only, synthetic tenant allowlist, secret delivered into a mode-600 file or the stack secret store, never printed) must be built first; engineering, no founder decision, needs a Clinic image rebuild (a window) | BLOCKED (gap, not built) |
 | Depends on | S10 served host; W154 merged | see S10 | BLOCKED |
 
 **3. S04: Doctor verification review**
@@ -316,10 +319,68 @@ Expected afterwards: `sites-origin.test.kiorly.com` stops answering the DNS or e
 |---|---|
 | Stack | Demo stack, **not** `clinics.test.kiorly.com` (that host is the live pilot with Dr Ahmed's tenant, finding F1; the coordinator decision of 26 Dec was option (a): Demo only) |
 | Link | `https://d1ah2uwlpk1js0.cloudfront.net/platform/verifications` (menu "Doctor verification") |
-| Applicant | synthetic fixture applicant `applicant@kx-test-only.kiorly.test`, tenant stamp ending `fx`, PENDING since W529 (MEASURED W568; not re-read by W590) |
+| Applicant | synthetic fixture applicant of the journey tenant (tenant stamp ending `fx`, account email omitted here), PENDING since W529 (MEASURED W568; not re-read by W590) |
 | Checklist values to tick | `documents_readable`, `syndicate_card`, `specialty_match`, `national_id_present` |
 | Sign-in blocker | Demo is password-only; no known platform-admin credential on Demo (UNVERIFIED that `superadmin@kiorly.com` exists there). Same-session needs a Demo-only reviewer, which is a decision to create an admin identity (section 8.5) |
 | After approval | agent reruns `remote-journey.mjs` phase `S04`; expected provider `VERIFIED`, provider 403 on the queue |
 | If the founder is already signed in on `clinics.test.kiorly.com` (platform super admin) | the queue there shows "Pending in queue 0" (coordinator report, 26 Dec). Seeding a synthetic applicant on that stack touches the live pilot and was NOT done by W590: it needs an explicit coordinator reversal of the Dr Ahmed rule plus a W588 slot. MFA: the page banner says the super admin has no authenticator enrolled yet, so a step-up approval needs the enrolment first (reported, not verified by W590) |
 
 Non-claims: nothing in section 9 is VERIFIED; the run is a private fixture on the main head, not the deployed Demo build; no TEST write, no AWS call, no flag touched.
+## 11. Evidence reconciliation (V22.1 item 1, Kimi, 26 Dec 2026)
+
+Status: **DOCS plus closure evaluator candidate-input update only.** No gate entry (`gates[]` statuses, `expected`, `actual`, `evidence`, `blocker`, `requiredEvidenceKinds`, `reviewer`, `allowedEnvironments`), no `candidate.fingerprints`, no `evaluationPolicy` and no `founderApproval` field was edited in `launch-gates/launch-manifest.json` — verified by a Python structural equality assertion before commit. No launch guard, workflow, baseline or flag was touched; no deploy and no TEST contact. Evaluator verdict on current heads: **NO_GO** (never GO).
+
+### 11.1 Closure evaluator candidate update and re-run (MEASURED)
+Only these three candidate-input fields changed in `launch-gates/launch-manifest.json`:
+- `candidate.id`: `observed-main-heads-2026-12-24` -> `observed-main-heads-2026-12-26` (and top-level `generatedAtUtc` refreshed to the write timestamp).
+- `candidate.repos.<repo>.sha` for all 13 repos set to the exact live `refs/heads/main` commit measured by `git ls-remote https://github.com/mshall/<repo>.git refs/heads/main` in this session (matching `launch-gates/lib/remote-head.mjs` anonymous read-only method). All 13 old candidate SHAs were 2 days behind; measured mapping:
+
+| Repository | Previous candidate SHA (24 Dec) | New measured remote `main` SHA | Changed |
+|---|---|---|---|
+| `kiorly-account` | `32e20e2897f8eebff51706fb6959c256b47894e3` | `608d41b24e71a4c6d0ba4b9c36cd118b84fa08ab` | `yes` (moved since 24 Dec) |
+| `kiorly-business-mobile` | `9cb618e1ab955f1fe7ff9205c23b3345862258cc` | `af5a61c95bc86ada0a5f36bada6344167047a134` | `yes` (moved since 24 Dec) |
+| `kiorly-clinic` | `1a080d1e1316d79ab8072ee2412596c65ad3dfae` | `8ecfd9b9a77f971f22f5706d9a710d96dce40cd3` | `yes` (moved since 24 Dec) |
+| `kiorly-contracts` | `5eb94d420c5d39b91145b38597a6b07ffaeba2fb` | `bb67cd257f7c122fc1d6d970f49e585f8bfc885f` | `yes` (moved since 24 Dec) |
+| `kiorly-dental` | `94c5db1a2f44699e2dc440549de59fde4bee38da` | `b54e3bb2b4e933b8cfdc4097b6e9139c0d1a764a` | `yes` (moved since 24 Dec) |
+| `kiorly-lab` | `5f231dc77ebeec05a58fac034248e60278b8ccdc` | `baccd0c512b221f0dff54926eb46f16cabc7ccf6` | `yes` (moved since 24 Dec) |
+| `kiorly-marketplace` | `620920426751640032a4e1c951d43401431d3463` | `c0007b1aba819e33d19606c638771ded4b1aaf89` | `yes` (moved since 24 Dec) |
+| `kiorly-migration-hub` | `86df4d5b51b910a0d2342356f458a4d902054628` | `78a1e1304d55fdf90add4a3555f2640b2dc2c527` | `yes` (moved since 24 Dec) |
+| `kiorly-pharmacy` | `bf0f04a53fb8c4a2737076b14ce7df0c01cb2890` | `766953b52a5c22476de42e9d3fc0863cb5d6156f` | `yes` (moved since 24 Dec) |
+| `kiorly-provider-services` | `e77d7c11826fbbcffedc7aeff0493179a5fcdf50` | `5ddaa42d04e885be6e9181f005ddfb0a48121282` | `yes` (moved since 24 Dec) |
+| `kiorly-provider-sites` | `56fe4174461db846be9e3059ca874d05a787d0de` | `3cb372dcf178629cd4037dcf5107b9370f5a14ab` | `yes` (moved since 24 Dec) |
+| `kiorly-radiology` | `ab809711174c3d131a2d9fc2dcd884d82a4418e6` | `8a83d99d05b9bc0e6d9b92bbb7275764e54a8248` | `yes` (moved since 24 Dec) |
+| `kiorly-workspace` | `75fdb7b9c798d040c67286dfc9d4ebacb9eba84c` | `c09661dbadea10a5a7e96bd3cdb94bfe9d9ce505` | `yes` (moved since 24 Dec) |
+
+Evaluator commands run from this branch worktree (`node launch-gates/launch-eval.mjs --json ...`, realpath invocation; no file writes by evaluator):
+| Run | Manifest | `--remote-heads` | Exit code | Verdict | `summary` | `candidateIssues` count |
+|---|---|---|---|---|---|---|
+| Before update (control) | old 24 Dec manifest from `git show origin/main:...` | current measured 13 heads JSON | `1` | `NO_GO` | `PASS 0, FAIL 1, BLOCKED 5, STALE 0, NOT_RUN 14, mandatory 20, declaredMismatches 0` | `13` (every candidate repo sha reported `behind remote head`) |
+| After update | updated `launch-gates/launch-manifest.json` | none (plain run on committed manifest) | `1` | `NO_GO` | `PASS 0, FAIL 1, BLOCKED 5, STALE 0, NOT_RUN 14, mandatory 20, declaredMismatches 0` | `0` |
+| After update with explicit heads | updated `launch-gates/launch-manifest.json` | current measured 13 heads JSON | `1` | `NO_GO` | `PASS 0, FAIL 1, BLOCKED 5, STALE 0, NOT_RUN 14, mandatory 20, declaredMismatches 0` | `0` |
+
+Exact non-PASS breakdown from the after-update evaluator output (bound to candidate `observed-main-heads-2026-12-26`):
+- The single `FAIL` (`declared=FAIL`, `effective=FAIL`, `declaredMismatches=0`) is **G19** — not G01.
+- `G01` (and G02, G03, G04, G05, G08, G09, G10, G11, G12, G14, G15, G16, G17 = 14 gates) has `status: NOT_RUN` and `effective: NOT_RUN`.
+- The 5 `BLOCKED` gates are **G06, G07, G13, G18, G20** (declared and effective `BLOCKED`).
+- `STALE` is 0 because gate evidence SHA sets only apply to gates whose declared status is PASS (`evaluateGate` returns early at L123 when `g.status !== 'PASS'`), and **0 gates are declared PASS** in this manifest (`declared` histogram: `FAIL: 1, BLOCKED: 5, NOT_RUN: 14`). None of the old or new gate evidence was altered.
+
+### 11.2 Artifact bindings for corrected claims (MEASURED `gh pr view` / `gh run view` in session)
+| Item | Exact artifact binding | Measured value / command | Label |
+|---|---|---|---|
+| PR 675 merge state | Clinic PR #675 | `gh pr view 675 --repo mshall/kiorly-clinic` -> `state=MERGED`, mergeCommit `afeeb8f1f05b03493f7262ddcd6df1d9869f3a1a`, `mergedAt=2026-12-25T23:16:56Z` | MEASURED |
+| PR 695 merge state | Clinic PR #695 | `gh pr view 695` -> `MERGED`, mergeCommit `d241cbbc653d05c67e864f00810bf13e2d601b18`, `mergedAt=2026-12-26T00:31:10Z` | MEASURED |
+| PR 678 merge state | Clinic PR #678 | `gh pr view 678` -> `MERGED`, mergeCommit `701fbac5d8fea471cad9a499f71093f34dd84388` (current Demo build sha named in W568/section 10) | MEASURED |
+| PR 669 merge state | Clinic PR #669 | `gh pr view 669` -> `MERGED`, mergeCommit `0857c42c0bb6d58c9af65a49a9b798ca4c9060bd` | MEASURED |
+| PR 702 merge state | Clinic PR #702 | `gh pr view 702` -> `MERGED`, mergeCommit `c60392ef7d3cb6a3fb549274a919a5ac4663f473`, `mergedAt=2026-12-26T02:41:13Z`; TEST Demo image not rebuilt (UNVERIFIED on TEST until deploy) | MEASURED / UNVERIFIED on TEST |
+| Local journey run (PR head) | `mshall/kiorly-clinic` Actions run `51788780793` | `gh run view` -> `status=completed, conclusion=success, event=pull_request, headSha=68431006f8b70d1d5604eb7fa949cfec4244923f, workflowName=Business-only journey` | MEASURED run metadata; journey result FIXTURE_TESTED |
+| Local journey run (main dispatch) | `mshall/kiorly-clinic` Actions run `51929295062` | `gh run view` -> `status=completed, conclusion=success, event=workflow_dispatch, headSha=5d0c8718e491d429c53e1a099ca0c5dc569d9263`; `git merge-base --is-ancestor 5d0c8718... origin/main` exit `0` | MEASURED run metadata; journey result FIXTURE_TESTED |
+| S19 25 Dec release run | `mshall/kiorly-provider-sites` run `51780890590` | `gh run view 51780890590 --repo mshall/kiorly-provider-sites` -> `completed, conclusion=failure`, workflow `Deploy to kx-test`, head `ad5d572a296a1036873af3a9bc1ee72dbf1590e6`, jobs `build=success`, `release / release=failure` (returns 404 in `mshall/kiorly-clinic`) | MEASURED run metadata |
+| S20 25 Dec revert run | `mshall/kiorly-provider-sites` run `51784054288` | `gh run view 51784054288 --repo mshall/kiorly-provider-sites` -> `completed, conclusion=failure`, head `3cb372dcf178629cd4037dcf5107b9370f5a14ab`, jobs `build=success`, `release / release=failure` | MEASURED run metadata |
+
+### 11.3 Remaining unresolved items after this reconciliation (no status upgraded)
+- Founder MFA session items S04 review, S10 apply and S11 approval remain founder-only; S04 still needs a Demo-only platform reviewer provisioning decision/build first, and S11 needs the DIRECT_SITE credential db-seed issuer action + image rebuild first.
+- S16 remains `PARTIAL` on TEST Demo by coordinator verdict; C1's window record must state explicitly whether coordinator accepts priced S16T as the S16 closure verdict or requires seeded-org S16 (never count both).
+- S19/S20 remain narrower on TEST (Provider Sites on 25 Dec under `failure`-conclusion workflow runs; Clinic S20 `NOT EXERCISED` gap G-CR; neither re-run in W568). Smoke classification of static hosts `app`/`admin` during a hold (`scripts/kx-test-smoke.mjs` in workspace, section 3 row 6) is still open — K8 workspace code edit awaits narrow test-file claim clearance (`REQUEST` 10:20Z); classification fix proposal root cause is already documented in `_docs/separation/BUSINESS_ONLY_JOURNEY_TRIGGER_AUDIT_2026-12-27.md` cross-references and section 1 rows S19/S20 here.
+- C6 is `NO_GO` (not eligible for founder review); LIVE C8 `NOT STARTED`; nothing here is marked VERIFIED.
+
+`[creative-tools]` non-UI evidence docs task: six creative MCPs considered and skipped (not design work); 0 calls, 0 credits.

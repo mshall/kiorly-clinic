@@ -1,6 +1,6 @@
 import { CompensationFields } from "@/features/hr/compensation-kit";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -82,6 +82,7 @@ export function AdminOrgUsersPanel() {
   const [roleFilter, setRoleFilter] = useState("");
   const [usersView, setUsersView] = useState<"active" | "archived">("active");
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const [uEmail, setUEmail] = useState("");
   const [uPassword, setUPassword] = useState("");
@@ -646,7 +647,7 @@ export function AdminOrgUsersPanel() {
                           </td>
                         ) : null}
                         <td className="cursor-pointer px-3 py-2" onClick={() => setDialogMode({ edit: row.id })}>{row.displayName}</td>
-                        <td className="cursor-pointer px-3 py-2" onClick={() => setDialogMode({ edit: row.id })}>{row.email}</td>
+                        <td className="cursor-pointer px-3 py-2" onClick={() => setDialogMode({ edit: row.id })}><span dir="ltr">{row.email}</span></td>
                         <td className="cursor-pointer px-3 py-2" onClick={() => setDialogMode({ edit: row.id })}>{formatUserRole(row.role, t)}</td>
                         <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                           {row.employeeId ? (
@@ -772,6 +773,17 @@ export function AdminOrgUsersPanel() {
             isEdit && editUserTab === "access" ? "max-w-3xl" : "max-w-2xl",
           )}
           aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            const active = document.activeElement as HTMLElement | null;
+            if (active && active !== document.body && !active.closest("[role=\"dialog\"]")) openerRef.current = active;
+          }}
+          onCloseAutoFocus={(e) => {
+            const opener = openerRef.current;
+            if (opener && opener.isConnected !== false) {
+              e.preventDefault();
+              opener.focus();
+            }
+          }}
         >
           <DialogHeader>
             <DialogTitle>

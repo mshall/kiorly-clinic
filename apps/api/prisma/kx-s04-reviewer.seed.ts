@@ -21,6 +21,7 @@
 import { randomBytes } from "node:crypto";
 import { Prisma, PrismaClient, UserRole, VerificationStatus } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
+import { checkDemoSeedAllowed, declaredEnvironment } from "../src/common/demo-seed-guard";
 
 export const S04_REVIEWER_EMAIL = "s04.reviewer@kx-test-only.kiorly.test";
 export const S04_REVIEWER_NAME = "[TEST_ONLY] S04 Platform Reviewer (Demo only, removable)";
@@ -31,14 +32,18 @@ export const S04_MIN_PASSWORD_LENGTH = 16;
 /** The grace is set this many days before now: always past the longest configurable grace (30 days), so enrolment is forced at once. */
 export const S04_GRACE_BACKDATE_DAYS = 45;
 
-const PROD_TAGS = new Set(["prod", "production", "prd", "live"]);
-
-/** Environment guard (pure): non-production declared AND the Demo seed switch set. Throws a short reason, never a value. */
+/**
+ * Environment guard (pure): the SHARED Demo seed guard (src/common/demo-seed-guard.ts, one source of truth: allow-list of non-production names, production names,
+ * no override, DATABASE_URL production check) plus this action's own stricter rule that the environment MUST be declared. Throws a short reason, never a value.
+ */
 export function assertDemoSeedEnvironment(env: Record<string, string | undefined> = process.env): void {
   if (env.DEMO_SEED_ALLOWED !== "true") throw new Error("kx-s04-reviewer: refused, DEMO_SEED_ALLOWED=true is not set (this action exists on the Demo stack only)");
-  const tags = [env.KIORLY_ENV, env.ENV_TAG].map((v) => v?.trim().toLowerCase()).filter((v): v is string => Boolean(v));
-  if (tags.length === 0) throw new Error("kx-s04-reviewer: refused, the environment is not declared (KIORLY_ENV / ENV_TAG)");
-  if (tags.some((t) => PROD_TAGS.has(t))) throw new Error("kx-s04-reviewer: refused, this is a production environment");
+  if (declaredEnvironment(env) === null) throw new Error("kx-s04-reviewer: refused, the environment is not declared (KIORLY_ENV / ENV_TAG)");
+  try {
+    checkDemoSeedAllowed(env);
+  } catch (e) {
+    throw new Error(`kx-s04-reviewer: refused, ${(e as Error).message}`);
+  }
 }
 
 /** Password policy (pure): the founder's own value, at least 16 characters, not the account name. Never echoes the value. */

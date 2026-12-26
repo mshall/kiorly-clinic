@@ -56,3 +56,7 @@ Everything runs in the founder's own terminal and browser. The founder types cre
 
 ## 6. Evidence labels used
 Local checks `FIXTURE_TESTED`; Demo reads `MEASURED` (read-only); Demo outcome of the founder session will be **Demo evidence**; nothing `DEPLOYED`, nothing `VERIFIED`; no TEST or LIVE statement is made.
+
+## 6. Review follow-ups (W609 on head 4f0ab3e1, applied by W613)
+- **Environment guard (W609 F2):** the reviewer seed no longer keeps its own copy of the guard. `assertDemoSeedEnvironment` calls the shared `checkDemoSeedAllowed` (`apps/api/src/common/demo-seed-guard.ts`: allow-list of non-production names, production names, no override, `DATABASE_URL` production check) and only adds its own stricter rule that the environment must be declared. Names such as `pilot` or `prod-eu` are therefore refused.
+- **Password payload must not be logged (W609 F3), binding condition for the handler wiring PR (gate 3):** the reviewer password travels in the Lambda invocation payload (`args`). The handler that registers the S04 action must (a) never log the event, the `args` or the child environment, (b) return only `argKeys` (use `publicPlan` from the PR 719 contract), (c) pass the password to the child through its environment only, and (d) ship a negative test that proves the password is absent from the plan, the result, the command line and every log line, plus a redaction test for child output. Wiring is refused review without that test.

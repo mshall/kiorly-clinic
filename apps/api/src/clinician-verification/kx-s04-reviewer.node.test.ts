@@ -42,6 +42,11 @@ describe("S04 reviewer: environment guard", () => {
     assert.throws(() => assertDemoSeedEnvironment({ DEMO_SEED_ALLOWED: "true", KIORLY_ENV: "demo", ENV_TAG: "prod" }), /production/);
     assert.throws(() => assertDemoSeedEnvironment({ DEMO_SEED_ALLOWED: "true" }), /not declared/);
   });
+  it("W613 (W609 F2): reuses the shared guard: unknown or pilot-like names and a production-looking DATABASE_URL are refused too", () => {
+    for (const e of ["pilot", "prod-eu", "uat", "Pilot"]) assert.throws(() => assertDemoSeedEnvironment({ DEMO_SEED_ALLOWED: "true", KIORLY_ENV: e }), /unknown environment|production/, e);
+    assert.throws(() => assertDemoSeedEnvironment({ ...DEMO, DATABASE_URL: "postgresql://u@h.internal:5432/prod" }), /looks like production/);
+    assert.throws(() => assertDemoSeedEnvironment({ ...DEMO, ALLOW_PRODUCTION_DEMO_SEED: "1" }), /no override/);
+  });
   it("allows the Demo declaration", () => assert.doesNotThrow(() => assertDemoSeedEnvironment(DEMO)));
 });
 
