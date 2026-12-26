@@ -118,7 +118,7 @@ jobs:
         run: |
           node --test \
             scripts/claims-check.test.mjs scripts/mailbox-verify.test.mjs scripts/mailbox-notify.test.mjs scripts/mailbox-watch.test.mjs \
-            scripts/i18n-parity-report.test.mjs scripts/prepush.test.mjs \
+            scripts/i18n-parity-report.test.mjs scripts/i18n-placeholder-ratchet.test.mjs scripts/prepush.test.mjs \
             scripts/kimi-mailbox/kimi-mailbox.test.mjs \
             scripts/release-rollback/rr.test.mjs scripts/release-rollback/rr-window.test.mjs \
             scripts/failure-isolation/helpers.test.mjs scripts/separation/restore-verify.test.mjs \

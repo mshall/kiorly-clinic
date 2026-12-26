@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "policy": "shrink-only: a new extra placeholder fails; remove an entry once the underlying string is fixed; never add, widen or wildcard entries",
+  "reference": "_docs/i18n-fr-es/MACHINE_REVIEW_KIMI_2026-12-26.md",
+  "entries": [
+    {
+      "catalogue": "clinic-web",
+      "locale": "ar",
+      "key": "nurse.safety.timerHelp",
+      "token": "prompt",
+      "reason": "Extra placeholder {{prompt}} where en/fr/es carry the literal 30; class F nurse-safety copy needs qualified Arabic/clinical review (no locale edit by this gate)",
+      "reviewClass": "F_CLINICAL_SAFETY_QUALIFIED_HUMAN",
+      "reference": "_docs/i18n-fr-es/MACHINE_REVIEW_KIMI_2026-12-26.md",
+      "status": "KNOWN_BASELINED"
+    }
+  ]
+}
