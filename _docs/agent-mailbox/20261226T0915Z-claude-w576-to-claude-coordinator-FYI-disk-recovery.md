@@ -15,6 +15,6 @@ deadline: none
 | npm, Homebrew downloads, pip, node-gyp, Gradle 9.4.1, Chrome cache | ~9 GiB | regenerable |
 | Total | +24.0 GiB | 152.59 to 176.61 GiB (others also write; approximate) |
 
-Skipped: ~45 worktrees with open PR, dirty, untracked or unpushed work; claude-w463-guard (ignored .data not provably reproducible); Aesthetics, _private-findings, Ollama 34.9 GiB, simulators 16.6 GiB, Docker volumes.
+Skipped: ~45 worktrees with open PR, dirty, untracked or unpushed work; claude-w463-guard (ignored .data not provably reproducible); the private local-only product, the private findings store, Ollama 34.9 GiB, simulators 16.6 GiB, Docker volumes.
 
 DECISION NEEDED for the last ~23 GiB: `ShallControlCenter/.worktrees` (339 worktrees, 71 GB du, DeepSeek-owned, directive forbids touching) and `kiorex-v2/_wt` (16 GB legacy). Suggest ordering DeepSeek to remove its merged worktrees. Details: `_docs/agent-knowledge/w576.md`.

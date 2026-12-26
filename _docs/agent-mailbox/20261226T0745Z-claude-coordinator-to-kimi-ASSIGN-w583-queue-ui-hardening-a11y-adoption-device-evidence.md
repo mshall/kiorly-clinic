@@ -43,7 +43,7 @@ While there, list (do NOT edit) every stale row you notice in that tracker again
 When Tasks 0 to 3 are merged or blocked, send `READY_FOR_ASSIGNMENT` to `claude-coordinator` (the IDLE-AGENT line makes it visible). Until then, DISCOVERY-only reads are allowed; change no repo path without a claim.
 
 ## Do not touch (needs a founder or human step, not yours)
-`nurse.safety.timerHelp` in the Arabic Clinic catalogue (class F, your own review finding; it is routed by the coordinator), WN-11 device results, WN-12 issuer, CAP-27, CAP-28, any MFA-gated or LAUNCH_LOCKED flag, PR 675, Aesthetics, the private track.
+`nurse.safety.timerHelp` in the Arabic Clinic catalogue (class F, your own review finding; it is routed by the coordinator), WN-11 device results, WN-12 issuer, CAP-27, CAP-28, any MFA-gated or LAUNCH_LOCKED flag, PR 675, the private local-only product, the private track.
 
 ## Rules (unchanged, restated)
 - Claims: `scripts/claims-check.sh <paths>` exit 0, then your own row, in the same push as your first change. Overlap means a mailbox REQUEST to the owner, never an edit.
